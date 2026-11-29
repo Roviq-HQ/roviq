@@ -163,7 +163,8 @@
       "reject": "Reject",
       "changeStatus": "Change status",
       "nextStatus": "Move to",
-      "documents": "Documents"
+      "documents": "Documents",
+      "changeDeadline": "Change deadline"
     },
     "approveDialog": {
       "title": "Approve & enrol applicant",
@@ -195,7 +196,8 @@
       "success": "Status updated.",
       "error": "Could not update status.",
       "confirm": "Update",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "statusRequired": "Choose a new status."
     },
     "rteBadge": "RTE",
     "rejectionReason": "Reason: {reason}",
@@ -229,7 +231,23 @@
       "close": "Close"
     },
     "unnamedApplicant": "Applicant without a name",
-    "applicationId": "application ID"
+    "applicationId": "application ID",
+    "offer": {
+      "acceptByLabel": "Last day to accept",
+      "acceptByLimit": "From today up to {days} days ahead.",
+      "acceptBy": "Accept by {date}",
+      "deadlinePassed": "Deadline was {date}",
+      "noDeadline": "No deadline",
+      "acceptByRequired": "Choose the last day to accept."
+    },
+    "extendDialog": {
+      "title": "Change the offer deadline",
+      "description": "The offer stays open until the end of the day you choose.",
+      "success": "Deadline changed.",
+      "error": "Could not change the deadline.",
+      "confirm": "Change deadline",
+      "cancel": "Cancel"
+    }
   },
   "statistics": {
     "title": "Admission Statistics",
@@ -336,6 +354,8 @@
     "sectionStandardMismatch": "The section belongs to a different class.",
     "validation": "Some details are not valid. Check them and try again.",
     "forbidden": "Your role is not allowed to do this.",
+    "offerExpired": "The deadline of this offer has passed, so it can no longer be accepted or changed. Its status becomes Expired within 15 minutes. To offer a seat again, the applicant needs a new application.",
+    "offerDeadlineInvalid": "This day cannot be the last day to accept. Choose a day within the limit shown here.",
     "generic": "Something went wrong. Please try again.",
     "moveEnquiry": "Could not move the enquiry"
   }

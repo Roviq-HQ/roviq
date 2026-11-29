@@ -93,6 +93,22 @@ export class ApplicationResolver {
     return this.admissionService.approveAndEnroll(id, sectionId);
   }
 
+  @Mutation(() => ApplicationModel, {
+    description:
+      'Move the deadline of an open offer. Only while status is OFFER_MADE and the current deadline has not passed.',
+  })
+  @CheckAbility({ action: 'update', subject: 'Application' })
+  async extendApplicationOffer(
+    @Args('id', { type: () => ID }) id: string,
+    @Args('acceptBy', {
+      description:
+        'Last day the offer can be accepted (YYYY-MM-DD, institute timezone, today to 180 days ahead)',
+    })
+    acceptBy: string,
+  ): Promise<ApplicationModel> {
+    return this.admissionService.extendApplicationOffer(id, acceptBy);
+  }
+
   @Mutation(() => ApplicationModel, { description: 'Reject an application' })
   @CheckAbility({ action: 'update', subject: 'Application' })
   async rejectApplication(

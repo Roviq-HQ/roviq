@@ -431,6 +431,34 @@ as a data erasure request. It refuses a file that any record still points at (`i
 
 Frontend: `<FileUpload>` and `useFileUpload()` in `apps/web/src/components/file-upload/`.
 
+## Admission offer deadlines
+
+An application in `OFFER_MADE` carries `offer_expires_at`: the last millisecond of the day the
+staff member chose, in the institute's timezone (`endOfInstituteDay`). An offer without one never
+expires.
+
+- **Making and moving**: `updateApplication` with `OFFER_MADE` requires `offerAcceptBy`
+  (`YYYY-MM-DD`, today to `MAX_OFFER_VALIDITY_DAYS` ahead); `extendApplicationOffer` moves the
+  deadline of an offer that is still open. A date that is not allowed answers
+  `OFFER_DEADLINE_INVALID`.
+- **Accepting**: refused with `OFFER_EXPIRED` once the deadline has passed. The `UPDATE` carries
+  the deadline too, so an accept and the job cannot both win.
+- **Expiring**: the job is the only writer of `EXPIRED`. It reads the ids of institutes with an
+  overdue offer as `roviq_admin`, updates each institute's rows as `roviq_app`, and emits
+  `APPLICATION.status_changed` per application. One institute's failed update does not stop the
+  others; the activity then fails and is retried. A failed event is logged and stops nothing: the
+  row is already `EXPIRED`, so a retry would not find it.
+- **Reading**: `ApplicationModel.offerAcceptBy` is the deadline's day in the institute's timezone
+  (`YYYY-MM-DD`), the institute read once per request. Screens show this day, never
+  `offerExpiresAt` in the browser's timezone.
+
+Schedule: `admission-offer-expiry` (every 15 minutes, overlap `SKIP`, catch-up window 15 minutes),
+workflow `expireAdmissionOffers` on task queue `student-admission`, one activity `expireOffers`
+(5-minute timeout, 3 attempts). The student admission worker runs it and keeps the schedule at the
+current spec. Code: `institute/admission/offer-expiry.ts`, `offer-expiry.repository.ts` and
+`workflows/offer-expiry.*`; every workflow of that worker is exported from
+`workflows/admission.workflows.ts`.
+
 ## Date & timezone contract
 
 | Layer | Format | Notes |

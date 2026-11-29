@@ -20,6 +20,9 @@ const TO_FEE_PAID = [
   AdmissionApplicationStatus.FEE_PAID,
 ] as const;
 
+/** Five days from today: inside the allowed range in any timezone. */
+const offerAcceptBy = () => new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+
 export class AdmissionApplicationsPage {
   constructor(private readonly page: Page) {}
 
@@ -64,7 +67,15 @@ export class AdmissionApplicationsPage {
       await instituteGraphql(
         this.page,
         `mutation Update($id: ID!, $input: UpdateApplicationInput!) { updateApplication(id: $id, input: $input) { id } }`,
-        { id: applicationId, input: { status } },
+        {
+          id: applicationId,
+          input: {
+            status,
+            ...(status === AdmissionApplicationStatus.OFFER_MADE && {
+              offerAcceptBy: offerAcceptBy(),
+            }),
+          },
+        },
       );
     }
   }

@@ -8,10 +8,11 @@
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { ErrorCode } from '@roviq/common-types';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { addDays, formatISO } from 'date-fns';
 import { toast } from 'sonner';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import messagesEn from '../../../../../../../../messages/en/admission.json';
 import studentsEn from '../../../../../../../../messages/en/students.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
@@ -76,6 +77,7 @@ const baseApp = {
   rteLotteryRank: null,
   offeredAt: null,
   offerExpiresAt: null,
+  offerAcceptBy: null,
   offerAcceptedAt: null,
   rejectionReason: null,
   rejectedAt: null,
@@ -92,6 +94,22 @@ const unnamedApp = {
   formData: {},
 };
 const feePaidApp = { ...baseApp, id: 'app-2', status: 'FEE_PAID', isRteApplication: false };
+const offerApp = {
+  ...baseApp,
+  id: 'app-4',
+  status: 'OFFER_MADE',
+  offerExpiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+  offerAcceptBy: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10),
+};
+const lapsedOfferApp = {
+  ...baseApp,
+  id: 'app-5',
+  status: 'OFFER_MADE',
+  offerExpiresAt: '2026-05-01T18:29:59.999Z',
+  offerAcceptBy: '2026-05-01',
+};
+const openEndedOfferApp = { ...baseApp, id: 'app-6', status: 'OFFER_MADE' };
+const verifiedApp = { ...baseApp, id: 'app-7', status: 'DOCUMENTS_VERIFIED' };
 const submittedApp = { ...baseApp, status: 'SUBMITTED' };
 const rejectedApp = {
   ...baseApp,
@@ -113,7 +131,9 @@ const birthCertificate = {
 };
 
 const refetch = vi.fn();
-const listState = { failed: false, unnamed: false };
+const listState = { failed: false, unnamed: false, offers: false };
+const updateApplication = vi.fn((_options: unknown) => Promise.resolve({}));
+const extendOffer = vi.fn((_options: unknown) => Promise.resolve({}));
 const approve = vi.fn((_options: unknown) => Promise.resolve({}));
 
 vi.mock('sonner', () => ({
@@ -133,7 +153,11 @@ vi.mock('../../use-admission', () => ({
           fetchMore: vi.fn(),
         }
       : {
-          applications: listState.unnamed ? [unnamedApp] : [submittedApp, feePaidApp, rejectedApp],
+          applications: listState.offers
+            ? [offerApp, lapsedOfferApp, openEndedOfferApp, verifiedApp]
+            : listState.unnamed
+              ? [unnamedApp]
+              : [submittedApp, feePaidApp, rejectedApp],
           totalCount: 3,
           hasNextPage: false,
           endCursor: null,
@@ -143,7 +167,8 @@ vi.mock('../../use-admission', () => ({
           fetchMore: vi.fn(),
         },
   useApplicationStatusChanged: vi.fn(),
-  useUpdateApplication: () => [vi.fn(), { loading: false }],
+  useUpdateApplication: () => [updateApplication, { loading: false }],
+  useExtendApplicationOffer: () => [extendOffer, { loading: false }],
   useApproveApplication: () => [approve, { loading: false }],
   useSectionsForAdmission: () => ({
     data: { sections: [{ id: 'sec-1', name: { en: 'A' }, capacity: 40, currentStrength: 12 }] },
@@ -274,6 +299,174 @@ describe('ApplicationsPage (component)', () => {
     renderPage();
     await userEvent.click(screen.getByTestId('application-status-btn-app-1'));
     expect(await screen.findByTestId('status-change-dialog')).toBeInTheDocument();
+  });
+
+  describe('offers (ROV-270)', () => {
+    beforeEach(() => {
+      listState.offers = true;
+      updateApplication.mockClear();
+      extendOffer.mockClear();
+    });
+    afterEach(() => {
+      listState.offers = false;
+    });
+
+    const serverError = (code: string) =>
+      new CombinedGraphQLErrors({
+        errors: [{ message: 'raw server text', extensions: { code } }],
+      });
+    const daysAhead = (days: number) =>
+      formatISO(addDays(new Date(), days), { representation: 'date' });
+
+    async function chooseStatus(applicationId: string, label: string) {
+      await userEvent.click(screen.getByTestId(`application-status-btn-${applicationId}`));
+      await userEvent.click(
+        await screen.findByTestId(instituteAdmissionApplications.statusChangeSelect),
+      );
+      await userEvent.click(await screen.findByRole('option', { name: label }));
+    }
+    const submitStatus = () =>
+      userEvent.click(screen.getByTestId(instituteAdmissionApplications.statusChangeSubmitBtn));
+
+    it('shows the deadline of an offer, and lets only an open one move it', () => {
+      renderPage();
+      const { offerDeadline, extendOfferAction } = instituteAdmissionApplications;
+      expect(screen.getByTestId(offerDeadline('app-4'))).toHaveTextContent(/^Accept by /);
+      expect(screen.getByTestId(offerDeadline('app-5'))).toHaveTextContent(/^Deadline was /);
+      expect(screen.getByTestId(offerDeadline('app-6'))).toHaveTextContent(
+        messagesEn.applications.offer.noDeadline,
+      );
+      expect(screen.queryByTestId(offerDeadline('app-7'))).not.toBeInTheDocument();
+      expect(screen.getByTestId(extendOfferAction('app-4'))).toBeInTheDocument();
+      expect(screen.queryByTestId(extendOfferAction('app-5'))).not.toBeInTheDocument();
+      expect(screen.getByTestId(extendOfferAction('app-6'))).toBeInTheDocument();
+    });
+
+    it('asks for the deadline only with an offer, and sends the suggested day', async () => {
+      renderPage();
+      await chooseStatus('app-7', messagesEn.applicationStatuses.WAITLISTED);
+      expect(
+        screen.queryByTestId(instituteAdmissionApplications.offerAcceptByInput),
+      ).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId(instituteAdmissionApplications.statusChangeSelect));
+      await userEvent.click(
+        await screen.findByRole('option', { name: messagesEn.applicationStatuses.OFFER_MADE }),
+      );
+      expect(
+        await screen.findByTestId(instituteAdmissionApplications.offerAcceptByInput),
+      ).toHaveValue(daysAhead(7));
+      await submitStatus();
+
+      await waitFor(() =>
+        expect(updateApplication).toHaveBeenCalledWith({
+          variables: {
+            id: 'app-7',
+            input: { status: 'OFFER_MADE', offerAcceptBy: daysAhead(7) },
+          },
+        }),
+      );
+    });
+
+    it('sends no deadline with another status and never offers EXPIRED', async () => {
+      renderPage();
+      await userEvent.click(screen.getByTestId('application-status-btn-app-4'));
+      await userEvent.click(
+        await screen.findByTestId(instituteAdmissionApplications.statusChangeSelect),
+      );
+      expect(
+        screen.queryByRole('option', { name: messagesEn.applicationStatuses.EXPIRED }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(
+        await screen.findByRole('option', { name: messagesEn.applicationStatuses.OFFER_ACCEPTED }),
+      );
+      await submitStatus();
+      await waitFor(() =>
+        expect(updateApplication).toHaveBeenCalledWith({
+          variables: { id: 'app-4', input: { status: 'OFFER_ACCEPTED' } },
+        }),
+      );
+    });
+
+    it('shows a refused deadline under the field and an expired offer above the button', async () => {
+      renderPage();
+      updateApplication.mockRejectedValueOnce(serverError(ErrorCode.OFFER_DEADLINE_INVALID));
+      await chooseStatus('app-7', messagesEn.applicationStatuses.OFFER_MADE);
+      await submitStatus();
+      expect(await screen.findByText(messagesEn.errors.offerDeadlineInvalid)).toBeInTheDocument();
+      expect(screen.queryByTestId(testIds.form.submitError)).not.toBeInTheDocument();
+
+      // Another status hides the field; its error must not block the submit.
+      await userEvent.click(screen.getByTestId(instituteAdmissionApplications.statusChangeSelect));
+      await userEvent.click(
+        await screen.findByRole('option', { name: messagesEn.applicationStatuses.WAITLISTED }),
+      );
+      await submitStatus();
+      await waitFor(() =>
+        expect(updateApplication).toHaveBeenLastCalledWith({
+          variables: { id: 'app-7', input: { status: 'WAITLISTED' } },
+        }),
+      );
+
+      updateApplication.mockRejectedValueOnce(serverError(ErrorCode.OFFER_EXPIRED));
+      await chooseStatus('app-5', messagesEn.applicationStatuses.OFFER_ACCEPTED);
+      await submitStatus();
+      const alert = await screen.findByTestId(testIds.form.submitError);
+      expect(alert).toHaveTextContent(messagesEn.errors.offerExpired);
+      expect(alert).not.toHaveTextContent('raw server text');
+    });
+
+    it('shows the institute day, and saves it unchanged, in a browser east of the institute', async () => {
+      vi.stubEnv('TZ', 'Pacific/Auckland');
+      try {
+        // Already the next day in this browser when the Indian day ends.
+        expect(new Date('2026-05-01T18:29:59.999Z').getDate()).toBe(2);
+        renderPage();
+        expect(
+          screen.getByTestId(instituteAdmissionApplications.offerDeadline('app-5')),
+        ).toHaveTextContent('Deadline was 01 May 2026');
+
+        await userEvent.click(
+          screen.getByTestId(instituteAdmissionApplications.extendOfferAction('app-4')),
+        );
+        await userEvent.click(
+          await screen.findByTestId(instituteAdmissionApplications.extendOfferSubmitBtn),
+        );
+        await waitFor(() =>
+          expect(extendOffer).toHaveBeenCalledWith({
+            variables: { id: 'app-4', acceptBy: offerApp.offerAcceptBy },
+          }),
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('moves the deadline from the current one', async () => {
+      renderPage();
+      await userEvent.click(
+        screen.getByTestId(instituteAdmissionApplications.extendOfferAction('app-4')),
+      );
+      const input = await screen.findByTestId(instituteAdmissionApplications.offerAcceptByInput);
+      expect(input).toHaveValue(offerApp.offerAcceptBy);
+      const submit = screen.getByTestId(instituteAdmissionApplications.extendOfferSubmitBtn);
+      fireEvent.change(input, { target: { value: '' } });
+      await userEvent.click(submit);
+      expect(
+        await screen.findByText(messagesEn.applications.offer.acceptByRequired),
+      ).toBeInTheDocument();
+      expect(extendOffer).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: daysAhead(20) } });
+      await userEvent.click(
+        screen.getByTestId(instituteAdmissionApplications.extendOfferSubmitBtn),
+      );
+      await waitFor(() =>
+        expect(extendOffer).toHaveBeenCalledWith({
+          variables: { id: 'app-4', acceptBy: daysAhead(20) },
+        }),
+      );
+    });
   });
 
   it('lists the documents of an open application with one button per page and lets them change', async () => {

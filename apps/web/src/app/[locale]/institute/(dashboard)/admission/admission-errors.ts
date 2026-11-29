@@ -12,6 +12,8 @@ const ADMISSION_ERROR_KEYS = {
   [ErrorCode.STANDARD_NOT_FOUND]: 'standardNotFound',
   [ErrorCode.SECTION_REQUIRED]: 'sectionRequired',
   [ErrorCode.SECTION_STANDARD_MISMATCH]: 'sectionStandardMismatch',
+  [ErrorCode.OFFER_EXPIRED]: 'offerExpired',
+  [ErrorCode.OFFER_DEADLINE_INVALID]: 'offerDeadlineInvalid',
   [ErrorCode.VALIDATION_FAILED]: 'validation',
   [ErrorCode.FORBIDDEN]: 'forbidden',
 } as const;

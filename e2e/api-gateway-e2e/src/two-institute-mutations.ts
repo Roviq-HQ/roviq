@@ -130,6 +130,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'deleteSubjectTopic.id': 'subject_topics',
   'deleteTimetable.ids': 'timetables',
   'endImpersonation.sessionId': 'impersonation_sessions',
+  'extendApplicationOffer.id': 'admission_applications',
   'generateCertificatePdf.id': 'issued_certificates',
   'generateTCPdf.id': 'tc_register',
   'issueCertificate.id': 'issued_certificates',

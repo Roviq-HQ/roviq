@@ -1,5 +1,6 @@
 import type { AdmissionApplicationStatus } from '@roviq/common-types';
 import type {
+  ApplicationOfferState,
   ApplicationRecord,
   ApplicationUpdate,
   EnquiryConversionData,
@@ -47,16 +48,20 @@ export abstract class AdmissionRepository {
     actorId: string,
     data: NewApplicationData,
   ): Promise<ApplicationRecord>;
-  abstract findApplicationStatus(
+  abstract findApplicationOfferState(
     tenantId: string,
     id: string,
-  ): Promise<AdmissionApplicationStatus | null>;
-  /** Writes only while the status is still `expectedStatus`; null when a concurrent writer moved it. */
+  ): Promise<ApplicationOfferState | null>;
+  /**
+   * Writes only while the status is still `expectedStatus`; null when a concurrent writer moved it.
+   * With `offerOpenAt` it also writes nothing when the offer's deadline is at or before that time.
+   */
   abstract updateApplicationIfStatus(
     tenantId: string,
     id: string,
     expectedStatus: AdmissionApplicationStatus,
     updates: ApplicationUpdate,
+    offerOpenAt?: Date,
   ): Promise<ApplicationRecord | null>;
   abstract sectionInStandard(
     tenantId: string,

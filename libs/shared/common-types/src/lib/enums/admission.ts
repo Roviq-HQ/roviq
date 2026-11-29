@@ -90,6 +90,12 @@ export const AdmissionApplicationStatus = Object.fromEntries(
 /** Width of `admission_applications.rejection_reason`; the reject dialog and API enforce the same limit. */
 export const REJECTION_REASON_MAX_LENGTH = 255;
 
+/** The offer form suggests a deadline this many days after today. */
+export const DEFAULT_OFFER_VALIDITY_DAYS = 7;
+
+/** An offer's deadline is at most this many days after today. */
+export const MAX_OFFER_VALIDITY_DAYS = 180;
+
 // ---------------------------------------------------------------------------
 
 /**

@@ -6,9 +6,12 @@ import {
   ADMISSION_APPLICATION_STATE_MACHINE,
   AdmissionApplicationStatus,
   BusinessException,
+  calendarDaysBetween,
   EnquirySource,
   EnquiryStatus,
   ErrorCode,
+  isCalendarDate,
+  MAX_OFFER_VALIDITY_DAYS,
   REJECTION_REASON_MAX_LENGTH,
 } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
@@ -19,6 +22,8 @@ import {
   Connection as TemporalConnection,
   WorkflowExecutionAlreadyStartedError,
 } from '@temporalio/client';
+import { endOfInstituteDay, instituteDayOf } from '../../common/timezone';
+import { OwnInstituteRepository } from '../management/repositories/own-institute.repository';
 import { AdmissionReadRepository } from './admission-read.repository';
 import type {
   CreateApplicationInput,
@@ -29,7 +34,7 @@ import type { UpdateEnquiryInput } from './dto/update-enquiry.input';
 import type { ApplicationModel } from './models/application.model';
 import type { EnquiryModel } from './models/enquiry.model';
 import { AdmissionRepository } from './repositories/admission.repository';
-import type { ApplicationUpdate } from './repositories/types';
+import type { ApplicationOfferState, ApplicationUpdate } from './repositories/types';
 import { STUDENT_ADMISSION_TASK_QUEUE } from './workflows/student-admission.types';
 
 @Injectable()
@@ -41,6 +46,7 @@ export class AdmissionService {
     private readonly eventBus: EventBusService,
     private readonly readRepository: AdmissionReadRepository,
     private readonly config: ConfigService,
+    private readonly ownInstitute: OwnInstituteRepository,
   ) {}
 
   private getTenantId(): string {
@@ -306,7 +312,97 @@ export class AdmissionService {
         'Enrolment runs through approveApplication, not a direct status update',
       );
     }
+    // EXPIRED is written only by the offer expiry job; staff end an offer early with WITHDRAWN.
+    if (input.status === AdmissionApplicationStatus.EXPIRED) {
+      throw new BusinessException(
+        ErrorCode.INVALID_STATE_TRANSITION,
+        'An offer expires by its deadline, not by a direct status update',
+      );
+    }
     return this.transitionApplication(id, input, {});
+  }
+
+  /** Moves the deadline of an offer that is still open, earlier or later. */
+  async extendApplicationOffer(id: string, acceptBy: string): Promise<ApplicationModel> {
+    const tenantId = this.getTenantId();
+    const actorId = this.getUserId();
+    const now = new Date();
+
+    const current = await this.findOfferState(tenantId, id);
+    if (current.status !== AdmissionApplicationStatus.OFFER_MADE) {
+      throw new BusinessException(
+        ErrorCode.INVALID_STATE_TRANSITION,
+        'Only an open offer has a deadline to move',
+      );
+    }
+    this.assertOfferOpen(current, now);
+    const offerExpiresAt = await this.resolveOfferDeadline(acceptBy, now);
+
+    const updated = await this.repository.updateApplicationIfStatus(
+      tenantId,
+      id,
+      AdmissionApplicationStatus.OFFER_MADE,
+      { offerExpiresAt, updatedBy: actorId },
+      now,
+    );
+    if (!updated) return this.refuseLostOffer(tenantId, id, now);
+
+    this.logger.log(`Application ${id}: offer deadline moved`);
+    return updated;
+  }
+
+  private async findOfferState(tenantId: string, id: string): Promise<ApplicationOfferState> {
+    const state = await this.repository.findApplicationOfferState(tenantId, id);
+    if (!state) {
+      throw new BusinessException(ErrorCode.APPLICATION_NOT_FOUND, 'Application not found');
+    }
+    return state;
+  }
+
+  private offerDeadlinePassed(state: ApplicationOfferState, now: Date): boolean {
+    return state.offerExpiresAt !== null && state.offerExpiresAt <= now;
+  }
+
+  private assertOfferOpen(state: ApplicationOfferState, now: Date): void {
+    if (this.offerDeadlinePassed(state, now)) {
+      throw new BusinessException(ErrorCode.OFFER_EXPIRED, 'The offer deadline has passed');
+    }
+  }
+
+  /** The guarded write matched nothing: the offer expired meanwhile, or another writer moved it. */
+  private async refuseLostOffer(tenantId: string, id: string, now: Date): Promise<never> {
+    const state = await this.findOfferState(tenantId, id);
+    if (
+      state.status === AdmissionApplicationStatus.EXPIRED ||
+      (state.status === AdmissionApplicationStatus.OFFER_MADE &&
+        this.offerDeadlinePassed(state, now))
+    ) {
+      throw new BusinessException(ErrorCode.OFFER_EXPIRED, 'The offer deadline has passed');
+    }
+    throw new BusinessException(
+      ErrorCode.CONCURRENT_MODIFICATION,
+      'Application status changed while this update was in progress — reload and retry',
+    );
+  }
+
+  /** The end of `acceptBy` in the institute's timezone; refuses a date that is not allowed. */
+  private async resolveOfferDeadline(acceptBy: string | undefined, now: Date): Promise<Date> {
+    const invalid = (message: string) =>
+      new BusinessException(ErrorCode.OFFER_DEADLINE_INVALID, message);
+    if (!acceptBy) throw invalid('An offer needs the last day it can be accepted');
+    if (!isCalendarDate(acceptBy)) throw invalid('The offer deadline is not a YYYY-MM-DD date');
+
+    const institute = await this.ownInstitute.find();
+    if (!institute) {
+      throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, 'Institute not found');
+    }
+    // Inclusive of both days, 0 when the deadline is before today.
+    const days = calendarDaysBetween(instituteDayOf(now, institute), acceptBy);
+    if (days === 0) throw invalid('The offer deadline is in the past');
+    if (days > MAX_OFFER_VALIDITY_DAYS + 1) {
+      throw invalid(`The offer deadline is more than ${MAX_OFFER_VALIDITY_DAYS} days ahead`);
+    }
+    return endOfInstituteDay(acceptBy, institute);
   }
 
   private async transitionApplication(
@@ -317,12 +413,25 @@ export class AdmissionService {
     const tenantId = this.getTenantId();
     const actorId = this.getUserId();
 
-    const oldStatus = await this.repository.findApplicationStatus(tenantId, id);
-    if (!oldStatus) {
-      throw new BusinessException(ErrorCode.APPLICATION_NOT_FOUND, 'Application not found');
-    }
+    const now = new Date();
+    const current = await this.findOfferState(tenantId, id);
+    const oldStatus = current.status;
 
     ADMISSION_APPLICATION_STATE_MACHINE.assertTransition(oldStatus, input.status);
+
+    const makesOffer = input.status === AdmissionApplicationStatus.OFFER_MADE;
+    const acceptsOffer = input.status === AdmissionApplicationStatus.OFFER_ACCEPTED;
+    // An empty text is a value that was sent; only null and undefined mean no deadline.
+    if (!makesOffer && (input.offerAcceptBy ?? null) !== null) {
+      throw new BusinessException(
+        ErrorCode.OFFER_DEADLINE_INVALID,
+        'Only an offer takes a deadline',
+      );
+    }
+    const offerExpiresAt = makesOffer
+      ? await this.resolveOfferDeadline(input.offerAcceptBy, now)
+      : null;
+    if (acceptsOffer) this.assertOfferOpen(current, now);
 
     const updates: ApplicationUpdate = {
       status: input.status,
@@ -330,8 +439,8 @@ export class AdmissionService {
     };
 
     if (input.sectionId) {
-      const current = await this.getApplication(id);
-      await this.assertSectionOfStandard(tenantId, input.sectionId, current.standardId);
+      const application = await this.getApplication(id);
+      await this.assertSectionOfStandard(tenantId, input.sectionId, application.standardId);
     }
     if (input.sectionId !== undefined) updates.sectionId = input.sectionId;
     if (input.formData !== undefined) updates.formData = input.formData;
@@ -339,22 +448,27 @@ export class AdmissionService {
     if (input.interviewScore !== undefined) updates.interviewScore = input.interviewScore;
     if (input.meritRank !== undefined) updates.meritRank = input.meritRank;
 
-    const now = new Date();
-    if (input.status === AdmissionApplicationStatus.OFFER_MADE) updates.offeredAt = now;
-    if (input.status === AdmissionApplicationStatus.OFFER_ACCEPTED) updates.offerAcceptedAt = now;
+    if (makesOffer) {
+      updates.offeredAt = now;
+      updates.offerExpiresAt = offerExpiresAt;
+    }
+    if (acceptsOffer) updates.offerAcceptedAt = now;
     if (input.status === AdmissionApplicationStatus.REJECTED) {
       updates.rejectedAt = now;
       updates.rejectionReason = extra.rejectionReason ?? null;
     }
 
     // Status predicate makes the transition atomic: a concurrent writer that
-    // already moved the row leaves this UPDATE matching nothing.
+    // already moved the row leaves this UPDATE matching nothing. An accept also carries the
+    // deadline, so it and the expiry job cannot both win.
     const updated = await this.repository.updateApplicationIfStatus(
       tenantId,
       id,
       oldStatus,
       updates,
+      acceptsOffer ? now : undefined,
     );
+    if (!updated && acceptsOffer) return this.refuseLostOffer(tenantId, id, now);
     if (!updated) {
       throw new BusinessException(
         ErrorCode.CONCURRENT_MODIFICATION,

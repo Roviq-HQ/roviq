@@ -5,7 +5,7 @@
  * institute-local wall-clock time rather than the server's UTC clock.
  */
 
-import { formatInTimeZone, toZonedTime } from 'date-fns-tz';
+import { formatInTimeZone, fromZonedTime, toZonedTime } from 'date-fns-tz';
 
 const DEFAULT_INSTITUTE_TIMEZONE = 'Asia/Kolkata';
 
@@ -46,4 +46,23 @@ export function getInstituteNow(institute: InstituteTzShape): Date {
  */
 export function getInstituteToday(institute: InstituteTzShape): string {
   return formatInTimeZone(new Date(), resolveTimezone(institute), 'yyyy-MM-dd');
+}
+
+/**
+ * The last millisecond of a `YYYY-MM-DD` calendar day in the institute's timezone, as an instant:
+ * "until the end of that day".
+ *
+ * Falls back to `Asia/Kolkata` if the institute row has a missing timezone.
+ */
+export function endOfInstituteDay(date: string, institute: InstituteTzShape): Date {
+  return fromZonedTime(`${date}T23:59:59.999`, resolveTimezone(institute));
+}
+
+/**
+ * The `YYYY-MM-DD` calendar day an instant falls on in the institute's timezone.
+ *
+ * Falls back to `Asia/Kolkata` if the institute row has a missing timezone.
+ */
+export function instituteDayOf(instant: Date, institute: InstituteTzShape): string {
+  return formatInTimeZone(instant, resolveTimezone(institute), 'yyyy-MM-dd');
 }

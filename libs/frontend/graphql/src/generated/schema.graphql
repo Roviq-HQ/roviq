@@ -931,6 +931,11 @@ type ApplicationModel {
   interviewScore: String
   isRteApplication: Boolean!
   meritRank: Int
+
+  """
+  Last day the offer can be accepted: the day of offerExpiresAt in the institute timezone (YYYY-MM-DD). Null without a deadline.
+  """
+  offerAcceptBy: String
   offerAcceptedAt: DateTime
   offerExpiresAt: DateTime
   offeredAt: DateTime
@@ -4747,6 +4752,17 @@ type Mutation {
   exportComplianceReport(input: ExportComplianceReportInput!): ExportReportModel!
 
   """
+  Move the deadline of an open offer. Only while status is OFFER_MADE and the current deadline has not passed.
+  """
+  extendApplicationOffer(
+    """
+    Last day the offer can be accepted (YYYY-MM-DD, institute timezone, today to 180 days ahead)
+    """
+    acceptBy: String!
+    id: ID!
+  ): ApplicationModel!
+
+  """
   Get a download URL for one file, valid for 60 seconds. A mutation, so every call is audited.
   """
   fileDownloadUrl(fileId: ID!): String!
@@ -8155,6 +8171,11 @@ input UpdateApplicationInput {
   formData: JSON
   interviewScore: String
   meritRank: Int
+
+  """
+  Last day the offer can be accepted (YYYY-MM-DD, institute timezone, today to 180 days ahead). Required when status is OFFER_MADE; refused with any other status.
+  """
+  offerAcceptBy: String
   sectionId: ID
 
   """New status (validated by state machine)"""

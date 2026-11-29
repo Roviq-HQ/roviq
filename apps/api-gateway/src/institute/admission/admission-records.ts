@@ -4,7 +4,38 @@ import type { ApplicationModel } from './models/application.model';
 import type { EnquiryModel } from './models/enquiry.model';
 
 type EnquiryRow = InferSelectModel<typeof enquiries>;
-type ApplicationRow = InferSelectModel<typeof admissionApplications>;
+
+/** What `toApplicationModel` reads. */
+export const APPLICATION_COLUMNS = [
+  'id',
+  'createdBy',
+  'tenantId',
+  'enquiryId',
+  'academicYearId',
+  'standardId',
+  'sectionId',
+  'formData',
+  'status',
+  'isRteApplication',
+  'testScore',
+  'interviewScore',
+  'meritRank',
+  'rteLotteryRank',
+  'offeredAt',
+  'offerExpiresAt',
+  'offerAcceptedAt',
+  'rejectionReason',
+  'rejectedAt',
+  'studentProfileId',
+  'version',
+  'createdAt',
+  'updatedAt',
+] as const;
+
+type ApplicationRow = Pick<
+  InferSelectModel<typeof admissionApplications>,
+  (typeof APPLICATION_COLUMNS)[number]
+>;
 
 export function toEnquiryModel(row: EnquiryRow): EnquiryModel & { createdBy: string } {
   return {

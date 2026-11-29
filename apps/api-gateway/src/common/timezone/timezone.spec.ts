@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getInstituteNow, getInstituteToday } from './timezone';
+import { endOfInstituteDay, getInstituteNow, getInstituteToday, instituteDayOf } from './timezone';
 
 describe('timezone helpers', () => {
   beforeEach(() => {
@@ -78,6 +78,31 @@ describe('timezone helpers', () => {
       // Same assertions as the Kolkata case confirm the fallback took effect.
       expect(now.getDate()).toBe(16);
       expect(now.getHours()).toBe(5);
+    });
+  });
+
+  describe('instituteDayOf', () => {
+    it('keeps the day until its last millisecond and changes it after', () => {
+      const tz = { timezone: 'Asia/Kolkata' };
+      const end = endOfInstituteDay('2026-04-16', tz);
+      expect(instituteDayOf(end, tz)).toBe('2026-04-16');
+      expect(instituteDayOf(new Date(end.getTime() + 1), tz)).toBe('2026-04-17');
+      expect(instituteDayOf(end, { timezone: null })).toBe('2026-04-16');
+      expect(instituteDayOf(end, { timezone: 'Pacific/Auckland' })).toBe('2026-04-17');
+    });
+  });
+
+  describe('endOfInstituteDay', () => {
+    it('ends the day at 18:29:59.999 UTC in Asia/Kolkata, also by default', () => {
+      const end = '2026-04-16T18:29:59.999Z';
+      expect(endOfInstituteDay('2026-04-16', { timezone: 'Asia/Kolkata' }).toISOString()).toBe(end);
+      expect(endOfInstituteDay('2026-04-16', { timezone: null }).toISOString()).toBe(end);
+    });
+
+    it('follows the daylight saving of the institute timezone', () => {
+      const tz = { timezone: 'America/New_York' };
+      expect(endOfInstituteDay('2026-07-01', tz).toISOString()).toBe('2026-07-02T03:59:59.999Z');
+      expect(endOfInstituteDay('2026-12-01', tz).toISOString()).toBe('2026-12-02T04:59:59.999Z');
     });
   });
 });

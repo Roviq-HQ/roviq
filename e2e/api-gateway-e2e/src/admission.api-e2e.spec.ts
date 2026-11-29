@@ -5,7 +5,8 @@
  *   01-create-enquiry         — create + basic fields + isDuplicate=false
  *   02-list-enquiries         — list + status filter + search
  *   03-convert-to-application — enquiry → application, status=submitted
- *   04-application-lifecycle  — SUBMITTED → DOCUMENTS_PENDING → … → FEE_PAID,
+ *   04-application-lifecycle  — SUBMITTED → DOCUMENTS_PENDING → … → FEE_PAID (the offer with
+ *                               its deadline),
  *                               approveApplication → ENROLLED via
  *                               StudentAdmissionWorkflow, rejectApplication
  *   05-admission-statistics   — funnel + ratios
@@ -34,6 +35,9 @@ import { SEED } from '../../shared/seed-fixtures';
 import { loginAsInstituteAdmin } from './helpers/auth';
 import { gql } from './helpers/gql-client';
 import { subscribeOnce } from './helpers/ws-client';
+
+/** Five days from today: inside the allowed range in any timezone. */
+const OFFER_ACCEPT_BY = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
 
 describe('Admission E2E', () => {
   let accessToken: string;
@@ -260,10 +264,16 @@ describe('Admission E2E', () => {
     const UPDATE = `
       mutation UpdateApp($id: ID!, $input: UpdateApplicationInput!) {
         updateApplication(id: $id, input: $input) {
-          id status offeredAt offerAcceptedAt
+          id status offeredAt offerExpiresAt offerAcceptBy offerAcceptedAt
         }
       }
     `;
+
+    /** An offer needs its deadline; every other status goes alone. */
+    const transitionInput = (status: AdmissionApplicationStatus) => ({
+      status,
+      ...(status === AdmissionApplicationStatus.OFFER_MADE && { offerAcceptBy: OFFER_ACCEPT_BY }),
+    });
 
     it('walks SUBMITTED → DOCUMENTS_PENDING → DOCUMENTS_VERIFIED → OFFER_MADE → OFFER_ACCEPTED → FEE_PENDING → FEE_PAID', async () => {
       // Create application directly (skipping the enquiry step — tested in 03).
@@ -302,7 +312,7 @@ describe('Admission E2E', () => {
       for (const step of transitions) {
         const res = await gql<{ updateApplication: ApplicationModel }>(
           UPDATE,
-          { id: appId, input: { status: step.to } },
+          { id: appId, input: transitionInput(step.to) },
           accessToken,
         );
         expect(res.errors, `transition to ${step.to} failed`).toBeUndefined();
@@ -312,6 +322,13 @@ describe('Admission E2E', () => {
             res.data?.updateApplication[step.expectTimestamp],
             `${step.expectTimestamp} should be set after ${step.to}`,
           ).toBeTruthy();
+        }
+        if (step.to === AdmissionApplicationStatus.OFFER_MADE) {
+          const offerExpiresAt = res.data?.updateApplication.offerExpiresAt;
+          assert(offerExpiresAt);
+          // The end of that day in the seeded institute's timezone, UTC+5:30.
+          expect(new Date(offerExpiresAt).toISOString()).toBe(`${OFFER_ACCEPT_BY}T18:29:59.999Z`);
+          expect(res.data?.updateApplication.offerAcceptBy).toBe(OFFER_ACCEPT_BY);
         }
       }
     });
@@ -336,7 +353,7 @@ describe('Admission E2E', () => {
         AdmissionApplicationStatus.FEE_PENDING,
         AdmissionApplicationStatus.FEE_PAID,
       ]) {
-        const r = await gql(UPDATE, { id: appId, input: { status } }, accessToken);
+        const r = await gql(UPDATE, { id: appId, input: transitionInput(status) }, accessToken);
         expect(r.errors, `transition to ${status} failed`).toBeUndefined();
       }
       return appId;

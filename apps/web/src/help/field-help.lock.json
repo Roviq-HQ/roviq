@@ -100,6 +100,16 @@
       "libs/shared/common-types/src/lib/enums/admission.ts#ENQUIRY_SOURCE_VALUES": "7e885313268486ed"
     }
   },
+  "admission.offer.acceptBy": {
+    "reviewedReason": "Re-read: the range now uses the request's own clock; same days, same limits, copy still true",
+    "targets": {
+      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.assertOfferOpen": "bda640cf74f30586",
+      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.extendApplicationOffer": "f55a7afe401c0693",
+      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.resolveOfferDeadline": "be100843c1ddce1b",
+      "apps/api-gateway/src/institute/admission/offer-expiry.ts": "cdd1d4d7ec7c31f8",
+      "apps/api-gateway/src/institute/admission/workflows/offer-expiry.schedule.ts": "d6ae0fb598751688"
+    }
+  },
   "certificates.other.purpose": {
     "reviewedReason": "requestCertificate now refuses an inactive template; the purpose text is still printed as described",
     "targets": {

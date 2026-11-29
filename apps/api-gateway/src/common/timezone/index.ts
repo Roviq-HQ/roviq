@@ -1,1 +1,7 @@
-export { getInstituteNow, getInstituteToday, type InstituteTzShape } from './timezone';
+export {
+  endOfInstituteDay,
+  getInstituteNow,
+  getInstituteToday,
+  type InstituteTzShape,
+  instituteDayOf,
+} from './timezone';

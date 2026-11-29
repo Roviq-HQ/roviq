@@ -230,7 +230,8 @@ function getNextApplicationStatuses(status: string): readonly ApplicationStatusK
   return APPLICATION_TRANSITIONS[key] ?? [];
 }
 
-// ENROLLED is written only by the enrolment workflow (Approve & enrol), never picked by hand.
+// ENROLLED is written only by the enrolment workflow (Approve & enrol) and EXPIRED only by the
+// offer expiry job; neither is picked by hand.
 export function getSelectableApplicationStatuses(status: string): readonly ApplicationStatusKey[] {
-  return getNextApplicationStatuses(status).filter((s) => s !== 'ENROLLED');
+  return getNextApplicationStatuses(status).filter((s) => s !== 'ENROLLED' && s !== 'EXPIRED');
 }

@@ -301,6 +301,7 @@ Environment variables live in `.env` (gitignored). Copy `.env.example` to `.env`
 | S3_PUBLIC_BASE_URL | Stable base URL of the public bucket (a CDN in production) |
 | TEMPORAL_ADDRESS | Temporal server (host:port) |
 | FILE_SWEEPER_WORKER_ENABLED | `true` runs the hourly file sweeper worker in this gateway and creates its Temporal schedule (ROV-300). Unset or anything else: off |
+| STUDENT_ADMISSION_WORKER_ENABLED | `true` runs the student admission worker (task queue `student-admission`) in this gateway and keeps the `admission-offer-expiry` schedule (ROV-270). Unset or anything else: off, approved applicants are not enrolled and overdue offers stay `OFFER_MADE` |
 | COMPLIANCE_EXPORT_WORKER_ENABLED | `true` runs the compliance export worker (task queue `compliance-export`) in this gateway (ROV-296). Unset or anything else: off, and requested exports stay PENDING |
 | TC_ISSUANCE_WORKER_ENABLED | `true` runs the TC issuance worker (task queue `tc-issuance`, or `TEMPORAL_TC_TASK_QUEUE`) in this gateway (ROV-232). Unset or anything else: off, and a requested TC stays REQUESTED |
 | INSTITUTE_SETUP_WORKER_ENABLED | `true` runs the institute setup worker (task queue `institute-setup`) in this gateway (ROV-232). Unset or anything else: off, and an approved institute request never finishes setup |

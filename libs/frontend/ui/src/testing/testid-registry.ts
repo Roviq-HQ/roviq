@@ -1120,6 +1120,13 @@ export const testIds = {
     statusChangeSelect: 'status-change-select',
     statusChangeCancelBtn: 'status-change-cancel-btn',
     statusChangeSubmitBtn: 'status-change-submit-btn',
+    // Offer deadline
+    offerAcceptByInput: 'application-offer-accept-by-input',
+    offerDeadline: (id: string) => `application-offer-deadline-${id}`,
+    extendOfferAction: (id: string) => `application-extend-offer-btn-${id}`,
+    extendOfferDialog: 'extend-offer-dialog',
+    extendOfferCancelBtn: 'extend-offer-cancel-btn',
+    extendOfferSubmitBtn: 'extend-offer-submit-btn',
     // Documents dialog
     documentsBtn: (id: string) => `application-documents-btn-${id}`,
     documentsDialog: 'application-documents-dialog',
