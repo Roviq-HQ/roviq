@@ -42,6 +42,8 @@ import { FileScanner } from '../../../files/scan/file-scanner';
 
 const ORIGIN = 'test:admission-foreign-id';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
+const DAY_MS = 86_400_000;
+const daysAhead = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10);
 const PDF = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n');
 
 const GET_APPLICATION = /* GraphQL */ `
@@ -139,6 +141,13 @@ const UPDATE_APPLICATION = /* GraphQL */ `
     }
   }
 `;
+const EXTEND_OFFER = /* GraphQL */ `
+  mutation ExtendApplicationOffer($id: ID!, $acceptBy: String!) {
+    extendApplicationOffer(id: $id, acceptBy: $acceptBy) {
+      id
+    }
+  }
+`;
 const APPROVE = /* GraphQL */ `
   mutation ApproveApplication($id: ID!, $sectionId: ID) {
     approveApplication(id: $id, sectionId: $sectionId) {
@@ -178,6 +187,8 @@ interface Fixture {
   applicationId: string;
   /** FEE_PAID, with no section chosen yet. */
   feePaidApplicationId: string;
+  /** OFFER_MADE, with a deadline tomorrow. */
+  offerApplicationId: string;
   documentId: string;
   documentFileId: string;
   /** An application document upload the institute's admin has not attached yet. */
@@ -211,7 +222,7 @@ describe('admission: another institute id (ROV-293)', () => {
   const snapshot = () =>
     asAdmin(async (tx) => {
       const tenants = [instA.tenantId, instB.tenantId];
-      const foreignApplications = [b.applicationId, b.feePaidApplicationId];
+      const foreignApplications = [b.applicationId, b.feePaidApplicationId, b.offerApplicationId];
       return {
         enquiries: await tx
           .select()
@@ -330,6 +341,7 @@ describe('admission: another institute id (ROV-293)', () => {
     inst: TestInstitute,
     scope: { yearId: string; standardId: string },
     status: AdmissionApplicationStatus,
+    offerExpiresAt: Date | null = null,
   ) => {
     const [row] = await tx
       .insert(admissionApplications)
@@ -339,6 +351,7 @@ describe('admission: another institute id (ROV-293)', () => {
         standardId: scope.standardId,
         formData: { studentName: 'Asha' },
         status,
+        offerExpiresAt,
         ...BY,
       })
       .returning({ id: admissionApplications.id });
@@ -412,6 +425,13 @@ describe('admission: another institute id (ROV-293)', () => {
           inst,
           scope,
           AdmissionApplicationStatus.FEE_PAID,
+        ),
+        offerApplicationId: await addApplication(
+          tx,
+          inst,
+          scope,
+          AdmissionApplicationStatus.OFFER_MADE,
+          new Date(Date.now() + DAY_MS),
         ),
         documentId: document.id,
         documentFileId,
@@ -512,8 +532,10 @@ describe('admission: another institute id (ROV-293)', () => {
         listApplications: { totalCount: number; edges: { node: { id: string } }[] };
       }>(LIST_APPLICATIONS, { filter: { [filter]: b[key] } });
 
-      expect(own?.listApplications.totalCount).toBe(2);
-      expect(ids(own)).toEqual([a.applicationId, a.feePaidApplicationId].sort());
+      expect(own?.listApplications.totalCount).toBe(3);
+      expect(ids(own)).toEqual(
+        [a.applicationId, a.feePaidApplicationId, a.offerApplicationId].sort(),
+      );
       expect(foreign).toEqual({ listApplications: { totalCount: 0, edges: [] } });
     });
 
@@ -739,6 +761,16 @@ describe('admission: another institute id (ROV-293)', () => {
         UPDATE_APPLICATION,
         { id, input: { status: 'DOCUMENTS_PENDING', sectionId: b.sectionId } },
         ErrorCode.SECTION_NOT_FOUND,
+      );
+    });
+  });
+
+  describe('extendApplicationOffer', () => {
+    it('should refuse an offer of another institute and change neither institute', async () => {
+      await refusesAndWritesNothing(
+        EXTEND_OFFER,
+        { id: b.offerApplicationId, acceptBy: daysAhead(5) },
+        ErrorCode.APPLICATION_NOT_FOUND,
       );
     });
   });

@@ -72,4 +72,14 @@ export class UpdateApplicationInput {
   @IsOptional()
   @IsInt()
   meritRank?: number;
+
+  // The service checks the date, so every bad one answers OFFER_DEADLINE_INVALID.
+  @Field({
+    nullable: true,
+    description:
+      'Last day the offer can be accepted (YYYY-MM-DD, institute timezone, today to 180 days ahead). Required when status is OFFER_MADE; refused with any other status.',
+  })
+  @IsOptional()
+  @IsString()
+  offerAcceptBy?: string;
 }

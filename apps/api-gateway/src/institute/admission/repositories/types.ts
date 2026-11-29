@@ -26,6 +26,12 @@ export interface NewApplicationData {
 
 export type ApplicationUpdate = Partial<Omit<ApplicationInsert, 'id' | 'tenantId'>>;
 
+export interface ApplicationOfferState {
+  status: AdmissionApplicationStatus;
+  /** Null: no offer yet, or an offer made before deadlines existed. */
+  offerExpiresAt: Date | null;
+}
+
 export interface EnquiryConversionData {
   enquiryId: string;
   application: NewApplicationData;

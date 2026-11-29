@@ -10,15 +10,17 @@ import {
   enquiriesLive,
   membershipsLive,
   mkInstituteCtx,
+  namedColumns,
   sectionsLive,
   standardsLive,
   withTenant,
 } from '@roviq/database';
-import { and, eq } from 'drizzle-orm';
-import { toApplicationModel, toEnquiryModel } from '../admission-records';
+import { and, eq, gt, isNull, or } from 'drizzle-orm';
+import { APPLICATION_COLUMNS, toApplicationModel, toEnquiryModel } from '../admission-records';
 import { nextEnquiryNumber } from '../enquiry-number.sequence';
 import { AdmissionRepository } from './admission.repository';
 import type {
+  ApplicationOfferState,
   ApplicationRecord,
   ApplicationUpdate,
   EnquiryConversionData,
@@ -169,18 +171,21 @@ export class AdmissionDrizzleRepository extends AdmissionRepository {
     return toApplicationModel(rows[0]);
   }
 
-  async findApplicationStatus(
+  async findApplicationOfferState(
     tenantId: string,
     id: string,
-  ): Promise<AdmissionApplicationStatus | null> {
+  ): Promise<ApplicationOfferState | null> {
     const current = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
       return tx
-        .select({ status: admissionApplicationsLive.status })
+        .select({
+          status: admissionApplicationsLive.status,
+          offerExpiresAt: admissionApplicationsLive.offerExpiresAt,
+        })
         .from(admissionApplicationsLive)
         .where(eq(admissionApplicationsLive.id, id))
         .limit(1);
     });
-    return current[0]?.status ?? null;
+    return current[0] ?? null;
   }
 
   async updateApplicationIfStatus(
@@ -188,15 +193,25 @@ export class AdmissionDrizzleRepository extends AdmissionRepository {
     id: string,
     expectedStatus: AdmissionApplicationStatus,
     updates: ApplicationUpdate,
+    offerOpenAt?: Date,
   ): Promise<ApplicationRecord | null> {
     const rows = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
       return tx
         .update(admissionApplications)
         .set(updates)
         .where(
-          and(eq(admissionApplications.id, id), eq(admissionApplications.status, expectedStatus)),
+          and(
+            eq(admissionApplications.id, id),
+            eq(admissionApplications.status, expectedStatus),
+            offerOpenAt
+              ? or(
+                  isNull(admissionApplications.offerExpiresAt),
+                  gt(admissionApplications.offerExpiresAt, offerOpenAt),
+                )
+              : undefined,
+          ),
         )
-        .returning();
+        .returning(namedColumns(admissionApplications, APPLICATION_COLUMNS));
     });
     return rows[0] ? toApplicationModel(rows[0]) : null;
   }

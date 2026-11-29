@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../../auth/auth.module';
 import { FilesModule } from '../../files/files.module';
+import { InstituteRepositoryModule } from '../management/repositories/institute-repository.module';
 import { AdmissionService } from './admission.service';
 import { AdmissionQueryService } from './admission-query.service';
 import { AdmissionReadRepository } from './admission-read.repository';
@@ -17,7 +18,7 @@ import { StandardNameLoaders } from './standard-name.loaders';
 import { StudentAdmissionWorkerService } from './workflows/student-admission.worker';
 
 @Module({
-  imports: [AuthModule, FilesModule, AdmissionRepositoryModule],
+  imports: [AuthModule, FilesModule, InstituteRepositoryModule, AdmissionRepositoryModule],
   providers: [
     AdmissionService,
     AdmissionQueryService,

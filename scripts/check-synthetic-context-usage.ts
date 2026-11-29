@@ -177,6 +177,10 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/admission/__tests__/application.integration.spec.ts',
   'apps/api-gateway/src/institute/admission/__tests__/enquiry.integration.spec.ts',
   'apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts',
+  // ROV-270: scheduled job, no caller. Institute ids across institutes, then each institute's own
+  // update; the spec's fixtures and read-back.
+  'apps/api-gateway/src/institute/admission/offer-expiry.repository.ts',
+  'apps/api-gateway/src/institute/admission/__tests__/offer-expiry.integration.spec.ts',
   // ROV-232: flags test accounts as needing a password change and grants a platform role.
   'apps/api-gateway/src/auth/__tests__/must-change-password.integration.spec.ts',
   // ROV-232: records a first admin on a test institute to check who may read it.

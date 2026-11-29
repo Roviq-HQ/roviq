@@ -359,6 +359,10 @@ export const ErrorCode = {
   ENQUIRY_ALREADY_CONVERTED: 'ENQUIRY_ALREADY_CONVERTED',
   /** A section must be chosen before the applicant can be enrolled */
   SECTION_REQUIRED: 'SECTION_REQUIRED',
+  /** The admission offer's deadline has passed; it can no longer be accepted or moved */
+  OFFER_EXPIRED: 'OFFER_EXPIRED',
+  /** Offer deadline missing, not a date, out of range, or sent with a status that is not an offer */
+  OFFER_DEADLINE_INVALID: 'OFFER_DEADLINE_INVALID',
   /** Chosen section belongs to a different standard than the application */
   SECTION_STANDARD_MISMATCH: 'SECTION_STANDARD_MISMATCH',
   /** Action needs an ENROLLED student (e.g. requesting a TC) */
@@ -656,6 +660,8 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   ACADEMIC_YEAR_NOT_ACTIVE: HttpStatus.CONFLICT,
   ENQUIRY_ALREADY_CONVERTED: HttpStatus.CONFLICT,
   SECTION_REQUIRED: HttpStatus.BAD_REQUEST,
+  OFFER_EXPIRED: HttpStatus.UNPROCESSABLE_ENTITY,
+  OFFER_DEADLINE_INVALID: HttpStatus.BAD_REQUEST,
   SECTION_STANDARD_MISMATCH: HttpStatus.BAD_REQUEST,
   STUDENT_NOT_ENROLLED: HttpStatus.BAD_REQUEST,
   INVALID_DOCUMENT_TYPE: HttpStatus.UNPROCESSABLE_ENTITY,

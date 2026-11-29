@@ -290,6 +290,12 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
   running it, stale uploads and deleted files are never removed from storage. The storage
   access key needs delete rights on both buckets (already in the list under "Object storage").
   It connects with `DATABASE_URL` and runs its queries as `roviq_admin`.
+- **`STUDENT_ADMISSION_WORKER_ENABLED`** (ROV-159, ROV-270): runs `StudentAdmissionWorkflow` and
+  the offer expiry job on task queue `student-admission`, and brings the `admission-offer-expiry`
+  schedule (every 15 minutes) to its spec at start. Without any instance running it, an approved
+  applicant is never enrolled and an overdue offer keeps its `OFFER_MADE` status; accepting it is
+  refused all the same. More than one instance is safe: the schedule skips a run while the previous
+  one is still going. It connects with `DATABASE_URL`.
 - **`COMPLIANCE_EXPORT_WORKER_ENABLED`** (ROV-296): runs `ComplianceExportWorkflow` on task
   queue `compliance-export`, which builds a compliance export (UDISE+, CBSE, BSEH, Shala Darpan,
   RTE, TC register, admission register) and stores it as a `COMPLIANCE_EXPORT` file. Without any

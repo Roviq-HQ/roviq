@@ -48,6 +48,9 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   createEnquiry: {
     spec: 'apps/api-gateway/src/institute/admission/__tests__/admission-foreign-id.integration.spec.ts',
   },
+  extendApplicationOffer: {
+    spec: 'apps/api-gateway/src/institute/admission/__tests__/admission-foreign-id.integration.spec.ts',
+  },
   getApplication: {
     spec: 'apps/api-gateway/src/institute/admission/__tests__/admission-foreign-id.integration.spec.ts',
   },

@@ -4,7 +4,7 @@
   "apps/api-gateway/src/audit/repositories/audit-query.drizzle-repository.ts": 1,
   "apps/api-gateway/src/dlq/repositories/dlq.drizzle-repository.ts": 5,
   "apps/api-gateway/src/institute/admission/admission-read.repository.ts": 3,
-  "apps/api-gateway/src/institute/admission/repositories/admission.drizzle-repository.ts": 6,
+  "apps/api-gateway/src/institute/admission/repositories/admission.drizzle-repository.ts": 5,
   "apps/api-gateway/src/institute/certificate/repositories/certificate.drizzle-repository.ts": 2,
   "apps/api-gateway/src/institute/consent/repositories/consent.drizzle-repository.ts": 2,
   "apps/api-gateway/src/institute/examination/repositories/examination.drizzle-repository.ts": 23,
