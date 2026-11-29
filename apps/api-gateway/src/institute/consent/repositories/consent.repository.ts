@@ -13,8 +13,14 @@ export abstract class ConsentRepository {
     guardianProfileId: string,
     studentProfileId: string,
   ): Promise<boolean>;
-  abstract insertGrant(data: ConsentGrantData): Promise<ConsentRecordRow>;
-  abstract insertWithdrawal(data: ConsentWriteData): Promise<ConsentRecordRow>;
+  /** Null, and nothing written, when the notice is not an active notice of the institute. */
+  abstract insertGrant(data: ConsentGrantData): Promise<ConsentRecordRow | null>;
+  /**
+   * Keeps the notice of the consent being withdrawn, or the active English notice when there was
+   * none. Null, and nothing written, when the institute has neither.
+   */
+  abstract insertWithdrawal(data: ConsentWriteData): Promise<ConsentRecordRow | null>;
+  abstract hasActivePrivacyNotice(tenantId: string): Promise<boolean>;
   /** Latest consent row per purpose for one student. */
   abstract latestForStudent(
     tenantId: string,

@@ -74,8 +74,22 @@ export class ConsentService {
     }
   }
 
+  /** The same answer for an old version, another institute's notice and an unknown id. */
+  private async refuseNotice(tenantId: string): Promise<never> {
+    if (!(await this.repo.hasActivePrivacyNotice(tenantId))) {
+      throw new BusinessException(
+        ErrorCode.PRIVACY_NOTICE_NOT_PUBLISHED,
+        'The institute has not published a privacy notice',
+      );
+    }
+    throw new BusinessException(
+      ErrorCode.PRIVACY_NOTICE_OUTDATED,
+      'The privacy notice shown is not in force; read the current one',
+    );
+  }
+
   /**
-   * Grant consent for a specific data processing purpose.
+   * Grant consent for a specific data processing purpose, under the notice the guardian was shown.
    * Creates a new append-only consent record with is_granted=true.
    */
   async grantConsent(membershipId: string, input: GrantConsentInput, metadata: ConsentMetadata) {
@@ -90,9 +104,11 @@ export class ConsentService {
       studentProfileId: input.studentProfileId,
       purpose: input.purpose,
       verificationMethod: input.verificationMethod ?? null,
+      privacyNoticeId: input.privacyNoticeId,
       ipAddress: metadata.ipAddress ?? null,
       userAgent: metadata.userAgent ?? null,
     });
+    if (!record) return this.refuseNotice(tenantId);
 
     this.eventBus.emit(EVENT_PATTERNS.CONSENT.given, {
       tenantId,
@@ -106,7 +122,8 @@ export class ConsentService {
 
   /**
    * Withdraw consent for a specific data processing purpose.
-   * Creates a NEW append-only row with is_granted=false (never updates existing rows).
+   * Creates a NEW append-only row with is_granted=false (never updates existing rows). It keeps
+   * the notice of the grant, so a notice published since never stands in the way.
    */
   async withdrawConsent(
     membershipId: string,
@@ -126,6 +143,7 @@ export class ConsentService {
       ipAddress: metadata.ipAddress ?? null,
       userAgent: metadata.userAgent ?? null,
     });
+    if (!record) return this.refuseNotice(tenantId);
 
     this.eventBus.emit(EVENT_PATTERNS.CONSENT.withdrawn, {
       tenantId,

@@ -189,6 +189,15 @@ type ActiveAlert {
   stillTrue: Boolean!
 }
 
+"""The version of the privacy notice that is in force"""
+type ActivePrivacyNoticeModel {
+  publishedAt: DateTime!
+
+  """English always, Hindi when published"""
+  texts: [PrivacyNoticeTextModel!]!
+  version: Int!
+}
+
 """
 A document submitted with an admission application. Upload each page first with `requestFileUpload` (purpose APPLICATION_DOCUMENT), then pass the file ids here.
 """
@@ -1651,6 +1660,11 @@ type ConsentRecordModel {
 
   """true = consent granted, false = consent withdrawn"""
   isGranted: Boolean!
+
+  """
+  The privacy notice shown for the grant; a withdrawal keeps the notice of the grant
+  """
+  privacyNoticeId: ID!
   purpose: ConsentPurpose!
   verificationMethod: ConsentVerificationMethod
 
@@ -3167,6 +3181,10 @@ type GradingSchemeModel {
 Input for granting parental consent for a specific data processing purpose
 """
 input GrantConsentInput {
+  """
+  The privacy notice the guardian was shown: the id of a text of `activePrivacyNotice`
+  """
+  privacyNoticeId: ID!
   purpose: ConsentPurpose!
 
   """The student profile to grant consent for"""
@@ -4810,6 +4828,11 @@ type Mutation {
   pauseSubscription(input: PauseSubscriptionInput!): SubscriptionModel!
   publishExamResults(id: ID!): ExamModel!
 
+  """
+  Publish the next version of the privacy notice. The version in force is retired and stays on the consent records given under it.
+  """
+  publishPrivacyNotice(input: PublishPrivacyNoticeInput!): ActivePrivacyNoticeModel!
+
   """Publish all generated instances; returns the count."""
   publishReportCards(reportCardId: ID!): Int!
   recordManualPayment(input: ManualPaymentInput!, invoiceId: ID!): InvoiceModel!
@@ -5583,6 +5606,48 @@ input PreviewCertificateInput {
   templateId: ID!
 }
 
+"""The text of a privacy notice in one language"""
+input PrivacyNoticeTextInput {
+  """Plain text, 200 to 15,000 characters; line breaks are kept"""
+  content: String!
+
+  """'en' or 'hi'"""
+  language: String!
+}
+
+"""The privacy notice in one language"""
+type PrivacyNoticeTextModel {
+  """Plain text with line breaks; never HTML"""
+  content: String!
+
+  """What `grantConsent` takes as `privacyNoticeId`"""
+  id: ID!
+
+  """'en' or 'hi'"""
+  language: String!
+}
+
+"""One version in the history of the privacy notice"""
+type PrivacyNoticeVersionModel {
+  """Consent records that name this version, withdrawals included"""
+  consentCount: Int!
+
+  """Guardians who gave at least one consent under this version"""
+  guardianCount: Int!
+  isActive: Boolean!
+
+  """Languages the version was published in"""
+  languages: [String!]!
+
+  """Null for version 0"""
+  publishedAt: DateTime
+
+  """
+  Starts at 1. Version 0 stands for consent recorded before notices could be published.
+  """
+  version: Int!
+}
+
 """
 Year-end result recorded on a student year record. The year rollover reads it: PROMOTED moves up, DETAINED stays, GRADUATED and TRANSFERRED are not carried; PENDING or none moves up (stays in a COACHING institute).
 """
@@ -5592,6 +5657,12 @@ enum PromotionStatus {
   PENDING
   PROMOTED
   TRANSFERRED
+}
+
+"""A new version of the privacy notice"""
+input PublishPrivacyNoticeInput {
+  """One text per language. English is required."""
+  texts: [PrivacyNoticeTextInput!]!
 }
 
 """
@@ -5611,6 +5682,9 @@ type Query {
   academicYearRolloverPreview(academicYearId: ID!): AcademicYearRolloverPreview!
   academicYears: [AcademicYearModel!]!
   activeAcademicYear: AcademicYearModel
+
+  """The institute's current privacy notice; null when none is published"""
+  activePrivacyNotice: ActivePrivacyNoticeModel
 
   """
   Platform admin: cross-tenant attendance roll-up for a single date. One row per institute with totals for each status + session count.
@@ -6066,6 +6140,9 @@ type Query {
 
   """Dry-run rule evaluation without saving — returns count + sample"""
   previewGroupRule(rule: JSON!): RulePreviewResult!
+
+  """Every version of the privacy notice, newest first"""
+  privacyNotices: [PrivacyNoticeVersionModel!]!
   reportCard(id: ID!): ReportCardModel!
   reportCardInstance(reportCardId: ID!, studentProfileId: ID!): ReportCardInstanceModel!
 

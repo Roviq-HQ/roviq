@@ -37,6 +37,7 @@ import {
   createIntegrationApp,
   createPlatformToken,
   createTestInstitute,
+  createTestPrivacyNotice,
   createTestTeacher,
   gqlRequest,
   type IntegrationAppResult,
@@ -906,8 +907,10 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
     const CONSENT =
       'query($id: ID!) { consentStatusForStudent(studentProfileId: $id) { purpose } }';
     const MY_CONSENT = 'query { myConsentStatus { studentProfileId isGranted } }';
-    const GRANT = `mutation($id: ID!) {
-      grantConsent(input: { studentProfileId: $id, purpose: ACADEMIC_DATA_PROCESSING }) { id }
+    const GRANT = `mutation($id: ID!, $notice: ID!) {
+      grantConsent(input: {
+        studentProfileId: $id, purpose: ACADEMIC_DATA_PROCESSING, privacyNoticeId: $notice
+      }) { id }
     }`;
     const WITHDRAW = `mutation($id: ID!) {
       withdrawConsent(input: { studentProfileId: $id, purpose: ACADEMIC_DATA_PROCESSING }) { id }
@@ -932,6 +935,7 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
     }`;
     let guardian: Actor;
     let guardianProfile = '';
+    let notice = '';
     let otherChildProfile = '';
     let childLeave = '';
     let otherChildLeave = '';
@@ -961,6 +965,7 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
 
     beforeAll(async () => {
       guardian = await actor('parent');
+      notice = await createTestPrivacyNotice(app.db, tenant.tenantId);
       await withAdmin(app.db, mkAdminCtx('test:attendance-authorization'), async (tx) => {
         const t = tenant.tenantId;
         const name = { firstName: { en: 'Guardian' } };
@@ -1003,7 +1008,7 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
         d: TODAY,
       });
       otherChildLeave = others.applyLeave.id;
-      await query(guardian, GRANT, { id: ids.childProfile });
+      await query(guardian, GRANT, { id: ids.childProfile, notice });
     });
 
     // The block after this one counts the institute's leaves.
@@ -1045,7 +1050,7 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
         const child = { id: ids.childProfile };
         expect(await errorCodes(guardian, GET_STUDENT, child)).toEqual(['STUDENT_NOT_FOUND']);
         expect(await errorCodes(guardian, CONSENT, child)).toEqual(['FORBIDDEN']);
-        expect(await errorCodes(guardian, GRANT, child)).toEqual(['FORBIDDEN']);
+        expect(await errorCodes(guardian, GRANT, { ...child, notice })).toEqual(['FORBIDDEN']);
         expect(await errorCodes(guardian, WITHDRAW, child)).toEqual(['FORBIDDEN']);
         expect(
           await errorCodes(guardian, APPLY_LEAVE, { u: studentA.membershipId, d: YESTERDAY }),

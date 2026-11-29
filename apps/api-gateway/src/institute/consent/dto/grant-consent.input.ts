@@ -14,6 +14,13 @@ export class GrantConsentInput {
   @IsEnum(ConsentPurpose)
   purpose!: ConsentPurpose;
 
+  @Field(() => ID, {
+    description:
+      'The privacy notice the guardian was shown: the id of a text of `activePrivacyNotice`',
+  })
+  @IsUUID()
+  privacyNoticeId!: string;
+
   @Field(() => ConsentVerificationMethod, { nullable: true })
   @IsOptional()
   @IsEnum(ConsentVerificationMethod)

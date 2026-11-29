@@ -28,6 +28,7 @@ import {
   createInstituteToken,
   createIntegrationApp,
   createTestInstitute,
+  createTestPrivacyNotice,
   type IntegrationAppResult,
   type TestInstitute,
 } from '@roviq/testing/integration';
@@ -41,8 +42,14 @@ const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const PURPOSE = 'PHOTO_VIDEO_MARKETING';
 
 const GRANT = /* GraphQL */ `
-  mutation GrantConsent($studentProfileId: ID!) {
-    grantConsent(input: { studentProfileId: $studentProfileId, purpose: ${PURPOSE} }) {
+  mutation GrantConsent($studentProfileId: ID!, $privacyNoticeId: ID!) {
+    grantConsent(
+      input: {
+        studentProfileId: $studentProfileId
+        purpose: ${PURPOSE}
+        privacyNoticeId: $privacyNoticeId
+      }
+    ) {
       id
     }
   }
@@ -71,10 +78,12 @@ describe('consent: a student of another institute (ROV-293)', () => {
   let tokenA: string;
   let ownStudentId: string;
   let foreignStudentId: string;
+  let ownNoticeId: string;
+  let foreignNoticeId: string;
 
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
-    foreignIds: () => [instB, foreignStudentId],
+    foreignIds: () => [instB, foreignStudentId, foreignNoticeId],
     specFile: __filename,
   });
 
@@ -173,6 +182,9 @@ describe('consent: a student of another institute (ROV-293)', () => {
       membershipId: instA.membershipId,
       roleId: instA.roleId,
     });
+    // Every consent record names the privacy notice of its institute.
+    ownNoticeId = await createTestPrivacyNotice(result.db, instA.tenantId);
+    foreignNoticeId = await createTestPrivacyNotice(result.db, instB.tenantId);
     await asAdmin(async (tx) => {
       // The caller is a guardian of its own institute's student, so only the foreign id differs.
       ownStudentId = await insertStudent(tx, instA);
@@ -197,9 +209,14 @@ describe('consent: a student of another institute (ROV-293)', () => {
         purpose: PURPOSE,
         isGranted: true,
         grantedAt: new Date(),
+        privacyNoticeId: foreignNoticeId,
       });
     });
   });
+
+  /** Only the grant takes a notice; GraphQL refuses a variable the operation does not declare. */
+  const variablesFor = (query: string, studentProfileId: string) =>
+    query === GRANT ? { studentProfileId, privacyNoticeId: ownNoticeId } : { studentProfileId };
 
   afterAll(async () => {
     await result?.close();
@@ -211,7 +228,7 @@ describe('consent: a student of another institute (ROV-293)', () => {
   ] as const)('%s should record consent for its own linked student', async (operation, query) => {
     const res = await request<Record<string, { id: string }>>({
       query,
-      variables: { studentProfileId: ownStudentId },
+      variables: variablesFor(query, ownStudentId),
       token: tokenA,
     });
 
@@ -240,7 +257,7 @@ describe('consent: a student of another institute (ROV-293)', () => {
 
     const res = await request({
       query,
-      variables: { studentProfileId: foreignStudentId },
+      variables: variablesFor(query, foreignStudentId),
       token: tokenA,
     });
 
@@ -249,6 +266,24 @@ describe('consent: a student of another institute (ROV-293)', () => {
     expect(await consentsOf(instA.tenantId)).toEqual(ownBefore);
     expect(await consentsOf(instB.tenantId)).toEqual(otherBefore);
     expect(await consentsPointingAtForeignStudent()).toEqual(pointingBefore);
+    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+  });
+
+  it('grantConsent should refuse the privacy notice of another institute and write no consent record (ROV-273)', async () => {
+    const ownBefore = await consentsOf(instA.tenantId);
+    const otherBefore = await consentsOf(instB.tenantId);
+    const emit = vi.spyOn(EventBusService.prototype, 'emit').mockClear();
+
+    const res = await request({
+      query: GRANT,
+      variables: { studentProfileId: ownStudentId, privacyNoticeId: foreignNoticeId },
+      token: tokenA,
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.PRIVACY_NOTICE_OUTDATED);
+    expect(res.data).toBeNull();
+    expect(await consentsOf(instA.tenantId)).toEqual(ownBefore);
+    expect(await consentsOf(instB.tenantId)).toEqual(otherBefore);
     expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
   });
 
@@ -326,7 +361,7 @@ describe('consent: a student of another institute (ROV-293)', () => {
     for (const query of [GRANT, WITHDRAW]) {
       const refused = await request({
         query,
-        variables: { studentProfileId: otherChildId },
+        variables: variablesFor(query, otherChildId),
         token: parentToken,
       });
       expect(refused.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
@@ -336,7 +371,7 @@ describe('consent: a student of another institute (ROV-293)', () => {
 
     const granted = await request({
       query: GRANT,
-      variables: { studentProfileId: ownChildId },
+      variables: variablesFor(GRANT, ownChildId),
       token: parentToken,
     });
     expect(granted.errors).toBeUndefined();
@@ -355,7 +390,11 @@ describe('consent: a student of another institute (ROV-293)', () => {
       request({
         query: `mutation($input: GrantConsentInput!) { grantConsent(input: $input) { id } }`,
         variables: {
-          input: { studentProfileId: ownStudentId, purpose: 'photo_video_marketing' },
+          input: {
+            studentProfileId: ownStudentId,
+            purpose: 'photo_video_marketing',
+            privacyNoticeId: ownNoticeId,
+          },
         },
         token: tokenA,
       }),

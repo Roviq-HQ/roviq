@@ -102,6 +102,8 @@ export const AppSubject = {
   InstituteGroup: 'InstituteGroup',
   /** DPDP Act 2023 parental consent record — append-only audit trail for data processing purposes */
   Consent: 'Consent',
+  /** The institute's versioned privacy notice. Publishing and its history; every member reads the current one */
+  PrivacyNotice: 'PrivacyNotice',
   /** Automated service account for notifications, integrations, chatbots, and bulk operations */
   Bot: 'Bot',
   /** Pre-admission enquiry from a prospective parent/student */

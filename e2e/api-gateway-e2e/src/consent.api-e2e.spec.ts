@@ -21,7 +21,11 @@ import assert from 'node:assert';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { SEED } from '../../shared/seed-fixtures';
-import { loginAsGuardian, loginAsInstituteAdmin } from './helpers/auth';
+import {
+  loginAsGuardian,
+  loginAsInstituteAdmin,
+  loginAsInstituteAdminSecondInstitute,
+} from './helpers/auth';
 import { gql } from './helpers/gql-client';
 
 interface ConsentRecord {
@@ -31,7 +35,31 @@ interface ConsentRecord {
   grantedAt: string | null;
   withdrawnAt: string | null;
   verificationMethod: string | null;
+  privacyNoticeId: string;
   createdAt: string;
+}
+
+interface ActiveNotice {
+  version: number;
+  texts: { id: string; language: string; content: string }[];
+}
+
+async function activeNotice(token: string): Promise<ActiveNotice> {
+  const res = await gql<{ activePrivacyNotice: ActiveNotice | null }>(
+    `query { activePrivacyNotice { version texts { id language content } } }`,
+    undefined,
+    token,
+  );
+  expect(res.errors).toBeUndefined();
+  const notice = res.data?.activePrivacyNotice;
+  assert(notice);
+  return notice;
+}
+
+function englishId(notice: ActiveNotice): string {
+  const text = notice.texts.find((row) => row.language === 'en');
+  assert(text);
+  return text.id;
 }
 
 interface ConsentStatus {
@@ -44,6 +72,7 @@ interface ConsentStatus {
 describe('Consent E2E', () => {
   let guardianToken: string;
   let adminToken: string;
+  let privacyNoticeId: string;
   const studentProfileId = SEED.STUDENT_PROFILE_1.id;
   // Purpose is constrained by CHECK (chk_consent_purpose) to a fixed
   // enumeration — timestamped variants are rejected by the DB. Use a
@@ -54,6 +83,7 @@ describe('Consent E2E', () => {
   beforeAll(async () => {
     guardianToken = (await loginAsGuardian()).accessToken;
     adminToken = (await loginAsInstituteAdmin()).accessToken;
+    privacyNoticeId = englishId(await activeNotice(guardianToken));
   });
 
   // ─────────────────────────────────────────────────────
@@ -64,7 +94,7 @@ describe('Consent E2E', () => {
       const res = await gql<{ grantConsent: ConsentRecord }>(
         `mutation GrantConsent($input: GrantConsentInput!) {
           grantConsent(input: $input) {
-            id purpose isGranted grantedAt withdrawnAt verificationMethod createdAt
+            id purpose isGranted grantedAt withdrawnAt verificationMethod privacyNoticeId createdAt
           }
         }`,
         {
@@ -72,6 +102,7 @@ describe('Consent E2E', () => {
             studentProfileId,
             purpose,
             verificationMethod: 'IN_PERSON_ID_CHECK',
+            privacyNoticeId,
           },
         },
         guardianToken,
@@ -86,6 +117,7 @@ describe('Consent E2E', () => {
       expect(record.grantedAt).toBeTruthy();
       expect(record.withdrawnAt).toBeNull();
       expect(record.verificationMethod).toBe('IN_PERSON_ID_CHECK');
+      expect(record.privacyNoticeId).toBe(privacyNoticeId);
     });
 
     it('rejects admin token — membership has no guardian profile', async () => {
@@ -98,6 +130,7 @@ describe('Consent E2E', () => {
             studentProfileId,
             purpose,
             verificationMethod: 'IN_PERSON_ID_CHECK',
+            privacyNoticeId,
           },
         },
         adminToken,
@@ -107,6 +140,55 @@ describe('Consent E2E', () => {
       expect(res.errors?.length).toBeGreaterThan(0);
       // Service throws ForbiddenException with a message containing "guardian".
       expect(res.errors?.[0].message.toLowerCase()).toContain('guardian');
+    });
+  });
+
+  describe('privacy notice', () => {
+    it('a published version replaces the one shown, and consent is given under it', async () => {
+      const before = await activeNotice(guardianToken);
+      const content = `Privacy notice of the e2e run. ${'What we collect and why. '.repeat(10)}`;
+      const published = await gql<{ publishPrivacyNotice: ActiveNotice }>(
+        `mutation Publish($input: PublishPrivacyNoticeInput!) {
+          publishPrivacyNotice(input: $input) { version texts { id language content } }
+        }`,
+        { input: { texts: [{ language: 'en', content }] } },
+        adminToken,
+      );
+      expect(published.errors).toBeUndefined();
+      const notice = published.data?.publishPrivacyNotice;
+      assert(notice);
+      expect(notice.version).toBeGreaterThan(before.version);
+      expect((await activeNotice(guardianToken)).texts).toEqual(notice.texts);
+
+      const grant = (id: string) =>
+        gql<{ grantConsent: ConsentRecord }>(
+          `mutation GrantConsent($input: GrantConsentInput!) {
+            grantConsent(input: $input) { id privacyNoticeId }
+          }`,
+          { input: { studentProfileId, purpose, privacyNoticeId: id } },
+          guardianToken,
+        );
+      const outdated = await grant(englishId(before));
+      expect(outdated.errors?.[0]?.extensions?.code).toBe('PRIVACY_NOTICE_OUTDATED');
+      const granted = await grant(englishId(notice));
+      expect(granted.errors).toBeUndefined();
+      expect(granted.data?.grantConsent.privacyNoticeId).toBe(englishId(notice));
+    });
+
+    it('a guardian cannot publish, and another institute has its own notice', async () => {
+      const refused = await gql(
+        `mutation Publish($input: PublishPrivacyNoticeInput!) {
+          publishPrivacyNotice(input: $input) { version }
+        }`,
+        { input: { texts: [{ language: 'en', content: 'x'.repeat(300) }] } },
+        guardianToken,
+      );
+      expect(refused.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+
+      const { accessToken } = await loginAsInstituteAdminSecondInstitute();
+      const own = (await activeNotice(guardianToken)).texts.map((text) => text.id);
+      const other = (await activeNotice(accessToken)).texts.map((text) => text.id);
+      expect(other.filter((id) => own.includes(id))).toEqual([]);
     });
   });
 
@@ -201,6 +283,7 @@ describe('Consent E2E', () => {
           'isGranted',
           'grantedAt',
           'withdrawnAt',
+          'privacyNoticeId',
           'createdAt',
         ]),
       );
