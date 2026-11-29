@@ -1,10 +1,15 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
 const AUTH_TAG_LENGTH = 16;
+/**
+ * Names the fingerprint key among the keys derived from `IDENTITY_ENCRYPTION_KEY`. Changing it
+ * changes every fingerprint, so stored ones stop matching: a new version is a data migration.
+ */
+const FINGERPRINT_KEY_INFO = 'roviq:identifier-fingerprint:v1';
 
 /** Reads a 64-character hex key (32 bytes) from the environment; refuses any other shape. */
 function readKey(config: ConfigService, name: string): Buffer {
@@ -39,13 +44,39 @@ function open(key: Buffer, packed: Buffer): string {
   return decipher.update(ciphertext, undefined, 'utf8') + decipher.final('utf8');
 }
 
-/** Encrypts identity fields (Aadhaar, PAN) with the key in `IDENTITY_ENCRYPTION_KEY`. */
+/** A key for one purpose, derived from the master key: knowing it does not give the master key. */
+function deriveKey(masterKey: Buffer, info: string): Buffer {
+  return Buffer.from(hkdfSync('sha256', masterKey, Buffer.alloc(0), info, 32));
+}
+
+/**
+ * Each part goes in with its byte length in front, so no two different lists of parts give the
+ * same bytes ("ab" + "c" is not "a" + "bc", whatever characters the parts hold).
+ */
+function encodeParts(parts: readonly string[]): Buffer {
+  return Buffer.concat(
+    parts.flatMap((part) => {
+      const bytes = Buffer.from(part, 'utf8');
+      const length = Buffer.alloc(4);
+      length.writeUInt32BE(bytes.length);
+      return [length, bytes];
+    }),
+  );
+}
+
+/**
+ * Encrypts identity fields (Aadhaar, PAN) with the key in `IDENTITY_ENCRYPTION_KEY`, and
+ * fingerprints them with a second key derived from it.
+ */
 @Injectable()
 export class IdentityCryptoService {
   private readonly key: Buffer;
 
+  private readonly fingerprintKey: Buffer;
+
   constructor(config: ConfigService) {
     this.key = readKey(config, 'IDENTITY_ENCRYPTION_KEY');
+    this.fingerprintKey = deriveKey(this.key, FINGERPRINT_KEY_INFO);
   }
 
   encrypt(plaintext: string): Buffer {
@@ -54,6 +85,29 @@ export class IdentityCryptoService {
 
   decrypt(packed: Buffer): string {
     return open(this.key, packed);
+  }
+
+  /**
+   * A keyed fingerprint of an identity number, for finding the same number again without
+   * decrypting: HMAC-SHA-256 as 64 lowercase hex characters. Without the key it cannot be
+   * reversed by trying every number, which a plain hash of a 12-digit number can.
+   *
+   * The same three arguments always give the same result; a different `scope`, `type` or
+   * value gives an unrelated one. `scope` is the boundary inside which a number must be
+   * unique (one institute, for example): equal numbers in two scopes cannot be matched.
+   * The caller normalises the value first; nothing is trimmed or case-folded here.
+   */
+  fingerprint(scope: string, type: string, normalizedValue: string): string {
+    for (const [name, part] of [
+      ['scope', scope],
+      ['type', type],
+      ['value', normalizedValue],
+    ] as const) {
+      if (part.length === 0) throw new Error(`fingerprint: the ${name} is empty`);
+    }
+    return createHmac('sha256', this.fingerprintKey)
+      .update(encodeParts([scope, type, normalizedValue]))
+      .digest('hex');
   }
 }
 
