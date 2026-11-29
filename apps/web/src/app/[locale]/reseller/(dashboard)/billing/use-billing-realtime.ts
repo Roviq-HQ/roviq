@@ -1,7 +1,8 @@
 'use client';
 
-import { gql, useApolloClient, useSubscription } from '@roviq/graphql';
+import { gql, useSubscription } from '@roviq/graphql';
 import { useAbility } from '@roviq/ui';
+import { useRefetchAfterEvent } from '@web/hooks/use-refetch-after-event';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
@@ -56,12 +57,7 @@ export const RESELLER_SUBSCRIPTION_CHANGED = gql`
 export function useResellerBillingRealtime() {
   const t = useTranslations('billing');
   const ability = useAbility();
-  const client = useApolloClient();
-  const refetch = (...names: string[]) =>
-    void client.refetchQueries({
-      include: 'active',
-      onQueryUpdated: (query) => query.queryName !== undefined && names.includes(query.queryName),
-    });
+  const refetch = useRefetchAfterEvent();
 
   useSubscription(ResellerInvoiceGeneratedDocument, {
     skip: !ability.can('read', 'Invoice'),
