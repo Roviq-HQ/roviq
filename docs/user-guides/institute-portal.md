@@ -287,7 +287,15 @@ The Applications page is the formal pipeline. Each application moves through a s
 
 #### Changing status
 
-Click the **Move to** button on a row to open the status-change dialog. Only **valid next statuses** are listed; the dropdown enforces the same state machine as the backend so an invalid move is impossible. `ENROLLED` is never offered here -- it is set only by **Approve & enrol**, so on a `FEE_PAID` application the button is disabled.
+Click the **Move to** button on a row to open the status-change dialog. Only **valid next statuses** are listed; the dropdown enforces the same state machine as the backend so an invalid move is impossible. `ENROLLED` and `EXPIRED` are never offered here: `ENROLLED` is set only by **Approve & enrol**, so on a `FEE_PAID` application the button is disabled.
+
+#### Offers and their deadline
+
+Choosing **Offer made** also asks for the **last day to accept**: today up to 180 days ahead, seven days ahead by default. The list shows it under the status ("Accept by 05 Dec 2026").
+
+- The offer stays open until the end of that day in the institute's time zone. After that it cannot be accepted, and its status becomes `EXPIRED` within 15 minutes without a reload. `EXPIRED` is never chosen by hand.
+- **Change deadline** on the row moves the day, earlier or later, while the offer is still open. An expired offer cannot be opened again.
+- An offer made without a deadline shows "No deadline" and does not expire until one is set.
 
 #### Approving and enrolling
 

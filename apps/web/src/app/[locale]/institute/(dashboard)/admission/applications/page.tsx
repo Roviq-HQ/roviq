@@ -22,6 +22,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { CopyIdButton } from '@web/components/copy-id-button';
 import { parseISO } from 'date-fns';
 import {
+  CalendarClock,
   CheckCircle2,
   FileText,
   GitBranch,
@@ -53,6 +54,8 @@ import {
 } from '../use-admission';
 import { ApplicationDocumentsDialog } from './application-documents-dialog';
 import { ApproveApplicationDialog } from './approve-application-dialog';
+import { ExtendOfferDialog } from './extend-offer-dialog';
+import { isOfferOpen } from './offer-deadline';
 import { RejectApplicationDialog } from './reject-application-dialog';
 import { StatusChangeDialog } from './status-change-dialog';
 
@@ -79,6 +82,7 @@ export default function ApplicationsPage() {
   // Standards of the active academic year, which is where applications are made.
   const { standards } = useStandards();
   const [statusChange, setStatusChange] = React.useState<ApplicationNode | null>(null);
+  const [extendTarget, setExtendTarget] = React.useState<ApplicationNode | null>(null);
   const [approveTarget, setApproveTarget] = React.useState<ApplicationNode | null>(null);
   const [rejectTarget, setRejectTarget] = React.useState<ApplicationNode | null>(null);
   const [documentsTarget, setDocumentsTarget] = React.useState<ApplicationNode | null>(null);
@@ -196,6 +200,21 @@ export default function ApplicationsPage() {
                 <Icon className="size-3.5" />
                 {t(`applicationStatuses.${key}`, { default: row.original.status })}
               </Badge>
+              {key === 'OFFER_MADE' && (
+                <span
+                  className="text-xs text-muted-foreground"
+                  data-testid={instituteAdmissionApplications.offerDeadline(row.original.id)}
+                >
+                  {row.original.offerExpiresAt
+                    ? t(
+                        isOfferOpen(row.original.offerExpiresAt)
+                          ? 'applications.offer.acceptBy'
+                          : 'applications.offer.deadlinePassed',
+                        { date: format(parseISO(row.original.offerExpiresAt), 'dd MMM yyyy') },
+                      )
+                    : t('applications.offer.noDeadline')}
+                </span>
+              )}
               {row.original.rejectionReason && (
                 <span
                   className="max-w-56 text-xs text-muted-foreground"
@@ -287,6 +306,22 @@ export default function ApplicationsPage() {
                     <GitBranch aria-hidden="true" className="size-4" />
                     <span className="sr-only md:not-sr-only md:ms-1">
                       {t('applications.actions.changeStatus')}
+                    </span>
+                  </Button>
+                </Can>
+              )}
+              {status === 'OFFER_MADE' && isOfferOpen(row.original.offerExpiresAt) && (
+                <Can I="update" a="Application">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    title={t('applications.actions.changeDeadline')}
+                    data-testid={instituteAdmissionApplications.extendOfferAction(row.original.id)}
+                    onClick={() => setExtendTarget(row.original)}
+                  >
+                    <CalendarClock aria-hidden="true" className="size-4" />
+                    <span className="sr-only md:not-sr-only md:ms-1">
+                      {t('applications.actions.changeDeadline')}
                     </span>
                   </Button>
                 </Can>
@@ -481,6 +516,11 @@ export default function ApplicationsPage() {
               open={!!statusChange}
               onOpenChange={(o) => !o && setStatusChange(null)}
               application={statusChange}
+            />
+            <ExtendOfferDialog
+              open={!!extendTarget}
+              onOpenChange={(o) => !o && setExtendTarget(null)}
+              application={extendTarget}
             />
             <ApproveApplicationDialog
               open={!!approveTarget}

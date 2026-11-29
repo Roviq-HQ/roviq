@@ -344,9 +344,26 @@ export function useUpdateApplication() {
         testScore?: string;
         interviewScore?: string;
         meritRank?: number;
+        offerAcceptBy?: string;
       };
     }
   >(UPDATE_APPLICATION, { update: evictApplications });
+}
+
+const EXTEND_APPLICATION_OFFER = gql`
+  mutation InstituteExtendApplicationOffer($id: ID!, $acceptBy: String!) {
+    extendApplicationOffer(id: $id, acceptBy: $acceptBy) {
+      ${APPLICATION_FIELDS}
+    }
+  }
+`;
+
+/** Moves the deadline of an open offer; OFFER_EXPIRED once the current one has passed. */
+export function useExtendApplicationOffer() {
+  return useMutation<{ extendApplicationOffer: ApplicationNode }, { id: string; acceptBy: string }>(
+    EXTEND_APPLICATION_OFFER,
+    { update: evictApplications },
+  );
 }
 
 const APPROVE_APPLICATION = gql`
