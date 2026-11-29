@@ -7,6 +7,7 @@ export * from './consent';
 export * from './examination';
 export * from './file';
 export * from './geography';
+export * from './grievance';
 export * from './groups';
 export * from './holiday';
 export * from './institute';

@@ -92,6 +92,24 @@ const SAME_TENANT_KEYS: readonly (readonly [string, string, string, string])[] =
     'academic_years',
     'export_reports_academic_year_tenant_fkey',
   ],
+  [
+    'grievances',
+    'raised_by_membership_id',
+    'memberships',
+    'grievances_raised_by_membership_id_tenant_fkey',
+  ],
+  [
+    'grievances',
+    'resolved_by_membership_id',
+    'memberships',
+    'grievances_resolved_by_membership_id_tenant_fkey',
+  ],
+  [
+    'grievances',
+    'student_profile_id',
+    'student_profiles',
+    'grievances_student_profile_id_tenant_fkey',
+  ],
   ['group_members', 'membership_id', 'memberships', 'group_members_membership_id_tenant_fkey'],
   [
     'guardian_profiles',

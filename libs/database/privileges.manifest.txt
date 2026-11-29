@@ -67,6 +67,9 @@ grant  | roviq_app | grade_bands | UPDATE | *
 grant  | roviq_app | grading_schemes | INSERT | *
 grant  | roviq_app | grading_schemes | SELECT | *
 grant  | roviq_app | grading_schemes | UPDATE | *
+grant  | roviq_app | grievances | INSERT | *
+grant  | roviq_app | grievances | SELECT | *
+grant  | roviq_app | grievances | UPDATE | resolved_at, resolved_by_membership_id, response, status, updated_at, updated_by, version
 grant  | roviq_app | group_children | INSERT | *
 grant  | roviq_app | group_children | SELECT | *
 grant  | roviq_app | group_children | UPDATE | *
@@ -460,6 +463,12 @@ policy | grading_schemes | grading_schemes_app_insert | roviq_app | INSERT | usi
 policy | grading_schemes | grading_schemes_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
 policy | grading_schemes | grading_schemes_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
 policy | grading_schemes | grading_schemes_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
+policy | grievances | grievances_admin_all | roviq_admin | ALL | using: true | check: true
+policy | grievances | grievances_app_delete | roviq_app | DELETE | using: false | check: 
+policy | grievances | grievances_app_insert | roviq_app | INSERT | using:  | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | grievances | grievances_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
+policy | grievances | grievances_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | grievances | grievances_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
 policy | group_children | group_children_admin_all | roviq_admin | ALL | using: true | check: true
 policy | group_children | group_children_app_delete | roviq_app | DELETE | using: false | check: 
 policy | group_children | group_children_app_insert | roviq_app | INSERT | using:  | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
@@ -837,6 +846,7 @@ view   | roviq_app | grade_bands_live | SELECT
 view   | roviq_app | grade_bands_live | UPDATE
 view   | roviq_app | grading_schemes_live | SELECT
 view   | roviq_app | grading_schemes_live | UPDATE
+view   | roviq_app | grievances_live | SELECT
 view   | roviq_app | group_children_live | SELECT
 view   | roviq_app | group_children_live | UPDATE
 view   | roviq_app | group_members_live | SELECT

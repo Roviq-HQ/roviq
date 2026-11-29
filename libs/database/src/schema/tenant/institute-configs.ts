@@ -1,3 +1,4 @@
+import type { GrievanceContact } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import { foreignKey, jsonb, pgTable, time, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { tenantColumns } from '../common/columns';
@@ -80,6 +81,8 @@ export const instituteConfigs = pgTable(
         prefixes: { '-3': 'N-', '-2': 'L-', '-1': 'U-', '1': 'A-' },
         no_prefix_from_class: 2,
       }),
+    /** Whom a family contacts about personal data; shown with the privacy notice. */
+    grievanceContact: jsonb('grievance_contact').$type<GrievanceContact>(),
     ...tenantColumns,
   },
   (table) => [

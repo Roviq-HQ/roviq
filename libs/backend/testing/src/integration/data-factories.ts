@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import {
+  GRIEVANCE_NUMBER_SEQUENCE,
+  GRIEVANCE_RESPONSE_DAYS,
+  type GrievanceCategory,
+} from '@roviq/common-types';
+import {
   type DrizzleDB,
+  grievances,
   institutes,
   memberships,
   mkAdminCtx,
@@ -11,6 +17,7 @@ import {
   resellers,
   roles,
   SYSTEM_USER_ID,
+  tenantSequences,
   tenantUserProfiles,
   users,
   withAdmin,
@@ -383,13 +390,94 @@ export async function createTestPrivacyNotice(
   });
 }
 
+export interface CreateTestGrievanceOptions {
+  tenantId: string;
+  /** The member who raises it. */
+  raisedByMembershipId: string;
+  /** That member's user id: the row's `created_by`. */
+  raisedByUserId: string;
+  /** The child it concerns. Default none. */
+  studentProfileId?: string;
+  /** Default 'ACCESS'. */
+  category?: GrievanceCategory;
+  /** 20 to 2,000 characters. */
+  description?: string;
+  /**
+   * Leaves the grievance answered by this member. A grievance starts open in the database,
+   * so the factory raises it and then moves it.
+   */
+  resolvedBy?: { membershipId: string; userId: string; response?: string };
+}
+
+export interface TestGrievance {
+  id: string;
+  grievanceNumber: string;
+}
+
+/**
+ * Raise a grievance with the institute's next `GRV-` number, due in
+ * `GRIEVANCE_RESPONSE_DAYS`. `cleanupTestInstitute` removes it.
+ */
+export async function createTestGrievance(
+  db: DrizzleDB,
+  options: CreateTestGrievanceOptions,
+): Promise<TestGrievance> {
+  return withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
+    await tx
+      .insert(tenantSequences)
+      .values({
+        tenantId: options.tenantId,
+        sequenceName: GRIEVANCE_NUMBER_SEQUENCE,
+        currentValue: 0n,
+        formatTemplate: 'GRV-{value:06d}',
+      })
+      .onConflictDoNothing();
+    const numbered = await tx.execute<{ formatted: string }>(
+      sql`SELECT formatted FROM next_sequence_value(${options.tenantId}::uuid, ${GRIEVANCE_NUMBER_SEQUENCE})`,
+    );
+    const grievanceNumber = numbered.rows[0]?.formatted;
+    if (!grievanceNumber) throw new Error('the grievance number was not issued');
+
+    const [grievance] = await tx
+      .insert(grievances)
+      .values({
+        tenantId: options.tenantId,
+        grievanceNumber,
+        raisedByMembershipId: options.raisedByMembershipId,
+        studentProfileId: options.studentProfileId ?? null,
+        category: options.category ?? 'ACCESS',
+        description: options.description ?? 'A grievance raised by an integration test fixture.',
+        dueAt: new Date(Date.now() + GRIEVANCE_RESPONSE_DAYS * 24 * 60 * 60 * 1000),
+        createdBy: options.raisedByUserId,
+        updatedBy: options.raisedByUserId,
+      })
+      .returning({ id: grievances.id });
+    if (!grievance) throw new Error('the grievance was not stored');
+
+    if (options.resolvedBy) {
+      await tx
+        .update(grievances)
+        .set({
+          status: 'RESOLVED',
+          response: options.resolvedBy.response ?? 'The answer of an integration test fixture.',
+          resolvedAt: new Date(),
+          resolvedByMembershipId: options.resolvedBy.membershipId,
+          updatedBy: options.resolvedBy.userId,
+        })
+        .where(eq(grievances.id, grievance.id));
+    }
+    return { id: grievance.id, grievanceNumber };
+  });
+}
+
 /**
  * Delete everything `createTestInstitute` created: membership → role →
- * institute → user, and the privacy notices stored for it. Call from `afterAll`
+ * institute → user, and the privacy notices and grievances stored for it. Call from `afterAll`
  * to keep the test database tidy.
  */
 export async function cleanupTestInstitute(db: DrizzleDB, tenant: TestInstitute): Promise<void> {
   await withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
+    await tx.delete(grievances).where(eq(grievances.tenantId, tenant.tenantId));
     await tx.delete(privacyNotices).where(eq(privacyNotices.tenantId, tenant.tenantId));
     await tx.delete(tenantUserProfiles).where(eq(tenantUserProfiles.tenantId, tenant.tenantId));
     await tx.delete(memberships).where(eq(memberships.tenantId, tenant.tenantId));

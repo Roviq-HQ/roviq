@@ -36,6 +36,8 @@ import {
   GENDER_RESTRICTION_VALUES,
   GENDER_VALUES,
   GRADING_SCHEME_KIND_VALUES,
+  GRIEVANCE_CATEGORY_VALUES,
+  GRIEVANCE_STATUS_VALUES,
   GROUP_MEMBER_SOURCE_VALUES,
   GROUP_MEMBERSHIP_TYPE_VALUES,
   GROUP_STATUS_VALUES,
@@ -103,6 +105,8 @@ export const leaveType = pgEnum('LeaveType', LEAVE_TYPE_VALUES);
 export type LeaveType = (typeof leaveType.enumValues)[number];
 export const leaveStatus = pgEnum('LeaveStatus', LEAVE_STATUS_VALUES);
 export type LeaveStatus = (typeof leaveStatus.enumValues)[number];
+export const grievanceCategory = pgEnum('GrievanceCategory', GRIEVANCE_CATEGORY_VALUES);
+export const grievanceStatus = pgEnum('GrievanceStatus', GRIEVANCE_STATUS_VALUES);
 export const fileVisibility = pgEnum('FileVisibility', FILE_VISIBILITY_VALUES);
 export const fileStatus = pgEnum('FileStatus', FILE_STATUS_VALUES);
 export const filePurpose = pgEnum('FilePurpose', FILE_PURPOSE_VALUES);
