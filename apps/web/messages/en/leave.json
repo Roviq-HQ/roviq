@@ -7,6 +7,7 @@
     "title": "Apply for leave",
     "cta": "Submit application",
     "submitting": "Submitting…",
+    "failed": "The leave was not submitted",
     "accessDenied": "You are not allowed to apply for leave."
   },
   "fields": {
@@ -51,6 +52,7 @@
       "FORBIDDEN": "You are not allowed to apply for leave for this person.",
       "LEAVE_DOCUMENT_REQUIRED": "Leaves longer than 2 days need at least one supporting document.",
       "INVALID_DATE_RANGE": "The end date must be on or after the start date.",
+      "LEAVE_OVERLAP": "This person already has a pending or approved leave on some of these dates. Choose other dates, or cancel that leave first.",
       "GENERIC": "The leave application could not be submitted. Please try again."
     },
     "action": {
@@ -58,6 +60,7 @@
       "LEAVE_NOT_FOUND": "This leave no longer exists or you cannot see it.",
       "INVALID_STATE_TRANSITION": "This leave has already been decided or cancelled. Refresh to see its current status.",
       "LEAVE_NOT_EDITABLE": "This leave can no longer be changed.",
+      "LEAVE_OVERLAP": "This person already has an approved leave on some of these dates, so this one cannot be approved. Reject it, or cancel the approved leave first.",
       "GENERIC": "The leave could not be updated. Please try again."
     },
     "required": {

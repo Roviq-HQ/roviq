@@ -31,9 +31,8 @@ import {
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { type ApplicantFacts, leaveSubject } from '../leave-abilities';
 import { leaveApplicantLabel } from '../leave-applicant';
-import { LeaveCancelAction, WithApplicantFacts } from '../leave-cancel-action';
+import { LeaveCancelAction } from '../leave-cancel-action';
 import { leaveActionErrorKey } from '../leave-errors';
 import {
   type LeaveRecord,
@@ -129,22 +128,16 @@ function DetailHeader({
           {t('title')}
         </h1>
       </div>
-      {leave ? (
-        <WithApplicantFacts userId={leave.userId}>
-          {(facts) => <DetailActions leave={leave} facts={facts} onChanged={onChanged} />}
-        </WithApplicantFacts>
-      ) : null}
+      {leave ? <DetailActions leave={leave} onChanged={onChanged} /> : null}
     </header>
   );
 }
 
 function DetailActions({
   leave,
-  facts,
   onChanged,
 }: {
   leave: LeaveRecord;
-  facts: ApplicantFacts | null;
   onChanged: () => Promise<unknown>;
 }) {
   const t = useTranslations('leave');
@@ -166,35 +159,35 @@ function DetailActions({
 
   return (
     <div className="flex items-center gap-2">
-      {leave.status === 'PENDING' ? (
-        <Can I="update" this={leaveSubject(leave, facts)}>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            className="gap-2 bg-emerald-600 hover:bg-emerald-700"
-            onClick={() => runAction(approve, 'approved')}
-            disabled={approving}
-            data-testid={instituteLeave.detailApproveBtn}
-          >
-            <CheckCircle2 className="size-4" aria-hidden="true" />
-            {approving ? t('actions.approving') : t('actions.approve')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="gap-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-            onClick={() => runAction(reject, 'rejected')}
-            disabled={rejecting}
-            data-testid={instituteLeave.detailRejectBtn}
-          >
-            <XCircle className="size-4" aria-hidden="true" />
-            {rejecting ? t('actions.rejecting') : t('actions.reject')}
-          </Button>
-        </Can>
+      {leave.viewerCan.approve ? (
+        <Button
+          type="button"
+          variant="default"
+          size="sm"
+          className="gap-2 bg-emerald-600 hover:bg-emerald-700"
+          onClick={() => runAction(approve, 'approved')}
+          disabled={approving}
+          data-testid={instituteLeave.detailApproveBtn}
+        >
+          <CheckCircle2 className="size-4" aria-hidden="true" />
+          {approving ? t('actions.approving') : t('actions.approve')}
+        </Button>
       ) : null}
-      <LeaveCancelAction leave={leave} facts={facts} variant="button" onDone={onChanged} />
+      {leave.viewerCan.reject ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+          onClick={() => runAction(reject, 'rejected')}
+          disabled={rejecting}
+          data-testid={instituteLeave.detailRejectBtn}
+        >
+          <XCircle className="size-4" aria-hidden="true" />
+          {rejecting ? t('actions.rejecting') : t('actions.reject')}
+        </Button>
+      ) : null}
+      <LeaveCancelAction leave={leave} variant="button" onDone={onChanged} />
     </div>
   );
 }
@@ -336,7 +329,7 @@ function LeaveDetailCard({ leave }: { leave: LeaveRecord }) {
         {leave.decidedBy ? (
           <DetailRow
             label={t('detail.decidedBy')}
-            value={leave.decidedBy}
+            value={leaveApplicantLabel(leave.decider, resolveI18n) ?? t('applicantUnknown')}
             testId="leave-detail-decided-by"
           />
         ) : null}

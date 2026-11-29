@@ -77,16 +77,16 @@ Pages map 1:1 to modules, all under `apps/web/src/app/[locale]/`.
 
 | Route | Purpose |
 | --- | --- |
-| `/institute/attendance` | Teacher's daily roster — open a session, mark the section |
-| `/institute/attendance/reports` | Absentee and section reports |
-| `/institute/attendance/history` | Per-student history over a date range; each row links to "Who was notified" for that session |
-| `/institute/leave` | Leaves list + filters (staff-scoped or all, based on ability) |
-| `/institute/leave/apply` | Submit a new leave |
-| `/institute/leave/[id]` | Leave detail + approve/reject actions |
-| `/institute/holiday` | Holiday calendar — list + range picker |
-| `/institute/holiday/new` | Publish a new holiday |
-| `/institute/holiday/[id]` | Edit / delete a holiday |
-| `/admin/attendance` | Platform-admin cross-tenant attendance roll-up for a single date |
+| `/attendance` | Teacher's daily roster — open a session, mark the section |
+| `/attendance/reports` | Absentee and section reports |
+| `/attendance/history` | Per-student history over a date range; each row links to "Who was notified" for that session |
+| `/leave` | Leaves list + filters (staff-scoped or all, based on ability) |
+| `/leave/apply` | Submit a new leave |
+| `/leave/[id]` | Leave detail + approve/reject actions |
+| `/holiday` | Holiday calendar — list + range picker |
+| `/holiday/new` | Publish a new holiday |
+| `/holiday/[id]` | Edit / delete a holiday |
+| `/attendance` (platform portal) | Platform-admin cross-tenant attendance roll-up for a single date |
 
 Admin attendance uses `useAdminAttendanceSummary(date)` (in `apps/web/src/app/[locale]/admin/(dashboard)/attendance/use-admin-attendance.ts`) to fetch the roll-up. The DataTable row click routes to `/admin/institutes/{instituteId}` for drill-down.
 
@@ -95,6 +95,10 @@ Admin attendance uses `useAdminAttendanceSummary(date)` (in `apps/web/src/app/[l
 Below is the exact flow that ties the three modules together.
 
 **Auto-seed from the student roster.** When `openAttendanceSession` succeeds (holiday check passes, idempotence check passes), `AttendanceService.seedPresentEntries` pages through `StudentService.list({ sectionId, academicStatus: ENROLLED })` in batches of 1 000 and inserts one `attendance_entries` row per student. Default status is `PRESENT`. This removes the "blank roster" problem on the teacher's screen — they only flip absentees/latecomers.
+
+**One leave at a time.** A person cannot have two leaves that share a day while both are `PENDING` or `APPROVED`: filing or moving one answers `LEAVE_OVERLAP`, and so does approving a leave while another approved one shares a day. Rejected, cancelled and deleted leaves do not count. The repository takes an advisory lock per person before it checks and writes, so two requests cannot both pass.
+
+**Who may act on a leave.** Each leave carries `viewerCan` (`approve`, `reject`, `cancel`, `withdraw`), computed with the same rules and status machine the mutations apply; the screens show exactly those buttons. `decider` names who decided it.
 
 **LEAVE → session seed precedence.** Before the bulk insert, the service calls `LeaveService.approvedOnDate(date, membershipIds)` and collects the student membership ids whose APPROVED leave range covers the session date. Those students are seeded with `LEAVE` instead of `PRESENT`. PENDING / REJECTED / CANCELLED leaves have no effect. A teacher can still override the mark post-seed.
 

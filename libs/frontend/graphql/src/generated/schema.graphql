@@ -1397,7 +1397,7 @@ input BulkCreateStudentsInput {
   academicYearId: ID!
 
   """
-  Maps CSV column headers to internal field names. Example: { "Student Name": "first_name", "DOB": "date_of_birth" }
+  Maps CSV column headers to internal field names. Example: { "Student Name": "first_name", "DOB": "date_of_birth" }. A header mapped to an empty string is left out; a header that is missing is read by its name.
   """
   fieldMapping: JSON!
 
@@ -4099,7 +4099,9 @@ type KeyCountEntry {
   key: String!
 }
 
-"""The person a leave application is for"""
+"""
+A person named on a leave application: the one it is for, or who decided it
+"""
 type LeaveApplicant {
   """Set when the applicant is a student."""
   admissionNumber: String
@@ -4118,6 +4120,11 @@ type LeaveModel {
   """Membership id that approved or rejected."""
   decidedBy: ID
 
+  """
+  Name behind `decidedBy`; null before a decision or when they have no profile.
+  """
+  decider: LeaveApplicant
+
   """Inclusive end date as ISO YYYY-MM-DD."""
   endDate: String!
 
@@ -4134,6 +4141,7 @@ type LeaveModel {
 
   """Membership id the leave belongs to."""
   userId: ID!
+  viewerCan: LeaveViewerActions!
 }
 
 """
@@ -4153,6 +4161,23 @@ enum LeaveType {
   EXAM
   MEDICAL
   OTHER
+}
+
+"""
+What the caller may do with a leave now, from the same rules and status checks the mutations apply
+"""
+type LeaveViewerActions {
+  """Approve the pending leave"""
+  approve: Boolean!
+
+  """Cancel it as someone who decides leaves"""
+  cancel: Boolean!
+
+  """Reject the pending leave"""
+  reject: Boolean!
+
+  """Withdraw the pending leave as its applicant or their guardian"""
+  withdraw: Boolean!
 }
 
 """Input for linking a guardian to a student with relationship metadata"""

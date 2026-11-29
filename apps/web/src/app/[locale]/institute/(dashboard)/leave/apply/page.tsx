@@ -3,7 +3,17 @@
 import { useAuth } from '@roviq/auth';
 import { extractGraphQLErrorCode } from '@roviq/graphql';
 import { useRouter, zodValidator } from '@roviq/i18n';
-import { Button, Can, Field, FieldError, FieldGroup, FieldLabel, useAppForm } from '@roviq/ui';
+import {
+  Button,
+  Can,
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  setFormSubmitError,
+  setServerFieldError,
+  useAppForm,
+} from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FileUpload } from '@web/components/file-upload/file-upload';
 import { fileUploadErrorKey } from '@web/components/file-upload/use-file-upload';
@@ -97,7 +107,7 @@ export default function ApplyLeavePage() {
       userId: applicantMode === 'children' ? '' : (user?.membershipId ?? ''),
     } satisfies ApplyLeaveFormValues,
     validators: { onChange: zodValidator(schema), onSubmit: zodValidator(schema) },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
       const parsed = schema.parse(value);
       try {
         await apply({
@@ -115,13 +125,20 @@ export default function ApplyLeavePage() {
         // Leave codes first: FORBIDDEN is also an upload code, but here it means the applicant.
         const leaveError = applyLeaveErrorKey(code);
         const fileError = leaveError ? null : fileUploadErrorKey(code);
-        toast.error(
-          leaveError
+        if (leaveError === 'LEAVE_OVERLAP') {
+          setServerFieldError(formApi, 'startDate', t('errors.apply.LEAVE_OVERLAP'), {
+            alsoClearOnChangeOf: ['endDate', 'userId'],
+          });
+          return;
+        }
+        setFormSubmitError(formApi, {
+          title: t('apply.failed'),
+          description: leaveError
             ? t(`errors.apply.${leaveError}`)
             : fileError
               ? tFiles(`errors.${fileError}`, { count: MAX_LEAVE_FILES })
               : t('errors.apply.GENERIC'),
-        );
+        });
       }
     },
   });
@@ -263,6 +280,9 @@ export default function ApplyLeavePage() {
                 </form.Field>
               </FieldGroup>
 
+              <form.AppForm>
+                <form.SubmitError />
+              </form.AppForm>
               <div className="flex items-center justify-end gap-2">
                 <Button
                   type="button"

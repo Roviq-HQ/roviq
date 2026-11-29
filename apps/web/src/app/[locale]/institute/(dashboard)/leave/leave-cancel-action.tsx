@@ -11,46 +11,32 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Button,
-  Can,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { CalendarOff, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { toast } from 'sonner';
-import { useStudents } from '../people/students/use-students';
-import {
-  type ApplicantFacts,
-  applicantFactsByMembership,
-  leaveSubject,
-  useLeaveRulesNeedApplicant,
-} from './leave-abilities';
 import { leaveActionErrorKey } from './leave-errors';
 import { type LeaveRecord, useCancelLeave } from './use-leave';
 
 const { instituteLeave } = testIds;
 
 export interface LeaveCancelActionProps {
-  leave: Pick<LeaveRecord, 'id' | 'userId' | 'status'>;
-  /** Null for staff applicants or when the student is not in the loaded list. */
-  facts: ApplicantFacts | null;
+  leave: Pick<LeaveRecord, 'id' | 'viewerCan'>;
   /** `icon` for table rows, `button` for the detail header. */
   variant: 'icon' | 'button';
   onDone?: () => Promise<unknown>;
 }
 
 /**
- * Whoever may decide THIS leave gets Cancel on it while pending or approved. Anyone else gets
- * Withdraw, behind a confirmation, when their `withdraw` rules match it.
+ * Cancel for whoever decides this leave, Withdraw (behind a confirmation) for its applicant or
+ * their guardian: the server says which of the two the caller may do, if either.
  */
-export function LeaveCancelAction({ leave, facts, variant, onDone }: LeaveCancelActionProps) {
+export function LeaveCancelAction({ leave, variant, onDone }: LeaveCancelActionProps) {
   const t = useTranslations('leave');
   const { cancel, loading } = useCancelLeave();
   const [confirming, setConfirming] = React.useState(false);
-  const target = React.useMemo(
-    () => leaveSubject({ userId: leave.userId, status: leave.status }, facts),
-    [leave.userId, leave.status, facts],
-  );
 
   async function run(done: 'cancelled' | 'withdrawn'): Promise<void> {
     try {
@@ -64,111 +50,67 @@ export function LeaveCancelAction({ leave, facts, variant, onDone }: LeaveCancel
     }
   }
 
-  const cancellable = leave.status === 'PENDING' || leave.status === 'APPROVED';
-
+  if (leave.viewerCan.cancel) {
+    return (
+      <ActionButton
+        variant={variant}
+        kind="cancel"
+        busy={loading}
+        testId={
+          variant === 'icon'
+            ? instituteLeave.rowCancelBtn(leave.id)
+            : instituteLeave.detailCancelBtn
+        }
+        onClick={() => void run('cancelled')}
+      />
+    );
+  }
+  if (!leave.viewerCan.withdraw) return null;
   return (
-    <Can I="update" this={target} passThrough>
-      {(isApprover: boolean) =>
-        isApprover ? (
-          cancellable ? (
-            <ActionButton
-              variant={variant}
-              kind="cancel"
-              busy={loading}
-              testId={
-                variant === 'icon'
-                  ? instituteLeave.rowCancelBtn(leave.id)
-                  : instituteLeave.detailCancelBtn
-              }
-              onClick={() => void run('cancelled')}
-            />
-          ) : null
-        ) : leave.status === 'PENDING' ? (
-          <Can I="withdraw" this={target}>
-            <ActionButton
-              variant={variant}
-              kind="withdraw"
-              busy={loading}
-              testId={
-                variant === 'icon'
-                  ? instituteLeave.rowWithdrawBtn(leave.id)
-                  : instituteLeave.detailWithdrawBtn
-              }
-              onClick={() => setConfirming(true)}
-            />
-            <AlertDialog
-              open={confirming}
-              onOpenChange={(open) => {
-                if (!open && !loading) setConfirming(false);
+    <>
+      <ActionButton
+        variant={variant}
+        kind="withdraw"
+        busy={loading}
+        testId={
+          variant === 'icon'
+            ? instituteLeave.rowWithdrawBtn(leave.id)
+            : instituteLeave.detailWithdrawBtn
+        }
+        onClick={() => setConfirming(true)}
+      />
+      <AlertDialog
+        open={confirming}
+        onOpenChange={(open) => {
+          if (!open && !loading) setConfirming(false);
+        }}
+      >
+        <AlertDialogContent data-testid={instituteLeave.withdrawDialog}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('withdraw.title')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('withdraw.description')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={loading} data-testid={instituteLeave.withdrawDismissBtn}>
+              {t('withdraw.keep')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={loading}
+              onClick={(event) => {
+                // Keep the dialog open until the mutation settles.
+                event.preventDefault();
+                void run('withdrawn');
               }}
+              data-testid={instituteLeave.withdrawConfirmBtn}
             >
-              <AlertDialogContent data-testid={instituteLeave.withdrawDialog}>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t('withdraw.title')}</AlertDialogTitle>
-                  <AlertDialogDescription>{t('withdraw.description')}</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel
-                    disabled={loading}
-                    data-testid={instituteLeave.withdrawDismissBtn}
-                  >
-                    {t('withdraw.keep')}
-                  </AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    disabled={loading}
-                    onClick={(event) => {
-                      // Keep the dialog open until the mutation settles.
-                      event.preventDefault();
-                      void run('withdrawn');
-                    }}
-                    data-testid={instituteLeave.withdrawConfirmBtn}
-                  >
-                    {loading ? t('actions.withdrawing') : t('actions.withdraw')}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </Can>
-        ) : null
-      }
-    </Can>
+              {loading ? t('actions.withdrawing') : t('actions.withdraw')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
-}
-
-/**
- * Hands `children` the applicant's student facts, loading the student list only when the
- * caller's decide or withdraw rules need them (guardians, class teachers).
- */
-export function WithApplicantFacts({
-  userId,
-  children,
-}: {
-  userId: string;
-  children: (facts: ApplicantFacts | null) => React.ReactNode;
-}) {
-  const needsFacts = useLeaveRulesNeedApplicant();
-  return needsFacts ? (
-    <LoadApplicantFacts userId={userId}>{children}</LoadApplicantFacts>
-  ) : (
-    children(null)
-  );
-}
-
-function LoadApplicantFacts({
-  userId,
-  children,
-}: {
-  userId: string;
-  children: (facts: ApplicantFacts | null) => React.ReactNode;
-}) {
-  // Same window as the list page, so both read one cached result.
-  const { students } = useStudents({ first: 200 });
-  const facts = React.useMemo(
-    () => applicantFactsByMembership(students).get(userId) ?? null,
-    [students, userId],
-  );
-  return children(facts);
 }
 
 function ActionButton({

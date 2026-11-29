@@ -23,29 +23,11 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-const SECTION_ID = '018f3e2c-0000-7000-8000-000000000501';
-const TEACHER_MEMBERSHIP_ID = '018f3e2c-0000-7000-8000-0000000000cc';
-// A guardian's student list holds only their linked children; a class teacher's, their section.
-const CHILD = {
-  id: '018f3e2c-0000-7000-8000-000000000701',
-  membershipId: '018f3e2c-0000-7000-8000-000000000404',
-  admissionNumber: 'S-2026/0001',
-  firstName: { en: 'Priya' },
-  lastName: { en: 'Singh' },
-  currentSectionId: SECTION_ID,
-  currentStandardId: '018f3e2c-0000-7000-8000-000000000601',
-};
-
-vi.mock('../../../people/students/use-students', () => ({
-  useStudents: () => ({
-    students: [CHILD],
-    totalCount: 1,
-    hasNextPage: false,
-    loading: false,
-    loadMore: vi.fn(),
-    refetch: vi.fn(),
-  }),
-}));
+// What the server says the caller may do; who gets which is proved in the API's leave specs.
+const NONE = { approve: false, reject: false, cancel: false, withdraw: false };
+const DECIDE = { approve: true, reject: true, cancel: true, withdraw: false };
+const CANCEL_ONLY = { ...NONE, cancel: true };
+const WITHDRAW = { ...NONE, withdraw: true };
 
 interface LeaveFixture {
   id: string;
@@ -57,13 +39,19 @@ interface LeaveFixture {
   status: 'PENDING' | 'APPROVED';
   files: never[];
   decidedBy: string | null;
+  decider: {
+    firstName: Record<string, string>;
+    lastName: Record<string, string> | null;
+    admissionNumber: string | null;
+  } | null;
+  viewerCan: typeof NONE;
   createdAt: string;
   updatedAt: string;
 }
 
 const PENDING_LEAVE: LeaveFixture = {
   id: 'leave-1',
-  userId: CHILD.membershipId,
+  userId: '018f3e2c-0000-7000-8000-000000000404',
   startDate: '2026-04-10',
   endDate: '2026-04-10',
   type: 'MEDICAL',
@@ -71,6 +59,8 @@ const PENDING_LEAVE: LeaveFixture = {
   status: 'PENDING',
   files: [],
   decidedBy: null,
+  decider: null,
+  viewerCan: DECIDE,
   createdAt: '2026-04-01T00:00:00Z',
   updatedAt: '2026-04-01T00:00:00Z',
 };
@@ -97,36 +87,6 @@ vi.mock('../../use-leave', () => ({
 
 // Import AFTER mocks.
 import LeaveDetailPage from '../page';
-
-// As the server sends them: `$user.*` placeholders already substituted.
-const APPLICANT_RULES = [
-  { action: 'read', subject: 'Leave', conditions: { userId: CHILD.membershipId } },
-  {
-    action: 'withdraw',
-    subject: 'Leave',
-    conditions: { userId: CHILD.membershipId, status: 'PENDING' },
-  },
-] as const;
-
-const CLASS_TEACHER_RULES = [
-  { action: 'manage', subject: 'Leave', conditions: { sectionId: { $in: [SECTION_ID] } } },
-  { action: 'create', subject: 'Leave', conditions: { userId: TEACHER_MEMBERSHIP_ID } },
-  { action: 'read', subject: 'Leave', conditions: { userId: TEACHER_MEMBERSHIP_ID } },
-  {
-    action: 'withdraw',
-    subject: 'Leave',
-    conditions: { userId: TEACHER_MEMBERSHIP_ID, status: 'PENDING' },
-  },
-] as const;
-
-const GUARDIAN_RULES = [
-  { action: 'read', subject: 'Leave', conditions: { studentProfileId: { $in: [CHILD.id] } } },
-  {
-    action: 'withdraw',
-    subject: 'Leave',
-    conditions: { studentProfileId: { $in: [CHILD.id] }, status: 'PENDING' },
-  },
-] as const;
 
 function graphQLError(code: string) {
   return new CombinedGraphQLErrors({
@@ -193,10 +153,10 @@ describe('LeaveDetailPage', () => {
   });
 
   it('lets an applicant withdraw their own pending leave after confirming', async () => {
-    state.leave = PENDING_LEAVE;
+    state.leave = { ...PENDING_LEAVE, viewerCan: WITHDRAW };
     cancelMock.mockResolvedValue({});
     const user = userEvent.setup();
-    renderWithProviders(<LeaveDetailPage />, { abilityRules: [...APPLICANT_RULES] });
+    renderWithProviders(<LeaveDetailPage />);
 
     expect(screen.queryByTestId('leave-detail-cancel-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('leave-detail-approve-btn')).not.toBeInTheDocument();
@@ -210,8 +170,8 @@ describe('LeaveDetailPage', () => {
   });
 
   it('offers no withdraw on the applicant’s own approved leave', () => {
-    state.leave = { ...PENDING_LEAVE, status: 'APPROVED' };
-    renderWithProviders(<LeaveDetailPage />, { abilityRules: [...APPLICANT_RULES] });
+    state.leave = { ...PENDING_LEAVE, status: 'APPROVED', viewerCan: NONE };
+    renderWithProviders(<LeaveDetailPage />);
 
     expect(screen.getByTestId('leave-detail-card')).toBeInTheDocument();
     expect(screen.queryByTestId('leave-detail-withdraw-btn')).not.toBeInTheDocument();
@@ -219,28 +179,14 @@ describe('LeaveDetailPage', () => {
   });
 
   it('offers no withdraw on someone else’s pending leave', () => {
-    state.leave = { ...PENDING_LEAVE, userId: '018f3e2c-0000-7000-8000-0000000000bb' };
-    renderWithProviders(<LeaveDetailPage />, { abilityRules: [...APPLICANT_RULES] });
-
-    expect(screen.queryByTestId('leave-detail-withdraw-btn')).not.toBeInTheDocument();
-  });
-
-  it('lets a guardian withdraw their child’s pending leave', () => {
-    state.leave = PENDING_LEAVE;
-    renderWithProviders(<LeaveDetailPage />, { abilityRules: [...GUARDIAN_RULES] });
-
-    expect(screen.getByTestId('leave-detail-withdraw-btn')).toHaveTextContent('Withdraw');
-  });
-
-  it('offers a guardian no withdraw on their child’s approved leave', () => {
-    state.leave = { ...PENDING_LEAVE, status: 'APPROVED' };
-    renderWithProviders(<LeaveDetailPage />, { abilityRules: [...GUARDIAN_RULES] });
+    state.leave = { ...PENDING_LEAVE, viewerCan: NONE };
+    renderWithProviders(<LeaveDetailPage />);
 
     expect(screen.queryByTestId('leave-detail-withdraw-btn')).not.toBeInTheDocument();
   });
 
   it('keeps Cancel for approvers on an approved leave', () => {
-    state.leave = { ...PENDING_LEAVE, status: 'APPROVED' };
+    state.leave = { ...PENDING_LEAVE, status: 'APPROVED', viewerCan: CANCEL_ONLY };
     renderWithProviders(<LeaveDetailPage />);
 
     expect(screen.getByTestId('leave-detail-cancel-btn')).toHaveTextContent('Cancel');
@@ -255,41 +201,38 @@ describe('LeaveDetailPage', () => {
     expect(screen.queryByTestId('leave-detail-retry-btn')).not.toBeInTheDocument();
   });
 
-  describe('class teacher', () => {
-    it('offers Withdraw with a confirmation, and no decision, on an own pending leave', async () => {
-      state.leave = { ...PENDING_LEAVE, userId: TEACHER_MEMBERSHIP_ID };
-      cancelMock.mockResolvedValue({});
-      const user = userEvent.setup();
-      renderWithProviders(<LeaveDetailPage />, { abilityRules: [...CLASS_TEACHER_RULES] });
+  it('offers Approve, Reject and Cancel to whoever decides a pending leave', () => {
+    state.leave = PENDING_LEAVE;
+    renderWithProviders(<LeaveDetailPage />);
 
-      expect(screen.queryByTestId('leave-detail-approve-btn')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('leave-detail-reject-btn')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('leave-detail-cancel-btn')).not.toBeInTheDocument();
-      await user.click(screen.getByTestId('leave-detail-withdraw-btn'));
-      expect(cancelMock).not.toHaveBeenCalled();
-      await user.click(await screen.findByTestId('leave-withdraw-confirm-btn'));
+    expect(screen.getByTestId('leave-detail-approve-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('leave-detail-reject-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('leave-detail-cancel-btn')).toHaveTextContent('Cancel');
+    expect(screen.queryByTestId('leave-detail-withdraw-btn')).not.toBeInTheDocument();
+  });
 
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Leave withdrawn.'));
-      expect(cancelMock).toHaveBeenCalledWith('leave-1');
-    });
+  it('names who decided the leave, never their id', () => {
+    state.leave = {
+      ...PENDING_LEAVE,
+      status: 'APPROVED',
+      decidedBy: '018f3e2c-0000-7000-8000-0000000000dd',
+      decider: { firstName: { en: 'Rajesh' }, lastName: { en: 'Sharma' }, admissionNumber: null },
+      viewerCan: NONE,
+    };
+    renderWithProviders(<LeaveDetailPage />);
 
-    it('offers no action on an own approved leave', () => {
-      state.leave = { ...PENDING_LEAVE, userId: TEACHER_MEMBERSHIP_ID, status: 'APPROVED' };
-      renderWithProviders(<LeaveDetailPage />, { abilityRules: [...CLASS_TEACHER_RULES] });
+    expect(screen.getByTestId('leave-detail-decided-by')).toHaveTextContent(/^Rajesh Sharma$/);
+  });
 
-      expect(screen.getByTestId('leave-detail-card')).toBeInTheDocument();
-      expect(screen.queryByTestId('leave-detail-cancel-btn')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('leave-detail-withdraw-btn')).not.toBeInTheDocument();
-    });
+  it('says the decider is unknown when they have no profile', () => {
+    state.leave = {
+      ...PENDING_LEAVE,
+      status: 'APPROVED',
+      decidedBy: '018f3e2c-0000-7000-8000-0000000000dd',
+      viewerCan: NONE,
+    };
+    renderWithProviders(<LeaveDetailPage />);
 
-    it('offers Approve, Reject and Cancel on a section student’s pending leave', () => {
-      state.leave = PENDING_LEAVE;
-      renderWithProviders(<LeaveDetailPage />, { abilityRules: [...CLASS_TEACHER_RULES] });
-
-      expect(screen.getByTestId('leave-detail-approve-btn')).toBeInTheDocument();
-      expect(screen.getByTestId('leave-detail-reject-btn')).toBeInTheDocument();
-      expect(screen.getByTestId('leave-detail-cancel-btn')).toHaveTextContent('Cancel');
-      expect(screen.queryByTestId('leave-detail-withdraw-btn')).not.toBeInTheDocument();
-    });
+    expect(screen.getByTestId('leave-detail-decided-by')).toHaveTextContent(/^Unknown person$/);
   });
 });

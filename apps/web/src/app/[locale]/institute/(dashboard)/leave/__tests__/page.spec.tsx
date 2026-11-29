@@ -129,6 +129,8 @@ interface LeaveFixture {
     placeholder: string | null;
   }[];
   decidedBy: string | null;
+  decider: null;
+  viewerCan: { approve: boolean; reject: boolean; cancel: boolean; withdraw: boolean };
   createdAt: string;
   updatedAt: string;
 }
@@ -166,6 +168,12 @@ vi.mock('../use-leave', () => ({
 // Import AFTER mocks so they apply.
 import LeavesPage from '../page';
 
+// What the server says the caller may do; who gets which is proved in the API's leave specs.
+const NONE = { approve: false, reject: false, cancel: false, withdraw: false };
+const DECIDE = { approve: true, reject: true, cancel: true, withdraw: false };
+const CANCEL_ONLY = { ...NONE, cancel: true };
+const WITHDRAW = { ...NONE, withdraw: true };
+
 function pendingLeave(overrides: Partial<LeaveFixture> = {}): LeaveFixture {
   return {
     id: 'leave-1',
@@ -182,6 +190,8 @@ function pendingLeave(overrides: Partial<LeaveFixture> = {}): LeaveFixture {
     status: 'PENDING',
     files: [],
     decidedBy: null,
+    decider: null,
+    viewerCan: DECIDE,
     createdAt: '2026-04-01T00:00:00Z',
     updatedAt: '2026-04-01T00:00:00Z',
     ...overrides,
@@ -256,6 +266,8 @@ describe('LeavesPage', () => {
         status: 'PENDING',
         files: [],
         decidedBy: null,
+        decider: null,
+        viewerCan: NONE,
         createdAt: '2026-04-01T00:00:00Z',
         updatedAt: '2026-04-01T00:00:00Z',
       },
@@ -270,6 +282,8 @@ describe('LeavesPage', () => {
         status: 'APPROVED',
         files: [],
         decidedBy: 'mem-1',
+        decider: null,
+        viewerCan: NONE,
         createdAt: '2026-04-02T00:00:00Z',
         updatedAt: '2026-04-02T00:00:00Z',
       },
@@ -363,11 +377,35 @@ describe('LeavesPage', () => {
     );
   });
 
+  it('says which approved leave is in the way when an approval is refused', async () => {
+    hookState.leaves = [pendingLeave()];
+    approveMock.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [{ message: 'raw', extensions: { code: 'LEAVE_OVERLAP' } }],
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<LeavesPage />);
+
+    await user.click(screen.getByTestId('leave-row-leave-1-approve-btn'));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'This person already has an approved leave on some of these dates, so this one cannot be approved. Reject it, or cancel the approved leave first.',
+      ),
+    );
+  });
+
   describe('withdraw', () => {
     it('offers Withdraw on an own pending leave and nothing on an own approved one', () => {
       hookState.leaves = [
-        pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID }),
-        pendingLeave({ id: 'own-approved', userId: OWN_MEMBERSHIP_ID, status: 'APPROVED' }),
+        pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID, viewerCan: WITHDRAW }),
+        pendingLeave({
+          id: 'own-approved',
+          userId: OWN_MEMBERSHIP_ID,
+          status: 'APPROVED',
+          viewerCan: NONE,
+        }),
       ];
       renderWithProviders(<LeavesPage />, { abilityRules: [...OWN_LEAVE_RULES] });
 
@@ -382,7 +420,7 @@ describe('LeavesPage', () => {
     });
 
     it('offers no Withdraw on someone else’s pending leave', () => {
-      hookState.leaves = [pendingLeave({ id: 'other-pending', userId: STUDENT.membershipId })];
+      hookState.leaves = [pendingLeave({ id: 'other-pending', viewerCan: NONE })];
       renderWithProviders(<LeavesPage />, { abilityRules: [...OWN_LEAVE_RULES] });
 
       expect(screen.queryByTestId('leave-row-other-pending-withdraw-btn')).not.toBeInTheDocument();
@@ -390,7 +428,9 @@ describe('LeavesPage', () => {
     });
 
     it('withdraws only after the confirmation, then says so', async () => {
-      hookState.leaves = [pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID })];
+      hookState.leaves = [
+        pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID, viewerCan: WITHDRAW }),
+      ];
       cancelMock.mockResolvedValue({});
       const user = userEvent.setup();
       renderWithProviders(<LeavesPage />, { abilityRules: [...OWN_LEAVE_RULES] });
@@ -408,7 +448,9 @@ describe('LeavesPage', () => {
     });
 
     it('does nothing when the confirmation is dismissed', async () => {
-      hookState.leaves = [pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID })];
+      hookState.leaves = [
+        pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID, viewerCan: WITHDRAW }),
+      ];
       const user = userEvent.setup();
       renderWithProviders(<LeavesPage />, { abilityRules: [...OWN_LEAVE_RULES] });
 
@@ -422,7 +464,9 @@ describe('LeavesPage', () => {
     });
 
     it('shows the translated refusal when the server forbids the withdrawal', async () => {
-      hookState.leaves = [pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID })];
+      hookState.leaves = [
+        pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID, viewerCan: WITHDRAW }),
+      ];
       cancelMock.mockRejectedValue(
         new CombinedGraphQLErrors({
           errors: [{ message: 'raw server text', extensions: { code: 'FORBIDDEN' } }],
@@ -440,7 +484,7 @@ describe('LeavesPage', () => {
     });
 
     it('keeps Cancel, without a confirmation, for approvers', async () => {
-      hookState.leaves = [pendingLeave({ status: 'APPROVED' })];
+      hookState.leaves = [pendingLeave({ status: 'APPROVED', viewerCan: CANCEL_ONLY })];
       cancelMock.mockResolvedValue({});
       const user = userEvent.setup();
       renderWithProviders(<LeavesPage />);
@@ -468,8 +512,8 @@ describe('LeavesPage', () => {
 
     it('offers Withdraw on a child’s pending leave but not on an approved one', () => {
       hookState.leaves = [
-        pendingLeave({ id: 'child-pending' }),
-        pendingLeave({ id: 'child-approved', status: 'APPROVED' }),
+        pendingLeave({ id: 'child-pending', viewerCan: WITHDRAW }),
+        pendingLeave({ id: 'child-approved', status: 'APPROVED', viewerCan: NONE }),
       ];
       renderWithProviders(<LeavesPage />, { abilityRules: [...GUARDIAN_RULES] });
 
@@ -479,7 +523,9 @@ describe('LeavesPage', () => {
     });
 
     it('offers no Withdraw on a leave of a student who is not their child', () => {
-      hookState.leaves = [pendingLeave({ id: 'stranger', userId: OWN_MEMBERSHIP_ID })];
+      hookState.leaves = [
+        pendingLeave({ id: 'stranger', userId: OWN_MEMBERSHIP_ID, viewerCan: NONE }),
+      ];
       renderWithProviders(<LeavesPage />, { abilityRules: [...GUARDIAN_RULES] });
 
       expect(screen.queryByTestId('leave-row-stranger-withdraw-btn')).not.toBeInTheDocument();
@@ -488,7 +534,9 @@ describe('LeavesPage', () => {
 
   describe('class teacher', () => {
     it('offers Withdraw, with a confirmation, and no decision on an own pending leave', async () => {
-      hookState.leaves = [pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID })];
+      hookState.leaves = [
+        pendingLeave({ id: 'own-pending', userId: OWN_MEMBERSHIP_ID, viewerCan: WITHDRAW }),
+      ];
       const user = userEvent.setup();
       renderWithProviders(<LeavesPage />, { abilityRules: [...CLASS_TEACHER_RULES] });
 
@@ -502,7 +550,12 @@ describe('LeavesPage', () => {
 
     it('offers no action on an own approved leave', () => {
       hookState.leaves = [
-        pendingLeave({ id: 'own-approved', userId: OWN_MEMBERSHIP_ID, status: 'APPROVED' }),
+        pendingLeave({
+          id: 'own-approved',
+          userId: OWN_MEMBERSHIP_ID,
+          status: 'APPROVED',
+          viewerCan: NONE,
+        }),
       ];
       renderWithProviders(<LeavesPage />, { abilityRules: [...CLASS_TEACHER_RULES] });
 
@@ -510,8 +563,10 @@ describe('LeavesPage', () => {
       expect(screen.queryByTestId('leave-row-own-approved-withdraw-btn')).not.toBeInTheDocument();
     });
 
-    it('offers Approve, Reject and Cancel on a section student’s pending leave', () => {
-      hookState.leaves = [pendingLeave({ id: 'section-pending' })];
+    it('offers Approve, Reject and Cancel on a section student’s pending leave outside the loaded students', () => {
+      hookState.leaves = [
+        pendingLeave({ id: 'section-pending', userId: 'a-student-in-no-loaded-list' }),
+      ];
       renderWithProviders(<LeavesPage />, { abilityRules: [...CLASS_TEACHER_RULES] });
 
       expect(screen.getByTestId('leave-row-section-pending-approve-btn')).toBeInTheDocument();

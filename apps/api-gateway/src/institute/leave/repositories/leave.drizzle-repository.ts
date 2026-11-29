@@ -4,7 +4,8 @@ import {
   type AppAction,
   BusinessException,
   ErrorCode,
-  type LeaveStatus,
+  LEAVE_STATE_MACHINE,
+  LeaveStatus,
 } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
@@ -23,7 +24,7 @@ import {
   withTenant,
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment';
 import { fileLiveColumns } from '../../../files/repositories/file-columns';
 import type { FileRecord } from '../../../files/repositories/types';
@@ -35,6 +36,8 @@ import type {
   LeaveListQuery,
   LeaveOnDateQuery,
   LeaveRecord,
+  LeaveViewerActions,
+  LeaveWriteResult,
   UpdateLeaveData,
 } from './types';
 
@@ -67,7 +70,7 @@ const writeReturning = {
   updatedAt: leaves.updatedAt,
 } as const;
 
-type LeaveRow = Omit<LeaveRecord, 'files' | 'applicant'>;
+type LeaveRow = Omit<LeaveRecord, 'files' | 'applicant' | 'decider' | 'viewerCan'>;
 
 const LEAVE_FILE_PURPOSE = 'LEAVE_ATTACHMENT';
 
@@ -88,8 +91,8 @@ async function loadFiles(tx: DrizzleDB, leaveIds: string[]): Promise<Map<string,
   return byLeave;
 }
 
-/** Name of each applicant, and the admission number of a student, keyed by membership id. */
-async function loadApplicants(
+/** Name of each person, and the admission number of a student, keyed by membership id. */
+async function loadPeople(
   tx: DrizzleDB,
   membershipIds: string[],
 ): Promise<Map<string, LeaveApplicantRecord>> {
@@ -115,19 +118,88 @@ async function loadApplicants(
   return new Map(rows.map(({ membershipId, ...applicant }) => [membershipId, applicant]));
 }
 
-async function withFiles(tx: DrizzleDB, rows: LeaveRow[]): Promise<LeaveRecord[]> {
-  // One after the other: both run on the transaction's single connection.
-  const byLeave = await loadFiles(
-    tx,
-    rows.map((row) => row.id),
+/** The leaves among these that the ability's rules for `action` cover. */
+async function idsInScope(
+  tx: DrizzleDB,
+  leaveIds: string[],
+  ability: AppAbility,
+  action: AppAction,
+): Promise<Set<string>> {
+  const inScope = leaveInScope(ability, action, leavesLive.id);
+  if (!inScope || leaveIds.length === 0) return new Set(leaveIds);
+  const rows = await tx
+    .select({ id: leavesLive.id })
+    .from(leavesLive)
+    .where(and(inArray(leavesLive.id, leaveIds), inScope));
+  return new Set(rows.map((row) => row.id));
+}
+
+function viewerActions(
+  status: LeaveStatus,
+  allowed: { update: boolean; withdraw: boolean },
+): LeaveViewerActions {
+  const can = (next: LeaveStatus) => LEAVE_STATE_MACHINE.canTransition(status, next);
+  return {
+    approve: allowed.update && can(LeaveStatus.APPROVED),
+    reject: allowed.update && can(LeaveStatus.REJECTED),
+    cancel: allowed.update && allowed.withdraw && can(LeaveStatus.CANCELLED),
+    withdraw: !allowed.update && allowed.withdraw && status === LeaveStatus.PENDING,
+  };
+}
+
+/** Makes the writes to one person's leaves wait for each other until the transaction ends. */
+async function lockApplicant(tx: DrizzleDB, tenantId: string, userId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`leave:${tenantId}:${userId}`}, 0))`,
   );
-  const applicants = await loadApplicants(
+}
+
+/** A live leave of the person, other than `exceptId`, on some of these dates. */
+async function hasOverlap(
+  tx: DrizzleDB,
+  range: { userId: string; startDate: string; endDate: string },
+  options: { statuses: LeaveStatus[]; exceptId?: string },
+): Promise<boolean> {
+  const rows = await tx
+    .select({ id: leavesLive.id })
+    .from(leavesLive)
+    .where(
+      and(
+        eq(leavesLive.userId, range.userId),
+        inArray(leavesLive.status, options.statuses),
+        lte(leavesLive.startDate, range.endDate),
+        gte(leavesLive.endDate, range.startDate),
+        options.exceptId ? ne(leavesLive.id, options.exceptId) : undefined,
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+const OPEN_STATUSES: LeaveStatus[] = [LeaveStatus.PENDING, LeaveStatus.APPROVED];
+
+async function toRecords(
+  tx: DrizzleDB,
+  rows: LeaveRow[],
+  ability: AppAbility,
+): Promise<LeaveRecord[]> {
+  const ids = rows.map((row) => row.id);
+  // One after the other: all run on the transaction's single connection.
+  const byLeave = await loadFiles(tx, ids);
+  const people = await loadPeople(
     tx,
-    rows.map((row) => row.userId),
+    rows.flatMap((row) => (row.decidedBy ? [row.userId, row.decidedBy] : [row.userId])),
   );
+  const updatable = await idsInScope(tx, ids, ability, 'update');
+  const withdrawable = await idsInScope(tx, ids, ability, 'withdraw');
   return rows.map((row) => ({
     ...row,
-    applicant: applicants.get(row.userId) ?? null,
+    applicant: people.get(row.userId) ?? null,
+    decider: row.decidedBy ? (people.get(row.decidedBy) ?? null) : null,
+    viewerCan: viewerActions(row.status, {
+      update: updatable.has(row.id),
+      withdraw: withdrawable.has(row.id),
+    }),
     files: byLeave.get(row.id) ?? [],
   }));
 }
@@ -193,7 +265,7 @@ export class LeaveDrizzleRepository extends LeaveRepository {
         .select(liveColumns)
         .from(leavesLive)
         .where(and(eq(leavesLive.id, id), leaveInScope(ability, 'read', leavesLive.id)));
-      const [record] = await withFiles(tx, rows);
+      const [record] = await toRecords(tx, rows, ability);
       return record ?? null;
     });
   }
@@ -214,7 +286,7 @@ export class LeaveDrizzleRepository extends LeaveRepository {
         .from(leavesLive)
         .where(and(...conditions))
         .orderBy(sql`${leavesLive.startDate} DESC`);
-      return withFiles(tx, rows);
+      return toRecords(tx, rows, ability);
     });
   }
 
@@ -240,10 +312,12 @@ export class LeaveDrizzleRepository extends LeaveRepository {
     });
   }
 
-  async create(data: CreateLeaveData): Promise<LeaveRecord> {
+  async create(data: CreateLeaveData, ability: AppAbility): Promise<LeaveWriteResult> {
     const tenantId = this.getTenantId();
     const { userId } = getRequestContext();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:leave'), async (tx) => {
+      await lockApplicant(tx, tenantId, data.userId);
+      if (await hasOverlap(tx, data, { statuses: OPEN_STATUSES })) return { kind: 'overlap' };
       const rows = await tx
         .insert(leaves)
         .values({
@@ -260,16 +334,27 @@ export class LeaveDrizzleRepository extends LeaveRepository {
       const [row] = rows;
       if (!row) throw new Error('Leave insert returned no row');
       await attachFiles(tx, { tenantId, userId, leaveId: row.id, fileIds: data.fileIds });
-      const [record] = await withFiles(tx, [row]);
+      const [record] = await toRecords(tx, [row], ability);
       if (!record) throw new Error('Leave insert returned no row');
-      return record;
+      return { kind: 'ok', record };
     });
   }
 
-  async update(id: string, data: UpdateLeaveData): Promise<LeaveRecord> {
+  async update(id: string, data: UpdateLeaveData, ability: AppAbility): Promise<LeaveWriteResult> {
     const tenantId = this.getTenantId();
     const { userId } = getRequestContext();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:leave'), async (tx) => {
+      if (data.startDate !== undefined || data.endDate !== undefined) {
+        const current = await this.lockLeave(tx, tenantId, id);
+        const range = current && {
+          userId: current.userId,
+          startDate: data.startDate ?? current.startDate,
+          endDate: data.endDate ?? current.endDate,
+        };
+        if (range && (await hasOverlap(tx, range, { statuses: OPEN_STATUSES, exceptId: id }))) {
+          return { kind: 'overlap' };
+        }
+      }
       const rows = await tx
         .update(leaves)
         .set({
@@ -293,9 +378,9 @@ export class LeaveDrizzleRepository extends LeaveRepository {
         if (removed.length > 0) await detachFiles(tx, { userId, leaveId: id, fileIds: removed });
         await attachFiles(tx, { tenantId, userId, leaveId: id, fileIds: added });
       }
-      const [record] = await withFiles(tx, rows);
+      const [record] = await toRecords(tx, rows, ability);
       if (!record) throw new BusinessException(ErrorCode.LEAVE_NOT_FOUND, `Leave ${id} not found`);
-      return record;
+      return { kind: 'ok', record };
     });
   }
 
@@ -304,25 +389,51 @@ export class LeaveDrizzleRepository extends LeaveRepository {
     from: LeaveStatus,
     status: 'APPROVED' | 'REJECTED' | 'CANCELLED',
     decidedBy: string,
-  ): Promise<LeaveRecord> {
+    ability: AppAbility,
+  ): Promise<LeaveWriteResult> {
     const tenantId = this.getTenantId();
     const { userId } = getRequestContext();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:leave'), async (tx) => {
+      if (status === LeaveStatus.APPROVED) {
+        // Pending leaves stored before the overlap rule may overlap: only one can be approved.
+        const current = await this.lockLeave(tx, tenantId, id);
+        const approved = { statuses: [LeaveStatus.APPROVED], exceptId: id };
+        if (current && (await hasOverlap(tx, current, approved))) return { kind: 'overlap' };
+      }
       const rows = await tx
         .update(leaves)
         .set({ status, decidedBy, updatedBy: userId, version: sql`${leaves.version} + 1` })
         // The caller was authorised for the leave in status `from`; a decision made meanwhile wins.
         .where(and(eq(leaves.id, id), eq(leaves.status, from), isNull(leaves.deletedAt)))
         .returning(writeReturning);
-      const [record] = await withFiles(tx, rows);
+      const [record] = await toRecords(tx, rows, ability);
       if (!record) {
         throw new BusinessException(
           ErrorCode.INVALID_STATE_TRANSITION,
           `Leave ${id} is no longer ${from}`,
         );
       }
-      return record;
+      return { kind: 'ok', record };
     });
+  }
+
+  /** Locks the applicant's leaves, then reads the leave: its dates cannot change until the commit. */
+  private async lockLeave(tx: DrizzleDB, tenantId: string, id: string) {
+    const [owner] = await tx
+      .select({ userId: leavesLive.userId })
+      .from(leavesLive)
+      .where(eq(leavesLive.id, id));
+    if (!owner) return null;
+    await lockApplicant(tx, tenantId, owner.userId);
+    const [row] = await tx
+      .select({
+        userId: leavesLive.userId,
+        startDate: leavesLive.startDate,
+        endDate: leavesLive.endDate,
+      })
+      .from(leavesLive)
+      .where(eq(leavesLive.id, id));
+    return row ?? null;
   }
 
   async softDelete(id: string): Promise<void> {

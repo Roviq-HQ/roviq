@@ -17,7 +17,7 @@ import { FileService } from '../../files/file.service';
 import type { CreateLeaveInput } from './dto/create-leave.input';
 import type { UpdateLeaveInput } from './dto/update-leave.input';
 import { LeaveRepository } from './repositories/leave.repository';
-import type { LeaveApplicantRecord, LeaveRecord } from './repositories/types';
+import type { LeaveApplicantRecord, LeaveRecord, LeaveWriteResult } from './repositories/types';
 
 const MIN_DOCUMENTED_DAYS = 3;
 
@@ -77,14 +77,19 @@ export class LeaveService {
 
     await this.files.verifyUploads(fileIds, LEAVE_FILE_PURPOSE);
 
-    const record = await this.repo.create({
-      userId: input.userId,
-      startDate: input.startDate,
-      endDate: input.endDate,
-      type: input.type,
-      reason: input.reason,
-      fileIds,
-    });
+    const record = this.recordOf(
+      await this.repo.create(
+        {
+          userId: input.userId,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          type: input.type,
+          reason: input.reason,
+          fileIds,
+        },
+        ability,
+      ),
+    );
 
     this.eventBus.emit(EVENT_PATTERNS.LEAVE.applied, {
       leaveId: record.id,
@@ -123,13 +128,19 @@ export class LeaveService {
       );
     }
 
-    const record = await this.repo.update(id, {
-      startDate: input.startDate,
-      endDate: input.endDate,
-      type: input.type,
-      reason: input.reason,
-      fileIds,
-    });
+    const record = this.recordOf(
+      await this.repo.update(
+        id,
+        {
+          startDate: input.startDate,
+          endDate: input.endDate,
+          type: input.type,
+          reason: input.reason,
+          fileIds,
+        },
+        ability,
+      ),
+    );
     this.eventBus.emit(EVENT_PATTERNS.LEAVE.updated, {
       leaveId: record.id,
       tenantId: record.tenantId,
@@ -146,11 +157,14 @@ export class LeaveService {
   ): Promise<LeaveRecord> {
     const existing = await this.loadFor(id, ability, 'update');
     LEAVE_STATE_MACHINE.assertTransition(existing.status, LeaveStatus.APPROVED);
-    const record = await this.repo.setStatus(
-      id,
-      existing.status,
-      LeaveStatus.APPROVED,
-      approverMembershipId,
+    const record = this.recordOf(
+      await this.repo.setStatus(
+        id,
+        existing.status,
+        LeaveStatus.APPROVED,
+        approverMembershipId,
+        ability,
+      ),
     );
     this.eventBus.emit(EVENT_PATTERNS.LEAVE.approved, {
       leaveId: record.id,
@@ -179,11 +193,14 @@ export class LeaveService {
   ): Promise<LeaveRecord> {
     const existing = await this.loadFor(id, ability, 'update');
     LEAVE_STATE_MACHINE.assertTransition(existing.status, LeaveStatus.REJECTED);
-    const record = await this.repo.setStatus(
-      id,
-      existing.status,
-      LeaveStatus.REJECTED,
-      approverMembershipId,
+    const record = this.recordOf(
+      await this.repo.setStatus(
+        id,
+        existing.status,
+        LeaveStatus.REJECTED,
+        approverMembershipId,
+        ability,
+      ),
     );
     this.eventBus.emit(EVENT_PATTERNS.LEAVE.rejected, {
       leaveId: record.id,
@@ -210,11 +227,14 @@ export class LeaveService {
   ): Promise<LeaveRecord> {
     const existing = await this.loadFor(id, ability, 'withdraw');
     LEAVE_STATE_MACHINE.assertTransition(existing.status, LeaveStatus.CANCELLED);
-    const record = await this.repo.setStatus(
-      id,
-      existing.status,
-      LeaveStatus.CANCELLED,
-      cancellerMembershipId,
+    const record = this.recordOf(
+      await this.repo.setStatus(
+        id,
+        existing.status,
+        LeaveStatus.CANCELLED,
+        cancellerMembershipId,
+        ability,
+      ),
     );
     this.eventBus.emit(EVENT_PATTERNS.LEAVE.cancelled, {
       leaveId: record.id,
@@ -248,6 +268,16 @@ export class LeaveService {
       throw new BusinessException(ErrorCode.FORBIDDEN, 'You may not change this leave.');
     }
     return record;
+  }
+
+  private recordOf(result: LeaveWriteResult): LeaveRecord {
+    if (result.kind === 'overlap') {
+      throw new BusinessException(
+        ErrorCode.LEAVE_OVERLAP,
+        'This person already has a pending or approved leave on some of these dates.',
+      );
+    }
+    return result.record;
   }
 
   private assertDocumented(start: string, end: string, fileCount: number) {

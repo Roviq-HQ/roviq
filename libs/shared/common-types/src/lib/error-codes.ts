@@ -384,6 +384,8 @@ export const ErrorCode = {
   ATTENDANCE_ON_HOLIDAY: 'ATTENDANCE_ON_HOLIDAY',
   /** Leaves of 3+ calendar days need a supporting document */
   LEAVE_DOCUMENT_REQUIRED: 'LEAVE_DOCUMENT_REQUIRED',
+  /** The person already has a pending or approved leave on some of these dates */
+  LEAVE_OVERLAP: 'LEAVE_OVERLAP',
   /** Only PENDING leaves can be edited */
   LEAVE_NOT_EDITABLE: 'LEAVE_NOT_EDITABLE',
   /** The application reached an end state; its documents can no longer change */
@@ -667,6 +669,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   ATTENDANCE_SLOT_TAKEN: HttpStatus.CONFLICT,
   ATTENDANCE_ON_HOLIDAY: HttpStatus.CONFLICT,
   LEAVE_DOCUMENT_REQUIRED: HttpStatus.BAD_REQUEST,
+  LEAVE_OVERLAP: HttpStatus.CONFLICT,
   LEAVE_NOT_EDITABLE: HttpStatus.BAD_REQUEST,
   APPLICATION_CLOSED: HttpStatus.UNPROCESSABLE_ENTITY,
   FILE_TYPE_NOT_ALLOWED: HttpStatus.BAD_REQUEST,

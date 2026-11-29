@@ -303,12 +303,10 @@ describe('ApplyLeavePage', () => {
     await fillValidLeave(user);
     await user.click(screen.getByTestId('leave-apply-submit-btn'));
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        'You are not allowed to apply for leave for this person.',
-      ),
-    );
-    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText('You are not allowed to apply for leave for this person.'),
+    ).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(pushMock).not.toHaveBeenCalled();
   });
 
@@ -320,11 +318,29 @@ describe('ApplyLeavePage', () => {
     await fillValidLeave(user);
     await user.click(screen.getByTestId('leave-apply-submit-btn'));
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
+    expect(
+      await screen.findByText(
         'An uploaded file is no longer available. Remove it and upload it again.',
       ),
-    );
+    ).toBeInTheDocument();
+  });
+
+  it('shows an overlapping leave under the dates until one of them changes', async () => {
+    applyMock.mockRejectedValueOnce(graphQLError('LEAVE_OVERLAP'));
+    const user = userEvent.setup();
+    renderWithProviders(<ApplyLeavePage />);
+    await fillValidLeave(user);
+    await user.click(screen.getByTestId('leave-apply-submit-btn'));
+    const overlap = /already has a pending or approved leave on some of these dates/;
+    expect(await screen.findByText(overlap)).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByTestId('leave-apply-end-date'));
+    await user.type(screen.getByTestId('leave-apply-end-date'), '2026-04-11');
+    await waitFor(() => expect(screen.queryByText(overlap)).not.toBeInTheDocument());
+    await user.click(screen.getByTestId('leave-apply-submit-btn'));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/leave'));
   });
 
   describe('as a student or teacher', () => {
