@@ -7,7 +7,7 @@ import {
   Button,
   Can,
   Checkbox,
-  DataTable,
+  DataCard,
   DataTableToolbar,
   Empty,
   EmptyDescription,
@@ -15,6 +15,9 @@ import {
   EmptyMedia,
   EmptyTitle,
   Input,
+  Label,
+  PageHeader,
+  ResponsiveDataTable,
   Select,
   SelectContent,
   SelectItem,
@@ -225,12 +228,7 @@ export default function StaffPage() {
           if (!et) {
             return <span className="text-sm text-muted-foreground">{t('columns.notSet')}</span>;
           }
-          return (
-            <Badge variant="secondary" className="inline-flex items-center gap-1">
-              <CheckCircle2 className="size-3.5" />
-              {t(`employmentTypes.${et}`, { default: et })}
-            </Badge>
-          );
+          return <EmploymentTypeBadge type={et} />;
         },
       },
       {
@@ -326,45 +324,40 @@ export default function StaffPage() {
       {(allowed: boolean) =>
         allowed ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1
-                  className="text-2xl font-bold tracking-tight"
-                  data-testid={instituteStaff.title}
-                >
-                  {t('title')}
-                </h1>
-                <p className="text-muted-foreground">{t('description')}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={handleExportCsv}
-                  className="min-h-11"
-                  title={t('export.buttonAll')}
-                >
-                  <Download className="size-4" />
-                  {selectedIds.size > 0
-                    ? t('export.buttonSelected', { count: selectedIds.size })
-                    : t('export.buttonAll')}
-                </Button>
-                <DeletedRecordsButton kind="staff" />
-                <Can I="create" a="Staff">
+            <PageHeader
+              title={<span data-testid={instituteStaff.title}>{t('title')}</span>}
+              description={t('description')}
+              actions={
+                <>
                   <Button
+                    variant="outline"
+                    onClick={handleExportCsv}
                     className="min-h-11"
-                    onClick={() => router.push('/people/staff/new')}
-                    title={t('addStaff')}
-                    data-testid={instituteStaff.newBtn}
+                    title={t('export.buttonAll')}
                   >
-                    <Plus className="size-4" />
-                    {t('addStaff')}
+                    <Download className="size-4" />
+                    {selectedIds.size > 0
+                      ? t('export.buttonSelected', { count: selectedIds.size })
+                      : t('export.buttonAll')}
                   </Button>
-                </Can>
-              </div>
-            </div>
+                  <DeletedRecordsButton kind="staff" />
+                  <Can I="create" a="Staff">
+                    <Button
+                      className="min-h-11"
+                      onClick={() => router.push('/people/staff/new')}
+                      title={t('addStaff')}
+                      data-testid={instituteStaff.newBtn}
+                    >
+                      <Plus className="size-4" />
+                      {t('addStaff')}
+                    </Button>
+                  </Can>
+                </>
+              }
+            />
 
             <DataTableToolbar>
-              <div className="relative flex-1">
+              <div className="relative min-w-[200px] flex-1">
                 <Search className="absolute start-2.5 top-2 size-4 text-muted-foreground" />
                 <Input
                   value={searchInput}
@@ -460,7 +453,7 @@ export default function StaffPage() {
               )}
             </DataTableToolbar>
 
-            <DataTable
+            <ResponsiveDataTable
               data-testid={instituteStaff.table}
               columns={columns}
               data={staff}
@@ -468,6 +461,43 @@ export default function StaffPage() {
               skeletonRows={8}
               stickyFirstColumn
               onRowClick={(row) => router.push(`/people/staff/${row.id}`)}
+              mobileHeader={
+                <Label className="flex min-h-11 items-center gap-3 px-4">
+                  <Checkbox
+                    checked={allOnPageSelected}
+                    onCheckedChange={(checked) => togglePage(checked === true)}
+                    data-testid={instituteStaff.cardSelectAll}
+                  />
+                  {t('bulk.selectAllOnPage')}
+                </Label>
+              }
+              mobileCard={(member) => (
+                <DataCard
+                  title={fullName(member)}
+                  subtitle={member.employeeId}
+                  href={`/people/staff/${member.id}`}
+                  selection={
+                    <Checkbox
+                      checked={selectedIds.has(member.id)}
+                      onCheckedChange={() => toggleRow(member.id)}
+                      aria-label={t('bulk.selectRow')}
+                      data-testid={instituteStaff.cardSelect(member.id)}
+                    />
+                  }
+                  badge={<EmploymentTypeBadge type={member.employmentType} />}
+                  fields={[
+                    {
+                      label: t('columns.designation'),
+                      value: member.designation ?? t('columns.notSet'),
+                    },
+                    {
+                      label: t('columns.department'),
+                      value: member.department ?? t('columns.notSet'),
+                    },
+                  ]}
+                  data-testid={instituteStaff.staffCard(member.id)}
+                />
+              )}
               emptyState={
                 hasFilters ? (
                   <Empty className="py-12">
@@ -549,16 +579,18 @@ export default function StaffPage() {
 
             {selectedIds.size > 0 && (
               <>
-                <div className="h-24" aria-hidden />
+                <div className="h-40 xl:h-24" aria-hidden />
                 <section
                   aria-label={t('bulk.barLabel')}
-                  className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-[0_-4px_16px_-4px_rgba(0,0,0,0.08)]"
+                  data-testid={instituteStaff.bulkBar}
+                  // Above the bottom tab bar, which is there below `xl`.
+                  className="fixed inset-x-0 bottom-20 z-40 border-t xl:bottom-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-[0_-4px_16px_-4px_rgba(0,0,0,0.08)]"
                 >
-                  <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-6 py-4">
+                  <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
                     <span className="text-sm font-medium">
                       {t('bulk.selected', { count: selectedIds.size })}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         variant="outline"
                         onClick={handleExportCsv}
@@ -590,6 +622,17 @@ export default function StaffPage() {
         )
       }
     </Can>
+  );
+}
+
+function EmploymentTypeBadge({ type }: { type: StaffListNode['employmentType'] }) {
+  const t = useTranslations('staff');
+  if (!type) return null;
+  return (
+    <Badge variant="secondary" className="inline-flex items-center gap-1">
+      <CheckCircle2 aria-hidden="true" className="size-3.5" />
+      {t(`employmentTypes.${type}`, { default: type })}
+    </Badge>
   );
 }
 

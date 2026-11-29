@@ -5,7 +5,7 @@ import {
   Badge,
   Button,
   Can,
-  DataTable,
+  DataCard,
   DataTableToolbar,
   Empty,
   EmptyDescription,
@@ -13,6 +13,8 @@ import {
   EmptyMedia,
   EmptyTitle,
   Input,
+  PageHeader,
+  ResponsiveDataTable,
   Select,
   SelectContent,
   SelectItem,
@@ -58,7 +60,7 @@ const filterParsers = {
 
 export default function EnquiriesPage() {
   const t = useTranslations('admission');
-  const { format, formatDistance } = useFormatDate();
+  const { formatDistance } = useFormatDate();
   const personName = usePersonName();
 
   const [filters, setFilters] = useQueryStates(filterParsers);
@@ -161,47 +163,22 @@ export default function EnquiriesPage() {
       {
         accessorKey: 'status',
         header: t('enquiries.columns.status'),
-        cell: ({ row }) => {
-          const key = row.original.status as EnquiryStatusKey;
-          const Icon = ENQUIRY_STATUS_ICON[key] ?? ENQUIRY_STATUS_ICON.NEW;
-          return (
-            <Badge
-              variant="secondary"
-              data-testid={`enquiry-status-${row.original.id}`}
-              className={`inline-flex items-center gap-1 ${ENQUIRY_STATUS_CLASS[key] ?? ''}`}
-            >
-              <Icon className="size-3.5" />
-              {t(`enquiryStatuses.${key}`, { default: row.original.status })}
-            </Badge>
-          );
-        },
+        cell: ({ row }) => (
+          <EnquiryStatusBadge
+            status={row.original.status}
+            testId={`enquiry-status-${row.original.id}`}
+          />
+        ),
       },
       {
         accessorKey: 'followUpDate',
         header: t('enquiries.columns.followUpDate'),
-        cell: ({ row }) => {
-          const raw = row.original.followUpDate;
-          if (!raw) return <span className="text-xs text-muted-foreground">—</span>;
-          const date = new Date(raw);
-          const isOverdue = date.getTime() < Date.now();
-          return (
-            <span
-              data-testid={`enquiry-followup-${row.original.id}`}
-              className={
-                isOverdue
-                  ? 'inline-flex items-center gap-1 text-sm font-medium text-rose-700 dark:text-rose-400'
-                  : 'text-sm text-muted-foreground'
-              }
-            >
-              {isOverdue && (
-                <span role="img" aria-label={t('enquiries.followUp.overdue')}>
-                  ⚠
-                </span>
-              )}
-              {format(date, 'dd MMM yyyy')}
-            </span>
-          );
-        },
+        cell: ({ row }) => (
+          <FollowUpDate
+            date={row.original.followUpDate}
+            testId={`enquiry-followup-${row.original.id}`}
+          />
+        ),
       },
       {
         accessorKey: 'assignedTo',
@@ -264,7 +241,7 @@ export default function EnquiriesPage() {
         ),
       },
     ],
-    [t, format, formatDistance, personName],
+    [t, formatDistance, personName],
   );
 
   return (
@@ -273,29 +250,26 @@ export default function EnquiriesPage() {
         allowed ? (
           <div className="space-y-4">
             {/* Page header */}
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h1
-                  className="text-2xl font-bold tracking-tight"
-                  data-testid={instituteAdmissionEnquiries.title}
-                >
-                  {t('enquiries.title')}
-                </h1>
-                <p className="text-muted-foreground">{t('enquiries.description')}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <ViewModeToggle value={filters.view} onChange={(v) => setFilters({ view: v })} />
-                <Can I="create" a="Enquiry">
-                  <Button
-                    onClick={() => setCreateOpen(true)}
-                    data-testid={instituteAdmissionEnquiries.newBtn}
-                  >
-                    <Plus aria-hidden="true" className="size-4" />
-                    {t('enquiries.actions.newEnquiry')}
-                  </Button>
-                </Can>
-              </div>
-            </div>
+            <PageHeader
+              title={
+                <span data-testid={instituteAdmissionEnquiries.title}>{t('enquiries.title')}</span>
+              }
+              description={t('enquiries.description')}
+              actions={
+                <>
+                  <ViewModeToggle value={filters.view} onChange={(v) => setFilters({ view: v })} />
+                  <Can I="create" a="Enquiry">
+                    <Button
+                      onClick={() => setCreateOpen(true)}
+                      data-testid={instituteAdmissionEnquiries.newBtn}
+                    >
+                      <Plus aria-hidden="true" className="size-4" />
+                      {t('enquiries.actions.newEnquiry')}
+                    </Button>
+                  </Can>
+                </>
+              }
+            />
 
             {/* Filter toolbar */}
             <EnquiriesFilterToolbar
@@ -316,11 +290,44 @@ export default function EnquiriesPage() {
               <EnquiriesKanban enquiries={enquiries} />
             ) : (
               <>
-                <DataTable
+                <ResponsiveDataTable
                   data-testid={instituteAdmissionEnquiries.table}
                   columns={columns}
                   data={enquiries}
                   isLoading={loading && enquiries.length === 0}
+                  mobileCard={(enquiry) => (
+                    <DataCard
+                      title={enquiry.studentName}
+                      subtitle={enquiry.enquiryNumber}
+                      badge={<EnquiryStatusBadge status={enquiry.status} />}
+                      fields={[
+                        {
+                          label: t('enquiries.columns.classRequested'),
+                          value: enquiry.classRequested,
+                        },
+                        {
+                          label: t('enquiries.columns.followUpDate'),
+                          value: <FollowUpDate date={enquiry.followUpDate} />,
+                        },
+                      ]}
+                      actions={
+                        <Can I="create" a="Application">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title={t('enquiries.actions.convert')}
+                            data-testid={instituteAdmissionEnquiries.cardConvertBtn(enquiry.id)}
+                            disabled={!!enquiry.convertedToApplicationId}
+                            onClick={() => setConvertEnquiry(enquiry)}
+                          >
+                            <ArrowRightCircle aria-hidden="true" className="size-4" />
+                            {t('enquiries.actions.convert')}
+                          </Button>
+                        </Can>
+                      }
+                      data-testid={instituteAdmissionEnquiries.card(enquiry.id)}
+                    />
+                  )}
                   emptyState={
                     hasFilters ? (
                       <Empty className="py-12">
@@ -387,6 +394,59 @@ export default function EnquiriesPage() {
 }
 
 // ─── Subcomponents ────────────────────────────────────────────────────────
+
+function EnquiryStatusBadge({
+  status,
+  testId,
+}: {
+  status: EnquiryNode['status'];
+  testId?: string;
+}) {
+  const t = useTranslations('admission');
+  const key = status as EnquiryStatusKey;
+  const Icon = ENQUIRY_STATUS_ICON[key] ?? ENQUIRY_STATUS_ICON.NEW;
+  return (
+    <Badge
+      variant="secondary"
+      data-testid={testId}
+      className={`inline-flex items-center gap-1 ${ENQUIRY_STATUS_CLASS[key] ?? ''}`}
+    >
+      <Icon className="size-3.5" />
+      {t(`enquiryStatuses.${key}`, { default: status })}
+    </Badge>
+  );
+}
+
+function FollowUpDate({
+  date: raw,
+  testId,
+}: {
+  date: EnquiryNode['followUpDate'];
+  testId?: string;
+}) {
+  const t = useTranslations('admission');
+  const { format } = useFormatDate();
+  if (!raw) return <span className="text-xs text-muted-foreground">—</span>;
+  const date = new Date(raw);
+  const isOverdue = date.getTime() < Date.now();
+  return (
+    <span
+      data-testid={testId}
+      className={
+        isOverdue
+          ? 'inline-flex items-center gap-1 text-sm font-medium text-rose-700 dark:text-rose-400'
+          : 'text-sm text-muted-foreground'
+      }
+    >
+      {isOverdue && (
+        <span role="img" aria-label={t('enquiries.followUp.overdue')}>
+          ⚠
+        </span>
+      )}
+      {format(date, 'dd MMM yyyy')}
+    </span>
+  );
+}
 
 function ViewModeToggle({
   value,

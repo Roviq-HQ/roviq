@@ -7,8 +7,10 @@
  */
 import type { RawRuleOf } from '@casl/ability';
 import type { AppAbility } from '@roviq/common-types';
-import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { testIds } from '@roviq/ui/testing/testid-registry';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import messagesEn from '../../../../../../../../messages/en/staff.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 
@@ -43,9 +45,10 @@ vi.mock('nuqs', () => ({
 }));
 
 // ── use-staff hook mock ──────────────────────────────────
+const listed = vi.hoisted((): { staff: StaffListNode[] } => ({ staff: [] }));
 vi.mock('../use-staff', () => ({
   useStaff: () => ({
-    staff: [],
+    staff: listed.staff,
     loading: false,
     refetch: vi.fn(),
   }),
@@ -59,6 +62,9 @@ vi.mock('../use-staff', () => ({
 
 // Import AFTER mocks so they apply.
 import StaffPage from '../page';
+import type { StaffListNode } from '../use-staff';
+
+const { instituteStaff, responsiveDataTable } = testIds;
 
 function renderPage(abilityRules?: RawRuleOf<AppAbility>[]) {
   return renderWithProviders(<StaffPage />, {
@@ -84,5 +90,75 @@ describe('StaffPage (component)', () => {
     // The noData description comes from t('empty.noDataDescription').
     const emptyStrings = messagesEn.empty as Record<string, string>;
     expect(screen.getByText(emptyStrings.noDataDescription)).toBeInTheDocument();
+  });
+
+  describe('cards on a phone (ROV-236)', () => {
+    function makeStaff(overrides: Partial<StaffListNode> = {}): StaffListNode {
+      return {
+        id: 's1',
+        userId: 'u1',
+        membershipId: 'm1',
+        firstName: { en: 'Asha' },
+        lastName: { en: 'Rao' },
+        gender: null,
+        profileImage: null,
+        employeeId: 'EMP-7',
+        designation: 'Teacher',
+        department: 'Science',
+        dateOfBirth: null,
+        dateOfJoining: null,
+        dateOfLeaving: null,
+        employmentType: 'REGULAR',
+        isClassTeacher: false,
+        socialCategory: null,
+        specialization: null,
+        signInStatus: 'SIGNED_IN',
+        signInDetailsSentAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        version: 1,
+        ...overrides,
+      };
+    }
+
+    afterEach(() => {
+      listed.staff = [];
+    });
+
+    it('shows one card per staff member, opening their detail', () => {
+      listed.staff = [makeStaff(), makeStaff({ id: 's2', firstName: { en: 'Ravi' } })];
+      renderPage();
+
+      const mobile = within(screen.getByTestId(responsiveDataTable.mobile));
+      expect(mobile.getAllByRole('link')).toHaveLength(2);
+      const card = within(screen.getByTestId(instituteStaff.staffCard('s1')));
+      expect(card.getByRole('link', { name: 'Asha Rao' })).toHaveAttribute(
+        'href',
+        '/en/people/staff/s1',
+      );
+      expect(card.getByText('EMP-7')).toBeInTheDocument();
+      expect(card.getByText('Teacher')).toBeInTheDocument();
+      expect(card.getByText('Science')).toBeInTheDocument();
+      expect(card.getByText(messagesEn.employmentTypes.REGULAR)).toBeInTheDocument();
+    });
+
+    it('says what is not set', () => {
+      listed.staff = [makeStaff({ designation: null, department: null, employmentType: null })];
+      renderPage();
+      const card = within(screen.getByTestId(instituteStaff.staffCard('s1')));
+      expect(card.getAllByText(messagesEn.columns.notSet)).toHaveLength(2);
+    });
+
+    it('selects from the cards, one by one and all at once', async () => {
+      listed.staff = [makeStaff(), makeStaff({ id: 's2', firstName: { en: 'Ravi' } })];
+      renderPage();
+
+      await userEvent.click(screen.getByTestId(instituteStaff.cardSelect('s1')));
+      expect(screen.getByTestId(instituteStaff.bulkBar)).toHaveTextContent('1');
+
+      await userEvent.click(screen.getByTestId(instituteStaff.cardSelectAll));
+      expect(screen.getByTestId(instituteStaff.cardSelect('s2'))).toBeChecked();
+      expect(screen.getByTestId(instituteStaff.bulkBar)).toHaveTextContent('2');
+    });
   });
 });

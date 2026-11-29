@@ -5,13 +5,15 @@ import {
   Badge,
   Button,
   Can,
-  DataTable,
+  DataCard,
   DataTableToolbar,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  PageHeader,
+  ResponsiveDataTable,
   Select,
   SelectContent,
   SelectItem,
@@ -65,6 +67,20 @@ function applicantNameOf(application: ApplicationNode): string | null {
   const formData = (application.formData ?? {}) as Record<string, unknown>;
   const name = formData.studentName ?? formData.student_name;
   return typeof name === 'string' && name.trim() ? name : null;
+}
+
+type RowAction = 'documents' | 'changeStatus' | 'changeDeadline' | 'approve' | 'reject';
+
+const TABLE_ACTION_TEST_ID = {
+  documents: instituteAdmissionApplications.documentsBtn,
+  changeStatus: (id: string) => `application-status-btn-${id}`,
+  changeDeadline: instituteAdmissionApplications.extendOfferAction,
+  approve: (id: string) => `application-approve-btn-${id}`,
+  reject: (id: string) => `application-reject-btn-${id}`,
+} as const satisfies Record<RowAction, (id: string) => string>;
+
+function tableActionTestId(action: RowAction, id: string): string {
+  return TABLE_ACTION_TEST_ID[action](id);
 }
 
 const filterParsers = {
@@ -136,43 +152,29 @@ export default function ApplicationsPage() {
     refetch();
   };
 
+  const openAction = React.useCallback((action: RowAction, application: ApplicationNode) => {
+    const open = {
+      documents: setDocumentsTarget,
+      changeStatus: setStatusChange,
+      changeDeadline: setExtendTarget,
+      approve: setApproveTarget,
+      reject: setRejectTarget,
+    }[action];
+    open(application);
+  }, []);
+
   const columns = React.useMemo<ColumnDef<ApplicationNode>[]>(
     () => [
       {
         accessorKey: 'id',
         header: t('applications.columns.applicant'),
-        cell: ({ row }) => {
-          const formData = (row.original.formData ?? {}) as Record<string, unknown>;
-          const studentName = applicantNameOf(row.original);
-          const parentName =
-            (formData.parentName as string) ?? (formData.parent_name as string) ?? '';
-          return (
-            <div className="space-y-0.5">
-              {studentName ? (
-                <p
-                  className="font-medium"
-                  data-testid={instituteAdmissionApplications.applicant(row.original.id)}
-                >
-                  {studentName}
-                </p>
-              ) : (
-                // No human reference exists for an application; the id is what support asks for.
-                <p
-                  className="flex items-center gap-1 text-muted-foreground"
-                  data-testid={instituteAdmissionApplications.applicant(row.original.id)}
-                >
-                  {t('applications.unnamedApplicant')}
-                  <CopyIdButton
-                    value={row.original.id}
-                    name={t('applications.applicationId')}
-                    rowKey={row.original.id}
-                  />
-                </p>
-              )}
-              {parentName && <p className="text-xs text-muted-foreground">{parentName}</p>}
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <Applicant
+            application={row.original}
+            testId={instituteAdmissionApplications.applicant(row.original.id)}
+            copyRowKey={row.original.id}
+          />
+        ),
       },
       {
         id: 'standard',
@@ -184,57 +186,18 @@ export default function ApplicationsPage() {
       {
         accessorKey: 'status',
         header: t('applications.columns.status'),
-        cell: ({ row }) => {
-          const key = row.original.status as ApplicationStatusKey;
-          const Icon = APPLICATION_STATUS_ICON[key] ?? APPLICATION_STATUS_ICON.SUBMITTED;
-          const isPending = pendingApprovals.has(row.original.id);
-          return (
-            <div className="flex flex-col gap-1">
-              <Badge
-                variant="secondary"
-                data-testid={`application-status-${row.original.id}`}
-                className={`inline-flex w-fit items-center gap-1 ${
-                  APPLICATION_STATUS_CLASS[key] ?? ''
-                }`}
-              >
-                <Icon className="size-3.5" />
-                {t(`applicationStatuses.${key}`, { default: row.original.status })}
-              </Badge>
-              {key === 'OFFER_MADE' && (
-                <span
-                  className="text-xs text-muted-foreground"
-                  data-testid={instituteAdmissionApplications.offerDeadline(row.original.id)}
-                >
-                  {row.original.offerAcceptBy
-                    ? t(
-                        isOfferOpen(row.original.offerExpiresAt)
-                          ? 'applications.offer.acceptBy'
-                          : 'applications.offer.deadlinePassed',
-                        { date: format(parseISO(row.original.offerAcceptBy), 'dd MMM yyyy') },
-                      )
-                    : t('applications.offer.noDeadline')}
-                </span>
-              )}
-              {row.original.rejectionReason && (
-                <span
-                  className="max-w-56 text-xs text-muted-foreground"
-                  data-testid={instituteAdmissionApplications.rejectionReason(row.original.id)}
-                >
-                  {t('applications.rejectionReason', { reason: row.original.rejectionReason })}
-                </span>
-              )}
-              {isPending && (
-                <span
-                  className="inline-flex items-center gap-1 text-xs text-amber-700"
-                  data-testid={`application-pending-${row.original.id}`}
-                >
-                  <Loader2 aria-hidden="true" className="size-3 animate-spin" />
-                  {t('applications.workflowPending')}
-                </span>
-              )}
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <ApplicationStatus
+            application={row.original}
+            pending={pendingApprovals.has(row.original.id)}
+            testIds={{
+              status: `application-status-${row.original.id}`,
+              deadline: instituteAdmissionApplications.offerDeadline(row.original.id),
+              rejection: instituteAdmissionApplications.rejectionReason(row.original.id),
+              pending: `application-pending-${row.original.id}`,
+            }}
+          />
+        ),
       },
       {
         accessorKey: 'isRteApplication',
@@ -273,94 +236,16 @@ export default function ApplicationsPage() {
       {
         id: 'actions',
         header: t('applications.columns.actions'),
-        cell: ({ row }) => {
-          const status = row.original.status as ApplicationStatusKey;
-          const terminal = isTerminalApplicationStatus(status);
-          const canApprove = status === 'FEE_PAID';
-          // Only where a status can be picked by hand: none after a terminal one, and FEE_PAID's
-          // only step (ENROLLED) belongs to Approve & enrol.
-          const canChangeStatus = getSelectableApplicationStatuses(status).length > 0;
-          return (
-            <div className="flex items-center gap-1">
-              <Button
-                size="sm"
-                variant="outline"
-                title={t('applications.actions.documents')}
-                data-testid={instituteAdmissionApplications.documentsBtn(row.original.id)}
-                onClick={() => setDocumentsTarget(row.original)}
-              >
-                <FileText aria-hidden="true" className="size-4" />
-                <span className="sr-only md:not-sr-only md:ms-1">
-                  {t('applications.actions.documents')}
-                </span>
-              </Button>
-              {canChangeStatus && (
-                <Can I="update" a="Application">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    title={t('applications.actions.changeStatus')}
-                    data-testid={`application-status-btn-${row.original.id}`}
-                    onClick={() => setStatusChange(row.original)}
-                  >
-                    <GitBranch aria-hidden="true" className="size-4" />
-                    <span className="sr-only md:not-sr-only md:ms-1">
-                      {t('applications.actions.changeStatus')}
-                    </span>
-                  </Button>
-                </Can>
-              )}
-              {status === 'OFFER_MADE' && isOfferOpen(row.original.offerExpiresAt) && (
-                <Can I="update" a="Application">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    title={t('applications.actions.changeDeadline')}
-                    data-testid={instituteAdmissionApplications.extendOfferAction(row.original.id)}
-                    onClick={() => setExtendTarget(row.original)}
-                  >
-                    <CalendarClock aria-hidden="true" className="size-4" />
-                    <span className="sr-only md:not-sr-only md:ms-1">
-                      {t('applications.actions.changeDeadline')}
-                    </span>
-                  </Button>
-                </Can>
-              )}
-              {canApprove && (
-                <Can I="update" a="Application">
-                  <Button
-                    size="sm"
-                    title={t('applications.actions.approve')}
-                    data-testid={`application-approve-btn-${row.original.id}`}
-                    onClick={() => setApproveTarget(row.original)}
-                  >
-                    <CheckCircle2 aria-hidden="true" className="size-4" />
-                    <span className="sr-only md:not-sr-only md:ms-1">
-                      {t('applications.actions.approve')}
-                    </span>
-                  </Button>
-                </Can>
-              )}
-              {!terminal && (
-                <Can I="update" a="Application">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-rose-700 hover:bg-rose-50"
-                    title={t('applications.actions.reject')}
-                    data-testid={`application-reject-btn-${row.original.id}`}
-                    onClick={() => setRejectTarget(row.original)}
-                  >
-                    <ThumbsDown aria-hidden="true" className="size-4" />
-                  </Button>
-                </Can>
-              )}
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <ApplicationActions
+            application={row.original}
+            onAction={openAction}
+            actionTestId={tableActionTestId}
+          />
+        ),
       },
     ],
-    [t, format, pendingApprovals, resolveI18n],
+    [t, format, pendingApprovals, resolveI18n, openAction],
   );
 
   return (
@@ -368,17 +253,14 @@ export default function ApplicationsPage() {
       {(allowed: boolean) =>
         allowed ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h1
-                  className="text-2xl font-bold tracking-tight"
-                  data-testid={instituteAdmissionApplications.title}
-                >
+            <PageHeader
+              title={
+                <span data-testid={instituteAdmissionApplications.title}>
                   {t('applications.title')}
-                </h1>
-                <p className="text-muted-foreground">{t('applications.description')}</p>
-              </div>
-            </div>
+                </span>
+              }
+              description={t('applications.description')}
+            />
 
             <DataTableToolbar>
               <Select
@@ -447,11 +329,52 @@ export default function ApplicationsPage() {
               )}
             </DataTableToolbar>
 
-            <DataTable
+            <ResponsiveDataTable
               data-testid={instituteAdmissionApplications.table}
               columns={columns}
               data={applications}
               isLoading={loading && applications.length === 0}
+              mobileCard={(application) => (
+                <DataCard
+                  title={
+                    <Applicant
+                      application={application}
+                      copyRowKey={instituteAdmissionApplications.card(application.id)}
+                    />
+                  }
+                  badge={
+                    application.isRteApplication && (
+                      <Badge className="bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+                        {t('applications.rteBadge')}
+                      </Badge>
+                    )
+                  }
+                  fields={[
+                    {
+                      label: t('applications.columns.standard'),
+                      value: resolveI18n(application.standardName) || '—',
+                    },
+                    {
+                      label: t('applications.columns.status'),
+                      value: (
+                        <ApplicationStatus
+                          application={application}
+                          pending={pendingApprovals.has(application.id)}
+                        />
+                      ),
+                    },
+                  ]}
+                  actions={
+                    <ApplicationActions
+                      application={application}
+                      onAction={openAction}
+                      actionTestId={instituteAdmissionApplications.cardAction}
+                      labelled
+                    />
+                  }
+                  data-testid={instituteAdmissionApplications.card(application.id)}
+                />
+              )}
               emptyState={
                 error ? (
                   <Empty className="py-12">
@@ -558,6 +481,186 @@ export default function ApplicationsPage() {
         )
       }
     </Can>
+  );
+}
+
+function Applicant({
+  application,
+  testId,
+  copyRowKey,
+}: {
+  application: ApplicationNode;
+  testId?: string;
+  copyRowKey: string;
+}) {
+  const t = useTranslations('admission');
+  const formData = (application.formData ?? {}) as Record<string, unknown>;
+  const studentName = applicantNameOf(application);
+  const parentName = (formData.parentName as string) ?? (formData.parent_name as string) ?? '';
+  return (
+    <div className="space-y-0.5">
+      {studentName ? (
+        <p className="font-medium" data-testid={testId}>
+          {studentName}
+        </p>
+      ) : (
+        // No human reference exists for an application; the id is what support asks for.
+        <p className="flex items-center gap-1 text-muted-foreground" data-testid={testId}>
+          {t('applications.unnamedApplicant')}
+          <CopyIdButton
+            value={application.id}
+            name={t('applications.applicationId')}
+            rowKey={copyRowKey}
+          />
+        </p>
+      )}
+      {parentName && <p className="text-xs font-normal text-muted-foreground">{parentName}</p>}
+    </div>
+  );
+}
+
+function ApplicationStatus({
+  application,
+  pending,
+  testIds: ids,
+}: {
+  application: ApplicationNode;
+  pending: boolean;
+  testIds?: { status: string; deadline: string; rejection: string; pending: string };
+}) {
+  const t = useTranslations('admission');
+  const { format } = useFormatDate();
+  const key = application.status as ApplicationStatusKey;
+  const Icon = APPLICATION_STATUS_ICON[key] ?? APPLICATION_STATUS_ICON.SUBMITTED;
+  return (
+    <div className="flex flex-col gap-1">
+      <Badge
+        variant="secondary"
+        data-testid={ids?.status}
+        className={`inline-flex w-fit items-center gap-1 ${APPLICATION_STATUS_CLASS[key] ?? ''}`}
+      >
+        <Icon className="size-3.5" />
+        {t(`applicationStatuses.${key}`, { default: application.status })}
+      </Badge>
+      {key === 'OFFER_MADE' && (
+        <span className="text-xs text-muted-foreground" data-testid={ids?.deadline}>
+          {application.offerAcceptBy
+            ? t(
+                isOfferOpen(application.offerExpiresAt)
+                  ? 'applications.offer.acceptBy'
+                  : 'applications.offer.deadlinePassed',
+                { date: format(parseISO(application.offerAcceptBy), 'dd MMM yyyy') },
+              )
+            : t('applications.offer.noDeadline')}
+        </span>
+      )}
+      {application.rejectionReason && (
+        <span className="max-w-56 text-xs text-muted-foreground" data-testid={ids?.rejection}>
+          {t('applications.rejectionReason', { reason: application.rejectionReason })}
+        </span>
+      )}
+      {pending && (
+        <span
+          className="inline-flex items-center gap-1 text-xs text-amber-700"
+          data-testid={ids?.pending}
+        >
+          <Loader2 aria-hidden="true" className="size-3 animate-spin" />
+          {t('applications.workflowPending')}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function ApplicationActions({
+  application,
+  onAction,
+  actionTestId,
+  labelled = false,
+}: {
+  application: ApplicationNode;
+  onAction: (action: RowAction, application: ApplicationNode) => void;
+  actionTestId: (action: RowAction, id: string) => string;
+  /** A card has room for the words; the table shows them from `md` up. */
+  labelled?: boolean;
+}) {
+  const t = useTranslations('admission');
+  const status = application.status as ApplicationStatusKey;
+  // Only where a status can be picked by hand: none after a terminal one, and FEE_PAID's
+  // only step (ENROLLED) belongs to Approve & enrol.
+  const canChangeStatus = getSelectableApplicationStatuses(status).length > 0;
+  const labelClass = labelled ? undefined : 'sr-only md:not-sr-only md:ms-1';
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <Button
+        size="sm"
+        variant="outline"
+        title={t('applications.actions.documents')}
+        data-testid={actionTestId('documents', application.id)}
+        onClick={() => onAction('documents', application)}
+      >
+        <FileText aria-hidden="true" className="size-4" />
+        <span className={labelClass}>{t('applications.actions.documents')}</span>
+      </Button>
+      {canChangeStatus && (
+        <Can I="update" a="Application">
+          <Button
+            size="sm"
+            variant="outline"
+            title={t('applications.actions.changeStatus')}
+            data-testid={actionTestId('changeStatus', application.id)}
+            onClick={() => onAction('changeStatus', application)}
+          >
+            <GitBranch aria-hidden="true" className="size-4" />
+            <span className={labelClass}>{t('applications.actions.changeStatus')}</span>
+          </Button>
+        </Can>
+      )}
+      {status === 'OFFER_MADE' && isOfferOpen(application.offerExpiresAt) && (
+        <Can I="update" a="Application">
+          <Button
+            size="sm"
+            variant="outline"
+            title={t('applications.actions.changeDeadline')}
+            data-testid={actionTestId('changeDeadline', application.id)}
+            onClick={() => onAction('changeDeadline', application)}
+          >
+            <CalendarClock aria-hidden="true" className="size-4" />
+            <span className={labelClass}>{t('applications.actions.changeDeadline')}</span>
+          </Button>
+        </Can>
+      )}
+      {status === 'FEE_PAID' && (
+        <Can I="update" a="Application">
+          <Button
+            size="sm"
+            title={t('applications.actions.approve')}
+            data-testid={actionTestId('approve', application.id)}
+            onClick={() => onAction('approve', application)}
+          >
+            <CheckCircle2 aria-hidden="true" className="size-4" />
+            <span className={labelClass}>{t('applications.actions.approve')}</span>
+          </Button>
+        </Can>
+      )}
+      {!isTerminalApplicationStatus(status) && (
+        <Can I="update" a="Application">
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-rose-700 hover:bg-rose-50"
+            title={t('applications.actions.reject')}
+            data-testid={actionTestId('reject', application.id)}
+            onClick={() => onAction('reject', application)}
+          >
+            <ThumbsDown aria-hidden="true" className="size-4" />
+            <span className={labelled ? undefined : 'sr-only'}>
+              {t('applications.actions.reject')}
+            </span>
+          </Button>
+        </Can>
+      )}
+    </div>
   );
 }
 

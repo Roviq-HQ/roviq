@@ -7,7 +7,7 @@ import {
   AvatarImage,
   Button,
   Can,
-  DataTable,
+  DataCard,
   DataTableToolbar,
   Empty,
   EmptyContent,
@@ -16,6 +16,8 @@ import {
   EmptyMedia,
   EmptyTitle,
   Input,
+  PageHeader,
+  ResponsiveDataTable,
   useDebounce,
 } from '@roviq/ui';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -189,29 +191,24 @@ export default function GuardiansPage() {
       {(allowed: boolean) =>
         allowed ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1
-                  className="text-2xl font-bold tracking-tight"
-                  data-testid={instituteGuardians.title}
-                >
-                  {t('title')}
-                </h1>
-                <p className="text-muted-foreground">{t('description')}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <DeletedRecordsButton kind="guardian" />
-                <Can I="create" a="Guardian">
-                  <Button onClick={() => router.push('/people/guardians/new')}>
-                    <Plus className="size-4" />
-                    {t('addGuardian')}
-                  </Button>
-                </Can>
-              </div>
-            </div>
+            <PageHeader
+              title={<span data-testid={instituteGuardians.title}>{t('title')}</span>}
+              description={t('description')}
+              actions={
+                <>
+                  <DeletedRecordsButton kind="guardian" />
+                  <Can I="create" a="Guardian">
+                    <Button onClick={() => router.push('/people/guardians/new')}>
+                      <Plus className="size-4" />
+                      {t('addGuardian')}
+                    </Button>
+                  </Can>
+                </>
+              }
+            />
 
             <DataTableToolbar>
-              <div className="relative flex-1">
+              <div className="relative min-w-[200px] flex-1">
                 <Search className="absolute start-2.5 top-2 size-4 text-muted-foreground" />
                 <Input
                   value={searchInput}
@@ -237,13 +234,28 @@ export default function GuardiansPage() {
               )}
             </DataTableToolbar>
 
-            <DataTable
+            <ResponsiveDataTable
+              data-testid={instituteGuardians.table}
               columns={columns}
               data={guardians}
               isLoading={loading && guardians.length === 0}
               stickyFirstColumn={true}
               skeletonRows={8}
               onRowClick={(row) => router.push(`/people/guardians/${row.id}`)}
+              mobileCard={(guardian) => (
+                <DataCard
+                  title={fullName(guardian) || t('notSet')}
+                  href={`/people/guardians/${guardian.id}`}
+                  fields={[
+                    { label: t('columns.phone'), value: guardian.primaryPhone || t('notSet') },
+                    {
+                      label: t('columns.linkedStudents'),
+                      value: formatNumber(guardian.linkedStudentCount),
+                    },
+                  ]}
+                  data-testid={instituteGuardians.guardianCard(guardian.id)}
+                />
+              )}
               emptyState={
                 hasFilters ? (
                   <Empty className="py-12" data-testid={instituteGuardians.filteredEmpty}>
