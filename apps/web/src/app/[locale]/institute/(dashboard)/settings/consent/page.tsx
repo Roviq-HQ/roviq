@@ -13,10 +13,12 @@
  * guardian membership, so the type discriminator is the source of truth.
  */
 
-import { CONSENT_PURPOSE_VALUES, type ConsentPurpose } from '@roviq/common-types';
-import { gql, useMutation, useQuery } from '@roviq/graphql';
+import { CONSENT_PURPOSE_VALUES, type ConsentPurpose, ErrorCode } from '@roviq/common-types';
+import { extractGraphQLErrorCode, gql, useMutation, useQuery } from '@roviq/graphql';
 import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
+  Alert,
+  AlertDescription,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -25,6 +27,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertTitle,
   Badge,
   Button,
   Card,
@@ -40,12 +43,21 @@ import {
   Skeleton,
   Switch,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { parseISO } from 'date-fns';
 import { AlertTriangle, RefreshCw, ShieldCheck, Users } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import * as React from 'react';
 import { toast } from 'sonner';
+import {
+  ACTIVE_PRIVACY_NOTICE,
+  type ActivePrivacyNotice,
+  noticeTextFor,
+} from '../privacy/privacy-notice-queries';
+import type { ActivePrivacyNoticeQuery } from '../privacy/privacy-notice-queries.generated';
+import { GrantConsentDialog } from './grant-consent-dialog';
 
 const { instituteConsent } = testIds;
 // ── Constants ─────────────────────────────────────────────────────────────
@@ -158,12 +170,23 @@ export default function ConsentDashboardPage() {
     skip: !isGuardian,
   });
   const consentStatus = consentQuery.data?.myConsentStatus ?? [];
+  const noticeQuery = useQuery<ActivePrivacyNoticeQuery>(ACTIVE_PRIVACY_NOTICE, {
+    skip: !isGuardian,
+    fetchPolicy: 'cache-and-network',
+  });
+  const notice = noticeQuery.data?.activePrivacyNotice ?? null;
 
-  if (profileQuery.loading || (isGuardian && consentQuery.loading)) {
+  if (
+    profileQuery.loading ||
+    (isGuardian && (consentQuery.loading || (noticeQuery.loading && !noticeQuery.data)))
+  ) {
     return <ConsentDashboardSkeleton />;
   }
 
-  if (profileQuery.error || (isGuardian && consentQuery.error)) {
+  if (
+    profileQuery.error ||
+    (isGuardian && (consentQuery.error || (noticeQuery.error && !noticeQuery.data)))
+  ) {
     return (
       <Card className="border-rose-300 bg-rose-50 dark:border-rose-700 dark:bg-rose-950">
         <CardContent className="flex items-start gap-3 pt-6">
@@ -179,6 +202,7 @@ export default function ConsentDashboardPage() {
               onClick={() => {
                 void profileQuery.refetch();
                 void consentQuery.refetch();
+                void noticeQuery.refetch();
               }}
             >
               <RefreshCw className="me-2 size-4" aria-hidden="true" />
@@ -245,8 +269,23 @@ export default function ConsentDashboardPage() {
         <CardContent>
           <p className="text-sm text-blue-800 dark:text-blue-200">{t('privacyNotice.body')}</p>
           <p className="mt-2 text-xs text-blue-700 dark:text-blue-300">{t('appendOnlyNotice')}</p>
+          {notice && (
+            <Button variant="link" className="mt-2 h-auto p-0" asChild>
+              <Link href="/settings/privacy" data-testid={instituteConsent.noticeLink}>
+                {t('privacyNotice.read', { version: notice.version })}
+              </Link>
+            </Button>
+          )}
         </CardContent>
       </Card>
+
+      {!notice && (
+        <Alert data-testid={instituteConsent.noticeMissing}>
+          <AlertTriangle aria-hidden="true" />
+          <AlertTitle>{t('noNotice.title')}</AlertTitle>
+          <AlertDescription>{t('noNotice.description')}</AlertDescription>
+        </Alert>
+      )}
 
       {/* One card per linked child */}
       {children.map((child) => (
@@ -254,10 +293,14 @@ export default function ConsentDashboardPage() {
           key={child.studentProfileId}
           child={child}
           consentStatus={consentStatus}
+          notice={notice}
+          onNoticeChanged={async () => {
+            await noticeQuery.refetch();
+          }}
           onChange={() => {
             void consentQuery.refetch();
           }}
-          data-testid={`consent-child-${child.studentProfileId}`}
+          data-testid={instituteConsent.childCard(child.studentProfileId)}
         />
       ))}
     </div>
@@ -269,11 +312,15 @@ export default function ConsentDashboardPage() {
 function ChildConsentCard({
   child,
   consentStatus,
+  notice,
+  onNoticeChanged,
   onChange,
   'data-testid': dataTestId,
 }: {
   child: LinkedChild;
   consentStatus: ConsentStatus[];
+  notice: ActivePrivacyNotice | null;
+  onNoticeChanged: () => Promise<void>;
   onChange: () => void;
   'data-testid'?: string;
 }) {
@@ -325,6 +372,8 @@ function ChildConsentCard({
                   childName={fullName}
                   purpose={purpose}
                   status={purposeStatus.get(purpose) ?? null}
+                  notice={notice}
+                  onNoticeChanged={onNoticeChanged}
                   onChange={onChange}
                 />
               ))}
@@ -343,12 +392,16 @@ function PurposeRow({
   childName,
   purpose,
   status,
+  notice,
+  onNoticeChanged,
   onChange,
 }: {
   studentProfileId: string;
   childName: string;
   purpose: ConsentPurpose;
   status: ConsentStatus | null;
+  notice: ActivePrivacyNotice | null;
+  onNoticeChanged: () => Promise<void>;
   onChange: () => void;
 }) {
   const t = useTranslations('consent');
@@ -358,26 +411,45 @@ function PurposeRow({
   const [withdrawConsent, withdrawState] = useMutation(WITHDRAW_CONSENT);
   const [withdrawOpen, setWithdrawOpen] = React.useState(false);
 
+  const locale = useLocale();
+  const [grantOpen, setGrantOpen] = React.useState(false);
+  const [noticeChanged, setNoticeChanged] = React.useState(false);
+
   const isGranted = status?.isGranted ?? false;
   const isPending = grantState.loading || withdrawState.loading;
+  const text = notice ? noticeTextFor(notice, locale) : undefined;
 
-  const handleToggle = async (next: boolean) => {
+  const handleToggle = (next: boolean) => {
     if (next) {
-      // Granting consent — fire immediately, no confirmation
-      try {
-        await grantConsent({
-          variables: {
-            input: { studentProfileId, purpose },
-          },
-        });
-        toast.success(t('grantedToast'));
-        onChange();
-      } catch (err) {
-        toast.error(errorCopy(err, t('errors.grantFailed')));
-      }
+      setNoticeChanged(false);
+      setGrantOpen(true);
     } else {
       // Withdrawing — open confirmation dialog because it's append-only
       setWithdrawOpen(true);
+    }
+  };
+
+  const handleConfirmGrant = async () => {
+    if (!text) return;
+    try {
+      await grantConsent({
+        variables: { input: { studentProfileId, purpose, privacyNoticeId: text.id } },
+      });
+      toast.success(t('grantedToast'));
+      setGrantOpen(false);
+      onChange();
+    } catch (err) {
+      const code = extractGraphQLErrorCode(err);
+      if (code === ErrorCode.PRIVACY_NOTICE_OUTDATED) {
+        await onNoticeChanged();
+        setNoticeChanged(true);
+        return;
+      }
+      if (code === ErrorCode.PRIVACY_NOTICE_NOT_PUBLISHED) {
+        setGrantOpen(false);
+        await onNoticeChanged();
+      }
+      toast.error(errorCopy(err, t('errors.grantFailed')));
     }
   };
 
@@ -428,14 +500,29 @@ function PurposeRow({
         </div>
         <Switch
           checked={isGranted}
-          disabled={isPending}
-          onCheckedChange={(next) => {
-            void handleToggle(next === true);
-          }}
+          // Withdrawing needs no notice: it stays possible while none is published.
+          disabled={isPending || (!isGranted && !text)}
+          onCheckedChange={(next) => handleToggle(next === true)}
           aria-label={isGranted ? t('withdraw') : t('grant')}
-          data-testid={`consent-toggle-${purpose}`}
+          data-testid={instituteConsent.toggle(purpose)}
         />
       </div>
+
+      {notice && text && (
+        <GrantConsentDialog
+          open={grantOpen}
+          onOpenChange={setGrantOpen}
+          purpose={t(`purposes.${purpose}.label`)}
+          childName={childName || t('child')}
+          version={notice.version}
+          text={text}
+          noticeChanged={noticeChanged}
+          pending={grantState.loading}
+          onConfirm={() => {
+            void handleConfirmGrant();
+          }}
+        />
+      )}
 
       <AlertDialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
         <AlertDialogContent data-testid={instituteConsent.withdrawDialog}>
@@ -489,5 +576,3 @@ function ConsentDashboardSkeleton() {
     </div>
   );
 }
-
-import { testIds } from '@roviq/ui/testing/testid-registry';

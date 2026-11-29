@@ -7,8 +7,11 @@
  *      cards and purpose toggles
  */
 
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { expect, test } from '../../shared/console-guardian';
 import { E2E_USERS, SEED } from '../../shared/seed-fixtures';
+
+const { instituteConsent } = testIds;
 
 // ── Non-guardian (default storageState = admin) ─────────────────────
 
@@ -90,8 +93,10 @@ test.describe('Data Consent — guardian', () => {
     const toggle = childCard.getByTestId('consent-toggle-ACADEMIC_DATA_PROCESSING');
     await expect(toggle).toBeVisible({ timeout: 10_000 });
 
-    // Click to grant
+    // Giving a consent shows the privacy notice first.
     await toggle.click();
+    await expect(page.getByTestId(instituteConsent.grantNotice)).toBeVisible();
+    await page.getByTestId(instituteConsent.grantConfirm).click();
 
     // Toggle flips to checked state after grant succeeds
     await expect(toggle).toHaveAttribute('data-state', 'checked', { timeout: 10_000 });

@@ -272,6 +272,23 @@
       "libs/shared/common-types/src/lib/compliance/export-eligibility.ts#eligibleComplianceReportTypes": "cc7d735fbadbdf21"
     }
   },
+  "instituteSettings.privacyNotice.english": {
+    "reviewedReason": "the review step loads the guardian count afresh; the text rules are unchanged",
+    "targets": {
+      "apps/api-gateway/src/institute/consent/repositories/consent.drizzle-repository.ts#ConsentDrizzleRepository.insertGrant": "f3c0b9f3b4dbaf77",
+      "apps/api-gateway/src/institute/privacy-notice/privacy-notice.service.ts": "e9b2244d516ae901",
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/privacy/publish-notice-form.tsx#PublishNoticeForm": "2647f7d1525bfce7",
+      "libs/shared/common-types/src/lib/privacy-notice.ts": "4b443fb43b5ecfc1"
+    }
+  },
+  "instituteSettings.privacyNotice.hindi": {
+    "reviewedReason": "the review step loads the guardian count afresh; the text rules are unchanged",
+    "targets": {
+      "apps/api-gateway/src/institute/privacy-notice/privacy-notice.service.ts": "e9b2244d516ae901",
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/privacy/privacy-notice-queries.ts#noticeTextFor": "73ec3742e35e8c83",
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/privacy/publish-notice-form.tsx#PublishNoticeForm": "2647f7d1525bfce7"
+    }
+  },
   "institutes.new.board": {
     "reviewedReason": "only the PIN lookup address moved to a constant; field behaviour unchanged",
     "targets": {

@@ -24,6 +24,7 @@ This guide is for institute administrators, teachers, clerks, and staff who use 
    - [Payments](#payments)
 7. [Settings](#settings)
    - [Institute Settings](#institute-settings)
+   - [Privacy Notice](#privacy-notice)
    - [Notification Preferences](#notification-preferences)
    - [Notification Delivery](#notification-delivery)
    - [Sessions](#sessions)
@@ -444,6 +445,21 @@ The **Storage** card on the Settings page shows how much storage your institute 
 
 ---
 
+### Privacy Notice
+
+Read what the institute tells families about the personal data it keeps. In the sidebar, click **Privacy notice** (under the System group). Every member of the institute can open it.
+
+The institute admin publishes it:
+
+1. Click **Write the privacy notice**, or **Publish a new version** when there is one already.
+2. Type the English text (200 to 15,000 characters). **Insert headings** gives you section headings to fill in. The Hindi text is optional; without it, Hindi readers see the English text.
+3. Click **Check and publish**. You see the text as guardians will see it, and how many guardians gave consent under the version you are replacing.
+4. Click **Publish**. A published version cannot be edited or deleted; to change it, publish another one.
+
+The **Version history** lists each version and the number of consent records that name it. Guardians cannot give consent until a notice is published. When a guardian turns a consent on, the notice opens first and is saved with the consent.
+
+---
+
 ### Notification Preferences
 
 Control which notifications you receive and through which channels.
@@ -541,6 +557,6 @@ The sidebar is organised into groups for easy access:
 | **Overview** | Dashboard, Users |
 | **Academic** | Academic Years, Standards, Timetable, Examinations, Report Cards, Grading Schemes |
 | **Billing** | Subscriptions, Invoices, Payments |
-| **System** | Audit Logs, Settings, Notification Preferences, Account |
+| **System** | Audit Logs, Settings, Notification Preferences, Privacy notice, Account |
 
 Click any item in the sidebar to navigate directly to that page.

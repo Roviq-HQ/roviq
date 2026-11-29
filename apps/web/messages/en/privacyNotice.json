@@ -1,0 +1,61 @@
+{
+  "title": "Privacy notice",
+  "description": "What the institute tells families about the personal data it keeps",
+  "version": "Version {version}",
+  "publishedOn": "Published on {date}",
+  "onlyEnglish": "shown in English",
+  "newVersion": "Publish a new version",
+  "firstVersion": "Write the privacy notice",
+  "languages": {
+    "en": "English",
+    "hi": "हिन्दी"
+  },
+  "empty": {
+    "title": "No privacy notice is published",
+    "publisher": "Guardians cannot give consent until you publish one.",
+    "reader": "Guardians cannot give consent until the institute publishes one. Ask the institute office."
+  },
+  "loadError": {
+    "title": "Could not load the privacy notice",
+    "description": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "form": {
+    "title": "New version of the privacy notice",
+    "description": "Families read this text before they give a consent. Lines and blank lines are kept as you type them.",
+    "english": "English text",
+    "hindi": "Hindi text",
+    "limit": "Required. {min} to {max} characters.",
+    "limitOptional": "Optional. {min} to {max} characters. Without it, Hindi readers see the English text.",
+    "insertOutline": "Insert headings",
+    "cancel": "Cancel",
+    "review": "Check and publish",
+    "published": "Privacy notice published",
+    "publishFailed": "The notice was not published",
+    "invalid": "A text is too short, too long or has characters that cannot be stored. Check both texts and publish again.",
+    "problems": {
+      "TOO_SHORT": "Write at least {min} characters.",
+      "TOO_LONG": "Keep it to {max} characters.",
+      "CONTROL_CHARACTERS": "The text has characters that cannot be stored. Paste it as plain text."
+    }
+  },
+  "review": {
+    "title": "Publish this version?",
+    "first": "Guardians can give consent as soon as it is published.",
+    "replaces": "It replaces version {version}. Version {version} stays on the consents given under it.",
+    "replacesWithCount": "It replaces version {version}. {count, plural, =0 {No guardian has given consent under it.} one {# guardian has given consent under it, and version {version} stays on that record.} other {# guardians have given consent under it, and version {version} stays on those records.}}",
+    "final": "A published version cannot be edited or deleted. To change it, publish another one.",
+    "back": "Back to editing",
+    "publish": "Publish"
+  },
+  "history": {
+    "title": "Version history",
+    "description": "Which version was in force and how many consent records name it",
+    "version": "Version",
+    "published": "Published",
+    "languages": "Languages",
+    "consents": "Consent records",
+    "current": "In force",
+    "beforeNotices": "Before notices"
+  }
+}

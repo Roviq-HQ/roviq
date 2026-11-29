@@ -3,7 +3,8 @@
   "description": "Manage how this institute processes your child's personal data under the DPDP Act 2023",
   "privacyNotice": {
     "title": "Privacy Notice",
-    "body": "Under the Digital Personal Data Protection Act 2023, you control how your child's personal data is processed. You may grant or withdraw consent for each purpose at any time. Withdrawals take effect immediately and create a permanent, append-only record."
+    "body": "Under the Digital Personal Data Protection Act 2023, you control how your child's personal data is processed. You may grant or withdraw consent for each purpose at any time. Withdrawals take effect immediately and create a permanent, append-only record.",
+    "read": "Read the full notice (version {version})"
   },
   "categories": {
     "academic": "Academic",
@@ -95,5 +96,18 @@
   "notAGuardian": {
     "title": "Guardian access only",
     "description": "The data consent dashboard is only available for parents and legal guardians."
+  },
+  "noNotice": {
+    "title": "Your institute has not published its privacy notice",
+    "description": "You cannot give a new consent until it does. Consents you already gave stay, and you can still withdraw them. Ask the institute office to publish the notice; the switches open once it is there."
+  },
+  "grantDialog": {
+    "title": "Give consent?",
+    "description": "You are giving consent for \"{purpose}\" for {child}. Read the notice below first: it is saved with your consent.",
+    "notice": "Privacy notice, version {version}",
+    "changedTitle": "The notice has changed",
+    "changedDescription": "The institute published a new version while you were reading, so your consent was not saved. The new text is below. Read it and press Give consent again.",
+    "confirm": "Give consent",
+    "cancel": "Cancel"
   }
 }
