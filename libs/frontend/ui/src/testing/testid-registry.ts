@@ -1913,6 +1913,8 @@ export const testIds = {
   // ── Reseller: billing → gateway configs ───────────────────────────────
   resellerBillingGateway: {
     defaultSwitch: 'billing-gateway-default-switch',
+    card: (id: string) => `billing-gateway-card-${id}`,
+    deleteBtn: 'billing-gateway-delete-btn',
   },
 
   // ── Reseller: billing → dashboard ─────────────────────────────────────
@@ -1933,7 +1935,14 @@ export const testIds = {
     table: 'reseller-billing-invoices-table',
     statusFilter: 'reseller-billing-invoices-status-filter',
     // Record payment dialog
+    recordPaymentMethod: 'billing-record-payment-method',
+    recordPaymentAmount: 'billing-record-payment-amount',
+    recordPaymentReceipt: 'billing-record-payment-receipt',
+    recordPaymentNotes: 'billing-record-payment-notes',
+    recordPaymentCollectedBy: 'billing-record-payment-collected-by',
     recordPaymentCollectedBySelf: 'billing-record-payment-collected-by-self',
+    recordPaymentCollectionDate: 'billing-record-payment-collection-date',
+    recordPaymentSubmit: 'billing-record-payment-submit',
     // Refund dialog
     refundPaymentSelect: 'billing-refund-payment-select',
     refundPaymentOption: (id: string) => `billing-refund-payment-option-${id}`,

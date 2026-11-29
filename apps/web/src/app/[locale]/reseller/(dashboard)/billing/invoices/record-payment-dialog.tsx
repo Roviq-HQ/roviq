@@ -1,29 +1,28 @@
 'use client';
 
-import { gql, useMutation } from '@roviq/graphql';
+import { useAuth } from '@roviq/auth';
+import { extractGraphQLErrorCode, gql, useMutation } from '@roviq/graphql';
+import { zodValidator } from '@roviq/i18n';
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Field,
   FieldGroup,
-  FieldLabel,
-  FieldLabelWithInfo,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  setFormSubmitError,
+  setServerFieldError,
+  useAbility,
+  useAppForm,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { recordPaymentHelp } from '@web/help/reseller-billing/record-payment.help';
 import { useTranslations } from 'next-intl';
-import * as React from 'react';
 import { toast } from 'sonner';
+import { z } from 'zod';
+import { useMemberName } from '../../team/_components/use-member-name';
+import { useActiveTeamMembers } from '../../team/use-reseller-team';
 import { useResellerBillingErrorMessage } from '../use-reseller-billing-error-message';
 
 const { resellerBillingInvoices } = testIds;
@@ -34,6 +33,26 @@ const RECORD_PAYMENT = gql`
 `;
 
 const METHODS = ['CASH', 'CHEQUE', 'BANK_TRANSFER', 'UPI'] as const;
+
+const paymentSchema = (amountRequired: string) =>
+  z.object({
+    method: z.enum(METHODS),
+    amount: z.number({ error: amountRequired }).positive(amountRequired),
+    receiptNumber: z.string(),
+    notes: z.string(),
+    collectedById: z.string(),
+    collectionDate: z.string(),
+  });
+
+interface PaymentFormValues {
+  method: (typeof METHODS)[number];
+  /** In rupees, as typed; converted to paise on submit. */
+  amount: number | undefined;
+  receiptNumber: string;
+  notes: string;
+  collectedById: string;
+  collectionDate: string;
+}
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -49,52 +68,6 @@ export function RecordPaymentDialog({
   remainingPaise,
 }: RecordPaymentDialogProps) {
   const t = useTranslations('billing');
-  const errorMessage = useResellerBillingErrorMessage();
-  const [recordPayment] = useMutation(RECORD_PAYMENT, { refetchQueries: ['Invoices'] });
-  const [method, setMethod] = React.useState<string>('CASH');
-  const [amount, setAmount] = React.useState('');
-  const [receiptNumber, setReceiptNumber] = React.useState('');
-  const [notes, setNotes] = React.useState('');
-  const [collectionDate, setCollectionDate] = React.useState(
-    () => new Date().toISOString().split('T')[0],
-  );
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-
-  React.useEffect(() => {
-    if (open) {
-      setMethod('CASH');
-      setAmount(String(remainingPaise / 100));
-      setReceiptNumber('');
-      setNotes('');
-      setCollectionDate(new Date().toISOString().split('T')[0]);
-    }
-  }, [open, remainingPaise]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const amountPaise = String(Math.round(Number(amount) * 100));
-      await recordPayment({
-        variables: {
-          invoiceId,
-          input: {
-            method,
-            amountPaise,
-            receiptNumber: receiptNumber || undefined,
-            notes: notes || undefined,
-            ...(method === 'CASH' ? { collectionDate: collectionDate || undefined } : {}),
-          },
-        },
-      });
-      toast.success(t('invoices.recordPayment.success'));
-      onOpenChange(false);
-    } catch (err) {
-      toast.error(errorMessage(err, t('invoices.recordPayment.error')));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -103,93 +76,190 @@ export function RecordPaymentDialog({
           <DialogTitle>{t('invoices.recordPayment.title')}</DialogTitle>
           <DialogDescription>{t('invoices.recordPayment.description')}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <FieldGroup>
-            <Field>
-              <FieldLabelWithInfo help={recordPaymentHelp.method}>
-                {t('invoices.recordPayment.method')}
-              </FieldLabelWithInfo>
-              <Select value={method} onValueChange={setMethod}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {METHODS.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {t(`invoices.recordPayment.methods.${m}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="payAmount">{t('invoices.recordPayment.amount')}</FieldLabel>
-              <Input
-                id="payAmount"
-                type="number"
-                min="0"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabelWithInfo htmlFor="receipt" help={recordPaymentHelp.receiptNumber}>
-                {t('invoices.recordPayment.receiptNumber')}
-              </FieldLabelWithInfo>
-              <Input
-                id="receipt"
-                value={receiptNumber}
-                onChange={(e) => setReceiptNumber(e.target.value)}
-                placeholder={t('invoices.recordPayment.receiptPlaceholder')}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="notes">{t('invoices.recordPayment.notes')}</FieldLabel>
-              <Input
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t('invoices.recordPayment.notesPlaceholder')}
-              />
-            </Field>
-
-            {method === 'CASH' && (
-              <>
-                <p
-                  className="text-sm text-muted-foreground"
-                  data-testid={resellerBillingInvoices.recordPaymentCollectedBySelf}
-                >
-                  {t('invoices.recordPayment.collectedBySelf')}
-                </p>
-                <Field>
-                  <FieldLabelWithInfo
-                    htmlFor="collectionDate"
-                    help={recordPaymentHelp.collectionDate}
-                  >
-                    {t('invoices.recordPayment.collectionDate')}
-                  </FieldLabelWithInfo>
-                  <Input
-                    id="collectionDate"
-                    type="date"
-                    value={collectionDate}
-                    onChange={(e) => setCollectionDate(e.target.value)}
-                  />
-                </Field>
-              </>
-            )}
-          </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Button type="submit" disabled={isSubmitting || !amount}>
-              {isSubmitting
-                ? t('invoices.recordPayment.recording')
-                : t('invoices.recordPayment.record')}
-            </Button>
-          </DialogFooter>
-        </form>
+        <RecordPaymentForm
+          invoiceId={invoiceId}
+          remainingPaise={remainingPaise}
+          onClose={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-import { testIds } from '@roviq/ui/testing/testid-registry';
+/** Mounted with the dialog's content, so every opening starts from a new form. */
+function RecordPaymentForm({
+  invoiceId,
+  remainingPaise,
+  onClose,
+}: {
+  invoiceId: string;
+  remainingPaise: number;
+  onClose: () => void;
+}) {
+  const t = useTranslations('billing');
+  const errorMessage = useResellerBillingErrorMessage();
+  const memberName = useMemberName();
+  const ability = useAbility();
+  const { user } = useAuth();
+  const [recordPayment] = useMutation(RECORD_PAYMENT, { refetchQueries: ['Invoices'] });
+  const { members, refetch } = useActiveTeamMembers({
+    skip: !ability.can('read', 'ResellerTeam'),
+  });
+
+  const defaultValues: PaymentFormValues = {
+    method: 'CASH',
+    amount: remainingPaise / 100,
+    receiptNumber: '',
+    notes: '',
+    collectedById: user?.membershipId ?? '',
+    collectionDate: new Date().toISOString().split('T')[0],
+  };
+
+  const form = useAppForm({
+    defaultValues,
+    validators: {
+      onSubmit: zodValidator(paymentSchema(t('invoices.recordPayment.amountRequired'))),
+    },
+    onSubmit: async ({ value, formApi }) => {
+      // Without the list nobody chose a collector: the server credits the person recording.
+      const chosen = members.length > 0 ? value.collectedById : '';
+      try {
+        await recordPayment({
+          variables: {
+            invoiceId,
+            input: {
+              method: value.method,
+              amountPaise: String(Math.round((value.amount ?? 0) * 100)),
+              receiptNumber: value.receiptNumber || undefined,
+              notes: value.notes || undefined,
+              ...(value.method === 'CASH' && {
+                collectionDate: value.collectionDate || undefined,
+                collectedById: chosen || undefined,
+              }),
+            },
+          },
+        });
+        toast.success(t('invoices.recordPayment.success'));
+        onClose();
+      } catch (err) {
+        if (extractGraphQLErrorCode(err) === 'COLLECTOR_NOT_FOUND') {
+          // Another method hides the field; its error must not stay behind and block the submit.
+          setServerFieldError(formApi, 'collectedById', errorMessage(err), {
+            alsoClearOnChangeOf: ['method'],
+          });
+          void refetch();
+          return;
+        }
+        setFormSubmitError(formApi, {
+          title: t('invoices.recordPayment.error'),
+          description: errorMessage(err),
+        });
+      }
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void form.handleSubmit();
+      }}
+    >
+      <FieldGroup>
+        <form.AppField name="method">
+          {(field) => (
+            <field.SelectField
+              label={t('invoices.recordPayment.method')}
+              help={recordPaymentHelp.method}
+              options={METHODS.map((method) => ({
+                value: method,
+                label: t(`invoices.recordPayment.methods.${method}`),
+              }))}
+              testId={resellerBillingInvoices.recordPaymentMethod}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="amount">
+          {(field) => (
+            <field.MoneyField
+              label={t('invoices.recordPayment.amount')}
+              testId={resellerBillingInvoices.recordPaymentAmount}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="receiptNumber">
+          {(field) => (
+            <field.TextField
+              label={t('invoices.recordPayment.receiptNumber')}
+              help={recordPaymentHelp.receiptNumber}
+              placeholder={t('invoices.recordPayment.receiptPlaceholder')}
+              testId={resellerBillingInvoices.recordPaymentReceipt}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="notes">
+          {(field) => (
+            <field.TextField
+              label={t('invoices.recordPayment.notes')}
+              placeholder={t('invoices.recordPayment.notesPlaceholder')}
+              testId={resellerBillingInvoices.recordPaymentNotes}
+            />
+          )}
+        </form.AppField>
+
+        <form.Subscribe selector={(state) => state.values.method === 'CASH'}>
+          {(isCash) =>
+            isCash && (
+              <>
+                {members.length > 0 ? (
+                  <form.AppField name="collectedById">
+                    {(field) => (
+                      <field.SelectField
+                        label={t('invoices.recordPayment.collectedBy')}
+                        help={recordPaymentHelp.collectedById}
+                        options={members.map((member) => ({
+                          value: member.id,
+                          label: memberName(member),
+                        }))}
+                        testId={resellerBillingInvoices.recordPaymentCollectedBy}
+                      />
+                    )}
+                  </form.AppField>
+                ) : (
+                  <p
+                    className="text-sm text-muted-foreground"
+                    data-testid={resellerBillingInvoices.recordPaymentCollectedBySelf}
+                  >
+                    {t('invoices.recordPayment.collectedBySelf')}
+                  </p>
+                )}
+                <form.AppField name="collectionDate">
+                  {(field) => (
+                    <field.DateField
+                      label={t('invoices.recordPayment.collectionDate')}
+                      help={recordPaymentHelp.collectionDate}
+                      testId={resellerBillingInvoices.recordPaymentCollectionDate}
+                    />
+                  )}
+                </form.AppField>
+              </>
+            )
+          }
+        </form.Subscribe>
+      </FieldGroup>
+      <form.AppForm>
+        <form.SubmitError className="mt-4" />
+        <DialogFooter className="mt-6">
+          <form.SubmitButton
+            submittingLabel={t('invoices.recordPayment.recording')}
+            testId={resellerBillingInvoices.recordPaymentSubmit}
+          >
+            {t('invoices.recordPayment.record')}
+          </form.SubmitButton>
+        </DialogFooter>
+      </form.AppForm>
+    </form>
+  );
+}

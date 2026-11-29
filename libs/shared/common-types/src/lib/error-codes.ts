@@ -466,8 +466,10 @@ export const ErrorCode = {
   PAYMENT_NOT_FOUND: 'PAYMENT_NOT_FOUND',
   /** Payment gateway configuration not found or deleted */
   GATEWAY_CONFIG_NOT_FOUND: 'GATEWAY_CONFIG_NOT_FOUND',
-  /** Plan or gateway configuration is still used by active subscriptions */
+  /** Plan is still used by active subscriptions */
   PLAN_IN_USE: 'PLAN_IN_USE',
+  /** Gateway configuration still has payments waiting to be completed */
+  GATEWAY_CONFIG_IN_USE: 'GATEWAY_CONFIG_IN_USE',
   /** Plan code already exists for this reseller */
   PLAN_CODE_DUPLICATE: 'PLAN_CODE_DUPLICATE',
   /** Subscription is cancelled or expired and cannot change any more */
@@ -490,6 +492,8 @@ export const ErrorCode = {
   UTR_ALREADY_SUBMITTED: 'UTR_ALREADY_SUBMITTED',
   /** The institute has no phone number or email, which the payment gateway needs on the order */
   PAYER_CONTACT_MISSING: 'PAYER_CONTACT_MISSING',
+  /** The team member named as collector of a cash payment is not an active member of the reseller */
+  COLLECTOR_NOT_FOUND: 'COLLECTOR_NOT_FOUND',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -719,6 +723,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   PAYMENT_NOT_FOUND: HttpStatus.NOT_FOUND,
   GATEWAY_CONFIG_NOT_FOUND: HttpStatus.NOT_FOUND,
   PLAN_IN_USE: HttpStatus.CONFLICT,
+  GATEWAY_CONFIG_IN_USE: HttpStatus.CONFLICT,
   PLAN_CODE_DUPLICATE: HttpStatus.CONFLICT,
   SUBSCRIPTION_TERMINAL: HttpStatus.UNPROCESSABLE_ENTITY,
   INVOICE_ALREADY_PAID: HttpStatus.CONFLICT,
@@ -730,4 +735,5 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   UTR_INVALID: HttpStatus.BAD_REQUEST,
   UTR_ALREADY_SUBMITTED: HttpStatus.CONFLICT,
   PAYER_CONTACT_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,
+  COLLECTOR_NOT_FOUND: HttpStatus.NOT_FOUND,
 };

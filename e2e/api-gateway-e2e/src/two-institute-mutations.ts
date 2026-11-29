@@ -148,6 +148,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'removeApplicationDocument.id': 'application_documents',
   'removeExamSchedule.id': 'exam_schedules',
   'resellerAddInstituteToGroup.groupId': 'institute_groups',
+  'recordManualPayment.input.collectedById': 'reseller_memberships',
   'resellerChangeTeamMemberRole.membershipId': 'reseller_memberships',
   'resellerCreateInstituteRequest.input.groupId': 'institute_groups',
   'resellerDeactivateTeamMember.membershipId': 'reseller_memberships',

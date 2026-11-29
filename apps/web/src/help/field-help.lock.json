@@ -354,43 +354,43 @@
     }
   },
   "resellerBilling.gateway.defaultGateway": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "59dca713c5ae3da4",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9",
       "ee/apps/api-gateway/src/billing/repositories/gateway-config.repository.ts#GatewayConfigRepository.clearDefault": "d22ba6cf40b6b9fb",
       "ee/libs/backend/payments/src/repositories/payment-gateway-config.drizzle-repository.ts#PaymentGatewayConfigDrizzleRepository.findByInstituteId": "777e351a0c0d6ce8"
     }
   },
   "resellerBilling.gateway.keyId": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "59dca713c5ae3da4"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
     }
   },
   "resellerBilling.gateway.keySecret": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "59dca713c5ae3da4"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
     }
   },
   "resellerBilling.gateway.testMode": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "59dca713c5ae3da4",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9",
       "ee/apps/api-gateway/src/billing/reseller/gateway-config.service.ts#GatewayConfigService.createConfig": "54d9624b29b05aab",
       "ee/apps/api-gateway/src/billing/reseller/gateway-config.service.ts#GatewayConfigService.updateConfig": "697639dd7bb50a50"
     }
   },
   "resellerBilling.gateway.vpa": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "59dca713c5ae3da4"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
     }
   },
   "resellerBilling.gateway.webhookSecret": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "59dca713c5ae3da4"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
     }
   },
   "resellerBilling.plan.amount": {
@@ -426,23 +426,30 @@
       "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "e67656e80baebf05"
     }
   },
-  "resellerBilling.recordPayment.collectionDate": {
-    "reviewedReason": "moved to or rewritten in the rich layout; behaviour unchanged",
+  "resellerBilling.recordPayment.collectedById": {
+    "reviewedReason": "New collector field: copy read against cashCollector and the form",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "34e39013ead0c460"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f",
+      "ee/apps/api-gateway/src/billing/reseller/payment.service.ts#PaymentService.cashCollector": "92a7e852116f07a4"
+    }
+  },
+  "resellerBilling.recordPayment.collectionDate": {
+    "reviewedReason": "Form moved to the shared fields and cash takes a chosen collector; method copy updated, the rest still holds",
+    "targets": {
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f"
     }
   },
   "resellerBilling.recordPayment.method": {
-    "reviewedReason": "recordManualPayment marks paid at once for every method; cash credited to the recorder",
+    "reviewedReason": "Form moved to the shared fields and cash takes a chosen collector; method copy updated, the rest still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "34e39013ead0c460",
-      "ee/apps/api-gateway/src/billing/reseller/payment.service.ts#PaymentService.recordManualPayment": "5721cb1767f01728"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f",
+      "ee/apps/api-gateway/src/billing/reseller/payment.service.ts#PaymentService.recordManualPayment": "af183398e9231e53"
     }
   },
   "resellerBilling.recordPayment.receiptNumber": {
-    "reviewedReason": "moved to or rewritten in the rich layout; behaviour unchanged",
+    "reviewedReason": "Form moved to the shared fields and cash takes a chosen collector; method copy updated, the rest still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "34e39013ead0c460"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f"
     }
   },
   "resellerBilling.refund.amount": {

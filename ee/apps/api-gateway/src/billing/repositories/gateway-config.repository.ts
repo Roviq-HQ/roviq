@@ -146,7 +146,7 @@ export class GatewayConfigRepository {
           );
         if (pendingCount > 0) {
           billingError(
-            'PLAN_IN_USE',
+            'GATEWAY_CONFIG_IN_USE',
             `Cannot delete gateway config with ${pendingCount} pending payment(s)`,
           );
         }

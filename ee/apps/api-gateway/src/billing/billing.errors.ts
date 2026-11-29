@@ -11,6 +11,7 @@ export type BillingErrorCode = Extract<
   | 'GATEWAY_CONFIG_NOT_FOUND'
   | 'INSTITUTE_NOT_FOUND'
   | 'PLAN_IN_USE'
+  | 'GATEWAY_CONFIG_IN_USE'
   | 'PLAN_CODE_DUPLICATE'
   | 'SUBSCRIPTION_ALREADY_ACTIVE'
   | 'SUBSCRIPTION_TERMINAL'
@@ -25,6 +26,7 @@ export type BillingErrorCode = Extract<
   | 'UTR_INVALID'
   | 'UTR_ALREADY_SUBMITTED'
   | 'PAYER_CONTACT_MISSING'
+  | 'COLLECTOR_NOT_FOUND'
 >;
 
 export function billingError(code: BillingErrorCode, message: string): never {

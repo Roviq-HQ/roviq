@@ -126,6 +126,7 @@ function GatewayConfigsContent() {
           {(configs as GatewayConfig[]).map((config) => (
             <Card
               key={config.id}
+              data-testid={resellerBillingGateway.card(config.id)}
               className="cursor-pointer hover:border-primary/50"
               onClick={() => handleEdit(config)}
             >
@@ -413,7 +414,12 @@ function GatewayConfigDialog({
           <DialogFooter className="mt-6">
             {isEditing && (
               <Can I="delete" a="PaymentGatewayConfig">
-                <Button type="button" variant="destructive" onClick={handleDelete}>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={handleDelete}
+                  data-testid={resellerBillingGateway.deleteBtn}
+                >
                   {t('gateway.delete')}
                 </Button>
               </Can>

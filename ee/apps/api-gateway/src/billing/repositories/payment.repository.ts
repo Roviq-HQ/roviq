@@ -5,6 +5,7 @@ import {
   institutes,
   institutesLive,
   mkResellerCtx,
+  resellerMembershipsLive,
   withReseller,
 } from '@roviq/database';
 import { invoices, payments } from '@roviq/ee-database';
@@ -155,6 +156,23 @@ export class PaymentRepository {
         .where(eq(institutesLive.id, tenantId))
         .limit(1);
       return institute ?? null;
+    });
+  }
+
+  /** An active team member of the reseller; row security hides every other reseller's. */
+  async findActiveResellerMember(resellerId: string, membershipId: string) {
+    return withReseller(this.db, mkResellerCtx(resellerId, 'repository:payment'), async (tx) => {
+      const [member] = await tx
+        .select({ id: resellerMembershipsLive.id })
+        .from(resellerMembershipsLive)
+        .where(
+          and(
+            eq(resellerMembershipsLive.id, membershipId),
+            eq(resellerMembershipsLive.isActive, true),
+          ),
+        )
+        .limit(1);
+      return member ?? null;
     });
   }
 

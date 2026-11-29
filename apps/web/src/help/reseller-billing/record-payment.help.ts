@@ -13,8 +13,8 @@ export const recordPaymentHelp = defineFieldHelp('resellerBilling.recordPayment'
         hi: 'पेमेंट सेव करते ही इनवॉइस पेड हो जाता है, तरीका कोई भी हो।',
       },
       {
-        en: 'For cash, the payment is credited to you, the person recording it.',
-        hi: 'कैश में पेमेंट आपके नाम दर्ज होता है, यानी जो इसे रिकॉर्ड कर रहा है।',
+        en: 'For cash, the payment is credited to you unless you choose another team member.',
+        hi: 'कैश में पेमेंट आपके नाम दर्ज होता है, जब तक आप टीम के किसी और मेंबर को न चुनें।',
       },
       {
         en: 'Pick the method you received, not the one on the invoice.',
@@ -51,6 +51,23 @@ export const recordPaymentHelp = defineFieldHelp('resellerBilling.recordPayment'
       {
         en: 'For UPI and bank transfers, enter the UTR or transaction reference.',
         hi: 'UPI और बैंक ट्रांसफ़र में UTR या ट्रांज़ैक्शन रेफ़रेंस डालें।',
+      },
+    ],
+  },
+  collectedById: {
+    title: { en: 'Collected by', hi: 'पैसा किसने लिया' },
+    body: {
+      en: 'The team member who took the cash from the institute.',
+      hi: 'टीम का वह मेंबर जिसने संस्थान से कैश लिया।',
+    },
+    points: [
+      {
+        en: 'Only active members of your team are listed.',
+        hi: 'लिस्ट में सिर्फ़ आपकी टीम के एक्टिव मेंबर दिखते हैं।',
+      },
+      {
+        en: 'The payment still records you as the person who entered it.',
+        hi: 'पेमेंट की एंट्री करने वाले के रूप में आपका ही नाम रहता है।',
       },
     ],
   },
