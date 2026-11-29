@@ -12,7 +12,9 @@ import {
   files,
   institutes,
   mkAdminCtx,
+  resellerMemberships,
   SYSTEM_USER_ID,
+  users,
   withAdmin,
 } from '@roviq/database';
 import {
@@ -92,6 +94,16 @@ const GENERATE_INVOICE = /* GraphQL */ `
 const MANUAL_PAYMENT = /* GraphQL */ `
   mutation ($id: ID!) {
     recordManualPayment(invoiceId: $id, input: { method: CASH, amountPaise: "1000" }) {
+      id
+    }
+  }
+`;
+const COLLECTED_PAYMENT = /* GraphQL */ `
+  mutation ($id: ID!, $method: PaymentMethod!, $collectedById: ID) {
+    recordManualPayment(
+      invoiceId: $id
+      input: { method: $method, amountPaise: "1000", collectedById: $collectedById }
+    ) {
       id
     }
   }
@@ -569,6 +581,95 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
         { id: billsB.invoiceId },
         ErrorCode.INVOICE_NOT_FOUND,
       );
+    });
+
+    describe('the collector of a cash payment', () => {
+      /** Another member of the reseller, beside the one the token belongs to. */
+      const addMember = (
+        reseller: TestReseller,
+        state: { isActive?: boolean; deletedAt?: Date } = {},
+      ) =>
+        asAdmin(async (tx) => {
+          const name = `collector_${randomUUID().slice(0, 8)}`;
+          const [user] = await tx
+            .insert(users)
+            .values({
+              email: `${name}@test.local`,
+              username: name,
+              passwordHash: 'not-a-real-hash',
+              ...BY,
+            })
+            .returning({ id: users.id });
+          const [member] = await tx
+            .insert(resellerMemberships)
+            .values({
+              userId: user.id,
+              roleId: reseller.roleId,
+              resellerId: reseller.resellerId,
+              ...state,
+              ...BY,
+            })
+            .returning({ id: resellerMemberships.id });
+          return member.id;
+        });
+
+      const pay = async (method: string, collectedById: string | null) => {
+        const ids = async () =>
+          (await snapshot()).payments
+            .filter((row) => row.invoiceId === billsA.otherInvoiceId)
+            .map(({ id, collectedById: collector }) => ({ id, collector }));
+        const before = new Set((await ids()).map((row) => row.id));
+        await query(COLLECTED_PAYMENT, { id: billsA.otherInvoiceId, method, collectedById });
+        const added = (await ids()).filter((row) => !before.has(row.id));
+        expect(added).toHaveLength(1);
+        return added[0].collector;
+      };
+
+      it('should be another active member of the reseller when one is chosen', async () => {
+        const member = await addMember(resellerA);
+
+        expect(await pay('CASH', member)).toBe(member);
+      });
+
+      it('should be the person recording when none is chosen', async () => {
+        expect(await pay('CASH', null)).toBe(resellerA.membershipId);
+      });
+
+      it.each([
+        ['another reseller', () => Promise.resolve(resellerB.membershipId)],
+        ['the same reseller, deactivated', () => addMember(resellerA, { isActive: false })],
+        ['the same reseller, removed', () => addMember(resellerA, { deletedAt: new Date() })],
+        ['nobody', () => Promise.resolve(randomUUID())],
+      ] as const)('should be refused when they belong to %s, with nothing written', async (_label, member) => {
+        await refusesAndWritesNothing(
+          COLLECTED_PAYMENT,
+          { id: billsA.otherInvoiceId, method: 'CASH', collectedById: await member() },
+          ErrorCode.COLLECTOR_NOT_FOUND,
+        );
+      });
+
+      it('should answer a deactivated member exactly like an unknown id', async () => {
+        const answer = async (collectedById: string) =>
+          (
+            await call(resellerToken, COLLECTED_PAYMENT, {
+              id: billsA.otherInvoiceId,
+              method: 'CASH',
+              collectedById,
+            })
+          ).errors?.map(({ message, extensions }) => ({ message, code: extensions?.code }));
+
+        expect(await answer(await addMember(resellerA, { isActive: false }))).toEqual(
+          await answer(randomUUID()),
+        );
+      });
+
+      it('should be refused with a method other than cash', async () => {
+        await refusesAndWritesNothing(
+          COLLECTED_PAYMENT,
+          { id: billsA.otherInvoiceId, method: 'UPI', collectedById: resellerA.membershipId },
+          ErrorCode.BAD_REQUEST,
+        );
+      });
     });
 
     it('issueRefund should refuse a payment of another reseller', async () => {

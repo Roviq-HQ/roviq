@@ -1,5 +1,6 @@
 import { useAuth } from '@roviq/auth';
-import { screen, waitFor, within } from '@testing-library/react';
+import { useApolloClient } from '@roviq/graphql';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   type RenderWithProvidersOptions,
@@ -172,6 +173,40 @@ describe('ResellerTeamPage', () => {
     expect(screen.getByTestId('reseller-team-actions-m-arjun')).toBeInTheDocument();
     expect(screen.queryByTestId('reseller-team-actions-m-me')).not.toBeInTheDocument();
     expect(screen.getByTestId('reseller-team-invite-btn')).toBeInTheDocument();
+  });
+
+  it('keeps an open row menu open when a refetch of the list finishes', async () => {
+    const user = userEvent.setup();
+    let client: ReturnType<typeof useApolloClient> | undefined;
+    function ClientProbe() {
+      client = useApolloClient();
+      return null;
+    }
+    renderWithProviders(
+      <NuqsTestingAdapter>
+        <ClientProbe />
+        <ResellerTeamPage />
+      </NuqsTestingAdapter>,
+      {
+        apolloMocks: [
+          listMock([me, arjun]),
+          listMock([me, { ...arjun, roleId: VIEWER, roleName: { en: ROLE_NAMES[VIEWER] } }]),
+          rolesMock(),
+        ],
+        abilityRules: MANAGER,
+      },
+    );
+    await user.click(await screen.findByTestId('reseller-team-actions-m-arjun'));
+    const item = await screen.findByTestId('reseller-team-action-deactivate');
+
+    await act(async () => {
+      await client?.refetchQueries({ include: ['ResellerTeamMembers'] });
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('reseller-team-role-m-arjun')).toHaveTextContent('Reseller viewer'),
+    );
+
+    expect(item).toBeInTheDocument();
   });
 
   it('hides invite and every row action from a read-only role', async () => {

@@ -147,6 +147,67 @@ export async function subscribeUntil<T>(
   });
 }
 
+/**
+ * Keeps every event of a subscription, to prove that some never arrive. Send a marker event the
+ * subscriber must receive and wait for it with `until`; then send a second one and wait again, so
+ * an event that was still under way behind the first marker has arrived too. Read `received()`.
+ */
+export function collectEvents<T>(query: string, token: string) {
+  const events: T[] = [];
+  let close: () => void = () => {};
+  let wake: () => void = () => {};
+  let failure: Error | null = null;
+
+  const ready = exchangeWsTicket(token).then((ticket) => {
+    const client = createClient({
+      url: WS_URL,
+      webSocketImpl: WebSocket,
+      connectionParams: { ticket },
+      retryAttempts: 0,
+    });
+    const unsubscribe = client.subscribe(
+      { query },
+      {
+        next: (message) => {
+          if (message.errors?.length) failure = new Error(JSON.stringify(message.errors));
+          else if (message.data) events.push(message.data as T);
+          wake();
+        },
+        error: (err) => {
+          failure = err instanceof Error ? err : new Error(JSON.stringify(err));
+          wake();
+        },
+        complete: () => {},
+      },
+    );
+    close = () => {
+      unsubscribe();
+      client.dispose();
+    };
+  });
+
+  return {
+    ready,
+    received: () => [...events],
+    /** Waits until an event that `matches` has arrived. */
+    until: (matches: (event: T) => boolean, timeoutMs = 5000) =>
+      new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(
+          () => reject(new Error('Subscription timeout: no matching event')),
+          timeoutMs,
+        );
+        wake = () => {
+          if (!failure && !events.some(matches)) return;
+          clearTimeout(timer);
+          if (failure) reject(failure);
+          else resolve();
+        };
+        wake();
+      }),
+    close: () => close(),
+  };
+}
+
 export type WsConnectOutcome = { acknowledged: true } | { acknowledged: false; closeCode: number };
 
 function closeCodeOf(event: unknown): number {

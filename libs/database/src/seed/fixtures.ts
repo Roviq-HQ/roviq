@@ -14,13 +14,17 @@ export const SEED_CREDENTIALS = credentials;
 
 export const SEED_NAMES = {
   RESELLER_DIRECT: 'Roviq Direct',
+  RESELLER_2: 'Sunrise Education Partners',
   INSTITUTE_1: { en: 'Saraswati Vidya Mandir', hi: 'सरस्वती विद्या मंदिर' },
   INSTITUTE_2: { en: 'Rajasthan Public School', hi: 'राजस्थान पब्लिक स्कूल' },
+  INSTITUTE_3: { en: 'Gyan Jyoti Vidyalaya', hi: 'ज्ञान ज्योति विद्यालय' },
 } as const;
 
 export const SEED_SLUGS = {
   INSTITUTE_1: 'saraswati-vidya-mandir',
   INSTITUTE_2: 'rajasthan-public-school',
+  INSTITUTE_3: 'gyan-jyoti-vidyalaya',
+  RESELLER_2: 'sunrise-education-partners',
 } as const;
 
 /** Primary phone of the seeded institute admin: where impersonation approval codes go. */

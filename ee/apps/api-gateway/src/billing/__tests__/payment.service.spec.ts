@@ -27,6 +27,7 @@ function createMockPaymentRepo() {
     findOpenGatewayPayment: vi.fn(),
     settleGatewayOrder: vi.fn(),
     findPayer: vi.fn(),
+    findActiveResellerMember: vi.fn(),
     findByUtrNumber: vi.fn(),
     findUnverified: vi.fn(),
     update: vi.fn(),
@@ -206,6 +207,63 @@ describe('PaymentService', () => {
         const created = paymentRepo.create.mock.calls[0]?.[1];
         expect(created?.collectedById).toBe(collector);
       }));
+
+    describe('with a chosen collector', () => {
+      const payable = { id: 'inv-1', tenantId: 'tenant-1', currency: 'INR', status: 'SENT' };
+      const record = (service: PaymentService, method: PaymentMethod) =>
+        service.recordManualPayment(
+          'reseller-1',
+          'inv-1',
+          { method, amountPaise: 1000n, collectedById: 'member-2' },
+          'member-1',
+        );
+
+      it('should credit the active member found under the reseller', () =>
+        requestContext.run(TEST_CTX, async () => {
+          const { service, paymentRepo, invoiceRepo, invoiceService } = createService();
+          invoiceRepo.findById.mockResolvedValue(payable);
+          paymentRepo.findActiveResellerMember.mockResolvedValue({ id: 'member-2' });
+          paymentRepo.create.mockResolvedValue({ id: 'pay-1' });
+          invoiceService.markPaid.mockResolvedValue({ id: 'inv-1' });
+
+          await record(service, PaymentMethod.CASH);
+
+          expect(paymentRepo.findActiveResellerMember).toHaveBeenCalledWith(
+            'reseller-1',
+            'member-2',
+          );
+          expect(paymentRepo.create.mock.calls[0]?.[1]?.collectedById).toBe('member-2');
+        }));
+
+      it.each([
+        ['an unpayable invoice first', { ...payable, status: 'PAID' }, 'INVOICE_ALREADY_PAID'],
+        ['an unknown invoice first', null, 'INVOICE_NOT_FOUND'],
+      ])('should refuse %s, before any collector lookup', (_label, invoice, code) =>
+        requestContext.run(TEST_CTX, async () => {
+          const { service, paymentRepo, invoiceRepo } = createService();
+          invoiceRepo.findById.mockResolvedValue(invoice);
+
+          await expect(record(service, PaymentMethod.CASH)).rejects.toMatchObject({ code });
+          expect(paymentRepo.findActiveResellerMember).not.toHaveBeenCalled();
+        }));
+
+      it.each([
+        [PaymentMethod.UPI, 'BAD_REQUEST', false],
+        [PaymentMethod.CASH, 'COLLECTOR_NOT_FOUND', true],
+      ])('should refuse %s with %s and write nothing', (method, code, looksUp) =>
+        requestContext.run(TEST_CTX, async () => {
+          const { service, paymentRepo, invoiceRepo, invoiceService, eventBus } = createService();
+          invoiceRepo.findById.mockResolvedValue(payable);
+          paymentRepo.findActiveResellerMember.mockResolvedValue(null);
+
+          await expect(record(service, method)).rejects.toMatchObject({ code });
+
+          expect(paymentRepo.findActiveResellerMember.mock.calls.length > 0).toBe(looksUp);
+          expect(paymentRepo.create).not.toHaveBeenCalled();
+          expect(invoiceService.markPaid).not.toHaveBeenCalled();
+          expect(eventBus.emit).not.toHaveBeenCalled();
+        }));
+    });
   });
 
   describe('listInvoicePayments', () => {

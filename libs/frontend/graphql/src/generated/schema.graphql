@@ -4315,6 +4315,11 @@ input LunchSlotInput {
 
 input ManualPaymentInput {
   amountPaise: BigInt!
+
+  """
+  Active reseller team member (membership id) who took the cash. Only with method CASH; defaults to the person recording the payment.
+  """
+  collectedById: ID
   collectionDate: String
   method: PaymentMethod!
   notes: String

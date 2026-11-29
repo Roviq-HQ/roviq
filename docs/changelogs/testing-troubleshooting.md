@@ -1059,3 +1059,11 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause:** activating a timetable deactivates the year's other one. The timetable spec activated its own for the seeded year and deleted it, so the seeded timetable stayed `INACTIVE` for the rest of the run.
 - **Fix:** the spec activates the seeded timetable again in `afterAll` and asserts it is `ACTIVE`. Found beside it: no gate type-checked the e2e projects (35 errors, one of them an enum member that does not exist). Each e2e project has a `build` target that runs `tsc --noEmit`, so `pnpm typecheck` and the pre-push gate cover them.
 - **Lesson:** a spec that changes a seeded row puts it back, or works on a row of its own.
+
+## 2026-11-30 — diagnosed and fixed: the reseller team Playwright test lost its open row menu (ROV-310)
+
+- **Symptom:** `team.e2e.spec.ts` "invite, change role, deactivate, filter and reactivate a member" timed out now and then waiting for `reseller-team-action-deactivate` after the row menu was opened. With `--repeat-each=20` it failed 6 of 20: four times at that line, once because two runs invited the same address, once because the new member was not on the first page.
+- **Cause, the menu:** a defect a person can meet. `useI18nField()` and `useFormatDate()` returned new functions on every render, so the table's memoised columns were rebuilt on every render of the page. A new cell function is a new component type to React: every cell was unmounted and mounted again, and an open row menu closed. The refetch that follows a role change renders the page while the next menu is open.
+- **Cause, the repeats:** the test named its member with `Date.now()`, which two workers can share, and the list shows 20 members at a time, oldest first.
+- **Fix:** the hooks of `@roviq/i18n`, `usePersonName`, `useRoleName` and the team's `useMemberName` return the same function until the language changes. `team/__tests__/page.spec.tsx` opens a row menu, refetches the list and expects the menu to stay; it fails with the old hook. The Playwright test names its member with a UUID and filters the list by it. 20 of 20 passed.
+- **Lesson:** a menu or popover that closes by itself in a table is a remounted cell. Check that everything the columns depend on keeps its identity before adding a wait to the test.

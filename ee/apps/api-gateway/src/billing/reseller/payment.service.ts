@@ -295,6 +295,7 @@ export class PaymentService {
       receiptNumber?: string;
       notes?: string;
       collectionDate?: string;
+      collectedById?: string;
     },
     membershipId: string,
   ) {
@@ -303,6 +304,7 @@ export class PaymentService {
     if (['PAID', 'CANCELLED', 'REFUNDED'].includes(invoice.status)) {
       billingError('INVOICE_ALREADY_PAID', 'Invoice is not payable');
     }
+    const collectedById = await this.cashCollector(resellerId, input, membershipId);
 
     const { userId } = getRequestContext();
 
@@ -316,8 +318,7 @@ export class PaymentService {
       currency: invoice.currency,
       receiptNumber: input.receiptNumber ?? null,
       notes: input.notes ?? null,
-      // Cash is attributed to the reseller staff member who records it.
-      collectedById: input.method === 'CASH' ? membershipId : null,
+      collectedById,
       collectionDate: input.collectionDate ?? null,
       paidAt: new Date(),
       createdBy: userId,
@@ -345,6 +346,22 @@ export class PaymentService {
     // above and the update — practically impossible inside a single request.
     // Fall back to a fresh re-read so the resolver never returns null.
     return updatedInvoice ?? (await this.invoiceRepo.findById(resellerId, invoiceId));
+  }
+
+  /** Who took the cash: the chosen active member of this reseller, or the person recording it. */
+  private async cashCollector(
+    resellerId: string,
+    input: { method: PaymentMethod; collectedById?: string },
+    recorderId: string,
+  ): Promise<string | null> {
+    if (!input.collectedById) return input.method === 'CASH' ? recorderId : null;
+    if (input.method !== 'CASH') {
+      billingError('BAD_REQUEST', 'collectedById is allowed only with method CASH');
+    }
+    const member = await this.paymentRepo.findActiveResellerMember(resellerId, input.collectedById);
+    // Another reseller's, a deactivated and an unknown member must look the same.
+    if (!member) billingError('COLLECTOR_NOT_FOUND', 'Collector not found');
+    return member.id;
   }
 
   // ---------------------------------------------------------------------------

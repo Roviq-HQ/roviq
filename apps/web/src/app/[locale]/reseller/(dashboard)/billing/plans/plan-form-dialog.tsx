@@ -344,9 +344,9 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
                       label={t('plans.form.code')}
                       description={t('plans.form.codeHint')}
                       placeholder={t('plans.form.codePlaceholder')}
-                      testId="billing-plan-code-input"
+                      testId={resellerBillingPlans.codeInput}
                       inputRef={codeInputRef}
-                      errorTestId="billing-plan-code-error"
+                      errorTestId={resellerBillingPlans.codeError}
                       help={planFormHelp.code}
                     />
                   )}
@@ -378,7 +378,7 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
                       placeholder={t('plans.form.amountPlaceholder')}
                       min={AMOUNT_MIN_RUPEES}
                       max={AMOUNT_MAX_RUPEES}
-                      testId="billing-plan-amount-input"
+                      testId={resellerBillingPlans.amountInput}
                     />
                   )}
                 </form.AppField>
@@ -535,7 +535,7 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
             </form.Subscribe>
             <form.AppForm>
               <form.SubmitButton
-                testId="billing-plan-submit-btn"
+                testId={resellerBillingPlans.submitBtn}
                 submittingLabel={t('plans.form.saving')}
               >
                 {isEditing ? t('plans.form.saveChanges') : t('plans.form.createPlan')}

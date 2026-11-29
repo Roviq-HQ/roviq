@@ -121,13 +121,13 @@ All state changes emit NATS events via `ClientProxy`:
 ## Rules enforced by the backend
 
 - **One default gateway per reseller.** Online orders go to the default config. Saving a config as default clears the previous one in the same transaction, and the partial unique index `gwc_reseller_default_key` enforces it. `UPI_DIRECT` cannot be the default: a bare UPI address cannot take an online order.
-- **Cash collector.** `recordManualPayment` stores the reseller staff member who records a cash payment as `collected_by_id`. `collected_by_id` and `verified_by_id` reference `reseller_memberships`.
+- **Cash collector.** `recordManualPayment` stores who took a cash payment as `collected_by_id`: the team member named in `collectedById`, or the person recording it. The named member must be an active member of the caller's reseller; a member of another reseller, a deactivated one and an unknown id all answer `COLLECTOR_NOT_FOUND`, and `collectedById` with another method answers `BAD_REQUEST`. `collected_by_id` and `verified_by_id` reference `reseller_memberships`.
 - **Refunds are per payment.** `issueRefund` takes a payment id; `invoicePayments(invoiceId)` lists an invoice's payments for the reseller. A partly refunded payment can be refunded again up to what is left.
 - **One live invoice per subscription and billing period.** The unique index `invoices_subscription_period_key` on `(subscription_id, period_start)` covers every invoice that is not `CANCELLED` or `REFUNDED`, so a cancelled or refunded invoice frees its period. `generateInvoice` answers `INVOICE_PERIOD_ALREADY_BILLED` for a period that has one, before it takes a number from the reseller's sequence; assigning a paid plan bills the first period itself. Invoice numbers are counted per reseller (`uq_invoice_number_reseller`), so two resellers can hold the same number.
 
 ## Realtime
 
-GraphQL subscriptions in `billing-subscriptions.resolver.ts`. Each event carries ids only; the client refetches what it shows.
+GraphQL subscriptions in `billing-subscriptions.resolver.ts`. Each event carries ids only; the client refetches what it shows (`useRefetchAfterEvent`: a query whose request is in flight when the event arrives is refetched once that request settles).
 
 | Scope | Subscription | Fires on | Payload |
 |-------|--------------|----------|---------|

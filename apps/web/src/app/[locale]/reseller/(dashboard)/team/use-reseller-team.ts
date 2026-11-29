@@ -177,6 +177,20 @@ export function useTeamMembers(filter: TeamListFilter) {
   };
 }
 
+/** Active members for a picker; the API serves at most 100 in one page. */
+export function useActiveTeamMembers({ skip }: { skip: boolean }) {
+  const { data, loading, refetch } = useQuery(ResellerTeamMembersDocument, {
+    variables: { filter: { isActive: true, first: 100 } },
+    fetchPolicy: 'cache-and-network',
+    skip,
+  });
+  return {
+    members: data?.resellerListTeamMembers.edges.map((edge) => edge.node) ?? [],
+    loading,
+    refetch,
+  };
+}
+
 export function useTeamMember(membershipId: string | null) {
   return useQuery(ResellerTeamMemberDocument, {
     variables: { membershipId: membershipId ?? '' },

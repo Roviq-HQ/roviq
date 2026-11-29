@@ -305,12 +305,17 @@
       "error": "Failed to record payment.",
       "collectionDate": "Collection Date",
       "methods": {
+        "RAZORPAY": "Razorpay",
+        "CASHFREE": "Cashfree",
+        "UPI_P2P": "UPI transfer (UTR)",
         "CASH": "Cash",
         "CHEQUE": "Cheque",
         "BANK_TRANSFER": "Bank Transfer",
         "UPI": "UPI"
       },
-      "collectedBySelf": "This cash payment is recorded as collected by you."
+      "collectedBySelf": "This cash payment is recorded as collected by you.",
+      "collectedBy": "Collected by",
+      "amountRequired": "Enter an amount above ₹0."
     },
     "refund": {
       "title": "Issue Refund",
@@ -457,6 +462,7 @@
     "PAYMENT_NOT_FOUND": "This payment no longer exists.",
     "GATEWAY_CONFIG_NOT_FOUND": "This gateway configuration no longer exists.",
     "PLAN_IN_USE": "This plan is used by active subscriptions and cannot be changed this way.",
+    "GATEWAY_CONFIG_IN_USE": "This gateway has online payments that are not completed yet, so it was not deleted. You can delete it once they are paid or closed.",
     "PLAN_CODE_DUPLICATE": "A plan with this code already exists. Use a different code.",
     "SUBSCRIPTION_ALREADY_ACTIVE": "This institute already has an active subscription.",
     "SUBSCRIPTION_TERMINAL": "This subscription has ended and cannot be changed.",
@@ -470,6 +476,7 @@
     "CONCURRENT_MODIFICATION": "Someone else changed this at the same time. Reload and try again.",
     "UTR_INVALID": "The UTR number is not valid.",
     "UTR_ALREADY_SUBMITTED": "This UTR number has already been submitted.",
-    "PAYER_CONTACT_MISSING": "The institute needs a phone number and email before this action."
+    "PAYER_CONTACT_MISSING": "The institute needs a phone number and email before this action.",
+    "COLLECTOR_NOT_FOUND": "This person is no longer an active member of your team. Choose someone else; the payment was not recorded."
   }
 }

@@ -1,3 +1,4 @@
+import type { PaymentMethod } from '@roviq/graphql/generated';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,11 +17,12 @@ const payment = (
   status: 'SUCCEEDED' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED',
   amountPaise: number,
   refundedAmountPaise: number,
+  method: PaymentMethod = 'CASH',
 ) => ({
   __typename: 'PaymentModel' as const,
   id,
   status,
-  method: 'CASH' as const,
+  method,
   amountPaise,
   refundedAmountPaise,
   paidAt: '2026-11-21T06:00:00.000Z',
@@ -58,6 +60,20 @@ describe('RefundDialog', () => {
     refundResult.mockClear();
     toastMock.success.mockClear();
     toastMock.error.mockClear();
+  });
+
+  it.each([
+    ['RAZORPAY', 'Razorpay'],
+    ['CASHFREE', 'Cashfree'],
+    ['UPI_P2P', 'UPI transfer (UTR)'],
+  ] as const)('should name a %s payment', async (method, label) => {
+    renderWithProviders(<RefundDialog open onOpenChange={vi.fn()} invoiceId="inv-1" />, {
+      apolloMocks: [paymentsMock([payment('pay-1', 'SUCCEEDED', 117882, 0, method)])],
+    });
+
+    expect(
+      (await screen.findAllByText(new RegExp(label.replace(/[()]/g, '\\$&'))))[0],
+    ).toBeInTheDocument();
   });
 
   it('preselects the only refundable payment and refunds that payment', async () => {

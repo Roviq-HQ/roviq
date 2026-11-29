@@ -1,4 +1,5 @@
 import { useI18nField } from '@roviq/i18n';
+import { useCallback } from 'react';
 
 interface Named {
   username: string;
@@ -11,10 +12,13 @@ interface Named {
 /** Full name in the current language; the Roviq ID for someone who has no profile yet. */
 export function useMemberName(): (member: Named) => string {
   const resolveI18n = useI18nField();
-  return (member) => {
-    const name = [resolveI18n(member.profile?.firstName), resolveI18n(member.profile?.lastName)]
-      .filter(Boolean)
-      .join(' ');
-    return name || member.username;
-  };
+  return useCallback(
+    (member) => {
+      const name = [resolveI18n(member.profile?.firstName), resolveI18n(member.profile?.lastName)]
+        .filter(Boolean)
+        .join(' ');
+      return name || member.username;
+    },
+    [resolveI18n],
+  );
 }

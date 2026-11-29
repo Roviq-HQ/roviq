@@ -16,8 +16,9 @@ async function main() {
   try {
     await seedE2e(db);
     if (process.env.ROVIQ_EE === 'true') {
-      const { seedBillingData } = await import('@roviq/ee-database/seed');
+      const { seedBillingData, seedE2eBillingData } = await import('@roviq/ee-database/seed');
       await seedBillingData(db);
+      await seedE2eBillingData(db);
     }
   } finally {
     await pool.end();

@@ -1,7 +1,8 @@
 'use client';
 
-import { gql, useApolloClient, useQuery, useSubscription } from '@roviq/graphql';
+import { gql, useQuery, useSubscription } from '@roviq/graphql';
 import { useAbility } from '@roviq/ui';
+import { useRefetchAfterEvent } from '@web/hooks/use-refetch-after-event';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -66,12 +67,7 @@ export function useInstituteBillingRealtime() {
   const t = useTranslations('instituteBilling');
   const ability = useAbility();
   const router = useRouter();
-  const client = useApolloClient();
-  const refetch = (...names: string[]) =>
-    void client.refetchQueries({
-      include: 'active',
-      onQueryUpdated: (query) => query.queryName !== undefined && names.includes(query.queryName),
-    });
+  const refetch = useRefetchAfterEvent();
 
   useSubscription(MySubscriptionStatusChangedDocument, {
     skip: !ability.can('read', 'Subscription'),

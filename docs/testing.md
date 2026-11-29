@@ -293,6 +293,7 @@ Backend services share one toolchain-only image (`roviq-e2e-backend`, target `e2
 - Containers run as the invoking user, so files they write stay owned by you (or the CI runner).
 - `.e2e/dist` and `.e2e/nx` (git-ignored) are mounted over `dist/` and `.nx/` inside the containers. The host's `dist/` and `.nx/` are never touched, so Tilt's dev gateway and the e2e stack run side by side.
 - Only `migrate-and-seed` declares the image `build`; the other services reference the tag. Several build definitions for one tag give it a new ID on every `up --build`, which recreates the containers.
+- The gateway preloads `docker/e2e-payment-provider-stub.cjs`, which answers the Razorpay order and refund calls inside the process for the key id `rzp_test_e2e_stub` and refuses any other key. No e2e test reaches the provider.
 - Requires a Linux host on the Node major in `.nvmrc`; run `pnpm install` on the host after dependency changes — there is no image rebuild.
 
 ### E2E stack decisions (ROV-277, 2026-11-16)
@@ -338,6 +339,8 @@ The seeders in `libs/database/src/seed/` use deterministic UUIDs (`SEED_IDS` in 
 | Subject teacher user (`subject_teacher`, Hindi periods) | `00000000-0000-7000-a000-000000000206` | subjectteacher1 / teacher123 |
 | Guardian user (two children: student6, student7) | `00000000-0000-7000-a000-000000000724` | guardian4 / guardian123 |
 | Students of guardian4 | `00000000-0000-7000-a000-000000000707`, `…0708` | student6, student7 / student123 |
+| E2e seed only: second reseller, sharing no account with Roviq Direct | `00000000-0000-7000-a000-000000000012` | reseller2 / reseller123 |
+| E2e seed only: Gyan Jyoti Vidyalaya, the second reseller's institute | `00000000-0000-7000-a000-000000000103` | admin3 / admin123 |
 | Free plan | `00000000-0000-7000-a000-000000000001` | — |
 | Pro plan | `00000000-0000-7000-a000-000000000002` | — |
 

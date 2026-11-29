@@ -1,6 +1,6 @@
-import { Field, InputType } from '@nestjs/graphql';
+import { Field, ID, InputType } from '@nestjs/graphql';
 import { PaymentMethod } from '@roviq/ee-billing-types';
-import { Allow, IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
+import { Allow, IsDateString, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 import { GraphQLBigInt } from 'graphql-scalars';
 
 @InputType()
@@ -28,4 +28,13 @@ export class ManualPaymentInput {
   @IsDateString()
   @IsOptional()
   collectionDate?: string;
+
+  @Field(() => ID, {
+    nullable: true,
+    description:
+      'Active reseller team member (membership id) who took the cash. Only with method CASH; defaults to the person recording the payment.',
+  })
+  @IsUUID()
+  @IsOptional()
+  collectedById?: string;
 }

@@ -10,5 +10,9 @@ export const recordPaymentHelpSources = {
     'ee/apps/api-gateway/src/billing/reseller/payment.service.ts#PaymentService.recordManualPayment',
   ],
   receiptNumber: [FORM],
+  collectedById: [
+    FORM,
+    'ee/apps/api-gateway/src/billing/reseller/payment.service.ts#PaymentService.cashCollector',
+  ],
   collectionDate: [FORM],
 } satisfies HelpSources<typeof recordPaymentHelp>;

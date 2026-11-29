@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Badge,
   Button,
   Can,
@@ -31,7 +34,7 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { gatewayConfigHelp } from '@web/help/reseller-billing/gateway-config.help';
-import { CreditCard, Plus, Shield } from 'lucide-react';
+import { CircleAlert, CreditCard, Plus, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -126,6 +129,7 @@ function GatewayConfigsContent() {
           {(configs as GatewayConfig[]).map((config) => (
             <Card
               key={config.id}
+              data-testid={resellerBillingGateway.card(config.id)}
               className="cursor-pointer hover:border-primary/50"
               onClick={() => handleEdit(config)}
             >
@@ -201,9 +205,11 @@ function GatewayConfigDialog({
   const [testMode, setTestMode] = React.useState(config?.testMode ?? false);
   const [isDefault, setIsDefault] = React.useState(config?.isDefault ?? !hasDefault);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [failure, setFailure] = React.useState<{ title: string; description: string } | null>(null);
 
   React.useEffect(() => {
     if (open) {
+      setFailure(null);
       setProvider(config?.provider ?? 'RAZORPAY');
       setDisplayName(config?.displayName ?? '');
       setKeyId('');
@@ -237,6 +243,7 @@ function GatewayConfigDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setFailure(null);
     try {
       const credentials = buildCredentials();
       const hasCredentials = Object.keys(credentials).length > 0;
@@ -272,7 +279,7 @@ function GatewayConfigDialog({
       }
       onOpenChange(false);
     } catch (err) {
-      toast.error(errorMessage(err, t('gateway.error')));
+      setFailure({ title: t('gateway.error'), description: errorMessage(err) });
     } finally {
       setIsSubmitting(false);
     }
@@ -280,12 +287,13 @@ function GatewayConfigDialog({
 
   const handleDelete = async () => {
     if (!config) return;
+    setFailure(null);
     try {
       await deleteConfig({ variables: { id: config.id } });
       toast.success(t('gateway.deleteSuccess'));
       onOpenChange(false);
     } catch (err) {
-      toast.error(errorMessage(err, t('gateway.deleteError')));
+      setFailure({ title: t('gateway.deleteError'), description: errorMessage(err) });
     }
   };
 
@@ -410,10 +418,22 @@ function GatewayConfigDialog({
             )}
           </FieldGroup>
 
+          {failure && (
+            <Alert variant="destructive" className="mt-4" data-testid={testIds.form.submitError}>
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle className="line-clamp-none">{failure.title}</AlertTitle>
+              <AlertDescription>{failure.description}</AlertDescription>
+            </Alert>
+          )}
           <DialogFooter className="mt-6">
             {isEditing && (
               <Can I="delete" a="PaymentGatewayConfig">
-                <Button type="button" variant="destructive" onClick={handleDelete}>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={handleDelete}
+                  data-testid={resellerBillingGateway.deleteBtn}
+                >
                   {t('gateway.delete')}
                 </Button>
               </Can>

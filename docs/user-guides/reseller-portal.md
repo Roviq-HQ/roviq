@@ -214,7 +214,7 @@ When institutes make UPI peer-to-peer payments, those payments appear here for m
 1. Click **Billing > Invoices** in the sidebar.
 2. Browse the list of all invoices. Click any row to open the detail drawer.
 3. Available actions on an invoice:
-   - **Record Payment** -- mark an invoice as paid (for offline or manual payments).
+   - **Record Payment** -- mark an invoice as paid (for offline or manual payments). For cash, choose the team member who collected it; it starts as you.
    - **Refund** -- issue a refund for a paid invoice.
    - **Download PDF** -- download a PDF copy of the invoice.
 

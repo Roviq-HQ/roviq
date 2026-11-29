@@ -2,6 +2,7 @@
 
 import { useI18nField } from '@roviq/i18n';
 import { useTranslations } from 'next-intl';
+import { useCallback } from 'react';
 
 type RoleName = Record<string, string> | null | undefined;
 
@@ -15,8 +16,11 @@ type RoleName = Record<string, string> | null | undefined;
 export function useRoleName(): (name: RoleName) => string {
   const t = useTranslations('roles');
   const resolveI18n = useI18nField();
-  return (name) => {
-    const key = name?.en;
-    return key && t.has(key) ? t(key) : resolveI18n(name);
-  };
+  return useCallback(
+    (name) => {
+      const key = name?.en;
+      return key && t.has(key) ? t(key) : resolveI18n(name);
+    },
+    [t, resolveI18n],
+  );
 }

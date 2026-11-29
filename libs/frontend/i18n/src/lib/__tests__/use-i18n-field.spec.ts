@@ -19,6 +19,16 @@ describe('useI18nField', () => {
     expect(result.current({ en: 'Science', hi: 'विज्ञान' })).toBe('Science');
   });
 
+  it('keeps its identity between renders and changes it with the locale', () => {
+    const { result, rerender } = renderHook(() => useI18nField());
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
+    mockedUseLocale.mockReturnValue('hi');
+    rerender();
+    expect(result.current).not.toBe(first);
+  });
+
   it('falls back to default locale (en) when current locale missing', () => {
     mockedUseLocale.mockReturnValue('hi');
     const { result } = renderHook(() => useI18nField());
