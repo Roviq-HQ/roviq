@@ -78,7 +78,7 @@ function makeUser(overrides: Partial<UserDetail> = {}): UserDetail {
         __typename: 'AdminUserIdentifierModel',
         id: 'id-1',
         type: 'AADHAAR',
-        displayValue: 'XXXX XXXX 4321',
+        displayValue: 'XXXX-XXXX-4321',
         isVerified: true,
         issuingAuthority: 'UIDAI',
       },
@@ -182,7 +182,7 @@ describe('UserDetailPage', () => {
     renderWithProviders(<UserDetailPage />, { messages });
 
     expect(screen.getByTestId(adminUserDetail.identifierValue('id-1'))).toHaveTextContent(
-      'XXXX XXXX 4321',
+      'XXXX-XXXX-4321',
     );
   });
 

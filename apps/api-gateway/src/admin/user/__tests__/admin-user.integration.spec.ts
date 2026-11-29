@@ -251,7 +251,7 @@ describe('Admin user queries (integration)', () => {
     expect(user?.resellerMemberships).toEqual([]);
     expect(user?.platformMembership).toBeNull();
     expect(user?.identifiers).toEqual([
-      { type: 'AADHAAR', displayValue: 'XXXX XXXX 4321', isVerified: true },
+      { type: 'AADHAAR', displayValue: 'XXXX-XXXX-4321', isVerified: true },
       { type: 'APAAR', displayValue: '123456789012', isVerified: false },
     ]);
     expect(user?.documents).toEqual([
