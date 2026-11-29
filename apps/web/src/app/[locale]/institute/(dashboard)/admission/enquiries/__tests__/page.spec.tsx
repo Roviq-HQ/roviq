@@ -12,7 +12,7 @@ import type { AppAbility } from '@roviq/common-types';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import messagesEn from '../../../../../../../../messages/en/admission.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 import type { EnquiryNode } from '../../use-admission';
@@ -126,9 +126,10 @@ describe('EnquiriesPage (component)', () => {
 
   it('renders the enquiry row with student + parent details', () => {
     renderPage();
-    expect(screen.getByText('Aarav Sharma')).toBeInTheDocument();
-    expect(screen.getByText('Rohan Sharma')).toBeInTheDocument();
-    expect(screen.getByText('+91 9876543210')).toBeInTheDocument();
+    const table = within(screen.getByTestId(testIds.instituteAdmissionEnquiries.table));
+    expect(table.getByText('Aarav Sharma')).toBeInTheDocument();
+    expect(table.getByText('Rohan Sharma')).toBeInTheDocument();
+    expect(table.getByText('+91 9876543210')).toBeInTheDocument();
   });
 
   it('shows the enquiry number on the row', () => {
@@ -302,5 +303,42 @@ describe('EnquiriesPage (component)', () => {
     ).toHaveTextContent(messagesEn.enquiries.unknownAssignee);
     expect(screen.queryByText(STAFF_USER_ID.slice(0, 8))).not.toBeInTheDocument();
     listed.enquiries = [sampleEnquiry];
+  });
+
+  describe('card on a phone (ROV-236)', () => {
+    const { instituteAdmissionEnquiries } = testIds;
+    afterEach(() => {
+      listed.enquiries = [sampleEnquiry];
+    });
+
+    it('shows one card per enquiry and converts from it', async () => {
+      listed.enquiries = [
+        makeEnquiry({ followUpDate: '2026-04-20' }),
+        makeEnquiry({ id: 'enq-2', studentName: 'Diya Patel', convertedToApplicationId: 'app-1' }),
+      ];
+      renderPage();
+      const card = within(screen.getByTestId(instituteAdmissionEnquiries.card('enq-1')));
+      expect(card.getByText('Aarav Sharma')).toBeInTheDocument();
+      expect(card.getByText('ENQ-000001')).toBeInTheDocument();
+      expect(card.getByText('Class 5')).toBeInTheDocument();
+      expect(card.getByText(messagesEn.enquiryStatuses.NEW)).toBeInTheDocument();
+      expect(card.getByText('20 Apr 2026')).toBeInTheDocument();
+      expect(
+        screen.getByTestId(instituteAdmissionEnquiries.cardConvertBtn('enq-2')),
+      ).toBeDisabled();
+
+      await userEvent.click(
+        screen.getByTestId(instituteAdmissionEnquiries.cardConvertBtn('enq-1')),
+      );
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('offers no conversion in the card without the ability', () => {
+      renderPage([{ action: 'read', subject: 'Enquiry' }]);
+      expect(screen.getByTestId(instituteAdmissionEnquiries.card('enq-1'))).toBeInTheDocument();
+      expect(
+        screen.queryByTestId(instituteAdmissionEnquiries.cardConvertBtn('enq-1')),
+      ).not.toBeInTheDocument();
+    });
   });
 });

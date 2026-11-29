@@ -7,6 +7,7 @@ import {
   Button,
   Can,
   Checkbox,
+  DataCard,
   DataTableToolbar,
   Dialog,
   DialogContent,
@@ -67,7 +68,6 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
@@ -1078,44 +1078,40 @@ export default function StudentsPage() {
                     ? t('columns.notAssigned')
                     : `${std ?? ''}${std && sec ? ' · ' : ''}${sec ?? ''}`;
                 const statusKey = student.academicStatus?.toUpperCase() ?? '';
-                const card = (
-                  <Link
-                    href={`/people/students/${student.id}`}
-                    data-testid={testIds.instituteStudents.studentCard(student.id)}
-                    className="block min-h-[44px] space-y-1 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <div className="font-medium">{fullName(student)}</div>
-                    <div className="text-sm text-muted-foreground">
-                      {t('columns.admissionNumber')}: {student.admissionNumber}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {t('columns.classSection')}: {classSection}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {t('columns.status')}:{' '}
-                      {student.academicStatus
-                        ? t(`academicStatuses.${statusKey}`, { default: student.academicStatus })
-                        : '—'}
-                    </div>
-                  </Link>
-                );
-                if (!notPlaced) return card;
                 return (
-                  <div className="space-y-2">
-                    {card}
-                    <Can I="create" a="Student">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="min-h-[44px] w-full"
-                        onClick={() => setEnrolTarget({ id: student.id, name: fullName(student) })}
-                        data-testid={testIds.instituteStudents.enrolRowBtn(student.id)}
-                      >
-                        <UserPlus aria-hidden="true" className="size-4" />
-                        {t('placement.enrolButton')}
-                      </Button>
-                    </Can>
-                  </div>
+                  <DataCard
+                    title={fullName(student)}
+                    href={`/people/students/${student.id}`}
+                    fields={[
+                      { label: t('columns.admissionNumber'), value: student.admissionNumber },
+                      { label: t('columns.classSection'), value: classSection },
+                      {
+                        label: t('columns.status'),
+                        value: student.academicStatus
+                          ? t(`academicStatuses.${statusKey}`, { default: student.academicStatus })
+                          : '—',
+                      },
+                    ]}
+                    actions={
+                      notPlaced && (
+                        <Can I="create" a="Student">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                            onClick={() =>
+                              setEnrolTarget({ id: student.id, name: fullName(student) })
+                            }
+                            data-testid={testIds.instituteStudents.enrolRowBtn(student.id)}
+                          >
+                            <UserPlus aria-hidden="true" className="size-4" />
+                            {t('placement.enrolButton')}
+                          </Button>
+                        </Can>
+                      )
+                    }
+                    data-testid={testIds.instituteStudents.studentCard(student.id)}
+                  />
                 );
               }}
               emptyState={
@@ -1167,16 +1163,17 @@ export default function StudentsPage() {
             */}
             {selectedIds.size > 0 && (
               <>
-                <div className="h-24" aria-hidden />
+                <div className="h-40 xl:h-24" aria-hidden />
                 <section
                   aria-label={t('bulk.barLabel')}
-                  className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-[0_-4px_16px_-4px_rgba(0,0,0,0.08)]"
+                  // Above the bottom tab bar, which is there below `xl`.
+                  className="fixed inset-x-0 bottom-20 z-40 border-t xl:bottom-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-[0_-4px_16px_-4px_rgba(0,0,0,0.08)]"
                 >
-                  <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-6 py-4">
+                  <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
                     <span className="text-sm font-medium">
                       {t('bulk.selected', { count: selectedIds.size })}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Can I="update" a="Student">
                         <Button
                           variant="outline"

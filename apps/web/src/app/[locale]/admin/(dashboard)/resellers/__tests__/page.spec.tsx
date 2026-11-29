@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { screen } from '@testing-library/react';
+import { testIds } from '@roviq/ui/testing/testid-registry';
+import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ─── Mocks ──────────────────────────────────────────────────────────────────
@@ -180,5 +181,32 @@ describe('ResellersPage', () => {
     rerender(<ResellersPage />);
 
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows one card per reseller on a phone, opening its detail (ROV-236)', () => {
+    useResellersMock.mockReturnValue({
+      resellers: [makeReseller(), makeReseller({ id: 'r2', name: 'Direct', isSystem: true })],
+      totalCount: 2,
+      hasNextPage: false,
+      loading: false,
+      loadMore: vi.fn(),
+      refetch: vi.fn(),
+    });
+
+    renderWithProviders(<ResellersPage />, { messages });
+
+    const card = within(screen.getByTestId(testIds.adminResellers.card('r1')));
+    expect(card.getByRole('link', { name: 'Acme Partners' })).toHaveAttribute(
+      'href',
+      '/en/resellers/r1',
+    );
+    expect(card.getByText(adminResellersMessages.tiers.FULL_MANAGEMENT)).toBeInTheDocument();
+    expect(card.getByText(adminResellersMessages.statuses.ACTIVE)).toBeInTheDocument();
+    expect(card.getByText('3')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId(testIds.adminResellers.card('r2'))).getByLabelText(
+        adminResellersMessages.detail.systemBadge,
+      ),
+    ).toBeInTheDocument();
   });
 });

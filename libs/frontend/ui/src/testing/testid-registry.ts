@@ -102,6 +102,14 @@ export const testIds = {
     submitError: 'form-submit-error',
   },
   // ── Cross-cutting layout (consumed by libs/frontend/ui components) ─────
+  // ── Shared: list rows as a table or as cards ──────────────────────────
+  responsiveDataTable: {
+    root: 'responsive-data-table',
+    mobile: 'responsive-data-table-mobile',
+    card: (rowId: string) => `responsive-data-table-card-${rowId}`,
+    skeleton: (index: number) => `responsive-data-table-skeleton-${index}`,
+  },
+
   layout: {
     topbar: 'topbar',
     desktopSidebar: 'desktop-sidebar',
@@ -200,6 +208,9 @@ export const testIds = {
     tabAll: 'institutes-tab-all',
     tabPending: 'institutes-tab-pending',
     nameCell: (id: string) => `institute-name-cell-${id}`,
+    card: (id: string) => `admin-institute-card-${id}`,
+    cardApproveBtn: (id: string) => `admin-institute-card-approve-btn-${id}`,
+    cardRejectBtn: (id: string) => `admin-institute-card-reject-btn-${id}`,
     // Column header testids consumed by e2e (rendered by DataTable)
     col: (name: 'name' | 'code' | 'type' | 'status' | 'reseller' | 'group') =>
       `institutes-table-col-${name}`,
@@ -577,6 +588,7 @@ export const testIds = {
     description: 'resellers-description',
     createBtn: 'create-reseller-btn',
     table: 'resellers-table',
+    card: (id: string) => `reseller-card-${id}`,
     emptyFilteredTitle: 'resellers-empty-filtered-title',
     emptyTitle: 'resellers-empty-title',
     createEmptyBtn: 'create-reseller-empty-btn',
@@ -1095,6 +1107,12 @@ export const testIds = {
   // ── Institute: admission → applications ───────────────────────────────
   instituteAdmissionApplications: {
     title: 'applications-title',
+    card: (id: string) => `application-card-${id}`,
+    /** The card's own copy of a row action; the table's keeps its id. */
+    cardAction: (
+      action: 'documents' | 'changeStatus' | 'changeDeadline' | 'approve' | 'reject',
+      id: string,
+    ) => `application-card-${action}-btn-${id}`,
     applicant: (id: string) => `application-applicant-${id}`,
     total: 'applications-total',
     table: 'applications-table',
@@ -1154,6 +1172,8 @@ export const testIds = {
   instituteAdmissionEnquiries: {
     assignee: (id: string) => `enquiry-assignee-${id}`,
     title: 'enquiries-title',
+    card: (id: string) => `enquiry-row-card-${id}`,
+    cardConvertBtn: (id: string) => `enquiry-row-card-convert-btn-${id}`,
     total: 'enquiries-total',
     table: 'enquiries-table',
     kanban: 'enquiries-kanban',
@@ -1419,6 +1439,8 @@ export const testIds = {
   // ── Institute: people → guardians ─────────────────────────────────────
   instituteGuardians: {
     title: 'guardians-title',
+    table: 'guardians-table',
+    guardianCard: (id: string) => `guardian-card-${id}`,
     searchInput: 'guardians-search-input',
     filteredEmpty: 'guardians-filtered-empty',
     empty: 'guardians-empty',
@@ -1489,6 +1511,10 @@ export const testIds = {
   // ── Institute: people → staff ──────────────────────────────────────────
   instituteStaff: {
     title: 'staff-title',
+    staffCard: (id: string) => `staff-card-${id}`,
+    cardSelect: (id: string) => `staff-card-select-${id}`,
+    cardSelectAll: 'staff-card-select-all',
+    bulkBar: 'staff-bulk-bar',
     table: 'staff-table',
     search: 'staff-search',
     emptyState: 'staff-empty-state',
@@ -1899,6 +1925,8 @@ export const testIds = {
   // ── Reseller: institutes list ──────────────────────────────────────────
   resellerInstitutes: {
     title: 'reseller-institutes-title',
+    table: 'reseller-institutes-table',
+    card: (id: string) => `reseller-institute-card-${id}`,
     // Create form info popovers
     newFirstAdminFirstName: 'reseller-institute-new-first-admin-first-name',
     newFirstAdminLastName: 'reseller-institute-new-first-admin-last-name',

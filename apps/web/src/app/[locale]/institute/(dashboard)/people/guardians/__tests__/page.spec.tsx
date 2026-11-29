@@ -13,8 +13,9 @@
  */
 import type { RawRuleOf } from '@casl/ability';
 import type { AppAbility } from '@roviq/common-types';
-import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { testIds } from '@roviq/ui/testing/testid-registry';
+import { screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import baseMessages from '../../../../../../../../messages/en/guardians.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 
@@ -48,13 +49,15 @@ vi.mock('nuqs', () => ({
 }));
 
 // ── use-guardians hook mock ──────────────────────────────
+const listed = vi.hoisted((): { guardians: GuardianListNode[] } => ({ guardians: [] }));
 vi.mock('../use-guardians', () => ({
-  useGuardians: () => ({ data: { listGuardians: [] }, loading: false }),
+  useGuardians: () => ({ data: { listGuardians: listed.guardians }, loading: false }),
   useGuardian: () => ({ data: undefined, loading: false }),
 }));
 
 // Import AFTER mocks so they apply.
 import GuardiansPage from '../page';
+import type { GuardianListNode } from '../use-guardians';
 
 const ACCESS_DENIED_TEXT = 'You do not have permission to view guardians';
 
@@ -104,5 +107,51 @@ describe('GuardiansPage (component)', () => {
   it('shows access denied when ability does not include Guardian:read', () => {
     renderPage([{ action: 'read', subject: 'Institute' }]);
     expect(screen.getByText(ACCESS_DENIED_TEXT)).toBeInTheDocument();
+  });
+
+  describe('cards on a phone (ROV-236)', () => {
+    const guardian: GuardianListNode = {
+      id: 'g1',
+      userId: 'u1',
+      membershipId: 'm1',
+      firstName: { en: 'Meera' },
+      lastName: { en: 'Patel' },
+      gender: null,
+      profileImage: null,
+      primaryPhone: '9876543210',
+      linkedStudentCount: 2,
+      occupation: 'Engineer',
+      organization: null,
+      designation: null,
+      educationLevel: null,
+      signInStatus: 'SIGNED_IN',
+      signInDetailsSentAt: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      version: 1,
+    };
+
+    afterEach(() => {
+      listed.guardians = [];
+    });
+
+    it('shows name, phone and number of children, and opens the detail', () => {
+      listed.guardians = [guardian, { ...guardian, id: 'g2', primaryPhone: null }];
+      renderPage();
+
+      const card = within(screen.getByTestId(testIds.instituteGuardians.guardianCard('g1')));
+      expect(card.getByRole('link', { name: 'Meera Patel' })).toHaveAttribute(
+        'href',
+        '/en/people/guardians/g1',
+      );
+      expect(card.getByText('9876543210')).toBeInTheDocument();
+      expect(card.getByText('2')).toBeInTheDocument();
+      // Only what the card is for; the rest stays in the table and the detail.
+      expect(card.queryByText('Engineer')).not.toBeInTheDocument();
+
+      expect(screen.getByTestId(testIds.instituteGuardians.guardianCard('g2'))).toHaveTextContent(
+        baseMessages.notSet,
+      );
+    });
   });
 });

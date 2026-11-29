@@ -1,5 +1,6 @@
 'use client';
 
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { Card } from '../ui/card';
@@ -15,13 +16,20 @@ export interface ResponsiveDataTableProps<TData> extends DataTableProps<TData> {
    *
    * Both renderings stay in the DOM and are toggled with Tailwind
    * responsive classes (`hidden sm:block` / `sm:hidden block`) so this is
-   * SSR-safe and avoids JS-driven viewport detection.
+   * SSR-safe and avoids JS-driven viewport detection. `emptyState` is
+   * rendered once, for both. A card opens its row with a link of its own
+   * (`DataCard`'s `href`); `onRowClick` belongs to the table.
    */
   mobileCard?: (row: TData) => ReactNode;
+  /** Shown above the cards while there are rows, such as "select all". */
+  mobileHeader?: ReactNode;
 }
+
+const { responsiveDataTable } = testIds;
 
 export function ResponsiveDataTable<TData>({
   mobileCard,
+  mobileHeader,
   ...dataTableProps
 }: ResponsiveDataTableProps<TData>) {
   const {
@@ -30,7 +38,7 @@ export function ResponsiveDataTable<TData>({
     isLoading,
     emptyMessage,
     emptyState,
-    onRowClick,
+    getRowId,
     skeletonRows = 0,
   } = dataTableProps;
 
@@ -40,12 +48,13 @@ export function ResponsiveDataTable<TData>({
   const mobileTable = useReactTable({
     data,
     columns,
+    getRowId,
     getCoreRowModel: getCoreRowModel(),
   });
 
   if (!mobileCard) {
     return (
-      <div data-testid="responsive-data-table">
+      <div data-testid={responsiveDataTable.root}>
         <DataTable {...dataTableProps} />
       </div>
     );
@@ -55,15 +64,27 @@ export function ResponsiveDataTable<TData>({
   const showSkeleton = isLoading && skeletonRows > 0 && data.length === 0;
   const showSpinner = isLoading && !showSkeleton;
 
+  // One rendering of the empty state: its buttons and test ids must not exist twice.
+  if (rows.length === 0 && !isLoading && emptyState) {
+    return (
+      <div
+        data-testid={responsiveDataTable.root}
+        className="max-sm:[&_td]:whitespace-normal max-sm:[&_thead]:hidden"
+      >
+        <DataTable {...dataTableProps} />
+      </div>
+    );
+  }
+
   return (
-    <div data-testid="responsive-data-table">
+    <div data-testid={responsiveDataTable.root}>
       {/* Desktop: regular table at sm+ */}
       <div className="hidden sm:block">
         <DataTable {...dataTableProps} />
       </div>
 
       {/* Mobile: stacked card list below sm */}
-      <div className="block sm:hidden space-y-3" data-testid="responsive-data-table-mobile">
+      <div className="block sm:hidden space-y-3" data-testid={responsiveDataTable.mobile}>
         {showSpinner ? (
           <Card className="p-4">
             <div className="flex items-center justify-center">
@@ -75,7 +96,7 @@ export function ResponsiveDataTable<TData>({
             <Card
               key={`responsive-skeleton-${index}`}
               className="p-4"
-              data-testid={`responsive-data-table-skeleton-${index}`}
+              data-testid={responsiveDataTable.skeleton(index)}
             >
               <div className="space-y-2">
                 <div className="h-4 w-3/4 animate-pulse rounded-md bg-muted" />
@@ -84,18 +105,18 @@ export function ResponsiveDataTable<TData>({
             </Card>
           ))
         ) : rows.length > 0 ? (
-          rows.map((row) => (
-            <Card
-              key={row.id}
-              className={`p-4${onRowClick ? ' cursor-pointer' : ''}`}
-              data-testid={`responsive-data-table-card-${row.id}`}
-              onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-            >
-              {mobileCard(row.original)}
-            </Card>
-          ))
-        ) : emptyState ? (
-          <Card className="p-4">{emptyState}</Card>
+          <>
+            {mobileHeader}
+            {rows.map((row) => (
+              <Card
+                key={row.id}
+                className="relative p-4"
+                data-testid={responsiveDataTable.card(row.id)}
+              >
+                {mobileCard(row.original)}
+              </Card>
+            ))}
+          </>
         ) : (
           <Card className="p-4 text-center text-muted-foreground">
             {emptyMessage ?? 'No results.'}

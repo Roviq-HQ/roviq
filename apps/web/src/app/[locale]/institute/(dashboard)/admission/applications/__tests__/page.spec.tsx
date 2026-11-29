@@ -6,7 +6,8 @@
  */
 
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
-import { ErrorCode } from '@roviq/common-types';
+import type { RawRuleOf } from '@casl/ability';
+import { type AppAbility, ErrorCode } from '@roviq/common-types';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -199,9 +200,10 @@ vi.mock('@web/components/file-upload/file-download-button', () => ({
 
 import ApplicationsPage from '../page';
 
-function renderPage() {
+function renderPage(abilityRules?: RawRuleOf<AppAbility>[]) {
   return renderWithProviders(<ApplicationsPage />, {
     messages: { admission: messagesEn, students: studentsEn },
+    abilityRules,
   });
 }
 
@@ -232,7 +234,8 @@ describe('ApplicationsPage (component)', () => {
   it('names the class applied for instead of showing its id', () => {
     renderPage();
     // All three fixture applications are for the same class.
-    expect(screen.getAllByText('Class 1')).toHaveLength(3);
+    const table = within(screen.getByTestId(instituteAdmissionApplications.table));
+    expect(table.getAllByText('Class 1')).toHaveLength(3);
     expect(screen.queryByText(/std-clas/)).not.toBeInTheDocument();
   });
 
@@ -567,5 +570,56 @@ describe('ApplicationsPage (component)', () => {
     } finally {
       listState.failed = false;
     }
+  });
+
+  describe('cards on a phone (ROV-236)', () => {
+    const { card, cardAction } = instituteAdmissionApplications;
+    afterEach(() => {
+      listState.offers = false;
+    });
+
+    it('shows applicant, class, status and offer deadline', () => {
+      listState.offers = true;
+      renderPage();
+      const offer = screen.getByTestId(card('app-4'));
+      expect(offer).toHaveTextContent('Diya Patel');
+      expect(offer).toHaveTextContent('Class 1');
+      expect(offer).toHaveTextContent(messagesEn.applicationStatuses.OFFER_MADE);
+      expect(offer).toHaveTextContent(/Accept by /);
+      expect(offer).toHaveTextContent(messagesEn.applications.rteBadge);
+      expect(screen.getByTestId(card('app-5'))).toHaveTextContent(/Deadline was /);
+    });
+
+    it('shows the rejection reason and offers the same actions as the row', async () => {
+      renderPage();
+      expect(screen.getByTestId(card('app-3'))).toHaveTextContent('Seats full for Class 1');
+      expect(screen.queryByTestId(cardAction('reject', 'app-3'))).not.toBeInTheDocument();
+      expect(screen.queryByTestId(cardAction('approve', 'app-1'))).not.toBeInTheDocument();
+      expect(screen.getByTestId(cardAction('reject', 'app-1'))).toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId(cardAction('approve', 'app-2')));
+      expect(
+        await screen.findByTestId(instituteAdmissionApplications.approveDialog),
+      ).toBeInTheDocument();
+    });
+
+    it('moves an offer’s deadline from the card', async () => {
+      listState.offers = true;
+      renderPage();
+      await userEvent.click(screen.getByTestId(cardAction('changeDeadline', 'app-4')));
+      expect(
+        await screen.findByTestId(instituteAdmissionApplications.offerAcceptByInput),
+      ).toBeInTheDocument();
+    });
+
+    it('offers only the documents to a role that may not update applications', () => {
+      renderPage([{ action: 'read', subject: 'Application' }]);
+      expect(screen.getByTestId(cardAction('documents', 'app-1'))).toBeInTheDocument();
+      for (const action of ['changeStatus', 'approve', 'reject'] as const) {
+        for (const id of ['app-1', 'app-2']) {
+          expect(screen.queryByTestId(cardAction(action, id))).not.toBeInTheDocument();
+        }
+      }
+    });
   });
 });
