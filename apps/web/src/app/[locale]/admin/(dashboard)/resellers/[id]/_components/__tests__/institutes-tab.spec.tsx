@@ -48,7 +48,7 @@ describe('ResellerInstitutesTab', () => {
     const row = await screen.findByTestId('reseller-institute-row-inst-1');
     expect(within(row).getByRole('link', { name: /Saraswati Vidya Mandir/ })).toHaveAttribute(
       'href',
-      '/admin/institutes/inst-1',
+      '/institutes/inst-1',
     );
     expect(row).toHaveTextContent('SVM-01');
     expect(row).toHaveTextContent('Active');

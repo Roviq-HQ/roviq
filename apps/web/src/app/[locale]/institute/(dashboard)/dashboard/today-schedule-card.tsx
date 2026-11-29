@@ -81,7 +81,7 @@ function TodayScheduleBody({ slots }: { slots: DayScheduleSlot[] }) {
         </ul>
         <Button variant="link" className="h-auto p-0" asChild>
           <Link
-            href="/institute/timetable/staff-timetable"
+            href="/timetable/staff-timetable"
             data-testid={instituteDashboard.todayScheduleLink}
           >
             {t('viewMyTimetable')}

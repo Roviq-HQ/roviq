@@ -122,7 +122,7 @@ interface HolidayPillProps {
 function HolidayPill({ holiday, locale, label }: HolidayPillProps) {
   return (
     <Link
-      href={`/${locale}/institute/holiday/${holiday.id}`}
+      href={`/${locale}/holiday/${holiday.id}`}
       data-testid={`holiday-calendar-pill-${holiday.id}`}
       className={`block w-full truncate rounded-sm border px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight transition-colors ${HOLIDAY_TYPE_PILL[holiday.type]}`}
       title={label}

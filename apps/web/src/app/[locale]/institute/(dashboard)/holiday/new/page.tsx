@@ -83,14 +83,14 @@ export default function NewHolidayPage() {
           isPublic: parsed.isPublic,
         });
         toast.success(t('actions.save'));
-        router.push('/institute/holiday');
+        router.push('/holiday');
       } catch (err) {
         toast.error(errorCopy(err));
       }
     },
   });
 
-  const handleCancel = () => router.push('/institute/holiday');
+  const handleCancel = () => router.push('/holiday');
 
   const typeOptions = HOLIDAY_TYPE_VALUES.map((v) => ({ value: v, label: t(`type.${v}`) }));
 

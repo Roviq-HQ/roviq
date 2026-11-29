@@ -93,7 +93,7 @@ describe('AuditLogTable', () => {
 
     expect(screen.getByTestId(auditLogs.entityLink('log-1'))).toHaveAttribute(
       'href',
-      `/institute/people/students/${STUDENT_ID}`,
+      `/people/students/${STUDENT_ID}`,
     );
   });
 
@@ -130,7 +130,7 @@ describe('AuditLogTable', () => {
     expect(within(sheet).getByText('Rajesh')).toBeInTheDocument();
     expect(within(sheet).getByTestId(auditLogs.detailEntityLink)).toHaveAttribute(
       'href',
-      `/institute/people/students/${STUDENT_ID}`,
+      `/people/students/${STUDENT_ID}`,
     );
   });
 

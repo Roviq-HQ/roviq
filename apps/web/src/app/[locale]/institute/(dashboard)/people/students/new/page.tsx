@@ -154,7 +154,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
         toast.success(t('new.success'));
         clearDraft();
         const id = result.data?.createStudent.id;
-        router.push(id ? `/institute/people/students/${id}` : '/institute/people/students');
+        router.push(id ? `/people/students/${id}` : '/people/students');
       } catch (err) {
         toast.error(errorCopy(err, t('new.errors.generic')));
       }
@@ -183,7 +183,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
   const { data: sectionsData, loading: sectionsLoading } = useSectionsForStandard(standardId);
   const sections = sectionsData?.sections ?? [];
 
-  const handleCancel = () => router.push('/institute/people/students');
+  const handleCancel = () => router.push('/people/students');
 
   const yearOptions = years.map((y) => ({
     value: y.id,

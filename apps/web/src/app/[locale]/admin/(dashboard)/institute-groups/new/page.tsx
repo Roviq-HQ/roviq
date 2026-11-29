@@ -141,7 +141,7 @@ export default function NewInstituteGroupPage() {
           // Ignore
         }
         toast.success(t('created'));
-        router.push('/admin/institute-groups');
+        router.push('/institute-groups');
       } catch (err) {
         if (extractGraphQLErrorCode(err) === 'INSTITUTE_GROUP_CODE_DUPLICATE') {
           setServerFieldError(form, 'code', errorCopy(err));
@@ -205,7 +205,7 @@ export default function NewInstituteGroupPage() {
     <div className="mx-auto max-w-2xl space-y-6" aria-busy={isSubmitting || loading}>
       <div className="flex items-center gap-4">
         <Button asChild variant="ghost" size="sm" aria-label={t('backAria')}>
-          <Link href="/admin/institute-groups" className="flex items-center gap-1">
+          <Link href="/institute-groups" className="flex items-center gap-1">
             <ArrowLeft className="size-4" aria-hidden="true" />
             {t('back')}
           </Link>
@@ -354,7 +354,7 @@ export default function NewInstituteGroupPage() {
 
             <div className="mt-6 flex justify-end gap-3">
               <Button asChild type="button" variant="outline">
-                <Link href="/admin/institute-groups">{t('cancel')}</Link>
+                <Link href="/institute-groups">{t('cancel')}</Link>
               </Button>
               <form.AppForm>
                 <form.SubmitButton

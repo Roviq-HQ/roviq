@@ -11,7 +11,7 @@ vi.mock('@roviq/auth', () => ({ useAuth: vi.fn() }));
 vi.mock('@roviq/i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@roviq/i18n')>()),
   useRouter: () => ({ replace }),
-  usePathname: () => '/institute/dashboard',
+  usePathname: () => '/dashboard',
 }));
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => account.language[key as keyof typeof account.language],
@@ -43,7 +43,7 @@ describe('useLocaleChange', () => {
     await result.current('hi');
 
     expect(save).toHaveBeenCalledWith('hi');
-    expect(replace).toHaveBeenCalledWith('/institute/dashboard?tab=a#b', { locale: 'hi' });
+    expect(replace).toHaveBeenCalledWith('/dashboard?tab=a#b', { locale: 'hi' });
     expect(save.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
   });
 
@@ -53,7 +53,7 @@ describe('useLocaleChange', () => {
     await result.current('hi');
 
     expect(save).not.toHaveBeenCalled();
-    expect(replace).toHaveBeenCalledWith('/institute/dashboard?tab=a#b', { locale: 'hi' });
+    expect(replace).toHaveBeenCalledWith('/dashboard?tab=a#b', { locale: 'hi' });
   });
 
   it('should navigate without saving when signed out', async () => {

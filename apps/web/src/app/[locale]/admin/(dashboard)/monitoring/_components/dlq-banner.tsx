@@ -23,7 +23,7 @@ export function DlqBanner({ count }: { count: number }) {
       <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{t('banner', { count })}</span>
         <Button asChild variant="destructive" size="sm">
-          <Link href={`/${locale}/admin/observability?tab=dlq`} data-testid={ids.dlqLink}>
+          <Link href={`/${locale}/observability?tab=dlq`} data-testid={ids.dlqLink}>
             {t('action')}
           </Link>
         </Button>

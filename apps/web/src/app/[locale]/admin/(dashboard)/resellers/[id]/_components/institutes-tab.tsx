@@ -161,7 +161,7 @@ export function ResellerInstitutesTab({ resellerId }: { resellerId: string }) {
                 <TableRow key={inst.id} data-testid={adminResellerDetail.instituteRow(inst.id)}>
                   <TableCell className="font-medium">
                     <Link
-                      href={`/admin/institutes/${inst.id}`}
+                      href={`/institutes/${inst.id}`}
                       className="inline-flex items-center gap-1 hover:underline"
                     >
                       {name}

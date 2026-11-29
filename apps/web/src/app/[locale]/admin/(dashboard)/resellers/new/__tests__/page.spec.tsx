@@ -70,7 +70,7 @@ describe('NewResellerPage', () => {
   it('navigates back to the list when Cancel is clicked', async () => {
     renderWithProviders(<NewResellerPage />, { messages });
     await userEvent.click(screen.getByTestId('cancel-create-reseller-btn'));
-    expect(pushMock).toHaveBeenCalledWith('/admin/resellers');
+    expect(pushMock).toHaveBeenCalledWith('/resellers');
   });
 
   it('submits the form with valid data and pushes to the detail page on success', async () => {
@@ -99,7 +99,7 @@ describe('NewResellerPage', () => {
     expect(call.variables.input.branding).toBeUndefined();
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith('/admin/resellers/new-reseller-id');
+      expect(pushMock).toHaveBeenCalledWith('/resellers/new-reseller-id');
     });
   });
 

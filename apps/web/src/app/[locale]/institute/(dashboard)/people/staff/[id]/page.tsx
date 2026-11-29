@@ -142,7 +142,7 @@ export default function StaffDetailPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => router.push('/institute/people/staff')}
+          onClick={() => router.push('/people/staff')}
           className="min-h-11"
         >
           <ArrowLeft className="size-4" />
@@ -166,7 +166,7 @@ export default function StaffDetailPage() {
       {(allowed: boolean) =>
         allowed ? (
           <div className="space-y-6">
-            <StaffHeader staff={staff} onBack={() => router.push('/institute/people/staff')} />
+            <StaffHeader staff={staff} onBack={() => router.push('/people/staff')} />
 
             <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
               <aside className="lg:sticky lg:top-6 self-start space-y-4 print:hidden">
@@ -399,7 +399,7 @@ function StaffHeader({ staff, onBack }: { staff: StaffDetailNode; onBack: () => 
             title={t('detail.viewTimetable')}
           >
             <LocaleLink
-              href={`/institute/timetable/staff-timetable?teacher=${staff.membershipId}`}
+              href={`/timetable/staff-timetable?teacher=${staff.membershipId}`}
               data-testid={instituteStaff.detailViewTimetableBtn}
             >
               <CalendarClock className="size-4" />

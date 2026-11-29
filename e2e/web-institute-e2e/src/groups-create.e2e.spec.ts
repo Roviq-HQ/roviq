@@ -6,7 +6,7 @@
  *   2. Step 1 (Basics): fill name, pick type "Class", default Static membership,
  *      Students checkbox already pre-checked → Next
  *   3. Step 2 (Members): empty member picker for static/no-seed → Create Group
- *   4. Server returns a real UUIDv7, router pushes to /institute/groups/{id}
+ *   4. Server returns a real UUIDv7, router pushes to /groups/{id}
  *   5. Detail page renders heading, type/membership badges, "Members (0)" tab,
  *      "This group has no members yet." empty state.
  *
@@ -60,8 +60,8 @@ test.describe('Groups — create wizard happy path', () => {
     await page.getByTestId('groups-new-submit-btn').click();
 
     // ── Detail page (post-create redirect) ─────────────────────────
-    // The router pushes to /institute/groups/{uuid} (middleware injects scope).
-    await expect(page).toHaveURL(/\/institute\/groups\/[0-9a-f-]{36}/);
+    // The router pushes to /groups/{uuid}; the middleware serves it from the institute portal.
+    await expect(page).toHaveURL(/\/(en|hi)\/groups\/[0-9a-f-]{36}/);
     await expect(page.getByTestId('groups-detail-title')).toHaveText(uniqueName);
 
     // Type + membership badges next to the heading.
@@ -77,7 +77,7 @@ test.describe('Groups — create wizard happy path', () => {
 
     // Sidebar nav still works — back to the groups list.
     await page.getByTestId('groups-detail-back-btn').click();
-    await expect(page).toHaveURL(/\/(en\/)?(institute\/)?groups$/);
+    await expect(page).toHaveURL(/\/(en|hi)\/groups$/);
   });
 
   test('Previous button on step 2 returns to Basics step', async ({ page }) => {

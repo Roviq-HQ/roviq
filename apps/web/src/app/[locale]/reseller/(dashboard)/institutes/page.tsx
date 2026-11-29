@@ -193,7 +193,7 @@ export default function ResellerInstitutesPage() {
           <p className="text-muted-foreground">{t('description')}</p>
         </div>
         <Can I="create" a="Institute">
-          <Button onClick={() => router.push('/reseller/institutes/new')}>
+          <Button onClick={() => router.push('/institutes/new')}>
             <Plus className="size-4" />
             {t('requestInstitute')}
           </Button>
@@ -275,7 +275,7 @@ export default function ResellerInstitutesPage() {
             columns={columns}
             data={institutes}
             isLoading={loading && institutes.length === 0}
-            onRowClick={(row) => router.push(`/reseller/institutes/${row.id}`)}
+            onRowClick={(row) => router.push(`/institutes/${row.id}`)}
             emptyState={
               hasFilters || activeTab === 'pending' ? (
                 <Empty className="py-12">

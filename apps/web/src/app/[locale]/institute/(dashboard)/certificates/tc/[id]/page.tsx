@@ -500,7 +500,7 @@ function OriginalTcLink({ originalTcId }: { originalTcId: string }) {
   return (
     <p className="mt-2 text-sm print:hidden">
       <Link
-        href={`/${locale}/institute/certificates/tc/${originalTcId}`}
+        href={`/${locale}/certificates/tc/${originalTcId}`}
         className="text-primary underline-offset-4 hover:underline"
         data-testid={instituteCertificatesTc.originalLink}
       >
@@ -535,7 +535,7 @@ function DuplicatesCard({ originalTcId }: { originalTcId: string }) {
                   className="flex items-center justify-between gap-3 rounded border p-2"
                 >
                   <Link
-                    href={`/${locale}/institute/certificates/tc/${dup.id}`}
+                    href={`/${locale}/certificates/tc/${dup.id}`}
                     className="font-mono text-sm text-primary underline-offset-4 hover:underline"
                     data-testid={instituteCertificatesTc.duplicateLink(dup.id)}
                   >

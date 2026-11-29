@@ -58,7 +58,7 @@ describe('PersonNameLink', () => {
 
     expect(screen.getByTestId('person-link-student-s-1')).toHaveAttribute(
       'href',
-      expect.stringContaining('/institute/people/students/s-1'),
+      expect.stringContaining('/people/students/s-1'),
     );
   });
 
@@ -83,7 +83,7 @@ describe('PersonNameLink', () => {
     expect(await within(dialog).findByText('student s-1 embedded')).toBeInTheDocument();
     expect(within(dialog).getByTestId('person-detail-dialog-open-page')).toHaveAttribute(
       'href',
-      expect.stringContaining('/institute/people/students/s-1'),
+      expect.stringContaining('/people/students/s-1'),
     );
     expect(within(dialog).queryByTestId('person-detail-dialog-back')).not.toBeInTheDocument();
     expect(onRowClick).not.toHaveBeenCalled();

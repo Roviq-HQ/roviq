@@ -26,7 +26,7 @@ describe('locale and portal middleware', () => {
   });
   it('should honor an explicit locale over browser preferences', () => {
     const response = middleware(
-      new NextRequest('http://localhost:4202/en/institute/account', {
+      new NextRequest('http://localhost:4202/en/account', {
         headers: { 'accept-language': 'hi' },
       }),
     );
@@ -90,10 +90,40 @@ describe('middleware: one portal per host', () => {
     ['localhost:4200', '/en', '/en/institute/login'],
     ['admin.localhost:4200', '/en/institutes', '/en/admin/institutes'],
     ['reseller.localhost:4200', '/hi/billing/plans', '/hi/reseller/billing/plans'],
-    ['admin.localhost:4200', '/en/admin/dashboard', '/en/admin/dashboard'],
-    ['localhost:4200', '/en/institute/dashboard', '/en/institute/dashboard'],
+    // Only a whole first segment names a portal.
+    ['admin.localhost:4200', '/en/institutes/new', '/en/admin/institutes/new'],
+    ['localhost:4200', '/en/settings/institute', '/en/institute/settings/institute'],
   ])('should serve %s%s from %s', (host, path, target) => {
     expect(served(host, path)).toBe(target);
+  });
+
+  it.each([
+    ['admin.localhost:4200', '/en/admin/dashboard', '/en/dashboard'],
+    ['reseller.localhost:4200', '/hi/reseller/billing/plans', '/hi/billing/plans'],
+    [
+      'localhost:4200',
+      '/hi/institute/people/students?status=ENROLLED&q=a%20b',
+      '/hi/people/students?status=ENROLLED&q=a%20b',
+    ],
+    ['localhost:4200', '/en/institute', '/en'],
+  ])('should send %s%s to the clean path', (host, path, clean) => {
+    const response = visit(host, path);
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get('location')).toBe(`http://${host}${clean}`);
+    expect(response.headers.get(REWRITE)).toBeNull();
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    // One hop: the clean path is served, not redirected again.
+    expect(visit(host, clean).headers.get('location')).toBeNull();
+  });
+
+  it('should add the locale first when a prefixed path has none', () => {
+    const first = visit('localhost:4200', '/institute/leave?tab=pending').headers.get('location');
+    expect(first).toMatch(/\/(en|hi)\/institute\/leave\?tab=pending$/);
+    const { pathname, search } = new URL(first ?? '');
+    expect(visit('localhost:4200', pathname + search).headers.get('location')).toMatch(
+      /^http:\/\/localhost:4200\/(en|hi)\/leave\?tab=pending$/,
+    );
   });
 
   it.each([

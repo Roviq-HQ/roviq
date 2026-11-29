@@ -114,7 +114,7 @@ export default function AttendanceHistoryPage() {
                 className="gap-2"
                 data-testid={instituteAttendance.historyBackLink}
               >
-                <Link href={`/${locale}/institute/attendance/reports`}>
+                <Link href={`/${locale}/attendance/reports`}>
                   <ArrowLeft className="size-4" />
                   {t('history.back')}
                 </Link>
@@ -384,7 +384,7 @@ function HistoryResults({
                 title={tDelivery('whoWasNotified')}
               >
                 <Link
-                  href={`/${locale}/institute/settings/notifications/delivery?sessionId=${row.original.sessionId}`}
+                  href={`/${locale}/settings/notifications/delivery?sessionId=${row.original.sessionId}`}
                   data-testid={testIds.notificationDelivery.sessionLink(row.original.key)}
                 >
                   <MailCheck className="size-4" />

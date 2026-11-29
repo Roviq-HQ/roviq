@@ -997,7 +997,7 @@ export default function StudentsPage() {
                   <Can I="create" a="Student">
                     <Button
                       variant="outline"
-                      onClick={() => router.push('/institute/people/students/import')}
+                      onClick={() => router.push('/people/students/import')}
                       title={t('importStudents')}
                       data-testid={testIds.instituteStudents.importBtn}
                     >
@@ -1007,7 +1007,7 @@ export default function StudentsPage() {
                   </Can>
                   <Can I="create" a="Student">
                     <Button
-                      onClick={() => router.push('/institute/people/students/new')}
+                      onClick={() => router.push('/people/students/new')}
                       data-testid={testIds.instituteStudents.newBtn}
                     >
                       <Plus aria-hidden="true" className="size-4" />
@@ -1069,7 +1069,7 @@ export default function StudentsPage() {
               columns={columns}
               data={students}
               isLoading={loading && students.length === 0}
-              onRowClick={(row) => router.push(`/institute/people/students/${row.id}`)}
+              onRowClick={(row) => router.push(`/people/students/${row.id}`)}
               mobileCard={(student) => {
                 const std = resolveI18n(student.currentStandardName);
                 const sec = resolveI18n(student.currentSectionName);
@@ -1080,7 +1080,7 @@ export default function StudentsPage() {
                 const statusKey = student.academicStatus?.toUpperCase() ?? '';
                 const card = (
                   <Link
-                    href={`/institute/people/students/${student.id}`}
+                    href={`/people/students/${student.id}`}
                     data-testid={testIds.instituteStudents.studentCard(student.id)}
                     className="block min-h-[44px] space-y-1 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >

@@ -9,7 +9,7 @@ export default function RootPage() {
   useEffect(() => {
     // Default redirect to institute login
     // Hostname middleware will handle scope routing
-    router.replace('/institute/login');
+    router.replace('/login');
   }, [router]);
 
   return null;

@@ -64,9 +64,9 @@ describe('hasActiveAuditFilters', () => {
 describe('auditEntityHref', () => {
   it('links an entity that has a detail page in this portal', () => {
     expect(auditEntityHref('institute', 'Student', ENTITY_ID)).toBe(
-      `/institute/people/students/${ENTITY_ID}`,
+      `/people/students/${ENTITY_ID}`,
     );
-    expect(auditEntityHref('admin', 'Institute', ENTITY_ID)).toBe(`/admin/institutes/${ENTITY_ID}`);
+    expect(auditEntityHref('admin', 'Institute', ENTITY_ID)).toBe(`/institutes/${ENTITY_ID}`);
   });
 
   it('returns null for an entity type without a detail page in this portal', () => {

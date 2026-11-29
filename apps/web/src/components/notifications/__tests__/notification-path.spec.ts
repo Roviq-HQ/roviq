@@ -3,12 +3,16 @@ import { notificationPath } from '../notification-path';
 
 describe('notificationPath', () => {
   it.each([
-    ['institute', '/institute/attendance'],
-    ['institute', '/institute/account'],
-    ['reseller', '/reseller/account'],
-    ['platform', '/admin/institutes/019a0000-0000-7000-8000-000000000001'],
-  ] as const)('accepts %s route %s', (scope, path) => {
-    expect(notificationPath({ path }, scope)).toBe(path);
+    ['institute', '/institute/attendance', '/attendance'],
+    ['institute', '/institute/account', '/account'],
+    ['reseller', '/reseller/account', '/account'],
+    [
+      'platform',
+      '/admin/institutes/019a0000-0000-7000-8000-000000000001',
+      '/institutes/019a0000-0000-7000-8000-000000000001',
+    ],
+  ] as const)('accepts %s route %s and returns it without the portal', (scope, path, route) => {
+    expect(notificationPath({ path }, scope)).toBe(route);
   });
 
   it.each([
@@ -20,6 +24,7 @@ describe('notificationPath', () => {
     ['a path that climbs out', '/institute/../admin'],
     ['a query string', '/institute/attendance?next=https://evil.example'],
     ['a trailing slash', '/institute/'],
+    ['a portal with no page', '/institute'],
     ['a relative path', 'institute/attendance'],
   ])('rejects %s', (_label, path) => {
     expect(notificationPath({ path }, 'institute')).toBeNull();

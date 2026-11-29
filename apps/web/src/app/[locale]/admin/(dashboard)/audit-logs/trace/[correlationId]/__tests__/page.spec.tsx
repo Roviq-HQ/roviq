@@ -66,7 +66,7 @@ describe('CorrelationTracePage ids (ROV-360)', () => {
 
     expect(screen.getByTestId(testIds.auditLogs.traceEntityLink(ENTITY_ID))).toHaveAttribute(
       'href',
-      `/admin/institutes/${ENTITY_ID}`,
+      `/institutes/${ENTITY_ID}`,
     );
   });
 });

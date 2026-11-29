@@ -42,7 +42,7 @@ describe('ResellerTeamTab', () => {
     expect(row).toHaveTextContent('01/02/2026');
     expect(screen.getByRole('link', { name: 'Priya Verma' })).toHaveAttribute(
       'href',
-      '/admin/users/user-1',
+      '/users/user-1',
     );
   });
 

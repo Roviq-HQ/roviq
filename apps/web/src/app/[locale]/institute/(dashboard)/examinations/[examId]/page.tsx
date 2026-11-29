@@ -253,7 +253,7 @@ function Lifecycle({
       {/* Published exams swap the status badge for a link to the dedicated results page. */}
       {s === 'RESULTS_PUBLISHED' ? (
         <Link
-          href={`/institute/examinations/${exam.id}/results`}
+          href={`/examinations/${exam.id}/results`}
           className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'gap-1.5')}
           title={t('results.view')}
           data-testid={ex.resultsLink}

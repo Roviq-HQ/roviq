@@ -117,7 +117,7 @@ describe('UserDetailPage', () => {
     expect(within(row).getByText('Principal')).toBeInTheDocument();
     expect(screen.getByTestId(adminUserDetail.viewInstituteBtn('m-1'))).toHaveAttribute(
       'href',
-      '/admin/institutes/inst-1',
+      '/institutes/inst-1',
     );
   });
 

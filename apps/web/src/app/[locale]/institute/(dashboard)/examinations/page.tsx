@@ -122,7 +122,7 @@ export default function ExaminationsPage() {
                       <TableRow key={exam.id} data-testid={ex.row(exam.id)}>
                         <TableCell>
                           <Link
-                            href={`/institute/examinations/${exam.id}`}
+                            href={`/examinations/${exam.id}`}
                             className="font-medium hover:underline"
                             data-testid={ex.rowLink(exam.id)}
                           >

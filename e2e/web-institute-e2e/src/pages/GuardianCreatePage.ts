@@ -110,6 +110,6 @@ export class GuardianCreatePage {
   }
 
   async expectRedirectedToDetail(): Promise<void> {
-    await expect(this.page).toHaveURL(/\/(institute\/)?people\/guardians\/[0-9a-f-]{36}/);
+    await expect(this.page).toHaveURL(/\/(en|hi)\/people\/guardians\/[0-9a-f-]{36}/);
   }
 }

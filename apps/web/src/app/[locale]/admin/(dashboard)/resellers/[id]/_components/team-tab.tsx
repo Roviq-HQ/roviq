@@ -104,7 +104,7 @@ export function ResellerTeamTab({ resellerId }: { resellerId: string }) {
               return (
                 <TableRow key={m.id} data-testid={adminResellerDetail.teamRow(m.id)}>
                   <TableCell className="font-medium">
-                    <Link href={`/admin/users/${m.userId}`} className="hover:underline">
+                    <Link href={`/users/${m.userId}`} className="hover:underline">
                       {fullName || m.username}
                     </Link>
                   </TableCell>

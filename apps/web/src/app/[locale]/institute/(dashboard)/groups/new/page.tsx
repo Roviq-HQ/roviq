@@ -227,7 +227,7 @@ function NoCreateAccess() {
       <p className="text-muted-foreground" data-testid={instituteGroups.newAccessDenied}>
         {t('new.accessDenied')}
       </p>
-      <Button variant="outline" onClick={() => router.push('/institute/groups')}>
+      <Button variant="outline" onClick={() => router.push('/groups')}>
         <ArrowLeft className="size-4" />
         {t('actions.back')}
       </Button>
@@ -305,7 +305,7 @@ function NewGroupForm() {
         return;
       }
       toast.success(t('new.createSuccess'));
-      router.push(`/institute/groups/${created.id}`);
+      router.push(`/groups/${created.id}`);
     },
   });
 
@@ -401,7 +401,7 @@ function NewGroupForm() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => router.push('/institute/groups')}
+          onClick={() => router.push('/groups')}
           className="mb-2"
           data-testid={instituteGroups.newBackBtn}
         >

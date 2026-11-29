@@ -305,7 +305,7 @@ export function AuditLogDetail({
               <FieldRow label={t('detail.correlationId')} mono copyValue={log.correlationId}>
                 {scope === 'admin' ? (
                   <Link
-                    href={`/admin/audit-logs/trace/${log.correlationId}`}
+                    href={`/audit-logs/trace/${log.correlationId}`}
                     title={t('detail.viewTrace')}
                     className="inline-flex items-center gap-1 text-blue-600 underline-offset-2 hover:underline dark:text-blue-400"
                   >

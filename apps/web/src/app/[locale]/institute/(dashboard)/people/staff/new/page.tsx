@@ -114,7 +114,7 @@ export default function CreateStaffPage() {
         toast.success(t('new.success'));
         clearDraft();
         const id = result.data?.createStaffMember.id;
-        router.push(id ? `/institute/people/staff/${id}` : '/institute/people/staff');
+        router.push(id ? `/people/staff/${id}` : '/people/staff');
       } catch (err) {
         if (extractGraphQLErrorCode(err) === 'EMPLOYEE_ID_DUPLICATE') {
           setServerFieldError(form, 'employeeId', t('new.errors.employeeIdDuplicate'));
@@ -134,7 +134,7 @@ export default function CreateStaffPage() {
     form,
   });
 
-  const handleCancel = () => router.push('/institute/people/staff');
+  const handleCancel = () => router.push('/people/staff');
 
   const genderOptions = GENDER_VALUES.map((g) => ({ value: g, label: t(`new.genders.${g}`) }));
   const socialOptions = SOCIAL_CATEGORY_VALUES.map((c) => ({

@@ -90,7 +90,7 @@ describe('ResellerCreateInstitutePage', () => {
       ],
       emails: [],
     });
-    expect(pushMock).toHaveBeenCalledWith('/reseller/institutes');
+    expect(pushMock).toHaveBeenCalledWith('/institutes');
   });
 
   it('shows translated copy for a rejected request, never the server message', async () => {

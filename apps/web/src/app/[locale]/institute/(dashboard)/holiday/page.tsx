@@ -109,7 +109,7 @@ export default function HolidaysPage() {
               </h1>
               <Can I="update" a="Holiday">
                 <Button asChild size="sm" className="gap-2" data-testid={instituteHoliday.addBtn}>
-                  <Link href={`/${locale}/institute/holiday/new`}>
+                  <Link href={`/${locale}/holiday/new`}>
                     <Plus className="size-4" aria-hidden="true" />
                     {t('addCta')}
                   </Link>
@@ -358,7 +358,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
                 title={t('actions.save')}
                 data-testid={`holiday-row-${r.id}-edit-btn`}
               >
-                <Link href={`/${locale}/institute/holiday/${r.id}`}>
+                <Link href={`/${locale}/holiday/${r.id}`}>
                   <Pencil className="size-4" aria-hidden="true" />
                 </Link>
               </Button>

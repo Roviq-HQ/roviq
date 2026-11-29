@@ -138,7 +138,7 @@ export function GuardianDetailView({ guardianId }: { guardianId: string }) {
   const { format: formatDate } = useFormatDate();
   const { data, loading, error, refetch } = useGuardian(guardianId);
   const guardian = data?.getGuardian;
-  const backToList = embedded ? exit : () => router.push('/institute/people/guardians');
+  const backToList = embedded ? exit : () => router.push('/people/guardians');
 
   useBreadcrumbOverride(
     guardian && !embedded

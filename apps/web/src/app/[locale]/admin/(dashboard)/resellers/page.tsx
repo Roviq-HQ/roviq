@@ -96,7 +96,7 @@ export default function ResellersPage() {
   };
 
   const handleRowClick = (row: ResellerNode) => {
-    router.push(`/admin/resellers/${row.id}`);
+    router.push(`/resellers/${row.id}`);
   };
 
   const hasFilters = Object.values(filters).some(Boolean);
@@ -114,7 +114,7 @@ export default function ResellersPage() {
         </div>
         <Can I="create" a="Reseller">
           <Button
-            onClick={() => router.push('/admin/resellers/new')}
+            onClick={() => router.push('/resellers/new')}
             data-testid={adminResellers.createBtn}
           >
             <Plus className="size-4" />
@@ -155,7 +155,7 @@ export default function ResellersPage() {
               </EmptyHeader>
               <Can I="create" a="Reseller">
                 <Button
-                  onClick={() => router.push('/admin/resellers/new')}
+                  onClick={() => router.push('/resellers/new')}
                   data-testid={adminResellers.createEmptyBtn}
                 >
                   <Plus className="me-1 size-4" />

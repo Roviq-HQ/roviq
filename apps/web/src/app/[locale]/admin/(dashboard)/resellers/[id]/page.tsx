@@ -209,7 +209,7 @@ export default function ResellerDetailPage() {
     try {
       await deleteReseller({ variables: { resellerId: reseller.id } });
       toast.success(t('actions.deleteSuccess'));
-      router.push('/admin/resellers');
+      router.push('/resellers');
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {

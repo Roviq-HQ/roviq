@@ -134,7 +134,7 @@ export default function StandardDetailPage() {
             {/* Header */}
             <div className="flex items-center gap-4">
               <Link
-                href={`/${locale}/institute/academics?year=${yearId ?? ''}`}
+                href={`/${locale}/academics?year=${yearId ?? ''}`}
                 className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
                 data-testid={instituteAcademics.standardBackLink}
               >
@@ -307,7 +307,7 @@ function SectionsTab({
         <Can I="read" a="Timetable">
           <Button variant="ghost" size="sm" className="gap-1.5" asChild title={t('viewTimetable')}>
             <LocaleLink
-              href={`/institute/timetable/section-timetable?section=${row.original.id}&standard=${standardId}`}
+              href={`/timetable/section-timetable?section=${row.original.id}&standard=${standardId}`}
               data-testid={instituteAcademics.sectionViewTimetableBtn(row.original.id)}
             >
               <CalendarClock className="size-4" /> {t('viewTimetable')}

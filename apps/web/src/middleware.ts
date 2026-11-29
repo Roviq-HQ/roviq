@@ -93,14 +93,16 @@ export function middleware(request: NextRequest) {
     return rewriteTo(`/${locale}/${hostScope}/${NO_SUCH_PAGE}`, intlResponse);
   }
 
-  // No portal in the path: add the host's own.
-  if (pathScope === null) {
-    // Root path or bare locale → the portal's login page
-    const isRoot = restPath === '/' || restPath === '';
-    return rewriteTo(`/${locale}/${hostScope}${isRoot ? '/login' : restPath}`, intlResponse);
+  // The host's own portal is never part of a URL: an old bookmark is sent to the clean path.
+  if (pathScope !== null) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${locale}${restPath.slice(pathScope.length + 1)}`;
+    return withPolicy(NextResponse.redirect(url, 308));
   }
 
-  return withPolicy(intlResponse);
+  // Root path or bare locale → the portal's login page
+  const isRoot = restPath === '/' || restPath === '';
+  return rewriteTo(`/${locale}/${hostScope}${isRoot ? '/login' : restPath}`, intlResponse);
 }
 
 export const config = {

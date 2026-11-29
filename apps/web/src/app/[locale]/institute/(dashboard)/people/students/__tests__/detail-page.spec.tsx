@@ -560,7 +560,7 @@ describe('StudentDetailPage › "Who was notified" link', () => {
     renderPage();
     expect(screen.getByTestId(link)).toHaveAttribute(
       'href',
-      expect.stringContaining('/institute/settings/notifications/delivery?studentId=mem-1'),
+      expect.stringContaining('/settings/notifications/delivery?studentId=mem-1'),
     );
   });
 

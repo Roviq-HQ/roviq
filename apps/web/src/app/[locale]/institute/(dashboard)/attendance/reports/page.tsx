@@ -97,7 +97,7 @@ export default function AttendanceReportsPage() {
                 className="gap-2"
                 data-testid={instituteAttendance.reportsBackLink}
               >
-                <Link href={`/${locale}/institute/attendance`}>
+                <Link href={`/${locale}/attendance`}>
                   <ArrowLeft className="size-4" />
                   {t('reports.back')}
                 </Link>
@@ -266,7 +266,7 @@ function AbsenteesByStudentTab() {
           data-testid={`absentees-row-${row.original.studentId}-history-btn`}
         >
           <Link
-            href={`/${locale}/institute/attendance/history?studentId=${
+            href={`/${locale}/attendance/history?studentId=${
               row.original.studentId
             }&startDate=${startDate}&endDate=${endDate}`}
           >

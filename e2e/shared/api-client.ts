@@ -64,8 +64,7 @@ export async function deleteStudentViaApi(page: Page, studentId: string): Promis
 }
 
 /**
- * Extracts the UUID from the students detail URL (`/people/students/{uuid}`
- * or the middleware-rewritten `/institute/people/students/{uuid}`). Returns
+ * Extracts the UUID from the students detail URL (`/people/students/{uuid}`). Returns
  * null when the URL does not match — callers should log that so they can
  * skip cleanup cleanly.
  */

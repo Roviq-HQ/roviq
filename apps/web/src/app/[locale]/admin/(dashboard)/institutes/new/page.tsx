@@ -291,7 +291,7 @@ export default function CreateInstitutePage() {
         toast.success(t('success'));
         clearDraft();
         const id = result.data?.adminCreateInstitute.id;
-        if (id) router.push(`/admin/institutes/${id}`);
+        if (id) router.push(`/institutes/${id}`);
       } catch (err) {
         const code = extractGraphQLErrorCode(err);
         const fieldError = fieldErrorFor(code);

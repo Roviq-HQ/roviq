@@ -101,7 +101,7 @@ export function MembershipsTab({ user }: { user: UserDetail }) {
                         title={t('viewInstitute')}
                         data-testid={adminUserDetail.viewInstituteBtn(m.id)}
                       >
-                        <Link href={`/admin/institutes/${m.tenantId}`}>
+                        <Link href={`/institutes/${m.tenantId}`}>
                           <ExternalLink className="me-1 size-4" />
                           {t('viewInstitute')}
                         </Link>
@@ -134,7 +134,7 @@ export function MembershipsTab({ user }: { user: UserDetail }) {
                 {user.resellerMemberships.map((m) => (
                   <TableRow key={m.id} data-testid={adminUserDetail.resellerMembershipRow(m.id)}>
                     <TableCell className="font-medium">
-                      <Link className="hover:underline" href={`/admin/resellers/${m.resellerId}`}>
+                      <Link className="hover:underline" href={`/resellers/${m.resellerId}`}>
                         {m.resellerName}
                       </Link>
                     </TableCell>

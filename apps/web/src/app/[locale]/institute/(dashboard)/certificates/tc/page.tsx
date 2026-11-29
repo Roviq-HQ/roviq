@@ -310,7 +310,7 @@ export default function TCListPage() {
               isLoading={loading && tcs.length === 0}
               stickyFirstColumn
               skeletonRows={8}
-              onRowClick={(row) => router.push(`/institute/certificates/tc/${row.id}`)}
+              onRowClick={(row) => router.push(`/certificates/tc/${row.id}`)}
               emptyState={
                 hasFilters ? (
                   <Empty className="py-12">

@@ -96,7 +96,7 @@ export default function InstituteGroupsPage() {
   );
 
   const handleRowClick = (row: InstituteGroupNode) => {
-    router.push(`/admin/institute-groups/${row.id}`);
+    router.push(`/institute-groups/${row.id}`);
   };
 
   const handleLoadMore = async () => {
@@ -128,7 +128,7 @@ export default function InstituteGroupsPage() {
               <Can I="create" a="InstituteGroup">
                 <Button
                   data-testid={adminInstituteGroups.newBtn}
-                  onClick={() => router.push('/admin/institute-groups/new')}
+                  onClick={() => router.push('/institute-groups/new')}
                 >
                   <Plus className="size-4" />
                   {t('newGroup')}
@@ -154,7 +154,7 @@ export default function InstituteGroupsPage() {
                     <EmptyDescription>{t('noGroupsDescription')}</EmptyDescription>
                   </EmptyHeader>
                   <Can I="create" a="InstituteGroup">
-                    <Button onClick={() => router.push('/admin/institute-groups/new')}>
+                    <Button onClick={() => router.push('/institute-groups/new')}>
                       <Plus className="me-1 size-4" />
                       {t('newGroup')}
                     </Button>

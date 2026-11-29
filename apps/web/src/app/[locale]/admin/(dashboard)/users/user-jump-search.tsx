@@ -37,7 +37,7 @@ export function UserJumpSearch() {
   const select = (id: string) => {
     setOpen(false);
     setInput('');
-    router.push(`/admin/users/${id}`);
+    router.push(`/users/${id}`);
   };
 
   return (
