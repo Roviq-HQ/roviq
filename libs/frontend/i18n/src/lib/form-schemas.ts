@@ -30,13 +30,21 @@ export function zodValidator<TSchema extends z.ZodType>(schema: TSchema) {
     if (result.success) return undefined;
     const fields: Record<string, string[]> = {};
     for (const issue of result.error.issues) {
-      const key = issue.path.join('.');
+      const key = fieldName(issue.path);
       const existing = fields[key];
       if (existing) existing.push(issue.message);
       else fields[key] = [issue.message];
     }
     return { fields };
   };
+}
+
+/** The name TanStack Form gives the field at a path: `phones[0].number`, not `phones.0.number`. */
+function fieldName(path: readonly PropertyKey[]): string {
+  return path.reduce<string>((name, part) => {
+    if (typeof part === 'number') return `${name}[${part}]`;
+    return name === '' ? String(part) : `${name}.${String(part)}`;
+  }, '');
 }
 
 export const optionalInt = z.preprocess(
