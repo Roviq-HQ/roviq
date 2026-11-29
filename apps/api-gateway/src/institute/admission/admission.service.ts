@@ -22,7 +22,7 @@ import {
   Connection as TemporalConnection,
   WorkflowExecutionAlreadyStartedError,
 } from '@temporalio/client';
-import { endOfInstituteDay, getInstituteToday } from '../../common/timezone';
+import { endOfInstituteDay, instituteDayOf } from '../../common/timezone';
 import { OwnInstituteRepository } from '../management/repositories/own-institute.repository';
 import { AdmissionReadRepository } from './admission-read.repository';
 import type {
@@ -336,7 +336,7 @@ export class AdmissionService {
       );
     }
     this.assertOfferOpen(current, now);
-    const offerExpiresAt = await this.resolveOfferDeadline(acceptBy);
+    const offerExpiresAt = await this.resolveOfferDeadline(acceptBy, now);
 
     const updated = await this.repository.updateApplicationIfStatus(
       tenantId,
@@ -386,7 +386,7 @@ export class AdmissionService {
   }
 
   /** The end of `acceptBy` in the institute's timezone; refuses a date that is not allowed. */
-  private async resolveOfferDeadline(acceptBy: string | undefined): Promise<Date> {
+  private async resolveOfferDeadline(acceptBy: string | undefined, now: Date): Promise<Date> {
     const invalid = (message: string) =>
       new BusinessException(ErrorCode.OFFER_DEADLINE_INVALID, message);
     if (!acceptBy) throw invalid('An offer needs the last day it can be accepted');
@@ -397,7 +397,7 @@ export class AdmissionService {
       throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, 'Institute not found');
     }
     // Inclusive of both days, 0 when the deadline is before today.
-    const days = calendarDaysBetween(getInstituteToday(institute), acceptBy);
+    const days = calendarDaysBetween(instituteDayOf(now, institute), acceptBy);
     if (days === 0) throw invalid('The offer deadline is in the past');
     if (days > MAX_OFFER_VALIDITY_DAYS + 1) {
       throw invalid(`The offer deadline is more than ${MAX_OFFER_VALIDITY_DAYS} days ahead`);
@@ -421,13 +421,16 @@ export class AdmissionService {
 
     const makesOffer = input.status === AdmissionApplicationStatus.OFFER_MADE;
     const acceptsOffer = input.status === AdmissionApplicationStatus.OFFER_ACCEPTED;
-    if (!makesOffer && input.offerAcceptBy) {
+    // An empty text is a value that was sent; only null and undefined mean no deadline.
+    if (!makesOffer && (input.offerAcceptBy ?? null) !== null) {
       throw new BusinessException(
         ErrorCode.OFFER_DEADLINE_INVALID,
         'Only an offer takes a deadline',
       );
     }
-    const offerExpiresAt = makesOffer ? await this.resolveOfferDeadline(input.offerAcceptBy) : null;
+    const offerExpiresAt = makesOffer
+      ? await this.resolveOfferDeadline(input.offerAcceptBy, now)
+      : null;
     if (acceptsOffer) this.assertOfferOpen(current, now);
 
     const updates: ApplicationUpdate = {

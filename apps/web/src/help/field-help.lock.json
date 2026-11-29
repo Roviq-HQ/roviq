@@ -101,11 +101,11 @@
     }
   },
   "admission.offer.acceptBy": {
-    "reviewedReason": "Event failures no longer stop the job; when an offer expires is unchanged",
+    "reviewedReason": "Re-read: the range now uses the request's own clock; same days, same limits, copy still true",
     "targets": {
       "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.assertOfferOpen": "bda640cf74f30586",
-      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.extendApplicationOffer": "edfb467d40640924",
-      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.resolveOfferDeadline": "11f4ba207f0911a1",
+      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.extendApplicationOffer": "f55a7afe401c0693",
+      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.resolveOfferDeadline": "be100843c1ddce1b",
       "apps/api-gateway/src/institute/admission/offer-expiry.ts": "cdd1d4d7ec7c31f8",
       "apps/api-gateway/src/institute/admission/workflows/offer-expiry.schedule.ts": "d6ae0fb598751688"
     }

@@ -3,8 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { AdmissionApplicationStatus, ErrorCode } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OwnInstituteRepository } from '../../management/repositories/own-institute.repository';
+import type { InstituteRecord } from '../../management/repositories/types';
 import { AdmissionService } from '../admission.service';
 import type { AdmissionReadRepository } from '../admission-read.repository';
 import { OfferExpiry } from '../offer-expiry';
@@ -19,11 +20,15 @@ vi.mock('@roviq/request-context', () => ({
 const { OFFER_MADE, OFFER_ACCEPTED, EXPIRED, WITHDRAWN } = AdmissionApplicationStatus;
 const OPEN: ApplicationOfferState = {
   status: OFFER_MADE,
-  offerExpiresAt: new Date(Date.now() + 60_000),
+  // Far ahead: the tests below also set the clock.
+  offerExpiresAt: new Date('2100-01-01T00:00:00Z'),
 };
 
 /** A service whose guarded write matches nothing; the second read answers `afterwards`. */
-function lostRace(afterwards: ApplicationOfferState | null) {
+function lostRace(
+  afterwards: ApplicationOfferState | null,
+  ownInstitute = createMock<OwnInstituteRepository>(),
+) {
   const emit = vi.fn();
   const updateApplicationIfStatus = vi.fn<AdmissionRepository['updateApplicationIfStatus']>(
     async () => null,
@@ -40,7 +45,7 @@ function lostRace(afterwards: ApplicationOfferState | null) {
     createMock<EventBusService>({ emit }),
     createMock<AdmissionReadRepository>(),
     new ConfigService(),
-    createMock<OwnInstituteRepository>(),
+    ownInstitute,
   );
   return { service, emit, updateApplicationIfStatus };
 }
@@ -83,6 +88,79 @@ describe('AdmissionService offers', () => {
     });
 
     expect(updateApplicationIfStatus.mock.calls[0]?.[4]).toBeUndefined();
+  });
+
+  describe('the clock of one request', () => {
+    const KOLKATA = createMock<InstituteRecord>({ timezone: 'Asia/Kolkata' });
+    /** 30 November 2026 ends at 18:30 UTC in Asia/Kolkata. */
+    const BEFORE_MIDNIGHT = new Date('2026-11-30T18:29:59.900Z');
+    const AFTER_MIDNIGHT = new Date('2026-11-30T18:30:00.100Z');
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Reading the institute takes until `later`. */
+    function instituteReadUntil(later: Date) {
+      return createMock<OwnInstituteRepository>({
+        find: async () => {
+          vi.setSystemTime(later);
+          return KOLKATA;
+        },
+      });
+    }
+
+    it('should guard a moved deadline with the time the request started', async () => {
+      vi.useFakeTimers({ now: BEFORE_MIDNIGHT });
+      const { service, updateApplicationIfStatus } = lostRace(
+        { status: EXPIRED, offerExpiresAt: new Date(0) },
+        instituteReadUntil(AFTER_MIDNIGHT),
+      );
+
+      await expect(service.extendApplicationOffer('app-1', '2026-12-05')).rejects.toMatchObject({
+        code: ErrorCode.OFFER_EXPIRED,
+      });
+
+      expect(updateApplicationIfStatus.mock.calls).toEqual([
+        [
+          'tenant-1',
+          'app-1',
+          OFFER_MADE,
+          { offerExpiresAt: new Date('2026-12-05T18:29:59.999Z'), updatedBy: 'user-1' },
+          BEFORE_MIDNIGHT,
+        ],
+      ]);
+    });
+
+    it('should take today as the day the request started, also when midnight passes', async () => {
+      vi.useFakeTimers({ now: BEFORE_MIDNIGHT });
+      const { service, updateApplicationIfStatus } = lostRace(
+        { status: EXPIRED, offerExpiresAt: new Date(0) },
+        instituteReadUntil(AFTER_MIDNIGHT),
+      );
+
+      await expect(service.extendApplicationOffer('app-1', '2026-11-30')).rejects.toMatchObject({
+        code: ErrorCode.OFFER_EXPIRED,
+      });
+
+      expect(updateApplicationIfStatus.mock.calls[0]?.[3]).toEqual({
+        offerExpiresAt: new Date('2026-11-30T18:29:59.999Z'),
+        updatedBy: 'user-1',
+      });
+    });
+
+    it('should refuse the institute day that ended, while it is still that day in UTC', async () => {
+      vi.useFakeTimers({ now: AFTER_MIDNIGHT });
+      const { service, updateApplicationIfStatus } = lostRace(
+        OPEN,
+        instituteReadUntil(AFTER_MIDNIGHT),
+      );
+
+      await expect(service.extendApplicationOffer('app-1', '2026-11-30')).rejects.toMatchObject({
+        code: ErrorCode.OFFER_DEADLINE_INVALID,
+      });
+      expect(updateApplicationIfStatus).not.toHaveBeenCalled();
+    });
   });
 });
 

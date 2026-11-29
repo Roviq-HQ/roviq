@@ -294,8 +294,10 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
   the offer expiry job on task queue `student-admission`, and brings the `admission-offer-expiry`
   schedule (every 15 minutes) to its spec at start. Without any instance running it, an approved
   applicant is never enrolled and an overdue offer keeps its `OFFER_MADE` status; accepting it is
-  refused all the same. More than one instance is safe: the schedule skips a run while the previous
-  one is still going. It connects with `DATABASE_URL`.
+  refused all the same. More than one instance is safe for the data: the schedule skips a run while
+  the previous one is still going. The live update of an open applications screen reaches only the
+  clients of the gateway that ran the job (subscriptions use an in-memory PubSub); the others see
+  the new status when they reload. It connects with `DATABASE_URL`.
 - **`COMPLIANCE_EXPORT_WORKER_ENABLED`** (ROV-296): runs `ComplianceExportWorkflow` on task
   queue `compliance-export`, which builds a compliance export (UDISE+, CBSE, BSEH, Shala Darpan,
   RTE, TC register, admission register) and stores it as a `COMPLIANCE_EXPORT` file. Without any

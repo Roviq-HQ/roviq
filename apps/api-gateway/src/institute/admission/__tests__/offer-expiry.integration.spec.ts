@@ -343,13 +343,23 @@ describe('admission offer deadlines (ROV-270)', () => {
       );
     });
 
-    it('should refuse a deadline sent with a status that is not an offer', async () => {
+    it.each([
+      ['a day', () => day(3)],
+      ['an empty text', () => ''],
+    ])('should refuse %s as deadline of a status that is not an offer', async (_label, acceptBy) => {
       const id = await addApplication(a, OFFER_MADE, future());
       await refused(
         id,
-        () => update(id, { status: OFFER_ACCEPTED, offerAcceptBy: day(3) }),
+        () => update(id, { status: OFFER_ACCEPTED, offerAcceptBy: acceptBy() }),
         ErrorCode.OFFER_DEADLINE_INVALID,
       );
+    });
+
+    it('should take null as no deadline sent', async () => {
+      const id = await addApplication(a, OFFER_MADE, future());
+      const res = await update(id, { status: OFFER_ACCEPTED, offerAcceptBy: null });
+      expect(res.errors).toBeUndefined();
+      expect((await load(id)).status).toBe(OFFER_ACCEPTED);
     });
 
     it('should refuse EXPIRED as a direct status update', async () => {

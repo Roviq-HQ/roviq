@@ -293,7 +293,7 @@ Click the **Move to** button on a row to open the status-change dialog. Only **v
 
 Choosing **Offer made** also asks for the **last day to accept**: today up to 180 days ahead, seven days ahead by default. The list shows it under the status ("Accept by 05 Dec 2026").
 
-- The offer stays open until the end of that day in the institute's time zone. After that it cannot be accepted, and its status becomes `EXPIRED` within 15 minutes without a reload. `EXPIRED` is never chosen by hand.
+- The offer stays open until the end of that day in the institute's time zone. After that it cannot be accepted, and its status becomes `EXPIRED` within 15 minutes; reload the list if it still shows the offer as open. `EXPIRED` is never chosen by hand.
 - **Change deadline** on the row moves the day, earlier or later, while the offer is still open. An expired offer cannot be opened again.
 - An offer made without a deadline shows "No deadline" and does not expire until one is set.
 
