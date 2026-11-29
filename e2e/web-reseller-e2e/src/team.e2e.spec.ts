@@ -5,6 +5,7 @@
  * own uniquely named member and walks them through role change, deactivate and
  * reactivate, so the seeded member is never changed.
  */
+import { randomUUID } from 'node:crypto';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { expect, test } from '../../shared/console-guardian';
 import { SEED_CREDENTIALS } from '../../shared/seed-fixtures';
@@ -56,7 +57,7 @@ test.describe('ROV-185 reseller — team', () => {
   });
 
   test('invite, change role, deactivate, filter and reactivate a member', async ({ page }) => {
-    const email = `e2e.member.${Date.now()}@team.test`;
+    const email = `e2e.member.${randomUUID().slice(0, 8)}@team.test`;
     const row = page.getByRole('row').filter({ hasText: email });
 
     await page.getByTestId(resellerTeam.inviteBtn).click();
@@ -65,6 +66,10 @@ test.describe('ROV-185 reseller — team', () => {
     await page.getByRole('option', { name: 'Reseller support' }).click();
     await page.getByTestId(resellerTeam.inviteSubmitBtn).click();
     await expect(page.getByTestId(resellerTeam.inviteDialog)).toBeHidden();
+    // The list shows 20 at a time, oldest first: other runs may have filled the first page.
+    await page.getByTestId(resellerTeam.searchInput).fill(email);
+    // The filtered list replaces the rows, so no menu is opened before it is there.
+    await expect(page).toHaveURL(/[?&]search=/);
     await expect(row).toContainText('Reseller support');
     await expect(row).toContainText('Never');
 
@@ -100,6 +105,8 @@ test.describe('ROV-185 reseller — team', () => {
     await expect(row).toHaveCount(0);
 
     await page.getByTestId(resellerTeam.clearFiltersBtn).click();
+    await expect(page).not.toHaveURL(/[?&](search|status)=/);
+    await page.goto(`/en/reseller/team?search=${encodeURIComponent(email)}`);
     await expect(row).toContainText('Active');
   });
 });

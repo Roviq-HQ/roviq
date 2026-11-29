@@ -249,6 +249,7 @@ Internationalization powered by next-intl and date-fns:
 - `createRequestConfig(loadMessages)` — factory for app-specific message loading with English fallback
 - `useFormatDate()` — date formatting via date-fns with locale-aware output
 - `useFormatNumber()` — number/currency/percent formatting via `Intl.NumberFormat`
+- The functions returned by `useFormatDate()`, `useFormatNumber()` and `useI18nField()` keep their identity between renders. A hook that wraps one returns `useCallback` too: table columns built from a new function remount every cell, which closes an open row menu.
 - `LocaleSwitcher` — language dropdown component (in `@roviq/ui`)
 - `InstituteLocalesProvider` / `useInstituteLocales()` — institute content languages, separate from interface locales; `I18nField` renders enabled languages and `useI18nField()` falls back through the institute default. Required text needs English plus that default.
 - RTL-ready: `rtlLocales` config array, `dir` attribute on `<html>`

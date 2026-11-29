@@ -10,6 +10,19 @@ vi.mock('next-intl', () => ({
 
 const mockedUseLocale = vi.mocked(useLocale);
 
+describe.each([
+  ['useFormatDate', useFormatDate],
+  ['useFormatNumber', useFormatNumber],
+])('%s', (_name, useFormat) => {
+  it('keeps its identity between renders, so table columns built from it stay mounted', () => {
+    mockedUseLocale.mockReturnValue('en');
+    const { result, rerender } = renderHook(() => useFormat());
+    const first = result.current;
+    rerender();
+    expect(result.current).toBe(first);
+  });
+});
+
 describe('useFormatNumber', () => {
   beforeEach(() => {
     mockedUseLocale.mockReturnValue('en');

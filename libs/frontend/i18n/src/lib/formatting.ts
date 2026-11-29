@@ -4,6 +4,7 @@ import type { Locale as DateFnsLocale } from 'date-fns';
 import { format as dateFnsFormat, formatDistance, formatRelative } from 'date-fns';
 import { enIN, hi } from 'date-fns/locale';
 import { useLocale } from 'next-intl';
+import { useMemo } from 'react';
 
 // When adding a new locale to `supportedLocales`, you MUST also:
 //   1. Import the date-fns locale here and add it to `dateFnsLocales`.
@@ -34,29 +35,36 @@ export function useDateLocale() {
   return resolved ?? enIN;
 }
 
+/** The returned functions keep their identity between renders: table columns depend on them. */
 export function useFormatDate() {
   const dateLocale = useDateLocale();
 
-  return {
-    format: (date: Date | number, formatStr: string) =>
-      dateFnsFormat(date, formatStr, { locale: dateLocale }),
-    formatDistance: (date: Date | number, baseDate: Date | number) =>
-      formatDistance(date, baseDate, { locale: dateLocale, addSuffix: true }),
-    formatRelative: (date: Date | number, baseDate: Date | number) =>
-      formatRelative(date, baseDate, { locale: dateLocale }),
-  };
+  return useMemo(
+    () => ({
+      format: (date: Date | number, formatStr: string) =>
+        dateFnsFormat(date, formatStr, { locale: dateLocale }),
+      formatDistance: (date: Date | number, baseDate: Date | number) =>
+        formatDistance(date, baseDate, { locale: dateLocale, addSuffix: true }),
+      formatRelative: (date: Date | number, baseDate: Date | number) =>
+        formatRelative(date, baseDate, { locale: dateLocale }),
+    }),
+    [dateLocale],
+  );
 }
 
 export function useFormatNumber() {
   const locale = useLocale();
   const intlLocale = locale === 'hi' ? 'hi-IN' : 'en-IN';
 
-  return {
-    format: (value: number, options?: Intl.NumberFormatOptions) =>
-      new Intl.NumberFormat(intlLocale, options).format(value),
-    currency: (value: number, currency = 'INR') =>
-      new Intl.NumberFormat(intlLocale, { style: 'currency', currency }).format(value),
-    percent: (value: number) =>
-      new Intl.NumberFormat(intlLocale, { style: 'percent' }).format(value),
-  };
+  return useMemo(
+    () => ({
+      format: (value: number, options?: Intl.NumberFormatOptions) =>
+        new Intl.NumberFormat(intlLocale, options).format(value),
+      currency: (value: number, currency = 'INR') =>
+        new Intl.NumberFormat(intlLocale, { style: 'currency', currency }).format(value),
+      percent: (value: number) =>
+        new Intl.NumberFormat(intlLocale, { style: 'percent' }).format(value),
+    }),
+    [intlLocale],
+  );
 }
