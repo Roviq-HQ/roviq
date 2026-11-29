@@ -18,10 +18,10 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { recordPaymentHelp } from '@web/help/reseller-billing/record-payment.help';
+import { useMemberName } from '@web/hooks/use-member-name';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { useMemberName } from '../../team/_components/use-member-name';
 import { useActiveTeamMembers } from '../../team/use-reseller-team';
 import { useResellerBillingErrorMessage } from '../use-reseller-billing-error-message';
 
@@ -32,6 +32,8 @@ const RECORD_PAYMENT = gql`
   }
 `;
 
+/** The collector option for the person recording; sent as no collector, which the server reads so. */
+const RECORDER = 'recorder';
 const METHODS = ['CASH', 'CHEQUE', 'BANK_TRANSFER', 'UPI'] as const;
 
 const paymentSchema = (amountRequired: string) =>
@@ -106,12 +108,21 @@ function RecordPaymentForm({
     skip: !ability.can('read', 'ResellerTeam'),
   });
 
+  // The list holds at most 100 members, so the person recording may not be in it.
+  const self = members.find((member) => member.userId === user?.id);
+  const collectors = [
+    { value: RECORDER, label: self ? memberName(self) : (user?.username ?? '') },
+    ...members
+      .filter((member) => member !== self)
+      .map((member) => ({ value: member.id, label: memberName(member) })),
+  ];
+
   const defaultValues: PaymentFormValues = {
     method: 'CASH',
     amount: remainingPaise / 100,
     receiptNumber: '',
     notes: '',
-    collectedById: user?.membershipId ?? '',
+    collectedById: RECORDER,
     collectionDate: new Date().toISOString().split('T')[0],
   };
 
@@ -121,8 +132,7 @@ function RecordPaymentForm({
       onSubmit: zodValidator(paymentSchema(t('invoices.recordPayment.amountRequired'))),
     },
     onSubmit: async ({ value, formApi }) => {
-      // Without the list nobody chose a collector: the server credits the person recording.
-      const chosen = members.length > 0 ? value.collectedById : '';
+      const collectedById = value.collectedById === RECORDER ? undefined : value.collectedById;
       try {
         await recordPayment({
           variables: {
@@ -134,7 +144,7 @@ function RecordPaymentForm({
               notes: value.notes || undefined,
               ...(value.method === 'CASH' && {
                 collectionDate: value.collectionDate || undefined,
-                collectedById: chosen || undefined,
+                collectedById,
               }),
             },
           },
@@ -213,16 +223,13 @@ function RecordPaymentForm({
           {(isCash) =>
             isCash && (
               <>
-                {members.length > 0 ? (
+                {members.length > 0 && user ? (
                   <form.AppField name="collectedById">
                     {(field) => (
                       <field.SelectField
                         label={t('invoices.recordPayment.collectedBy')}
                         help={recordPaymentHelp.collectedById}
-                        options={members.map((member) => ({
-                          value: member.id,
-                          label: memberName(member),
-                        }))}
+                        options={collectors}
                         testId={resellerBillingInvoices.recordPaymentCollectedBy}
                       />
                     )}

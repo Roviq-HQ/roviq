@@ -63,7 +63,7 @@ export const recordPaymentHelp = defineFieldHelp('resellerBilling.recordPayment'
     points: [
       {
         en: 'Only active members of your team are listed.',
-        hi: 'लिस्ट में सिर्फ़ आपकी टीम के एक्टिव मेंबर दिखते हैं।',
+        hi: 'लिस्ट में सिर्फ़ आपकी टीम के ऐक्टिव मेंबर दिखते हैं।',
       },
       {
         en: 'The payment still records you as the person who entered it.',

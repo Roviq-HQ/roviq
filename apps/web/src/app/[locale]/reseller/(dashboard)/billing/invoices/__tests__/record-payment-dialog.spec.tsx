@@ -41,7 +41,7 @@ const member = (id: string, username: string) => ({
   profile: null,
 });
 
-const teamMock = {
+const teamMockOf = (...members: ReturnType<typeof member>[]) => ({
   request: {
     query: ResellerTeamMembersDocument,
     variables: { filter: { isActive: true, first: 100 } },
@@ -53,7 +53,7 @@ const teamMock = {
         __typename: 'ResellerTeamMemberConnection' as const,
         totalCount: 2,
         pageInfo: { __typename: 'PageInfo' as const, hasNextPage: false, endCursor: null },
-        edges: [member('m-me', 'priya'), member('m-other', 'arjun')].map((node) => ({
+        edges: members.map((node) => ({
           __typename: 'ResellerTeamMemberEdge' as const,
           cursor: node.id,
           node,
@@ -61,7 +61,8 @@ const teamMock = {
       },
     },
   },
-};
+});
+const teamMock = teamMockOf(member('m-me', 'priya'), member('m-other', 'arjun'));
 
 const today = new Date().toISOString().split('T')[0];
 const cash = { method: 'CASH', amountPaise: '117882', collectionDate: today };
@@ -107,12 +108,12 @@ describe('RecordPaymentDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useAuth).mockReturnValue({
-      user: { membershipId: 'm-me' },
+      user: { id: 'user-m-me', username: 'priya' },
     } as ReturnType<typeof useAuth>);
   });
 
   it('should credit the signed-in member for cash by default', async () => {
-    const payment = recorded({ ...cash, collectedById: 'm-me' });
+    const payment = recorded({ ...cash, collectedById: undefined });
     open({ apolloMocks: [teamMock, payment.mock] });
 
     expect(await screen.findByTestId(ids.recordPaymentCollectedBy)).toHaveTextContent('priya');
@@ -121,6 +122,25 @@ describe('RecordPaymentDialog', () => {
     await waitFor(() => expect(payment.result).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(toast.success).toHaveBeenCalledWith('Payment recorded successfully.');
+  });
+
+  it('should show the signed-in member when they are not in the loaded list', async () => {
+    const payment = recorded({ ...cash, collectedById: undefined });
+    open({ apolloMocks: [teamMockOf(member('m-other', 'arjun')), payment.mock] });
+
+    expect(await screen.findByTestId(ids.recordPaymentCollectedBy)).toHaveTextContent('priya');
+    await submit();
+
+    await waitFor(() => expect(payment.result).toHaveBeenCalledTimes(1));
+  });
+
+  it('should list the signed-in member once, first', async () => {
+    open({ apolloMocks: [teamMock] });
+
+    await userEvent.click(await screen.findByTestId(ids.recordPaymentCollectedBy));
+
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['priya', 'arjun']);
   });
 
   it('should credit another team member when one is chosen', async () => {
@@ -160,7 +180,7 @@ describe('RecordPaymentDialog', () => {
   });
 
   it('should show a refused collector under the field and clear it on a new choice', async () => {
-    const payment = recorded({ ...cash, collectedById: 'm-me' });
+    const payment = recorded({ ...cash, collectedById: undefined });
     open({
       apolloMocks: [
         teamMock,
@@ -183,7 +203,10 @@ describe('RecordPaymentDialog', () => {
 
   it('should show any other failure above the submit button, not in a toast', async () => {
     open({
-      apolloMocks: [teamMock, refused({ ...cash, collectedById: 'm-me' }, 'INVOICE_ALREADY_PAID')],
+      apolloMocks: [
+        teamMock,
+        refused({ ...cash, collectedById: undefined }, 'INVOICE_ALREADY_PAID'),
+      ],
     });
 
     await screen.findByTestId(ids.recordPaymentCollectedBy);

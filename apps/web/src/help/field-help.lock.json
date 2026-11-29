@@ -41,27 +41,27 @@
     }
   },
   "adminInstituteGroups.new.code": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "748d37c4a2a1c6e8"
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37"
     }
   },
   "adminInstituteGroups.new.registrationNumber": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "748d37c4a2a1c6e8"
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37"
     }
   },
   "adminInstituteGroups.new.registrationState": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "748d37c4a2a1c6e8"
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37"
     }
   },
   "adminInstituteGroups.new.type": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "748d37c4a2a1c6e8",
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37",
       "libs/shared/common-types/src/lib/enums/institute-group.ts": "285053dfa4a00221"
     }
   },
@@ -354,102 +354,102 @@
     }
   },
   "resellerBilling.gateway.defaultGateway": {
-    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
+    "reviewedReason": "A refused save or delete shows in the dialog instead of a toast; the copy does not describe that and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "8f5c9940045ee7f5",
       "ee/apps/api-gateway/src/billing/repositories/gateway-config.repository.ts#GatewayConfigRepository.clearDefault": "d22ba6cf40b6b9fb",
       "ee/libs/backend/payments/src/repositories/payment-gateway-config.drizzle-repository.ts#PaymentGatewayConfigDrizzleRepository.findByInstituteId": "777e351a0c0d6ce8"
     }
   },
   "resellerBilling.gateway.keyId": {
-    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
+    "reviewedReason": "A refused save or delete shows in the dialog instead of a toast; the copy does not describe that and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "8f5c9940045ee7f5"
     }
   },
   "resellerBilling.gateway.keySecret": {
-    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
+    "reviewedReason": "A refused save or delete shows in the dialog instead of a toast; the copy does not describe that and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "8f5c9940045ee7f5"
     }
   },
   "resellerBilling.gateway.testMode": {
-    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
+    "reviewedReason": "A refused save or delete shows in the dialog instead of a toast; the copy does not describe that and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "8f5c9940045ee7f5",
       "ee/apps/api-gateway/src/billing/reseller/gateway-config.service.ts#GatewayConfigService.createConfig": "54d9624b29b05aab",
       "ee/apps/api-gateway/src/billing/reseller/gateway-config.service.ts#GatewayConfigService.updateConfig": "697639dd7bb50a50"
     }
   },
   "resellerBilling.gateway.vpa": {
-    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
+    "reviewedReason": "A refused save or delete shows in the dialog instead of a toast; the copy does not describe that and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "8f5c9940045ee7f5"
     }
   },
   "resellerBilling.gateway.webhookSecret": {
-    "reviewedReason": "Only test ids were added to the gateway page; the copy still holds",
+    "reviewedReason": "A refused save or delete shows in the dialog instead of a toast; the copy does not describe that and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "2efe8d9e588933a9"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/gateway-configs/page.tsx": "8f5c9940045ee7f5"
     }
   },
   "resellerBilling.plan.amount": {
-    "reviewedReason": "moved to or rewritten in the rich layout; behaviour unchanged",
+    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "57fe1cafc489ae9a"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879"
     }
   },
   "resellerBilling.plan.code": {
-    "reviewedReason": "moved to or rewritten in the rich layout; behaviour unchanged",
+    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "57fe1cafc489ae9a"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879"
     }
   },
   "resellerBilling.plan.interval": {
-    "reviewedReason": "moved to or rewritten in the rich layout; behaviour unchanged",
+    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "57fe1cafc489ae9a"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879"
     }
   },
   "resellerBilling.plan.limits": {
-    "reviewedReason": "only FileService.assertWithinQuota enforces a limit; checkLimit has no caller",
+    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
     "targets": {
       "apps/api-gateway/src/files/file.service.ts#FileService.assertWithinQuota": "ec4d098e8d518827",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "57fe1cafc489ae9a",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879",
       "libs/backend/entitlements/src/entitlement.service.ts#EntitlementService.checkLimit": "eb6aa5ac8ea55e18"
     }
   },
   "resellerBilling.plan.trialDays": {
-    "reviewedReason": "assignPlan gives a trial on every new subscription when trialDays > 0; no once-per-plan check",
+    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "57fe1cafc489ae9a",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879",
       "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "e67656e80baebf05"
     }
   },
   "resellerBilling.recordPayment.collectedById": {
-    "reviewedReason": "New collector field: copy read against cashCollector and the form",
+    "reviewedReason": "Collector option list now starts with the person recording, Hindi spelling fixed; the copy read against the form and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "00629727831221d0",
       "ee/apps/api-gateway/src/billing/reseller/payment.service.ts#PaymentService.cashCollector": "92a7e852116f07a4"
     }
   },
   "resellerBilling.recordPayment.collectionDate": {
-    "reviewedReason": "Form moved to the shared fields and cash takes a chosen collector; method copy updated, the rest still holds",
+    "reviewedReason": "Collector option list now starts with the person recording, Hindi spelling fixed; the copy read against the form and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "00629727831221d0"
     }
   },
   "resellerBilling.recordPayment.method": {
-    "reviewedReason": "Form moved to the shared fields and cash takes a chosen collector; method copy updated, the rest still holds",
+    "reviewedReason": "Collector option list now starts with the person recording, Hindi spelling fixed; the copy read against the form and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "00629727831221d0",
       "ee/apps/api-gateway/src/billing/reseller/payment.service.ts#PaymentService.recordManualPayment": "af183398e9231e53"
     }
   },
   "resellerBilling.recordPayment.receiptNumber": {
-    "reviewedReason": "Form moved to the shared fields and cash takes a chosen collector; method copy updated, the rest still holds",
+    "reviewedReason": "Collector option list now starts with the person recording, Hindi spelling fixed; the copy read against the form and holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "d020b580830e903f"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/invoices/record-payment-dialog.tsx": "00629727831221d0"
     }
   },
   "resellerBilling.refund.amount": {

@@ -321,6 +321,10 @@ export const testIds = {
     empty: 'institute-groups-empty',
     // Create form
     clearDraftBtn: 'institute-group-clear-draft-btn',
+    createNameInput: 'institute-group-name-input',
+    createCodeInput: 'institute-group-code-input',
+    createCodeError: 'institute-group-code-error',
+    createSubmitBtn: 'institute-group-create-submit-btn',
     formSectionBasic: 'institute-group-form-section-basic',
     formSectionRegistration: 'institute-group-form-section-registration',
     formSectionContact: 'institute-group-form-section-contact',
@@ -1511,6 +1515,12 @@ export const testIds = {
     newTitle: 'staff-new-title',
     newBackBtn: 'staff-new-back-btn',
     newCancelBtn: 'staff-new-cancel-btn',
+    newFirstName: (locale: string) => `staff-new-first-name-${locale}`,
+    newGenderSelect: 'staff-new-gender-select',
+    newEmailInput: 'staff-new-email-input',
+    newEmailError: 'staff-new-email-error',
+    newEmploymentTypeSelect: 'staff-new-employment-type-select',
+    newSubmitBtn: 'staff-new-submit-btn',
   },
 
   // ── Institute: profile page ────────────────────────────────────────────
@@ -1901,6 +1911,11 @@ export const testIds = {
     createBtn: 'billing-create-plan-btn',
     // Form dialog
     createDialog: 'billing-create-plan-dialog',
+    nameInput: (locale: string) => `billing-plan-name-input-${locale}`,
+    codeInput: 'billing-plan-code-input',
+    codeError: 'billing-plan-code-error',
+    amountInput: 'billing-plan-amount-input',
+    submitBtn: 'billing-plan-submit-btn',
     draftRestoreBtn: 'billing-plan-draft-restore-btn',
     draftDiscardBtn: 'billing-plan-draft-discard-btn',
     sectionBasic: 'billing-plan-section-basic',

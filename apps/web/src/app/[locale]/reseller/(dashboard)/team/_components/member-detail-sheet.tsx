@@ -3,10 +3,10 @@
 import { useFormatDate } from '@roviq/i18n';
 import { Can, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { useMemberName } from '@web/hooks/use-member-name';
 import { useTranslations } from 'next-intl';
 import { useTeamMember, useTeamMemberActivity } from '../use-reseller-team';
 import { TeamRoleBadge, TeamStatusBadge } from './team-badges';
-import { useMemberName } from './use-member-name';
 
 const { resellerTeam } = testIds;
 

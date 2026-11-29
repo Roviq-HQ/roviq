@@ -30,6 +30,7 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import type { ColumnDef } from '@tanstack/react-table';
+import { useMemberName } from '@web/hooks/use-member-name';
 import { MoreHorizontal, Search, SearchX, UserPlus, Users, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { parseAsString, parseAsStringLiteral, useQueryState, useQueryStates } from 'nuqs';
@@ -42,7 +43,6 @@ import {
   StatusConfirmDialog,
 } from './_components/member-dialogs';
 import { TeamRoleBadge, TeamStatusBadge } from './_components/team-badges';
-import { useMemberName } from './_components/use-member-name';
 import { type TeamMember, useTeamMembers } from './use-reseller-team';
 
 const { resellerTeam } = testIds;

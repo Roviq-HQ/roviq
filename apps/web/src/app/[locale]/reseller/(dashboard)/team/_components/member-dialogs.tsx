@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { useMemberName } from '@web/hooks/use-member-name';
 import { useRoleName } from '@web/hooks/use-role-name';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
@@ -38,7 +39,6 @@ import {
   useReactivateTeamMember,
 } from '../use-reseller-team';
 import { useTeamErrorMessage } from '../use-team-error-message';
-import { useMemberName } from './use-member-name';
 
 const { resellerTeam } = testIds;
 

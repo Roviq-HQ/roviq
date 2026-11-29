@@ -264,7 +264,7 @@ export default function NewInstituteGroupPage() {
                       description={t('nameDescription')}
                       placeholder={t('namePlaceholder')}
                       maxLength={200}
-                      testId="institute-group-name-input"
+                      testId={adminInstituteGroups.createNameInput}
                       errorTestId="institute-group-name-error"
                     />
                   )}
@@ -279,8 +279,8 @@ export default function NewInstituteGroupPage() {
                       placeholder={t('codePlaceholder')}
                       maxLength={50}
                       autoComplete="off"
-                      testId="institute-group-code-input"
-                      errorTestId="institute-group-code-error"
+                      testId={adminInstituteGroups.createCodeInput}
+                      errorTestId={adminInstituteGroups.createCodeError}
                     />
                   )}
                 </form.AppField>
@@ -358,7 +358,7 @@ export default function NewInstituteGroupPage() {
               </Button>
               <form.AppForm>
                 <form.SubmitButton
-                  testId="institute-group-create-submit-btn"
+                  testId={adminInstituteGroups.createSubmitBtn}
                   disabled={loading}
                   submittingLabel={t('creating')}
                 >

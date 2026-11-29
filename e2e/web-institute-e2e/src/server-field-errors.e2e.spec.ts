@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { expect, test } from '../../shared/console-guardian';
+
+const { instituteStaff: ids } = testIds;
 
 // The first submit is refused by the server on purpose.
 test.use({ failOnConsoleErrors: false });
@@ -8,16 +11,16 @@ test('institute: a taken staff email shows under the field, clears on edit, then
   page,
 }) => {
   const email = `e2e.staff.${randomUUID().slice(0, 8)}@example.test`;
-  const submit = page.getByTestId('staff-new-submit-btn');
-  const emailInput = page.getByTestId('staff-new-email-input');
-  const taken = page.locator('[data-slot="field-error"]');
+  const submit = page.getByTestId(ids.newSubmitBtn);
+  const emailInput = page.getByTestId(ids.newEmailInput);
+  const taken = page.getByTestId(ids.newEmailError);
   const fill = async (value: string) => {
     await page.goto('/en/people/staff/new');
-    await page.getByTestId('staff-new-first-name-en').fill('E2E Teacher');
-    await page.getByTestId('staff-new-gender-select').click();
+    await page.getByTestId(ids.newFirstName('en')).fill('E2E Teacher');
+    await page.getByTestId(ids.newGenderSelect).click();
     await page.getByRole('option', { name: 'Male', exact: true }).click();
     await emailInput.fill(value);
-    await page.getByTestId('staff-new-employment-type-select').click();
+    await page.getByTestId(ids.newEmploymentTypeSelect).click();
     await page.getByRole('option').first().click();
   };
   const created = /people\/staff\/[0-9a-f-]{36}/;

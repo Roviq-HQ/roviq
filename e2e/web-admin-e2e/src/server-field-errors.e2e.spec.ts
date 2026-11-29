@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { expect, test } from '../../shared/console-guardian';
+
+const { adminInstituteGroups: ids } = testIds;
 
 // The first submit is refused by the server on purpose.
 test.use({ failOnConsoleErrors: false });
@@ -8,12 +11,12 @@ test('admin: a taken institute group code shows under the field, clears on edit,
   page,
 }) => {
   const code = `e2e-${randomUUID().slice(0, 8)}`;
-  const submit = page.getByTestId('institute-group-create-submit-btn');
-  const codeInput = page.getByTestId('institute-group-code-input');
-  const taken = page.locator('[data-slot="field-error"]');
+  const submit = page.getByTestId(ids.createSubmitBtn);
+  const codeInput = page.getByTestId(ids.createCodeInput);
+  const taken = page.getByTestId(ids.createCodeError);
   const fill = async (value: string) => {
     await page.goto('/en/admin/institute-groups/new');
-    await page.getByTestId('institute-group-name-input').fill(`E2E group ${value}`);
+    await page.getByTestId(ids.createNameInput).fill(`E2E group ${value}`);
     await codeInput.fill(value);
   };
 

@@ -176,8 +176,9 @@ export async function createPaidInvoice(
 
 /**
  * An online payment of the second institute, open at the provider stub of the e2e gateway
- * (docker/e2e-payment-provider-stub.cjs), on a Razorpay config of its own. `complete` pays and
- * refunds it, so nothing stays pending and the billing period can be billed again.
+ * (docker/e2e-payment-provider-stub.cjs), on a default Razorpay config of its own. `complete` pays
+ * and refunds it. `restore` does whatever is left of that, deletes the config and gives the earlier
+ * default back; call it in `afterEach`, so a test that failed half way leaves nothing pending.
  */
 export async function openGatewayPayment(request: APIRequestContext) {
   const keySecret = 'e2e-stub-secret';
@@ -235,6 +236,16 @@ export async function openGatewayPayment(request: APIRequestContext) {
   const payerToken = selectInstitute.accessToken;
 
   const invoiceId = await payableInvoiceOf(call, tenantId, resellerToken);
+  const listConfigs = async () =>
+    (
+      await call<{ gatewayConfigs: { id: string; isDefault: boolean }[] }>(
+        'query { gatewayConfigs { id isDefault } }',
+        {},
+        resellerToken,
+      )
+    ).gatewayConfigs;
+  const defaultBefore = (await listConfigs()).find((config) => config.isDefault)?.id;
+
   const { createGatewayConfig } = await call<{ createGatewayConfig: { id: string } }>(
     'mutation($input: CreateGatewayConfigInput!) { createGatewayConfig(input: $input) { id } }',
     {
@@ -252,36 +263,73 @@ export async function openGatewayPayment(request: APIRequestContext) {
     },
     resellerToken,
   );
-  const { initiatePayment } = await call<{
-    initiatePayment: { paymentId: string; gatewayOrderId: string };
-  }>(
-    'mutation($invoiceId: ID!) { initiatePayment(invoiceId: $invoiceId) { paymentId gatewayOrderId } }',
-    { invoiceId },
-    payerToken,
-  );
+  const configId = createGatewayConfig.id;
 
-  return {
-    configId: createGatewayConfig.id,
-    complete: async () => {
-      const gatewayPaymentId = `pay_${randomUUID().slice(0, 8)}`;
-      const signature = createHmac('sha256', keySecret)
-        .update(`${initiatePayment.gatewayOrderId}|${gatewayPaymentId}`)
-        .digest('hex');
-      const { verifyPayment } = await call<{ verifyPayment: { id: string; amountPaise: string } }>(
-        'mutation($input: VerifyPaymentGqlInput!) { verifyPayment(input: $input) { id amountPaise } }',
-        {
-          input: { gatewayOrderId: initiatePayment.gatewayOrderId, gatewayPaymentId, signature },
-        },
-        payerToken,
-      );
+  const removeConfig = async () => {
+    const configs = await listConfigs();
+    if (configs.some((config) => config.id === configId)) {
       await call(
-        'mutation($paymentId: ID!, $input: RefundInput!) { issueRefund(paymentId: $paymentId, input: $input) { id } }',
-        {
-          paymentId: verifyPayment.id,
-          input: { amountPaise: String(verifyPayment.amountPaise), reason: 'e2e cleanup' },
-        },
+        'mutation($id: ID!) { deleteGatewayConfig(id: $id) }',
+        { id: configId },
         resellerToken,
       );
+    }
+    if (defaultBefore && configs.some((config) => config.id === defaultBefore)) {
+      await call(
+        'mutation($id: ID!) { updateGatewayConfig(id: $id, input: { isDefault: true }) { id } }',
+        { id: defaultBefore },
+        resellerToken,
+      );
+    }
+  };
+
+  let order: { gatewayOrderId: string };
+  try {
+    const { initiatePayment } = await call<{ initiatePayment: { gatewayOrderId: string } }>(
+      'mutation($invoiceId: ID!) { initiatePayment(invoiceId: $invoiceId) { gatewayOrderId } }',
+      { invoiceId },
+      payerToken,
+    );
+    order = initiatePayment;
+  } catch (error) {
+    await removeConfig();
+    throw error;
+  }
+
+  type Paid = { id: string; amountPaise: string | number };
+  let paid: Paid | undefined;
+  let refunded = false;
+  const complete = async () => {
+    if (!paid) {
+      const gatewayPaymentId = `pay_${randomUUID().slice(0, 8)}`;
+      const signature = createHmac('sha256', keySecret)
+        .update(`${order.gatewayOrderId}|${gatewayPaymentId}`)
+        .digest('hex');
+      const { verifyPayment } = await call<{ verifyPayment: Paid }>(
+        'mutation($input: VerifyPaymentGqlInput!) { verifyPayment(input: $input) { id amountPaise } }',
+        { input: { gatewayOrderId: order.gatewayOrderId, gatewayPaymentId, signature } },
+        payerToken,
+      );
+      paid = verifyPayment;
+    }
+    if (refunded) return;
+    await call(
+      'mutation($paymentId: ID!, $input: RefundInput!) { issueRefund(paymentId: $paymentId, input: $input) { id } }',
+      {
+        paymentId: paid.id,
+        input: { amountPaise: String(paid.amountPaise), reason: 'e2e cleanup' },
+      },
+      resellerToken,
+    );
+    refunded = true;
+  };
+
+  return {
+    configId,
+    complete,
+    restore: async () => {
+      await complete();
+      await removeConfig();
     },
   };
 }

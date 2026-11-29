@@ -207,7 +207,7 @@ export default function CreateStaffPage() {
                         label={t('new.fields.gender')}
                         options={genderOptions}
                         placeholder={t('new.placeholders.gender')}
-                        testId="staff-new-gender-select"
+                        testId={instituteStaff.newGenderSelect}
                       />
                     )}
                   </form.AppField>
@@ -244,7 +244,8 @@ export default function CreateStaffPage() {
                         type="email"
                         autoComplete="email"
                         placeholder={t('new.placeholders.email')}
-                        testId="staff-new-email-input"
+                        testId={instituteStaff.newEmailInput}
+                        errorTestId={instituteStaff.newEmailError}
                       />
                     )}
                   </form.AppField>
@@ -300,7 +301,7 @@ export default function CreateStaffPage() {
                         label={t('new.fields.employmentType')}
                         options={employmentTypeOptions}
                         placeholder={t('new.placeholders.employmentType')}
-                        testId="staff-new-employment-type-select"
+                        testId={instituteStaff.newEmploymentTypeSelect}
                         help={staffNewHelp.employmentType}
                       />
                     )}
@@ -328,7 +329,7 @@ export default function CreateStaffPage() {
                 </Button>
                 <form.AppForm>
                   <form.SubmitButton
-                    testId="staff-new-submit-btn"
+                    testId={instituteStaff.newSubmitBtn}
                     submittingLabel={t('new.submitting')}
                   >
                     {t('new.submit')}

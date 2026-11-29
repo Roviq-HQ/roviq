@@ -10,7 +10,7 @@ import {
   loginAsReseller,
 } from './helpers/auth';
 import { gql } from './helpers/gql-client';
-import { collectUntil, subscribeOnce } from './helpers/ws-client';
+import { collectEvents, subscribeOnce } from './helpers/ws-client';
 
 /**
  * Billing GraphQL subscriptions over graphql-ws: each event reaches the institute it is
@@ -362,16 +362,15 @@ describe('Billing realtime E2E', () => {
     it('receives its own billing event and none of the first reseller', async () => {
       const { accessToken: reseller2Token } = await loginAsReseller(E2E_USERS.RESELLER_2);
       const { instituteId } = SEED.RESELLER_2;
-      // Its own event, sent last, closes each feed: everything before it has been delivered.
-      const invoiceFeed = collectUntil<{ resellerInvoiceGenerated: InvoiceEvent }>(
+      const invoiceFeed = collectEvents<{ resellerInvoiceGenerated: InvoiceEvent }>(
         `subscription { resellerInvoiceGenerated { ${INVOICE_EVENT} } }`,
         reseller2Token,
       );
-      const paymentFeed = collectUntil<{ resellerPaymentStatusChanged: PaymentEvent }>(
+      const paymentFeed = collectEvents<{ resellerPaymentStatusChanged: PaymentEvent }>(
         `subscription { resellerPaymentStatusChanged { ${PAYMENT_EVENT} } }`,
         reseller2Token,
       );
-      const subscriptionFeed = collectUntil<{ resellerSubscriptionChanged: SubscriptionEvent }>(
+      const subscriptionFeed = collectEvents<{ resellerSubscriptionChanged: SubscriptionEvent }>(
         `subscription { resellerSubscriptionChanged { ${SUBSCRIPTION_EVENT} } }`,
         reseller2Token,
       );
@@ -392,25 +391,31 @@ describe('Billing realtime E2E', () => {
       );
       expect((await firstReseller).resellerPaymentStatusChanged.invoiceId).toBe(invoice.id);
 
-      // The markers: one event of its own on every feed.
-      const own = await newInvoice(instituteId, reseller2Token);
-      await ok(
-        RECORD_MANUAL,
-        { invoiceId: own.id, input: { method: 'CASH', amountPaise: own.totalAmount } },
-        reseller2Token,
-      );
+      // Two rounds of its own events on every feed: whatever was sent before the first round and
+      // was still under way when its markers arrived is there by the end of the second.
+      for (let round = 0; round < 2; round++) {
+        const own = await newInvoice(instituteId, reseller2Token);
+        await ok(
+          RECORD_MANUAL,
+          { invoiceId: own.id, input: { method: 'CASH', amountPaise: own.totalAmount } },
+          reseller2Token,
+        );
+        await ok(PAUSE_SUB, { input: { subscriptionId: own.subscriptionId } }, reseller2Token);
+        await Promise.all([
+          invoiceFeed.until((e) => e.resellerInvoiceGenerated.invoiceId === own.id),
+          paymentFeed.until((e) => e.resellerPaymentStatusChanged.invoiceId === own.id),
+          subscriptionFeed.until(
+            (e) => e.resellerSubscriptionChanged.subscriptionId === own.subscriptionId,
+          ),
+        ]);
+      }
 
-      const tenants = async <T>(feed: { firstEvents: () => Promise<T[]> }, of: (e: T) => string) =>
-        new Set((await feed.firstEvents()).map(of));
-      expect(await tenants(invoiceFeed, (e) => e.resellerInvoiceGenerated.tenantId)).toEqual(
-        new Set([instituteId]),
-      );
-      expect(await tenants(paymentFeed, (e) => e.resellerPaymentStatusChanged.tenantId)).toEqual(
-        new Set([instituteId]),
-      );
-      expect(
-        await tenants(subscriptionFeed, (e) => e.resellerSubscriptionChanged.tenantId),
-      ).toEqual(new Set([instituteId]));
+      const tenants = [
+        ...invoiceFeed.received().map((e) => e.resellerInvoiceGenerated.tenantId),
+        ...paymentFeed.received().map((e) => e.resellerPaymentStatusChanged.tenantId),
+        ...subscriptionFeed.received().map((e) => e.resellerSubscriptionChanged.tenantId),
+      ];
+      expect(new Set(tenants)).toEqual(new Set([instituteId]));
       for (const feed of [invoiceFeed, paymentFeed, subscriptionFeed]) feed.close();
     });
   });

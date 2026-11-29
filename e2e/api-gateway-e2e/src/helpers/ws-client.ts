@@ -148,10 +148,11 @@ export async function subscribeUntil<T>(
 }
 
 /**
- * Keeps every event of a subscription. Send a marker event the subscriber must receive, then read
- * `firstEvents()`: an event that should not have arrived would be in front of the marker.
+ * Keeps every event of a subscription, to prove that some never arrive. Send a marker event the
+ * subscriber must receive and wait for it with `until`; then send a second one and wait again, so
+ * an event that was still under way behind the first marker has arrived too. Read `received()`.
  */
-export function collectUntil<T>(query: string, token: string) {
+export function collectEvents<T>(query: string, token: string) {
   const events: T[] = [];
   let close: () => void = () => {};
   let wake: () => void = () => {};
@@ -188,18 +189,18 @@ export function collectUntil<T>(query: string, token: string) {
   return {
     ready,
     received: () => [...events],
-    /** The events so far, waiting for at least one. */
-    firstEvents: (timeoutMs = 5000) =>
-      new Promise<T[]>((resolve, reject) => {
+    /** Waits until an event that `matches` has arrived. */
+    until: (matches: (event: T) => boolean, timeoutMs = 5000) =>
+      new Promise<void>((resolve, reject) => {
         const timer = setTimeout(
-          () => reject(new Error('Subscription timeout: no event')),
+          () => reject(new Error('Subscription timeout: no matching event')),
           timeoutMs,
         );
         wake = () => {
-          if (!failure && events.length === 0) return;
+          if (!failure && !events.some(matches)) return;
           clearTimeout(timer);
           if (failure) reject(failure);
-          else resolve([...events]);
+          else resolve();
         };
         wake();
       }),
