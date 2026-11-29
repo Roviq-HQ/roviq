@@ -24,7 +24,7 @@ export class BulkCreateStudentsInput {
 
   @Field(() => GraphQLJSON, {
     description:
-      'Maps CSV column headers to internal field names. Example: { "Student Name": "first_name", "DOB": "date_of_birth" }',
+      'Maps CSV column headers to internal field names. Example: { "Student Name": "first_name", "DOB": "date_of_birth" }. A header mapped to an empty string is left out; a header that is missing is read by its name.',
   })
   @IsObject()
   fieldMapping!: Record<string, string>;

@@ -1,6 +1,6 @@
 'use client';
 
-import { zodValidator } from '@roviq/i18n';
+import { useI18nField, zodValidator } from '@roviq/i18n';
 import {
   Can,
   Card,
@@ -51,6 +51,7 @@ const DEFAULT_VALUES: InstituteBrandingFormValues = {
 export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTabProps) {
   const t = useTranslations('instituteSettings');
   const errorCopy = useErrorCopy();
+  const resolveI18n = useI18nField();
   const tb = useTranslations('instituteSettings.branding');
   const [updateBranding] = useUpdateInstituteBranding();
   const [uploading, setUploading] = React.useState<Record<string, boolean>>({});
@@ -319,7 +320,11 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
           </Card>
 
           <div className="hidden lg:block">
-            <BrandingPreview form={form} logoUrl={previewLogoUrl} />
+            <BrandingPreview
+              form={form}
+              name={institute ? resolveI18n(institute.name) : ''}
+              logoUrl={previewLogoUrl}
+            />
           </div>
 
           {!allowed && <p className="text-sm text-muted-foreground">{t('noPermission')}</p>}

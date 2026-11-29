@@ -25,7 +25,9 @@ const tabsListVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-muted',
+        // Wider than its place (a phone): the strip scrolls, so the last tab stays within reach.
+        default:
+          'bg-muted group-data-horizontal/tabs:max-w-full group-data-horizontal/tabs:justify-center-safe group-data-horizontal/tabs:overflow-x-auto group-data-horizontal/tabs:overflow-y-hidden group-data-horizontal/tabs:[scrollbar-width:thin]',
         line: 'gap-1 bg-transparent',
       },
     },

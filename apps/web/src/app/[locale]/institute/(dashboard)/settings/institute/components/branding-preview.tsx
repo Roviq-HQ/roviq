@@ -10,12 +10,21 @@ type AnyForm = any;
 
 export interface BrandingPreviewProps {
   form: AnyForm;
+  /** The institute's name in the reader's language. */
+  name: string;
   /** Logo as it will look after saving: the newly picked one, the saved one, or none. */
   logoUrl: string | null;
 }
 
-export function BrandingPreview({ form, logoUrl }: BrandingPreviewProps) {
+export function BrandingPreview({ form, name, logoUrl }: BrandingPreviewProps) {
   const t = useTranslations('instituteSettings.branding');
+
+  const menu = [
+    { key: 'dashboard', label: t('previewSample.dashboard') },
+    { key: 'students', label: t('previewSample.students') },
+    { key: 'staff', label: t('previewSample.staff') },
+    { key: 'settings', label: t('previewSample.settings'), active: true },
+  ];
 
   const primaryColor = useStore(form.store, (state) => {
     const values = (state as { values: InstituteBrandingFormValues }).values;
@@ -37,7 +46,7 @@ export function BrandingPreview({ form, logoUrl }: BrandingPreviewProps) {
         {logoUrl ? (
           <Image
             src={logoUrl}
-            alt="Logo preview"
+            alt=""
             width={32}
             height={32}
             className="rounded object-contain"
@@ -48,25 +57,25 @@ export function BrandingPreview({ form, logoUrl }: BrandingPreviewProps) {
             className="flex size-8 items-center justify-center rounded text-xs font-bold text-white"
             style={{ backgroundColor: secondaryColor }}
           >
-            IN
+            {name.charAt(0)}
           </div>
         )}
-        <span className="text-sm font-semibold text-white">Institute Name</span>
+        <span className="text-sm font-semibold text-white">{name}</span>
       </div>
 
       {/* Mini sidebar preview */}
       <div className="flex">
         <div className="w-48 space-y-1 p-3" style={{ backgroundColor: secondaryColor }}>
-          {['Dashboard', 'Students', 'Teachers', 'Settings'].map((item) => (
+          {menu.map((item) => (
             <div
-              key={item}
+              key={item.key}
               className="rounded px-3 py-1.5 text-xs"
               style={{
-                backgroundColor: item === 'Settings' ? primaryColor : 'transparent',
-                color: item === 'Settings' ? '#ffffff' : '#374151',
+                backgroundColor: item.active ? primaryColor : 'transparent',
+                color: item.active ? '#ffffff' : '#374151',
               }}
             >
-              {item}
+              {item.label}
             </div>
           ))}
         </div>

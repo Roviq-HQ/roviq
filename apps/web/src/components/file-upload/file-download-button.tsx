@@ -42,6 +42,28 @@ export interface FileDownloadButtonProps {
 }
 
 /**
+ * Whether the link downloads the file rather than showing it: the server signs the link as an
+ * attachment for everything but images.
+ */
+function isDownload(url: string): boolean {
+  const disposition = new URL(url, window.location.href).searchParams.get(
+    'response-content-disposition',
+  );
+  return disposition?.startsWith('attachment') ?? false;
+}
+
+/** Downloads in this tab, which leaves the page in place; a file that is shown gets a new tab. */
+function openFile(url: string): void {
+  const tab = isDownload(url) ? null : window.open('', '_blank');
+  if (!tab) {
+    window.location.assign(url);
+    return;
+  }
+  tab.opener = null;
+  tab.location.replace(url);
+}
+
+/**
  * Opens a sensitive file. Such files carry no link in lists; each click asks the server for a
  * 60-second link, which also writes the audit entry.
  */
@@ -50,16 +72,11 @@ export function FileDownloadButton({ fileId, label, scope, testId }: FileDownloa
   const [request, { loading }] = useMutation<{ url: string }, { fileId: string }>(DOWNLOAD[scope]);
 
   const open = async () => {
-    // Opened before the request so the browser ties the tab to the click and does not block it.
-    const tab = window.open('', '_blank');
-    if (tab) tab.opener = null;
     try {
       const { data } = await request({ variables: { fileId } });
       if (!data?.url) throw new Error('No download URL returned');
-      if (tab) tab.location.replace(data.url);
-      else window.location.assign(data.url);
+      openFile(data.url);
     } catch {
-      tab?.close();
       toast.error(t('download.failed'));
     }
   };

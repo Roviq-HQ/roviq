@@ -228,7 +228,7 @@ function Summary({
 }) {
   const t = useTranslations('studentImport');
   const reportUrl = progress.report?.url ?? null;
-  const studentsHref = `/institute/people/students?${new URLSearchParams(
+  const studentsHref = `/people/students?${new URLSearchParams(
     Object.entries(target).flatMap(([key, value]) => (value ? [[key, value]] : [])),
   ).toString()}`;
 

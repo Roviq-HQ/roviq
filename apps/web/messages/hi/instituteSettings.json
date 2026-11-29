@@ -137,7 +137,13 @@
     },
     "coverImage": "कवर छवि",
     "coverImageDescription": "लॉगिन पेज पर दिखने वाला चौड़ा बैनर। लगभग 1920×480 px सबसे अच्छा रहता है।",
-    "preview": "पूर्वावलोकन",
+    "preview": "प्रीव्यू",
+    "previewSample": {
+      "dashboard": "डैशबोर्ड",
+      "students": "स्टूडेंट",
+      "staff": "स्टाफ",
+      "settings": "सेटिंग्स"
+    },
     "previewDescription": "आपके ब्रांडिंग परिवर्तनों का लाइव पूर्वावलोकन।",
     "updatedByOther": "किसी अन्य एडमिन ने ब्रांडिंग अपडेट की",
     "removeFile": "हटाएं",

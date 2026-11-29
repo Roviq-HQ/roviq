@@ -35,12 +35,10 @@ export function suggestMapping(headers: readonly string[]): ColumnMapping {
   return Object.fromEntries(headers.map((header) => [header, studentImportFieldForHeader(header)]));
 }
 
-/**
- * Whether a column may be left out. The import reads a column whose header names a field even
- * when the mapping omits it, so such a column can only be pointed at another field.
- */
-export function canSkipColumn(header: string): boolean {
-  return studentImportFieldForHeader(header) === null;
+/** A column whose header names a required field: it can be pointed at another field, not left out. */
+export function isRequiredColumn(header: string): boolean {
+  const field = studentImportFieldForHeader(header);
+  return field !== null && STUDENT_IMPORT_REQUIRED_FIELDS.includes(field);
 }
 
 export function mappingProblems(mapping: ColumnMapping): MappingProblems {
@@ -52,10 +50,16 @@ export function mappingProblems(mapping: ColumnMapping): MappingProblems {
   return { missing, duplicates };
 }
 
-/** The `fieldMapping` argument of `bulkCreateStudents`. */
+/**
+ * The `fieldMapping` argument of `bulkCreateStudents`. A column whose header names a field is sent
+ * with an empty target when it is left out; otherwise the import would read it by its name.
+ */
 export function toFieldMapping(mapping: ColumnMapping): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(mapping).flatMap(([header, field]) => (field ? [[header, field]] : [])),
+    Object.entries(mapping).flatMap(([header, field]) => {
+      if (field) return [[header, field]];
+      return studentImportFieldForHeader(header) ? [[header, '']] : [];
+    }),
   );
 }
 

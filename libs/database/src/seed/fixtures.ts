@@ -7,6 +7,10 @@ import {
   resolveAdmissionPrefix,
   resolveAdmissionYear,
 } from '../sequences/admission-number';
+import credentials from './credentials.json';
+
+// JSON, because the web app's dev-only sign-in list reads it too and cannot bundle this CommonJS library.
+export const SEED_CREDENTIALS = credentials;
 
 export const SEED_NAMES = {
   RESELLER_DIRECT: 'Roviq Direct',
@@ -21,26 +25,6 @@ export const SEED_SLUGS = {
 
 /** Primary phone of the seeded institute admin: where impersonation approval codes go. */
 export const SEED_ADMIN_PHONE = { countryCode: '+91', number: '9876500001' } as const;
-
-export const SEED_CREDENTIALS = {
-  ADMIN: { username: 'admin', password: 'admin123' },
-  RESELLER: { username: 'reseller1', password: 'reseller123' },
-  TEACHER: { username: 'teacher1', password: 'teacher123' },
-  STUDENT: { username: 'student1', password: 'student123' },
-  GUARDIAN: { username: 'guardian1', password: 'Guardian123' },
-  STUDENT_2: { username: 'student2', password: 'student123' },
-  STUDENT_3: { username: 'student3', password: 'student123' },
-  STUDENT_4: { username: 'student4', password: 'student123' },
-  STUDENT_5: { username: 'student5', password: 'student123' },
-  STAFF_2: { username: 'staff2', password: 'staff123' },
-  STAFF_3: { username: 'staff3', password: 'staff123' },
-  GUARDIAN_2: { username: 'guardian2', password: 'guardian123' },
-  GUARDIAN_3: { username: 'guardian3', password: 'guardian123' },
-  SUBJECT_TEACHER: { username: 'subjectteacher1', password: 'teacher123' },
-  GUARDIAN_4: { username: 'guardian4', password: 'guardian123' },
-  STUDENT_6: { username: 'student6', password: 'student123' },
-  STUDENT_7: { username: 'student7', password: 'student123' },
-} as const;
 
 export const SEED_PERSON_NAMES = {
   SUBJECT_TEACHER: {

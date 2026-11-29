@@ -21,24 +21,28 @@ vi.mock('@roviq/graphql', async () => {
 });
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const SIGNED_URL = 'https://storage.test/users/u1/user-document/f1.pdf?X-Amz-Expires=60';
-
-interface FakeTab {
-  opener: unknown;
-  location: { replace: ReturnType<typeof vi.fn> };
-  close: ReturnType<typeof vi.fn>;
-}
+const ATTACHMENT_URL =
+  'https://storage.test/f1.pdf?response-content-disposition=attachment%3B%20filename%3D%22f1.pdf%22&X-Amz-Expires=60';
+const INLINE_URL =
+  'https://storage.test/f1.jpg?response-content-disposition=inline%3B%20filename%3D%22f1.jpg%22&X-Amz-Expires=60';
 
 describe('FileDownloadButton', () => {
-  let tab: FakeTab;
-  let open: ReturnType<typeof vi.fn>;
+  const open = vi.fn();
+  const assign = vi.fn();
+  const tab: { opener: unknown; location: { replace: typeof assign } } = {
+    opener: {},
+    location: { replace: vi.fn() },
+  };
 
   beforeEach(() => {
     request.mockReset();
+    open.mockReset().mockReturnValue(tab);
+    assign.mockReset();
+    tab.opener = {};
+    tab.location.replace.mockReset();
     mutationDocs.length = 0;
-    tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
-    open = vi.fn().mockReturnValue(tab);
     vi.stubGlobal('open', open);
+    vi.stubGlobal('location', { href: 'http://localhost/en/people', assign });
   });
 
   afterEach(() => {
@@ -52,27 +56,49 @@ describe('FileDownloadButton', () => {
     return userEvent.setup();
   }
 
-  it('should ask for a link for this file and load it in a new tab cut off from this page', async () => {
-    request.mockResolvedValue({ data: { url: SIGNED_URL } });
+  it('should download a document without opening a tab', async () => {
+    request.mockResolvedValue({ data: { url: ATTACHMENT_URL } });
     const user = renderButton();
 
     await user.click(screen.getByRole('button', { name: 'Page 1' }));
 
-    expect(open).toHaveBeenCalledWith('', '_blank');
     expect(request).toHaveBeenCalledWith({ variables: { fileId: 'file-1' } });
-    await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(SIGNED_URL));
-    expect(tab.opener).toBeNull();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(ATTACHMENT_URL));
+    expect(open).not.toHaveBeenCalled();
   });
 
-  it('should close the empty tab and say so when the link is refused', async () => {
+  it('should show an image in a new tab cut off from this page', async () => {
+    request.mockResolvedValue({ data: { url: INLINE_URL } });
+    const user = renderButton();
+
+    await user.click(screen.getByRole('button', { name: 'Page 1' }));
+
+    await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(INLINE_URL));
+    expect(tab.opener).toBeNull();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('should show an image in this tab when the browser blocks the new one', async () => {
+    request.mockResolvedValue({ data: { url: INLINE_URL } });
+    open.mockReturnValue(null);
+    const user = renderButton();
+
+    await user.click(screen.getByRole('button', { name: 'Page 1' }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(INLINE_URL));
+  });
+
+  it('should open nothing and say so when the link is refused', async () => {
     request.mockRejectedValue(new Error('FILE_NOT_FOUND'));
     const user = renderButton();
 
     await user.click(screen.getByRole('button', { name: 'Page 1' }));
 
-    await waitFor(() => expect(tab.close).toHaveBeenCalledOnce());
-    expect(tab.location.replace).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledWith('Could not open the file. Try again.');
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Could not open the file. Try again.'),
+    );
+    expect(open).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it.each([

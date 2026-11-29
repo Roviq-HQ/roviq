@@ -8,7 +8,7 @@
     "declarationMap": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/seed/credentials.json"],
   "exclude": ["src/**/*.spec.ts"],
   "references": [{ "path": "../../libs/shared/common-types/tsconfig.lib.json" }]
 }

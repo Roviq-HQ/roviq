@@ -42,8 +42,8 @@
     "field": "Imports as",
     "skip": "Do not import",
     "required": "required",
-    "autoMatched": "Matched by its name. It can be changed to another field but not left out.",
-    "missing": "Match a column to: {fields}.",
+    "autoMatched": "Required. It can be changed to another field but not left out.",
+    "missing": "The import needs these fields. Match a column of your file to: {fields}.",
     "duplicate": "More than one column is matched to: {fields}. Choose one.",
     "fields": {
       "first_name": "First name",

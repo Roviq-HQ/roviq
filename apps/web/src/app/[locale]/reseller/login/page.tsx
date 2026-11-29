@@ -4,11 +4,19 @@ import { LoginForm } from '@roviq/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@roviq/ui';
 import { useAuthErrorLabels } from '@web/hooks/use-auth-error-labels';
 import { useLiveSession } from '@web/hooks/use-live-session';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 
 const { auth } = testIds;
+
+// The branch is fixed at build time, so a production bundle holds no seeded password.
+const DevCredentials =
+  process.env.NODE_ENV === 'production'
+    ? null
+    : dynamic(() => import('@web/components/auth/dev-credentials').then((m) => m.DevCredentials));
+
 export default function ResellerLoginPage() {
   const t = useTranslations('auth');
   const errorLabels = useAuthErrorLabels();
@@ -56,21 +64,7 @@ export default function ResellerLoginPage() {
             />
           </CardContent>
         </Card>
-        {process.env.NODE_ENV !== 'production' && (
-          <Card className="border-dashed border-muted-foreground/40 bg-muted/30">
-            <CardContent className="pt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t('devCredentials')}
-              </p>
-              <div className="space-y-1 font-mono text-xs text-muted-foreground">
-                <div>
-                  <span className="font-medium text-foreground">reseller1</span> / reseller123
-                  <span className="ms-2 text-[10px]">({t('resellerLogin')})</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {DevCredentials && <DevCredentials account="RESELLER" role={t('resellerLogin')} />}
       </div>
     </div>
   );
