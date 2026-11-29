@@ -433,6 +433,20 @@ describe('grievances: the reseller and person roles hold nothing', () => {
     });
   });
 
+  it('should hold no privilege on the table or the view, not on one column either', async () => {
+    await inRolledBackTx(pool, async (client) => {
+      const { rows } = await client.query(
+        `SELECT r.role, t.relation, p.privilege
+           FROM unnest(ARRAY['roviq_reseller', 'roviq_user']) AS r(role),
+                unnest(ARRAY['grievances', 'grievances_live']) AS t(relation),
+                unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) AS p(privilege)
+          WHERE has_any_column_privilege(r.role, t.relation, p.privilege)
+             OR has_table_privilege(r.role, t.relation, 'DELETE')`,
+      );
+      expect(rows).toEqual([]);
+    });
+  });
+
   it('should refuse a signed-in person reading or writing grievances, their own included', async () => {
     await inRolledBackTx(pool, async (client) => {
       const institute = await createInstitute(client);

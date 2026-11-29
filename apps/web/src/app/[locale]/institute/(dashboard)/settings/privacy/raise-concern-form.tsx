@@ -80,7 +80,7 @@ export function RaiseConcernForm({ onClose }: { onClose: () => void }) {
           variables: {
             input: {
               category: value.category,
-              description: normalizeGrievanceText(value.description),
+              grievanceText: normalizeGrievanceText(value.description),
               studentProfileId: value.studentProfileId || null,
             },
           },

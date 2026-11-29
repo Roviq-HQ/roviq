@@ -4,6 +4,7 @@ import type {
   GrievanceQuery,
   GrievanceRecord,
   GrievanceTransitionResult,
+  OwnGrievanceRecord,
   RaiseGrievanceData,
   RaiseGrievanceResult,
 } from './types';
@@ -15,8 +16,8 @@ export abstract class GrievanceRepository {
    * both pass the limit.
    */
   abstract raise(ctx: InstituteContext, data: RaiseGrievanceData): Promise<RaiseGrievanceResult>;
-  /** The caller's own, newest first. */
-  abstract listOwn(ctx: InstituteContext): Promise<GrievanceRecord[]>;
+  /** The caller's own, the newest 100, without a student the caller is no longer linked to. */
+  abstract listOwn(ctx: InstituteContext): Promise<OwnGrievanceRecord[]>;
   /** Every grievance of the institute, newest first. */
   abstract list(ctx: InstituteContext, query: GrievanceQuery): Promise<GrievancePage>;
   abstract findById(ctx: InstituteContext, id: string): Promise<GrievanceRecord | null>;

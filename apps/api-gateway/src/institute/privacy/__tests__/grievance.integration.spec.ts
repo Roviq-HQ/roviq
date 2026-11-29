@@ -3,6 +3,7 @@
  * it, and the institute names whom to contact.
  */
 import { randomUUID } from 'node:crypto';
+import { AuditEmitter } from '@roviq/audit';
 import {
   AcademicStatus,
   AdmissionType,
@@ -40,7 +41,7 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { asc, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
 import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
 import { AppModule } from '../../../app/app.module';
@@ -50,8 +51,9 @@ const TEXT = 'Please correct the date of birth in the record.';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const PERSON = '{ firstName lastName admissionNumber }';
-const MINE = `id grievanceNumber category description status raisedAt dueAt overdue response resolvedAt student ${PERSON}`;
-const STAFF = `${MINE} raisedBy ${PERSON} resolvedBy ${PERSON}`;
+const BASE = `id grievanceNumber category description status raisedAt dueAt overdue response resolvedAt student ${PERSON}`;
+const MINE = `${BASE} studentNoLongerLinked`;
+const STAFF = `${BASE} raisedBy ${PERSON} resolvedBy ${PERSON}`;
 
 const RAISE = /* GraphQL */ `
   mutation Raise($input: RaiseGrievanceInput!) { raiseGrievance(input: $input) { ${MINE} } }
@@ -70,7 +72,7 @@ const ONE = /* GraphQL */ `query One($id: ID!) { grievance(id: $id) { ${STAFF} }
 const START = /* GraphQL */ `mutation Start($id: ID!) { startGrievance(id: $id) { ${STAFF} } }`;
 const RESOLVE = /* GraphQL */ `
   mutation Resolve($id: ID!, $response: String!) {
-    resolveGrievance(id: $id, response: $response) { ${STAFF} }
+    resolveGrievance(id: $id, input: { grievanceAnswerText: $response }) { ${STAFF} }
   }
 `;
 const CONTACT = /* GraphQL */ `{ privacyContact { name email phone } }`;
@@ -97,6 +99,7 @@ interface Grievance {
   response: string | null;
   resolvedAt: string | null;
   student: Person | null;
+  studentNoLongerLinked?: boolean;
   raisedBy?: Person | null;
   resolvedBy?: Person | null;
 }
@@ -271,7 +274,7 @@ describe('privacy contact and grievances (ROV-172)', () => {
 
   const raise = (token: string, input: Record<string, unknown> = {}) =>
     send<{ raiseGrievance: Grievance }>(token, RAISE, {
-      input: { category: 'CORRECTION', description: TEXT, ...input },
+      input: { category: 'CORRECTION', grievanceText: TEXT, ...input },
     });
   async function raised(token: string, input: Record<string, unknown> = {}) {
     const res = await raise(token, input);
@@ -306,7 +309,7 @@ describe('privacy contact and grievances (ROV-172)', () => {
       const home = await family(a);
       const before = await rowsOf(a.tenantId);
       const grievance = await raised(home.token, {
-        description: `  ${TEXT}\r\n<b>Second</b> line  `,
+        grievanceText: `  ${TEXT}\r\n<b>Second</b> line  `,
         studentProfileId: home.student,
       });
       expect(grievance).toMatchObject({
@@ -390,14 +393,18 @@ describe('privacy contact and grievances (ROV-172)', () => {
       ['with a NUL', `${TEXT}\u0000`],
     ])('should refuse a text that is %s', async (_label, description) => {
       const before = await rowsOf(a.tenantId);
-      expect(codeOf(await raise(adminToken, { description }))).toBe(ErrorCode.GRIEVANCE_INVALID);
+      expect(codeOf(await raise(adminToken, { grievanceText: description }))).toBe(
+        ErrorCode.GRIEVANCE_INVALID,
+      );
       expect(await rowsOf(a.tenantId)).toEqual(before);
     });
 
     it('should store the longest text, in characters outside the basic plane too', async () => {
       const teacher = await member(a, 'class_teacher');
       const description = '😀'.repeat(2000);
-      expect((await raised(teacher.token, { description })).description).toBe(description);
+      expect((await raised(teacher.token, { grievanceText: description })).description).toBe(
+        description,
+      );
     });
 
     it('should stop at the limit, also for requests at the same time, and open again after an answer', async () => {
@@ -419,42 +426,6 @@ describe('privacy contact and grievances (ROV-172)', () => {
       expect(done.errors).toBeUndefined();
       expect((await raise(teacher.token)).errors).toBeUndefined();
     });
-
-    it('should refuse an impersonation session, reading included, and store nothing', async () => {
-      const home = await family(a);
-      const mine = await raised(home.token);
-      const before = await rowsOf(a.tenantId);
-      for (const writeMode of ['FULL', 'READ_ONLY'] as const) {
-        const [session] = await asAdmin((tx) =>
-          tx
-            .insert(impersonationSessions)
-            .values({
-              impersonatorId: SEED_IDS.USER_ADMIN,
-              impersonatorScope: 'platform',
-              targetUserId: home.userId,
-              targetTenantId: a.tenantId,
-              reason: 'Test of the privacy page',
-              writeMode,
-              expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-            })
-            .returning({ id: impersonationSessions.id }),
-        );
-        const token = createImpersonationToken({
-          sub: home.userId,
-          tenantId: a.tenantId,
-          membershipId: home.membershipId,
-          roleId: home.roleId,
-          impersonatorId: SEED_IDS.USER_ADMIN,
-          impersonationSessionId: session.id,
-        });
-        expect((await raise(token)).errors?.length).toBe(1);
-        expect(codeOf(await send(token, MY))).toBe(ErrorCode.IMPERSONATION_OWN_ACCOUNT);
-      }
-      expect(await rowsOf(a.tenantId)).toEqual(before);
-      expect(
-        (await send<{ myGrievances: Grievance[] }>(home.token, MY)).data?.myGrievances,
-      ).toEqual([mine]);
-    });
   });
 
   describe('reading', () => {
@@ -468,6 +439,49 @@ describe('privacy contact and grievances (ROV-172)', () => {
       const mine = await send<{ myGrievances: Grievance[] }>(home.token, MY);
       expect(mine.data?.myGrievances).toEqual([second, first]);
       expect(mine.data?.myGrievances[0]).not.toHaveProperty('raisedBy');
+    });
+
+    it('should not name a child the guardian is no longer linked to', async () => {
+      const home = await family(a);
+      const about = await raised(home.token, { studentProfileId: home.student });
+      const general = await raised(home.token);
+      const byChild = await raised(home.childToken, { studentProfileId: home.student });
+      await asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({
+            accessRevokedAt: new Date(),
+            accessRevokedBy: SYSTEM_USER_ID,
+            isPrimaryContact: false,
+          })
+          .where(eq(studentGuardianLinks.studentProfileId, home.student)),
+      );
+      const mine = await send<{ myGrievances: Grievance[] }>(home.token, MY);
+      expect(mine.data?.myGrievances).toEqual([
+        general,
+        { ...about, student: null, studentNoLongerLinked: true },
+      ]);
+      const own = await send<{ myGrievances: Grievance[] }>(home.childToken, MY);
+      expect(own.data?.myGrievances).toEqual([byChild]);
+      expect(own.data?.myGrievances[0].student?.firstName).toEqual({ en: 'Child' });
+      const staff = await send<{ grievance: Grievance }>(principal.token, ONE, { id: about.id });
+      expect(staff.data?.grievance.student?.firstName).toEqual({ en: 'Child' });
+    });
+
+    it('should list the newest 100 of a member', async () => {
+      const teacher = await member(a, 'class_teacher');
+      for (let i = 0; i < 101; i += 1) {
+        await createTestGrievance(result.db, {
+          tenantId: a.tenantId,
+          raisedByMembershipId: teacher.membershipId,
+          raisedByUserId: teacher.userId,
+          resolvedBy: { membershipId: principal.membershipId, userId: principal.userId },
+        });
+      }
+      const newest = await raised(teacher.token);
+      const mine = await send<{ myGrievances: Grievance[] }>(teacher.token, MY);
+      expect(mine.data?.myGrievances).toHaveLength(100);
+      expect(mine.data?.myGrievances[0].id).toBe(newest.id);
     });
 
     it('should refuse everybody but the principal and the institute admin', async () => {
@@ -682,7 +696,7 @@ describe('privacy contact and grievances (ROV-172)', () => {
   it('should refuse a platform token on every operation', async () => {
     const token = createPlatformToken({ sub: SEED_IDS.USER_ADMIN, membershipId: randomUUID() });
     for (const [query, variables] of [
-      [RAISE, { input: { category: 'OTHER', description: TEXT } }],
+      [RAISE, { input: { category: 'OTHER', grievanceText: TEXT } }],
       [MY, {}],
       [LIST, {}],
       [CONTACT, {}],
@@ -690,6 +704,146 @@ describe('privacy contact and grievances (ROV-172)', () => {
     ] as const) {
       expect((await send(token, query, variables)).errors?.length).toBe(1);
     }
+  });
+
+  describe('an impersonation session', () => {
+    async function actingAs(target: Member, readOnly: boolean) {
+      const [session] = await asAdmin((tx) =>
+        tx
+          .insert(impersonationSessions)
+          .values({
+            impersonatorId: SEED_IDS.USER_ADMIN,
+            impersonatorScope: 'platform',
+            targetUserId: target.userId,
+            targetTenantId: a.tenantId,
+            reason: 'Test of the privacy page',
+            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          })
+          .returning({ id: impersonationSessions.id }),
+      );
+      return createImpersonationToken({
+        sub: target.userId,
+        tenantId: a.tenantId,
+        membershipId: target.membershipId,
+        roleId: target.roleId,
+        impersonatorId: SEED_IDS.USER_ADMIN,
+        impersonationSessionId: session.id,
+        readOnly,
+      });
+    }
+
+    it.each([
+      ['full', false, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+      ['view-only', true, ErrorCode.IMPERSONATION_READ_ONLY],
+    ])('should refuse every grievance operation of a %s session and store nothing', async (_kind, readOnly, writeCode) => {
+      const home = await family(a);
+      const mine = await raised(home.token);
+      const before = await rowsOf(a.tenantId);
+      const asGuardian = await actingAs(home, readOnly);
+      const asPrincipal = await actingAs(principal, readOnly);
+      const calls: [string, string, Record<string, unknown>, string][] = [
+        [asGuardian, RAISE, { input: { category: 'OTHER', grievanceText: TEXT } }, writeCode],
+        [asGuardian, MY, {}, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+        [asPrincipal, LIST, {}, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+        [asPrincipal, ONE, { id: mine.id }, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+        [asPrincipal, START, { id: mine.id }, writeCode],
+        [asPrincipal, RESOLVE, { id: mine.id, response: 'No.' }, writeCode],
+      ];
+      for (const [token, query, variables, code] of calls) {
+        const res = await send(token, query, variables);
+        expect(codeOf(res)).toBe(code);
+        expect(res.data?.valueOf() ?? null).toSatisfy(
+          (data: unknown) =>
+            data === null || Object.values(data as object).every((v) => v === null),
+        );
+      }
+      expect(await rowsOf(a.tenantId)).toEqual(before);
+      const own = await send<{ myGrievances: Grievance[] }>(home.token, MY);
+      expect(own.data?.myGrievances).toEqual([mine]);
+      const staff = await send<{ grievance: Grievance }>(principal.token, ONE, { id: mine.id });
+      expect(staff.data?.grievance.id).toBe(mine.id);
+      // The contact is for everybody.
+      expect((await send(asGuardian, CONTACT)).errors).toBeUndefined();
+    });
+  });
+
+  it('should keep the raised text and the answer out of every audit event', async () => {
+    const emit = vi.spyOn(result.app.get(AuditEmitter), 'emit');
+    const secret = `Private text ${randomUUID()}`;
+    const answer = `Private answer ${randomUUID()}`;
+    const home = await family(a);
+    const { id } = await raised(home.token, { grievanceText: secret });
+    // Refused: a text that is not valid, another family's child, an unknown id, a second answer.
+    await raise(home.token, { grievanceText: `${secret}\u0000` });
+    await raise(home.token, { grievanceText: secret, studentProfileId: familyB.student });
+    await send(principal.token, RESOLVE, { id, response: `${answer}\u0000` });
+    await send(principal.token, RESOLVE, { id, response: answer });
+    await send(principal.token, RESOLVE, { id, response: answer });
+    await send(principal.token, RESOLVE, { id: randomUUID(), response: answer });
+    await send(home.token, RESOLVE, { id, response: answer });
+
+    const events = await vi.waitFor(() => {
+      const found = emit.mock.calls
+        .map(([payload]) => payload)
+        .filter(({ action }) => action === 'raiseGrievance' || action === 'resolveGrievance');
+      // Three raises and four answers; the role without the ability is stopped before the event.
+      expect(found.length).toBeGreaterThanOrEqual(7);
+      return found;
+    });
+    for (const event of events) {
+      const row = JSON.stringify(event);
+      expect(row).not.toContain(secret);
+      expect(row).not.toContain(answer);
+      expect(row).toContain('[REDACTED]');
+    }
+    expect(events.some(({ metadata }) => JSON.stringify(metadata).includes('"error"'))).toBe(true);
+    emit.mockRestore();
+  });
+
+  it('should keep the name of a member who left', async () => {
+    const teacher = await member(a, 'class_teacher', 'Departed');
+    const { id } = await raised(teacher.token);
+    await asAdmin((tx) =>
+      tx
+        .update(memberships)
+        .set({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID, isActive: false })
+        .where(eq(memberships.id, teacher.membershipId)),
+    );
+    const res = await send<{ grievance: Grievance }>(principal.token, ONE, { id });
+    expect(res.data?.grievance.raisedBy?.firstName).toEqual({ en: 'Departed' });
+  });
+
+  it('should keep the concerns of one person apart in two institutes', async () => {
+    const inA = await member(a, 'class_teacher', 'Asha in A');
+    const inB = await asAdmin(async (tx) => {
+      const roleId = await insertRole(tx, b, 'class_teacher');
+      const [membership] = await tx
+        .insert(memberships)
+        .values({ userId: inA.userId, roleId, tenantId: b.tenantId, abilities: [], ...BY })
+        .returning({ id: memberships.id });
+      await tx.insert(tenantUserProfiles).values({
+        userId: inA.userId,
+        tenantId: b.tenantId,
+        firstName: { en: 'Asha in B' },
+        ...BY,
+      });
+      return createInstituteToken({
+        sub: inA.userId,
+        tenantId: b.tenantId,
+        membershipId: membership.id,
+        roleId,
+      });
+    });
+    const rowA = await raised(inA.token);
+    const rowB = await raised(inB);
+    const mineOf = async (token: string) =>
+      (await send<{ myGrievances: Grievance[] }>(token, MY)).data?.myGrievances.map(({ id }) => id);
+    expect(await mineOf(inA.token)).toEqual([rowA.id]);
+    expect(await mineOf(inB)).toEqual([rowB.id]);
+    const staffA = await send<{ grievance: Grievance }>(adminToken, ONE, { id: rowA.id });
+    expect(staffA.data?.grievance.raisedBy?.firstName).toEqual({ en: 'Asha in A' });
+    const staffB = await send<{ grievance: Grievance }>(adminTokenB, ONE, { id: rowB.id });
+    expect(staffB.data?.grievance.raisedBy?.firstName).toEqual({ en: 'Asha in B' });
   });
 
   describe('privacy contact', () => {

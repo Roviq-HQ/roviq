@@ -49,7 +49,7 @@
     "empty": "You have not raised a concern.",
     "loadError": "Could not load your concerns. Check your connection and try again.",
     "limit": "You have {count} concerns without an answer. You can raise another one when the institute answers one of them.",
-    "impersonated": "Concerns belong to the person. They are not shown while you view as someone else."
+    "impersonated": "Concerns are not shown while you view as someone else."
   },
   "form": {
     "category": "What it is about",
@@ -107,5 +107,6 @@
   },
   "errors": {
     "INVALID_STATE_TRANSITION": "This concern has already been started or answered by someone else. Close it and open it again to see the latest."
-  }
+  },
+  "aboutUnlinked": "About a child no longer linked to you"
 }

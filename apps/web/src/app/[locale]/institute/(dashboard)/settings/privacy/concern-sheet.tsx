@@ -180,7 +180,9 @@ function AnswerForm({ id }: { id: string }) {
     validators: { onSubmit: zodValidator(schema) },
     onSubmit: async ({ value }) => {
       try {
-        await resolve({ variables: { id, response: normalizeGrievanceText(value.response) } });
+        await resolve({
+          variables: { id, input: { grievanceAnswerText: normalizeGrievanceText(value.response) } },
+        });
         toast.success(t('sheet.answered'));
       } catch (err) {
         setFormSubmitError(form, { title: t('sheet.failed'), description: errorCopy(err) });

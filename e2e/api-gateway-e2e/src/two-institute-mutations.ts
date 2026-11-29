@@ -223,7 +223,7 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'createTimetable.input.lunch': [],
   'createTimetable.input.workingDays': ['MONDAY'],
   'createTimetableDayOverride.input.overrideType': 'CANCELLATION',
-  'raiseGrievance.input.description': 'A concern of the two institute scan',
+  'raiseGrievance.input.grievanceText': 'A concern of the two institute scan',
   'resellerCreateInstituteRequest.input.firstAdmin.email': 'two-institute-scan@roviq.test',
   'resellerCreateInstituteRequest.input.slug': 'two-institute-scan',
   'resellerInviteTeamMember.input.email': 'two-institute-scan@roviq.test',

@@ -474,7 +474,7 @@ The **Version history** lists each version and the number of consent records tha
 2. Write 20 to 2,000 characters and click **Send**. The concern gets a number (for example `GRV-000012`) and cannot be edited or deleted.
 3. The institute's answer, due within 90 days, appears under the concern on the same page. You can have five concerns without an answer at a time.
 
-Concerns belong to the person: they are not shown in a "View as" session.
+Concerns are not shown in a "View as" session. A concern about a child you are no longer linked to does not name the child.
 
 **Concerns raised** is shown to the institute admin and the principal. Filter by status or **Overdue**, click a number to open it, **Mark as in progress** if you need time, then write the answer and click **Send answer**. An answer cannot be changed.
 

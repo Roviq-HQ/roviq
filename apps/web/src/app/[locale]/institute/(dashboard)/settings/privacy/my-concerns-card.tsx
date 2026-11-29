@@ -26,7 +26,7 @@ const { institutePrivacy } = testIds;
 /** The concerns the signed-in member raised, and the form to raise one. */
 export function MyConcernsCard() {
   const t = useTranslations('privacyConcerns');
-  // A concern is the member's own statement: nobody reads or raises it acting as them.
+  // The server refuses concerns in an impersonation session.
   const { isImpersonated } = useAuth();
   const [raising, setRaising] = useState(false);
   const { data, loading, refetch } = useQuery<MyGrievancesQuery>(MY_GRIEVANCES, {
@@ -111,6 +111,7 @@ function MyConcernItem({ concern }: { concern: MyConcern }) {
       <p className="text-xs text-muted-foreground">
         {t('raisedOn', { date: day(concern.raisedAt) })}
         {concern.student && ` · ${t('about', { name: person(concern.student) })}`}
+        {concern.studentNoLongerLinked && ` · ${t('aboutUnlinked')}`}
         {concern.status !== 'RESOLVED' && ` · ${t('answerBy', { date: day(concern.dueAt) })}`}
       </p>
       <ConcernText>{concern.description}</ConcernText>

@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { answerConcernsViaApi } from '../../shared/api-client';
 import { expect, test } from '../../shared/console-guardian';
 import { E2E_USERS } from '../../shared/seed-fixtures';
 
@@ -11,6 +12,10 @@ test('a guardian raises a concern and reads the answer of the institute', async 
   page,
   browser,
 }) => {
+  await page.goto('/en/settings/privacy');
+  await expect(page.getByTestId(ids.concerns)).toBeVisible({ timeout: 15_000 });
+  await answerConcernsViaApi(page);
+
   const text = `Please correct the blood group ${randomUUID()}`;
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const guardian = await context.newPage();

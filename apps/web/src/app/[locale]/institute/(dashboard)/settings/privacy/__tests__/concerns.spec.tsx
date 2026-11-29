@@ -60,10 +60,12 @@ const mine = (row: Partial<MyConcern> = {}): MyConcern => ({
   response: null,
   resolvedAt: null,
   student: null,
+  studentNoLongerLinked: false,
   ...row,
 });
+const { studentNoLongerLinked: _mineOnly, ...shared } = mine();
 const concern = (row: Partial<Concern> = {}): Concern => ({
-  ...mine(),
+  ...shared,
   __typename: 'Grievance',
   raisedBy: person('Sunita'),
   resolvedBy: null,
@@ -213,7 +215,7 @@ describe('my concerns card', () => {
     request: {
       query: RAISE_GRIEVANCE,
       variables: {
-        input: { category: 'CORRECTION', description: TEXT, studentProfileId: 'child-1' },
+        input: { category: 'CORRECTION', grievanceText: TEXT, studentProfileId: 'child-1' },
       },
     },
     ...result,
@@ -244,6 +246,17 @@ describe('my concerns card', () => {
     expect(item).toHaveTextContent('About Aarav');
     expect(item).toHaveTextContent('Answer of 21/11/2026');
     expect(item).not.toHaveTextContent('Answer due by');
+  });
+
+  it.each([
+    ['en', 'About a child no longer linked to you'],
+    ['hi', 'जो अब आपसे जुड़ा नहीं है'],
+  ] as const)('says a concern is about a child no longer linked (%s)', async (locale, copy) => {
+    renderCard(<MyConcernsCard />, {
+      locale,
+      apolloMocks: [myMock([mine({ studentNoLongerLinked: true })])],
+    });
+    expect(await screen.findByTestId(institutePrivacy.myConcern('g1'))).toHaveTextContent(copy);
   });
 
   it('raises a concern about a child after refusing an incomplete one', async () => {
@@ -378,7 +391,10 @@ describe('concerns raised card', () => {
         },
         listMock([concern({ status: 'IN_PROGRESS' })], {}, { maxUsageCount: 1 }),
         {
-          request: { query: RESOLVE_GRIEVANCE, variables: { id: 'g1', response: 'Corrected.' } },
+          request: {
+            query: RESOLVE_GRIEVANCE,
+            variables: { id: 'g1', input: { grievanceAnswerText: 'Corrected.' } },
+          },
           result: {
             data: {
               resolveGrievance: {
@@ -453,7 +469,10 @@ describe('concerns raised card', () => {
         listMock([concern()]),
         oneMock(concern()),
         {
-          request: { query: RESOLVE_GRIEVANCE, variables: { id: 'g1', response: 'Corrected.' } },
+          request: {
+            query: RESOLVE_GRIEVANCE,
+            variables: { id: 'g1', input: { grievanceAnswerText: 'Corrected.' } },
+          },
           ...refused('INVALID_STATE_TRANSITION'),
         },
       ],
@@ -476,6 +495,16 @@ describe('concerns raised card', () => {
     await within(await screen.findByTestId(institutePrivacy.concernSheet)).findByText(TEXT);
     expect(screen.queryByTestId(institutePrivacy.concernResponse)).not.toBeInTheDocument();
     expect(screen.queryByTestId(institutePrivacy.concernStartBtn)).not.toBeInTheDocument();
+  });
+
+  it('asks for nothing and lists nothing in an impersonation session', async () => {
+    auth.isImpersonated = true;
+    renderCard(<ConcernsRaisedCard />, { abilityRules: PRINCIPAL, apolloMocks: [] });
+    expect(await screen.findByTestId(institutePrivacy.concernsImpersonated)).toHaveTextContent(
+      'not shown while you view as someone else',
+    );
+    expect(screen.queryByTestId(institutePrivacy.concernFilter)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(institutePrivacy.concernsError)).not.toBeInTheDocument();
   });
 
   it('shows an empty list', async () => {

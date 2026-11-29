@@ -14,8 +14,8 @@ export const privacyConcernHelp = defineFieldHelp('instituteSettings.privacyConc
         hi: 'जवाब {days} दिन के अंदर देना होता है और इसी पेज पर दिखता है।',
       },
       {
-        en: 'Only the admin and the principal of the institute read it.',
-        hi: 'इसे सिर्फ़ संस्थान के एडमिन और प्रिंसिपल पढ़ते हैं।',
+        en: 'The admin and the principal of the institute read and answer it.',
+        hi: 'संस्थान के एडमिन और प्रिंसिपल इसे पढ़कर जवाब देते हैं।',
       },
       {
         en: 'What you send cannot be edited or deleted.',

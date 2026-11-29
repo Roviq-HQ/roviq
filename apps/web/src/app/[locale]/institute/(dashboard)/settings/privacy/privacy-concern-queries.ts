@@ -55,6 +55,7 @@ export const MY_GRIEVANCES = gql`
       overdue
       response
       resolvedAt
+      studentNoLongerLinked
       student {
         firstName
         lastName
@@ -157,8 +158,8 @@ export const START_GRIEVANCE = gql`
 `;
 
 export const RESOLVE_GRIEVANCE = gql`
-  mutation ResolveGrievance($id: ID!, $response: String!) {
-    resolveGrievance(id: $id, response: $response) {
+  mutation ResolveGrievance($id: ID!, $input: ResolveGrievanceInput!) {
+    resolveGrievance(id: $id, input: $input) {
       id
       status
       response

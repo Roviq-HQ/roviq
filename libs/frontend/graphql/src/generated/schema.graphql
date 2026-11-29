@@ -5089,14 +5089,9 @@ type Mutation {
   resendStaffSignInDetails(staffProfileId: ID!): Boolean!
 
   """
-  Answer a grievance. The answer is final and shown to the member who raised it.
+  Answer a grievance. The answer is final and shown to the member who raised it; not available in an impersonation session.
   """
-  resolveGrievance(
-    id: ID!
-
-    """Plain text, 1 to 2,000 characters; line breaks are kept"""
-    response: String!
-  ): Grievance!
+  resolveGrievance(id: ID!, input: ResolveGrievanceInput!): Grievance!
 
   """Resolve group members (triggers rule evaluation + cache refresh)"""
   resolveGroupMembers(groupId: ID!): GroupResolutionUpdate!
@@ -5189,7 +5184,7 @@ type Mutation {
     studentProfileId: ID!
   ): Boolean!
 
-  """OPEN → IN_PROGRESS"""
+  """OPEN → IN_PROGRESS; not available in an impersonation session"""
   startGrievance(id: ID!): Grievance!
   submitUpiProof(input: SubmitUpiProofInput!): PaymentModel!
   switchInstitute(currentRefreshToken: String!, membershipId: String!): AuthPayload!
@@ -5323,6 +5318,11 @@ type MyGrievance {
 
   """The student it concerns, when it concerns one who has a profile"""
   student: GrievancePerson
+
+  """
+  It concerns a child the caller is no longer linked to; `student` is null then
+  """
+  studentNoLongerLinked: Boolean!
 }
 
 """My profile as a guardian"""
@@ -6162,9 +6162,13 @@ type Query {
 
   """List grade schemes (optionally by kind)."""
   gradingSchemes(kind: String): [GradingSchemeModel!]!
+
+  """Not available in an impersonation session"""
   grievance(id: ID!): Grievance!
 
-  """The institute's grievances, newest first. `first` is capped at 100."""
+  """
+  The institute's grievances, newest first. `first` is capped at 100; not available in an impersonation session.
+  """
   grievances(after: String, filter: GrievanceFilterInput, first: Int = 25): GrievanceConnection!
   holiday(id: ID!): HolidayModel!
 
@@ -6283,7 +6287,7 @@ type Query {
   myFormHelpMode: FormHelpMode!
 
   """
-  The concerns the caller raised, newest first; not available in an impersonation session
+  The concerns the caller raised, the newest 100, newest first; not available in an impersonation session
   """
   myGrievances: [MyGrievance!]!
   myGroups: [GroupMembershipModel!]!
@@ -6485,7 +6489,7 @@ input RaiseGrievanceInput {
   category: GrievanceCategory!
 
   """Plain text, 20 to 2,000 characters; line breaks are kept"""
-  description: String!
+  grievanceText: String!
 
   """
   The student it concerns: the caller's linked child, or the caller's own profile
@@ -7090,6 +7094,12 @@ type ResellerUserProfileModel {
   Profile picture. Ask for `url(variant: SM)` in lists and `MD` in headers.
   """
   profileImage: FileRef
+}
+
+"""The institute's answer to a grievance"""
+input ResolveGrievanceInput {
+  """Plain text, 1 to 2,000 characters; line breaks are kept"""
+  grievanceAnswerText: String!
 }
 
 """

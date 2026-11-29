@@ -94,3 +94,37 @@ export async function instituteGraphql<TData>(
   }
   return body.data;
 }
+
+/**
+ * Answers every unanswered concern of the institute, so concerns an earlier run left behind do
+ * not use up the limit of the member who raises the next one.
+ */
+export async function answerConcernsViaApi(page: Page): Promise<void> {
+  const token = await instituteAccessToken(page);
+  if (!token) throw new Error('answerConcernsViaApi: no institute session on this page');
+  const send = async (query: string, variables: Record<string, unknown>) => {
+    const res = await page.request.post(API_URL, {
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      data: { query, variables },
+    });
+    const body = await res.json();
+    if (body.errors) throw new Error(`answerConcernsViaApi: ${JSON.stringify(body.errors)}`);
+    return body.data;
+  };
+  for (const status of ['OPEN', 'IN_PROGRESS']) {
+    const { grievances } = await send(
+      /* GraphQL */ `query OpenConcerns($status: GrievanceStatus!) {
+        grievances(filter: { status: $status }, first: 100) { edges { node { id } } }
+      }`,
+      { status },
+    );
+    for (const { node } of grievances.edges) {
+      await send(
+        /* GraphQL */ `mutation AnswerConcern($id: ID!) {
+          resolveGrievance(id: $id, input: { grievanceAnswerText: "Closed before an e2e run" }) { id }
+        }`,
+        { id: node.id },
+      );
+    }
+  }
+}

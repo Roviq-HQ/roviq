@@ -109,6 +109,7 @@ export const WITHOUT_DATA: Readonly<Record<string, string>> = {
   getCertificateTemplateFields: 'the seed has no certificate template',
   getGroup: 'the seed has no group',
   getTCDetails: 'the seed has no transfer certificate',
+  grievance: 'the seed has no grievance',
   invoicePayments: 'the seed has no invoice',
   listApplicationDocuments: 'the seed has no admission application',
   listGroupMembers: 'the seed has no group',

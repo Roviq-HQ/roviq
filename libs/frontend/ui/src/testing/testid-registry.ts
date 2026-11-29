@@ -1625,6 +1625,7 @@ export const testIds = {
     raiseSubmitBtn: 'privacy-raise-submit-btn',
     overdueBadge: 'privacy-concern-overdue',
     concerns: 'privacy-concerns',
+    concernsImpersonated: 'privacy-concerns-impersonated',
     concernsTable: 'privacy-concerns-table',
     concernsEmpty: 'privacy-concerns-empty',
     concernsError: 'privacy-concerns-error',

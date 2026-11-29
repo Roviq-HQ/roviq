@@ -25,10 +25,8 @@ export class GrievancePersonModel {
   admissionNumber!: string | null;
 }
 
-@ObjectType('MyGrievance', {
-  description: 'A concern about personal data, as the member who raised it sees it',
-})
-export class MyGrievanceModel {
+@ObjectType({ isAbstract: true })
+abstract class GrievanceBase {
   @Field(() => ID)
   id!: string;
 
@@ -69,10 +67,20 @@ export class MyGrievanceModel {
   resolvedAt!: Date | null;
 }
 
+@ObjectType('MyGrievance', {
+  description: 'A concern about personal data, as the member who raised it sees it',
+})
+export class MyGrievanceModel extends GrievanceBase {
+  @Field({
+    description: 'It concerns a child the caller is no longer linked to; `student` is null then',
+  })
+  studentNoLongerLinked!: boolean;
+}
+
 @ObjectType('Grievance', {
   description: 'A concern about personal data, as the staff who answer it see it',
 })
-export class GrievanceModel extends MyGrievanceModel {
+export class GrievanceModel extends GrievanceBase {
   @Field(() => GrievancePersonModel, {
     nullable: true,
     description: 'Null when the member has no profile in the institute',

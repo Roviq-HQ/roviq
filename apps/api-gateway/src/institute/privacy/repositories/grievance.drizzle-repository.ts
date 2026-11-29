@@ -26,11 +26,13 @@ import type {
   GrievanceQuery,
   GrievanceRecord,
   GrievanceTransitionResult,
+  OwnGrievanceRecord,
   RaiseGrievanceData,
   RaiseGrievanceResult,
 } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const OWN_LIST_LIMIT = 100;
 
 const IS_OVERDUE = sql<boolean>`(${grievancesLive.status} <> 'RESOLVED' AND ${grievancesLive.dueAt} < now())`;
 
@@ -140,24 +142,25 @@ async function readOne(
   return record ?? null;
 }
 
-/** The student is the member's linked child, or the member. */
-async function isOwnStudent(
+/** Those of the students who are the member's linked children, or the member. */
+async function ownStudents(
   tx: DrizzleDB,
   membershipId: string,
-  studentProfileId: string,
-): Promise<boolean> {
+  studentIds: string[],
+): Promise<Set<string>> {
+  if (studentIds.length === 0) return new Set();
+  const unique = [...new Set(studentIds)];
   const own = await tx
     .select({ id: studentProfilesLive.id })
     .from(studentProfilesLive)
     .where(
       and(
-        eq(studentProfilesLive.id, studentProfileId),
+        inArray(studentProfilesLive.id, unique),
         eq(studentProfilesLive.membershipId, membershipId),
       ),
     );
-  if (own.length > 0) return true;
   const linked = await tx
-    .select({ id: studentGuardianLinksLive.id })
+    .select({ id: studentGuardianLinksLive.studentProfileId })
     .from(studentGuardianLinksLive)
     .innerJoin(
       guardianProfilesLive,
@@ -170,12 +173,11 @@ async function isOwnStudent(
     .where(
       and(
         eq(guardianProfilesLive.membershipId, membershipId),
-        eq(studentGuardianLinksLive.studentProfileId, studentProfileId),
+        inArray(studentGuardianLinksLive.studentProfileId, unique),
         isNull(studentGuardianLinksLive.accessRevokedAt),
       ),
-    )
-    .limit(1);
-  return linked.length > 0;
+    );
+  return new Set([...own, ...linked].map((row) => row.id));
 }
 
 @Injectable()
@@ -190,7 +192,10 @@ export class GrievanceDrizzleRepository extends GrievanceRepository {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`grievance:${tenantId}:${membershipId}`}, 0))`,
       );
-      if (data.studentProfileId && !(await isOwnStudent(tx, membershipId, data.studentProfileId))) {
+      if (
+        data.studentProfileId &&
+        !(await ownStudents(tx, membershipId, [data.studentProfileId])).has(data.studentProfileId)
+      ) {
         return { kind: 'student_not_found' };
       }
       const [unanswered] = await tx
@@ -221,11 +226,11 @@ export class GrievanceDrizzleRepository extends GrievanceRepository {
         .returning({ id: grievances.id });
       const record = row && (await readOne(tx, tenantId, row.id));
       if (!record) throw new Error('Grievance insert returned no row');
-      return { kind: 'ok', record };
+      return { kind: 'ok', record: { ...record, studentNoLongerLinked: false } };
     });
   }
 
-  async listOwn(ctx: InstituteContext): Promise<GrievanceRecord[]> {
+  async listOwn(ctx: InstituteContext): Promise<OwnGrievanceRecord[]> {
     return withTenant(this.db, ctx, async (tx) => {
       const rows = await tx
         .select(columns)
@@ -236,8 +241,24 @@ export class GrievanceDrizzleRepository extends GrievanceRepository {
             eq(grievancesLive.raisedByMembershipId, ctx.membershipId),
           ),
         )
-        .orderBy(desc(grievancesLive.id));
-      return toRecords(tx, rows);
+        .orderBy(desc(grievancesLive.id))
+        .limit(OWN_LIST_LIMIT);
+      const linked = await ownStudents(
+        tx,
+        ctx.membershipId,
+        rows.flatMap((row) => (row.studentId ? [row.studentId] : [])),
+      );
+      const unlinked = new Set(
+        rows.filter((row) => row.studentId && !linked.has(row.studentId)).map((row) => row.id),
+      );
+      const records = await toRecords(
+        tx,
+        rows.map((row) => (unlinked.has(row.id) ? { ...row, studentId: null } : row)),
+      );
+      return records.map((record) => ({
+        ...record,
+        studentNoLongerLinked: unlinked.has(record.id),
+      }));
     });
   }
 

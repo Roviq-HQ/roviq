@@ -18,7 +18,11 @@ import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagi
 import type { GrievanceFilterInput } from './dto/grievance-filter.input';
 import type { RaiseGrievanceInput } from './dto/raise-grievance.input';
 import { GrievanceRepository } from './repositories/grievance.repository';
-import type { GrievanceRecord, GrievanceTransitionResult } from './repositories/types';
+import type {
+  GrievanceRecord,
+  GrievanceTransitionResult,
+  OwnGrievanceRecord,
+} from './repositories/types';
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
@@ -45,12 +49,14 @@ export class GrievanceService {
 
   constructor(private readonly repo: GrievanceRepository) {}
 
-  /** A grievance is the member's own statement, so nobody raises or reads it acting as them. */
-  async raise(ctx: InstituteContext, input: RaiseGrievanceInput): Promise<GrievanceRecord> {
+  // A grievance may be about the person who would act as someone else, so no operation here is
+  // open to an impersonation session.
+
+  async raise(ctx: InstituteContext, input: RaiseGrievanceInput): Promise<OwnGrievanceRecord> {
     assertOwnSession(ctx);
     const result = await this.repo.raise(ctx, {
       category: input.category,
-      description: this.text(input.description, 'description', {
+      description: this.text(input.grievanceText, 'grievanceText', {
         min: GRIEVANCE_DESCRIPTION_MIN_LENGTH,
         max: GRIEVANCE_DESCRIPTION_MAX_LENGTH,
       }),
@@ -69,7 +75,7 @@ export class GrievanceService {
     return result.record;
   }
 
-  async listOwn(ctx: InstituteContext): Promise<GrievanceRecord[]> {
+  async listOwn(ctx: InstituteContext): Promise<OwnGrievanceRecord[]> {
     assertOwnSession(ctx);
     return this.repo.listOwn(ctx);
   }
@@ -80,6 +86,7 @@ export class GrievanceService {
     first: number | null,
     after: string | null,
   ): Promise<GrievanceConnectionResult> {
+    assertOwnSession(ctx);
     const page = await this.repo.list(ctx, {
       status: filter.status ?? null,
       overdue: filter.overdue ?? false,
@@ -100,6 +107,7 @@ export class GrievanceService {
   }
 
   async get(ctx: InstituteContext, id: string): Promise<GrievanceRecord> {
+    assertOwnSession(ctx);
     const record = await this.repo.findById(ctx, id);
     if (!record) throw new BusinessException(ErrorCode.GRIEVANCE_NOT_FOUND, 'Grievance not found');
     return record;
@@ -114,7 +122,10 @@ export class GrievanceService {
   async resolve(ctx: InstituteContext, id: string, response: string): Promise<GrievanceRecord> {
     const current = await this.get(ctx, id);
     GRIEVANCE_STATE_MACHINE.assertTransition(current.status, GrievanceStatus.RESOLVED);
-    const text = this.text(response, 'response', { min: 1, max: GRIEVANCE_RESPONSE_MAX_LENGTH });
+    const text = this.text(response, 'grievanceAnswerText', {
+      min: 1,
+      max: GRIEVANCE_RESPONSE_MAX_LENGTH,
+    });
     return this.moved(await this.repo.resolve(ctx, id, text, ANSWERABLE), id);
   }
 

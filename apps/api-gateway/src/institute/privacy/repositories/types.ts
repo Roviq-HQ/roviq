@@ -22,6 +22,12 @@ export interface GrievanceRecord {
   resolvedBy: GrievancePersonRecord | null;
 }
 
+/** As the member who raised it sees it. */
+export interface OwnGrievanceRecord extends GrievanceRecord {
+  /** It concerns a child the member is no longer linked to; `student` is null then. */
+  studentNoLongerLinked: boolean;
+}
+
 export interface RaiseGrievanceData {
   category: GrievanceCategory;
   description: string;
@@ -29,7 +35,7 @@ export interface RaiseGrievanceData {
 }
 
 export type RaiseGrievanceResult =
-  | { kind: 'ok'; record: GrievanceRecord }
+  | { kind: 'ok'; record: OwnGrievanceRecord }
   | { kind: 'student_not_found' }
   | { kind: 'limit_reached' };
 

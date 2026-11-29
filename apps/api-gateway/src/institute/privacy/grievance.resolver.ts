@@ -10,6 +10,7 @@ import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
 import { GrievanceFilterInput } from './dto/grievance-filter.input';
 import { RaiseGrievanceInput } from './dto/raise-grievance.input';
+import { ResolveGrievanceInput } from './dto/resolve-grievance.input';
 import { type GrievanceConnectionResult, GrievanceService } from './grievance.service';
 import { GrievanceConnection, GrievanceModel, MyGrievanceModel } from './models/grievance.model';
 
@@ -33,7 +34,7 @@ export class GrievanceResolver {
 
   @Query(() => [MyGrievanceModel], {
     description:
-      'The concerns the caller raised, newest first; not available in an impersonation session',
+      'The concerns the caller raised, the newest 100, newest first; not available in an impersonation session',
   })
   myGrievances(@CurrentUser() user: AuthUser): Promise<MyGrievanceModel[]> {
     assertTenantContext(user);
@@ -41,7 +42,8 @@ export class GrievanceResolver {
   }
 
   @Query(() => GrievanceConnection, {
-    description: "The institute's grievances, newest first. `first` is capped at 100.",
+    description:
+      "The institute's grievances, newest first. `first` is capped at 100; not available in an impersonation session.",
   })
   @CheckAbility({ action: 'read', subject: 'Grievance' })
   grievances(
@@ -56,7 +58,7 @@ export class GrievanceResolver {
     return this.service.list(user, filter ?? {}, first ?? null, after ?? null);
   }
 
-  @Query(() => GrievanceModel)
+  @Query(() => GrievanceModel, { description: 'Not available in an impersonation session' })
   @CheckAbility({ action: 'read', subject: 'Grievance' })
   grievance(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
@@ -66,7 +68,9 @@ export class GrievanceResolver {
     return this.service.get(user, id);
   }
 
-  @Mutation(() => GrievanceModel, { description: 'OPEN → IN_PROGRESS' })
+  @Mutation(() => GrievanceModel, {
+    description: 'OPEN → IN_PROGRESS; not available in an impersonation session',
+  })
   @CheckAbility({ action: 'update', subject: 'Grievance' })
   startGrievance(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
@@ -77,16 +81,16 @@ export class GrievanceResolver {
   }
 
   @Mutation(() => GrievanceModel, {
-    description: 'Answer a grievance. The answer is final and shown to the member who raised it.',
+    description:
+      'Answer a grievance. The answer is final and shown to the member who raised it; not available in an impersonation session.',
   })
   @CheckAbility({ action: 'update', subject: 'Grievance' })
   resolveGrievance(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
-    @Args('response', { description: 'Plain text, 1 to 2,000 characters; line breaks are kept' })
-    response: string,
+    @Args('input') input: ResolveGrievanceInput,
     @CurrentUser() user: AuthUser,
   ): Promise<GrievanceModel> {
     assertTenantContext(user);
-    return this.service.resolve(user, id, response);
+    return this.service.resolve(user, id, input.grievanceAnswerText);
   }
 }

@@ -30,7 +30,7 @@ section headings; it ships no legal text.
 | `myConsentStatus`, `consentStatusForStudent` | Query | `read Consent` |
 | `privacyContact` | Query | Any member of the institute |
 | `updatePrivacyContact` | Mutation | `update_config Institute` |
-| `raiseGrievance`, `myGrievances` | Mutation, query | Any member, never an impersonation session; rows found by the token's membership |
+| `raiseGrievance`, `myGrievances` | Mutation, query | Any member; rows found by the token's membership |
 | `grievances`, `grievance` | Query | `read Grievance` |
 | `startGrievance`, `resolveGrievance` | Mutation | `update Grievance` |
 
@@ -82,6 +82,12 @@ No default role is granted a `PrivacyNotice` ability by name: `institute_admin` 
   20 to 2,000 characters of plain text (counted in code points, as the database does) and, if they
   want, a student: the caller's linked child or the caller's own student profile. Any other student
   answers `STUDENT_NOT_FOUND`. A category starts nothing by itself.
+- No grievance operation is open to an impersonation session, reading included
+  (`IMPERSONATION_OWN_ACCOUNT`); the page shows a note instead.
+- `myGrievances` lists the newest 100. When a guardian is no longer linked to the child a concern is
+  about, it returns no student and `studentNoLongerLinked: true`; the student's own list and the staff
+  list keep the name.
+- The text and the answer are not copied to the audit log.
 - The number is `GRV-000001` (sequence `grv_no`). The answer is due 90 days after it is raised
   (`GRIEVANCE_RESPONSE_DAYS`); past that and unanswered it is shown as overdue. The due time is shown
   only: nothing reminds anybody.

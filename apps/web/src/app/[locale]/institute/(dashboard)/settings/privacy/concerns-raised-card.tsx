@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuth } from '@roviq/auth';
 import { GRIEVANCE_STATUS_VALUES, type GrievanceStatus } from '@roviq/common-types';
 import { useQuery } from '@roviq/graphql';
 import {
@@ -48,6 +49,30 @@ function filterOf(view: View): { status?: GrievanceStatus; overdue?: boolean } {
 
 /** Every concern of the institute, for the staff who answer them. */
 export function ConcernsRaisedCard() {
+  const t = useTranslations('privacyConcerns');
+  // The server refuses concerns in an impersonation session.
+  const { isImpersonated } = useAuth();
+
+  return (
+    <Card data-testid={institutePrivacy.concerns}>
+      <CardHeader>
+        <CardTitle>{t('raised.title')}</CardTitle>
+        <CardDescription>{t('raised.description')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isImpersonated ? (
+          <p className="text-sm" data-testid={institutePrivacy.concernsImpersonated}>
+            {t('mine.impersonated')}
+          </p>
+        ) : (
+          <ConcernList />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ConcernList() {
   const t = useTranslations('privacyConcerns');
   const { day, person } = useConcernFormat();
   const [view, setView] = useQueryState('concerns', parseAsStringLiteral(VIEWS).withDefault('ALL'));
@@ -117,105 +142,99 @@ export function ConcernsRaisedCard() {
   ];
 
   return (
-    <Card data-testid={institutePrivacy.concerns}>
-      <CardHeader>
-        <CardTitle>{t('raised.title')}</CardTitle>
-        <CardDescription>{t('raised.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Select value={view} onValueChange={(value) => void setView(value as View)}>
-          <SelectTrigger
-            className="w-full sm:w-56"
-            aria-label={t('raised.filter')}
-            data-testid={institutePrivacy.concernFilter}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {VIEWS.map((value) => (
-              <SelectItem key={value} value={value}>
-                {value === 'ALL'
-                  ? t('raised.all')
-                  : value === 'OVERDUE'
-                    ? t('overdue')
-                    : t(`statuses.${value}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <>
+      <Select value={view} onValueChange={(value) => void setView(value as View)}>
+        <SelectTrigger
+          className="w-full sm:w-56"
+          aria-label={t('raised.filter')}
+          data-testid={institutePrivacy.concernFilter}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {VIEWS.map((value) => (
+            <SelectItem key={value} value={value}>
+              {value === 'ALL'
+                ? t('raised.all')
+                : value === 'OVERDUE'
+                  ? t('overdue')
+                  : t(`statuses.${value}`)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
-        {error && !data ? (
-          <Empty data-testid={institutePrivacy.concernsError}>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AlertTriangle />
-              </EmptyMedia>
-              <EmptyTitle>{t('raised.loadError')}</EmptyTitle>
-            </EmptyHeader>
-            <Button variant="outline" title={t('retry')} onClick={() => void refetch()}>
-              <RefreshCw className="me-2 size-4" aria-hidden="true" />
-              {t('retry')}
-            </Button>
-          </Empty>
-        ) : !loading && concerns.length === 0 ? (
-          <Empty data-testid={institutePrivacy.concernsEmpty}>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Inbox />
-              </EmptyMedia>
-              <EmptyTitle>
-                {view === 'ALL' ? t('raised.empty') : t('raised.emptyFiltered')}
-              </EmptyTitle>
-              {view === 'ALL' && <EmptyDescription>{t('raised.emptyHint')}</EmptyDescription>}
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <>
-            <ResponsiveDataTable
-              data-testid={institutePrivacy.concernsTable}
-              columns={columns}
-              data={concerns}
-              getRowId={(concern) => concern.id}
-              isLoading={loading && concerns.length === 0}
-              skeletonRows={3}
-              mobileCard={(concern) => (
-                <Button
-                  variant="ghost"
-                  className="h-auto min-h-11 w-full flex-col items-start gap-1 whitespace-normal p-0 text-start"
-                  title={t('raised.open', { number: concern.grievanceNumber })}
-                  onClick={() => setOpenId(concern.id)}
-                  data-testid={institutePrivacy.concernCard(concern.id)}
-                >
-                  <span className="font-medium">
-                    {concern.grievanceNumber} · {t(`categories.${concern.category}`)}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {person(concern.raisedBy)}
-                    {concern.student && ` · ${t('about', { name: person(concern.student) })}`}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {t('answerBy', { date: day(concern.dueAt) })}
-                  </span>
-                  <ConcernStatus status={concern.status} overdue={concern.overdue} />
-                </Button>
-              )}
-            />
-            <DataTablePagination
-              hasNextPage={connection?.pageInfo.hasNextPage ?? false}
-              isLoadingMore={isLoadingMore}
-              onLoadMore={loadMore}
-              totalCount={connection?.totalCount ?? 0}
-              currentCount={concerns.length}
-              labels={{
-                loadMore: t('pagination.loadMore'),
-                showing: t('pagination.showing'),
-                of: t('pagination.of'),
-              }}
-            />
-          </>
-        )}
-      </CardContent>
+      {error && !data ? (
+        <Empty data-testid={institutePrivacy.concernsError}>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <AlertTriangle />
+            </EmptyMedia>
+            <EmptyTitle>{t('raised.loadError')}</EmptyTitle>
+          </EmptyHeader>
+          <Button variant="outline" title={t('retry')} onClick={() => void refetch()}>
+            <RefreshCw className="me-2 size-4" aria-hidden="true" />
+            {t('retry')}
+          </Button>
+        </Empty>
+      ) : !loading && concerns.length === 0 ? (
+        <Empty data-testid={institutePrivacy.concernsEmpty}>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Inbox />
+            </EmptyMedia>
+            <EmptyTitle>
+              {view === 'ALL' ? t('raised.empty') : t('raised.emptyFiltered')}
+            </EmptyTitle>
+            {view === 'ALL' && <EmptyDescription>{t('raised.emptyHint')}</EmptyDescription>}
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <>
+          <ResponsiveDataTable
+            data-testid={institutePrivacy.concernsTable}
+            columns={columns}
+            data={concerns}
+            getRowId={(concern) => concern.id}
+            isLoading={loading && concerns.length === 0}
+            skeletonRows={3}
+            mobileCard={(concern) => (
+              <Button
+                variant="ghost"
+                className="h-auto min-h-11 w-full flex-col items-start gap-1 whitespace-normal p-0 text-start"
+                title={t('raised.open', { number: concern.grievanceNumber })}
+                onClick={() => setOpenId(concern.id)}
+                data-testid={institutePrivacy.concernCard(concern.id)}
+              >
+                <span className="font-medium">
+                  {concern.grievanceNumber} · {t(`categories.${concern.category}`)}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {person(concern.raisedBy)}
+                  {concern.student && ` · ${t('about', { name: person(concern.student) })}`}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {t('answerBy', { date: day(concern.dueAt) })}
+                </span>
+                <ConcernStatus status={concern.status} overdue={concern.overdue} />
+              </Button>
+            )}
+          />
+          <DataTablePagination
+            hasNextPage={connection?.pageInfo.hasNextPage ?? false}
+            isLoadingMore={isLoadingMore}
+            onLoadMore={loadMore}
+            totalCount={connection?.totalCount ?? 0}
+            currentCount={concerns.length}
+            labels={{
+              loadMore: t('pagination.loadMore'),
+              showing: t('pagination.showing'),
+              of: t('pagination.of'),
+            }}
+          />
+        </>
+      )}
       <ConcernSheet id={openId} onClose={() => setOpenId(null)} />
-    </Card>
+    </>
   );
 }

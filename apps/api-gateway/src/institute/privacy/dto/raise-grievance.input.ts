@@ -1,4 +1,5 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
+import { AuditMask } from '@roviq/audit';
 import { GrievanceCategory } from '@roviq/common-types';
 import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 
@@ -8,10 +9,12 @@ export class RaiseGrievanceInput {
   @IsEnum(GrievanceCategory)
   category!: GrievanceCategory;
 
-  // The service checks the length, so a bad text answers GRIEVANCE_INVALID.
+  // Masking is by name in every mutation, so the name is used nowhere else. The service checks the
+  // length, so a bad text answers GRIEVANCE_INVALID.
   @Field({ description: 'Plain text, 20 to 2,000 characters; line breaks are kept' })
   @IsString()
-  description!: string;
+  @AuditMask()
+  grievanceText!: string;
 
   @Field(() => ID, {
     nullable: true,
