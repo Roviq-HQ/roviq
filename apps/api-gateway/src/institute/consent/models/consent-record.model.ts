@@ -28,6 +28,12 @@ export class ConsentRecordModel {
   @Field(() => ConsentVerificationMethod, { nullable: true })
   verificationMethod?: ConsentVerificationMethod | null;
 
+  @Field(() => ID, {
+    description:
+      'The privacy notice shown for the grant; a withdrawal keeps the notice of the grant',
+  })
+  privacyNoticeId!: string;
+
   @Field(() => DateTimeScalar, { description: 'When this consent record was created' })
   createdAt!: Date;
 }

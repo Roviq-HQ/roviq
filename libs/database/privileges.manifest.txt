@@ -128,7 +128,7 @@ grant  | roviq_app | phone_numbers | SELECT | *
 grant  | roviq_app | plans | SELECT | *
 grant  | roviq_app | privacy_notices | INSERT | *
 grant  | roviq_app | privacy_notices | SELECT | *
-grant  | roviq_app | privacy_notices | UPDATE | *
+grant  | roviq_app | privacy_notices | UPDATE | is_active, updated_at, updated_by, version
 grant  | roviq_app | refresh_tokens | INSERT | *
 grant  | roviq_app | refresh_tokens | SELECT | *
 grant  | roviq_app | refresh_tokens | UPDATE | *

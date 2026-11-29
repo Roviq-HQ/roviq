@@ -25,6 +25,7 @@ import {
   sectionsLive,
   standardSubjectsLive,
   standardsLive,
+  subjects,
   subjectsLive,
   tenantUserProfiles,
   userProfiles,
@@ -40,7 +41,7 @@ import {
   type IntegrationAppResult,
   signedInAs,
 } from '@roviq/testing/integration';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminInstituteService } from '../../../admin/institute/admin-institute.service';
 import { AppModule } from '../../../app/app.module';
@@ -292,6 +293,37 @@ describe('Institute setup: approval workflow and direct creation (integration)',
     expect(welcome.mock.calls.map(([payload]) => payload.email).sort()).toEqual(
       [directEmail, approvedEmail, approvedEmail].sort(),
     );
+
+    // A retry that cannot find the subject without a board code must not take its namesake with one.
+    const linksOfCoded = () =>
+      withAdmin(result.db, mkAdminCtx('test:institute-setup'), (tx) =>
+        tx
+          .select({ standardId: standardSubjectsLive.standardId })
+          .from(standardSubjectsLive)
+          .innerJoin(subjectsLive, eq(subjectsLive.id, standardSubjectsLive.subjectId))
+          .where(
+            and(
+              eq(subjectsLive.tenantId, requested.id),
+              eq(subjectsLive.name, 'Mathematics'),
+              eq(subjectsLive.boardCode, '041'),
+            ),
+          ),
+      );
+    const before = await linksOfCoded();
+    await withAdmin(result.db, mkAdminCtx('test:institute-setup'), (tx) =>
+      tx
+        .update(subjects)
+        .set({ deletedAt: new Date() })
+        .where(
+          and(
+            eq(subjects.tenantId, requested.id),
+            eq(subjects.name, 'Mathematics'),
+            isNull(subjects.boardCode),
+          ),
+        ),
+    );
+    await run();
+    expect(await linksOfCoded()).toEqual(before);
     welcome.mockRestore();
   });
 

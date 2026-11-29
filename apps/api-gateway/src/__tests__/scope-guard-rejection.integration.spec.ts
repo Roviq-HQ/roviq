@@ -274,6 +274,11 @@ const INSTITUTE_OPS: readonly Op[] = [
     name: 'myConsentStatus',
     query: 'query { myConsentStatus { __typename } }',
   },
+  // PrivacyNoticeResolver
+  {
+    name: 'activePrivacyNotice',
+    query: 'query { activePrivacyNotice { __typename } }',
+  },
 ];
 
 describe('Cross-scope guard rejection', () => {

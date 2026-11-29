@@ -22,6 +22,7 @@ import {
   seedNotificationConfigs,
 } from './institutes';
 import { seedDemoMultiChildGuardian } from './multi-child-guardian';
+import { seedPrivacyNotices } from './privacy-notices';
 import { seedDemoStaffProfiles } from './staff-profiles';
 import { seedDemoSubjectTeacher } from './subject-teacher';
 import { seedTimetable } from './timetable';
@@ -39,6 +40,7 @@ export async function seedDemo(db: DrizzleDB): Promise<void> {
     await seedBrandingAndConfigs(tx, inst1.id, inst2.id);
     await seedIdentifiersAndAffiliations(tx, inst1.id, inst2.id);
     await seedNotificationConfigs(tx, [inst1.id, inst2.id]);
+    await seedPrivacyNotices(tx, [inst1.id, inst2.id]);
 
     const ay1 = await seedAcademicStructure(
       tx,

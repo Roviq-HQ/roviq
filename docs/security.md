@@ -73,6 +73,8 @@ Detail: [Architecture](architecture.md#file-storage), [Deployment](deployment.md
   same person belongs to cannot read it.
 - A guardian gets WhatsApp messages only while their consent for that purpose and that child is on
   record; withdrawing it applies to the next message.
+- Every consent record names the privacy notice the guardian was shown, and a published notice
+  cannot be changed (a database rule).
 
 Detail: [Auth](auth.md#people-and-phone-numbers-rov-292), [Deployment](deployment.md#notification-delivery).
 

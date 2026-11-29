@@ -1,14 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { ConsentPurpose, ConsentVerificationMethod } from '@roviq/common-types';
 import {
-  consentRecords,
   DRIZZLE_DB,
   type DrizzleDB,
   guardianProfilesLive,
   mkInstituteCtx,
+  privacyNoticesLive,
   studentGuardianLinksLive,
   withTenant,
 } from '@roviq/database';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, type SQL, sql } from 'drizzle-orm';
 import { ConsentRepository } from './consent.repository';
 import type {
   ConsentGrantData,
@@ -16,6 +17,18 @@ import type {
   ConsentWriteData,
   LatestConsentRow,
 } from './types';
+
+/** What the INSERT returns; `execute` gives timestamps as text. */
+type InsertedConsentRow = {
+  id: string;
+  purpose: ConsentPurpose;
+  is_granted: boolean;
+  granted_at: string | null;
+  withdrawn_at: string | null;
+  verification_method: ConsentVerificationMethod | null;
+  privacy_notice_id: string;
+  created_at: string;
+};
 
 @Injectable()
 export class ConsentDrizzleRepository extends ConsentRepository {
@@ -61,51 +74,102 @@ export class ConsentDrizzleRepository extends ConsentRepository {
     return links.length > 0;
   }
 
-  async insertGrant(data: ConsentGrantData): Promise<ConsentRecordRow> {
-    const rows = await withTenant(
-      this.db,
-      mkInstituteCtx(data.tenantId, 'service:consent'),
-      async (tx) => {
-        return tx
-          .insert(consentRecords)
-          .values({
-            tenantId: data.tenantId,
-            guardianProfileId: data.guardianProfileId,
-            studentProfileId: data.studentProfileId,
-            purpose: data.purpose,
-            isGranted: true,
-            grantedAt: new Date(),
-            verificationMethod: data.verificationMethod,
-            ipAddress: data.ipAddress,
-            userAgent: data.userAgent,
-          })
-          .returning();
-      },
-    );
-    return rows[0];
+  async insertGrant(data: ConsentGrantData): Promise<ConsentRecordRow | null> {
+    return this.insertUnderNotice({
+      data,
+      isGranted: true,
+      verificationMethod: data.verificationMethod,
+      noticeWhere: sql`n.id = ${data.privacyNoticeId}::uuid AND n.is_active`,
+    });
   }
 
-  async insertWithdrawal(data: ConsentWriteData): Promise<ConsentRecordRow> {
-    const rows = await withTenant(
+  async insertWithdrawal(data: ConsentWriteData): Promise<ConsentRecordRow | null> {
+    return this.insertUnderNotice({
+      data,
+      isGranted: false,
+      verificationMethod: null,
+      noticeWhere: sql`n.id = COALESCE(
+        (SELECT c.privacy_notice_id FROM consent_records c
+          JOIN privacy_notices_live g ON g.id = c.privacy_notice_id AND g.tenant_id = c.tenant_id
+          WHERE c.tenant_id = ${data.tenantId}::uuid
+            AND c.guardian_profile_id = ${data.guardianProfileId}::uuid
+            AND c.student_profile_id = ${data.studentProfileId}::uuid
+            AND c.purpose = ${data.purpose}
+            AND c.is_granted
+          ORDER BY c.created_at DESC, c.id DESC
+          LIMIT 1),
+        (SELECT a.id FROM privacy_notices_live a
+          WHERE a.tenant_id = ${data.tenantId}::uuid
+          ORDER BY a.is_active DESC, a.notice_version DESC, (a.language = 'en') DESC
+          LIMIT 1)
+      )`,
+    });
+  }
+
+  /**
+   * Check and write are one statement: a grant that starts after a publish committed cannot name
+   * the retired notice. One already running may still store it, the notice the guardian was shown.
+   * No matching notice: no row.
+   */
+  private async insertUnderNotice(params: {
+    data: ConsentWriteData;
+    isGranted: boolean;
+    verificationMethod: ConsentGrantData['verificationMethod'];
+    noticeWhere: SQL;
+  }): Promise<ConsentRecordRow | null> {
+    const { data, isGranted, verificationMethod, noticeWhere } = params;
+    const at = new Date().toISOString();
+    const result = await withTenant(
       this.db,
       mkInstituteCtx(data.tenantId, 'service:consent'),
+      (tx) =>
+        tx.execute<InsertedConsentRow>(sql`
+          INSERT INTO consent_records (
+            tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted,
+            granted_at, withdrawn_at, verification_method, ip_address, user_agent,
+            privacy_notice_id
+          )
+          SELECT
+            n.tenant_id, ${data.guardianProfileId}::uuid, ${data.studentProfileId}::uuid,
+            ${data.purpose}, ${isGranted}::boolean,
+            ${isGranted ? at : null}::timestamptz, ${isGranted ? null : at}::timestamptz,
+            ${verificationMethod}, ${data.ipAddress}::inet, ${data.userAgent},
+            n.id
+          FROM privacy_notices_live n
+          WHERE n.tenant_id = ${data.tenantId}::uuid AND ${noticeWhere}
+          RETURNING id, purpose, is_granted, granted_at, withdrawn_at, verification_method,
+            privacy_notice_id, created_at
+        `),
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      purpose: row.purpose,
+      isGranted: row.is_granted,
+      grantedAt: row.granted_at === null ? null : new Date(row.granted_at),
+      withdrawnAt: row.withdrawn_at === null ? null : new Date(row.withdrawn_at),
+      verificationMethod: row.verification_method,
+      privacyNoticeId: row.privacy_notice_id,
+      createdAt: new Date(row.created_at),
+    };
+  }
+
+  async hasActivePrivacyNotice(tenantId: string): Promise<boolean> {
+    const rows = await withTenant(
+      this.db,
+      mkInstituteCtx(tenantId, 'service:consent'),
       async (tx) => {
         return tx
-          .insert(consentRecords)
-          .values({
-            tenantId: data.tenantId,
-            guardianProfileId: data.guardianProfileId,
-            studentProfileId: data.studentProfileId,
-            purpose: data.purpose,
-            isGranted: false,
-            withdrawnAt: new Date(),
-            ipAddress: data.ipAddress,
-            userAgent: data.userAgent,
-          })
-          .returning();
+          .select({ id: privacyNoticesLive.id })
+          .from(privacyNoticesLive)
+          .where(
+            and(eq(privacyNoticesLive.tenantId, tenantId), eq(privacyNoticesLive.isActive, true)),
+          )
+          .limit(1);
       },
     );
-    return rows[0];
+    return rows.length > 0;
   }
 
   async latestForStudent(tenantId: string, studentProfileId: string): Promise<LatestConsentRow[]> {

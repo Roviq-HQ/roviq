@@ -21,10 +21,12 @@ export {
 // Test data factories — create fresh institutes/resellers per suite.
 export {
   type CreateTestInstituteOptions,
+  type CreateTestPrivacyNoticeOptions,
   cleanupTestInstitute,
   cleanupTestReseller,
   cleanupTestTeacher,
   createTestInstitute,
+  createTestPrivacyNotice,
   createTestReseller,
   createTestTeacher,
   RESELLER_DIRECT_ID,

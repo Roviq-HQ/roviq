@@ -12,7 +12,7 @@ import {
   subjectsLive,
   withTenant,
 } from '@roviq/database';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { SubjectTemplate } from '../board-templates';
 import { InstituteSeederRepository } from './institute-seeder.repository';
 import type { StandardSeed } from './types';
@@ -161,7 +161,7 @@ export class InstituteSeederDrizzleRepository extends InstituteSeederRepository 
                 eq(subjectsLive.name, tmpl.name),
                 tmpl.boardCode
                   ? eq(subjectsLive.boardCode, tmpl.boardCode)
-                  : eq(subjectsLive.name, tmpl.name),
+                  : isNull(subjectsLive.boardCode),
               ),
             );
 

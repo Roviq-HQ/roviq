@@ -35,6 +35,7 @@ import {
   cleanupTestTeacher,
   createMock,
   createTestInstitute,
+  createTestPrivacyNotice,
   createTestTeacher,
   type TestInstitute,
   type TestTeacher,
@@ -127,6 +128,8 @@ describe('notification pipeline (integration)', () => {
   let db: DrizzleDB;
   let institute: TestInstitute;
   let foreignInstitute: TestInstitute;
+  /** The privacy notice of each institute, by tenant id: every consent row names one. */
+  const noticeIds = new Map<string, string>();
   let student: TestTeacher;
   let guardian: TestTeacher;
   let studentProfileId: string;
@@ -237,6 +240,9 @@ describe('notification pipeline (integration)', () => {
     db = createDrizzleDb(pool);
     institute = await createTestInstitute(db);
     foreignInstitute = await createTestInstitute(db);
+    for (const { tenantId } of [institute, foreignInstitute]) {
+      noticeIds.set(tenantId, await createTestPrivacyNotice(db, tenantId));
+    }
     student = await createTestTeacher(db, institute.tenantId);
     guardian = await createTestTeacher(db, institute.tenantId);
     userIds.push(institute.userId, foreignInstitute.userId, student.userId, guardian.userId);
@@ -621,9 +627,9 @@ describe('notification pipeline (integration)', () => {
     async function recordConsent(isGranted: boolean, tenantId = institute.tenantId) {
       await superPool.query(
         `INSERT INTO consent_records
-           (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted)
-         VALUES ($1, $2, $3, 'WHATSAPP_COMMUNICATION', $4)`,
-        [tenantId, guardianProfileId, studentProfileId, isGranted],
+           (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, privacy_notice_id)
+         VALUES ($1, $2, $3, 'WHATSAPP_COMMUNICATION', $4, $5)`,
+        [tenantId, guardianProfileId, studentProfileId, isGranted, noticeIds.get(tenantId)],
       );
     }
 

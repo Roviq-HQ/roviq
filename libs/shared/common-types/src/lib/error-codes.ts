@@ -169,6 +169,14 @@ export const ErrorCode = {
   /** Cannot unlink a student's only guardian — link another guardian first */
   LAST_GUARDIAN_CANNOT_BE_DELETED: 'LAST_GUARDIAN_CANNOT_BE_DELETED',
 
+  // ── Privacy notice ─────────────────────────────────────
+  /** Consent cannot be recorded: the institute has not published a privacy notice */
+  PRIVACY_NOTICE_NOT_PUBLISHED: 'PRIVACY_NOTICE_NOT_PUBLISHED',
+  /** The notice the guardian was shown is not an active notice of this institute */
+  PRIVACY_NOTICE_OUTDATED: 'PRIVACY_NOTICE_OUTDATED',
+  /** Notice text missing in English, repeated for a language, too short, too long or not plain text */
+  PRIVACY_NOTICE_INVALID: 'PRIVACY_NOTICE_INVALID',
+
   // ── Leaving an institute ───────────────────────────────
   /** Deleting this profile would end the caller's own membership of the institute */
   CANNOT_REMOVE_OWN_MEMBERSHIP: 'CANNOT_REMOVE_OWN_MEMBERSHIP',
@@ -665,6 +673,9 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   SECTION_STANDARD_MISMATCH: HttpStatus.BAD_REQUEST,
   STUDENT_NOT_ENROLLED: HttpStatus.BAD_REQUEST,
   INVALID_DOCUMENT_TYPE: HttpStatus.UNPROCESSABLE_ENTITY,
+  PRIVACY_NOTICE_NOT_PUBLISHED: HttpStatus.UNPROCESSABLE_ENTITY,
+  PRIVACY_NOTICE_OUTDATED: HttpStatus.CONFLICT,
+  PRIVACY_NOTICE_INVALID: HttpStatus.BAD_REQUEST,
   GUARDIAN_ALREADY_LINKED: HttpStatus.CONFLICT,
   PRIMARY_GUARDIAN_REQUIRED: HttpStatus.BAD_REQUEST,
   REPLACEMENT_PRIMARY_GUARDIAN_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,

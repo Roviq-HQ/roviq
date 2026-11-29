@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   foreignKey,
   integer,
   pgTable,
@@ -21,6 +22,10 @@ import { institutes } from '../tenant/institutes';
  * - Standalone and independently understandable
  * - Available in at least English and Hindi
  * - Versioned (new version doesn't invalidate old consents)
+ *
+ * A notice is never edited once stored: `roviq_app` may update only `is_active` and the
+ * tracking columns (column grants), so publishing a new version retires the old one and
+ * the text a consent record points at stays as the guardian saw it.
  *
  * Three-tier RLS enforced.
  */
@@ -55,6 +60,16 @@ export const privacyNotices = pgTable(
     uniqueIndex('uq_notice_version')
       .on(table.tenantId, table.noticeVersion, table.language)
       .where(sql`${table.deletedAt} IS NULL`),
+
+    /** One active notice per language per tenant */
+    uniqueIndex('uq_privacy_notice_active')
+      .on(table.tenantId, table.language)
+      .where(sql`${table.isActive} AND ${table.deletedAt} IS NULL`),
+
+    check(
+      'chk_privacy_notice_published',
+      sql`NOT ${table.isActive} OR ${table.publishedAt} IS NOT NULL`,
+    ),
 
     ...tenantPolicies('privacy_notices'),
   ],
