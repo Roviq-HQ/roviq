@@ -39,6 +39,8 @@ No default role is granted a `PrivacyNotice` ability by name: `institute_admin` 
   notice per institute and language.
 - A stored notice never changes: the institute role may update only `is_active` and the tracking
   columns of `privacy_notices`, and may not delete.
+- A retired notice cannot be made active again: the trigger `privacy_notices_no_reactivation` refuses it
+  for every role. To show an old text again, publish it as a new version.
 - A new institute starts with no notice, and its guardians cannot give consent until it publishes
   one.
 - Version 0 (English, never active, no publish time) stands for consent recorded before notices
@@ -48,11 +50,13 @@ No default role is granted a `PrivacyNotice` ability by name: `institute_admin` 
 
 - `consent_records` is append-only and `privacy_notice_id` is required.
 - **Giving**: the client sends the id of the text it showed (`privacyNoticeId`). The record is
-  written by one statement that selects the notice while it is active, so a publish cannot come
-  between the check and the write. No active notice in the institute: `PRIVACY_NOTICE_NOT_PUBLISHED`.
+  written by one statement that also checks the notice is active: a grant that starts after a publish
+  committed is refused for the retired notice. A grant already running when the publish commits may
+  still store it, which is the notice the guardian was shown. No active notice in the institute: `PRIVACY_NOTICE_NOT_PUBLISHED`.
   Any other id (an old version, another institute's, unknown): `PRIVACY_NOTICE_OUTDATED`. Nothing is
   written and no event is sent on a refusal.
 - **Withdrawing** keeps the notice of the latest consent for the same guardian, child and purpose,
-  whatever has been published since. With no earlier consent it names the active English notice. It
-  is refused only in an institute with neither.
+  whatever has been published since. A deleted notice is passed over for that of an earlier consent;
+  with none it names the active notice, English first, or else the newest one. It is refused only in
+  an institute with no notice at all (`PRIVACY_NOTICE_NOT_PUBLISHED`).
 - Events: `CONSENT.given`, `CONSENT.withdrawn`. Publishing a notice sends none.

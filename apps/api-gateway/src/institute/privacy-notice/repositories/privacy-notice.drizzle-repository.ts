@@ -64,7 +64,13 @@ export class PrivacyNoticeDrizzleRepository extends PrivacyNoticeRepository {
           guardianCount: sql<number>`(count(DISTINCT ${consentRecords.guardianProfileId}) FILTER (WHERE ${consentRecords.isGranted}))::int`,
         })
         .from(privacyNoticesLive)
-        .leftJoin(consentRecords, eq(consentRecords.privacyNoticeId, privacyNoticesLive.id))
+        .leftJoin(
+          consentRecords,
+          and(
+            eq(consentRecords.privacyNoticeId, privacyNoticesLive.id),
+            eq(consentRecords.tenantId, ctx.tenantId),
+          ),
+        )
         .where(eq(privacyNoticesLive.tenantId, ctx.tenantId))
         .groupBy(privacyNoticesLive.noticeVersion)
         .orderBy(desc(privacyNoticesLive.noticeVersion)),

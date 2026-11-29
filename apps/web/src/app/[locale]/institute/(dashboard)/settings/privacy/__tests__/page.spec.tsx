@@ -125,7 +125,7 @@ describe('privacy notice page', () => {
     });
     const current = within(await screen.findByTestId(institutePrivacy.historyRow(1)));
     expect(current.getByText('In force')).toBeInTheDocument();
-    expect(current.getByText('English, हिन्दी')).toBeInTheDocument();
+    expect(current.getByText('English, हिंदी')).toBeInTheDocument();
     expect(current.getByText('7')).toBeInTheDocument();
     const old = within(screen.getByTestId(institutePrivacy.historyRow(0)));
     expect(old.getByText('Before notices')).toBeInTheDocument();

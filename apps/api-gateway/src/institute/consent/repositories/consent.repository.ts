@@ -16,8 +16,8 @@ export abstract class ConsentRepository {
   /** Null, and nothing written, when the notice is not an active notice of the institute. */
   abstract insertGrant(data: ConsentGrantData): Promise<ConsentRecordRow | null>;
   /**
-   * Keeps the notice of the consent being withdrawn, or the active English notice when there was
-   * none. Null, and nothing written, when the institute has neither.
+   * Keeps the notice of the latest grant whose notice is not deleted, else the active notice, else
+   * the newest one. Null, and nothing written, when the institute has no notice.
    */
   abstract insertWithdrawal(data: ConsentWriteData): Promise<ConsentRecordRow | null>;
   abstract hasActivePrivacyNotice(tenantId: string): Promise<boolean>;

@@ -90,6 +90,7 @@ export class ConsentDrizzleRepository extends ConsentRepository {
       verificationMethod: null,
       noticeWhere: sql`n.id = COALESCE(
         (SELECT c.privacy_notice_id FROM consent_records c
+          JOIN privacy_notices_live g ON g.id = c.privacy_notice_id AND g.tenant_id = c.tenant_id
           WHERE c.tenant_id = ${data.tenantId}::uuid
             AND c.guardian_profile_id = ${data.guardianProfileId}::uuid
             AND c.student_profile_id = ${data.studentProfileId}::uuid
@@ -98,14 +99,17 @@ export class ConsentDrizzleRepository extends ConsentRepository {
           ORDER BY c.created_at DESC, c.id DESC
           LIMIT 1),
         (SELECT a.id FROM privacy_notices_live a
-          WHERE a.tenant_id = ${data.tenantId}::uuid AND a.is_active AND a.language = 'en')
+          WHERE a.tenant_id = ${data.tenantId}::uuid
+          ORDER BY a.is_active DESC, a.notice_version DESC, (a.language = 'en') DESC
+          LIMIT 1)
       )`,
     });
   }
 
   /**
-   * One statement, so a notice published meanwhile cannot come between the check of the notice and
-   * the write. No matching notice: no row.
+   * Check and write are one statement: a grant that starts after a publish committed cannot name
+   * the retired notice. One already running may still store it, the notice the guardian was shown.
+   * No matching notice: no row.
    */
   private async insertUnderNotice(params: {
     data: ConsentWriteData;

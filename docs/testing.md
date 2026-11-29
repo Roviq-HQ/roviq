@@ -132,6 +132,11 @@ Tested in `libs/database/src/__tests__/app-role-write-privileges.integration.spe
 - An institute cannot change its own code.
 - A reseller that held the `deleted_at` column would still be refused by `institutes_delete_admin_only`.
 
+Tested in `libs/database/src/__tests__/bot-consent-schema.integration.spec.ts`, each attempted:
+
+- `roviq_app` can neither change nor delete a consent record, and cannot store one without a privacy notice or with another institute's.
+- `roviq_app` changes a stored privacy notice only to retire it, never its text. One notice per institute and language is active, and an active one has a publish time. A retired notice cannot be made active again, by any role.
+
 The E2E sections keep the numbering used when the suite was first written, which is one higher than the issue's from 16 on.
 
 CI runs the database and session specs as the named step **Auth Security Invariants** in the `test` job, before the full integration suite. The E2E spec runs in the `e2e-api` job.

@@ -547,6 +547,41 @@ describe('privacy notices (ROV-273)', () => {
       expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
     });
 
+    it('should withdraw when the notice of the grant was deleted, naming the next one', async () => {
+      const softDelete = (id: string) =>
+        asAdmin((tx) =>
+          tx
+            .update(privacyNotices)
+            .set({ isActive: false, deletedAt: new Date(), deletedBy: SYSTEM_USER_ID })
+            .where(eq(privacyNotices.id, id)),
+        );
+      const v1 = await publish(admin, english());
+      expect((await grant(idOf(v1))).errors).toBeUndefined();
+      const v2 = await publish(admin, english(`${EN} second`));
+      expect((await grant(idOf(v2))).errors).toBeUndefined();
+      const v3 = await publish(admin, english(`${EN} third`));
+      const withdrawnUnder = async () => {
+        const res = await withdraw();
+        expect(res.errors).toBeUndefined();
+        return res.data?.withdrawConsent.privacyNoticeId;
+      };
+
+      await softDelete(idOf(v2));
+      expect(await withdrawnUnder()).toBe(idOf(v1));
+      await softDelete(idOf(v1));
+      expect(await withdrawnUnder()).toBe(idOf(v3));
+      await asAdmin((tx) =>
+        tx
+          .update(privacyNotices)
+          .set({ isActive: false })
+          .where(eq(privacyNotices.id, idOf(v3))),
+      );
+      expect(await withdrawnUnder()).toBe(idOf(v3));
+      await softDelete(idOf(v3));
+      const refused = await withdraw();
+      expect(refused.errors?.[0]?.extensions?.code).toBe(ErrorCode.PRIVACY_NOTICE_NOT_PUBLISHED);
+    });
+
     it('should withdraw a consent recorded under the placeholder while no notice is active', async () => {
       const placeholder = await asAdmin(async (tx) => {
         const [notice] = await tx

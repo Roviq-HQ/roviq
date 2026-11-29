@@ -15,7 +15,7 @@
 
 import { CONSENT_PURPOSE_VALUES, type ConsentPurpose, ErrorCode } from '@roviq/common-types';
 import { extractGraphQLErrorCode, gql, useMutation, useQuery } from '@roviq/graphql';
-import { useFormatDate, useI18nField } from '@roviq/i18n';
+import { Link, useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   Alert,
   AlertDescription,
@@ -47,7 +47,6 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { parseISO } from 'date-fns';
 import { AlertTriangle, RefreshCw, ShieldCheck, Users } from 'lucide-react';
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -440,14 +439,19 @@ function PurposeRow({
       onChange();
     } catch (err) {
       const code = extractGraphQLErrorCode(err);
-      if (code === ErrorCode.PRIVACY_NOTICE_OUTDATED) {
-        await onNoticeChanged();
-        setNoticeChanged(true);
-        return;
-      }
-      if (code === ErrorCode.PRIVACY_NOTICE_NOT_PUBLISHED) {
-        setGrantOpen(false);
-        await onNoticeChanged();
+      const outdated = code === ErrorCode.PRIVACY_NOTICE_OUTDATED;
+      if (outdated || code === ErrorCode.PRIVACY_NOTICE_NOT_PUBLISHED) {
+        if (!outdated) setGrantOpen(false);
+        try {
+          await onNoticeChanged();
+        } catch {
+          toast.error(t('errors.grantFailed'));
+          return;
+        }
+        if (outdated) {
+          setNoticeChanged(true);
+          return;
+        }
       }
       toast.error(errorCopy(err, t('errors.grantFailed')));
     }
