@@ -88,5 +88,9 @@
   "EMAIL_TAKEN": "This email address already belongs to a Roviq account. Use a different email address, or leave it empty.",
   "PRIVACY_NOTICE_NOT_PUBLISHED": "The institute has not published its privacy notice, so consent cannot be saved. Ask the institute office to publish it.",
   "PRIVACY_NOTICE_OUTDATED": "The privacy notice has changed. Read the new one and try again.",
-  "PRIVACY_NOTICE_INVALID": "The notice text is not valid. Check its length and try again."
+  "PRIVACY_NOTICE_INVALID": "The notice text is not valid. Check its length and try again.",
+  "PRIVACY_CONTACT_INVALID": "The contact is not valid. Check the name, the e-mail and the phone number.",
+  "GRIEVANCE_NOT_FOUND": "This concern was not found. Refresh the page and try again.",
+  "GRIEVANCE_INVALID": "The text is not valid. Check its length and try again.",
+  "GRIEVANCE_LIMIT_REACHED": "You have 5 concerns without an answer. You can raise another one when the institute answers one of them."
 }

@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * The institute's privacy notice (ROV-273). Every member reads the version in force; a role that
- * may publish writes the next one, and sees which version each consent was given under.
+ * Privacy: the institute's notice, whom to contact, and concerns about personal data. Every member
+ * reads the notice in force (ROV-273) and raises concerns (ROV-172); a role that may publish writes
+ * the next version, and the staff who answer see every concern.
  */
 
 import { useQuery } from '@roviq/graphql';
@@ -30,6 +31,9 @@ import { parseISO } from 'date-fns';
 import { AlertTriangle, FileText, RefreshCw } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ConcernsRaisedCard } from './concerns-raised-card';
+import { ContactCard } from './contact-card';
+import { MyConcernsCard } from './my-concerns-card';
 import { NoticeHistory } from './notice-history';
 import { PrivacyNoticeBody } from './privacy-notice-body';
 import { ACTIVE_PRIVACY_NOTICE, noticeTextFor, PRIVACY_NOTICES } from './privacy-notice-queries';
@@ -84,6 +88,16 @@ export default function PrivacyNoticePage() {
     </Can>
   );
 
+  const sections = (
+    <>
+      <ContactCard />
+      <MyConcernsCard />
+      <Can I="read" a="Grievance">
+        <ConcernsRaisedCard />
+      </Can>
+    </>
+  );
+
   if (!activeQuery.data && activeQuery.loading) {
     return (
       <div className="space-y-6" aria-busy="true">
@@ -119,6 +133,7 @@ export default function PrivacyNoticePage() {
             </Button>
           </EmptyContent>
         </Empty>
+        {sections}
       </div>
     );
   }
@@ -140,7 +155,7 @@ export default function PrivacyNoticePage() {
       ) : notice && text ? (
         <Card data-testid={institutePrivacy.current}>
           <CardHeader>
-            <CardTitle>{t('version', { version: notice.version })}</CardTitle>
+            <CardTitle>{t('noticeTitle', { version: notice.version })}</CardTitle>
             <CardDescription>
               {t('publishedOn', { date: format(parseISO(notice.publishedAt), 'dd/MM/yyyy') })}
               {text.language !== locale && ` · ${t('onlyEnglish')}`}
@@ -170,6 +185,7 @@ export default function PrivacyNoticePage() {
       )}
 
       {canReadHistory && versions.length > 0 && <NoticeHistory versions={versions} />}
+      {sections}
     </div>
   );
 }

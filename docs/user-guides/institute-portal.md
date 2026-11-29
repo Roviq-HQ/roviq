@@ -24,7 +24,7 @@ This guide is for institute administrators, teachers, clerks, and staff who use 
    - [Payments](#payments)
 7. [Settings](#settings)
    - [Institute Settings](#institute-settings)
-   - [Privacy Notice](#privacy-notice)
+   - [Privacy](#privacy)
    - [Notification Preferences](#notification-preferences)
    - [Notification Delivery](#notification-delivery)
    - [Sessions](#sessions)
@@ -453,11 +453,11 @@ The **Storage** card on the Settings page shows how much storage your institute 
 
 ---
 
-### Privacy Notice
+### Privacy
 
-Read what the institute tells families about the personal data it keeps. In the sidebar, click **Privacy notice** (under the System group). Every member of the institute can open it.
+Read what the institute tells families about the personal data it keeps, see whom to contact, and raise a concern. In the sidebar, click **Privacy** (under the System group). Every member of the institute can open it.
 
-The institute admin publishes it:
+The institute admin publishes the privacy notice:
 
 1. Click **Write the privacy notice**, or **Publish a new version** when there is one already.
 2. Type the English text (200 to 15,000 characters). **Insert headings** gives you section headings to fill in. The Hindi text is optional; without it, Hindi readers see the English text.
@@ -465,6 +465,18 @@ The institute admin publishes it:
 4. Click **Publish**. A published version cannot be edited or deleted; to change it, publish another one.
 
 The **Version history** lists each version and the number of consent records that name it. Guardians cannot give consent until a notice is published. When a guardian turns a consent on, the notice opens first and is saved with the consent.
+
+**Whom to contact** shows the person at the institute who answers questions about personal data. An admin sets it with **Add contact**: a name, and an e-mail, a phone number or both.
+
+**Raise a concern** is for every member:
+
+1. Click **Raise a concern**, choose what it is about and, for a guardian, the child.
+2. Write 20 to 2,000 characters and click **Send**. The concern gets a number (for example `GRV-000012`) and cannot be edited or deleted.
+3. The institute's answer, due within 90 days, appears under the concern on the same page. You can have five concerns without an answer at a time.
+
+Concerns belong to the person: they are not shown in a "View as" session.
+
+**Concerns raised** is shown to the institute admin and the principal. Filter by status or **Overdue**, click a number to open it, **Mark as in progress** if you need time, then write the answer and click **Send answer**. An answer cannot be changed.
 
 ---
 
@@ -565,6 +577,6 @@ The sidebar is organised into groups for easy access:
 | **Overview** | Dashboard, Users |
 | **Academic** | Academic Years, Standards, Timetable, Examinations, Report Cards, Grading Schemes |
 | **Billing** | Subscriptions, Invoices, Payments |
-| **System** | Audit Logs, Settings, Notification Preferences, Privacy notice, Account |
+| **System** | Audit Logs, Settings, Notification Preferences, Privacy, Account |
 
 Click any item in the sidebar to navigate directly to that page.

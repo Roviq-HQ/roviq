@@ -1,0 +1,111 @@
+{
+  "retry": "Try again",
+  "cancel": "Cancel",
+  "unknownPerson": "Unknown person",
+  "overdue": "Overdue",
+  "raisedOn": "Raised on {date}",
+  "about": "About {name}",
+  "answerBy": "Answer due by {date}",
+  "answerOn": "Answer of {date}",
+  "statuses": {
+    "OPEN": "Open",
+    "IN_PROGRESS": "In progress",
+    "RESOLVED": "Answered"
+  },
+  "categories": {
+    "ACCESS": "See my data",
+    "CORRECTION": "Correct my data",
+    "ERASURE": "Erase my data",
+    "CONSENT": "A consent",
+    "OTHER": "Something else"
+  },
+  "contact": {
+    "title": "Whom to contact",
+    "description": "The person at the institute who answers questions about personal data",
+    "empty": "The institute has not named a contact yet. Raise a concern below or ask the institute office.",
+    "loadError": "Could not load the contact. Check your connection and try again.",
+    "add": "Add contact",
+    "edit": "Change contact",
+    "name": "Name",
+    "email": "E-mail",
+    "phone": "Phone",
+    "emailOrPhone": "Give an e-mail, a phone number, or both.",
+    "phoneFormat": "Digits, spaces and hyphens, with + at the start if needed.",
+    "save": "Save contact",
+    "saved": "Contact saved",
+    "saveFailed": "The contact was not saved",
+    "invalid": "The name, the e-mail or the phone number is not valid. Check them and save again.",
+    "problems": {
+      "name": "Write a name of 2 to 120 characters.",
+      "email": "This is not an e-mail address. Example: privacy@example.com",
+      "phone": "This is not a phone number. Example: +91 98765 43210",
+      "emailOrPhone": "Give an e-mail or a phone number."
+    }
+  },
+  "mine": {
+    "title": "Raise a concern",
+    "description": "Ask the institute about your personal data or your child's, and read its answer here",
+    "raise": "Raise a concern",
+    "empty": "You have not raised a concern.",
+    "loadError": "Could not load your concerns. Check your connection and try again.",
+    "limit": "You have {count} concerns without an answer. You can raise another one when the institute answers one of them.",
+    "impersonated": "Concerns belong to the person. They are not shown while you view as someone else."
+  },
+  "form": {
+    "category": "What it is about",
+    "categoryPlaceholder": "Choose",
+    "child": "Child",
+    "childPlaceholder": "No child in particular",
+    "description": "Your concern",
+    "limit": "Required. {min} to {max} characters.",
+    "send": "Send",
+    "raised": "Concern {number} sent to the institute",
+    "failed": "The concern was not sent",
+    "problems": {
+      "category": "Choose what it is about.",
+      "TOO_SHORT": "Write at least {min} characters.",
+      "TOO_LONG": "Keep it to {max} characters.",
+      "CONTROL_CHARACTERS": "The text has characters that cannot be stored. Paste it as plain text."
+    }
+  },
+  "raised": {
+    "title": "Concerns raised",
+    "description": "What members of the institute asked about personal data",
+    "filter": "Show concerns",
+    "all": "All concerns",
+    "number": "Number",
+    "category": "About",
+    "raisedBy": "Raised by",
+    "student": "Child",
+    "status": "Status",
+    "due": "Answer due by",
+    "open": "Open {number}",
+    "empty": "Nobody has raised a concern",
+    "emptyHint": "Guardians, students and staff raise one on this page.",
+    "emptyFiltered": "No concern matches this filter",
+    "loadError": "Could not load the concerns. Check your connection and try again."
+  },
+  "sheet": {
+    "start": "Mark as in progress",
+    "started": "Marked as in progress",
+    "answer": "Answer",
+    "final": "Up to {max} characters. The person who raised it reads the answer, and it cannot be changed later.",
+    "send": "Send answer",
+    "answered": "Answer sent",
+    "failed": "The answer was not sent",
+    "problems": {
+      "TOO_SHORT": "Write an answer.",
+      "TOO_LONG": "Keep it to {max} characters.",
+      "CONTROL_CHARACTERS": "The text has characters that cannot be stored. Paste it as plain text."
+    },
+    "loading": "Loading the concern"
+  },
+  "pagination": {
+    "loadMore": "Load more",
+    "showing": "Showing",
+    "of": "of"
+  },
+  "errors": {
+    "INVALID_STATE_TRANSITION": "This concern has already been started or answered by someone else. Close it and open it again to see the latest."
+  }
+}

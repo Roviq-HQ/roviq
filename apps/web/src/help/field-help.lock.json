@@ -282,6 +282,23 @@
       "libs/shared/common-types/src/lib/compliance/export-eligibility.ts#eligibleComplianceReportTypes": "cc7d735fbadbdf21"
     }
   },
+  "instituteSettings.privacyConcern.category": {
+    "reviewedReason": "Written with the code; checked against the service, the form and the database rule",
+    "targets": {
+      "apps/api-gateway/src/institute/privacy/grievance.service.ts": "dbdeabb53985b98f",
+      "apps/api-gateway/src/institute/privacy/repositories/grievance.drizzle-repository.ts#GrievanceDrizzleRepository.raise": "20b383fe4a187d1d",
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/privacy/raise-concern-form.tsx#RaiseConcernForm": "dc3ac7db920f29b9",
+      "libs/database/src/schema/tenant/grievances.ts": "09ceff26e851c273"
+    }
+  },
+  "instituteSettings.privacyContact.name": {
+    "reviewedReason": "Written with the code; checked against the service, the form and the database rule",
+    "targets": {
+      "apps/api-gateway/src/institute/privacy/grievance.resolver.ts#GrievanceResolver.resolveGrievance": "e794c151b07ab093",
+      "apps/api-gateway/src/institute/privacy/privacy-contact.resolver.ts": "afba68dbb2e22831",
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/privacy/contact-card.tsx#ContactCard": "521ca8b9517f1df0"
+    }
+  },
   "instituteSettings.privacyNotice.english": {
     "reviewedReason": "the review step loads the guardian count afresh; the text rules are unchanged",
     "targets": {
