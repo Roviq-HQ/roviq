@@ -57,3 +57,12 @@ export function getInstituteToday(institute: InstituteTzShape): string {
 export function endOfInstituteDay(date: string, institute: InstituteTzShape): Date {
   return fromZonedTime(`${date}T23:59:59.999`, resolveTimezone(institute));
 }
+
+/**
+ * The `YYYY-MM-DD` calendar day an instant falls on in the institute's timezone.
+ *
+ * Falls back to `Asia/Kolkata` if the institute row has a missing timezone.
+ */
+export function instituteDayOf(instant: Date, institute: InstituteTzShape): string {
+  return formatInTimeZone(instant, resolveTimezone(institute), 'yyyy-MM-dd');
+}

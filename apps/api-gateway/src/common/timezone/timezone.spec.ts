@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { endOfInstituteDay, getInstituteNow, getInstituteToday } from './timezone';
+import { endOfInstituteDay, getInstituteNow, getInstituteToday, instituteDayOf } from './timezone';
 
 describe('timezone helpers', () => {
   beforeEach(() => {
@@ -78,6 +78,17 @@ describe('timezone helpers', () => {
       // Same assertions as the Kolkata case confirm the fallback took effect.
       expect(now.getDate()).toBe(16);
       expect(now.getHours()).toBe(5);
+    });
+  });
+
+  describe('instituteDayOf', () => {
+    it('keeps the day until its last millisecond and changes it after', () => {
+      const tz = { timezone: 'Asia/Kolkata' };
+      const end = endOfInstituteDay('2026-04-16', tz);
+      expect(instituteDayOf(end, tz)).toBe('2026-04-16');
+      expect(instituteDayOf(new Date(end.getTime() + 1), tz)).toBe('2026-04-17');
+      expect(instituteDayOf(end, { timezone: null })).toBe('2026-04-16');
+      expect(instituteDayOf(end, { timezone: 'Pacific/Auckland' })).toBe('2026-04-17');
     });
   });
 

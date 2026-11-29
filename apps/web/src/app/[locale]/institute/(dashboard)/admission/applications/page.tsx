@@ -205,12 +205,12 @@ export default function ApplicationsPage() {
                   className="text-xs text-muted-foreground"
                   data-testid={instituteAdmissionApplications.offerDeadline(row.original.id)}
                 >
-                  {row.original.offerExpiresAt
+                  {row.original.offerAcceptBy
                     ? t(
                         isOfferOpen(row.original.offerExpiresAt)
                           ? 'applications.offer.acceptBy'
                           : 'applications.offer.deadlinePassed',
-                        { date: format(parseISO(row.original.offerExpiresAt), 'dd MMM yyyy') },
+                        { date: format(parseISO(row.original.offerAcceptBy), 'dd MMM yyyy') },
                       )
                     : t('applications.offer.noDeadline')}
                 </span>

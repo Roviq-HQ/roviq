@@ -445,8 +445,12 @@ expires.
   the deadline too, so an accept and the job cannot both win.
 - **Expiring**: the job is the only writer of `EXPIRED`. It reads the ids of institutes with an
   overdue offer as `roviq_admin`, updates each institute's rows as `roviq_app`, and emits
-  `APPLICATION.status_changed` per application. One institute's failure does not stop the others;
-  the activity then fails and is retried.
+  `APPLICATION.status_changed` per application. One institute's failed update does not stop the
+  others; the activity then fails and is retried. A failed event is logged and stops nothing: the
+  row is already `EXPIRED`, so a retry would not find it.
+- **Reading**: `ApplicationModel.offerAcceptBy` is the deadline's day in the institute's timezone
+  (`YYYY-MM-DD`), the institute read once per request. Screens show this day, never
+  `offerExpiresAt` in the browser's timezone.
 
 Schedule: `admission-offer-expiry` (every 15 minutes, overlap `SKIP`, catch-up window 15 minutes),
 workflow `expireAdmissionOffers` on task queue `student-admission`, one activity `expireOffers`

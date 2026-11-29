@@ -13,6 +13,7 @@ import { ApplicationFieldResolver } from './application-field.resolver';
 import { AssigneeLoaders } from './assignee.loaders';
 import { EnquiryResolver } from './enquiry.resolver';
 import { EnquiryFieldResolver } from './enquiry-field.resolver';
+import { InstituteTimezoneLoader } from './institute-timezone.loader';
 import { AdmissionRepositoryModule } from './repositories/admission-repository.module';
 import { StandardNameLoaders } from './standard-name.loaders';
 import { StudentAdmissionWorkerService } from './workflows/student-admission.worker';
@@ -29,6 +30,7 @@ import { StudentAdmissionWorkerService } from './workflows/student-admission.wor
     ApplicationResolver,
     ApplicationFieldResolver,
     StandardNameLoaders,
+    InstituteTimezoneLoader,
     ApplicationDocumentRepository,
     ApplicationDocumentService,
     ApplicationDocumentResolver,

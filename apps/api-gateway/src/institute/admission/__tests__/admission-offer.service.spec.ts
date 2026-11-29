@@ -111,4 +111,35 @@ describe('OfferExpiry', () => {
       'Expiring the offers of an institute failed',
     );
   });
+
+  it('should send the other events and not fail when one event fails', async () => {
+    const failure = new Error('bus is down');
+    const emit = vi.fn<EventBusService['emit']>().mockImplementationOnce(() => {
+      throw failure;
+    });
+    const logger = { log: vi.fn(), error: vi.fn() };
+    const repo = createMock<OfferExpiryRepository>({
+      tenantsWithOverdueOffers: async () => ['tenant-1'],
+      expireOverdue: async () => ['app-1', 'app-2'],
+    });
+
+    await expect(
+      new OfferExpiry(repo, createMock<EventBusService>({ emit }), logger).expireAll(new Date()),
+    ).resolves.toEqual({ expired: 2, institutes: 1 });
+
+    expect(emit.mock.calls.map(([, payload]) => payload)).toEqual(
+      ['app-1', 'app-2'].map((applicationId) => ({
+        applicationId,
+        oldStatus: OFFER_MADE,
+        newStatus: EXPIRED,
+        tenantId: 'tenant-1',
+      })),
+    );
+    expect(logger.error.mock.calls).toEqual([
+      [
+        { err: failure, tenantId: 'tenant-1' },
+        'Application app-1 expired, but its status event could not be sent',
+      ],
+    ]);
+  });
 });

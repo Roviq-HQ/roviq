@@ -931,6 +931,11 @@ type ApplicationModel {
   interviewScore: String
   isRteApplication: Boolean!
   meritRank: Int
+
+  """
+  Last day the offer can be accepted: the day of offerExpiresAt in the institute timezone (YYYY-MM-DD). Null without a deadline.
+  """
+  offerAcceptBy: String
   offerAcceptedAt: DateTime
   offerExpiresAt: DateTime
   offeredAt: DateTime

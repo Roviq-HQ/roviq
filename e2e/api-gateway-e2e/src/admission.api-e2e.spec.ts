@@ -264,7 +264,7 @@ describe('Admission E2E', () => {
     const UPDATE = `
       mutation UpdateApp($id: ID!, $input: UpdateApplicationInput!) {
         updateApplication(id: $id, input: $input) {
-          id status offeredAt offerExpiresAt offerAcceptedAt
+          id status offeredAt offerExpiresAt offerAcceptBy offerAcceptedAt
         }
       }
     `;
@@ -328,6 +328,7 @@ describe('Admission E2E', () => {
           assert(offerExpiresAt);
           // The end of that day in the seeded institute's timezone, UTC+5:30.
           expect(new Date(offerExpiresAt).toISOString()).toBe(`${OFFER_ACCEPT_BY}T18:29:59.999Z`);
+          expect(res.data?.updateApplication.offerAcceptBy).toBe(OFFER_ACCEPT_BY);
         }
       }
     });

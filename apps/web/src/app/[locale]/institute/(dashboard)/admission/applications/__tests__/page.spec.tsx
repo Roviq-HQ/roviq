@@ -77,6 +77,7 @@ const baseApp = {
   rteLotteryRank: null,
   offeredAt: null,
   offerExpiresAt: null,
+  offerAcceptBy: null,
   offerAcceptedAt: null,
   rejectionReason: null,
   rejectedAt: null,
@@ -98,12 +99,14 @@ const offerApp = {
   id: 'app-4',
   status: 'OFFER_MADE',
   offerExpiresAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+  offerAcceptBy: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10),
 };
 const lapsedOfferApp = {
   ...baseApp,
   id: 'app-5',
   status: 'OFFER_MADE',
   offerExpiresAt: '2026-05-01T18:29:59.999Z',
+  offerAcceptBy: '2026-05-01',
 };
 const openEndedOfferApp = { ...baseApp, id: 'app-6', status: 'OFFER_MADE' };
 const verifiedApp = { ...baseApp, id: 'app-7', status: 'DOCUMENTS_VERIFIED' };
@@ -413,13 +416,39 @@ describe('ApplicationsPage (component)', () => {
       expect(alert).not.toHaveTextContent('raw server text');
     });
 
+    it('shows the institute day, and saves it unchanged, in a browser east of the institute', async () => {
+      vi.stubEnv('TZ', 'Pacific/Auckland');
+      try {
+        // Already the next day in this browser when the Indian day ends.
+        expect(new Date('2026-05-01T18:29:59.999Z').getDate()).toBe(2);
+        renderPage();
+        expect(
+          screen.getByTestId(instituteAdmissionApplications.offerDeadline('app-5')),
+        ).toHaveTextContent('Deadline was 01 May 2026');
+
+        await userEvent.click(
+          screen.getByTestId(instituteAdmissionApplications.extendOfferAction('app-4')),
+        );
+        await userEvent.click(
+          await screen.findByTestId(instituteAdmissionApplications.extendOfferSubmitBtn),
+        );
+        await waitFor(() =>
+          expect(extendOffer).toHaveBeenCalledWith({
+            variables: { id: 'app-4', acceptBy: offerApp.offerAcceptBy },
+          }),
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it('moves the deadline from the current one', async () => {
       renderPage();
       await userEvent.click(
         screen.getByTestId(instituteAdmissionApplications.extendOfferAction('app-4')),
       );
       const input = await screen.findByTestId(instituteAdmissionApplications.offerAcceptByInput);
-      expect(input).toHaveValue(daysAhead(3));
+      expect(input).toHaveValue(offerApp.offerAcceptBy);
       const submit = screen.getByTestId(instituteAdmissionApplications.extendOfferSubmitBtn);
       fireEvent.change(input, { target: { value: '' } });
       await userEvent.click(submit);

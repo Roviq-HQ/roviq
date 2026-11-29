@@ -3,4 +3,5 @@ export {
   getInstituteNow,
   getInstituteToday,
   type InstituteTzShape,
+  instituteDayOf,
 } from './timezone';

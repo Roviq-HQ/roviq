@@ -42,6 +42,7 @@ import {
 } from 'vitest';
 import { AppModule } from '../../../app/app.module';
 import { endOfInstituteDay, getInstituteToday } from '../../../common/timezone';
+import { OwnInstituteRepository } from '../../management/repositories/own-institute.repository';
 import { OfferExpiry } from '../offer-expiry';
 import { OfferExpiryRepository } from '../offer-expiry.repository';
 import { AdmissionRepository } from '../repositories/admission.repository';
@@ -70,6 +71,7 @@ const UPDATE = /* GraphQL */ `
       status
       offeredAt
       offerExpiresAt
+      offerAcceptBy
     }
   }
 `;
@@ -79,6 +81,20 @@ const EXTEND = /* GraphQL */ `
       id
       status
       offerExpiresAt
+      offerAcceptBy
+    }
+  }
+`;
+
+const LIST = /* GraphQL */ `
+  query ListApplications {
+    listApplications(filter: { first: 50 }) {
+      edges {
+        node {
+          id
+          offerAcceptBy
+        }
+      }
     }
   }
 `;
@@ -179,12 +195,12 @@ describe('admission offer deadlines (ROV-270)', () => {
   };
 
   const update = (id: string, input: Record<string, unknown>, token = a.token) =>
-    gqlRequest<{ updateApplication: { status: string; offerExpiresAt: string | null } }>(
+    gqlRequest<{ updateApplication: { status: string; offerAcceptBy: string | null } }>(
       result.httpServer,
       { query: UPDATE, token, variables: { id, input } },
     );
   const extend = (id: string, acceptBy: string, token = a.token) =>
-    gqlRequest<{ extendApplicationOffer: { status: string; offerExpiresAt: string } }>(
+    gqlRequest<{ extendApplicationOffer: { status: string; offerAcceptBy: string } }>(
       result.httpServer,
       { query: EXTEND, token, variables: { id, acceptBy } },
     );
@@ -293,6 +309,7 @@ describe('admission offer deadlines (ROV-270)', () => {
       const res = await update(id, { status: OFFER_MADE, offerAcceptBy: day(7) });
       expect(res.errors).toBeUndefined();
 
+      expect(res.data?.updateApplication.offerAcceptBy).toBe(day(7));
       const row = await load(id);
       expect(row.status).toBe(OFFER_MADE);
       expect(row.offeredAt).not.toBeNull();
@@ -341,6 +358,29 @@ describe('admission offer deadlines (ROV-270)', () => {
     });
   });
 
+  describe('offerAcceptBy', () => {
+    it('should name the institute day at its boundary, and read the institute once', async () => {
+      const lastMoment = endOfInstituteDay(day(4), TZ);
+      const expected = new Map([
+        [await addApplication(b, OFFER_MADE, lastMoment), day(4)],
+        [await addApplication(b, OFFER_MADE, new Date(lastMoment.getTime() + 1)), day(5)],
+        [await addApplication(b, OFFER_MADE, null), null],
+        [await addApplication(b, DOCUMENTS_VERIFIED), null],
+      ]);
+      const find = vi.spyOn(result.app.get(OwnInstituteRepository), 'find');
+
+      const res = await gqlRequest<{
+        listApplications: { edges: { node: { id: string; offerAcceptBy: string | null } }[] };
+      }>(result.httpServer, { query: LIST, token: b.token });
+
+      expect(res.errors).toBeUndefined();
+      const nodes = res.data?.listApplications.edges.map(({ node }) => node) ?? [];
+      const answered = nodes.filter(({ id }) => expected.has(id));
+      expect(new Map(answered.map((node) => [node.id, node.offerAcceptBy]))).toEqual(expected);
+      expect(find).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('accepting an offer', () => {
     it('should accept before the deadline, and without one', async () => {
       for (const deadline of [future(), null]) {
@@ -386,6 +426,7 @@ describe('admission offer deadlines (ROV-270)', () => {
       for (const days of [10, 2]) {
         const res = await extend(id, day(days));
         expect(res.errors).toBeUndefined();
+        expect(res.data?.extendApplicationOffer.offerAcceptBy).toBe(day(days));
         const row = await load(id);
         expect(row.status).toBe(OFFER_MADE);
         expect(row.offerExpiresAt).toEqual(endOfInstituteDay(day(days), TZ));

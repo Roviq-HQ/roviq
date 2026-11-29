@@ -235,6 +235,7 @@ const APPLICATION_FIELDS = `
   rteLotteryRank
   offeredAt
   offerExpiresAt
+  offerAcceptBy
   offerAcceptedAt
   rejectionReason
   rejectedAt

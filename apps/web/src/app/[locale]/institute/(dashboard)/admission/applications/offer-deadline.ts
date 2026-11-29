@@ -17,8 +17,3 @@ export function offerDeadlineRange() {
 export function isOfferOpen(offerExpiresAt: string | null): boolean {
   return offerExpiresAt === null || new Date(offerExpiresAt).getTime() > Date.now();
 }
-
-/** The stored deadline as the date input's value. */
-export function offerDeadlineDay(offerExpiresAt: string): string {
-  return isoDay(new Date(offerExpiresAt));
-}

@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { admissionErrorKey } from '../admission-errors';
 import { type ApplicationNode, useExtendApplicationOffer } from '../use-admission';
-import { offerDeadlineDay, offerDeadlineRange } from './offer-deadline';
+import { offerDeadlineRange } from './offer-deadline';
 
 const { instituteAdmissionApplications } = testIds;
 
@@ -30,9 +30,7 @@ const extendSchema = (required: string) =>
   z.object({ acceptBy: z.string().min(1, { message: required }) });
 
 const valuesFor = (application: ApplicationNode) => ({
-  acceptBy: application.offerExpiresAt
-    ? offerDeadlineDay(application.offerExpiresAt)
-    : offerDeadlineRange().suggested,
+  acceptBy: application.offerAcceptBy ?? offerDeadlineRange().suggested,
 });
 
 export interface ExtendOfferDialogProps {
