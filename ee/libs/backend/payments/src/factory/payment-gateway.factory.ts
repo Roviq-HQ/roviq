@@ -10,6 +10,8 @@ import { PaymentGatewayConfigRepository } from '../repositories/payment-gateway-
 /** LRU cache entry with 60s TTL */
 interface CacheEntry {
   adapter: PaymentGateway;
+  /** The stored credentials the adapter was built from; changed ones build a new adapter. */
+  credentials?: unknown;
   expiresAt: number;
 }
 
@@ -28,7 +30,7 @@ export class PaymentGatewayFactory {
   /**
    * Get a payment gateway adapter for a reseller.
    * Loads gateway config, decrypts credentials, instantiates adapter.
-   * Results are cached for 60s per reseller+provider.
+   * Results are cached for 60s per reseller+provider, while the stored credentials stay the same.
    */
   async create(resellerId: string, provider?: string): Promise<PaymentGateway> {
     const gwConfig = await this.configRepo.findActiveByResellerId(resellerId, provider);
@@ -42,7 +44,7 @@ export class PaymentGatewayFactory {
 
     const cacheKey = `${resellerId}:${gwConfig.provider}`;
     const cached = this.cache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
+    if (cached && cached.credentials === gwConfig.credentials && cached.expiresAt > Date.now()) {
       return cached.adapter;
     }
 
@@ -53,7 +55,11 @@ export class PaymentGatewayFactory {
 
     const adapter = this.instantiate(gwConfig.provider as 'RAZORPAY' | 'CASHFREE', credentials);
 
-    this.cache.set(cacheKey, { adapter, expiresAt: Date.now() + CACHE_TTL_MS });
+    this.cache.set(cacheKey, {
+      adapter,
+      credentials: gwConfig.credentials,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
     return adapter;
   }
 

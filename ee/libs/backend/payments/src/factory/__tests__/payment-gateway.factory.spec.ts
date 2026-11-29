@@ -55,11 +55,13 @@ class MockCryptoService extends CryptoService {
 describe('PaymentGatewayFactory', () => {
   let factory: PaymentGatewayFactory;
   let configRepo: MockConfigRepo;
+  let crypto: MockCryptoService;
 
   beforeEach(() => {
     vi.clearAllMocks();
     configRepo = new MockConfigRepo();
-    factory = new PaymentGatewayFactory(createConfigService(), configRepo, new MockCryptoService());
+    crypto = new MockCryptoService();
+    factory = new PaymentGatewayFactory(createConfigService(), configRepo, crypto);
   });
 
   describe('getForProvider', () => {
@@ -81,6 +83,28 @@ describe('PaymentGatewayFactory', () => {
       const a1 = factory.getForProvider('RAZORPAY');
       const a2 = factory.getForProvider('RAZORPAY');
       expect(a1).toBe(a2);
+    });
+  });
+
+  describe('create', () => {
+    const config = (credentials: string) => ({ provider: 'RAZORPAY', credentials });
+
+    it('should reuse the adapter while the credentials stay the same', async () => {
+      crypto.decrypt.mockReturnValue(CONFIG_VALUES);
+      configRepo.findActiveByResellerId.mockResolvedValue(config('cipher-1'));
+
+      expect(await factory.create('reseller-1')).toBe(await factory.create('reseller-1'));
+      expect(crypto.decrypt).toHaveBeenCalledTimes(1);
+    });
+
+    it('should build a new adapter at once when the credentials change', async () => {
+      crypto.decrypt.mockReturnValue(CONFIG_VALUES);
+      configRepo.findActiveByResellerId.mockResolvedValueOnce(config('cipher-1'));
+      const before = await factory.create('reseller-1');
+      configRepo.findActiveByResellerId.mockResolvedValueOnce(config('cipher-2'));
+
+      expect(await factory.create('reseller-1')).not.toBe(before);
+      expect(crypto.decrypt).toHaveBeenLastCalledWith('cipher-2');
     });
   });
 
