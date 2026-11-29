@@ -5,6 +5,7 @@ import {
   institutes,
   memberships,
   mkAdminCtx,
+  privacyNotices,
   ROVIQ_DIRECT_RESELLER_ID,
   resellerMemberships,
   resellers,
@@ -344,12 +345,52 @@ export async function createTestReseller(db: DrizzleDB): Promise<TestReseller> {
   });
 }
 
+export interface CreateTestPrivacyNoticeOptions {
+  /** Default 1. A second notice of one institute and language needs another version. */
+  noticeVersion?: number;
+  /** Default 'en'. */
+  language?: string;
+  /** Default true: the notice a guardian is shown. One active notice per language. */
+  isActive?: boolean;
+}
+
+/**
+ * Store a privacy notice of the institute and return its id. Every consent record names
+ * one, so a fixture that inserts a consent row creates its institute's notice first.
+ * `cleanupTestInstitute` removes it.
+ */
+export async function createTestPrivacyNotice(
+  db: DrizzleDB,
+  tenantId: string,
+  options: CreateTestPrivacyNoticeOptions = {},
+): Promise<string> {
+  return withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
+    const [notice] = await tx
+      .insert(privacyNotices)
+      .values({
+        tenantId,
+        noticeVersion: options.noticeVersion ?? 1,
+        language: options.language ?? 'en',
+        content: 'Privacy notice of an integration test institute.',
+        isActive: options.isActive ?? true,
+        publishedAt: new Date(),
+        createdBy: SYSTEM_USER_ID,
+        updatedBy: SYSTEM_USER_ID,
+      })
+      .returning({ id: privacyNotices.id });
+    if (!notice) throw new Error('the privacy notice was not stored');
+    return notice.id;
+  });
+}
+
 /**
  * Delete everything `createTestInstitute` created: membership → role →
- * institute → user. Call from `afterAll` to keep the test database tidy.
+ * institute → user, and the privacy notices stored for it. Call from `afterAll`
+ * to keep the test database tidy.
  */
 export async function cleanupTestInstitute(db: DrizzleDB, tenant: TestInstitute): Promise<void> {
   await withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
+    await tx.delete(privacyNotices).where(eq(privacyNotices.tenantId, tenant.tenantId));
     await tx.delete(tenantUserProfiles).where(eq(tenantUserProfiles.tenantId, tenant.tenantId));
     await tx.delete(memberships).where(eq(memberships.tenantId, tenant.tenantId));
     await tx.delete(roles).where(eq(roles.tenantId, tenant.tenantId));

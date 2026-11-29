@@ -19,6 +19,10 @@ const SEED = {
   USER_TEACHER: '00000000-0000-7000-a000-000000000202',
 };
 
+const SYSTEM_USER = '00000000-0000-0000-0000-000000000000';
+/** A language no seed publishes a notice in, so an active notice here meets no seeded one. */
+const SPEC_LANGUAGE = 'mr';
+
 let superPool: pg.Pool;
 
 beforeAll(async () => {
@@ -79,6 +83,29 @@ async function createGuardianProfile(
   return profileId;
 }
 
+/**
+ * Store a privacy notice as the owner, with the institute's next version number. Inactive
+ * unless asked: the institute may already have an active notice in this language.
+ */
+async function createPrivacyNotice(
+  client: pg.PoolClient,
+  tenantId: string,
+  options: { language?: string; isActive?: boolean } = {},
+): Promise<string> {
+  const res = await client.query<{ id: string }>(
+    `INSERT INTO privacy_notices
+       (tenant_id, notice_version, language, content, is_active, published_at, created_by, updated_by)
+     SELECT $1::uuid, COALESCE(max(notice_version), 0) + 1, $2::varchar, 'Notice text of a database spec',
+            $3::boolean, now(), $4::uuid, $4::uuid
+       FROM privacy_notices WHERE tenant_id = $1::uuid
+     RETURNING id`,
+    [tenantId, options.language ?? 'en', options.isActive ?? false, SYSTEM_USER],
+  );
+  const id = res.rows[0]?.id;
+  if (!id) throw new Error('the privacy notice was not stored');
+  return id;
+}
+
 // ── consent_records: INSERT as roviq_app succeeds ───────────
 
 describe('M7: consent_records append-only enforcement', () => {
@@ -106,6 +133,7 @@ describe('M7: consent_records append-only enforcement', () => {
         SEED.INSTITUTE_1,
         roleId,
       );
+      const noticeId = await createPrivacyNotice(client, SEED.INSTITUTE_1);
 
       // Switch to roviq_app with tenant context
       await client.query('SET LOCAL ROLE roviq_app');
@@ -115,9 +143,9 @@ describe('M7: consent_records append-only enforcement', () => {
 
       const consentId = 'ffffffff-c001-0001-0001-000000000099';
       await client.query(
-        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at)
-         VALUES ($1, $2, $3, $4, 'ACADEMIC_DATA_PROCESSING', true, now())`,
-        [consentId, SEED.INSTITUTE_1, guardianProfileId, studentProfileId],
+        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at, privacy_notice_id)
+         VALUES ($1, $2, $3, $4, 'ACADEMIC_DATA_PROCESSING', true, now(), $5)`,
+        [consentId, SEED.INSTITUTE_1, guardianProfileId, studentProfileId, noticeId],
       );
 
       const res = await client.query(
@@ -154,13 +182,14 @@ describe('M7: consent_records append-only enforcement', () => {
         SEED.INSTITUTE_1,
         roleId,
       );
+      const noticeId = await createPrivacyNotice(client, SEED.INSTITUTE_1);
 
       // Insert as superuser first
       const consentId = 'ffffffff-c002-0001-0001-000000000099';
       await client.query(
-        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at)
-         VALUES ($1, $2, $3, $4, 'PHOTO_VIDEO_MARKETING', true, now())`,
-        [consentId, SEED.INSTITUTE_1, guardianProfileId, studentProfileId],
+        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at, privacy_notice_id)
+         VALUES ($1, $2, $3, $4, 'PHOTO_VIDEO_MARKETING', true, now(), $5)`,
+        [consentId, SEED.INSTITUTE_1, guardianProfileId, studentProfileId, noticeId],
       );
 
       // Switch to roviq_app with tenant context
@@ -200,13 +229,14 @@ describe('M7: consent_records append-only enforcement', () => {
         SEED.INSTITUTE_1,
         roleId,
       );
+      const noticeId = await createPrivacyNotice(client, SEED.INSTITUTE_1);
 
       // Insert as superuser first
       const consentId = 'ffffffff-c003-0001-0001-000000000099';
       await client.query(
-        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at)
-         VALUES ($1, $2, $3, $4, 'WHATSAPP_COMMUNICATION', true, now())`,
-        [consentId, SEED.INSTITUTE_1, guardianProfileId, studentProfileId],
+        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at, privacy_notice_id)
+         VALUES ($1, $2, $3, $4, 'WHATSAPP_COMMUNICATION', true, now(), $5)`,
+        [consentId, SEED.INSTITUTE_1, guardianProfileId, studentProfileId, noticeId],
       );
 
       // Switch to roviq_app with tenant context
@@ -246,28 +276,31 @@ describe('M7: consent_records append-only enforcement', () => {
         SEED.INSTITUTE_1,
         roleId,
       );
+      const noticeId = await createPrivacyNotice(client, SEED.INSTITUTE_1);
 
       // First row: grant consent
       await client.query(
-        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at)
-         VALUES ($1, $2, $3, $4, 'AADHAAR_COLLECTION', true, now())`,
+        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at, privacy_notice_id)
+         VALUES ($1, $2, $3, $4, 'AADHAAR_COLLECTION', true, now(), $5)`,
         [
           'ffffffff-c004-0001-0001-000000000091',
           SEED.INSTITUTE_1,
           guardianProfileId,
           studentProfileId,
+          noticeId,
         ],
       );
 
       // Second row: withdraw consent (same guardian, student, purpose)
       await client.query(
-        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, withdrawn_at)
-         VALUES ($1, $2, $3, $4, 'AADHAAR_COLLECTION', false, now())`,
+        `INSERT INTO consent_records (id, tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, withdrawn_at, privacy_notice_id)
+         VALUES ($1, $2, $3, $4, 'AADHAAR_COLLECTION', false, now(), $5)`,
         [
           'ffffffff-c004-0001-0001-000000000092',
           SEED.INSTITUTE_1,
           guardianProfileId,
           studentProfileId,
+          noticeId,
         ],
       );
 
@@ -306,11 +339,12 @@ describe('M7: consent_records append-only enforcement', () => {
         SEED.INSTITUTE_1,
         roleId,
       );
+      const noticeId = await createPrivacyNotice(client, SEED.INSTITUTE_1);
       const insert = (purpose: string, method: string | null) =>
         client.query(
-          `INSERT INTO consent_records (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at, verification_method)
-           VALUES ($1, $2, $3, $4, true, now(), $5)`,
-          [SEED.INSTITUTE_1, guardianProfileId, studentProfileId, purpose, method],
+          `INSERT INTO consent_records (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at, verification_method, privacy_notice_id)
+           VALUES ($1, $2, $3, $4, true, now(), $5, $6)`,
+          [SEED.INSTITUTE_1, guardianProfileId, studentProfileId, purpose, method, noticeId],
         );
       // A refused statement aborts the transaction, so each attempt runs in a savepoint.
       const refused = async (purpose: string, method: string | null, constraint: RegExp) => {
@@ -371,22 +405,284 @@ describe('M7: bot_profiles CHECK constraints', () => {
 describe('M7: privacy_notices UNIQUE(tenant_id, notice_version, language)', () => {
   it('duplicate version+language for same tenant fails', async () => {
     await inTransaction(async (client) => {
-      await client.query(
-        `INSERT INTO privacy_notices (id, tenant_id, notice_version, language, content, is_active, created_by, updated_by)
-         VALUES ($1, $2, 1, 'en', 'Privacy notice v1 English', true, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
-        ['ffffffff-b001-0001-0001-000000000001', SEED.INSTITUTE_1],
-      );
+      const first = await createPrivacyNotice(client, SEED.INSTITUTE_1, {
+        language: SPEC_LANGUAGE,
+        isActive: true,
+      });
 
       const err = await client
         .query(
-          `INSERT INTO privacy_notices (id, tenant_id, notice_version, language, content, is_active, created_by, updated_by)
-           VALUES ($1, $2, 1, 'en', 'Duplicate notice', false, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
-          ['ffffffff-b001-0001-0001-000000000002', SEED.INSTITUTE_1],
+          `INSERT INTO privacy_notices (tenant_id, notice_version, language, content, is_active, created_by, updated_by)
+           SELECT tenant_id, notice_version, language, 'Duplicate notice', false, created_by, updated_by
+             FROM privacy_notices WHERE id = $1`,
+          [first],
         )
         .catch((e: Error) => e);
 
       expect(err).toBeInstanceOf(Error);
-      expect((err as Error).message).toMatch(/unique|duplicate/i);
+      expect((err as Error).message).toMatch(/uq_notice_version/);
+    });
+  });
+});
+
+// ── privacy notices and the consent records that name them (ROV-273) ───
+
+describe('privacy notice rules for the institute role', () => {
+  const asInstitute = async (client: pg.PoolClient, tenantId: string) => {
+    await client.query('SET LOCAL ROLE roviq_app');
+    await client.query("SELECT set_config('app.current_tenant_id', $1, true)", [tenantId]);
+  };
+  // A refused statement aborts the transaction, so each attempt runs in a savepoint.
+  const refused = async (
+    client: pg.PoolClient,
+    pattern: RegExp,
+    text: string,
+    params: unknown[] = [],
+  ) => {
+    await client.query('SAVEPOINT attempt');
+    await expect(client.query(text, params)).rejects.toThrow(pattern);
+    await client.query('ROLLBACK TO SAVEPOINT attempt');
+  };
+  const INSERT_NOTICE = `INSERT INTO privacy_notices
+       (tenant_id, notice_version, language, content, is_active, published_at, created_by, updated_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING id`;
+  const nextVersion = async (client: pg.PoolClient, tenantId: string): Promise<number> => {
+    const res = await client.query<{ next: number }>(
+      'SELECT COALESCE(max(notice_version), 0) + 1 AS next FROM privacy_notices WHERE tenant_id = $1',
+      [tenantId],
+    );
+    return Number(res.rows[0]?.next);
+  };
+
+  async function consentParties(client: pg.PoolClient, tag: string) {
+    const student = await createTestUser(client, `eeeeeeee-${tag}-0001-0001-000000000001`);
+    const guardian = await createTestUser(client, `eeeeeeee-${tag}-0001-0001-000000000002`);
+    const roleId = await findRole(client, SEED.INSTITUTE_1);
+    const studentProfileId = await createStudentProfile(
+      client,
+      `ffffffff-${tag}-0001-0001-000000000001`,
+      `ffffffff-${tag}-0001-0001-000000000010`,
+      student,
+      SEED.INSTITUTE_1,
+      roleId,
+      `NOTICE-${tag}`,
+    );
+    const guardianProfileId = await createGuardianProfile(
+      client,
+      `ffffffff-${tag}-0001-0001-000000000002`,
+      `ffffffff-${tag}-0001-0001-000000000020`,
+      guardian,
+      SEED.INSTITUTE_1,
+      roleId,
+    );
+    return { studentProfileId, guardianProfileId };
+  }
+
+  it('should refuse a consent record that names no privacy notice', async () => {
+    await inTransaction(async (client) => {
+      const { studentProfileId, guardianProfileId } = await consentParties(client, 'd001');
+      await asInstitute(client, SEED.INSTITUTE_1);
+
+      await refused(
+        client,
+        /null value in column "privacy_notice_id"/,
+        `INSERT INTO consent_records (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at)
+         VALUES ($1, $2, $3, 'ACADEMIC_DATA_PROCESSING', true, now())`,
+        [SEED.INSTITUTE_1, guardianProfileId, studentProfileId],
+      );
+      await refused(
+        client,
+        /null value in column "privacy_notice_id"/,
+        `INSERT INTO consent_records (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, withdrawn_at)
+         VALUES ($1, $2, $3, 'ACADEMIC_DATA_PROCESSING', false, now())`,
+        [SEED.INSTITUTE_1, guardianProfileId, studentProfileId],
+      );
+      const stored = await client.query(
+        'SELECT 1 FROM consent_records WHERE guardian_profile_id = $1',
+        [guardianProfileId],
+      );
+      expect(stored.rows).toHaveLength(0);
+    });
+  });
+
+  it("should refuse a consent record that names another institute's privacy notice", async () => {
+    await inTransaction(async (client) => {
+      const { studentProfileId, guardianProfileId } = await consentParties(client, 'd002');
+      const foreignNotice = await createPrivacyNotice(client, SEED.INSTITUTE_2);
+      await asInstitute(client, SEED.INSTITUTE_1);
+
+      await refused(
+        client,
+        /consent_records_privacy_notice_id_tenant_fkey/,
+        `INSERT INTO consent_records (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, granted_at, privacy_notice_id)
+         VALUES ($1, $2, $3, 'ACADEMIC_DATA_PROCESSING', true, now(), $4)`,
+        [SEED.INSTITUTE_1, guardianProfileId, studentProfileId, foreignNotice],
+      );
+    });
+  });
+
+  it('should refuse every change to a stored notice except retiring it', async () => {
+    await inTransaction(async (client) => {
+      const noticeId = await createPrivacyNotice(client, SEED.INSTITUTE_1, {
+        language: SPEC_LANGUAGE,
+        isActive: true,
+      });
+      const read = () =>
+        client.query(
+          `SELECT notice_version, language, content, is_active, published_at, tenant_id,
+                  created_at, created_by, deleted_at, deleted_by
+             FROM privacy_notices WHERE id = $1`,
+          [noticeId],
+        );
+      const before = (await read()).rows;
+      expect(before).toHaveLength(1);
+      await asInstitute(client, SEED.INSTITUTE_1);
+
+      const changes: Record<string, string> = {
+        content: "'Rewritten text'",
+        notice_version: 'notice_version + 1',
+        language: "'hi'",
+        published_at: 'now()',
+        tenant_id: 'tenant_id',
+        created_at: 'now()',
+        created_by: 'updated_by',
+        deleted_at: 'now()',
+        deleted_by: 'updated_by',
+        id: 'uuidv7()',
+      };
+      for (const [column, value] of Object.entries(changes)) {
+        await refused(
+          client,
+          /permission denied for table privacy_notices/,
+          `UPDATE privacy_notices SET ${column} = ${value} WHERE id = $1`,
+          [noticeId],
+        );
+      }
+      // The live view checks the base table's column privileges as the caller.
+      await refused(
+        client,
+        /permission denied for table privacy_notices/,
+        "UPDATE privacy_notices_live SET content = 'Rewritten text' WHERE id = $1",
+        [noticeId],
+      );
+      await refused(
+        client,
+        /permission denied for table privacy_notices/,
+        'UPDATE privacy_notices_live SET deleted_at = now() WHERE id = $1',
+        [noticeId],
+      );
+      await refused(
+        client,
+        /permission denied for table privacy_notices/,
+        'DELETE FROM privacy_notices WHERE id = $1',
+        [noticeId],
+      );
+      expect((await read()).rows).toEqual(before);
+
+      const retired = await client.query(
+        `UPDATE privacy_notices
+            SET is_active = false, version = version + 1, updated_at = now(), updated_by = $2
+          WHERE id = $1 RETURNING is_active, version`,
+        [noticeId, SEED.USER_ADMIN],
+      );
+      expect(retired.rows).toEqual([{ is_active: false, version: 2 }]);
+    });
+  });
+
+  it('should let the institute role publish a new version over the active one in one transaction', async () => {
+    await inTransaction(async (client) => {
+      await asInstitute(client, SEED.INSTITUTE_1);
+      const version = await nextVersion(client, SEED.INSTITUTE_1);
+      const publish = (noticeVersion: number, content: string) =>
+        client.query<{ id: string }>(INSERT_NOTICE, [
+          SEED.INSTITUTE_1,
+          noticeVersion,
+          SPEC_LANGUAGE,
+          content,
+          true,
+          new Date(),
+          SEED.USER_ADMIN,
+        ]);
+      const first = (await publish(version, 'First text')).rows[0]?.id;
+
+      // Publishing without retiring the active notice of the language is refused.
+      await refused(client, /uq_privacy_notice_active/, INSERT_NOTICE, [
+        SEED.INSTITUTE_1,
+        version + 1,
+        SPEC_LANGUAGE,
+        'Second text',
+        true,
+        new Date(),
+        SEED.USER_ADMIN,
+      ]);
+
+      await client.query(
+        `UPDATE privacy_notices
+            SET is_active = false, version = version + 1, updated_at = now(), updated_by = $2
+          WHERE tenant_id = $1 AND language = $3 AND is_active`,
+        [SEED.INSTITUTE_1, SEED.USER_ADMIN, SPEC_LANGUAGE],
+      );
+      const second = (await publish(version + 1, 'Second text')).rows[0]?.id;
+
+      const rows = await client.query(
+        `SELECT id, notice_version, content, is_active FROM privacy_notices
+          WHERE tenant_id = $1 AND language = $2 AND notice_version >= $3 ORDER BY notice_version`,
+        [SEED.INSTITUTE_1, SPEC_LANGUAGE, version],
+      );
+      expect(rows.rows).toEqual([
+        { id: first, notice_version: version, content: 'First text', is_active: false },
+        { id: second, notice_version: version + 1, content: 'Second text', is_active: true },
+      ]);
+    });
+  });
+
+  it('should allow one active notice per language and any number of retired ones', async () => {
+    await inTransaction(async (client) => {
+      await createPrivacyNotice(client, SEED.INSTITUTE_1, {
+        language: SPEC_LANGUAGE,
+        isActive: true,
+      });
+      await asInstitute(client, SEED.INSTITUTE_1);
+      const version = await nextVersion(client, SEED.INSTITUTE_1);
+      const insert = (noticeVersion: number, language: string, isActive: boolean) => [
+        SEED.INSTITUTE_1,
+        noticeVersion,
+        language,
+        'Notice text',
+        isActive,
+        new Date(),
+        SEED.USER_ADMIN,
+      ];
+
+      await refused(
+        client,
+        /uq_privacy_notice_active/,
+        INSERT_NOTICE,
+        insert(version, SPEC_LANGUAGE, true),
+      );
+      // A retired notice of the same language, and an active one of another language, are fine.
+      await client.query(INSERT_NOTICE, insert(version, SPEC_LANGUAGE, false));
+      await client.query(INSERT_NOTICE, insert(version, 'gu', true));
+    });
+  });
+
+  it('should refuse an active notice that has no publish time', async () => {
+    await inTransaction(async (client) => {
+      await asInstitute(client, SEED.INSTITUTE_1);
+      const version = await nextVersion(client, SEED.INSTITUTE_1);
+      const values = (isActive: boolean) => [
+        SEED.INSTITUTE_1,
+        version,
+        SPEC_LANGUAGE,
+        'Notice text',
+        isActive,
+        null,
+        SEED.USER_ADMIN,
+      ];
+
+      await refused(client, /chk_privacy_notice_published/, INSERT_NOTICE, values(true));
+      const draft = await client.query<{ id: string }>(INSERT_NOTICE, values(false));
+      expect(draft.rows).toHaveLength(1);
     });
   });
 });

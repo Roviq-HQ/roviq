@@ -31,6 +31,7 @@ import {
   cleanupTestTeacher,
   createMock,
   createTestInstitute,
+  createTestPrivacyNotice,
   createTestTeacher,
   type TestInstitute,
   type TestTeacher,
@@ -141,6 +142,8 @@ describe('notification flow (integration)', () => {
   let db: DrizzleDB;
   let institute: TestInstitute;
   let foreignInstitute: TestInstitute;
+  /** The privacy notice of each institute, by tenant id: every consent row names one. */
+  const noticeIds = new Map<string, string>();
   const people: TestTeacher[] = [];
   const profileIds: string[] = [];
   let linkMinute = 0;
@@ -240,9 +243,15 @@ describe('notification flow (integration)', () => {
     for (const [index, spec] of specs.entries()) {
       await superPool.query(
         `INSERT INTO consent_records
-           (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted)
-         VALUES ($1, $2, $3, 'WHATSAPP_COMMUNICATION', $4)`,
-        [tenantId, guardianProfileIds[index], studentProfileId, spec.consent ?? true],
+           (tenant_id, guardian_profile_id, student_profile_id, purpose, is_granted, privacy_notice_id)
+         VALUES ($1, $2, $3, 'WHATSAPP_COMMUNICATION', $4, $5)`,
+        [
+          tenantId,
+          guardianProfileIds[index],
+          studentProfileId,
+          spec.consent ?? true,
+          noticeIds.get(tenantId),
+        ],
       );
     }
     return { student, studentProfileId, guardians, guardianProfileIds, phones };
@@ -401,6 +410,9 @@ describe('notification flow (integration)', () => {
     db = createDrizzleDb(pool);
     institute = await createTestInstitute(db);
     foreignInstitute = await createTestInstitute(db);
+    for (const { tenantId } of [institute, foreignInstitute]) {
+      noticeIds.set(tenantId, await createTestPrivacyNotice(db, tenantId));
+    }
     // Alerts go out at once (no digest), on every channel.
     await withAdmin(db, mkAdminCtx(CTX), (tx) =>
       tx.insert(instituteNotificationConfigs).values({

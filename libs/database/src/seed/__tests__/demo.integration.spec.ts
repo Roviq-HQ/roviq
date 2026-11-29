@@ -4,6 +4,7 @@ import {
   academicYears,
   institutes,
   memberships,
+  privacyNotices,
   roles,
   staffProfiles,
   studentAcademics,
@@ -39,6 +40,20 @@ describe('seedDemo', () => {
     const rows = await db.select({ id: institutes.id }).from(institutes);
     expect(rows.length).toBeGreaterThanOrEqual(2);
   });
+
+  it.each([SEED_IDS.INSTITUTE_1, SEED_IDS.INSTITUTE_2])(
+    'publishes one privacy notice in English and Hindi for institute %s, also when run again',
+    async (tenantId) => {
+      await seedDemo(db);
+      const rows = await db
+        .select({ language: privacyNotices.language, version: privacyNotices.noticeVersion })
+        .from(privacyNotices)
+        .where(and(eq(privacyNotices.tenantId, tenantId), eq(privacyNotices.isActive, true)));
+      expect(rows.map((row) => row.language).sort()).toEqual(expect.arrayContaining(['en', 'hi']));
+      expect(new Set(rows.map((row) => row.language)).size).toBe(rows.length);
+    },
+    SEED_HOOK_TIMEOUT_MS,
+  );
 
   it('creates an active academic year for Institute 1', async () => {
     const rows = await db

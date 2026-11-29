@@ -70,8 +70,8 @@ export const consentRecords = pgTable(
     ipAddress: inet('ip_address'),
     /** Browser/app user agent string for audit trail */
     userAgent: text('user_agent'),
-    /** Privacy notice version that was displayed when consent was given */
-    privacyNoticeId: uuid('privacy_notice_id'),
+    /** The privacy notice that was displayed when the decision was made */
+    privacyNoticeId: uuid('privacy_notice_id').notNull(),
 
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
