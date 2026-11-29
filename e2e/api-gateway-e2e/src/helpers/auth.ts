@@ -128,9 +128,12 @@ export async function loginAsPlatformAdmin(): Promise<{
 }
 
 /**
- * Login as reseller → returns reseller-scoped access/refresh token pair.
+ * Login as reseller → returns reseller-scoped access/refresh token pair. Defaults to the seeded
+ * Roviq Direct admin.
  */
-export async function loginAsReseller(): Promise<{
+export async function loginAsReseller(
+  user: { username: string; password: string } = E2E_USERS.RESELLER,
+): Promise<{
   accessToken: string;
   refreshToken: string;
 }> {
@@ -142,14 +145,30 @@ export async function loginAsReseller(): Promise<{
           refreshToken
         }
       }`,
-      {
-        username: E2E_USERS.RESELLER.username,
-        password: E2E_USERS.RESELLER.password,
-      },
+      { username: user.username, password: user.password },
     ),
     'resellerLogin',
   );
   return tokensOf(data.resellerLogin, 'resellerLogin');
+}
+
+/** Login as the admin of the second reseller's institute (single-institute). */
+export async function loginAsInstitute3Admin(): Promise<{ accessToken: string }> {
+  const data = unwrap(
+    await gql(
+      `mutation InstituteLogin($username: String!, $password: String!) {
+        instituteLogin(username: $username, password: $password) {
+          accessToken
+        }
+      }`,
+      {
+        username: E2E_USERS.INSTITUTE_3_ADMIN.username,
+        password: E2E_USERS.INSTITUTE_3_ADMIN.password,
+      },
+    ),
+    'instituteLogin (institute 3 admin)',
+  );
+  return { accessToken: data.instituteLogin.accessToken };
 }
 
 /**

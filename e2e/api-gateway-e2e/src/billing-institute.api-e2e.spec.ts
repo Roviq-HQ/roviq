@@ -1,9 +1,10 @@
 import assert from 'node:assert';
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { SEED_IDS } from '../../shared/seed-fixtures';
+import { E2E_USERS, SEED, SEED_IDS } from '../../shared/seed-fixtures';
 import {
+  loginAsInstitute3Admin,
   loginAsInstituteAdmin,
   loginAsInstituteAdminSecondInstitute,
   loginAsPlatformAdmin,
@@ -15,9 +16,10 @@ import { gql } from './helpers/gql-client';
  * Institute-side billing over HTTP: invoice reads, UPI proof verify/reject, plan change,
  * refunds, invoice PDF, payment history. Reseller-side CRUD lives in billing.api-e2e.spec.ts.
  *
- * Not covered here: the happy path of `initiatePayment` (needs a live Razorpay or Cashfree
- * order) and a reseller that does not own the institute (the seed has one reseller only).
- * Cross-tenant checks use the second institute of the same reseller.
+ * `initiatePayment` runs against the provider stub of the e2e gateway
+ * (docker/e2e-payment-provider-stub.cjs), as the second seeded reseller and its institute, so no
+ * other test's gateway config is in play. Cross-tenant checks use the second institute of the
+ * same reseller.
  */
 
 interface InvoiceNode {
@@ -84,6 +86,8 @@ const MY_INVOICE = `query($id: ID!) { myInvoice(id: $id) { ${INVOICE_FIELDS} } }
 const SUBMIT_UPI = `mutation($input: SubmitUpiProofInput!) { submitUpiProof(input: $input) { ${PAYMENT_FIELDS} } }`;
 const MY_PAYMENTS = `query($first: Int) { myPaymentHistory(first: $first) { ${PAYMENT_FIELDS} } }`;
 const INVOICE_PDF = `query($invoiceId: ID!) { generateInvoicePdf(invoiceId: $invoiceId) }`;
+const INITIATE_ORDER = `mutation($invoiceId: ID!) { initiatePayment(invoiceId: $invoiceId) { paymentId gatewayOrderId gatewayProvider checkoutPayload } }`;
+const VERIFY_PAYMENT = `mutation($input: VerifyPaymentGqlInput!) { verifyPayment(input: $input) { id status } }`;
 const INITIATE_PAYMENT = `mutation($invoiceId: ID!) { initiatePayment(invoiceId: $invoiceId) { paymentId } }`;
 
 function codeOf(res: { errors?: readonly { extensions?: Record<string, unknown> }[] }) {
@@ -105,7 +109,7 @@ describe('Billing institute flows E2E', () => {
   const gatewayConfigIds: string[] = [];
   let defaultGatewayBefore: string | null = null;
 
-  async function createPlan(amount: number, trialDays = 0) {
+  async function createPlan(amount: number, trialDays = 0, token = resellerToken) {
     const suffix = randomUUID().slice(0, 8);
     const res = await gql<{ createSubscriptionPlan: { id: string } }>(
       CREATE_PLAN,
@@ -127,36 +131,41 @@ describe('Billing institute flows E2E', () => {
           code: `VINST-${suffix.toUpperCase()}`,
         },
       },
-      resellerToken,
+      token,
     );
     expect(res.errors).toBeUndefined();
     assert(res.data);
     return res.data.createSubscriptionPlan.id;
   }
 
-  async function cancelExistingSubscription(tenantId: string) {
+  async function cancelExistingSubscription(tenantId: string, token = resellerToken) {
     const res = await gql<{ subscriptions: { id: string; status: string; tenantId: string }[] }>(
       LIST_SUBS,
       undefined,
-      resellerToken,
+      token,
     );
     const live = res.data?.subscriptions.find(
       (s) => s.tenantId === tenantId && s.status !== 'CANCELLED' && s.status !== 'EXPIRED',
     );
     if (!live) return;
-    await gql(CANCEL_SUB, { input: { subscriptionId: live.id } }, resellerToken);
+    await gql(CANCEL_SUB, { input: { subscriptionId: live.id } }, token);
   }
 
   /**
    * Replaces the institute's subscription with a fresh one on a new paid plan. Assigning a paid
    * plan bills its first period; with `trialDays` the subscription starts unbilled.
    */
-  async function freshSubscription(tenantId: string, amount = planAmountPaise, trialDays = 0) {
-    await cancelExistingSubscription(tenantId);
-    const planId = await createPlan(amount, trialDays);
+  async function freshSubscription(
+    tenantId: string,
+    amount = planAmountPaise,
+    trialDays = 0,
+    token = resellerToken,
+  ) {
+    await cancelExistingSubscription(tenantId, token);
+    const planId = await createPlan(amount, trialDays, token);
     const res = await gql<{
       assignPlanToInstitute: { subscription: { id: string; planId: string; status: string } };
-    }>(ASSIGN_PLAN, { input: { tenantId, planId } }, resellerToken);
+    }>(ASSIGN_PLAN, { input: { tenantId, planId } }, token);
     expect(res.errors).toBeUndefined();
     assert(res.data);
     return { subscriptionId: res.data.assignPlanToInstitute.subscription.id, planId };
@@ -165,11 +174,11 @@ describe('Billing institute flows E2E', () => {
   const handedOut = new Set<string>();
 
   /** The live invoice of the subscription's current period, when it has been billed. */
-  async function billedInvoice(tenantId: string, subscriptionId: string) {
+  async function billedInvoice(tenantId: string, subscriptionId: string, token = resellerToken) {
     const res = await gql<{ invoices: (InvoiceNode & { subscriptionId: string })[] }>(
       INVOICES_OF_INSTITUTE,
       { instituteId: tenantId },
-      resellerToken,
+      token,
     );
     expect(res.errors).toBeUndefined();
     return res.data?.invoices.find((invoice) => invoice.subscriptionId === subscriptionId);
@@ -248,7 +257,7 @@ describe('Billing institute flows E2E', () => {
     otherInstituteToken = (await loginAsInstituteAdminSecondInstitute()).accessToken;
   });
 
-  // Cancelling subscriptions makes BillingEventConsumer suspend the institute; restore both.
+  // Cancelling subscriptions makes BillingEventConsumer suspend the institute; restore each.
   afterAll(async () => {
     for (const id of gatewayConfigIds) {
       await gql(DELETE_GATEWAY, { id }, resellerToken);
@@ -262,7 +271,7 @@ describe('Billing institute flows E2E', () => {
       );
     }
     const { accessToken: adminToken } = await loginAsPlatformAdmin();
-    for (const id of [tenant1, tenant2]) {
+    for (const id of [tenant1, tenant2, SEED.RESELLER_2.instituteId]) {
       const status = await gql<{ adminGetInstitute: { status: string } }>(
         `query($id: ID!) { adminGetInstitute(id: $id) { status } }`,
         { id },
@@ -775,7 +784,7 @@ describe('Billing institute flows E2E', () => {
   });
 
   // -------------------------------------------------------------------------
-  // initiatePayment — guard paths that never reach a gateway
+  // initiatePayment
   // -------------------------------------------------------------------------
 
   describe('initiatePayment', () => {
@@ -789,6 +798,91 @@ describe('Billing institute flows E2E', () => {
       await submitProofOk(invoice.id);
       const paid = await gql(INITIATE_PAYMENT, { invoiceId: invoice.id }, instituteToken);
       expect(codeOf(paid)).toBe('INVOICE_ALREADY_PAID');
+    });
+
+    it('opens one order, reopens it on a second click, and settles it once the payment is verified', async () => {
+      const keySecret = 'e2e-stub-secret';
+      const { accessToken: reseller2Token } = await loginAsReseller(E2E_USERS.RESELLER_2);
+      // Before the fresh subscription: cancelling the old one suspends the institute.
+      const { accessToken: payerToken } = await loginAsInstitute3Admin();
+      const created = await gql<{ createGatewayConfig: { id: string } }>(
+        CREATE_GATEWAY,
+        {
+          input: {
+            provider: 'RAZORPAY',
+            displayName: 'Vitest stub',
+            credentials: {
+              RAZORPAY_KEY_ID: 'rzp_test_e2e_stub',
+              RAZORPAY_KEY_SECRET: keySecret,
+              RAZORPAY_WEBHOOK_SECRET: 'e2e-stub-webhook',
+            },
+            isDefault: true,
+            testMode: true,
+          },
+        },
+        reseller2Token,
+      );
+      expect(created.errors).toBeUndefined();
+      assert(created.data);
+      const configId = created.data.createGatewayConfig.id;
+
+      const { subscriptionId } = await freshSubscription(
+        SEED.RESELLER_2.instituteId,
+        planAmountPaise,
+        0,
+        reseller2Token,
+      );
+      const invoice = await billedInvoice(
+        SEED.RESELLER_2.instituteId,
+        subscriptionId,
+        reseller2Token,
+      );
+      assert(invoice);
+
+      const initiate = async () => {
+        const res = await gql<{
+          initiatePayment: {
+            paymentId: string;
+            gatewayOrderId: string;
+            gatewayProvider: string;
+            checkoutPayload: Record<string, unknown>;
+          };
+        }>(INITIATE_ORDER, { invoiceId: invoice.id }, payerToken);
+        expect(res.errors).toBeUndefined();
+        assert(res.data);
+        return res.data.initiatePayment;
+      };
+      const first = await initiate();
+      expect(first.gatewayProvider).toBe('RAZORPAY');
+      expect(first.gatewayOrderId).toMatch(/^order_e2e/);
+      expect(first.checkoutPayload).toMatchObject({
+        key: 'rzp_test_e2e_stub',
+        order_id: first.gatewayOrderId,
+        amount: Number(invoice.totalAmount),
+        currency: 'INR',
+      });
+      expect(JSON.stringify(first)).not.toContain(keySecret);
+      expect(await initiate()).toEqual(first);
+
+      // A config with a payment waiting cannot be deleted.
+      const early = await gql(DELETE_GATEWAY, { id: configId }, reseller2Token);
+      expect(codeOf(early)).toBe('GATEWAY_CONFIG_IN_USE');
+
+      const gatewayPaymentId = `pay_${randomUUID().slice(0, 8)}`;
+      const signature = createHmac('sha256', keySecret)
+        .update(`${first.gatewayOrderId}|${gatewayPaymentId}`)
+        .digest('hex');
+      const verified = await gql<{ verifyPayment: { id: string; status: string } }>(
+        VERIFY_PAYMENT,
+        { input: { gatewayOrderId: first.gatewayOrderId, gatewayPaymentId, signature } },
+        payerToken,
+      );
+      expect(verified.errors).toBeUndefined();
+      expect(verified.data?.verifyPayment).toEqual({ id: first.paymentId, status: 'SUCCEEDED' });
+      expect((await myInvoice(invoice.id, payerToken))?.status).toBe('PAID');
+
+      const removed = await gql(DELETE_GATEWAY, { id: configId }, reseller2Token);
+      expect(removed.errors).toBeUndefined();
     });
   });
 

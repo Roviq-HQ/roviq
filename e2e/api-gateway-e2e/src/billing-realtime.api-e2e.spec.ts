@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { randomInt, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { SEED_IDS } from '../../shared/seed-fixtures';
+import { E2E_USERS, SEED, SEED_IDS } from '../../shared/seed-fixtures';
 import {
   loginAsInstituteAdmin,
   loginAsInstituteAdminSecondInstitute,
@@ -10,14 +10,11 @@ import {
   loginAsReseller,
 } from './helpers/auth';
 import { gql } from './helpers/gql-client';
-import { subscribeOnce } from './helpers/ws-client';
+import { collectUntil, subscribeOnce } from './helpers/ws-client';
 
 /**
  * Billing GraphQL subscriptions over graphql-ws: each event reaches the institute it is
- * about and its reseller, and no other institute.
- *
- * The seed has one reseller, so "another reseller's event" is covered by the filter unit
- * test (billing-subscriptions.resolver.spec.ts), not here.
+ * about and its reseller, and no other institute or reseller.
  */
 
 const CREATE_PLAN = `mutation($input: CreatePlanInput!) { createSubscriptionPlan(input: $input) { id } }`;
@@ -67,20 +64,20 @@ describe('Billing realtime E2E', () => {
   }
 
   /**
-   * Gives institute 1 a fresh subscription on a new paid plan, which bills its first period,
+   * Gives the institute a fresh subscription on a new paid plan, which bills its first period,
    * and returns that invoice. A subscription has one live invoice per period, so every test
-   * that needs a new invoice gets a new subscription; `subscriptionId` follows the latest.
+   * that needs a new invoice gets a new subscription; `subscriptionId` follows institute 1's.
    */
-  async function newInvoice() {
+  async function newInvoice(tenantId: string = tenant1, token = resellerToken) {
     const subs = await ok<{ subscriptions: { id: string; status: string; tenantId: string }[] }>(
       LIST_SUBS,
       {},
-      resellerToken,
+      token,
     );
     const live = subs.subscriptions.find(
-      (s) => s.tenantId === tenant1 && s.status !== 'CANCELLED' && s.status !== 'EXPIRED',
+      (s) => s.tenantId === tenantId && s.status !== 'CANCELLED' && s.status !== 'EXPIRED',
     );
-    if (live) await ok(CANCEL_SUB, { input: { subscriptionId: live.id } }, resellerToken);
+    if (live) await ok(CANCEL_SUB, { input: { subscriptionId: live.id } }, token);
 
     const suffix = randomUUID().slice(0, 8);
     const plan = await ok<{ createSubscriptionPlan: { id: string } }>(
@@ -102,18 +99,19 @@ describe('Billing realtime E2E', () => {
           code: `VRT-${suffix.toUpperCase()}`,
         },
       },
-      resellerToken,
+      token,
     );
     const assigned = await ok<{ assignPlanToInstitute: { subscription: { id: string } } }>(
       ASSIGN_PLAN,
-      { input: { tenantId: tenant1, planId: plan.createSubscriptionPlan.id } },
-      resellerToken,
+      { input: { tenantId, planId: plan.createSubscriptionPlan.id } },
+      token,
     );
-    subscriptionId = assigned.assignPlanToInstitute.subscription.id;
+    const newSubscriptionId = assigned.assignPlanToInstitute.subscription.id;
+    if (tenantId === tenant1) subscriptionId = newSubscriptionId;
     const billed = await ok<{
       invoices: { id: string; totalAmount: string; subscriptionId: string }[];
-    }>(INVOICES_OF_INSTITUTE, { instituteId: tenant1 }, resellerToken);
-    const invoice = billed.invoices.find((row) => row.subscriptionId === subscriptionId);
+    }>(INVOICES_OF_INSTITUTE, { instituteId: tenantId }, token);
+    const invoice = billed.invoices.find((row) => row.subscriptionId === newSubscriptionId);
     assert(invoice);
     return invoice;
   }
@@ -163,20 +161,22 @@ describe('Billing realtime E2E', () => {
     subscriptionId = assigned.assignPlanToInstitute.subscription.id;
   });
 
-  // Cancelling the earlier subscription makes BillingEventConsumer suspend the institute.
+  // Cancelling the earlier subscription makes BillingEventConsumer suspend the institute; restore both.
   afterAll(async () => {
     const { accessToken: adminToken } = await loginAsPlatformAdmin();
-    const status = await gql<{ adminGetInstitute: { status: string } }>(
-      `query($id: ID!) { adminGetInstitute(id: $id) { status } }`,
-      { id: tenant1 },
-      adminToken,
-    );
-    if (status.data?.adminGetInstitute?.status !== 'ACTIVE') {
-      await gql(
-        `mutation($id: ID!) { adminActivateInstitute(id: $id) { id } }`,
-        { id: tenant1 },
+    for (const id of [tenant1, SEED.RESELLER_2.instituteId]) {
+      const status = await gql<{ adminGetInstitute: { status: string } }>(
+        `query($id: ID!) { adminGetInstitute(id: $id) { status } }`,
+        { id },
         adminToken,
       );
+      if (status.data?.adminGetInstitute?.status !== 'ACTIVE') {
+        await gql(
+          `mutation($id: ID!) { adminActivateInstitute(id: $id) { id } }`,
+          { id },
+          adminToken,
+        );
+      }
     }
   });
 
@@ -355,6 +355,63 @@ describe('Billing realtime E2E', () => {
         invoiceId: invoice.id,
         tenantId: tenant1,
       });
+    });
+  });
+
+  describe('another reseller', () => {
+    it('receives its own billing event and none of the first reseller', async () => {
+      const { accessToken: reseller2Token } = await loginAsReseller(E2E_USERS.RESELLER_2);
+      const { instituteId } = SEED.RESELLER_2;
+      // Its own event, sent last, closes each feed: everything before it has been delivered.
+      const invoiceFeed = collectUntil<{ resellerInvoiceGenerated: InvoiceEvent }>(
+        `subscription { resellerInvoiceGenerated { ${INVOICE_EVENT} } }`,
+        reseller2Token,
+      );
+      const paymentFeed = collectUntil<{ resellerPaymentStatusChanged: PaymentEvent }>(
+        `subscription { resellerPaymentStatusChanged { ${PAYMENT_EVENT} } }`,
+        reseller2Token,
+      );
+      const subscriptionFeed = collectUntil<{ resellerSubscriptionChanged: SubscriptionEvent }>(
+        `subscription { resellerSubscriptionChanged { ${SUBSCRIPTION_EVENT} } }`,
+        reseller2Token,
+      );
+      await Promise.all([invoiceFeed.ready, paymentFeed.ready, subscriptionFeed.ready]);
+      await warmUp();
+
+      const firstReseller = subscribeOnce<{ resellerPaymentStatusChanged: PaymentEvent }>(
+        `subscription { resellerPaymentStatusChanged { ${PAYMENT_EVENT} } }`,
+        {},
+        resellerToken,
+      );
+      await warmUp();
+      const invoice = await newInvoice();
+      await ok(
+        RECORD_MANUAL,
+        { invoiceId: invoice.id, input: { method: 'CASH', amountPaise: invoice.totalAmount } },
+        resellerToken,
+      );
+      expect((await firstReseller).resellerPaymentStatusChanged.invoiceId).toBe(invoice.id);
+
+      // The markers: one event of its own on every feed.
+      const own = await newInvoice(instituteId, reseller2Token);
+      await ok(
+        RECORD_MANUAL,
+        { invoiceId: own.id, input: { method: 'CASH', amountPaise: own.totalAmount } },
+        reseller2Token,
+      );
+
+      const tenants = async <T>(feed: { firstEvents: () => Promise<T[]> }, of: (e: T) => string) =>
+        new Set((await feed.firstEvents()).map(of));
+      expect(await tenants(invoiceFeed, (e) => e.resellerInvoiceGenerated.tenantId)).toEqual(
+        new Set([instituteId]),
+      );
+      expect(await tenants(paymentFeed, (e) => e.resellerPaymentStatusChanged.tenantId)).toEqual(
+        new Set([instituteId]),
+      );
+      expect(
+        await tenants(subscriptionFeed, (e) => e.resellerSubscriptionChanged.tenantId),
+      ).toEqual(new Set([instituteId]));
+      for (const feed of [invoiceFeed, paymentFeed, subscriptionFeed]) feed.close();
     });
   });
 

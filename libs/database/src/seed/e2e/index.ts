@@ -6,6 +6,7 @@ import { SEED_ADMISSION_NUMBER_CONFIG, SEED_ADMISSIONS } from '../fixtures';
 import { SEED_IDS } from '../ids';
 import { seedE2eGuardians } from './guardians';
 import { seedE2eImpersonationSessions } from './impersonation';
+import { seedE2eSecondReseller } from './second-reseller';
 import { seedE2eStaff } from './staff';
 import { seedE2eStudents } from './students';
 
@@ -27,5 +28,6 @@ export async function seedE2e(db: DrizzleDB): Promise<void> {
     ]);
     await seedE2eGuardians(tx, SEED_IDS.INSTITUTE_1);
     await seedE2eImpersonationSessions(tx);
+    await seedE2eSecondReseller(tx);
   });
 }

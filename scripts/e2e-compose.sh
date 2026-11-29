@@ -23,7 +23,7 @@ export E2E_GID="${E2E_GID:-$(id -g)}"
 backend_inputs=(
   apps/api-gateway apps/notification-service libs ee
   package.json pnpm-lock.yaml nx.json tsconfig.base.json
-  docker/compose.e2e.yaml docker/Dockerfile.backend
+  docker/compose.e2e.yaml docker/Dockerfile.backend docker/e2e-payment-provider-stub.cjs
   ':(exclude)*.spec.ts' ':(exclude)*.spec.tsx' ':(exclude)libs/frontend'
 )
 E2E_BACKEND_FINGERPRINT=$(
