@@ -6,17 +6,19 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Check, X } from 'lucide-react';
 import type { InstituteNode, InstituteStatus } from './types';
 
-const STATUS_VARIANT: Record<InstituteStatus, 'default' | 'secondary' | 'destructive' | 'outline'> =
-  {
-    PENDING_APPROVAL: 'outline',
-    PENDING: 'secondary',
-    ACTIVE: 'default',
-    INACTIVE: 'secondary',
-    SUSPENDED: 'destructive',
-    REJECTED: 'outline',
-  };
+export const STATUS_VARIANT: Record<
+  InstituteStatus,
+  'default' | 'secondary' | 'destructive' | 'outline'
+> = {
+  PENDING_APPROVAL: 'outline',
+  PENDING: 'secondary',
+  ACTIVE: 'default',
+  INACTIVE: 'secondary',
+  SUSPENDED: 'destructive',
+  REJECTED: 'outline',
+};
 
-const STATUS_CLASS: Record<InstituteStatus, string> = {
+export const STATUS_CLASS: Record<InstituteStatus, string> = {
   PENDING_APPROVAL: 'border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400',
   PENDING: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
   ACTIVE: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300',

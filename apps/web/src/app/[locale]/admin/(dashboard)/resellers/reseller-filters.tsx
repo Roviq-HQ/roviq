@@ -42,7 +42,7 @@ export function ResellerFilters() {
 
   return (
     <DataTableToolbar>
-      <div className="relative flex-1">
+      <div className="relative min-w-[200px] flex-1">
         <Search className="absolute left-2.5 top-2 size-4 text-muted-foreground" />
         <Input
           data-testid={adminResellers.searchInput}

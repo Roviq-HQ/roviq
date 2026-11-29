@@ -13,7 +13,7 @@ import {
   Badge,
   Button,
   Can,
-  DataTable,
+  DataCard,
   DataTablePagination,
   Empty,
   EmptyDescription,
@@ -23,6 +23,8 @@ import {
   Field,
   FieldError,
   FieldLabel,
+  PageHeader,
+  ResponsiveDataTable,
   Tabs,
   TabsContent,
   TabsList,
@@ -30,14 +32,19 @@ import {
   Textarea,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { Building2, Plus, SearchX } from 'lucide-react';
+import { Building2, Check, Plus, SearchX, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { DeletedInstitutesDialog } from './deleted-institutes-dialog';
-import { createApprovalColumns, createInstituteColumns } from './institute-columns';
+import {
+  createApprovalColumns,
+  createInstituteColumns,
+  STATUS_CLASS,
+  STATUS_VARIANT,
+} from './institute-columns';
 import { InstituteFilters, useInstituteFilters } from './institute-filters';
 import type { InstituteNode } from './types';
 import {
@@ -175,28 +182,23 @@ export default function InstitutesPage() {
 
   return (
     <div className="space-y-4" data-testid={testIds.adminInstitutes.page}>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1
-            className="text-2xl font-bold tracking-tight"
-            data-testid={testIds.adminInstitutes.title}
-          >
-            {t('title')}
-          </h1>
-          <p className="text-muted-foreground" data-testid={testIds.adminInstitutes.description}>
-            {t('description')}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <DeletedInstitutesDialog onRestored={() => refetch()} />
-          <Can I="create" a="Institute">
-            <Button onClick={() => router.push('/institutes/new')}>
-              <Plus className="size-4" />
-              {t('createInstitute')}
-            </Button>
-          </Can>
-        </div>
-      </div>
+      <PageHeader
+        title={<span data-testid={testIds.adminInstitutes.title}>{t('title')}</span>}
+        description={
+          <span data-testid={testIds.adminInstitutes.description}>{t('description')}</span>
+        }
+        actions={
+          <>
+            <DeletedInstitutesDialog onRestored={() => refetch()} />
+            <Can I="create" a="Institute">
+              <Button onClick={() => router.push('/institutes/new')}>
+                <Plus className="size-4" />
+                {t('createInstitute')}
+              </Button>
+            </Can>
+          </>
+        }
+      />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
@@ -216,12 +218,71 @@ export default function InstitutesPage() {
         <TabsContent value={activeTab} forceMount className="mt-4 space-y-4">
           {activeTab === 'all' && <InstituteFilters />}
 
-          <DataTable
+          <ResponsiveDataTable
             data-testid={testIds.adminInstitutes.table}
             columns={activeTab === 'pendingApproval' ? approvalColumns : columns}
             data={institutes}
             isLoading={loading && institutes.length === 0}
             onRowClick={handleRowClick}
+            mobileCard={(institute) =>
+              activeTab === 'pendingApproval' ? (
+                <DataCard
+                  title={resolveI18n(institute.name)}
+                  href={`/institutes/${institute.id}`}
+                  fields={[
+                    {
+                      label: t('approval.columns.reseller'),
+                      value: institute.resellerName ?? '—',
+                    },
+                    {
+                      label: t('approval.columns.requestedDate'),
+                      value: formatDate(new Date(institute.createdAt)),
+                    },
+                  ]}
+                  actions={
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title={t('approval.approve')}
+                        data-testid={testIds.adminInstitutes.cardApproveBtn(institute.id)}
+                        onClick={() => setApproveTarget(institute)}
+                      >
+                        <Check aria-hidden="true" className="size-4" />
+                        {t('approval.approve')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title={t('approval.reject')}
+                        data-testid={testIds.adminInstitutes.cardRejectBtn(institute.id)}
+                        onClick={() => setRejectTarget(institute)}
+                      >
+                        <X aria-hidden="true" className="size-4" />
+                        {t('approval.reject')}
+                      </Button>
+                    </>
+                  }
+                  data-testid={testIds.adminInstitutes.card(institute.id)}
+                />
+              ) : (
+                <DataCard
+                  title={resolveI18n(institute.name)}
+                  subtitle={institute.code}
+                  href={`/institutes/${institute.id}`}
+                  badge={
+                    <Badge
+                      variant={STATUS_VARIANT[institute.status]}
+                      className={STATUS_CLASS[institute.status]}
+                    >
+                      {t(`statuses.${institute.status}`)}
+                    </Badge>
+                  }
+                  fields={[{ label: t('columns.reseller'), value: institute.resellerName ?? '—' }]}
+                  data-testid={testIds.adminInstitutes.card(institute.id)}
+                />
+              )
+            }
             emptyState={
               hasFilters || activeTab === 'pendingApproval' ? (
                 <Empty className="py-12">

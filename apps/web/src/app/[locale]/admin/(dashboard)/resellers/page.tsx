@@ -2,21 +2,25 @@
 
 import { useFormatDate } from '@roviq/i18n';
 import {
+  Badge,
   Button,
   Can,
-  DataTable,
+  DataCard,
   DataTablePagination,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  PageHeader,
+  ResponsiveDataTable,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { Plus, SearchX, Store } from 'lucide-react';
+import { Lock, Plus, SearchX, Store } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
+import { STATUS_CLASS, STATUS_VARIANT, TIER_CLASS } from './reseller-badge-styles';
 import { createResellerColumns } from './reseller-columns';
 import { ResellerFilters, useResellerFilters } from './reseller-filters';
 import type { ResellerNode } from './types';
@@ -103,34 +107,66 @@ export default function ResellersPage() {
 
   return (
     <div className="space-y-4" data-testid={adminResellers.page}>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight" data-testid={adminResellers.title}>
-            {t('title')}
-          </h1>
-          <p className="text-muted-foreground" data-testid={adminResellers.description}>
-            {t('description')}
-          </p>
-        </div>
-        <Can I="create" a="Reseller">
-          <Button
-            onClick={() => router.push('/resellers/new')}
-            data-testid={adminResellers.createBtn}
-          >
-            <Plus className="size-4" />
-            {t('createReseller')}
-          </Button>
-        </Can>
-      </div>
+      <PageHeader
+        title={<span data-testid={adminResellers.title}>{t('title')}</span>}
+        description={<span data-testid={adminResellers.description}>{t('description')}</span>}
+        actions={
+          <Can I="create" a="Reseller">
+            <Button
+              onClick={() => router.push('/resellers/new')}
+              data-testid={adminResellers.createBtn}
+            >
+              <Plus className="size-4" />
+              {t('createReseller')}
+            </Button>
+          </Can>
+        }
+      />
 
       <ResellerFilters />
 
-      <DataTable
+      <ResponsiveDataTable
         data-testid={adminResellers.table}
         columns={columns}
         data={resellers}
         isLoading={loading && resellers.length === 0}
         onRowClick={handleRowClick}
+        mobileCard={(reseller) => (
+          <DataCard
+            title={
+              <span className="inline-flex items-center gap-1">
+                {reseller.isSystem && (
+                  <Lock
+                    className="size-3 text-muted-foreground"
+                    aria-label={t('detail.systemBadge')}
+                  />
+                )}
+                {reseller.name}
+              </span>
+            }
+            href={`/resellers/${reseller.id}`}
+            badge={
+              <Badge
+                variant={STATUS_VARIANT[reseller.status]}
+                className={STATUS_CLASS[reseller.status] ?? ''}
+              >
+                {t(`statuses.${reseller.status}`)}
+              </Badge>
+            }
+            fields={[
+              {
+                label: t('columns.tier'),
+                value: (
+                  <Badge variant="secondary" className={TIER_CLASS[reseller.tier] ?? ''}>
+                    {t(`tiers.${reseller.tier}`)}
+                  </Badge>
+                ),
+              },
+              { label: t('columns.instituteCount'), value: reseller.instituteCount },
+            ]}
+            data-testid={adminResellers.card(reseller.id)}
+          />
+        )}
         emptyState={
           hasFilters ? (
             <Empty className="py-12">

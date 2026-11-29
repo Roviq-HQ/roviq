@@ -7,7 +7,7 @@ import {
   Badge,
   Button,
   Can,
-  DataTable,
+  DataCard,
   DataTablePagination,
   DataTableToolbar,
   Empty,
@@ -16,6 +16,8 @@ import {
   EmptyMedia,
   EmptyTitle,
   Input,
+  PageHeader,
+  ResponsiveDataTable,
   Select,
   SelectContent,
   SelectItem,
@@ -182,23 +184,18 @@ export default function ResellerInstitutesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1
-            className="text-2xl font-bold tracking-tight"
-            data-testid={testIds.resellerInstitutes.title}
-          >
-            {t('title')}
-          </h1>
-          <p className="text-muted-foreground">{t('description')}</p>
-        </div>
-        <Can I="create" a="Institute">
-          <Button onClick={() => router.push('/institutes/new')}>
-            <Plus className="size-4" />
-            {t('requestInstitute')}
-          </Button>
-        </Can>
-      </div>
+      <PageHeader
+        title={<span data-testid={testIds.resellerInstitutes.title}>{t('title')}</span>}
+        description={t('description')}
+        actions={
+          <Can I="create" a="Institute">
+            <Button onClick={() => router.push('/institutes/new')}>
+              <Plus className="size-4" />
+              {t('requestInstitute')}
+            </Button>
+          </Can>
+        }
+      />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
@@ -209,7 +206,7 @@ export default function ResellerInstitutesPage() {
         <TabsContent value={activeTab} forceMount className="mt-4 space-y-4">
           {activeTab === 'all' && (
             <DataTableToolbar>
-              <div className="relative flex-1">
+              <div className="relative min-w-[200px] flex-1">
                 <Search className="absolute start-2.5 top-2 size-4 text-muted-foreground" />
                 <Input
                   value={searchInput}
@@ -222,7 +219,7 @@ export default function ResellerInstitutesPage() {
                 value={filters.status ?? '__all__'}
                 onValueChange={(v) => setFilters({ status: v === '__all__' ? null : v })}
               >
-                <SelectTrigger className="w-[160px]">
+                <SelectTrigger className="w-[160px]" aria-label={t('filters.allStatuses')}>
                   <SelectValue placeholder={t('filters.allStatuses')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -238,7 +235,7 @@ export default function ResellerInstitutesPage() {
                 value={filters.type ?? '__all__'}
                 onValueChange={(v) => setFilters({ type: v === '__all__' ? null : v })}
               >
-                <SelectTrigger className="w-[140px]">
+                <SelectTrigger className="w-[140px]" aria-label={t('filters.allTypes')}>
                   <SelectValue placeholder={t('filters.allTypes')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -271,11 +268,28 @@ export default function ResellerInstitutesPage() {
             </DataTableToolbar>
           )}
 
-          <DataTable
+          <ResponsiveDataTable
+            data-testid={testIds.resellerInstitutes.table}
             columns={columns}
             data={institutes}
             isLoading={loading && institutes.length === 0}
             onRowClick={(row) => router.push(`/institutes/${row.id}`)}
+            mobileCard={(institute) => (
+              <DataCard
+                title={resolveI18n(institute.name)}
+                subtitle={institute.code}
+                href={`/institutes/${institute.id}`}
+                badge={
+                  <Badge
+                    variant={STATUS_VARIANT[institute.status]}
+                    className={STATUS_CLASS[institute.status]}
+                  >
+                    {t(`statuses.${institute.status}`)}
+                  </Badge>
+                }
+                data-testid={testIds.resellerInstitutes.card(institute.id)}
+              />
+            )}
             emptyState={
               hasFilters || activeTab === 'pending' ? (
                 <Empty className="py-12">
