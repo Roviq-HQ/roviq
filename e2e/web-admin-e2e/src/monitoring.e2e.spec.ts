@@ -88,7 +88,7 @@ test.describe('Admin Monitoring', () => {
 
     await expect(page.getByTestId(ids.observabilityLink)).toHaveAttribute(
       'href',
-      /\/admin\/observability$/,
+      /^\/en\/observability$/,
     );
   });
 });

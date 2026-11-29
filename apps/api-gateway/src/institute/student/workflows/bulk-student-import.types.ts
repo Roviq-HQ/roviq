@@ -59,7 +59,7 @@ export interface ValidatedRow {
   religion?: string;
   /** A+ / A- / B+ / B- / AB+ / AB- / O+ / O- */
   bloodGroup?: string;
-  /** Previous school name (for lateral entry / transfer) */
+  /** Name of the previous institute (for lateral entry / transfer) */
   previousSchoolName?: string;
 }
 

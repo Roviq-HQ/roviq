@@ -183,7 +183,7 @@ describe('AttendanceHistoryPage', () => {
       renderWithProviders(<AttendanceHistoryPage />);
       expect(screen.getByTestId(link)).toHaveAttribute(
         'href',
-        expect.stringContaining('/institute/settings/notifications/delivery?sessionId=sess-9'),
+        expect.stringContaining('/settings/notifications/delivery?sessionId=sess-9'),
       );
     });
 

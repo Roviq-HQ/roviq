@@ -26,7 +26,7 @@ describe('locale and portal middleware', () => {
   });
   it('should honor an explicit locale over browser preferences', () => {
     const response = middleware(
-      new NextRequest('http://localhost:4202/en/institute/account', {
+      new NextRequest('http://localhost:4202/en/account', {
         headers: { 'accept-language': 'hi' },
       }),
     );
@@ -90,10 +90,97 @@ describe('middleware: one portal per host', () => {
     ['localhost:4200', '/en', '/en/institute/login'],
     ['admin.localhost:4200', '/en/institutes', '/en/admin/institutes'],
     ['reseller.localhost:4200', '/hi/billing/plans', '/hi/reseller/billing/plans'],
-    ['admin.localhost:4200', '/en/admin/dashboard', '/en/admin/dashboard'],
-    ['localhost:4200', '/en/institute/dashboard', '/en/institute/dashboard'],
+    // Only a whole first segment names a portal.
+    ['admin.localhost:4200', '/en/institutes/new', '/en/admin/institutes/new'],
+    ['localhost:4200', '/en/settings/institute', '/en/institute/settings/institute'],
   ])('should serve %s%s from %s', (host, path, target) => {
     expect(served(host, path)).toBe(target);
+  });
+
+  it.each([
+    ['admin.localhost:4200', '/en/admin/dashboard', '/en/dashboard'],
+    ['reseller.localhost:4200', '/hi/reseller/billing/plans', '/hi/billing/plans'],
+    [
+      'localhost:4200',
+      '/hi/institute/people/students?status=ENROLLED&q=a%20b',
+      '/hi/people/students?status=ENROLLED&q=a%20b',
+    ],
+    ['localhost:4200', '/en/institute', '/en'],
+  ])('should send %s%s to the clean path', (host, path, clean) => {
+    const response = visit(host, path);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(`http://${host}${clean}`);
+    expect(response.headers.get(REWRITE)).toBeNull();
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    // One hop: the clean path is served, not redirected again.
+    expect(visit(host, clean).headers.get('location')).toBeNull();
+  });
+
+  // 2130706433 is an address without a dot; a path with a dot never reaches the redirect.
+  it.each([
+    '/en/institute//evil',
+    '/en/institute///2130706433/a',
+    '/en/institute/%2F%2Fevil',
+    '/en/institute/%2Fevil',
+    '/en/institute/\\evil',
+    '/en/institute/\\\\evil',
+    '/en/institute/%5C%5Cevil',
+    '/en/institute/@evil',
+    '/en/institute/:80@evil',
+    '/en/institute?next=//evil',
+  ])('should redirect %s to a path under its locale on this host', (path) => {
+    const location = visit('localhost:4200', path).headers.get('location');
+
+    // Read as a browser reads it, absolute or relative to the address it asked.
+    const target = new URL(location ?? '', 'http://localhost:4200/');
+    expect(target.origin).toBe('http://localhost:4200');
+    expect(target.pathname).toMatch(/^\/en(\/|$)/);
+  });
+
+  it.each([
+    '//institute/evil',
+    '///institute//evil',
+    '/\\institute/evil',
+    '/%2Finstitute/evil',
+    '/evil/institute//evil',
+    '/en//institute//evil',
+  ])('should never send %s to another host or to a path that starts with two slashes', (path) => {
+    const location = visit('localhost:4200', path).headers.get('location');
+    if (location === null) return;
+
+    const target = new URL(location, 'http://localhost:4200/');
+    expect(target.origin).toBe('http://localhost:4200');
+    expect(target.pathname).not.toMatch(/^[/\\]{2}/);
+  });
+
+  it.each([
+    '/en/institute//evil.example',
+    '/en/institute/%2F%2Fevil.example',
+    '/en/institute/\\evil.example',
+  ])('should not redirect %s, which has a dot and is left alone', (path) => {
+    expect(visit('localhost:4200', path).headers.get('location')).toBeNull();
+  });
+
+  it('should keep a POST on this host, its method unchanged by the redirect', () => {
+    const response = middleware(
+      new NextRequest('http://localhost:4200/en/institute/leave', {
+        method: 'POST',
+        headers: { host: 'localhost:4200' },
+      }),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('http://localhost:4200/en/leave');
+  });
+
+  it('should add the locale first when a prefixed path has none', () => {
+    const first = visit('localhost:4200', '/institute/leave?tab=pending').headers.get('location');
+    expect(first).toMatch(/\/(en|hi)\/institute\/leave\?tab=pending$/);
+    const { pathname, search } = new URL(first ?? '');
+    expect(visit('localhost:4200', pathname + search).headers.get('location')).toMatch(
+      /^http:\/\/localhost:4200\/(en|hi)\/leave\?tab=pending$/,
+    );
   });
 
   it.each([

@@ -411,7 +411,7 @@ describe('Guardian E2E', () => {
                 isPrimaryContact: boolean;
               }>;
             }
-          | { __typename: string };
+          | { __typename: 'MyStaffProfile' | 'MyStudentProfile' };
       };
       const res = await gql<Response>(
         `query {

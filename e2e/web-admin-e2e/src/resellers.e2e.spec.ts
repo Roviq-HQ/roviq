@@ -30,14 +30,14 @@ test.describe('Admin Resellers', () => {
       const nameCell = page.getByTestId(`reseller-name-cell-${SEED_IDS.RESELLER_DIRECT}`);
       await expect(nameCell).toBeVisible({ timeout: 15_000 });
       await nameCell.click();
-      await expect(page).toHaveURL(/\/admin\/resellers\/[a-f0-9-]+/, { timeout: 10_000 });
+      await expect(page).toHaveURL(/\/(en|hi)\/resellers\/[a-f0-9-]+/, { timeout: 10_000 });
     });
 
     test('Create Reseller button routes to the new page', async ({ page }) => {
       const createBtn = page.getByTestId('create-reseller-btn');
       await expect(createBtn).toBeVisible({ timeout: 15_000 });
       await createBtn.click();
-      await expect(page).toHaveURL(/\/admin\/resellers\/new$/);
+      await expect(page).toHaveURL(/\/(en|hi)\/resellers\/new$/);
       await expect(page.getByTestId('new-reseller-title')).toBeVisible();
     });
 
@@ -56,7 +56,7 @@ test.describe('Admin Resellers', () => {
       const nameCell = page.getByTestId(`reseller-name-cell-${SEED_IDS.RESELLER_DIRECT}`);
       await expect(nameCell).toBeVisible({ timeout: 15_000 });
       await nameCell.click();
-      await expect(page).toHaveURL(/\/admin\/resellers\/[a-f0-9-]+/, { timeout: 10_000 });
+      await expect(page).toHaveURL(/\/(en|hi)\/resellers\/[a-f0-9-]+/, { timeout: 10_000 });
     });
 
     test('loads with title, status, tier, and system badges', async ({ page }) => {
@@ -134,7 +134,7 @@ test.describe('Admin Resellers', () => {
         timeout: 10_000,
       });
       await page.getByTestId('cancel-create-reseller-btn').click();
-      await expect(page).toHaveURL(/\/admin\/resellers$/);
+      await expect(page).toHaveURL(/\/(en|hi)\/resellers$/);
     });
   });
 });

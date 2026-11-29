@@ -132,7 +132,7 @@ export class CreateStudentInput {
   @IsString()
   rteCertificate?: string;
 
-  // ── Previous school ─────────────────────────────────────
+  // ── Previous institute ─────────────────────────────────────
   @Field({ nullable: true })
   @IsOptional()
   @IsString()

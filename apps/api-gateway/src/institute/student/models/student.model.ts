@@ -179,7 +179,7 @@ export class StudentModel {
   @Field(() => DateOnlyScalar, { nullable: true })
   dateOfLeaving?: string | null;
 
-  // ── Previous school ─────────────────────────────────────
+  // ── Previous institute ─────────────────────────────────────
   @Field(() => String, { nullable: true })
   previousSchoolName?: string | null;
 

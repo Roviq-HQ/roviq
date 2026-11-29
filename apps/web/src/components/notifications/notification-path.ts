@@ -10,8 +10,9 @@ const PORTAL_PREFIX: Record<AuthScope, string> = {
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
 
 /**
- * The in-app route a notification links to, or null. Only a relative path inside the
- * portal of the current scope is accepted; `data` comes from the server but is never
+ * The in-app route a notification links to, or null. The stored path names its portal
+ * (`/institute/leave`); only the portal of the current scope is accepted, and the route is
+ * returned without it, as every link in the app is. `data` comes from the server but is never
  * trusted as a URL.
  */
 export function notificationPath(
@@ -22,6 +23,6 @@ export function notificationPath(
   if (typeof path !== 'string' || !path.startsWith('/')) return null;
   const [empty, portal, ...rest] = path.split('/');
   if (empty !== '' || portal !== PORTAL_PREFIX[scope]) return null;
-  if (!rest.every((segment) => SAFE_SEGMENT.test(segment))) return null;
-  return path;
+  if (rest.length === 0 || !rest.every((segment) => SAFE_SEGMENT.test(segment))) return null;
+  return `/${rest.join('/')}`;
 }

@@ -402,6 +402,7 @@ function ExportState({
           <FileDownloadButton
             fileId={latest.file.id}
             scope="adminExport"
+            opensIn="download"
             label={t('download')}
             testId={ids.exportDownloadBtn(reportType)}
           />
@@ -557,6 +558,7 @@ function ExportHistoryRow({ report }: { report: ExportReportRow }) {
             <FileDownloadButton
               fileId={report.file.id}
               scope="adminExport"
+              opensIn="download"
               label={t('download')}
               testId={ids.exportsHistoryDownloadBtn(report.id)}
             />

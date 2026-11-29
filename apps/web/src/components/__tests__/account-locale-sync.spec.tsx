@@ -10,7 +10,7 @@ vi.mock('next-intl', () => ({ useLocale: () => 'en' }));
 vi.mock('@roviq/i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@roviq/i18n')>()),
   useRouter: () => ({ replace }),
-  usePathname: () => '/institute/account',
+  usePathname: () => '/account',
 }));
 
 beforeEach(() => {
@@ -37,7 +37,7 @@ describe('AccountLocaleSync', () => {
     vi.mocked(useAuth).mockReturnValue(makeAuth());
     const { rerender } = render(<AccountLocaleSync />);
     await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith('/institute/account?tab=profile#language', {
+      expect(replace).toHaveBeenCalledWith('/account?tab=profile#language', {
         locale: 'hi',
       }),
     );

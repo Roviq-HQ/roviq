@@ -21,7 +21,7 @@ export function ObservabilityLinkCard() {
       <CardFooter>
         <Button asChild variant="outline">
           <Link
-            href={`/${locale}/admin/observability`}
+            href={`/${locale}/observability`}
             data-testid={testIds.adminMonitoring.observabilityLink}
           >
             {t('action')}

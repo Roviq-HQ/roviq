@@ -185,7 +185,7 @@ export default function ResellerCreateInstitutePage() {
           },
         });
         toast.success(t('success'));
-        router.push('/reseller/institutes');
+        router.push('/institutes');
       } catch (err) {
         const code = extractGraphQLErrorCode(err);
         const fieldError = fieldErrorFor(code);

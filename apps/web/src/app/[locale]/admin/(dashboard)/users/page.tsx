@@ -119,7 +119,7 @@ export default function UsersPage() {
           isLoading={loading && users.length === 0}
           skeletonRows={PAGE_SIZE}
           getRowId={(row) => row.id}
-          onRowClick={(row) => router.push(`/admin/users/${row.id}`)}
+          onRowClick={(row) => router.push(`/users/${row.id}`)}
           emptyState={
             <Empty className="py-12">
               <EmptyHeader>

@@ -50,7 +50,7 @@ Pages: list + full-screen create dialog (`page.tsx`), grid editor (`[timetableId
 - **Academics → section** — each section row on the standard-detail page has a **View timetable** link to `section-timetable`.
 - **People → staff** — staff detail header links to that teacher's `staff-timetable`.
 - **People → student** — student detail sidebar links to the student's section `section-timetable` (the student/parent read-only view; `read:Timetable` is granted to student/parent roles).
-- **Attendance** — each non-break slot on the day-schedule page links to `/institute/attendance` pre-filled with `date`/`standard`/`section`/`period` (the numeric period label maps to the attendance period; the attendance page already reads these via nuqs).
+- **Attendance** — each non-break slot on the day-schedule page links to `/attendance` pre-filled with `date`/`standard`/`section`/`period` (the numeric period label maps to the attendance period; the attendance page already reads these via nuqs).
 
 ## Deviations from the legacy module — intentional
 

@@ -59,7 +59,7 @@ test.describe('Impersonation flow', () => {
 
     // The admin's own tab stays where it was, signed in, with the dialog gone.
     await expect(dialog).toBeHidden();
-    await expect(page).toHaveURL(new RegExp(`/admin/users/${SEED_IDS.USER_TEACHER}`));
+    await expect(page).toHaveURL(new RegExp(`/(en|hi)/users/${SEED_IDS.USER_TEACHER}`));
 
     // The session shows as active on the sessions page.
     await page.goto('/en/admin/impersonation-sessions');

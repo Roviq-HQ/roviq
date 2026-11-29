@@ -28,6 +28,7 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FileDownloadButton } from '@web/components/file-upload/file-download-button';
+import { fileOpensIn } from '@web/components/file-upload/file-opens-in';
 import { FileUpload } from '@web/components/file-upload/file-upload';
 import { fileUploadErrorKey } from '@web/components/file-upload/use-file-upload';
 import { parseISO } from 'date-fns';
@@ -199,6 +200,7 @@ function DocumentRow({ document, closed }: { document: ApplicationDocumentNode; 
             key={file.id}
             fileId={file.id}
             scope="institute"
+            opensIn={fileOpensIn(file.contentType)}
             label={document.files.length > 1 ? t('page', { n: index + 1 }) : t('open')}
             testId={ids.documentPageBtn(file.id)}
           />

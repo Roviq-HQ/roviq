@@ -228,7 +228,7 @@ export default function AttendancePage() {
                   className="gap-2"
                   data-testid={instituteAttendance.reportsLink}
                 >
-                  <Link href={`/${locale}/institute/attendance/reports`}>
+                  <Link href={`/${locale}/attendance/reports`}>
                     <BarChart3 className="size-4" />
                     {t('reports.openLink')}
                   </Link>

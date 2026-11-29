@@ -37,8 +37,8 @@ import {
   type TestInstitute,
   type TestTeacher,
 } from '@roviq/testing/integration';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../../app/app.module';
 
 interface Actor extends TestTeacher {
@@ -53,7 +53,9 @@ interface StoredLeave {
 
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const CTX = 'test:leave-authorization';
-const DAY = '2026-12-01';
+/** A day no other fixture leave uses: one person's open leaves may not overlap. */
+let fixtureDay = 0;
+const nextDay = () => new Date(Date.UTC(2027, 0, 1 + fixtureDay++)).toISOString().slice(0, 10);
 const APPLY =
   'mutation($u: ID!) { applyLeave(input: { userId: $u, startDate: "2026-12-02", endDate: "2026-12-02", type: CASUAL, reason: "ROV-304 apply" }) { id userId status } }';
 const LIST = 'query { leaves { id } }';
@@ -191,13 +193,14 @@ describe('ROV-304 leave authorization through GraphQL and PostgreSQL', () => {
     reason: string,
     status: 'PENDING' | 'APPROVED' = 'PENDING',
   ) {
+    const day = nextDay();
     const [row] = await tx
       .insert(leaves)
       .values({
         tenantId,
         userId: person.membershipId,
-        startDate: DAY,
-        endDate: DAY,
+        startDate: day,
+        endDate: day,
         type: 'CASUAL',
         reason,
         status,
@@ -820,6 +823,228 @@ describe('ROV-304 leave authorization through GraphQL and PostgreSQL', () => {
         decidedBy: null,
         deletedAt: null,
       });
+    });
+  });
+
+  describe('what the caller may do with a leave (ROV-308)', () => {
+    const CAN =
+      'query($id: ID!) { leave(id: $id) { viewerCan { approve reject cancel withdraw } } }';
+    const LIST_CAN = 'query { leaves { id viewerCan { approve reject cancel withdraw } } }';
+    const NONE = { approve: false, reject: false, cancel: false, withdraw: false };
+    const DECIDE = { approve: true, reject: true, cancel: true, withdraw: false };
+    const CANCEL_ONLY = { ...NONE, cancel: true };
+    const WITHDRAW = { ...NONE, withdraw: true };
+    const open = { pending: '', approved: '', own: '', ownApproved: '', subject: '' };
+
+    beforeAll(async () => {
+      await withAdmin(app.db, mkAdminCtx(CTX), async (tx) => {
+        const t = tenant.tenantId;
+        open.pending = await insertLeave(tx, t, studentA1, 'viewer pending');
+        open.approved = await insertLeave(tx, t, studentA1, 'viewer approved', 'APPROVED');
+        open.own = await insertLeave(tx, t, classTeacher, 'viewer own');
+        open.ownApproved = await insertLeave(tx, t, classTeacher, 'viewer own ok', 'APPROVED');
+        open.subject = await insertLeave(tx, t, subjectTeacher, 'viewer subject');
+      });
+    });
+
+    async function viewerCan(person: Actor, id: string) {
+      const data = await query<{ leave: { viewerCan: typeof NONE } }>(person, CAN, { id });
+      return data.leave.viewerCan;
+    }
+
+    it('should let the class teacher decide a section student and only withdraw their own', async () => {
+      expect(await viewerCan(classTeacher, open.pending)).toEqual(DECIDE);
+      expect(await viewerCan(classTeacher, open.approved)).toEqual(CANCEL_ONLY);
+      expect(await viewerCan(classTeacher, open.own)).toEqual(WITHDRAW);
+      expect(await viewerCan(classTeacher, open.ownApproved)).toEqual(NONE);
+    });
+
+    it('should let an applicant and their guardian withdraw while it is pending', async () => {
+      for (const person of [studentA1, parentOfA1]) {
+        expect(await viewerCan(person, open.pending)).toEqual(WITHDRAW);
+        expect(await viewerCan(person, open.approved)).toEqual(NONE);
+      }
+      expect(await viewerCan(subjectTeacher, open.subject)).toEqual(WITHDRAW);
+    });
+
+    it('should let the admin decide every leave and the clerk none', async () => {
+      expect(await viewerCan(admin, open.subject)).toEqual(DECIDE);
+      expect(await viewerCan(clerk, open.subject)).toEqual(NONE);
+    });
+
+    it('should say the same in the list as for one leave', async () => {
+      const data = await query<{ leaves: { id: string; viewerCan: typeof NONE }[] }>(
+        classTeacher,
+        LIST_CAN,
+      );
+      const byId = new Map(data.leaves.map((leave) => [leave.id, leave.viewerCan]));
+      expect(byId.get(open.pending)).toEqual(DECIDE);
+      expect(byId.get(open.own)).toEqual(WITHDRAW);
+    });
+
+    it('should name who decided, and answer the actions of the new status', async () => {
+      const DECIDED =
+        'mutation($id: ID!) { approveLeave(id: $id) { decidedBy decider { firstName lastName admissionNumber } viewerCan { approve reject cancel withdraw } } }';
+      const data = await query<{
+        approveLeave: { decidedBy: string; decider: unknown; viewerCan: typeof NONE };
+      }>(classTeacher, DECIDED, { id: open.pending });
+      // The class teacher has no profile row.
+      expect(data.approveLeave).toEqual({
+        decidedBy: classTeacher.membershipId,
+        decider: null,
+        viewerCan: CANCEL_ONLY,
+      });
+
+      await withAdmin(app.db, mkAdminCtx(CTX), (tx) =>
+        tx
+          .update(leaves)
+          .set({ decidedBy: subjectTeacher.membershipId })
+          .where(eq(leaves.id, open.approved)),
+      );
+      const named = await query<{ leave: { decider: unknown } }>(
+        studentA1,
+        'query($id: ID!) { leave(id: $id) { decider { firstName lastName admissionNumber } } }',
+        { id: open.approved },
+      );
+      expect(named.leave.decider).toEqual({
+        firstName: { en: 'Meera', hi: 'मीरा' },
+        lastName: { en: 'Iyer' },
+        admissionNumber: null,
+      });
+    });
+  });
+
+  describe('overlapping leaves (ROV-308)', () => {
+    const FILE =
+      'mutation($u: ID!, $s: DateOnly!, $e: DateOnly!) { applyLeave(input: { userId: $u, startDate: $s, endDate: $e, type: CASUAL, reason: "ROV-308 overlap" }) { id } }';
+    const MOVE =
+      'mutation($id: ID!, $s: DateOnly, $e: DateOnly) { updateLeave(id: $id, input: { startDate: $s, endDate: $e }) { id startDate endDate } }';
+    let person: Actor;
+    let other: Actor;
+
+    beforeAll(async () => {
+      person = await actor('subject_teacher');
+      other = await actor('subject_teacher');
+    });
+
+    const file = async (who: Actor, s: string, e: string) =>
+      (await query<{ applyLeave: { id: string } }>(admin, FILE, { u: who.membershipId, s, e }))
+        .applyLeave.id;
+    const refused = (who: Actor, s: string, e: string) =>
+      errorCodes(admin, FILE, { u: who.membershipId, s, e });
+
+    it('should refuse a second leave on some of the same dates and write nothing', async () => {
+      await file(person, '2027-06-10', '2027-06-11');
+      const before = await leaveCountFor(person);
+
+      expect(await refused(person, '2027-06-11', '2027-06-12')).toEqual(['LEAVE_OVERLAP']);
+      expect(await refused(person, '2027-06-10', '2027-06-10')).toEqual(['LEAVE_OVERLAP']);
+      expect(await leaveCountFor(person)).toBe(before);
+    });
+
+    it('should accept the days next to it and the same days for another person', async () => {
+      await file(person, '2027-06-09', '2027-06-09');
+      await file(person, '2027-06-12', '2027-06-12');
+      await file(other, '2027-06-10', '2027-06-11');
+    });
+
+    it('should not count a rejected, cancelled or deleted leave', async () => {
+      for (const [index, end] of [REJECT, CANCEL, DELETE].entries()) {
+        const day = `2027-07-0${index + 1}`;
+        const id = await file(person, day, day);
+        expect(await refused(person, day, day)).toEqual(['LEAVE_OVERLAP']);
+        await query(admin, end, { id });
+        await file(person, day, day);
+      }
+    });
+
+    it('should count an approved leave', async () => {
+      const id = await file(person, '2027-07-10', '2027-07-10');
+      await query(admin, APPROVE, { id });
+      expect(await refused(person, '2027-07-10', '2027-07-10')).toEqual(['LEAVE_OVERLAP']);
+    });
+
+    it('should check an edit against the other leaves and never against itself', async () => {
+      const id = await file(person, '2027-08-01', '2027-08-01');
+      await file(person, '2027-08-05', '2027-08-05');
+
+      expect(await errorCodes(admin, MOVE, { id, s: '2027-08-05', e: '2027-08-06' })).toEqual([
+        'LEAVE_OVERLAP',
+      ]);
+      const moved = await query<{ updateLeave: { startDate: string; endDate: string } }>(
+        admin,
+        MOVE,
+        { id, e: '2027-08-02' },
+      );
+      expect(moved.updateLeave).toMatchObject({ startDate: '2027-08-01', endDate: '2027-08-02' });
+    });
+
+    it('should wait for another write to the same person and then see it', async () => {
+      const day = '2027-08-20';
+      const request = () =>
+        gqlRequest(app.httpServer, {
+          token: admin.token,
+          query: FILE,
+          variables: { u: person.membershipId, s: day, e: day },
+        });
+      let settled = false;
+      const pending = await withAdmin(app.db, mkAdminCtx(CTX), async (tx) => {
+        const key = `leave:${tenant.tenantId}:${person.membershipId}`;
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
+        await tx.insert(leaves).values({
+          tenantId: tenant.tenantId,
+          userId: person.membershipId,
+          startDate: day,
+          endDate: day,
+          type: 'CASUAL',
+          reason: 'written first',
+          ...by,
+        });
+        const answer = request().finally(() => {
+          settled = true;
+        });
+        // The request has read nothing yet: it waits for this transaction.
+        await vi.waitFor(
+          async () => {
+            const waiting = await tx.execute(
+              sql`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+            );
+            expect(settled || (waiting.rowCount ?? 0) > 0).toBe(true);
+          },
+          { timeout: 10_000, interval: 50 },
+        );
+        expect(settled).toBe(false);
+        return { answer };
+      });
+
+      const response = await pending.answer;
+      expect(response.errors?.map((error) => error.extensions?.code)).toEqual(['LEAVE_OVERLAP']);
+    });
+
+    it('should approve one of two stored leaves that overlap and refuse the other', async () => {
+      // Stored before the rule existed.
+      const stale = await withAdmin(app.db, mkAdminCtx(CTX), (tx) =>
+        tx
+          .insert(leaves)
+          .values(
+            ['first', 'second'].map((reason) => ({
+              tenantId: tenant.tenantId,
+              userId: other.membershipId,
+              startDate: '2027-09-01',
+              endDate: '2027-09-02',
+              type: 'CASUAL' as const,
+              reason,
+              ...by,
+            })),
+          )
+          .returning({ id: leaves.id }),
+      );
+      const [first, second] = stale;
+
+      await query(admin, APPROVE, { id: first.id });
+      expect(await errorCodes(admin, APPROVE, { id: second.id })).toEqual(['LEAVE_OVERLAP']);
+      expect((await stored(second.id)).status).toBe('PENDING');
+      await query(admin, REJECT, { id: second.id });
     });
   });
 

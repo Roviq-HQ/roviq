@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
   useParams: () => ({ id: 'tc-1' }),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => '/en/institute/certificates/tc/tc-1',
+  usePathname: () => '/en/certificates/tc/tc-1',
 }));
 
 const tcState = vi.hoisted(() => ({
@@ -129,7 +129,7 @@ describe('TCDetailPage (component)', () => {
       screen.queryByRole('button', { name: messagesEn.tc.requestDuplicate }),
     ).not.toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Duplicate of TC/2026/001' });
-    expect(link).toHaveAttribute('href', '/en/institute/certificates/tc/tc-original');
+    expect(link).toHaveAttribute('href', '/en/certificates/tc/tc-original');
   });
 
   it('issues a duplicate only after the confirm dialog', async () => {
@@ -200,7 +200,7 @@ describe('TCDetailPage (component)', () => {
 
     expect(useTCsMock).toHaveBeenCalledWith({ originalTcId: 'tc-1' });
     const link = screen.getByRole('link', { name: 'TC/2026/001-D1' });
-    expect(link).toHaveAttribute('href', '/en/institute/certificates/tc/tc-dup-1');
+    expect(link).toHaveAttribute('href', '/en/certificates/tc/tc-dup-1');
     expect(
       screen.getByRole('button', { name: messagesEn.tc.requestDuplicate }),
     ).toBeInTheDocument();

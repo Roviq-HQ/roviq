@@ -396,6 +396,7 @@ launch gates bash -c 'set -e
   pnpm -s check:testids
   pnpm -s check:field-help
   pnpm -s check:form-errors
+  pnpm -s check:scope-hrefs
   pnpm -s check:no-double-cast
   pnpm -s check:db-drift
   pnpm -s check:migrations

@@ -4,6 +4,7 @@ import type {
   LeaveListQuery,
   LeaveOnDateQuery,
   LeaveRecord,
+  LeaveWriteResult,
   UpdateLeaveData,
 } from './types';
 
@@ -16,14 +17,21 @@ export abstract class LeaveRepository {
   abstract isAllowed(id: string, ability: AppAbility, action: AppAction): Promise<boolean>;
   /** Whether the ability may file a leave for this membership of the caller's institute. */
   abstract canApplyFor(membershipId: string, ability: AppAbility): Promise<boolean>;
-  abstract create(data: CreateLeaveData): Promise<LeaveRecord>;
-  abstract update(id: string, data: UpdateLeaveData): Promise<LeaveRecord>;
+  // Writes to one person's leaves run one after the other, so two requests cannot both pass the
+  // overlap check. `ability` fills `viewerCan` of the returned record.
+  abstract create(data: CreateLeaveData, ability: AppAbility): Promise<LeaveWriteResult>;
+  abstract update(
+    id: string,
+    data: UpdateLeaveData,
+    ability: AppAbility,
+  ): Promise<LeaveWriteResult>;
   abstract setStatus(
     id: string,
     from: LeaveStatus,
     status: 'APPROVED' | 'REJECTED' | 'CANCELLED',
     decidedBy: string,
-  ): Promise<LeaveRecord>;
+    ability: AppAbility,
+  ): Promise<LeaveWriteResult>;
   abstract softDelete(id: string): Promise<void>;
 
   /**

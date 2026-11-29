@@ -143,7 +143,7 @@ export default function InstitutesPage() {
   };
 
   const handleRowClick = (row: InstituteNode) => {
-    router.push(`/admin/institutes/${row.id}`);
+    router.push(`/institutes/${row.id}`);
   };
 
   const handleApprove = async () => {
@@ -190,7 +190,7 @@ export default function InstitutesPage() {
         <div className="flex flex-wrap items-center gap-2">
           <DeletedInstitutesDialog onRestored={() => refetch()} />
           <Can I="create" a="Institute">
-            <Button onClick={() => router.push('/admin/institutes/new')}>
+            <Button onClick={() => router.push('/institutes/new')}>
               <Plus className="size-4" />
               {t('createInstitute')}
             </Button>
@@ -249,7 +249,7 @@ export default function InstitutesPage() {
                     <EmptyDescription>{t('empty.noDataDescription')}</EmptyDescription>
                   </EmptyHeader>
                   <Can I="create" a="Institute">
-                    <Button onClick={() => router.push('/admin/institutes/new')}>
+                    <Button onClick={() => router.push('/institutes/new')}>
                       <Plus className="me-1 size-4" />
                       {t('createInstitute')}
                     </Button>

@@ -138,7 +138,7 @@ export default function InstituteGroupDetailPage() {
     try {
       await deleteGroup({ variables: { id } });
       toast.success(t('deleted'));
-      router.push('/admin/institute-groups');
+      router.push('/institute-groups');
     } catch (err) {
       toast.error(errorCopy(err, t('deleteFailed')));
     }
@@ -170,7 +170,7 @@ export default function InstituteGroupDetailPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push('/admin/institute-groups')}
+            onClick={() => router.push('/institute-groups')}
             className="gap-1.5"
           >
             <ArrowLeft className="size-4" />

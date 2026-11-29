@@ -238,7 +238,7 @@ function validateBloodGroup(
 
 /**
  * Apply field mapping: rename CSV columns → internal field names.
- * Unmapped columns whose names match known fields are kept as-is.
+ * A column missing from the mapping is read by its name; one mapped to '' is left out.
  */
 function applyFieldMapping(
   raw: Record<string, string>,
@@ -246,7 +246,8 @@ function applyFieldMapping(
 ): Record<string, string> {
   const mapped: Record<string, string> = {};
   for (const [csvCol, value] of Object.entries(raw)) {
-    const targetField = fieldMapping[csvCol];
+    const targetField = Object.hasOwn(fieldMapping, csvCol) ? fieldMapping[csvCol] : undefined;
+    if (targetField === '') continue;
     if (targetField && isStudentImportField(targetField)) {
       mapped[targetField] = value;
     } else {

@@ -35,7 +35,7 @@ export class DeletedRecordsPanel {
 
   async expectBackOnList(): Promise<void> {
     await expect(this.page).toHaveURL(
-      new RegExp(`/(institute/)?people/${LIST_PATH[this.kind]}(\\?.*)?$`),
+      new RegExp(`/(en|hi)/people/${LIST_PATH[this.kind]}(\\?.*)?$`),
     );
   }
 

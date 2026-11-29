@@ -352,7 +352,7 @@ export default function StaffPage() {
                 <Can I="create" a="Staff">
                   <Button
                     className="min-h-11"
-                    onClick={() => router.push('/institute/people/staff/new')}
+                    onClick={() => router.push('/people/staff/new')}
                     title={t('addStaff')}
                     data-testid={instituteStaff.newBtn}
                   >
@@ -467,7 +467,7 @@ export default function StaffPage() {
               isLoading={loading && staff.length === 0}
               skeletonRows={8}
               stickyFirstColumn
-              onRowClick={(row) => router.push(`/institute/people/staff/${row.id}`)}
+              onRowClick={(row) => router.push(`/people/staff/${row.id}`)}
               emptyState={
                 hasFilters ? (
                   <Empty className="py-12">

@@ -3,6 +3,9 @@
   "compilerOptions": {
     "types": ["node"],
     "noEmit": true,
+    "rootDir": "../..",
+    "jsx": "preserve",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler"
   },

@@ -128,7 +128,7 @@ describe('AlertsPanel', () => {
     expect(screen.getByTestId(ids.alertSteps(name)).querySelectorAll('li')).toHaveLength(3);
     expect(screen.getByTestId(ids.alertAction(name))).toHaveAttribute(
       'href',
-      expect.stringMatching(/\/admin\/monitoring#notification-delivery$/),
+      expect.stringMatching(/^(\/en)?\/monitoring#notification-delivery$/),
     );
     expect(screen.getByTestId(ids.alertRunbook(name))).toHaveAttribute(
       'href',
@@ -180,7 +180,7 @@ describe('DlqBanner', () => {
     expect(screen.getByTestId(ids.dlqBanner)).toHaveTextContent('3 failed events are waiting');
     expect(screen.getByTestId(ids.dlqLink)).toHaveAttribute(
       'href',
-      expect.stringMatching(/\/admin\/observability\?tab=dlq$/),
+      expect.stringMatching(/^(\/en)?\/observability\?tab=dlq$/),
     );
   });
 

@@ -9,6 +9,14 @@ export interface LeaveApplicantRecord {
   admissionNumber: string | null;
 }
 
+/** What the caller may do with the leave in its present status. */
+export interface LeaveViewerActions {
+  approve: boolean;
+  reject: boolean;
+  cancel: boolean;
+  withdraw: boolean;
+}
+
 export interface LeaveRecord {
   id: string;
   tenantId: string;
@@ -23,9 +31,15 @@ export interface LeaveRecord {
   /** Supporting documents, oldest first. */
   files: FileRecord[];
   decidedBy: string | null;
+  /** Null before a decision, or when the deciding membership has no profile row. */
+  decider: LeaveApplicantRecord | null;
+  viewerCan: LeaveViewerActions;
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** `overlap`: the person already has a pending or approved leave on some of these dates. */
+export type LeaveWriteResult = { kind: 'ok'; record: LeaveRecord } | { kind: 'overlap' };
 
 export interface CreateLeaveData {
   userId: string;

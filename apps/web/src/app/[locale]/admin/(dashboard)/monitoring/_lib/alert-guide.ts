@@ -15,14 +15,14 @@ export type AlertTarget =
 
 /** Scope-relative paths; the locale is prefixed where they are used. */
 export const ALERT_TARGET_PATH: Record<AlertTarget, string> = {
-  notifications: '/admin/monitoring#notification-delivery',
-  senders: '/admin/monitoring#notification-senders-heading',
-  services: '/admin/monitoring#monitoring-services-heading',
-  streams: '/admin/monitoring#event-streams',
-  dlq: '/admin/observability?tab=dlq',
-  logs: '/admin/observability?tab=traces-logs',
-  auditLogs: '/admin/audit-logs',
-  impersonation: '/admin/impersonation-sessions',
+  notifications: '/monitoring#notification-delivery',
+  senders: '/monitoring#notification-senders-heading',
+  services: '/monitoring#monitoring-services-heading',
+  streams: '/monitoring#event-streams',
+  dlq: '/observability?tab=dlq',
+  logs: '/observability?tab=traces-logs',
+  auditLogs: '/audit-logs',
+  impersonation: '/impersonation-sessions',
 };
 
 /** One entry for each rule file in `docker/openobserve/alerts/` (a unit test keeps them equal). */

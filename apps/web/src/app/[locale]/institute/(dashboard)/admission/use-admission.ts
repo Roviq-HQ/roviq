@@ -467,6 +467,7 @@ const APPLICATION_DOCUMENT_FIELDS = `
   files {
     id
     name
+    contentType
   }
 `;
 
@@ -481,7 +482,7 @@ const APPLICATION_DOCUMENTS_QUERY = gql`
 export type ApplicationDocumentNode = Pick<
   ApplicationDocumentModel,
   'id' | 'applicationId' | 'type' | 'createdAt'
-> & { files: { id: string; name: string }[] };
+> & { files: { id: string; name: string; contentType: string }[] };
 
 export function useApplicationDocuments(applicationId: string | null) {
   return useQuery<

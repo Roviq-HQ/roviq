@@ -92,7 +92,7 @@ test.describe('Students — create page', () => {
 
     await page.getByTestId('students-new-submit-btn').click();
 
-    await expect(page).toHaveURL(/\/(institute\/)?people\/students\/[0-9a-f-]{36}/);
+    await expect(page).toHaveURL(/\/(en|hi)\/people\/students\/[0-9a-f-]{36}/);
     await expect(page.getByTestId('students-detail-title')).toBeVisible();
 
     const createdId = extractStudentIdFromUrl(page.url());
@@ -104,7 +104,7 @@ test.describe('Students — create page', () => {
 
     await expect(page.getByTestId('students-new-title')).toBeVisible();
     await page.getByTestId('students-new-back-btn').click();
-    await expect(page).toHaveURL(/\/(en\/)?(institute\/)?people\/students$/);
+    await expect(page).toHaveURL(/\/(en|hi)\/people\/students$/);
   });
 
   test('blank submit shows validation errors and stays on page', async ({ page }) => {
@@ -227,7 +227,7 @@ test.describe('Students — create page', () => {
     await page.getByTestId('students-new-submit-btn').click();
 
     // Detail page loads for the newly created student.
-    await expect(page).toHaveURL(/\/(institute\/)?people\/students\/[0-9a-f-]{36}/);
+    await expect(page).toHaveURL(/\/(en|hi)\/people\/students\/[0-9a-f-]{36}/);
     await expect(page.getByTestId('students-detail-title')).toBeVisible();
 
     const createdId = extractStudentIdFromUrl(page.url());

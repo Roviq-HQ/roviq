@@ -45,9 +45,9 @@ import {
 } from '../use-students';
 import {
   type ColumnMapping,
-  canSkipColumn,
   downloadSampleCsv,
   type HeaderProblem,
+  isRequiredColumn,
   mappingProblems,
   readCsvHeaders,
   suggestMapping,
@@ -373,7 +373,7 @@ function TargetStep({
   );
 }
 
-function ColumnsStep({
+export function ColumnsStep({
   headers,
   mapping,
   onChange,
@@ -396,7 +396,7 @@ function ColumnsStep({
       </div>
       <FieldGroup className="gap-4">
         {headers.map((header) => {
-          const skippable = canSkipColumn(header);
+          const required = isRequiredColumn(header);
           return (
             <Field
               key={header}
@@ -421,7 +421,7 @@ function ColumnsStep({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {skippable ? <SelectItem value={SKIP}>{t('columns.skip')}</SelectItem> : null}
+                    {required ? null : <SelectItem value={SKIP}>{t('columns.skip')}</SelectItem>}
                     {STUDENT_IMPORT_FIELD_VALUES.map((field) => (
                       <SelectItem key={field} value={field}>
                         {fieldLabel(field)}
@@ -432,11 +432,11 @@ function ColumnsStep({
                     ))}
                   </SelectContent>
                 </Select>
-                {skippable ? null : (
+                {required ? (
                   <FieldDescription className="text-xs">
                     {t('columns.autoMatched')}
                   </FieldDescription>
-                )}
+                ) : null}
               </div>
             </Field>
           );

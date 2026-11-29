@@ -14,7 +14,7 @@ vi.mock('@roviq/auth', () => ({ useAuth: vi.fn() }));
 vi.mock('@roviq/i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@roviq/i18n')>()),
   useRouter: () => ({ replace }),
-  usePathname: () => '/admin/account',
+  usePathname: () => '/account',
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -47,7 +47,7 @@ describe('LanguagePreference', () => {
     await user.click(screen.getByTestId(testIds.accountLocale.option('hi')));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith(account.language.saved));
     expect(auth.savePreferredLocale).toHaveBeenCalledWith('hi');
-    expect(replace).toHaveBeenCalledWith('/admin/account', { locale: 'hi' });
+    expect(replace).toHaveBeenCalledWith('/account', { locale: 'hi' });
   });
 
   it('should keep the route and saved value when a save fails', async () => {

@@ -134,13 +134,13 @@ export const studentProfiles = pgTable(
     /** EWS/DG certificate number for RTE verification */
     rteCertificate: varchar('rte_certificate', { length: 50 }),
 
-    // ── Previous school (for TC verification and lateral entry) ──
+    // ── Previous institute (for TC verification and lateral entry) ──
     previousSchoolName: varchar('previous_school_name', { length: 255 }),
-    /** Board of previous school (CBSE, ICSE, state board name) */
+    /** Board of previous institute (CBSE, ICSE, state board name) */
     previousSchoolBoard: varchar('previous_school_board', { length: 50 }),
-    /** 11-digit UDISE+ code of previous school — for government verification */
+    /** 11-digit UDISE+ code of previous institute — for government verification */
     previousSchoolUdise: char('previous_school_udise', { length: 11 }),
-    /** Transfer Certificate number from previous school */
+    /** Transfer Certificate number from previous institute */
     incomingTcNumber: varchar('incoming_tc_number', { length: 50 }),
     incomingTcDate: date('incoming_tc_date'),
 

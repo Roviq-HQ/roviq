@@ -138,6 +138,12 @@
     "coverImage": "Cover Image",
     "coverImageDescription": "Wide banner shown on the login page. About 1920×480 px works best.",
     "preview": "Preview",
+    "previewSample": {
+      "dashboard": "Dashboard",
+      "students": "Students",
+      "staff": "Staff",
+      "settings": "Settings"
+    },
     "previewDescription": "Live preview of your branding changes.",
     "updatedByOther": "Branding was updated by another admin",
     "removeFile": "Remove",

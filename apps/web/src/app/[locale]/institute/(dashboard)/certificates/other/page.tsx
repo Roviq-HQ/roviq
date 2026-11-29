@@ -206,7 +206,7 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
                 title={t('columns.openStudent')}
                 onClick={(e) => {
                   e.stopPropagation();
-                  router.push(`/institute/people/students/${studentProfileId}`);
+                  router.push(`/people/students/${studentProfileId}`);
                 }}
               >
                 {name}

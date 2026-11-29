@@ -56,6 +56,8 @@ function buildLeave(overrides: Partial<LeaveRecord> = {}): LeaveRecord {
     applicant: null,
     files: [],
     decidedBy: null,
+    decider: null,
+    viewerCan: { approve: false, reject: false, cancel: false, withdraw: false },
     createdAt: FIXED_TS,
     updatedAt: FIXED_TS,
     ...overrides,
@@ -253,20 +255,23 @@ describe('LeaveService (unit)', () => {
         reason: input.reason,
         files: [buildFile()],
       });
-      repo.create.mockResolvedValue(created);
+      repo.create.mockResolvedValue({ kind: 'ok', record: created });
       repo.findById.mockResolvedValue(created);
 
       const result = await service.apply(input, ability);
 
       expect(result).toBe(created);
-      expect(repo.create).toHaveBeenCalledWith({
-        userId: USER_ID,
-        startDate: '2026-05-01',
-        endDate: '2026-05-05',
-        type: LeaveType.MEDICAL,
-        reason: 'flu with doctor note',
-        fileIds: [FILE_ID],
-      });
+      expect(repo.create).toHaveBeenCalledWith(
+        {
+          userId: USER_ID,
+          startDate: '2026-05-01',
+          endDate: '2026-05-05',
+          type: LeaveType.MEDICAL,
+          reason: 'flu with doctor note',
+          fileIds: [FILE_ID],
+        },
+        ability,
+      );
       expect(verifyUploads).toHaveBeenCalledWith([FILE_ID], 'LEAVE_ATTACHMENT');
       expect(repo.findById).toHaveBeenCalledWith(LEAVE_ID, ability);
       expect(eventBusMock.emit).toHaveBeenCalledWith('LEAVE.applied', {
@@ -288,20 +293,23 @@ describe('LeaveService (unit)', () => {
         reason: 'short trip',
       };
       const created = buildLeave({ startDate: input.startDate, endDate: input.endDate });
-      repo.create.mockResolvedValue(created);
+      repo.create.mockResolvedValue({ kind: 'ok', record: created });
       repo.findById.mockResolvedValue(created);
 
       const result = await service.apply(input, ability);
 
       expect(result).toBe(created);
-      expect(repo.create).toHaveBeenCalledWith({
-        userId: USER_ID,
-        startDate: '2026-05-01',
-        endDate: '2026-05-02',
-        type: LeaveType.CASUAL,
-        reason: 'short trip',
-        fileIds: [],
-      });
+      expect(repo.create).toHaveBeenCalledWith(
+        {
+          userId: USER_ID,
+          startDate: '2026-05-01',
+          endDate: '2026-05-02',
+          type: LeaveType.CASUAL,
+          reason: 'short trip',
+          fileIds: [],
+        },
+        ability,
+      );
       expect(eventBusMock.emit).toHaveBeenCalledWith('LEAVE.applied', {
         leaveId: LEAVE_ID,
         tenantId: TENANT_ID,
@@ -320,7 +328,7 @@ describe('LeaveService (unit)', () => {
         reason: 'flu',
         files: [buildFile()],
       });
-      repo.create.mockResolvedValue(created);
+      repo.create.mockResolvedValue({ kind: 'ok', record: created });
       repo.findById.mockResolvedValue(null);
 
       const result = await service.apply(
@@ -373,7 +381,7 @@ describe('LeaveService (unit)', () => {
 
     it('should pass a file id given twice to the repo once', async () => {
       const created = buildLeave({ files: [buildFile()] });
-      repo.create.mockResolvedValue(created);
+      repo.create.mockResolvedValue({ kind: 'ok', record: created });
       repo.findById.mockResolvedValue(created);
 
       await service.apply(
@@ -389,14 +397,47 @@ describe('LeaveService (unit)', () => {
       );
 
       expect(verifyUploads).toHaveBeenCalledWith([FILE_ID], 'LEAVE_ATTACHMENT');
-      expect(repo.create).toHaveBeenCalledWith({
-        userId: USER_ID,
-        startDate: '2026-05-01',
-        endDate: '2026-05-01',
-        type: LeaveType.CASUAL,
-        reason: 'short',
-        fileIds: [FILE_ID],
+      expect(repo.create).toHaveBeenCalledWith(
+        {
+          userId: USER_ID,
+          startDate: '2026-05-01',
+          endDate: '2026-05-01',
+          type: LeaveType.CASUAL,
+          reason: 'short',
+          fileIds: [FILE_ID],
+        },
+        ability,
+      );
+    });
+  });
+
+  describe('overlapping leave', () => {
+    const dates = { startDate: '2026-05-01', endDate: '2026-05-02' };
+
+    it('should refuse an application with LEAVE_OVERLAP and emit nothing', async () => {
+      repo.create.mockResolvedValue({ kind: 'overlap' });
+
+      await expect(
+        service.apply(
+          { userId: USER_ID, ...dates, type: LeaveType.CASUAL, reason: 'trip' },
+          ability,
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.LEAVE_OVERLAP });
+      expect(eventBusMock.emit).not.toHaveBeenCalled();
+    });
+
+    it('should refuse an edit and an approval with LEAVE_OVERLAP and emit nothing', async () => {
+      repo.findById.mockResolvedValue(buildLeave());
+      repo.update.mockResolvedValue({ kind: 'overlap' });
+      repo.setStatus.mockResolvedValue({ kind: 'overlap' });
+
+      await expect(service.update(LEAVE_ID, dates, ability)).rejects.toMatchObject({
+        code: ErrorCode.LEAVE_OVERLAP,
       });
+      await expect(service.approve(LEAVE_ID, ability, APPROVER_ID)).rejects.toMatchObject({
+        code: ErrorCode.LEAVE_OVERLAP,
+      });
+      expect(eventBusMock.emit).not.toHaveBeenCalled();
     });
   });
 
@@ -469,7 +510,7 @@ describe('LeaveService (unit)', () => {
   describe('update', () => {
     it('should check the update rules before writing', async () => {
       repo.findById.mockResolvedValue(buildLeave());
-      repo.update.mockResolvedValue(buildLeave({ reason: 'new' }));
+      repo.update.mockResolvedValue({ kind: 'ok', record: buildLeave({ reason: 'new' }) });
 
       await service.update(LEAVE_ID, { reason: 'new' }, ability);
 
@@ -478,20 +519,25 @@ describe('LeaveService (unit)', () => {
 
     it('should verify only the newly added files when the attachment set changes', async () => {
       repo.findById.mockResolvedValue(buildLeave({ files: [buildFile()] }));
-      repo.update.mockResolvedValue(
-        buildLeave({ files: [buildFile(), buildFile({ id: OTHER_FILE_ID })] }),
-      );
+      repo.update.mockResolvedValue({
+        kind: 'ok',
+        record: buildLeave({ files: [buildFile(), buildFile({ id: OTHER_FILE_ID })] }),
+      });
 
       await service.update(LEAVE_ID, { fileIds: [FILE_ID, OTHER_FILE_ID] }, ability);
 
       expect(verifyUploads).toHaveBeenCalledWith([OTHER_FILE_ID], 'LEAVE_ATTACHMENT');
-      expect(repo.update).toHaveBeenCalledWith(LEAVE_ID, {
-        startDate: undefined,
-        endDate: undefined,
-        type: undefined,
-        reason: undefined,
-        fileIds: [FILE_ID, OTHER_FILE_ID],
-      });
+      expect(repo.update).toHaveBeenCalledWith(
+        LEAVE_ID,
+        {
+          startDate: undefined,
+          endDate: undefined,
+          type: undefined,
+          reason: undefined,
+          fileIds: [FILE_ID, OTHER_FILE_ID],
+        },
+        ability,
+      );
     });
 
     it('should refuse stretching an undocumented leave to 3 or more days', async () => {
@@ -521,7 +567,7 @@ describe('LeaveService (unit)', () => {
         buildLeave({ startDate: '2026-05-01', endDate: '2026-05-02', files: [buildFile()] }),
       );
       const updated = buildLeave({ endDate: '2026-05-06', files: [buildFile()] });
-      repo.update.mockResolvedValue(updated);
+      repo.update.mockResolvedValue({ kind: 'ok', record: updated });
 
       await expect(service.update(LEAVE_ID, { endDate: '2026-05-06' }, ability)).resolves.toBe(
         updated,
@@ -530,18 +576,25 @@ describe('LeaveService (unit)', () => {
 
     it('should leave attachments alone when fileIds is omitted', async () => {
       repo.findById.mockResolvedValue(buildLeave({ files: [buildFile()] }));
-      repo.update.mockResolvedValue(buildLeave({ reason: 'new', files: [buildFile()] }));
+      repo.update.mockResolvedValue({
+        kind: 'ok',
+        record: buildLeave({ reason: 'new', files: [buildFile()] }),
+      });
 
       await service.update(LEAVE_ID, { reason: 'new' }, ability);
 
       expect(verifyUploads).not.toHaveBeenCalled();
-      expect(repo.update).toHaveBeenCalledWith(LEAVE_ID, {
-        startDate: undefined,
-        endDate: undefined,
-        type: undefined,
-        reason: 'new',
-        fileIds: undefined,
-      });
+      expect(repo.update).toHaveBeenCalledWith(
+        LEAVE_ID,
+        {
+          startDate: undefined,
+          endDate: undefined,
+          type: undefined,
+          reason: 'new',
+          fileIds: undefined,
+        },
+        ability,
+      );
     });
 
     it('should reject when the existing leave is already APPROVED', async () => {
@@ -557,18 +610,22 @@ describe('LeaveService (unit)', () => {
     it('should pass through to the repo when existing status is PENDING and emit LEAVE.updated', async () => {
       repo.findById.mockResolvedValue(buildLeave({ status: LeaveStatus.PENDING }));
       const updated = buildLeave({ reason: 'updated reason' });
-      repo.update.mockResolvedValue(updated);
+      repo.update.mockResolvedValue({ kind: 'ok', record: updated });
 
       const result = await service.update(LEAVE_ID, { reason: 'updated reason' }, ability);
 
       expect(result).toBe(updated);
-      expect(repo.update).toHaveBeenCalledWith(LEAVE_ID, {
-        startDate: undefined,
-        endDate: undefined,
-        type: undefined,
-        reason: 'updated reason',
-        fileIds: undefined,
-      });
+      expect(repo.update).toHaveBeenCalledWith(
+        LEAVE_ID,
+        {
+          startDate: undefined,
+          endDate: undefined,
+          type: undefined,
+          reason: 'updated reason',
+          fileIds: undefined,
+        },
+        ability,
+      );
       expect(eventBusMock.emit).toHaveBeenCalledWith('LEAVE.updated', {
         leaveId: LEAVE_ID,
         tenantId: TENANT_ID,
@@ -589,13 +646,19 @@ describe('LeaveService (unit)', () => {
           admissionNumber: 'ADM-0042',
         },
       });
-      repo.setStatus.mockResolvedValue(approved);
+      repo.setStatus.mockResolvedValue({ kind: 'ok', record: approved });
 
       const result = await service.approve(LEAVE_ID, ability, APPROVER_ID);
 
       expect(result).toBe(approved);
       expect(repo.isAllowed).toHaveBeenCalledWith(LEAVE_ID, ability, 'update');
-      expect(repo.setStatus).toHaveBeenCalledWith(LEAVE_ID, 'PENDING', 'APPROVED', APPROVER_ID);
+      expect(repo.setStatus).toHaveBeenCalledWith(
+        LEAVE_ID,
+        'PENDING',
+        'APPROVED',
+        APPROVER_ID,
+        ability,
+      );
       expect(eventBusMock.emit).toHaveBeenCalledWith('LEAVE.approved', {
         leaveId: LEAVE_ID,
         tenantId: TENANT_ID,
@@ -628,13 +691,19 @@ describe('LeaveService (unit)', () => {
     it('should store the approver membership, emit LEAVE.rejected and NOTIFICATION.leave.decided', async () => {
       repo.findById.mockResolvedValue(buildLeave({ status: LeaveStatus.PENDING }));
       const rejected = buildLeave({ status: LeaveStatus.REJECTED, decidedBy: APPROVER_ID });
-      repo.setStatus.mockResolvedValue(rejected);
+      repo.setStatus.mockResolvedValue({ kind: 'ok', record: rejected });
 
       const result = await service.reject(LEAVE_ID, ability, APPROVER_ID);
 
       expect(result).toBe(rejected);
       expect(repo.isAllowed).toHaveBeenCalledWith(LEAVE_ID, ability, 'update');
-      expect(repo.setStatus).toHaveBeenCalledWith(LEAVE_ID, 'PENDING', 'REJECTED', APPROVER_ID);
+      expect(repo.setStatus).toHaveBeenCalledWith(
+        LEAVE_ID,
+        'PENDING',
+        'REJECTED',
+        APPROVER_ID,
+        ability,
+      );
       expect(eventBusMock.emit).toHaveBeenCalledWith('LEAVE.rejected', {
         leaveId: LEAVE_ID,
         tenantId: TENANT_ID,
@@ -657,13 +726,19 @@ describe('LeaveService (unit)', () => {
     it('should store the canceller membership, emit LEAVE.cancelled and no notification event', async () => {
       repo.findById.mockResolvedValue(buildLeave({ status: LeaveStatus.PENDING }));
       const cancelled = buildLeave({ status: LeaveStatus.CANCELLED, decidedBy: USER_ID });
-      repo.setStatus.mockResolvedValue(cancelled);
+      repo.setStatus.mockResolvedValue({ kind: 'ok', record: cancelled });
 
       const result = await service.cancel(LEAVE_ID, ability, USER_ID);
 
       expect(result).toBe(cancelled);
       expect(repo.isAllowed).toHaveBeenCalledWith(LEAVE_ID, ability, 'withdraw');
-      expect(repo.setStatus).toHaveBeenCalledWith(LEAVE_ID, 'PENDING', 'CANCELLED', USER_ID);
+      expect(repo.setStatus).toHaveBeenCalledWith(
+        LEAVE_ID,
+        'PENDING',
+        'CANCELLED',
+        USER_ID,
+        ability,
+      );
       expect(eventBusMock.emit).toHaveBeenCalledTimes(1);
       expect(eventBusMock.emit).toHaveBeenCalledWith('LEAVE.cancelled', {
         leaveId: LEAVE_ID,

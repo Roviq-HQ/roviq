@@ -1,49 +1,28 @@
 'use client';
 
-import { LoginForm, resolveAuthErrorMessage, sanitizeReturnUrl, useAuth } from '@roviq/auth';
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@roviq/ui';
+import { LoginForm, sanitizeReturnUrl, useAuth } from '@roviq/auth';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@roviq/ui';
 import { useAuthErrorLabels } from '@web/hooks/use-auth-error-labels';
 import { useLiveSession } from '@web/hooks/use-live-session';
-import { LogIn } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
-import { toast } from 'sonner';
 
 const { auth } = testIds;
+
+// The branch is fixed at build time, so a production bundle holds no seeded password.
+const DevQuickLogin =
+  process.env.NODE_ENV === 'production'
+    ? null
+    : dynamic(() => import('@web/components/auth/dev-quick-login').then((m) => m.DevQuickLogin));
+
 export default function LoginPage() {
   const t = useTranslations('auth');
   const errorLabels = useAuthErrorLabels();
-  const { needsInstituteSelection, login } = useAuth();
+  const { needsInstituteSelection } = useAuth();
   const liveSession = useLiveSession();
   const router = useRouter();
-  const [quickLoading, setQuickLoading] = React.useState<string | null>(null);
-
-  // Dev-only one-click sign-in for the seeded accounts (gated to non-production below).
-  const devUsers = [
-    { role: t('devRoleAdmin'), username: 'admin', password: 'admin123', hint: t('devHintPicker') },
-    {
-      role: t('devRoleTeacher'),
-      username: 'teacher1',
-      password: 'teacher123',
-      hint: t('devHintDirect'),
-    },
-    {
-      role: t('devRoleStudent'),
-      username: 'student1',
-      password: 'student123',
-      hint: t('devHintDirect'),
-    },
-  ];
-  const quickLogin = async (user: { username: string; password: string }) => {
-    setQuickLoading(user.username);
-    try {
-      await login({ username: user.username, password: user.password });
-    } catch (err) {
-      setQuickLoading(null);
-      toast.error(resolveAuthErrorMessage(err, { ...errorLabels, generic: t('loginFailed') }));
-    }
-  };
 
   React.useEffect(() => {
     const returnUrl = sanitizeReturnUrl(
@@ -97,41 +76,7 @@ export default function LoginPage() {
             <LoginForm scope="institute" labels={labels} />
           </CardContent>
         </Card>
-        {process.env.NODE_ENV !== 'production' && (
-          <Card className="border-dashed border-muted-foreground/40 bg-muted/30">
-            <CardContent className="pt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t('devCredentials')}
-              </p>
-              <div className="space-y-1.5">
-                {devUsers.map((user) => (
-                  <Button
-                    key={user.username}
-                    type="button"
-                    variant="secondary"
-                    disabled={quickLoading !== null}
-                    onClick={() => quickLogin(user)}
-                    className="flex h-auto w-full items-center justify-between gap-3 border px-3 py-2 text-start hover:bg-accent hover:text-accent-foreground"
-                    data-testid={auth.devQuickLogin(user.username)}
-                  >
-                    <span className="flex flex-col items-start">
-                      <span className="text-sm font-semibold">{user.role}</span>
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {user.username} / {user.password}
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                      <span className={quickLoading === user.username ? '' : 'hidden sm:inline'}>
-                        {quickLoading === user.username ? t('signingIn') : user.hint}
-                      </span>
-                      <LogIn className="size-4 shrink-0" aria-hidden />
-                    </span>
-                  </Button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        {DevQuickLogin && <DevQuickLogin />}
       </div>
     </div>
   );

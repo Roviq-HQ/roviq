@@ -152,7 +152,7 @@ export default function TimetablePage() {
       header: t('name'),
       cell: ({ row }) => (
         <Link
-          href={`/${locale}/institute/timetable/${row.original.id}`}
+          href={`/${locale}/timetable/${row.original.id}`}
           className="font-medium text-primary hover:underline"
           data-testid={instituteTimetable.rowLink(row.original.id)}
         >
@@ -210,7 +210,7 @@ export default function TimetablePage() {
               asChild
               data-testid={instituteTimetable.editBtn(row.original.id)}
             >
-              <Link href={`/${locale}/institute/timetable/${row.original.id}`}>
+              <Link href={`/${locale}/timetable/${row.original.id}`}>
                 <Pencil className="size-3.5" />
               </Link>
             </Button>

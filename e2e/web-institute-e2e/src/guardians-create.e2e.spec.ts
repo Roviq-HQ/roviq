@@ -60,7 +60,7 @@ test.describe('Guardians — create page', () => {
     await create.fillFirstNameEnglish('Temp');
 
     await create.backButton().click();
-    await expect(page).toHaveURL(/\/(en\/)?(institute\/)?people\/guardians$/);
+    await expect(page).toHaveURL(/\/(en|hi)\/people\/guardians$/);
   });
 
   test('blank submit shows validation errors', async ({ page }) => {

@@ -73,7 +73,7 @@ function attendanceHref(
   if (String(periodNum) === periodLabel.trim() && periodNum > 0) {
     params.set('period', String(periodNum));
   }
-  return `/institute/attendance?${params.toString()}`;
+  return `/attendance?${params.toString()}`;
 }
 
 export default function DaySchedulePage() {

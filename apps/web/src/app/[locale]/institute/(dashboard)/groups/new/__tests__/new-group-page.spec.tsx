@@ -254,7 +254,7 @@ describe('NewGroupPage submit errors', () => {
 
     await userEvent.click(screen.getByTestId(ids.newSubmitBtn));
 
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/institute/groups/grp-1'));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/groups/grp-1'));
     expect(screen.queryByTestId(formIds.submitError)).not.toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith(m.new.createSuccess);
     expect(createGroupMock).toHaveBeenCalledTimes(2);
@@ -302,7 +302,7 @@ describe('NewGroupPage members', () => {
 
     await userEvent.click(screen.getByTestId(ids.newSubmitBtn));
 
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/institute/groups/grp-2'));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/groups/grp-2'));
     expect(createGroupMock).toHaveBeenCalledWith({
       variables: {
         input: {

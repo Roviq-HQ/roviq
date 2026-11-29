@@ -43,6 +43,7 @@
       "@roviq/database": ["./libs/database/src/index.ts"],
       "@roviq/database/schema": ["./libs/database/src/schema/index.ts"],
       "@roviq/database/seed": ["./libs/database/src/seed/index.ts"],
+      "@roviq/database/seed-credentials": ["./libs/database/src/seed/credentials.json"],
       "@roviq/ee-database": ["./ee/libs/database/src/index.ts"],
       "@roviq/ee-database/seed": ["./ee/libs/database/src/seed/index.ts"],
       "@roviq/entitlements": ["./libs/backend/entitlements/src/index.ts"],

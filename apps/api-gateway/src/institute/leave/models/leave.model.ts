@@ -13,7 +13,9 @@ registerEnumType(LeaveStatus, {
   description: 'Workflow state of a leave application (PENDING → APPROVED/REJECTED/CANCELLED).',
 });
 
-@ObjectType('LeaveApplicant', { description: 'The person a leave application is for' })
+@ObjectType('LeaveApplicant', {
+  description: 'A person named on a leave application: the one it is for, or who decided it',
+})
 export class LeaveApplicantModel {
   @Field(() => I18nTextScalar)
   firstName!: Record<string, string>;
@@ -23,6 +25,24 @@ export class LeaveApplicantModel {
 
   @Field(() => String, { nullable: true, description: 'Set when the applicant is a student.' })
   admissionNumber!: string | null;
+}
+
+@ObjectType('LeaveViewerActions', {
+  description:
+    'What the caller may do with a leave now, from the same rules and status checks the mutations apply',
+})
+export class LeaveViewerActionsModel {
+  @Field({ description: 'Approve the pending leave' })
+  approve!: boolean;
+
+  @Field({ description: 'Reject the pending leave' })
+  reject!: boolean;
+
+  @Field({ description: 'Cancel it as someone who decides leaves' })
+  cancel!: boolean;
+
+  @Field({ description: 'Withdraw the pending leave as its applicant or their guardian' })
+  withdraw!: boolean;
 }
 
 @ObjectType({
@@ -64,6 +84,15 @@ export class LeaveModel {
 
   @Field(() => ID, { nullable: true, description: 'Membership id that approved or rejected.' })
   decidedBy!: string | null;
+
+  @Field(() => LeaveApplicantModel, {
+    nullable: true,
+    description: 'Name behind `decidedBy`; null before a decision or when they have no profile.',
+  })
+  decider!: LeaveApplicantModel | null;
+
+  @Field(() => LeaveViewerActionsModel)
+  viewerCan!: LeaveViewerActionsModel;
 
   @Field(() => DateTimeScalar)
   createdAt!: Date;

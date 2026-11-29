@@ -44,7 +44,7 @@ export default function AdminAttendancePage() {
   const { summaries, loading } = useAdminAttendanceSummary(date);
 
   const handleRowClick = (row: AdminAttendanceSummaryNode) => {
-    router.push(`/admin/institutes/${row.instituteId}`);
+    router.push(`/institutes/${row.instituteId}`);
   };
 
   const columns = React.useMemo<ColumnDef<AdminAttendanceSummaryNode, unknown>[]>(

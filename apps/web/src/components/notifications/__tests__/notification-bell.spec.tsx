@@ -304,7 +304,7 @@ describe('NotificationBell actions', () => {
     await openPanel();
     await userEvent.click(await screen.findByTestId('notification-item-n1'));
 
-    expect(push).toHaveBeenCalledWith('/institute/attendance');
+    expect(push).toHaveBeenCalledWith('/attendance');
     await waitFor(() => expect(marked).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(badge()).not.toBeInTheDocument());
     expect(bell()).toHaveAccessibleName('Notifications');
@@ -489,7 +489,7 @@ describe('NotificationBell live and read-only', () => {
     );
     // No mark mock exists: a mark request would fail the toast assertion below.
     await userEvent.click(item);
-    expect(push).toHaveBeenCalledWith('/institute/attendance');
+    expect(push).toHaveBeenCalledWith('/attendance');
     expect(toast.error).not.toHaveBeenCalled();
     expect(badge()).toHaveTextContent('1');
   });

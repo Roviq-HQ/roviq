@@ -82,6 +82,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
 import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { FileDownloadButton } from '@web/components/file-upload/file-download-button';
+import { fileOpensIn } from '@web/components/file-upload/file-opens-in';
 import { FileUpload } from '@web/components/file-upload/file-upload';
 import { fileUploadErrorKey } from '@web/components/file-upload/use-file-upload';
 import { ViewAsButton } from '@web/components/impersonation/view-as-button';
@@ -292,7 +293,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
         }
       : {},
   );
-  const backToList = embedded ? exit : () => router.push('/institute/people/students');
+  const backToList = embedded ? exit : () => router.push('/people/students');
 
   if (loading && !data) {
     return <StudentDetailSkeleton />;
@@ -339,7 +340,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
                 <StudentSidebar student={student} />
               </aside>
 
-              <div className="space-y-4 print:max-w-none">
+              <div className="min-w-0 space-y-4 print:max-w-none">
                 <Tabs defaultValue="profile" className="space-y-4">
                   <TabsList className="print:hidden">
                     <TabsTrigger
@@ -536,7 +537,7 @@ function StudentSidebar({ student }: { student: StudentDetailNode }) {
                   title={t('detail.sidebar.viewTimetable')}
                 >
                   <LocaleLink
-                    href={`/institute/timetable/section-timetable?section=${currentEnrollment.sectionId}&standard=${currentEnrollment.standardId}`}
+                    href={`/timetable/section-timetable?section=${currentEnrollment.sectionId}&standard=${currentEnrollment.standardId}`}
                     data-testid={testIds.instituteStudents.detailViewTimetableLink}
                   >
                     <CalendarClock className="size-3.5" />
@@ -554,7 +555,7 @@ function StudentSidebar({ student }: { student: StudentDetailNode }) {
                 title={t('detail.sidebar.viewExams')}
               >
                 <LocaleLink
-                  href="/institute/examinations/report-cards"
+                  href="/examinations/report-cards"
                   data-testid={testIds.instituteStudents.detailViewExamsLink}
                 >
                   <GraduationCap className="size-3.5" />
@@ -572,7 +573,7 @@ function StudentSidebar({ student }: { student: StudentDetailNode }) {
                   title={tDelivery('whoWasNotified')}
                 >
                   <LocaleLink
-                    href={`/institute/settings/notifications/delivery?studentId=${student.membershipId}`}
+                    href={`/settings/notifications/delivery?studentId=${student.membershipId}`}
                     data-testid={testIds.notificationDelivery.studentLink}
                   >
                     <MailCheck className="size-3.5" />
@@ -785,7 +786,7 @@ function StudentHeader({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         {showBack ? (
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft aria-hidden="true" className="size-4" />
@@ -794,7 +795,7 @@ function StudentHeader({
         ) : (
           <span />
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {student.userId && <ViewAsButton userId={student.userId} name={fullName} />}
           <DeletePersonButton kind="student" id={student.id} name={fullName} onDeleted={onBack} />
         </div>
@@ -1332,6 +1333,7 @@ function TCHistoryTab({ studentProfileId }: { studentProfileId: string }) {
                   <FileDownloadButton
                     fileId={tc.pdf.id}
                     scope="institute"
+                    opensIn="download"
                     label={t('detail.tc.downloadPdf')}
                     testId={instituteStudents.detailTcDownloadBtn(tc.id)}
                   />
@@ -2243,6 +2245,7 @@ function DocumentsTab({
                     key={file.id}
                     fileId={file.id}
                     scope="institute"
+                    opensIn={fileOpensIn(file.contentType)}
                     testId={instituteStudents.detailDocumentFileBtn(file.id)}
                     label={
                       doc.files.length > 1
@@ -2491,7 +2494,7 @@ function StudentAttendanceTab({ membershipId }: { membershipId: string }) {
               data-testid={instituteStudents.attendanceViewFullLink}
             >
               <Link
-                href={`/${locale}/institute/attendance/history?studentId=${membershipId}&startDate=${startDate}&endDate=${endDate}`}
+                href={`/${locale}/attendance/history?studentId=${membershipId}&startDate=${startDate}&endDate=${endDate}`}
               >
                 <ClipboardList aria-hidden="true" className="size-4" />
                 {t('detail.attendanceTab.viewFull')}

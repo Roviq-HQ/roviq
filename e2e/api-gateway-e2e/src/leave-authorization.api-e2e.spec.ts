@@ -68,7 +68,7 @@ function codeOf(res: { errors?: readonly { extensions?: Record<string, unknown> 
 async function put(ticket: Ticket, body: Buffer): Promise<number> {
   const res = await fetch(ticket.uploadUrl, {
     method: 'PUT',
-    body,
+    body: new Uint8Array(body),
     headers: Object.fromEntries(ticket.headers.map((h) => [h.name, h.value])),
   });
   return res.status;

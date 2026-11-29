@@ -160,7 +160,7 @@ export default function AcademicsPage() {
       header: t('name'),
       cell: ({ row }) => (
         <Link
-          href={`/${locale}/institute/academics/${row.original.id}?year=${yearId ?? ''}`}
+          href={`/${locale}/academics/${row.original.id}?year=${yearId ?? ''}`}
           className="font-medium text-primary hover:underline"
           data-testid={`academics-standard-${row.original.id}-link`}
         >

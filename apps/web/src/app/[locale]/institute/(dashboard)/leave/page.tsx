@@ -41,9 +41,8 @@ import { useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
-import { useStudents } from '../people/students/use-students';
 import { ApplicantPicker } from './applicant-picker';
-import { applicantFactsByMembership, leaveSubject, useReadsOthersLeaves } from './leave-abilities';
+import { useReadsOthersLeaves } from './leave-abilities';
 import { leaveApplicantLabel } from './leave-applicant';
 import { LeaveCancelAction } from './leave-cancel-action';
 import { leaveActionErrorKey } from './leave-errors';
@@ -363,10 +362,6 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
   const { approve, loading: approving } = useApproveLeave();
   const { reject, loading: rejecting } = useRejectLeave();
 
-  // Students are loaded for the approval rules below; names come with each leave.
-  const { students } = useStudents({ first: 200 });
-  const factsByMembership = React.useMemo(() => applicantFactsByMembership(students), [students]);
-
   async function runAction(
     fn: (id: string) => Promise<unknown>,
     id: string,
@@ -456,8 +451,6 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
       header: '',
       cell: ({ row }) => {
         const r = row.original;
-        const isPending = r.status === 'PENDING';
-        const facts = factsByMembership.get(r.userId) ?? null;
         return (
           <div className="flex items-center gap-1">
             <Button
@@ -472,35 +465,35 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
                 <Eye className="size-4" aria-hidden="true" />
               </Link>
             </Button>
-            {isPending ? (
-              <Can I="update" this={leaveSubject(r, facts)}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="size-8 p-0 text-emerald-600 hover:text-emerald-700"
-                  onClick={() => runAction(approve, r.id, 'approved')}
-                  disabled={approving}
-                  title={t('actions.approve')}
-                  data-testid={`leave-row-${r.id}-approve-btn`}
-                >
-                  <CheckCircle2 className="size-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="size-8 p-0 text-rose-600 hover:text-rose-700"
-                  onClick={() => runAction(reject, r.id, 'rejected')}
-                  disabled={rejecting}
-                  title={t('actions.reject')}
-                  data-testid={`leave-row-${r.id}-reject-btn`}
-                >
-                  <XCircle className="size-4" aria-hidden="true" />
-                </Button>
-              </Can>
+            {r.viewerCan.approve ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="size-8 p-0 text-emerald-600 hover:text-emerald-700"
+                onClick={() => runAction(approve, r.id, 'approved')}
+                disabled={approving}
+                title={t('actions.approve')}
+                data-testid={`leave-row-${r.id}-approve-btn`}
+              >
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+              </Button>
             ) : null}
-            <LeaveCancelAction leave={r} facts={facts} variant="icon" />
+            {r.viewerCan.reject ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="size-8 p-0 text-rose-600 hover:text-rose-700"
+                onClick={() => runAction(reject, r.id, 'rejected')}
+                disabled={rejecting}
+                title={t('actions.reject')}
+                data-testid={`leave-row-${r.id}-reject-btn`}
+              >
+                <XCircle className="size-4" aria-hidden="true" />
+              </Button>
+            ) : null}
+            <LeaveCancelAction leave={r} variant="icon" />
           </div>
         );
       },

@@ -44,7 +44,7 @@ export function ExamsSummaryCard() {
                 className="truncate text-sm"
                 data-testid={instituteDashboard.examsCardRow(exam.id)}
               >
-                <Link href={`/institute/examinations/${exam.id}`} className="hover:underline">
+                <Link href={`/examinations/${exam.id}`} className="hover:underline">
                   {resolveI18n(exam.name)}
                 </Link>
               </li>
@@ -52,7 +52,7 @@ export function ExamsSummaryCard() {
           </ul>
         )}
         <Button variant="link" className="h-auto p-0" asChild>
-          <Link href="/institute/examinations" data-testid={instituteDashboard.examsCardLink}>
+          <Link href="/examinations" data-testid={instituteDashboard.examsCardLink}>
             {t('viewAll')}
           </Link>
         </Button>

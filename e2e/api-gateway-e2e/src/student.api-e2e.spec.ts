@@ -112,6 +112,7 @@ describe('Student E2E', () => {
       expect(student.academicStatus).toBe(AcademicStatus.ENROLLED);
       expect(student.version).toBe(1);
 
+      assert(student.admissionNumber);
       createdStudentId = student.id;
       createdAdmissionNumber = student.admissionNumber;
     });
@@ -288,7 +289,7 @@ describe('Student E2E', () => {
       );
       expect(fetchRes.errors).toBeUndefined();
       const node = fetchRes.data?.listStudents.edges[0]?.node;
-      assert(node);
+      assert(node?.version);
 
       const updateRes = await gql<{ updateStudent: StudentModel }>(
         `mutation UpdateStudent($id: ID!, $input: UpdateStudentInput!) {
@@ -563,7 +564,7 @@ describe('Student E2E', () => {
       );
       expect(fetchRes.errors).toBeUndefined();
       const node = fetchRes.data?.listStudents.edges[0]?.node;
-      assert(node);
+      assert(node?.version);
 
       // First update succeeds and bumps the version
       const firstRes = await gql<{ updateStudent: StudentModel }>(
@@ -670,6 +671,7 @@ describe('Student E2E', () => {
         token,
       );
       expect(deleted.errors).toBeUndefined();
+      assert(student.admissionNumber);
       return student.admissionNumber;
     }
 

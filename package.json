@@ -25,6 +25,7 @@
     "check:testids": "pnpx tsx scripts/check-testid-literals.ts",
     "check:field-help": "pnpx tsx scripts/check-field-help.ts",
     "check:form-errors": "pnpx tsx scripts/check-form-errors.ts",
+    "check:scope-hrefs": "pnpx tsx scripts/check-scope-hrefs.ts",
     "help:ack": "pnpx tsx scripts/help-ack.ts",
     "check:rls-coverage": "pnpx tsx scripts/check-rls-coverage.ts",
     "check:tenant-foreign-keys": "pnpx tsx scripts/check-tenant-foreign-keys.ts",

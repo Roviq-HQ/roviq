@@ -41,7 +41,7 @@ test.describe('Staff — create page', () => {
 
     await page.getByTestId('staff-new-submit-btn').click();
 
-    await expect(page).toHaveURL(/\/(institute\/)?people\/staff\/[0-9a-f-]{36}/);
+    await expect(page).toHaveURL(/\/(en|hi)\/people\/staff\/[0-9a-f-]{36}/);
     await expect(page.getByTestId('staff-detail-title')).toBeVisible();
   });
 
@@ -50,7 +50,7 @@ test.describe('Staff — create page', () => {
 
     await expect(page.getByTestId('staff-new-title')).toBeVisible();
     await page.getByTestId('staff-new-back-btn').click();
-    await expect(page).toHaveURL(/\/(en\/)?(institute\/)?people\/staff$/);
+    await expect(page).toHaveURL(/\/(en|hi)\/people\/staff$/);
   });
 
   test('blank submit shows validation errors and stays on page', async ({ page }) => {

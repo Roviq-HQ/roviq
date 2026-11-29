@@ -102,7 +102,7 @@ export function ConvertEnquiryDialog({
       onOpenChange(false);
       const appId = result.data?.convertEnquiryToApplication.id;
       if (appId) {
-        router.push(`/institute/admission/applications?application=${appId}`);
+        router.push(`/admission/applications?application=${appId}`);
       }
     } catch (err) {
       toast.error(t('enquiries.convertDialog.error'), {

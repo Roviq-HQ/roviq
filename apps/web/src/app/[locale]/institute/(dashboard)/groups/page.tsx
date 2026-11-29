@@ -266,7 +266,7 @@ export default function GroupsListPage() {
                 <p className="text-muted-foreground">{t('description')}</p>
               </div>
               <Can I="create" a="Group">
-                <Button onClick={() => router.push('/institute/groups/new')}>
+                <Button onClick={() => router.push('/groups/new')}>
                   <Plus className="size-4" />
                   {t('actions.create')}
                 </Button>
@@ -401,7 +401,7 @@ export default function GroupsListPage() {
               isLoading={loading && groups.length === 0}
               stickyFirstColumn
               skeletonRows={8}
-              onRowClick={(row) => router.push(`/institute/groups/${row.id}`)}
+              onRowClick={(row) => router.push(`/groups/${row.id}`)}
               emptyState={
                 hasFilters ? (
                   <Empty className="py-12">

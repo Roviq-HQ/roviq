@@ -99,7 +99,7 @@ export default function TimetableEditorPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Link
-              href={`/${locale}/institute/timetable`}
+              href={`/${locale}/timetable`}
               className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
               data-testid={instituteTimetable.editorBackLink}
             >

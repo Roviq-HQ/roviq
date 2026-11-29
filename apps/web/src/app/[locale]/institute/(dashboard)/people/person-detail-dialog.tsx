@@ -53,7 +53,7 @@ export function usePersonDetailContext(): PersonDetailContextValue {
 }
 
 export function personDetailHref({ kind, id }: PersonRef): string {
-  return `/institute/people/${kind === 'student' ? 'students' : 'guardians'}/${id}`;
+  return `/people/${kind === 'student' ? 'students' : 'guardians'}/${id}`;
 }
 
 function DetailSkeleton() {

@@ -104,7 +104,7 @@ export default function NewResellerPage() {
         const result = await createReseller({ variables: { input } });
         const id = result.data?.adminCreateReseller.id;
         toast.success(t('create.success'));
-        router.push(id ? `/admin/resellers/${id}` : '/admin/resellers');
+        router.push(id ? `/resellers/${id}` : '/resellers');
       } catch (err) {
         if (extractGraphQLErrorCode(err) === 'SLUG_DUPLICATE') {
           // The server derives the slug from the name when it is blank.
@@ -150,7 +150,7 @@ export default function NewResellerPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => router.push('/admin/resellers')}
+          onClick={() => router.push('/resellers')}
           data-testid={adminResellerCreate.backBtn}
         >
           <ArrowLeft className="me-1 size-4" />
@@ -292,7 +292,7 @@ export default function NewResellerPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push('/admin/resellers')}
+            onClick={() => router.push('/resellers')}
             data-testid={adminResellerCreate.cancelBtn}
           >
             {t('actions.cancel')}

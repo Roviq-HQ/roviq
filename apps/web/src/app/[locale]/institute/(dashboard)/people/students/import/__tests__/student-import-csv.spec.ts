@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
 import { describe, expect, it } from 'vitest';
 import {
-  canSkipColumn,
+  isRequiredColumn,
   mappingProblems,
   readCsvHeaders,
   sampleCsv,
@@ -47,10 +47,11 @@ describe('suggestMapping', () => {
   });
 });
 
-describe('canSkipColumn', () => {
-  it('should not let a column named like a field be left out, since the import reads it anyway', () => {
-    expect(canSkipColumn('Phone')).toBe(false);
-    expect(canSkipColumn('Mobile')).toBe(true);
+describe('isRequiredColumn', () => {
+  it('should hold only for a column named like a required field', () => {
+    expect(isRequiredColumn('Date of Birth')).toBe(true);
+    expect(isRequiredColumn('Phone')).toBe(false);
+    expect(isRequiredColumn('Mobile')).toBe(false);
   });
 });
 
@@ -79,6 +80,13 @@ describe('toFieldMapping', () => {
     expect(toFieldMapping({ Name: 'first_name', DOB: 'date_of_birth', Notes: null })).toEqual({
       Name: 'first_name',
       DOB: 'date_of_birth',
+    });
+  });
+
+  it('should send a left-out column named like a field with an empty target, so the import skips it', () => {
+    expect(toFieldMapping({ Name: 'first_name', Phone: null, Notes: null })).toEqual({
+      Name: 'first_name',
+      Phone: '',
     });
   });
 });

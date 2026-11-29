@@ -147,7 +147,7 @@ function EditHolidayForm({ holiday }: { holiday: HolidayRecord }) {
           isPublic: parsed.isPublic,
         });
         toast.success(t('actions.save'));
-        router.push('/institute/holiday');
+        router.push('/holiday');
       } catch (err) {
         toast.error(errorCopy(err));
       }
@@ -158,7 +158,7 @@ function EditHolidayForm({ holiday }: { holiday: HolidayRecord }) {
     try {
       await deleteHoliday(holiday.id);
       toast.success(t('actions.delete'));
-      router.push('/institute/holiday');
+      router.push('/holiday');
     } catch (err) {
       toast.error(errorCopy(err));
     } finally {
@@ -166,7 +166,7 @@ function EditHolidayForm({ holiday }: { holiday: HolidayRecord }) {
     }
   }
 
-  const handleCancel = () => router.push('/institute/holiday');
+  const handleCancel = () => router.push('/holiday');
 
   const typeOptions = HOLIDAY_TYPE_VALUES.map((v) => ({ value: v, label: t(`type.${v}`) }));
 

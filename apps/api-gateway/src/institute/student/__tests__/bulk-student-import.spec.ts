@@ -193,6 +193,21 @@ describe('BulkStudentImport — CSV Parsing', () => {
     expect(result.validRows[1].dateOfBirth).toBe('2009-08-21');
   });
 
+  it('should leave out a column mapped to an empty target and read a missing one by its name', async () => {
+    storeCsv(
+      buildCsv(
+        ['first_name', 'date_of_birth', 'gender', 'phone', 'religion'],
+        [['Arjun', '15/04/2010', 'male', '9876543210', 'Hindu']],
+      ),
+    );
+
+    const result = await activities.parseCsv(TENANT_ID, CSV_FILE_ID, { phone: '' });
+
+    expect(result.errors).toEqual([]);
+    expect(result.validRows[0]).toMatchObject({ firstName: 'Arjun', religion: 'Hindu' });
+    expect(result.validRows[0].phone).toBeUndefined();
+  });
+
   it('handles UTF-8 BOM encoding', async () => {
     const csv = buildCsv(
       ['first_name', 'date_of_birth', 'gender'],

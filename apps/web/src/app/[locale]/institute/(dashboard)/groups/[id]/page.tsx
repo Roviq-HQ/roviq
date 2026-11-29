@@ -130,7 +130,7 @@ export default function GroupDetailPage() {
   if (!group) {
     return (
       <div className="space-y-4">
-        <Button variant="ghost" size="sm" onClick={() => router.push('/institute/groups')}>
+        <Button variant="ghost" size="sm" onClick={() => router.push('/groups')}>
           <ArrowLeft className="size-4" />
           {t('detail.back')}
         </Button>
@@ -160,7 +160,7 @@ export default function GroupDetailPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => router.push('/institute/groups')}
+                  onClick={() => router.push('/groups')}
                   className="mb-2"
                   data-testid={instituteGroups.detailBackBtn}
                 >

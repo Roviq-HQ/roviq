@@ -17,6 +17,7 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FileDownloadButton } from '@web/components/file-upload/file-download-button';
+import { fileOpensIn } from '@web/components/file-upload/file-opens-in';
 import { useTranslations } from 'next-intl';
 import type { UserDetail } from '../../types';
 
@@ -84,6 +85,7 @@ export function DocumentsTab({ documents }: { documents: UserDetail['documents']
                           key={file.id}
                           fileId={file.id}
                           scope="admin"
+                          opensIn={fileOpensIn(file.contentType)}
                           testId={adminUserDetail.documentFileBtn(file.id)}
                           label={t('file', { n: i + 1 })}
                         />

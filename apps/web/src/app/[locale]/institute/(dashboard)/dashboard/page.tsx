@@ -109,10 +109,7 @@ function AttendanceKpiCard() {
           </>
         )}
         <Button variant="link" className="h-auto p-0" asChild>
-          <Link
-            href="/institute/attendance"
-            data-testid={testIds.instituteDashboard.attendanceKpiLink}
-          >
+          <Link href="/attendance" data-testid={testIds.instituteDashboard.attendanceKpiLink}>
             {t('viewDetails')}
           </Link>
         </Button>

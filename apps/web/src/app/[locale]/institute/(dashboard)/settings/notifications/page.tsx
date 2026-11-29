@@ -153,7 +153,7 @@ export default function NotificationPreferencesPage() {
         <Can I="read" a="NotificationDelivery">
           <Button variant="link" className="mt-1 h-auto gap-1.5 p-0" asChild>
             <LocaleLink
-              href="/institute/settings/notifications/delivery"
+              href="/settings/notifications/delivery"
               data-testid={testIds.notificationDelivery.settingsLink}
             >
               <MailCheck className="size-4" />

@@ -148,23 +148,23 @@ export function getImpersonatorScope(log: AuditLogRow): 'platform' | 'reseller' 
 /** Entity types (as the audit interceptor names them) that have a detail page, per portal. */
 const ENTITY_ROUTES: Record<AuditScope, Record<string, string>> = {
   admin: {
-    Institute: '/admin/institutes',
-    InstituteGroup: '/admin/institute-groups',
-    Reseller: '/admin/resellers',
+    Institute: '/institutes',
+    InstituteGroup: '/institute-groups',
+    Reseller: '/resellers',
   },
   reseller: {
-    Institute: '/reseller/institutes',
+    Institute: '/institutes',
   },
   institute: {
-    Student: '/institute/people/students',
-    StaffMember: '/institute/people/staff',
-    Guardian: '/institute/people/guardians',
-    Group: '/institute/groups',
-    Standard: '/institute/academics',
-    Holiday: '/institute/holiday',
-    Leave: '/institute/leave',
-    Timetable: '/institute/timetable',
-    Exam: '/institute/examinations',
+    Student: '/people/students',
+    StaffMember: '/people/staff',
+    Guardian: '/people/guardians',
+    Group: '/groups',
+    Standard: '/academics',
+    Holiday: '/holiday',
+    Leave: '/leave',
+    Timetable: '/timetable',
+    Exam: '/examinations',
   },
 };
 

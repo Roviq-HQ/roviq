@@ -389,7 +389,7 @@ describe('CreateStudentPage (component)', () => {
     await userEvent.click(screen.getByTestId('students-new-cancel-btn'));
     expect(pushMock).toHaveBeenCalled();
     const [href] = pushMock.mock.calls[0] ?? [];
-    expect(href).toBe('/institute/people/students');
+    expect(href).toBe('/people/students');
   });
 
   it('back button invokes the router — locale-aware chain intact', async () => {

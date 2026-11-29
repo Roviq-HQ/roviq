@@ -64,6 +64,17 @@ const LEAVE_FIELDS = `
     placeholder
   }
   decidedBy
+  decider {
+    firstName
+    lastName
+    admissionNumber
+  }
+  viewerCan {
+    approve
+    reject
+    cancel
+    withdraw
+  }
   createdAt
   updatedAt
 `;

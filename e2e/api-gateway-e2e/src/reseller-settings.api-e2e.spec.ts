@@ -275,7 +275,7 @@ describe('Reseller settings E2E', () => {
       assert(ticket);
       const put = await fetch(ticket.uploadUrl, {
         method: 'PUT',
-        body: wide,
+        body: new Uint8Array(wide),
         headers: Object.fromEntries(ticket.headers.map((h) => [h.name, h.value])),
       });
       expect(put.status).toBe(200);
