@@ -589,6 +589,65 @@ describe('privacy notice rules for the institute role', () => {
     });
   });
 
+  it('should refuse making a retired notice active again, for every role', async () => {
+    await inTransaction(async (client) => {
+      const published = await createPrivacyNotice(client, SEED.INSTITUTE_1, {
+        language: SPEC_LANGUAGE,
+        isActive: true,
+      });
+      const neverActive = await createPrivacyNotice(client, SEED.INSTITUTE_1, {
+        language: SPEC_LANGUAGE,
+      });
+      const REACTIVATE = `UPDATE privacy_notices
+            SET is_active = true, version = version + 1, updated_at = now(), updated_by = $2
+          WHERE id = $1`;
+      const state = async () =>
+        (
+          await client.query(
+            'SELECT id, is_active, version FROM privacy_notices WHERE id = ANY($1) ORDER BY id',
+            [[published, neverActive]],
+          )
+        ).rows;
+
+      await asInstitute(client, SEED.INSTITUTE_1);
+      // An update that leaves the notice active, and the retiring itself, still pass.
+      await client.query(
+        'UPDATE privacy_notices SET is_active = true, updated_by = $2 WHERE id = $1',
+        [published, SEED.USER_ADMIN],
+      );
+      const retired = await client.query(
+        `UPDATE privacy_notices
+            SET is_active = false, version = version + 1, updated_at = now(), updated_by = $2
+          WHERE id = $1 RETURNING is_active`,
+        [published, SEED.USER_ADMIN],
+      );
+      expect(retired.rows).toEqual([{ is_active: false }]);
+      // So does an update that leaves a retired notice retired.
+      await client.query(
+        'UPDATE privacy_notices SET is_active = false, updated_by = $2 WHERE id = $1',
+        [neverActive, SEED.USER_ADMIN],
+      );
+      const before = await state();
+
+      for (const id of [published, neverActive]) {
+        await refused(client, /privacy_notices_no_reactivation/, REACTIVATE, [id, SEED.USER_ADMIN]);
+      }
+      await client.query('RESET ROLE');
+      await client.query('SET LOCAL ROLE roviq_admin');
+      for (const id of [published, neverActive]) {
+        await refused(client, /privacy_notices_no_reactivation/, REACTIVATE, [id, SEED.USER_ADMIN]);
+      }
+      // The owner is held to the rule too.
+      await client.query('RESET ROLE');
+      await refused(client, /privacy_notices_no_reactivation/, REACTIVATE, [
+        published,
+        SEED.USER_ADMIN,
+      ]);
+
+      expect(await state()).toEqual(before);
+    });
+  });
+
   it('should let the institute role publish a new version over the active one in one transaction', async () => {
     await inTransaction(async (client) => {
       await asInstitute(client, SEED.INSTITUTE_1);

@@ -33,16 +33,15 @@ UPDATE consent_records c
 -- An active notice has a publish time.
 UPDATE privacy_notices SET published_at = created_at WHERE is_active AND published_at IS NULL;
 --> statement-breakpoint
--- One active notice per institute and language: the highest version stays active.
+-- One active version per institute: every notice below the institute's highest active version
+-- is retired, whatever its language, so the active notices all belong to one version.
 UPDATE privacy_notices p
    SET is_active = false
  WHERE p.is_active
    AND p.deleted_at IS NULL
-   AND EXISTS (
-     SELECT 1 FROM privacy_notices n
+   AND p.notice_version < (
+     SELECT max(n.notice_version) FROM privacy_notices n
       WHERE n.tenant_id = p.tenant_id
-        AND n.language = p.language
         AND n.is_active
         AND n.deleted_at IS NULL
-        AND n.notice_version > p.notice_version
    );
