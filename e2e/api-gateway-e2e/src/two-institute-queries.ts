@@ -58,6 +58,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'getStaffMember.id': 'staff_profiles',
   'getStudent.id': 'student_profiles',
   'getTCDetails.id': 'tc_register',
+  'grievance.id': 'grievances',
   'gradingScheme.id': 'grading_schemes',
   'holiday.id': 'holidays',
   'leave.id': 'leaves',

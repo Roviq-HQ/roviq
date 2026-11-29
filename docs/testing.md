@@ -137,6 +137,11 @@ Tested in `libs/database/src/__tests__/bot-consent-schema.integration.spec.ts`, 
 - `roviq_app` can neither change nor delete a consent record, and cannot store one without a privacy notice or with another institute's.
 - `roviq_app` changes a stored privacy notice only to retire it, never its text. One notice per institute and language is active, and an active one has a publish time. A retired notice cannot be made active again, by any role.
 
+Tested in `libs/database/src/__tests__/grievances.integration.spec.ts`, each attempted:
+
+- `roviq_app` changes only the status and the answer of a grievance, never what was raised, and cannot delete one; it reads and writes its own institute's only.
+- A grievance starts open, moves forward only and is frozen once answered, for every role. The reseller role reads none.
+
 The E2E sections keep the numbering used when the suite was first written, which is one higher than the issue's from 16 on.
 
 CI runs the database and session specs as the named step **Auth Security Invariants** in the `test` job, before the full integration suite. The E2E spec runs in the `e2e-api` job.

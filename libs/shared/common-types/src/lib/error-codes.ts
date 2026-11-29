@@ -177,6 +177,16 @@ export const ErrorCode = {
   /** Notice text missing in English, repeated for a language, too short, too long or not plain text */
   PRIVACY_NOTICE_INVALID: 'PRIVACY_NOTICE_INVALID',
 
+  // ── Privacy contact and grievances ─────────────────────
+  /** Contact without a valid name, or without a valid e-mail or phone */
+  PRIVACY_CONTACT_INVALID: 'PRIVACY_CONTACT_INVALID',
+  /** No such grievance in the caller's institute */
+  GRIEVANCE_NOT_FOUND: 'GRIEVANCE_NOT_FOUND',
+  /** The raised text or the answer is empty, too short, too long or not plain text */
+  GRIEVANCE_INVALID: 'GRIEVANCE_INVALID',
+  /** The member already has the most unanswered grievances one may have */
+  GRIEVANCE_LIMIT_REACHED: 'GRIEVANCE_LIMIT_REACHED',
+
   // ── Leaving an institute ───────────────────────────────
   /** Deleting this profile would end the caller's own membership of the institute */
   CANNOT_REMOVE_OWN_MEMBERSHIP: 'CANNOT_REMOVE_OWN_MEMBERSHIP',
@@ -682,6 +692,10 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   PRIVACY_NOTICE_NOT_PUBLISHED: HttpStatus.UNPROCESSABLE_ENTITY,
   PRIVACY_NOTICE_OUTDATED: HttpStatus.CONFLICT,
   PRIVACY_NOTICE_INVALID: HttpStatus.BAD_REQUEST,
+  PRIVACY_CONTACT_INVALID: HttpStatus.BAD_REQUEST,
+  GRIEVANCE_NOT_FOUND: HttpStatus.NOT_FOUND,
+  GRIEVANCE_INVALID: HttpStatus.BAD_REQUEST,
+  GRIEVANCE_LIMIT_REACHED: HttpStatus.UNPROCESSABLE_ENTITY,
   GUARDIAN_ALREADY_LINKED: HttpStatus.CONFLICT,
   PRIMARY_GUARDIAN_REQUIRED: HttpStatus.BAD_REQUEST,
   REPLACEMENT_PRIMARY_GUARDIAN_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,

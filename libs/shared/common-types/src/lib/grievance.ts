@@ -13,6 +13,27 @@ export const GRIEVANCE_NUMBER_SEQUENCE = 'grv_no';
 /** `GRV-000001`: the format the table's CHECK accepts. */
 export const GRIEVANCE_NUMBER_PATTERN = /^GRV-[0-9]{6,}$/;
 
+/** A text as it is stored: one kind of line break and no outer white space. */
+export function normalizeGrievanceText(text: string): string {
+  return text.replace(/\r\n?/g, '\n').trim();
+}
+
+/**
+ * Why a raised text or an answer cannot be stored, or null when it can. Expects normalised text.
+ * Counts code points, as the table's CHECKs do.
+ */
+export function grievanceTextProblem(
+  text: string,
+  bounds: { min: number; max: number },
+): 'TOO_SHORT' | 'TOO_LONG' | 'CONTROL_CHARACTERS' | null {
+  const length = [...text].length;
+  if (length < bounds.min) return 'TOO_SHORT';
+  if (length > bounds.max) return 'TOO_LONG';
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what is refused
+  if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(text)) return 'CONTROL_CHARACTERS';
+  return null;
+}
+
 const blankToNull = (value: unknown): unknown =>
   typeof value === 'string' && value.trim() === '' ? null : value;
 

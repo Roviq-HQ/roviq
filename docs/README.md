@@ -45,7 +45,7 @@ One document per product area: data model, operations, permissions, events, scre
 | [Institutes](features/institutes.md) · [API](features/institutes-api.md) | The tenant, academic years, standards, sections, subjects |
 | [Students](features/students.md) | Student records, enrolment, year-end promotion |
 | [Staff and guardians](features/staff-and-guardians.md) | Staff, qualifications, guardians and their links to students |
-| [Consent and privacy notices](features/consent-and-privacy.md) | Guardian consent, versioned privacy notices |
+| [Consent, privacy notices and concerns](features/consent-and-privacy.md) | Guardian consent, versioned privacy notices, the privacy contact, concerns about personal data |
 | [Attendance, leaves and holidays](features/attendance.md) | Daily attendance, leave requests, the holiday calendar |
 | [Timetable](features/timetable.md) | Weekly timetables and per-date overrides |
 | [Examinations](features/examinations.md) | Exams, marks, results, report cards |
