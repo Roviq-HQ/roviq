@@ -20,6 +20,11 @@ export {
 export { RouteGuard } from './components/auth/route-guard';
 export { CapacityBar } from './components/capacity-bar';
 export {
+  DataCard,
+  type DataCardField,
+  type DataCardProps,
+} from './components/data-table/data-card';
+export {
   DataTable,
   type DataTableExpansion,
   type DataTableProps,

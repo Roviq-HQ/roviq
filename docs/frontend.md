@@ -222,6 +222,8 @@ shadcn/ui components + layout shell. Key exports:
 - `AbilityProvider`, `Can`, `useAbility` — CASL React integration
 - `RouteGuard` — page-level permission check with 403 fallback
 - `DataTable` — pass `expansion={{ render, canExpand?, labels }}` for expandable rows (a leading toggle column; the expanded content spans the full width). Pass `getRowId` with it whenever rows can change.
+- `ResponsiveDataTable` — the table from `sm` up and one card per row below it (`mobileCard`; `mobileHeader` for a line above the cards such as "Select all"). Both are in the DOM, so a card's test ids differ from its row's and a test scopes to `testIds.responsiveDataTable.mobile` or to the table. The empty state is rendered once. A card opens its row with its own link; `onRowClick` belongs to the table.
+- `DataCard` — what `mobileCard` returns: title, subtitle, badge, label and value lines, `href` (the whole card opens it), `selection` and `actions` (outside the link). Show only what the row's columns show to that viewer, and offer the row's actions and checkbox.
 - `MultiSelect` — popover checkbox list for multi-value filters; pair with nuqs `parseAsArrayOf(parseAsString)`.
 
 ### @roviq/auth
