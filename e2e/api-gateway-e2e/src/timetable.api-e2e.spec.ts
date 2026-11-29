@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { TimetableOverrideType, Weekday } from '@roviq/common-types';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SEED_IDS } from '../../shared/seed-fixtures';
 import { loginAsInstituteAdmin, loginAsInstituteAdminSecondInstitute } from './helpers/auth';
 import { gql } from './helpers/gql-client';
@@ -55,6 +55,19 @@ describe('Timetable E2E (institute scope)', () => {
     const section = secRes.data?.sections[0];
     assert(section, 'seed must provide at least one section under the standard');
     sectionId = section.id;
+  });
+
+  // Activating a timetable deactivates the year's other one, which is the seeded one other specs
+  // read a teacher's sections from.
+  afterAll(async () => {
+    const STATUS = `query T($id: ID!) { timetable(id: $id) { status } }`;
+    const seeded = { id: SEED_IDS.TIMETABLE_INST1 };
+    const before = await gql<{ timetable: { status: string } }>(STATUS, seeded, token);
+    if (before.data?.timetable.status !== 'ACTIVE') {
+      await gql(`mutation A($id: ID!) { activateTimetable(id: $id) { id } }`, seeded, token);
+    }
+    const after = await gql<{ timetable: { status: string } }>(STATUS, seeded, token);
+    expect(after.data?.timetable.status).toBe('ACTIVE');
   });
 
   async function createTimetable(suffix: string, accessToken = token) {

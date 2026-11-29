@@ -18,6 +18,19 @@ function unwrap<T>(
   return res.data;
 }
 
+interface LoginAnswer {
+  /** Null when the person must choose an institute first. */
+  accessToken: string | null;
+  refreshToken: string | null;
+}
+
+/** The token pair of a login answer; throws when the login gave none. */
+function tokensOf(login: LoginAnswer, op: string): { accessToken: string; refreshToken: string } {
+  const { accessToken, refreshToken } = login;
+  if (!accessToken || !refreshToken) throw new Error(`${op} returned no tokens`);
+  return { accessToken, refreshToken };
+}
+
 /**
  * Login as a multi-institute admin → selectInstitute → return institute-scoped token.
  *
@@ -30,7 +43,12 @@ export async function loginAsInstituteAdmin(
   instituteIndex = 0,
 ): Promise<{ accessToken: string; refreshToken: string; tenantId: string }> {
   const loginData = unwrap(
-    await gql(
+    await gql<{
+      instituteLogin: {
+        selectionToken: string | null;
+        memberships: { membershipId: string; tenantId: string }[] | null;
+      };
+    }>(
       `mutation InstituteLogin($username: String!, $password: String!) {
         instituteLogin(username: $username, password: $password) {
           requiresInstituteSelection
@@ -55,7 +73,7 @@ export async function loginAsInstituteAdmin(
   }
 
   const selectData = unwrap(
-    await gql(
+    await gql<{ selectInstitute: LoginAnswer }>(
       `mutation SelectInstitute($selectionToken: String!, $membershipId: String!) {
         selectInstitute(selectionToken: $selectionToken, membershipId: $membershipId) {
           accessToken
@@ -68,8 +86,7 @@ export async function loginAsInstituteAdmin(
   );
 
   return {
-    accessToken: selectData.selectInstitute.accessToken,
-    refreshToken: selectData.selectInstitute.refreshToken,
+    ...tokensOf(selectData.selectInstitute, 'selectInstitute'),
     tenantId: membership.tenantId,
   };
 }
@@ -93,7 +110,7 @@ export async function loginAsPlatformAdmin(): Promise<{
   refreshToken: string;
 }> {
   const data = unwrap(
-    await gql(
+    await gql<{ adminLogin: LoginAnswer }>(
       `mutation AdminLogin($username: String!, $password: String!) {
         adminLogin(username: $username, password: $password) {
           accessToken
@@ -107,10 +124,7 @@ export async function loginAsPlatformAdmin(): Promise<{
     ),
     'adminLogin',
   );
-  return {
-    accessToken: data.adminLogin.accessToken,
-    refreshToken: data.adminLogin.refreshToken,
-  };
+  return tokensOf(data.adminLogin, 'adminLogin');
 }
 
 /**
@@ -121,7 +135,7 @@ export async function loginAsReseller(): Promise<{
   refreshToken: string;
 }> {
   const data = unwrap(
-    await gql(
+    await gql<{ resellerLogin: LoginAnswer }>(
       `mutation ResellerLogin($username: String!, $password: String!) {
         resellerLogin(username: $username, password: $password) {
           accessToken
@@ -135,10 +149,7 @@ export async function loginAsReseller(): Promise<{
     ),
     'resellerLogin',
   );
-  return {
-    accessToken: data.resellerLogin.accessToken,
-    refreshToken: data.resellerLogin.refreshToken,
-  };
+  return tokensOf(data.resellerLogin, 'resellerLogin');
 }
 
 /**
@@ -146,7 +157,7 @@ export async function loginAsReseller(): Promise<{
  */
 export async function loginAsTeacher(): Promise<{ accessToken: string; refreshToken: string }> {
   const data = unwrap(
-    await gql(
+    await gql<{ instituteLogin: LoginAnswer }>(
       `mutation InstituteLogin($username: String!, $password: String!) {
         instituteLogin(username: $username, password: $password) {
           accessToken
@@ -157,10 +168,7 @@ export async function loginAsTeacher(): Promise<{ accessToken: string; refreshTo
     ),
     'instituteLogin (teacher)',
   );
-  return {
-    accessToken: data.instituteLogin.accessToken,
-    refreshToken: data.instituteLogin.refreshToken,
-  };
+  return tokensOf(data.instituteLogin, 'instituteLogin');
 }
 
 /**
@@ -172,7 +180,7 @@ export async function loginAsStudent(): Promise<{
   userId: string;
 }> {
   const data = unwrap(
-    await gql(
+    await gql<{ instituteLogin: LoginAnswer & { user: { id: string } } }>(
       `mutation InstituteLogin($username: String!, $password: String!) {
         instituteLogin(username: $username, password: $password) {
           accessToken
@@ -185,8 +193,7 @@ export async function loginAsStudent(): Promise<{
     'instituteLogin (student)',
   );
   return {
-    accessToken: data.instituteLogin.accessToken,
-    refreshToken: data.instituteLogin.refreshToken,
+    ...tokensOf(data.instituteLogin, 'instituteLogin'),
     userId: data.instituteLogin.user.id,
   };
 }
@@ -213,7 +220,7 @@ export async function loginAsGuardian(): Promise<{
   membershipId: string;
 }> {
   const data = unwrap(
-    await gql(
+    await gql<{ instituteLogin: LoginAnswer & { user: { id: string } } }>(
       `mutation InstituteLogin($username: String!, $password: String!) {
         instituteLogin(username: $username, password: $password) {
           accessToken
@@ -226,8 +233,7 @@ export async function loginAsGuardian(): Promise<{
     'instituteLogin (guardian)',
   );
   return {
-    accessToken: data.instituteLogin.accessToken,
-    refreshToken: data.instituteLogin.refreshToken,
+    ...tokensOf(data.instituteLogin, 'instituteLogin'),
     userId: data.instituteLogin.user.id,
     membershipId: SEED.GUARDIAN_USER.membershipId,
   };
@@ -238,9 +244,7 @@ async function loginSingleInstitute(
   label: string,
 ): Promise<{ accessToken: string; refreshToken: string; userId: string }> {
   const data = unwrap(
-    await gql<{
-      instituteLogin: { accessToken: string; refreshToken: string; user: { id: string } };
-    }>(
+    await gql<{ instituteLogin: LoginAnswer & { user: { id: string } } }>(
       `mutation InstituteLogin($username: String!, $password: String!) {
         instituteLogin(username: $username, password: $password) {
           accessToken
@@ -253,8 +257,7 @@ async function loginSingleInstitute(
     `instituteLogin (${label})`,
   );
   return {
-    accessToken: data.instituteLogin.accessToken,
-    refreshToken: data.instituteLogin.refreshToken,
+    ...tokensOf(data.instituteLogin, 'instituteLogin'),
     userId: data.instituteLogin.user.id,
   };
 }

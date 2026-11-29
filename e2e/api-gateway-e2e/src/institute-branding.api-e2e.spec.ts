@@ -105,7 +105,7 @@ describe('Institute branding images E2E', () => {
     assert(ticket);
     const put = await fetch(ticket.uploadUrl, {
       method: 'PUT',
-      body: file.body,
+      body: new Uint8Array(file.body),
       headers: Object.fromEntries(ticket.headers.map((h) => [h.name, h.value])),
     });
     expect(put.status).toBe(200);

@@ -192,7 +192,9 @@ describe('Subscriptions — Phase E (all 3 scopes)', () => {
 
     it('studentsInTenantUpdated fires on the same STUDENT.updated channel', async () => {
       const target =
-        originalSocialCategory === SocialCategory.GEN ? SocialCategory.OBC : SocialCategory.GEN;
+        originalSocialCategory === SocialCategory.GENERAL
+          ? SocialCategory.OBC
+          : SocialCategory.GENERAL;
 
       const eventPromise = subscribeOnce<Envelope<'studentsInTenantUpdated', { id: string }>>(
         `subscription { studentsInTenantUpdated { id } }`,

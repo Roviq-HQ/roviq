@@ -1050,3 +1050,12 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause:** no Temporal server runs for the integration project, so a workflow start is answered "unavailable" and the client retries on a timer for up to ten attempts. `TemporalClientService` closed its connection at shutdown while such a retry was scheduled; the retry then called a closed channel, which throws from the timer where nothing can catch it. Cancelling the call does not help: between attempts there is no call to cancel.
 - **Fix:** at shutdown the service stops further retries (its retry decider answers no), waits for the calls under way to end, and then closes the connection (`libs/backend/temporal/src/temporal-client.service.ts`, `temporal-client-shutdown.spec.ts`). The same error came from a second place: every gateway instance runs a system-health poller that probes Temporal on a timer through a connection of its own. That probe now has no retries (`apps/api-gateway/src/health/indicators/temporal.health.ts`, `temporal-health-shutdown.spec.ts`). It shows only when the checkout's Temporal is down, which is why it first appeared after the development machine was restarted.
 - **Lesson:** an "unhandled error" with every test green is a timer that outlived its owner. Find who scheduled it; do not close a client under its own retries.
+
+## 2026-11-30 — `fixed` — e2e API specs that need the seeded timetable depended on the order of the files
+
+**Scope:** `e2e/api-gateway-e2e/src/timetable.api-e2e.spec.ts`, e2e type checks.
+
+- **Symptom:** a spec that reads a teacher's assigned sections could find none when it ran after the timetable spec.
+- **Cause:** activating a timetable deactivates the year's other one. The timetable spec activated its own for the seeded year and deleted it, so the seeded timetable stayed `INACTIVE` for the rest of the run.
+- **Fix:** the spec activates the seeded timetable again in `afterAll` and asserts it is `ACTIVE`. Found beside it: no gate type-checked the e2e projects (35 errors, one of them an enum member that does not exist). Each e2e project has a `build` target that runs `tsc --noEmit`, so `pnpm typecheck` and the pre-push gate cover them.
+- **Lesson:** a spec that changes a seeded row puts it back, or works on a row of its own.

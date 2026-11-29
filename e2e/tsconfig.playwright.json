@@ -1,0 +1,7 @@
+{
+  "extends": "./api-gateway-e2e/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".."
+  },
+  "include": ["web-*-e2e/**/*.ts", "cross-portal/**/*.ts", "shared/**/*.ts"]
+}

@@ -5,6 +5,21 @@
   "projectType": "application",
   "implicitDependencies": ["api-gateway"],
   "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/e2e/**/*.ts",
+        "{workspaceRoot}/e2e/**/tsconfig*.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "tsc --noEmit -p e2e/api-gateway-e2e/tsconfig.json"
+      }
+    },
     "e2e": {
       "executor": "nx:run-commands",
       "options": {

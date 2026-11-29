@@ -19,6 +19,7 @@
  */
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { expect, test } from '../../shared/console-guardian';
+import { SEED_IDS } from '../../shared/seed-fixtures';
 
 const PHONE = { width: 375, height: 812 } as const;
 const TABLET = { width: 820, height: 1100 } as const;
@@ -253,5 +254,24 @@ test.describe('Responsive layout — desktop (1440x900)', () => {
     // href ends with `/settings/consent` (NOT `/settings`).
     const activeHref = await activeLinks.first().getAttribute('href');
     expect(activeHref).toMatch(/\/settings\/consent$/);
+  });
+});
+
+test.describe('Student detail — small phone (360x800)', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test('every tab can be reached and the page does not scroll sideways', async ({ page }) => {
+    await page.goto(`/en/people/students/${SEED_IDS.STUDENT_PROFILE_1}`);
+    const documents = page.getByTestId(testIds.instituteStudents.detailTab('documents'));
+    await expect(documents).toBeVisible({ timeout: 15_000 });
+
+    for (const tab of ['documents', 'audit', 'profile'] as const) {
+      await page.getByTestId(testIds.instituteStudents.detailTab(tab)).click();
+      await expect(page.getByTestId(testIds.instituteStudents.detailTab(tab))).toHaveAttribute(
+        'data-state',
+        'active',
+      );
+    }
+    expect(await noHorizontalScroll(page)).toBe(true);
   });
 });

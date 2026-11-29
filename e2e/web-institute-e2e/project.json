@@ -5,6 +5,21 @@
   "projectType": "application",
   "implicitDependencies": ["web"],
   "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/e2e/**/*.ts",
+        "{workspaceRoot}/e2e/**/tsconfig*.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "options": {
+        "command": "tsc --noEmit -p e2e/tsconfig.playwright.json"
+      }
+    },
     "e2e": {
       "command": "playwright test --reporter=list",
       "options": {

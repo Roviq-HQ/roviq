@@ -219,7 +219,7 @@ describe('Auth E2E', () => {
       assert(res.data);
       expect(res.data.adminLogin.accessToken).toBeTruthy();
       expect(res.data.adminLogin.refreshToken).toBeTruthy();
-      expect(res.data.adminLogin.user.username).toBe(E2E_USERS.PLATFORM_ADMIN.username);
+      expect(res.data.adminLogin.user?.username).toBe(E2E_USERS.PLATFORM_ADMIN.username);
     });
   });
 
@@ -301,7 +301,7 @@ describe('Auth E2E', () => {
       assert(res.data);
       expect(res.data.refreshToken.accessToken).toBeTruthy();
       expect(res.data.refreshToken.refreshToken).toBeTruthy();
-      expect(res.data.refreshToken.user.username).toBe(E2E_USERS.INSTITUTE_ADMIN.username);
+      expect(res.data.refreshToken.user?.username).toBe(E2E_USERS.INSTITUTE_ADMIN.username);
 
       // New refresh token should be different (rotation)
       expect(res.data.refreshToken.refreshToken).not.toBe(adminRefreshToken);
