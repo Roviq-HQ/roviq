@@ -155,10 +155,11 @@ export async function loginAsReseller(
 /** Login as the admin of the second reseller's institute (single-institute). */
 export async function loginAsInstitute3Admin(): Promise<{ accessToken: string }> {
   const data = unwrap(
-    await gql(
+    await gql<{ instituteLogin: LoginAnswer }>(
       `mutation InstituteLogin($username: String!, $password: String!) {
         instituteLogin(username: $username, password: $password) {
           accessToken
+          refreshToken
         }
       }`,
       {
@@ -168,7 +169,7 @@ export async function loginAsInstitute3Admin(): Promise<{ accessToken: string }>
     ),
     'instituteLogin (institute 3 admin)',
   );
-  return { accessToken: data.instituteLogin.accessToken };
+  return tokensOf(data.instituteLogin, 'instituteLogin');
 }
 
 /**
