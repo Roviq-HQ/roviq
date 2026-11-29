@@ -42,9 +42,7 @@ export class LanguagePreferencePage {
   }
 
   async expectHindi() {
-    await expect(this.page).toHaveURL(
-      new RegExp(`/hi/${this.portal}/account\\?tab=profile#language$`),
-    );
+    await expect(this.page).toHaveURL(/\/hi\/account\?tab=profile#language$/);
     await expect(this.page.getByTestId(testIds.accountLocale.select)).toHaveText('हिन्दी');
     await expect(this.page.getByTestId(testIds.accountLocale.select)).toBeEnabled();
   }
@@ -52,13 +50,11 @@ export class LanguagePreferencePage {
   async switchInTopbar(locale: 'en' | 'hi') {
     await this.page.getByTestId(testIds.layout.localeSwitcher).click();
     await this.page.getByTestId(testIds.layout.localeOption(locale)).click();
-    await expect(this.page).toHaveURL(new RegExp(`/${locale}/${this.portal}/account`));
+    await expect(this.page).toHaveURL(new RegExp(`/${locale}/account`));
   }
 
   async expectEnglish() {
-    await expect(this.page).toHaveURL(
-      new RegExp(`/en/${this.portal}/account\\?tab=profile#language$`),
-    );
+    await expect(this.page).toHaveURL(/\/en\/account\?tab=profile#language$/);
     await expect(this.page.getByTestId(testIds.accountLocale.select)).toHaveText('English');
     await expect(this.page.getByTestId(testIds.accountLocale.select)).toBeEnabled();
   }
