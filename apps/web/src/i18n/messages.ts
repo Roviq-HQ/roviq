@@ -39,6 +39,7 @@ import enNotificationInbox from '../../messages/en/notificationInbox.json';
 import enNotifications from '../../messages/en/notifications.json';
 import enObservability from '../../messages/en/observability.json';
 import enPeopleLinks from '../../messages/en/peopleLinks.json';
+import enPrivacyConcerns from '../../messages/en/privacyConcerns.json';
 import enPrivacyNotice from '../../messages/en/privacyNotice.json';
 import enProfile from '../../messages/en/profile.json';
 import enResellerInstitutes from '../../messages/en/resellerInstitutes.json';
@@ -93,6 +94,7 @@ import hiNotificationInbox from '../../messages/hi/notificationInbox.json';
 import hiNotifications from '../../messages/hi/notifications.json';
 import hiObservability from '../../messages/hi/observability.json';
 import hiPeopleLinks from '../../messages/hi/peopleLinks.json';
+import hiPrivacyConcerns from '../../messages/hi/privacyConcerns.json';
 import hiPrivacyNotice from '../../messages/hi/privacyNotice.json';
 import hiProfile from '../../messages/hi/profile.json';
 import hiResellerInstitutes from '../../messages/hi/resellerInstitutes.json';
@@ -150,6 +152,7 @@ const en = {
   notificationInbox: enNotificationInbox,
   notifications: enNotifications,
   observability: enObservability,
+  privacyConcerns: enPrivacyConcerns,
   privacyNotice: enPrivacyNotice,
   profile: enProfile,
   resellerInstitutes: enResellerInstitutes,
@@ -207,6 +210,7 @@ const hi = {
   notificationInbox: hiNotificationInbox,
   notifications: hiNotifications,
   observability: hiObservability,
+  privacyConcerns: hiPrivacyConcerns,
   privacyNotice: hiPrivacyNotice,
   profile: hiProfile,
   resellerInstitutes: hiResellerInstitutes,

@@ -314,6 +314,28 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
 
+  // ── Grievances ──────────────────────────────────────
+  grievances: {
+    institute: r.one.institutes({
+      from: r.grievances.tenantId,
+      to: r.institutes.id,
+    }),
+    raisedBy: r.one.memberships({
+      from: r.grievances.raisedByMembershipId,
+      to: r.memberships.id,
+      alias: 'grievanceRaiser',
+    }),
+    resolvedBy: r.one.memberships({
+      from: r.grievances.resolvedByMembershipId,
+      to: r.memberships.id,
+      alias: 'grievanceResolver',
+    }),
+    studentProfile: r.one.studentProfiles({
+      from: r.grievances.studentProfileId,
+      to: r.studentProfiles.id,
+    }),
+  },
+
   // ── Holidays ────────────────────────────────────────
   holidays: {
     institute: r.one.institutes({

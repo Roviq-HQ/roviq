@@ -3197,6 +3197,86 @@ input GrantConsentInput {
   verificationMethod: ConsentVerificationMethod
 }
 
+"""A concern about personal data, as the staff who answer it see it"""
+type Grievance {
+  category: GrievanceCategory!
+
+  """Plain text with line breaks; never HTML"""
+  description: String!
+
+  """The institute answers by this time"""
+  dueAt: DateTime!
+
+  """For example `GRV-000001`"""
+  grievanceNumber: String!
+  id: ID!
+
+  """Not answered, and the due time has passed"""
+  overdue: Boolean!
+  raisedAt: DateTime!
+
+  """Null when the member has no profile in the institute"""
+  raisedBy: GrievancePerson
+  resolvedAt: DateTime
+
+  """
+  Null until RESOLVED, or when the member has no profile in the institute
+  """
+  resolvedBy: GrievancePerson
+
+  """
+  The institute's answer: plain text with line breaks; null until RESOLVED
+  """
+  response: String
+  status: GrievanceStatus!
+
+  """The student it concerns, when it concerns one who has a profile"""
+  student: GrievancePerson
+}
+
+"""
+What a grievance is about: ACCESS, CORRECTION, ERASURE, CONSENT or OTHER
+"""
+enum GrievanceCategory {
+  ACCESS
+  CONSENT
+  CORRECTION
+  ERASURE
+  OTHER
+}
+
+type GrievanceConnection {
+  edges: [GrievanceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type GrievanceEdge {
+  cursor: String!
+  node: Grievance!
+}
+
+input GrievanceFilterInput {
+  """true: only grievances not answered by their due time"""
+  overdue: Boolean
+  status: GrievanceStatus
+}
+
+"""A person named on a grievance"""
+type GrievancePerson {
+  """Set when the person is a student"""
+  admissionNumber: String
+  firstName: I18nText!
+  lastName: I18nText
+}
+
+"""OPEN → IN_PROGRESS → RESOLVED; a grievance never moves back"""
+enum GrievanceStatus {
+  IN_PROGRESS
+  OPEN
+  RESOLVED
+}
+
 """Filter for listing groups."""
 input GroupFilterInput {
   """Filter by group domain category."""
@@ -4881,6 +4961,11 @@ type Mutation {
 
   """Publish all generated instances; returns the count."""
   publishReportCards(reportCardId: ID!): Int!
+
+  """
+  Raise a concern about personal data with the institute. A member may have 5 unanswered ones; not available in an impersonation session.
+  """
+  raiseGrievance(input: RaiseGrievanceInput!): MyGrievance!
   recordManualPayment(input: ManualPaymentInput!, invoiceId: ID!): InvoiceModel!
   refreshToken(token: String!): AuthPayload!
 
@@ -5003,6 +5088,11 @@ type Mutation {
   """
   resendStaffSignInDetails(staffProfileId: ID!): Boolean!
 
+  """
+  Answer a grievance. The answer is final and shown to the member who raised it; not available in an impersonation session.
+  """
+  resolveGrievance(id: ID!, input: ResolveGrievanceInput!): Grievance!
+
   """Resolve group members (triggers rule evaluation + cache refresh)"""
   resolveGroupMembers(groupId: ID!): GroupResolutionUpdate!
   restoreExam(id: ID!): ExamModel!
@@ -5093,6 +5183,9 @@ type Mutation {
     fileId: ID
     studentProfileId: ID!
   ): Boolean!
+
+  """OPEN → IN_PROGRESS; not available in an impersonation session"""
+  startGrievance(id: ID!): Grievance!
   submitUpiProof(input: SubmitUpiProofInput!): PaymentModel!
   switchInstitute(currentRefreshToken: String!, membershipId: String!): AuthPayload!
 
@@ -5150,6 +5243,9 @@ type Mutation {
   """Update own profile (phone, photo, nationality)"""
   updateMyProfile(input: UpdateMyProfileInput!): UserProfileData!
   updateNotificationConfig(input: UpdateNotificationConfigInput!): NotificationConfigModel!
+
+  """Set whom to contact at the institute about personal data"""
+  updatePrivacyContact(input: UpdatePrivacyContactInput!): PrivacyContact!
   updateReportCard(id: ID!, input: UpdateReportCardInput!): ReportCardModel!
 
   """Set a role's phone bottom tab bar destinations."""
@@ -5193,6 +5289,40 @@ type Mutation {
   Withdraw parental consent for a data processing purpose (creates a new append-only record)
   """
   withdrawConsent(input: WithdrawConsentInput!): ConsentRecordModel!
+}
+
+"""A concern about personal data, as the member who raised it sees it"""
+type MyGrievance {
+  category: GrievanceCategory!
+
+  """Plain text with line breaks; never HTML"""
+  description: String!
+
+  """The institute answers by this time"""
+  dueAt: DateTime!
+
+  """For example `GRV-000001`"""
+  grievanceNumber: String!
+  id: ID!
+
+  """Not answered, and the due time has passed"""
+  overdue: Boolean!
+  raisedAt: DateTime!
+  resolvedAt: DateTime
+
+  """
+  The institute's answer: plain text with line breaks; null until RESOLVED
+  """
+  response: String
+  status: GrievanceStatus!
+
+  """The student it concerns, when it concerns one who has a profile"""
+  student: GrievancePerson
+
+  """
+  It concerns a child the caller is no longer linked to; `student` is null then
+  """
+  studentNoLongerLinked: Boolean!
 }
 
 """My profile as a guardian"""
@@ -5652,6 +5782,14 @@ input PreviewCertificateInput {
   templateId: ID!
 }
 
+"""Whom a family contacts at the institute about personal data"""
+type PrivacyContact {
+  """At least one of e-mail and phone is set"""
+  email: String
+  name: String!
+  phone: String
+}
+
 """The text of a privacy notice in one language"""
 input PrivacyNoticeTextInput {
   """Plain text, 200 to 15,000 characters; line breaks are kept"""
@@ -6024,6 +6162,14 @@ type Query {
 
   """List grade schemes (optionally by kind)."""
   gradingSchemes(kind: String): [GradingSchemeModel!]!
+
+  """Not available in an impersonation session"""
+  grievance(id: ID!): Grievance!
+
+  """
+  The institute's grievances, newest first. `first` is capped at 100; not available in an impersonation session.
+  """
+  grievances(after: String, filter: GrievanceFilterInput, first: Int = 25): GrievanceConnection!
   holiday(id: ID!): HolidayModel!
 
   """
@@ -6139,6 +6285,11 @@ type Query {
   Saved form help mode of the signed-in account across all portals; the default while impersonating.
   """
   myFormHelpMode: FormHelpMode!
+
+  """
+  The concerns the caller raised, the newest 100, newest first; not available in an impersonation session
+  """
+  myGrievances: [MyGrievance!]!
   myGroups: [GroupMembershipModel!]!
   myInstitute: InstituteModel!
 
@@ -6186,6 +6337,11 @@ type Query {
 
   """Dry-run rule evaluation without saving — returns count + sample"""
   previewGroupRule(rule: JSON!): RulePreviewResult!
+
+  """
+  Whom to contact at the institute about personal data; null until it is set
+  """
+  privacyContact: PrivacyContact
 
   """Every version of the privacy notice, newest first"""
   privacyNotices: [PrivacyNoticeVersionModel!]!
@@ -6326,6 +6482,19 @@ type Query {
   Public check of a transfer certificate by the token in its QR code. Null when no TC has the token.
   """
   verifyTC(token: String!): TcVerificationModel
+}
+
+"""A concern about personal data"""
+input RaiseGrievanceInput {
+  category: GrievanceCategory!
+
+  """Plain text, 20 to 2,000 characters; line breaks are kept"""
+  grievanceText: String!
+
+  """
+  The student it concerns: the caller's linked child, or the caller's own profile
+  """
+  studentProfileId: ID
 }
 
 input RefundInput {
@@ -6925,6 +7094,12 @@ type ResellerUserProfileModel {
   Profile picture. Ask for `url(variant: SM)` in lists and `MD` in headers.
   """
   profileImage: FileRef
+}
+
+"""The institute's answer to a grievance"""
+input ResolveGrievanceInput {
+  """Plain text, 1 to 2,000 characters; line breaks are kept"""
+  grievanceAnswerText: String!
 }
 
 """
@@ -8671,6 +8846,17 @@ input UpdatePlanInput {
   sortOrder: Int
   trialDays: Int
   version: Int!
+}
+
+"""A name, and at least one of e-mail and phone"""
+input UpdatePrivacyContactInput {
+  email: String
+
+  """2 to 120 characters"""
+  name: String!
+
+  """7 to 19 digits, spaces and hyphens, with an optional leading +"""
+  phone: String
 }
 
 input UpdateReportCardInput {

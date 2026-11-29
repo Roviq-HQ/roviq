@@ -14,6 +14,10 @@ import {
   PUBLISH_PRIVACY_NOTICE,
 } from '../privacy-notice-queries';
 
+// The other cards of the page have their own spec (concerns.spec.tsx).
+vi.mock('../contact-card', () => ({ ContactCard: () => <p>contact</p> }));
+vi.mock('../my-concerns-card', () => ({ MyConcernsCard: () => null }));
+vi.mock('../concerns-raised-card', () => ({ ConcernsRaisedCard: () => <p>concerns raised</p> }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { institutePrivacy } = testIds;
@@ -60,6 +64,24 @@ const TEACHER = [{ action: 'read' as const, subject: 'Student' as const }];
 beforeEach(() => vi.clearAllMocks());
 
 describe('privacy notice page', () => {
+  it.each([
+    ['a teacher', TEACHER, false],
+    ['a principal', [{ action: 'manage' as const, subject: 'Grievance' as const }], true],
+  ])('shows the concerns raised to %s only with the ability', async (_role, abilityRules, shown) => {
+    renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
+    expect(await screen.findByText('contact')).toBeInTheDocument();
+    expect(screen.queryAllByText('concerns raised')).toHaveLength(shown ? 1 : 0);
+  });
+
+  it('keeps the contact and the concerns when the notice cannot be loaded', async () => {
+    renderWithProviders(<PrivacyNoticePage />, {
+      abilityRules: TEACHER,
+      apolloMocks: [{ request: { query: ACTIVE_PRIVACY_NOTICE }, error: new Error('offline') }],
+    });
+    expect(await screen.findByTestId(institutePrivacy.loadError)).toBeInTheDocument();
+    expect(screen.getByText('contact')).toBeInTheDocument();
+  });
+
   it('shows a teacher the notice in their language, with no publishing and no history', async () => {
     renderWithProviders(<PrivacyNoticePage />, {
       locale: 'hi',

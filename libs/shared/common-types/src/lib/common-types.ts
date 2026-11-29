@@ -104,6 +104,11 @@ export const AppSubject = {
   Consent: 'Consent',
   /** The institute's versioned privacy notice. Publishing and its history; every member reads the current one */
   PrivacyNotice: 'PrivacyNotice',
+  /**
+   * A concern about personal data raised by a member. The subject covers the staff side: reading
+   * every grievance of the institute and answering. A member raises and reads their own without it.
+   */
+  Grievance: 'Grievance',
   /** Automated service account for notifications, integrations, chatbots, and bulk operations */
   Bot: 'Bot',
   /** Pre-admission enquiry from a prospective parent/student */
@@ -514,6 +519,8 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     // Principal manages leave approvals + institute-wide holidays.
     { action: 'manage', subject: 'Leave' },
     { action: 'manage', subject: 'Holiday' },
+    // Reads and answers the grievances members raise about their personal data.
+    { action: 'manage', subject: 'Grievance' },
     // Support: act as a teacher, student or parent ranked below (INSTITUTE_ROLE_RANK).
     { action: 'impersonate', subject: 'User' },
   ],

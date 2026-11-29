@@ -75,6 +75,8 @@ Detail: [Architecture](architecture.md#file-storage), [Deployment](deployment.md
   record; withdrawing it applies to the next message.
 - Every consent record names the privacy notice the guardian was shown, and a published notice
   cannot be changed (a database rule).
+- A member can raise a concern about personal data with their institute and read its answer. What was
+  raised cannot be edited or deleted, and an answer is final (database rules).
 
 Detail: [Auth](auth.md#people-and-phone-numbers-rov-292), [Deployment](deployment.md#notification-delivery).
 

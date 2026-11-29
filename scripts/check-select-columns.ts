@@ -44,6 +44,7 @@ export const SENSITIVE_TABLES: ReadonlySet<string> = new Set([
   'studentProfiles',
   'staffProfiles',
   'guardianProfiles',
+  'grievances',
   'authProviders',
   'refreshTokens',
   'impersonationSessions',

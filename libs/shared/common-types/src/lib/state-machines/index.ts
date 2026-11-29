@@ -4,6 +4,7 @@ export * from './dlq-status';
 export * from './examination';
 export * from './export-report';
 export * from './file';
+export * from './grievance';
 export * from './institute';
 export * from './invoice';
 export * from './leave';

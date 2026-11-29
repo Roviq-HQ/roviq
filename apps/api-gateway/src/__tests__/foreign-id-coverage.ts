@@ -436,6 +436,19 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   notificationDeliveryLog: {
     spec: 'apps/api-gateway/src/institute/notification-delivery/__tests__/notification-delivery-log.integration.spec.ts',
   },
+  // apps/api-gateway/src/institute/privacy
+  grievance: {
+    spec: 'apps/api-gateway/src/institute/privacy/__tests__/grievance.integration.spec.ts',
+  },
+  raiseGrievance: {
+    spec: 'apps/api-gateway/src/institute/privacy/__tests__/grievance.integration.spec.ts',
+  },
+  resolveGrievance: {
+    spec: 'apps/api-gateway/src/institute/privacy/__tests__/grievance.integration.spec.ts',
+  },
+  startGrievance: {
+    spec: 'apps/api-gateway/src/institute/privacy/__tests__/grievance.integration.spec.ts',
+  },
   // apps/api-gateway/src/institute/profile-photo
   setGuardianPhoto: {
     spec: 'apps/api-gateway/src/institute/profile-photo/__tests__/profile-photo-foreign-id.integration.spec.ts',

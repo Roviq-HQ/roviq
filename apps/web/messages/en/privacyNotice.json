@@ -1,7 +1,8 @@
 {
-  "title": "Privacy notice",
-  "description": "What the institute tells families about the personal data it keeps",
+  "title": "Privacy",
+  "description": "The privacy notice, whom to contact, and concerns about personal data",
   "version": "Version {version}",
+  "noticeTitle": "Privacy notice, version {version}",
   "publishedOn": "Published on {date}",
   "onlyEnglish": "shown in English",
   "newVersion": "Publish a new version",

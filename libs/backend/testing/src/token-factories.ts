@@ -110,6 +110,8 @@ export function createImpersonationToken(
     tenantId: string;
     impersonatorId: string;
     impersonationSessionId: string;
+    /** A view-only session. */
+    readOnly?: boolean;
   },
 ): string {
   return sign(
@@ -123,6 +125,7 @@ export function createImpersonationToken(
       isImpersonated: true,
       impersonatorId: options.impersonatorId,
       impersonationSessionId: options.impersonationSessionId,
+      ...(options.readOnly && { impersonationReadOnly: true }),
     },
     getJwtSecret(),
     { expiresIn: options.expiresIn ?? '15m' },

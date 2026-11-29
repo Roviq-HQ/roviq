@@ -45,6 +45,7 @@ const CLOSED_TABLES = [
   'leaves',
   'leave_files',
   'consent_records',
+  'grievances',
 ] as const;
 
 /** The closed tables that have no `*_live` view. */

@@ -20,16 +20,19 @@ export {
 } from '../token-factories.js';
 // Test data factories — create fresh institutes/resellers per suite.
 export {
+  type CreateTestGrievanceOptions,
   type CreateTestInstituteOptions,
   type CreateTestPrivacyNoticeOptions,
   cleanupTestInstitute,
   cleanupTestReseller,
   cleanupTestTeacher,
+  createTestGrievance,
   createTestInstitute,
   createTestPrivacyNotice,
   createTestReseller,
   createTestTeacher,
   RESELLER_DIRECT_ID,
+  type TestGrievance,
   type TestInstitute,
   type TestReseller,
   type TestTeacher,

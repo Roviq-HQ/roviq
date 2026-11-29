@@ -18,6 +18,7 @@ import { institutes } from '../tenant/institutes';
  * - `tc_no:{academic_year_id}` — TC serials per year, formatted `TC/{year label}/0001`
  * - `cert_no:{type}` — certificate serial numbers
  * - `enq_no` — enquiry numbers, `ENQ-000001`, one counter that never resets
+ * - `grv_no` — grievance numbers, `GRV-000001`, one counter that never resets
  * - `employee_id` — staff employee IDs
  */
 export const tenantSequences = pgTable(
