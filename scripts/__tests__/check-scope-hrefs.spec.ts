@@ -11,6 +11,9 @@ describe('findScopeHrefs', () => {
     "router.replace('/en/institute/login')",
     "const home = '/admin';",
     'href={`/${locale}/admin/monitoring`}',
+    'const url = `${origin}/institute/leave`;',
+    'const url = `${base}/${locale}/reseller/team`;',
+    'const url = `${origin}/admin`;',
   ])('should report %s', (source) => {
     expect(findScopeHrefs(FILE, source)).toEqual([{ file: FILE, line: 1, text: source }]);
   });
@@ -24,6 +27,22 @@ describe('findScopeHrefs', () => {
     ' * the `/admin/users` page',
   ])('should accept %s', (source) => {
     expect(findScopeHrefs(FILE, source)).toEqual([]);
+  });
+
+  it.each([
+    '  "hint": "Open /institute/leave to apply.",',
+    '  "link": "<a href=\\"/en/admin/users\\">Users</a>",',
+    '  "path": "/reseller/team"',
+  ])('should report %s in a message', (text) => {
+    expect(findScopeHrefs('apps/web/messages/en/leave.json', text)).toHaveLength(1);
+  });
+
+  it.each([
+    '  "roles": "Parent/institute admin",',
+    '  "hint": "Open /institutes to see them.",',
+    '  "either": "reseller/institute"',
+  ])('should accept %s in a message', (text) => {
+    expect(findScopeHrefs('apps/web/messages/en/leave.json', text)).toEqual([]);
   });
 
   it('should leave the middleware alone, which reads the prefix', () => {

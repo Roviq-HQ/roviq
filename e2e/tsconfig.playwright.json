@@ -3,5 +3,11 @@
   "compilerOptions": {
     "rootDir": ".."
   },
-  "include": ["web-*-e2e/**/*.ts", "cross-portal/**/*.ts", "shared/**/*.ts"]
+  "include": [
+    "web-*-e2e/**/*.ts",
+    "cross-portal/**/*.ts",
+    "shared/**/*.ts",
+    "playwright/**/*.ts",
+    "playwright.config.ts"
+  ]
 }

@@ -82,6 +82,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
 import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { FileDownloadButton } from '@web/components/file-upload/file-download-button';
+import { fileOpensIn } from '@web/components/file-upload/file-opens-in';
 import { FileUpload } from '@web/components/file-upload/file-upload';
 import { fileUploadErrorKey } from '@web/components/file-upload/use-file-upload';
 import { ViewAsButton } from '@web/components/impersonation/view-as-button';
@@ -1332,6 +1333,7 @@ function TCHistoryTab({ studentProfileId }: { studentProfileId: string }) {
                   <FileDownloadButton
                     fileId={tc.pdf.id}
                     scope="institute"
+                    opensIn="download"
                     label={t('detail.tc.downloadPdf')}
                     testId={instituteStudents.detailTcDownloadBtn(tc.id)}
                   />
@@ -2243,6 +2245,7 @@ function DocumentsTab({
                     key={file.id}
                     fileId={file.id}
                     scope="institute"
+                    opensIn={fileOpensIn(file.contentType)}
                     testId={instituteStudents.detailDocumentFileBtn(file.id)}
                     label={
                       doc.files.length > 1

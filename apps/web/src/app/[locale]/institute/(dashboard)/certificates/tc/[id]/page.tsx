@@ -209,6 +209,7 @@ export default function TCDetailPage() {
             <FileDownloadButton
               fileId={tc.pdf.id}
               scope="institute"
+              opensIn="download"
               label={t('actions.downloadPdf')}
               testId={instituteCertificatesTc.downloadPdfBtn}
             />

@@ -287,7 +287,7 @@ apps/<app>/messages/
 
 A path in the app never names its portal: `/people/students`, not `/institute/people/students`. The
 host decides the portal and `apps/web/src/middleware.ts` adds it when it serves the page. A URL that
-names the host's own portal is redirected (308) to the clean path; one that names another portal
+names the host's own portal is redirected (307) to the clean path; one that names another portal
 answers 404. A stored notification path does name its portal (`/institute/leave`), as the check that
 it belongs to the reader's portal; `notificationPath()` takes it off. Gate: `pnpm check:scope-hrefs`.
 

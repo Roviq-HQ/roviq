@@ -5,6 +5,7 @@ import { Button } from '@roviq/ui';
 import { FileDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import type { FileOpensIn } from './file-opens-in';
 
 const INSTITUTE_DOWNLOAD = gql`
   mutation FileDownloadUrl($fileId: ID!) {
@@ -38,45 +39,45 @@ export interface FileDownloadButtonProps {
    * (`read User`), `adminExport` a finished compliance export (`read Export`).
    */
   scope: keyof typeof DOWNLOAD;
+  /**
+   * `tab` for a file the link shows (the server signs every image that way, and nothing else),
+   * `download` for one it downloads. Known before the click: see `fileOpensIn`.
+   */
+  opensIn: FileOpensIn;
   testId: string;
-}
-
-/**
- * Whether the link downloads the file rather than showing it: the server signs the link as an
- * attachment for everything but images.
- */
-function isDownload(url: string): boolean {
-  const disposition = new URL(url, window.location.href).searchParams.get(
-    'response-content-disposition',
-  );
-  return disposition?.startsWith('attachment') ?? false;
-}
-
-/** Downloads in this tab, which leaves the page in place; a file that is shown gets a new tab. */
-function openFile(url: string): void {
-  const tab = isDownload(url) ? null : window.open('', '_blank');
-  if (!tab) {
-    window.location.assign(url);
-    return;
-  }
-  tab.opener = null;
-  tab.location.replace(url);
 }
 
 /**
  * Opens a sensitive file. Such files carry no link in lists; each click asks the server for a
  * 60-second link, which also writes the audit entry.
  */
-export function FileDownloadButton({ fileId, label, scope, testId }: FileDownloadButtonProps) {
+export function FileDownloadButton({
+  fileId,
+  label,
+  scope,
+  opensIn,
+  testId,
+}: FileDownloadButtonProps) {
   const t = useTranslations('fileUpload');
   const [request, { loading }] = useMutation<{ url: string }, { fileId: string }>(DOWNLOAD[scope]);
 
   const open = async () => {
+    // Opened inside the click: a browser blocks a tab opened after the request. A download needs
+    // none, and this page stays where it is.
+    const tab = opensIn === 'tab' ? window.open('', '_blank') : null;
+    if (opensIn === 'tab' && !tab) {
+      // Never shown in this tab instead: that would replace the page and any unsaved work.
+      toast.error(t('download.popupBlocked'));
+      return;
+    }
+    if (tab) tab.opener = null;
     try {
       const { data } = await request({ variables: { fileId } });
       if (!data?.url) throw new Error('No download URL returned');
-      openFile(data.url);
+      if (tab) tab.location.replace(data.url);
+      else window.location.assign(data.url);
     } catch {
+      tab?.close();
       toast.error(t('download.failed'));
     }
   };

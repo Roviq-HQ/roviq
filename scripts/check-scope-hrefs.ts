@@ -1,6 +1,6 @@
 /**
  * Fails on a path that names its portal (`/admin/…`, `/reseller/…`, `/institute/…`) in a string of
- * the web app or the frontend libraries. The host decides the portal, and the middleware adds it;
+ * the web app, its messages or the frontend libraries. The host decides the portal, and the middleware adds it;
  * a prefixed path only costs a redirect. Rule: docs/frontend.md -> "Links".
  *
  * Usage: pnpm check:scope-hrefs
@@ -8,10 +8,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOTS = ['apps/web/src', 'libs/frontend'];
+const ROOTS = ['apps/web/src', 'libs/frontend', 'apps/web/messages'];
 /** The files that own the rule itself: they read the prefix, they do not link with it. */
 const OWNERS = new Set(['apps/web/src/middleware.ts']);
-const PREFIXED_PATH = /['"`]\/(?:(?:en|hi|\$\{[^}]*\})\/)?(admin|reseller|institute)(?=[/'"`?#])/;
+// After the quote (with or without a locale) or after any `${…}`.
+const PREFIXED_PATH =
+  /(?:['"`]\/(?:(?:en|hi)\/)?|\$\{[^}]*\}\/)(admin|reseller|institute)(?=[/'"`?#])/;
+/** Copy puts a path anywhere in a sentence or a link tag, not only at its start. */
+const PREFIXED_PATH_IN_COPY =
+  /(?:^|[\s"'(>=])\/(?:(?:en|hi)\/)?(admin|reseller|institute)(?=[/\s"'`?#<.,)]|$)/;
 
 export interface ScopeHref {
   file: string;
@@ -21,10 +26,11 @@ export interface ScopeHref {
 
 export function findScopeHrefs(file: string, source: string): ScopeHref[] {
   if (OWNERS.has(file)) return [];
+  const prefixed = file.endsWith('.json') ? PREFIXED_PATH_IN_COPY : PREFIXED_PATH;
   return source.split('\n').flatMap((text, index) => {
     // A comment may name the path a file is served from.
     if (/^\s*(\/\/|\*|\/\*)/.test(text)) return [];
-    return PREFIXED_PATH.test(text) ? [{ file, line: index + 1, text: text.trim() }] : [];
+    return prefixed.test(text) ? [{ file, line: index + 1, text: text.trim() }] : [];
   });
 }
 
@@ -33,7 +39,7 @@ function sourceFiles(root: string): string[] {
     .map((file) => join(root, file))
     .filter(
       (file) =>
-        /\.tsx?$/.test(file) &&
+        (/\.tsx?$/.test(file) || /^apps\/web\/messages\/.*\.json$/.test(file)) &&
         !/\.(spec|generated)\.tsx?$/.test(file) &&
         !file.includes('__tests__') &&
         !file.includes('node_modules') &&

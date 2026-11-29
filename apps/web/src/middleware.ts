@@ -97,7 +97,8 @@ export function middleware(request: NextRequest) {
   if (pathScope !== null) {
     const url = request.nextUrl.clone();
     url.pathname = `/${locale}${restPath.slice(pathScope.length + 1)}`;
-    return withPolicy(NextResponse.redirect(url, 308));
+    // Temporary: a browser keeps a permanent redirect for good.
+    return withPolicy(NextResponse.redirect(url, 307));
   }
 
   // Root path or bare locale → the portal's login page
