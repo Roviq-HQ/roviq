@@ -12,6 +12,7 @@ import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { SetStudentIdentifierInput } from '../dto/set-student-identifier.input';
 import type {
+  IdentifierStudent,
   StudentIdentifierRecord,
   StudentIdentifierRepository,
 } from '../repositories/student-identifier.repository';
@@ -33,9 +34,24 @@ const row = (extra: Partial<StudentIdentifierRecord> = {}): StudentIdentifierRec
   ...extra,
 });
 
+const studentOf = (callerIsFamily = false): IdentifierStudent => ({
+  row: {
+    id: 'student-1',
+    tenantId: 'tenant-1',
+    userId: 'student-user',
+    membershipId: 'membership-1',
+    sectionId: null,
+    standardId: null,
+    academicYearId: null,
+  },
+  callerIsFamily,
+});
+
 function setup(
   options: {
-    student?: { userId: string; callerIsFamily: boolean } | null;
+    student?: IdentifierStudent | null;
+    hiddenUpdateFields?: string[];
+    outcome?: 'sensitive' | 'dates_reversed';
     hiddenFields?: string[];
     rows?: StudentIdentifierRecord[];
     duplicate?: boolean;
@@ -43,13 +59,11 @@ function setup(
   } = {},
 ) {
   const findStudent = vi.fn(async () =>
-    options.student === undefined
-      ? { userId: 'student-user', callerIsFamily: false }
-      : options.student,
+    options.student === undefined ? studentOf() : options.student,
   );
   const set = vi.fn<StudentIdentifierRepository['set']>(async (_ctx, data) =>
-    options.duplicate
-      ? { kind: 'duplicate' }
+    options.outcome || options.duplicate
+      ? { kind: options.outcome ?? 'duplicate' }
       : { kind: 'ok', row: row({ type: data.type, ...data.value }) },
   );
   const remove = vi.fn(async () => options.removed ?? true);
@@ -71,8 +85,11 @@ function setup(
     user: createMock<InstituteContext>({ tenantId: 'tenant-1', userId: 'clerk-1' }),
     ability: createMock<AppAbility>({
       can: vi.fn(
-        (_action: string, _subject: string, field?: string) =>
-          !field || !(options.hiddenFields ?? []).includes(field),
+        (action: string, _subject: unknown, field?: string) =>
+          !field ||
+          !((action === 'read' ? options.hiddenFields : options.hiddenUpdateFields) ?? []).includes(
+            field,
+          ),
       ),
     }),
   };
@@ -88,8 +105,13 @@ function setup(
 
 describe('SetStudentIdentifierInput', () => {
   it('should be masked in the audit log', () => {
-    const input = Object.assign(new SetStudentIdentifierInput(), { identityNumber: AADHAAR });
-    expect(redactAuditMasked({ input })).toEqual({ input: { identityNumber: '[REDACTED]' } });
+    const input = Object.assign(new SetStudentIdentifierInput(), {
+      identityNumber: AADHAAR,
+      issuingAuthority: AADHAAR,
+    });
+    expect(redactAuditMasked({ input })).toEqual({
+      input: { identityNumber: '[REDACTED]', issuingAuthority: '[REDACTED]' },
+    });
   });
 });
 
@@ -110,9 +132,11 @@ describe('StudentIdentifierService', () => {
         valueMasked: 'XXXX-XXXX-2346',
         valuePlain: null,
       },
+      refusedAadhaarHash: null,
+      refusedApaar: AADHAAR,
       issuingAuthority: 'UIDAI',
-      validFrom: null,
-      validTo: null,
+      validFrom: undefined,
+      validTo: undefined,
     });
     expect(result).toEqual({
       id: 'row-1',
@@ -146,9 +170,9 @@ describe('StudentIdentifierService', () => {
     ['a student the caller cannot read', { student: null }, {}, ErrorCode.STUDENT_NOT_FOUND],
     [
       'the student or a guardian',
-      { student: { userId: 'u', callerIsFamily: true } },
+      { student: studentOf(true) },
       { type: 'APAAR', identityNumber: '123456789012' },
-      ErrorCode.FORBIDDEN,
+      ErrorCode.IDENTIFIER_OWN_FAMILY,
     ],
     ['Aadhaar without its field', { hiddenFields: ['aadhaar'] }, {}, ErrorCode.FORBIDDEN],
     [
@@ -165,10 +189,40 @@ describe('StudentIdentifierService', () => {
       ErrorCode.IDENTIFIER_CHECKSUM_INVALID,
     ],
     [
-      'an end before the start',
+      'any number without the identifiers field',
+      { hiddenFields: ['identifiers'] },
+      { type: 'PEN', identityNumber: 'PEN1' },
+      ErrorCode.FORBIDDEN,
+    ],
+    [
+      'any number without the field to update',
+      { hiddenUpdateFields: ['identifiers'] },
+      { type: 'PEN', identityNumber: 'PEN1' },
+      ErrorCode.FORBIDDEN,
+    ],
+    [
+      'Aadhaar without its field to update',
+      { hiddenUpdateFields: ['aadhaar'] },
       {},
-      { validFrom: '2026-02-02', validTo: '2026-02-01' },
-      ErrorCode.INVALID_DATE_RANGE,
+      ErrorCode.FORBIDDEN,
+    ],
+    [
+      'PAN without its field to update',
+      { hiddenUpdateFields: ['pan'] },
+      { type: 'PAN', identityNumber: PAN },
+      ErrorCode.FORBIDDEN,
+    ],
+    [
+      'an Aadhaar number as a type stored readable',
+      {},
+      { type: 'PEN', identityNumber: '2341 2341 2346' },
+      ErrorCode.IDENTIFIER_HOLDS_SENSITIVE,
+    ],
+    [
+      'an Aadhaar number in who issued it',
+      {},
+      { type: 'PEN', identityNumber: 'PEN1', issuingAuthority: 'No. 2341-2341-2346' },
+      ErrorCode.IDENTIFIER_HOLDS_SENSITIVE,
     ],
   ])('should refuse %s before anything is written', async (_label, options, input, code) => {
     const { run, set, encrypt } = setup(options);
@@ -186,6 +240,47 @@ describe('StudentIdentifierService', () => {
     await expect(field.run({ identityNumber: 'x' })).rejects.toMatchObject({
       code: ErrorCode.FORBIDDEN,
     });
+  });
+
+  it('should compare an APAAR with the Aadhaar numbers, for a caller who may record Aadhaar only', async () => {
+    const apaar = { type: 'APAAR' as const, identityNumber: AADHAAR };
+    const clerk = setup();
+    await clerk.run(apaar);
+    expect(clerk.fingerprint).toHaveBeenCalledExactlyOnceWith(
+      'institute:tenant-1',
+      'AADHAAR',
+      AADHAAR,
+    );
+    expect(clerk.set.mock.calls[0]?.[1].refusedAadhaarHash).toBe('f'.repeat(64));
+    for (const options of [{ hiddenFields: ['aadhaar'] }, { hiddenUpdateFields: ['aadhaar'] }]) {
+      const other = setup(options);
+      await other.run(apaar);
+      expect(other.set.mock.calls[0]?.[1].refusedAadhaarHash).toBeNull();
+    }
+    expect(clerk.set.mock.calls[0]?.[1].refusedApaar).toBeNull();
+    const unlike = setup();
+    await unlike.run({ type: 'APAAR', identityNumber: '123456789012' });
+    expect(unlike.set.mock.calls[0]?.[1].refusedAadhaarHash).toBeNull();
+  });
+
+  it.each([
+    ['sensitive', ErrorCode.IDENTIFIER_HOLDS_SENSITIVE],
+    ['dates_reversed', ErrorCode.INVALID_DATE_RANGE],
+  ] as const)('should answer a stored %s refusal', async (outcome, code) => {
+    await expect(setup({ outcome }).run()).rejects.toMatchObject({ code });
+  });
+
+  it('should pass on what is left out, cleared and blank', async () => {
+    const { run, set } = setup();
+    await run({ issuingAuthority: undefined, validFrom: null });
+    await run({ issuingAuthority: '  ' });
+    await run({ issuingAuthority: null });
+    expect(set.mock.calls.map(([, data]) => data.issuingAuthority)).toEqual([
+      undefined,
+      null,
+      null,
+    ]);
+    expect(set.mock.calls[0]?.[1]).toMatchObject({ validFrom: null, validTo: undefined });
   });
 
   it('should tell of a duplicate without naming the other person', async () => {
@@ -237,9 +332,16 @@ describe('StudentIdentifierService', () => {
     });
   });
 
+  it('should refuse listing without the identifiers field', async () => {
+    const { service, access } = setup({ hiddenFields: ['identifiers'], rows: [row()] });
+    await expect(service.list(access, 'student-1')).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+    });
+  });
+
   it('should let family read the list', async () => {
     const { service, access } = setup({
-      student: { userId: 'u', callerIsFamily: true },
+      student: studentOf(true),
       rows: [row()],
     });
     expect(await service.list(access, 'student-1')).toHaveLength(1);
@@ -247,7 +349,12 @@ describe('StudentIdentifierService', () => {
 
   it.each<[string, Parameters<typeof setup>[0], string]>([
     ['a student the caller cannot read', { student: null }, ErrorCode.STUDENT_NOT_FOUND],
-    ['family', { student: { userId: 'u', callerIsFamily: true } }, ErrorCode.FORBIDDEN],
+    ['family', { student: studentOf(true) }, ErrorCode.IDENTIFIER_OWN_FAMILY],
+    [
+      'a caller without the field to update',
+      { hiddenUpdateFields: ['identifiers'] },
+      ErrorCode.FORBIDDEN,
+    ],
     ['a caller without the field', { hiddenFields: ['aadhaar'] }, ErrorCode.FORBIDDEN],
   ])('should refuse removing for %s', async (_label, options, code) => {
     const { service, access, remove } = setup(options);

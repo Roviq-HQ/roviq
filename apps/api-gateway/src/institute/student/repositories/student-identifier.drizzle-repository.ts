@@ -1,9 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AppAbility, InstituteContext, UserIdentifierType } from '@roviq/common-types';
+import {
+  type AppAbility,
+  type InstituteContext,
+  isValidDateRange,
+  type UserIdentifierType,
+} from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
   guardianProfilesLive,
+  studentAcademicsLive,
   studentGuardianLinksLive,
   studentProfilesLive,
   uniqueViolationConstraint,
@@ -11,8 +17,8 @@ import {
   userIdentifiersLive,
   withTenant,
 } from '@roviq/database';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
-import { studentReadPredicate } from '../student-read-predicate';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { activeAcademicYearIds, studentReadPredicate } from '../student-read-predicate';
 import {
   type IdentifierStudent,
   type SetIdentifierData,
@@ -47,9 +53,24 @@ export class StudentIdentifierDrizzleRepository extends StudentIdentifierReposit
     ability: AppAbility,
   ): Promise<IdentifierStudent | null> {
     return withTenant(this.db, ctx, async (tx) => {
-      const [student] = await tx
-        .select({ userId: studentProfilesLive.userId })
+      const [row] = await tx
+        .select({
+          id: studentProfilesLive.id,
+          tenantId: studentProfilesLive.tenantId,
+          userId: studentProfilesLive.userId,
+          membershipId: studentProfilesLive.membershipId,
+          sectionId: studentAcademicsLive.sectionId,
+          standardId: studentAcademicsLive.standardId,
+          academicYearId: studentAcademicsLive.academicYearId,
+        })
         .from(studentProfilesLive)
+        .leftJoin(
+          studentAcademicsLive,
+          and(
+            eq(studentAcademicsLive.studentProfileId, studentProfilesLive.id),
+            inArray(studentAcademicsLive.academicYearId, activeAcademicYearIds()),
+          ),
+        )
         .where(
           and(
             eq(studentProfilesLive.tenantId, ctx.tenantId),
@@ -58,8 +79,10 @@ export class StudentIdentifierDrizzleRepository extends StudentIdentifierReposit
           ),
         )
         .limit(1);
-      if (!student) return null;
-      if (student.userId === ctx.userId) return { userId: student.userId, callerIsFamily: true };
+      if (!row) return null;
+      // In an impersonation session the real person counts too.
+      const callers = [ctx.userId, ...(ctx.impersonatorId ? [ctx.impersonatorId] : [])];
+      if (callers.includes(row.userId)) return { row, callerIsFamily: true };
       const links = await tx
         .select({ id: studentGuardianLinksLive.id })
         .from(studentGuardianLinksLive)
@@ -70,11 +93,11 @@ export class StudentIdentifierDrizzleRepository extends StudentIdentifierReposit
         .where(
           and(
             eq(studentGuardianLinksLive.studentProfileId, studentProfileId),
-            eq(guardianProfilesLive.userId, ctx.userId),
+            inArray(guardianProfilesLive.userId, callers),
           ),
         )
         .limit(1);
-      return { userId: student.userId, callerIsFamily: links.length > 0 };
+      return { row, callerIsFamily: links.length > 0 };
     });
   }
 
@@ -106,46 +129,96 @@ export class StudentIdentifierDrizzleRepository extends StudentIdentifierReposit
   async set(ctx: InstituteContext, data: SetIdentifierData): Promise<SetIdentifierResult> {
     const { tenantId, userId: actorId } = ctx;
     const { userId, type } = data;
-    const values = {
-      ...data.value,
-      issuingAuthority: data.issuingAuthority,
-      validFrom: data.validFrom,
-      validTo: data.validTo,
-      updatedBy: actorId,
-    };
+    const { issuingAuthority, validFrom, validTo, refusedAadhaarHash, refusedApaar } = data;
     try {
-      const row = await withTenant(this.db, ctx, async (tx) => {
+      return await withTenant(this.db, ctx, async (tx): Promise<SetIdentifierResult> => {
         // Two requests for one type wait for each other: both would find no row to replace, and
-        // two that swap numbers would wait on each other's unique key.
+        // two that swap numbers would wait on each other's unique key. Aadhaar and APAAR share
+        // the lock, because each is compared with the other; one lock, so no order to keep.
+        const lockType = type === 'APAAR' ? 'AADHAAR' : type;
         await tx.execute(
-          sql`SELECT pg_advisory_xact_lock(hashtextextended(${`identifier:${tenantId}:${type}`}, 0))`,
+          sql`SELECT pg_advisory_xact_lock(hashtextextended(${`identifier:${tenantId}:${lockType}`}, 0))`,
         );
-        const [replaced] = await tx
-          .update(userIdentifiers)
-          .set({
-            ...values,
-            isVerified: false,
-            verifiedAt: null,
-            verifiedBy: null,
-            version: sql`${userIdentifiers.version} + 1`,
+        if (refusedAadhaarHash) {
+          const [same] = await tx
+            .select({ id: userIdentifiersLive.id })
+            .from(userIdentifiersLive)
+            .where(
+              and(
+                eq(userIdentifiersLive.tenantId, tenantId),
+                eq(userIdentifiersLive.type, 'AADHAAR'),
+                eq(userIdentifiersLive.valueHash, refusedAadhaarHash),
+              ),
+            )
+            .limit(1);
+          if (same) return { kind: 'sensitive' };
+        }
+        if (refusedApaar) {
+          // Compared here: as a parameter the Aadhaar would reach the database readable.
+          const apaars = await tx
+            .select({ value: userIdentifiersLive.valuePlain })
+            .from(userIdentifiersLive)
+            .where(
+              and(
+                eq(userIdentifiersLive.tenantId, tenantId),
+                eq(userIdentifiersLive.type, 'APAAR'),
+                eq(sql`right(${userIdentifiersLive.valuePlain}, 4)`, refusedApaar.slice(-4)),
+              ),
+            );
+          if (apaars.some(({ value }) => value === refusedApaar)) return { kind: 'sensitive' };
+        }
+        const [stored] = await tx
+          .select({
+            id: userIdentifiersLive.id,
+            issuingAuthority: userIdentifiersLive.issuingAuthority,
+            validFrom: userIdentifiersLive.validFrom,
+            validTo: userIdentifiersLive.validTo,
           })
+          .from(userIdentifiersLive)
           .where(
             and(
-              eq(userIdentifiers.tenantId, tenantId),
-              eq(userIdentifiers.userId, userId),
-              eq(userIdentifiers.type, type),
-              isNull(userIdentifiers.deletedAt),
+              eq(userIdentifiersLive.tenantId, tenantId),
+              eq(userIdentifiersLive.userId, userId),
+              eq(userIdentifiersLive.type, type),
             ),
-          )
-          .returning(returned);
-        if (replaced) return replaced;
+          );
+        const kept = <T>(given: T | undefined, before: T | undefined): T | null =>
+          given === undefined ? (before ?? null) : given;
+        const values = {
+          ...data.value,
+          issuingAuthority: kept(issuingAuthority, stored?.issuingAuthority),
+          validFrom: kept(validFrom, stored?.validFrom),
+          validTo: kept(validTo, stored?.validTo),
+          updatedBy: actorId,
+        };
+        if (
+          values.validFrom &&
+          values.validTo &&
+          !isValidDateRange(values.validFrom, values.validTo)
+        ) {
+          return { kind: 'dates_reversed' };
+        }
+        // A removal takes no lock: the row may be gone by now, and then it is a first number.
+        if (stored) {
+          const [replaced] = await tx
+            .update(userIdentifiers)
+            .set({
+              ...values,
+              isVerified: false,
+              verifiedAt: null,
+              verifiedBy: null,
+              version: sql`${userIdentifiers.version} + 1`,
+            })
+            .where(and(eq(userIdentifiers.id, stored.id), isNull(userIdentifiers.deletedAt)))
+            .returning(returned);
+          if (replaced) return { kind: 'ok', row: replaced };
+        }
         const [inserted] = await tx
           .insert(userIdentifiers)
           .values({ ...values, tenantId, userId, type, createdBy: actorId })
           .returning(returned);
-        return inserted;
+        return { kind: 'ok', row: inserted };
       });
-      return { kind: 'ok', row };
     } catch (error) {
       if (uniqueViolationConstraint(error) === SAME_NUMBER_INDEX) return { kind: 'duplicate' };
       throw error;

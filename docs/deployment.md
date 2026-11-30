@@ -539,7 +539,7 @@ message, never from the report. Where the proxy can, also allow only the provide
 | `IDENTITY_ENCRYPTION_KEY` | api-gateway | 64 hex characters (`openssl rand -hex 32`). Encrypts Aadhaar and PAN numbers, and a key derived from it makes the fingerprints that find duplicates. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it and refuses the all-zero development key |
 
 Losing the key loses every stored Aadhaar and PAN number. Changing it makes them unreadable and stops
-duplicates from being found; there is no rotation procedure. Keep a copy outside the server.
+duplicates from being found.
 
 The migration that gives each number its institute stops when `user_identifiers` already holds rows:
 give each row its institute or remove it, then run the migrations again.

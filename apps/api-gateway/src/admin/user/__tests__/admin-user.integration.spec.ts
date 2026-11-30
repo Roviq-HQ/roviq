@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import {
   authEvents,
   files,
+  institutes,
   memberships,
   mkAdminCtx,
   phoneNumbers,
@@ -342,6 +343,30 @@ describe('Admin user queries (integration)', () => {
 
       expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
     });
+  });
+
+  it('lists the identity numbers a deleted institute recorded', async () => {
+    const setDeleted = (deletedAt: Date | null) =>
+      withAdmin(result.db, mkAdminCtx('test:admin-user'), (tx) =>
+        tx
+          .update(institutes)
+          .set({ deletedAt, deletedBy: deletedAt && SYSTEM_USER_ID })
+          .where(eq(institutes.id, instituteB.tenantId)),
+      );
+    await setDeleted(new Date());
+    try {
+      const res = await gql<{
+        adminGetUser: { identifiers: Array<{ displayValue: string }> };
+      }>(GET_USER, { userId: instituteA.userId });
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.adminGetUser.identifiers.map(({ displayValue }) => displayValue)).toEqual([
+        'XXXX-XXXX-4321',
+        '123456789012',
+        '210987654321',
+      ]);
+    } finally {
+      await setDeleted(null);
+    }
   });
 
   it('returns NOT_FOUND for an unknown user and rejects a malformed id', async () => {

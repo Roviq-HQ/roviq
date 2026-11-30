@@ -21,21 +21,35 @@ export interface SetIdentifierData {
   userId: string;
   type: UserIdentifierType;
   value: StoredIdentifierValue;
-  issuingAuthority: string | null;
-  validFrom: string | null;
-  validTo: string | null;
+  /** Refused as `sensitive` when a live Aadhaar of the institute has this fingerprint. */
+  refusedAadhaarHash: string | null;
+  /** Refused as `sensitive` when a live APAAR of the institute is this number. */
+  refusedApaar: string | null;
+  /** Undefined leaves the stored one as it is. */
+  issuingAuthority: string | null | undefined;
+  validFrom: string | null | undefined;
+  validTo: string | null | undefined;
 }
 
 export interface IdentifierStudent {
-  userId: string;
-  /** The caller is this student or a guardian of this student. */
+  /** The row an ability's conditions are checked against; the class is that of the active year. */
+  row: {
+    id: string;
+    tenantId: string;
+    userId: string;
+    membershipId: string;
+    sectionId: string | null;
+    standardId: string | null;
+    academicYearId: string | null;
+  };
+  /** The caller, or whoever acts as the caller, is this student or a guardian of this student. */
   callerIsFamily: boolean;
 }
 
-/** `duplicate`: another person of the institute has the same Aadhaar or PAN. */
+/** `duplicate`: another person of the institute, deleted or not, has the same Aadhaar or PAN. */
 export type SetIdentifierResult =
   | { kind: 'ok'; row: StudentIdentifierRecord }
-  | { kind: 'duplicate' };
+  | { kind: 'duplicate' | 'sensitive' | 'dates_reversed' };
 
 export abstract class StudentIdentifierRepository {
   /** The student, when the ability's read rules cover them. */

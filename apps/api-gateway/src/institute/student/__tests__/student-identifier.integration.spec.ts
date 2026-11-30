@@ -14,6 +14,7 @@ import {
 } from '@roviq/common-types';
 import { IdentityCryptoService } from '@roviq/crypto';
 import {
+  academicYears,
   type DrizzleDB,
   guardianProfiles,
   impersonationSessions,
@@ -21,6 +22,9 @@ import {
   mkAdminCtx,
   roles,
   SYSTEM_USER_ID,
+  sections,
+  standards,
+  studentAcademics,
   studentGuardianLinks,
   studentProfiles,
   tenantUserProfiles,
@@ -41,6 +45,7 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { asc, eq } from 'drizzle-orm';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
 import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
@@ -586,8 +591,10 @@ describe('student identity numbers (ROV-272)', () => {
       const stranger = await student(a);
       const input = { type: 'APAAR', identityNumber: '123456789012' };
       for (const token of [child.token, guardian.token]) {
-        expect(codeOf(await set(token, child.id, input))).toBe(ErrorCode.FORBIDDEN);
-        expect(codeOf(await remove(token, child.id, 'APAAR'))).toBe(ErrorCode.FORBIDDEN);
+        expect(codeOf(await set(token, child.id, input))).toBe(ErrorCode.IDENTIFIER_OWN_FAMILY);
+        expect(codeOf(await remove(token, child.id, 'APAAR'))).toBe(
+          ErrorCode.IDENTIFIER_OWN_FAMILY,
+        );
         // Their ability still covers another student.
         const other = await set(token, stranger.id, input);
         expect(other.errors).toBeUndefined();
@@ -660,9 +667,511 @@ describe('student identity numbers (ROV-272)', () => {
         impersonationSessionId: sessionId,
         readOnly: true,
       });
+      await set(adminToken, child.id, { type: 'PEN', identityNumber: 'PEN-KEPT' });
+      const before = await rowsOf(child.userId);
       expect(codeOf(await set(token, child.id))).toBe(ErrorCode.IMPERSONATION_READ_ONLY);
+      expect(codeOf(await remove(token, child.id, 'PEN'))).toBe(ErrorCode.IMPERSONATION_READ_ONLY);
+      expect(await rowsOf(child.userId)).toEqual(before);
+    });
+  });
+
+  describe('fields, rows and families', () => {
+    type Rules = (typeof DEFAULT_ROLE_ABILITIES)[DefaultRole];
+    const withRules = (inst: TestInstitute, rules: Rules) =>
+      asAdmin(async (tx) => insertMember(tx, inst, await insertRole(tx, inst, rules)));
+
+    /** A fresh institute with an active year, two sections and a student in each. */
+    async function sections2() {
+      const inst = await createTestInstitute(result.db);
+      const [one, two] = [await student(inst), await student(inst)];
+      const ids = await asAdmin(async (tx) => {
+        const [year] = await tx
+          .insert(academicYears)
+          .values({
+            tenantId: inst.tenantId,
+            label: '2026-27',
+            startDate: '2026-04-01',
+            endDate: '2027-03-31',
+            isActive: true,
+            ...BY,
+          })
+          .returning({ id: academicYears.id });
+        const [standard] = await tx
+          .insert(standards)
+          .values({
+            tenantId: inst.tenantId,
+            academicYearId: year.id,
+            name: { en: 'Class 5' },
+            numericOrder: 5,
+            ...BY,
+          })
+          .returning({ id: standards.id });
+        const made = await tx
+          .insert(sections)
+          .values(
+            ['A', 'B'].map((name) => ({
+              tenantId: inst.tenantId,
+              standardId: standard.id,
+              academicYearId: year.id,
+              name: { en: name },
+              ...BY,
+            })),
+          )
+          .returning({ id: sections.id });
+        await tx.insert(studentAcademics).values(
+          [one, two].map((child, index) => ({
+            tenantId: inst.tenantId,
+            studentProfileId: child.id,
+            academicYearId: year.id,
+            standardId: standard.id,
+            sectionId: made[index].id,
+            ...BY,
+          })),
+        );
+        return made.map(({ id }) => id);
+      });
+      const assign = (person: Member, sectionId: string) =>
+        asAdmin((tx) =>
+          tx
+            .update(sections)
+            .set({ classTeacherId: person.membershipId })
+            .where(eq(sections.id, sectionId)),
+        );
+      return { inst, token: tokenOf(inst), one, two, sectionIds: ids, assign };
+    }
+
+    const typesOf = async (token: string, id: string) => {
+      const res = await list(token, id);
+      return res.data?.listStudentIdentifiers.map(({ type }) => type) ?? codeOf(res);
+    };
+
+    it.each<DefaultRole>([
+      'nurse',
+      'receptionist',
+    ])('should refuse every number to a %s, whose rule lists its fields', async (role) => {
+      const child = await student(a);
+      await set(adminToken, child.id, { type: 'PEN', identityNumber: 'PEN-1' });
+      const person = await member(a, role);
+      const res = await list(person.token, child.id);
+      expect(codeOf(res)).toBe(ErrorCode.FORBIDDEN);
+      expect(JSON.stringify(res)).not.toContain('PEN-1');
+    });
+
+    it('should refuse writes to a role that updates students with listed fields only', async () => {
+      const child = await student(a);
+      await set(adminToken, child.id, { type: 'PEN', identityNumber: 'PEN-1' });
+      const before = await rowsOf(child.userId);
+      const READ: Rules = [{ action: 'read', subject: 'Student' }];
+      const roles: Rules[] = [
+        // Reads everything, updates names only.
+        [...READ, { action: 'update', subject: 'Student', fields: ['firstName'] }],
+        // Updates everything, reads names only.
+        [
+          { action: 'read', subject: 'Student', fields: ['id', 'firstName'] },
+          { action: 'update', subject: 'Student' },
+        ],
+      ];
+      for (const rules of roles) {
+        const { token } = await withRules(a, rules);
+        const input = { type: 'PEN', identityNumber: 'PEN-2' };
+        expect(codeOf(await set(token, child.id, input))).toBe(ErrorCode.FORBIDDEN);
+        expect(codeOf(await remove(token, child.id, 'PEN'))).toBe(ErrorCode.FORBIDDEN);
+      }
+      // Updates every field but Aadhaar and PAN, which it may read.
+      const { token } = await withRules(a, [
+        { action: 'manage', subject: 'Student' },
+        { action: 'update', subject: 'Student', fields: ['aadhaar', 'pan'], inverted: true },
+      ]);
+      for (const [type, identityNumber] of [
+        ['AADHAAR', AADHAAR_2],
+        ['PAN', 'LKJHG1234F'],
+      ]) {
+        expect(codeOf(await set(token, child.id, { type, identityNumber }))).toBe(
+          ErrorCode.FORBIDDEN,
+        );
+      }
+      expect(await rowsOf(child.userId)).toEqual(before);
+    });
+
+    it.each<DefaultRole>([
+      'institute_admin',
+      'principal',
+      'vice_principal',
+      'admin_clerk',
+    ])('should let a %s, who updates students, record and remove', async (role) => {
+      const staff = await member(a, role);
+      const child = await student(a);
+      const input = { type: 'PEN', identityNumber: 'PEN-1' };
+      expect((await set(staff.token, child.id, input)).errors).toBeUndefined();
+      expect((await remove(staff.token, child.id, 'PEN')).errors).toBeUndefined();
+      const pan = await set(staff.token, child.id, {
+        type: 'PAN',
+        identityNumber: `${role.replace(/_/g, '').slice(0, 5)}4321R`,
+      });
+      expect(codeOf(pan)).toBe(role === 'vice_principal' ? ErrorCode.FORBIDDEN : undefined);
+    });
+
+    it('should show a class teacher the numbers of the own section only, without Aadhaar', async () => {
+      const { inst, token, one, two, sectionIds, assign } = await sections2();
+      const teacher = await member(inst, 'class_teacher');
+      await assign(teacher, sectionIds[0]);
+      await set(token, one.id, { identityNumber: AADHAAR });
+      for (const child of [one, two]) {
+        await set(token, child.id, { type: 'PEN', identityNumber: 'PEN-1' });
+      }
+      expect(await typesOf(teacher.token, one.id)).toEqual(['PEN']);
+      expect(await typesOf(teacher.token, two.id)).toBe(ErrorCode.STUDENT_NOT_FOUND);
+    });
+
+    it('should apply a field granted for one section only to the students of that section', async () => {
+      const { inst, token, one, two, sectionIds, assign } = await sections2();
+      const staff = await withRules(inst, [
+        { action: 'manage', subject: 'Student' },
+        { action: 'read', subject: 'Student', fields: ['aadhaar', 'pan'], inverted: true },
+        {
+          action: 'read',
+          subject: 'Student',
+          fields: ['aadhaar'],
+          conditions: { sectionId: { $in: '$user.assignedSections' } },
+        },
+      ]);
+      await assign(staff, sectionIds[0]);
+      await set(token, one.id, { identityNumber: AADHAAR });
+      await set(token, two.id, { identityNumber: AADHAAR_2 });
+      expect(await typesOf(staff.token, one.id)).toEqual(['AADHAAR']);
+      expect(await typesOf(staff.token, two.id)).toEqual([]);
+      const before = await rowsOf(two.userId);
+      expect(codeOf(await set(staff.token, two.id, { identityNumber: AADHAAR_2 }))).toBe(
+        ErrorCode.FORBIDDEN,
+      );
+      expect(codeOf(await remove(staff.token, two.id))).toBe(ErrorCode.FORBIDDEN);
+      expect(await rowsOf(two.userId)).toEqual(before);
+      expect((await set(staff.token, one.id, { identityNumber: AADHAAR })).errors).toBeUndefined();
+    });
+
+    it('should refuse a write to a student outside the read rule of a role that may update any', async () => {
+      const { inst, token, one, two, sectionIds, assign } = await sections2();
+      const staff = await withRules(inst, [
+        { action: 'update', subject: 'Student' },
+        {
+          action: 'read',
+          subject: 'Student',
+          conditions: { sectionId: { $in: '$user.assignedSections' } },
+        },
+      ]);
+      await assign(staff, sectionIds[0]);
+      const input = { type: 'PEN', identityNumber: 'PEN-1' };
+      await set(token, two.id, input);
+      const before = await rowsOf(two.userId);
+      expect(codeOf(await set(staff.token, two.id, { ...input, identityNumber: 'X' }))).toBe(
+        ErrorCode.STUDENT_NOT_FOUND,
+      );
+      expect(codeOf(await remove(staff.token, two.id, 'PEN'))).toBe(ErrorCode.STUDENT_NOT_FOUND);
+      expect(await rowsOf(two.userId)).toEqual(before);
+      expect((await set(staff.token, one.id, input)).errors).toBeUndefined();
+    });
+
+    it('should refuse the guardian or the student who acts as another member of staff', async () => {
+      const STAFF = DEFAULT_ROLE_ABILITIES.admin_clerk;
+      const child = await student(a, { role: STAFF });
+      const guardian = await withRules(a, STAFF);
+      await linkGuardian(a, guardian, child);
+      await set(adminToken, child.id, { type: 'PEN', identityNumber: 'PEN-1' });
+      const before = await rowsOf(child.userId);
+      for (const person of [guardian, child]) {
+        const sessionId = randomUUID();
+        await asAdmin((tx) =>
+          tx.insert(impersonationSessions).values({
+            id: sessionId,
+            impersonatorId: person.userId,
+            impersonatorScope: 'institute',
+            targetUserId: a.userId,
+            targetTenantId: a.tenantId,
+            reason: 'Identity number test session',
+            expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          }),
+        );
+        const token = createImpersonationToken({
+          sub: a.userId,
+          tenantId: a.tenantId,
+          membershipId: a.membershipId,
+          roleId: a.roleId,
+          impersonatorId: person.userId,
+          impersonationSessionId: sessionId,
+        });
+        const input = { type: 'PEN', identityNumber: 'PEN-2' };
+        expect(codeOf(await set(token, child.id, input))).toBe(ErrorCode.IDENTIFIER_OWN_FAMILY);
+        expect(codeOf(await remove(token, child.id, 'PEN'))).toBe(ErrorCode.IDENTIFIER_OWN_FAMILY);
+        expect(await rowsOf(child.userId)).toEqual(before);
+        // The session itself may write: it is full, not view-only.
+        const stranger = await student(a);
+        expect((await set(token, stranger.id, input)).errors).toBeUndefined();
+      }
+    });
+
+    it('should let staff record again once they are no longer a guardian, not while access is closed', async () => {
+      const STAFF = DEFAULT_ROLE_ABILITIES.admin_clerk;
+      const input = { type: 'PEN', identityNumber: 'PEN-1' };
+      const family = async () => {
+        const child = await student(a);
+        const guardian = await withRules(a, STAFF);
+        await linkGuardian(a, guardian, child);
+        expect(codeOf(await set(guardian.token, child.id, input))).toBe(
+          ErrorCode.IDENTIFIER_OWN_FAMILY,
+        );
+        return { child, guardian };
+      };
+      const ended = { deletedAt: new Date(), deletedBy: SYSTEM_USER_ID };
+      const closed = await family();
+      await asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({
+            isPrimaryContact: false,
+            accessRevokedAt: new Date(),
+            accessRevokedBy: SYSTEM_USER_ID,
+          })
+          .where(eq(studentGuardianLinks.studentProfileId, closed.child.id)),
+      );
+      expect(codeOf(await set(closed.guardian.token, closed.child.id, input))).toBe(
+        ErrorCode.IDENTIFIER_OWN_FAMILY,
+      );
+      const unlinked = await family();
+      await asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set(ended)
+          .where(eq(studentGuardianLinks.studentProfileId, unlinked.child.id)),
+      );
+      const left = await family();
+      await asAdmin((tx) =>
+        tx
+          .update(guardianProfiles)
+          .set(ended)
+          .where(eq(guardianProfiles.userId, left.guardian.userId)),
+      );
+      for (const { child, guardian } of [unlinked, left]) {
+        expect((await set(guardian.token, child.id, input)).errors).toBeUndefined();
+      }
+    });
+  });
+
+  describe('a deleted student', () => {
+    const DELETE = /* GraphQL */ `mutation Delete($id: ID!) { deleteStudent(id: $id) }`;
+    const RESTORE = /* GraphQL */ `mutation Restore($id: ID!) { restoreStudent(id: $id) }`;
+
+    it('should keep the number taken until restored, removed and deleted again, naming nobody', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = tokenOf(inst);
+      const gone = await student(inst);
+      const next = await student(inst);
+      await set(token, gone.id);
+      expect((await send(token, DELETE, { id: gone.id })).errors).toBeUndefined();
+
+      expect(codeOf(await list(token, gone.id))).toBe(ErrorCode.STUDENT_NOT_FOUND);
+      expect(codeOf(await set(token, gone.id))).toBe(ErrorCode.STUDENT_NOT_FOUND);
+      expect(codeOf(await remove(token, gone.id))).toBe(ErrorCode.STUDENT_NOT_FOUND);
+      const taken = await set(token, next.id);
+      expect(codeOf(taken)).toBe(ErrorCode.IDENTIFIER_ALREADY_USED);
+      const body = JSON.stringify(taken);
+      for (const secret of [gone.id, gone.userId, AADHAAR]) expect(body).not.toContain(secret);
+
+      expect((await send(token, RESTORE, { id: gone.id })).errors).toBeUndefined();
+      expect((await remove(token, gone.id)).errors).toBeUndefined();
+      expect((await send(token, DELETE, { id: gone.id })).errors).toBeUndefined();
+      expect((await set(token, next.id)).errors).toBeUndefined();
+    });
+  });
+
+  describe('a sensitive number in a readable place', () => {
+    it.each([
+      [{ type: 'PEN', identityNumber: '2341 2341 2346' }],
+      [{ type: 'VOTER_ID', identityNumber: 'ABCDE1234F' }],
+      [{ type: 'PEN', identityNumber: 'PEN-1', issuingAuthority: 'Aadhaar 2341-2341-2346' }],
+      [{ type: 'PEN', identityNumber: 'PEN-1', issuingAuthority: 'PAN ABCDE1234F' }],
+    ])('should refuse %j', async (input) => {
+      const child = await student(a);
+      const res = await set(adminToken, child.id, input);
+      expect(codeOf(res)).toBe(ErrorCode.IDENTIFIER_HOLDS_SENSITIVE);
       expect(await rowsOf(child.userId)).toEqual([]);
     });
+
+    it('should refuse an APAAR that is an Aadhaar of the institute, and no other', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = tokenOf(inst);
+      const holder = await student(inst);
+      const other = await student(inst);
+      const apaar = { type: 'APAAR', identityNumber: AADHAAR };
+      // Looks like an Aadhaar, as one in ten real ones does, and is none here.
+      expect((await set(token, other.id, apaar)).errors).toBeUndefined();
+      await remove(token, other.id, 'APAAR');
+      await set(token, holder.id);
+      for (const child of [holder, other]) {
+        const res = await set(token, child.id, apaar);
+        expect(codeOf(res)).toBe(ErrorCode.IDENTIFIER_HOLDS_SENSITIVE);
+        expect(JSON.stringify(res)).not.toContain(holder.id === child.id ? AADHAAR : holder.id);
+      }
+      // Another institute's Aadhaar is not compared, and a removed one no longer.
+      const elsewhere = await student(a);
+      expect((await set(adminToken, elsewhere.id, apaar)).errors).toBeUndefined();
+      await remove(token, holder.id);
+      expect((await set(token, other.id, apaar)).errors).toBeUndefined();
+    });
+
+    it('should refuse an Aadhaar that is an APAAR of the institute, whoever holds it', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = tokenOf(inst);
+      const holder = await student(inst);
+      const other = await student(inst);
+      await set(token, holder.id, { type: 'APAAR', identityNumber: AADHAAR });
+      for (const child of [holder, other]) {
+        const res = await set(token, child.id);
+        expect(codeOf(res)).toBe(ErrorCode.IDENTIFIER_HOLDS_SENSITIVE);
+        expect(JSON.stringify(res)).not.toContain(AADHAAR);
+      }
+      expect((await rowsOf(holder.userId)).map(({ type }) => type)).toEqual(['APAAR']);
+      expect(await rowsOf(other.userId)).toEqual([]);
+      // Neither the same last digits, another type, another institute nor a removed APAAR.
+      const end = await student(inst);
+      await set(token, end.id, { type: 'APAAR', identityNumber: '100000002346' });
+      await set(token, end.id, { type: 'PEN', identityNumber: '100000002346' });
+      const elsewhere = await createTestInstitute(result.db);
+      const away = await student(elsewhere);
+      expect((await set(tokenOf(elsewhere), away.id)).errors).toBeUndefined();
+      await remove(token, holder.id, 'APAAR');
+      expect((await set(token, other.id)).errors).toBeUndefined();
+    });
+
+    it('should let one of an APAAR and an Aadhaar with the same digits pass when sent at once', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = tokenOf(inst);
+      for (let round = 0; round < 8; round++) {
+        const one = await student(inst);
+        const two = await student(inst);
+        const answers = await Promise.all([
+          set(token, one.id, { type: 'APAAR', identityNumber: AADHAAR }),
+          set(token, two.id),
+        ]);
+        expect(answers.map(codeOf).sort()).toEqual([
+          ErrorCode.IDENTIFIER_HOLDS_SENSITIVE,
+          undefined,
+        ]);
+        const stored = [...(await rowsOf(one.userId)), ...(await rowsOf(two.userId))];
+        expect(stored).toHaveLength(1);
+        await (stored[0].type === 'APAAR' ? remove(token, one.id, 'APAAR') : remove(token, two.id));
+      }
+    });
+
+    it('should send no readable Aadhaar to the database', async () => {
+      const child = await student(a);
+      await set(adminToken, child.id, { type: 'APAAR', identityNumber: '100000007058' });
+      const query = vi.spyOn(pg.Client.prototype, 'query');
+      const res = await set(adminToken, child.id, { identityNumber: AADHAAR_2 });
+      const sent = JSON.stringify(query.mock.calls);
+      query.mockRestore();
+      expect(res.errors).toBeUndefined();
+      expect(sent).toContain('7058');
+      expect(sent).not.toContain(AADHAAR_2);
+      await remove(adminToken, child.id);
+    });
+
+    it('should not tell a caller without the Aadhaar field whether a number is recorded', async () => {
+      const inst = await createTestInstitute(result.db);
+      const staff = await member(inst, 'vice_principal');
+      const holder = await student(inst);
+      await set(tokenOf(inst), holder.id);
+      const other = await student(inst);
+      const res = await set(staff.token, other.id, { type: 'APAAR', identityNumber: AADHAAR });
+      expect(res.errors).toBeUndefined();
+    });
+  });
+
+  it('should keep the dates and the issuer that a replacement leaves out, and clear them with null', async () => {
+    const child = await student(a);
+    const input = { type: 'PEN', identityNumber: 'PEN-1' };
+    await set(adminToken, child.id, {
+      ...input,
+      issuingAuthority: 'Board',
+      validFrom: '2026-01-01',
+      validTo: '2026-12-31',
+    });
+    const kept = await set(adminToken, child.id, { ...input, identityNumber: 'PEN-2' });
+    expect(kept.data?.setStudentIdentifier).toMatchObject({
+      displayValue: 'PEN-2',
+      issuingAuthority: 'Board',
+      validFrom: '2026-01-01',
+      validTo: '2026-12-31',
+    });
+    // Checked against the stored end.
+    const reversed = await set(adminToken, child.id, { ...input, validFrom: '2027-01-01' });
+    expect(codeOf(reversed)).toBe(ErrorCode.INVALID_DATE_RANGE);
+    const cleared = await set(adminToken, child.id, {
+      ...input,
+      issuingAuthority: null,
+      validTo: null,
+    });
+    expect(cleared.data?.setStudentIdentifier).toMatchObject({
+      issuingAuthority: null,
+      validFrom: '2026-01-01',
+      validTo: null,
+    });
+  });
+
+  it('should name the student in the audit events, and keep the values of a database failure out', async () => {
+    const emit = vi.spyOn(result.app.get(AuditEmitter), 'emit');
+    const inst = await createTestInstitute(result.db);
+    const token = tokenOf(inst);
+    const child = await student(inst);
+    const events = () =>
+      emit.mock.calls
+        .map(([payload]) => payload)
+        .filter(({ tenantId }) => tenantId === inst.tenantId);
+    await set(token, child.id, { issuingAuthority: 'Issuer 4711' });
+    await remove(token, child.id);
+    const crypto = result.app.get(IdentityCryptoService, { strict: false });
+    // Too long for the column: PostgreSQL itself refuses the row.
+    const broken = vi.spyOn(crypto, 'fingerprint').mockReturnValue('q'.repeat(65));
+    const failed = await set(token, child.id, { issuingAuthority: 'Issuer 4711' });
+    broken.mockRestore();
+    expect(failed.errors).toHaveLength(1);
+
+    await vi.waitFor(() => expect(events()).toHaveLength(3));
+    expect(
+      events().map(({ action, actionType, entityType, entityId }) => ({
+        action,
+        actionType,
+        entityType,
+        entityId,
+      })),
+    ).toEqual([
+      {
+        action: 'setStudentIdentifier',
+        actionType: 'UPDATE',
+        entityType: 'Student',
+        entityId: child.id,
+      },
+      {
+        action: 'removeStudentIdentifier',
+        actionType: 'DELETE',
+        entityType: 'Student',
+        entityId: child.id,
+      },
+      {
+        action: 'setStudentIdentifier',
+        actionType: 'UPDATE',
+        entityType: 'Student',
+        entityId: null,
+      },
+    ]);
+    const error = JSON.stringify(events()[2].metadata);
+    expect(error).toContain('Failed query: insert into');
+    expect(error).toContain('[values not logged]');
+    for (const text of [JSON.stringify(events()), JSON.stringify(failed)]) {
+      for (const secret of [AADHAAR, 'Issuer 4711', 'q'.repeat(65), AADHAAR_MASK]) {
+        expect(text).not.toContain(secret);
+      }
+    }
+    emit.mockRestore();
   });
 
   it('should keep the number out of every audit event, also a refused one', async () => {

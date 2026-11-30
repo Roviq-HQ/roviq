@@ -1,12 +1,13 @@
+import { subject } from '@casl/ability';
 import { Injectable, Logger } from '@nestjs/common';
 import type { InstituteReadAccess } from '@roviq/casl';
 import {
   type AppAbility,
   BusinessException,
   ErrorCode,
+  holdsSensitiveNumber,
   identifierDisplayValue,
   isSensitiveIdentifierType,
-  isValidDateRange,
   maskIdentifier,
   normalizeIdentifier,
   type SensitiveIdentifierType,
@@ -17,19 +18,44 @@ import { IdentityCryptoService } from '@roviq/crypto';
 import type { SetStudentIdentifierInput } from './dto/set-student-identifier.input';
 import type { StudentIdentifierModel } from './models/student-identifier.model';
 import {
+  type IdentifierStudent,
   type StoredIdentifierValue,
   type StudentIdentifierRecord,
   StudentIdentifierRepository,
 } from './repositories/student-identifier.repository';
 
+type IdentifierField = 'identifiers' | 'aadhaar' | 'pan';
+
 const FIELD_OF = { AADHAAR: 'aadhaar', PAN: 'pan' } as const satisfies Record<
   SensitiveIdentifierType,
-  string
+  IdentifierField
 >;
 
-function canSee(ability: AppAbility, type: UserIdentifierType): boolean {
-  return !isSensitiveIdentifierType(type) || ability.can('read', 'Student', FIELD_OF[type]);
+/** The `Student` fields that cover a type: `identifiers` for every one, plus the sensitive one's own. */
+function fieldsOf(type: UserIdentifierType): IdentifierField[] {
+  return isSensitiveIdentifierType(type) ? ['identifiers', FIELD_OF[type]] : ['identifiers'];
 }
+
+/** Checked on the row: a rule may grant a field for some students only. */
+function allows(
+  ability: AppAbility,
+  action: 'read' | 'update',
+  student: IdentifierStudent,
+  fields: readonly IdentifierField[],
+): boolean {
+  // `subject()` marks the object it is given.
+  const row = subject('Student', { ...student.row });
+  return fields.every((field) => ability.can(action, row, field));
+}
+
+/** Numbers are unique, and comparable, inside one institute. */
+const scopeOf = (tenantId: string) => `institute:${tenantId}`;
+
+const sensitiveNumber = () =>
+  new BusinessException(
+    ErrorCode.IDENTIFIER_HOLDS_SENSITIVE,
+    'An Aadhaar or PAN number is recorded as that type only',
+  );
 
 function toModel(row: StudentIdentifierRecord): StudentIdentifierModel {
   return {
@@ -59,9 +85,14 @@ export class StudentIdentifierService {
     access: InstituteReadAccess,
     studentProfileId: string,
   ): Promise<StudentIdentifierModel[]> {
-    const { userId } = await this.student(access, studentProfileId);
-    const rows = await this.repository.list(access.user, userId);
-    return rows.filter((row) => canSee(access.ability, row.type)).map(toModel);
+    const student = await this.student(access, studentProfileId);
+    if (!allows(access.ability, 'read', student, ['identifiers'])) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, 'Cannot read identity numbers');
+    }
+    const rows = await this.repository.list(access.user, student.row.userId);
+    return rows
+      .filter((row) => allows(access.ability, 'read', student, fieldsOf(row.type)))
+      .map(toModel);
   }
 
   async set(
@@ -69,7 +100,7 @@ export class StudentIdentifierService {
     input: SetStudentIdentifierInput,
   ): Promise<StudentIdentifierModel> {
     const { type } = input;
-    const userId = await this.writableUserId(access, input.studentProfileId, type);
+    const student = await this.writableStudent(access, input.studentProfileId, type);
 
     const normalized = normalizeIdentifier(type, input.identityNumber);
     const problem = validateIdentifier(type, normalized);
@@ -83,23 +114,30 @@ export class StudentIdentifierService {
         `The check digit of the ${type} number does not match`,
       );
     }
-    const { validFrom = null, validTo = null } = input;
-    if (validFrom && validTo && !isValidDateRange(validFrom, validTo)) {
+    const issuingAuthority =
+      input.issuingAuthority === undefined ? undefined : input.issuingAuthority?.trim() || null;
+    if (problem === 'sensitive' || (issuingAuthority && holdsSensitiveNumber(issuingAuthority))) {
+      throw sensitiveNumber();
+    }
+
+    const result = await this.repository.set(access.user, {
+      userId: student.row.userId,
+      type,
+      value: this.stored(access.user.tenantId, type, normalized),
+      refusedAadhaarHash: this.refusedAadhaarHash(access, student, type, normalized),
+      refusedApaar: type === 'AADHAAR' ? normalized : null,
+      issuingAuthority,
+      validFrom: input.validFrom,
+      validTo: input.validTo,
+    });
+    if (result.kind === 'sensitive') throw sensitiveNumber();
+    if (result.kind === 'dates_reversed') {
       throw new BusinessException(
         ErrorCode.INVALID_DATE_RANGE,
         'validTo must be on or after validFrom',
       );
     }
-
-    const result = await this.repository.set(access.user, {
-      userId,
-      type,
-      value: this.stored(access.user.tenantId, type, normalized),
-      issuingAuthority: input.issuingAuthority?.trim() || null,
-      validFrom,
-      validTo,
-    });
-    if (result.kind === 'duplicate') {
+    if (result.kind !== 'ok') {
       throw new BusinessException(
         ErrorCode.IDENTIFIER_ALREADY_USED,
         `Another person of the institute has this ${type} number`,
@@ -114,8 +152,8 @@ export class StudentIdentifierService {
     studentProfileId: string,
     type: UserIdentifierType,
   ): Promise<boolean> {
-    const userId = await this.writableUserId(access, studentProfileId, type);
-    if (!(await this.repository.remove(access.user, userId, type))) {
+    const { row } = await this.writableStudent(access, studentProfileId, type);
+    if (!(await this.repository.remove(access.user, row.userId, type))) {
       throw new BusinessException(
         ErrorCode.IDENTIFIER_NOT_FOUND,
         `The student has no ${type} number`,
@@ -136,16 +174,43 @@ export class StudentIdentifierService {
   }
 
   /** Staff record numbers: never the student themself or their guardian, whatever role they hold. */
-  private async writableUserId(
+  private async writableStudent(
     access: InstituteReadAccess,
     studentProfileId: string,
     type: UserIdentifierType,
-  ): Promise<string> {
+  ): Promise<IdentifierStudent> {
     const student = await this.student(access, studentProfileId);
-    if (student.callerIsFamily || !canSee(access.ability, type)) {
+    const fields = fieldsOf(type);
+    if (
+      !allows(access.ability, 'read', student, fields) ||
+      !allows(access.ability, 'update', student, fields)
+    ) {
       throw new BusinessException(ErrorCode.FORBIDDEN, 'Not allowed to change this number');
     }
-    return student.userId;
+    if (student.callerIsFamily) {
+      throw new BusinessException(
+        ErrorCode.IDENTIFIER_OWN_FAMILY,
+        'Not allowed to change the numbers of oneself or of a linked child',
+      );
+    }
+    return student;
+  }
+
+  /**
+   * An APAAR is compared with the Aadhaar numbers of the institute only for a caller who may record
+   * Aadhaar: that caller gets the same answer by recording it, and nobody else learns of one.
+   */
+  private refusedAadhaarHash(
+    { ability, user }: InstituteReadAccess,
+    student: IdentifierStudent,
+    type: UserIdentifierType,
+    normalized: string,
+  ): string | null {
+    if (type !== 'APAAR' || validateIdentifier('AADHAAR', normalized) !== 'ok') return null;
+    const fields = fieldsOf('AADHAAR');
+    return allows(ability, 'read', student, fields) && allows(ability, 'update', student, fields)
+      ? this.crypto.fingerprint(scopeOf(user.tenantId), 'AADHAAR', normalized)
+      : null;
   }
 
   private stored(
@@ -158,7 +223,7 @@ export class StudentIdentifierService {
     }
     return {
       valueEncrypted: this.crypto.encrypt(normalized),
-      valueHash: this.crypto.fingerprint(`institute:${tenantId}`, type, normalized),
+      valueHash: this.crypto.fingerprint(scopeOf(tenantId), type, normalized),
       valueMasked: maskIdentifier(type, normalized),
       valuePlain: null,
     };

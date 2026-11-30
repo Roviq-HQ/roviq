@@ -72,7 +72,8 @@ Detail: [Architecture](architecture.md#file-storage), [Deployment](deployment.md
 - Each institute keeps its own copy of a person's name, details and picture; another institute the
   same person belongs to cannot read it.
 - Identity numbers are each institute's own. Aadhaar and PAN are stored encrypted and only a mask
-  leaves the server.
+  leaves the server; the other numbers are stored readable and shown to roles that read the whole
+  student record, to the student and to linked guardians.
 - A guardian gets WhatsApp messages only while their consent for that purpose and that child is on
   record; withdrawing it applies to the next message.
 - Every consent record names the privacy notice the guardian was shown, and a published notice

@@ -5,6 +5,7 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   filesLive,
+  institutes,
   institutesLive,
   membershipsLive,
   mkAdminCtx,
@@ -344,14 +345,14 @@ export class AdminUserDrizzleRepository extends AdminUserRepository {
             .select({
               id: userIdentifiersLive.id,
               type: userIdentifiersLive.type,
-              instituteName: institutesLive.name,
+              instituteName: institutes.name,
               valueMasked: userIdentifiersLive.valueMasked,
               valuePlain: userIdentifiersLive.valuePlain,
               isVerified: userIdentifiersLive.isVerified,
               issuingAuthority: userIdentifiersLive.issuingAuthority,
             })
             .from(userIdentifiersLive)
-            .innerJoin(institutesLive, eq(institutesLive.id, userIdentifiersLive.tenantId))
+            .innerJoin(institutes, eq(institutes.id, userIdentifiersLive.tenantId)) // allow-base-read: a deleted institute's numbers are still held
             .where(eq(userIdentifiersLive.userId, userId))
             .orderBy(asc(userIdentifiersLive.type), asc(userIdentifiersLive.tenantId)),
           tx

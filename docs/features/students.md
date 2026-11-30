@@ -68,18 +68,30 @@ of the same person neither reads them nor learns that they exist.
 - **Aadhaar and PAN** are stored encrypted (`IDENTITY_ENCRYPTION_KEY`) with a keyed fingerprint and a
   mask: `XXXX-XXXX-2346`, `XXXXXX234F`. No operation returns the full number, and nothing in the
   gateway decrypts it. The other types are stored and shown readable.
-- **Reading** follows the student's row rule. Aadhaar and PAN are left out for a caller without the
-  `aadhaar` or `pan` field of `Student`.
-- **Recording and removing** need `update Student`, a student the caller may read, and the field rule
-  for Aadhaar and PAN (`FORBIDDEN`). The student and a linked guardian are refused whatever role they
-  hold. A view-only impersonation session writes nothing.
+- **Reading** follows the student's row rule and needs the `identifiers` field of `Student`
+  (`FORBIDDEN`): a role whose rule lists its fields, such as the nurse and the receptionist, does not
+  hold it. Aadhaar and PAN are left out for a caller without the `aadhaar` or `pan` field. Family,
+  class teachers (their sections) and roles that read the whole student see the other numbers in full.
+- **Recording and removing** need a student the caller may read, and the same fields to read and to
+  update (`FORBIDDEN`). Fields are checked on the student's row, so a rule may grant one for some
+  sections only. The student and a linked guardian are refused whatever role they hold
+  (`IDENTIFIER_OWN_FAMILY`), and in an impersonation session so is the person behind it. A view-only
+  session writes nothing.
+- An Aadhaar or PAN number typed as another type, or in "Issued by", is refused
+  (`IDENTIFIER_HOLDS_SENSITIVE`). An APAAR has Aadhaar's length, so it is refused only when it is the
+  Aadhaar of a person of the institute, and only for a caller who may record Aadhaar. An Aadhaar is
+  refused when it is an APAAR of the institute. The two types share one lock, so two writes at once
+  cannot both pass.
 - The formats are in [`identity-numbers.ts`](../../libs/shared/common-types/src/lib/identity-numbers.ts):
   `IDENTIFIER_INVALID` for a wrong format, `IDENTIFIER_CHECKSUM_INVALID` for a wrong Aadhaar check
   digit. The web form applies the same rules.
 - One person in an institute has an Aadhaar or PAN: a second one gets `IDENTIFIER_ALREADY_USED`, which
-  names nobody. A removed number is free again.
-- Setting a type that is already recorded replaces it; it is then unverified.
-- The typed number is masked in the audit log, and no error text or log line carries it.
+  names nobody. A removed number is free again. Deleting a student keeps the number taken: restore the
+  student, remove the number, delete again.
+- Setting a type that is already recorded replaces it; it is then unverified. "Issued by" and the dates
+  stay when they are left out, and null clears them.
+- The typed number and "Issued by" are masked in the audit log, and no error text or log line carries
+  the number. Both mutations appear in the student's Audit tab (`@AuditEntity`).
 
 ## Creating a student
 

@@ -65,17 +65,38 @@ export function normalizeIdentifier(type: UserIdentifierType, raw: string): stri
     case 'APAAR':
       return value.replace(/[\s-]/g, '');
     case 'PAN':
-      return value.toUpperCase();
+      return value.replace(/\s/g, '').toUpperCase();
     default:
       return value;
   }
 }
 
-/** Whether a normalised number can be stored; `checksum` is a right format with a typing mistake. */
+/** Twelve digits with at most one separator between two of them; the lookahead finds overlaps. */
+const AADHAAR_IN_TEXT = /(?<![0-9])(?=([2-9](?:[\s\p{P}]?[0-9]){11})(?![0-9]))/gu;
+const PAN_IN_TEXT = /(?<![A-Z0-9])[A-Z]{5}[\s\p{P}]?[0-9]{4}[\s\p{P}]?[A-Z](?![A-Z0-9])/u;
+const DEVANAGARI_ZERO = 0x0966;
+
+/** Whether a text holds an Aadhaar or PAN number, which are only ever stored encrypted. */
+export function holdsSensitiveNumber(text: string): boolean {
+  const plain = text
+    .normalize('NFKC')
+    .replace(/[\u0966-\u096f]/g, (digit) => String(digit.charCodeAt(0) - DEVANAGARI_ZERO))
+    .toUpperCase();
+  if (PAN_IN_TEXT.test(plain)) return true;
+  return [...plain.matchAll(AADHAAR_IN_TEXT)].some(([, found]) =>
+    isValidVerhoeff(found.replace(/[^0-9]/g, '')),
+  );
+}
+
+/**
+ * Whether a normalised number can be stored. `checksum` is a right format with a typing mistake;
+ * `sensitive` is an Aadhaar or PAN number given as a type that is stored readable. APAAR has
+ * Aadhaar's length, so one in ten real ones looks like an Aadhaar: the server compares it instead.
+ */
 export function validateIdentifier(
   type: UserIdentifierType,
   normalized: string,
-): 'ok' | 'format' | 'checksum' {
+): 'ok' | 'format' | 'checksum' | 'sensitive' {
   switch (type) {
     case 'AADHAAR':
       if (!AADHAAR.test(normalized)) return 'format';
@@ -85,7 +106,8 @@ export function validateIdentifier(
     case 'APAAR':
       return APAAR.test(normalized) ? 'ok' : 'format';
     default:
-      return PRINTABLE.test(normalized) ? 'ok' : 'format';
+      if (!PRINTABLE.test(normalized)) return 'format';
+      return holdsSensitiveNumber(normalized) ? 'sensitive' : 'ok';
   }
 }
 

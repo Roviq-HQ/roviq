@@ -568,7 +568,7 @@ Student lists, direct lookup, counts, statistics, documents, academic history, a
 
 GraphQL field middleware masks fields on student, enquiry, and application responses, including mutation and subscription results. Restricted student fields are nullable. Sensitive values in application `formData` are removed recursively. Filters and sorting on restricted student fields are rejected to prevent inference from counts or ordering.
 
-Identity numbers follow the same field rules: `listStudentIdentifiers` leaves out Aadhaar and PAN without the `aadhaar` or `pan` field, and `setStudentIdentifier` and `removeStudentIdentifier` refuse them ([students](features/students.md#identity-numbers)).
+Identity numbers need the `identifiers` field of `Student`, Aadhaar and PAN also the `aadhaar` or `pan` field, checked on the student's row. `listStudentIdentifiers` refuses without the first and leaves out the types of the others; `setStudentIdentifier` and `removeStudentIdentifier` need them to read and to update ([students](features/students.md#identity-numbers)).
 
 Default policies retain `institute_admin` and `admin_clerk` access. Principals retain Aadhaar/PAN access; income and medical information are masked. Nurses and counselors retain their medical grants; counselor notes require the `CounselorNotes` permission. Caste, religion, social category, BPL, minority and disability fields are visible only to `institute_admin`, `principal`, `vice_principal`, `admin_clerk` and `class_teacher` (own sections). Custom role and membership grants remain explicit policy overrides.
 

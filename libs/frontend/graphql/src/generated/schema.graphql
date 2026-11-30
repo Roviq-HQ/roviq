@@ -5184,7 +5184,7 @@ type Mutation {
   ): Boolean!
 
   """
-  Record or replace an identity number of a student. Aadhaar and PAN need the `aadhaar` or `pan` field; the student and their guardians are refused. IDENTIFIER_ALREADY_USED when another person of the institute has the same Aadhaar or PAN.
+  Record or replace an identity number of a student. Needs the `identifiers` field to read and to update, and the `aadhaar` or `pan` field for those; the student and their guardians are refused (IDENTIFIER_OWN_FAMILY). IDENTIFIER_HOLDS_SENSITIVE when an APAAR of the institute is the same number as the Aadhaar. IDENTIFIER_ALREADY_USED when another person of the institute has the same Aadhaar or PAN.
   """
   setStudentIdentifier(input: SetStudentIdentifierInput!): StudentIdentifierModel!
 
@@ -6279,7 +6279,7 @@ type Query {
   listStudentGuardians(studentProfileId: ID!): [StudentGuardianModel!]!
 
   """
-  Identity numbers this institute recorded for a student. Aadhaar and PAN are left out for a caller without the `aadhaar` or `pan` field.
+  Identity numbers this institute recorded for a student. Needs the `identifiers` field of `Student` (FORBIDDEN); Aadhaar and PAN are left out for a caller without the `aadhaar` or `pan` field.
   """
   listStudentIdentifiers(studentProfileId: ID!): [StudentIdentifierModel!]!
 
@@ -7399,17 +7399,21 @@ An identity number of a student. It replaces the institute's earlier number of t
 """
 input SetStudentIdentifierInput {
   """
-  The full number. Aadhaar: 12 digits with a valid check digit, spaces and hyphens allowed. PAN: ABCDE1234F. APAAR: 12 digits. Others: 1 to 50 characters.
+  The full number. Aadhaar: 12 digits with a valid check digit, spaces and hyphens allowed. PAN: ABCDE1234F. APAAR: 12 digits. Others: 1 to 50 characters, holding no Aadhaar or PAN number.
   """
   identityNumber: String!
 
-  """Who issued it, up to 100 characters"""
+  """
+  Who issued it, up to 100 characters, holding no Aadhaar or PAN number. Left out: unchanged; null: cleared.
+  """
   issuingAuthority: String
   studentProfileId: ID!
   type: UserIdentifierType!
+
+  """Left out: unchanged; null: cleared"""
   validFrom: DateOnly
 
-  """On or after `validFrom`"""
+  """On or after `validFrom`. Left out: unchanged; null: cleared"""
   validTo: DateOnly
 }
 

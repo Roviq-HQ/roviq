@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { USER_IDENTIFIER_TYPE_VALUES } from '../enums';
 import {
+  holdsSensitiveNumber,
   identifierDisplayValue,
   isSensitiveIdentifierType,
   isValidVerhoeff,
@@ -144,5 +145,50 @@ describe('identifierDisplayValue', () => {
 
   it('should show the plain value of a non-sensitive identifier', () => {
     expect(identifierDisplayValue('APAAR', null, '123456789012')).toBe('123456789012');
+  });
+});
+
+describe('holdsSensitiveNumber', () => {
+  it.each([
+    '234123412346',
+    '2341 2341 2346',
+    '2341-2341-2346',
+    '2341.2341.2346',
+    'Aadhaar: 2341 2341 2346 (father)',
+    '1 234123412346',
+    '\u0968\u0969\u096a\u0967 \u0968\u0969\u096a\u0967 \u0968\u0969\u096a\u096c',
+    '\uff12\uff13\uff14\uff1123412346',
+    'ABCDE1234F',
+    'abcde 1234 f',
+    'PAN-ABCDE1234F',
+  ])('should find one in %j', (text) => {
+    expect(holdsSensitiveNumber(text)).toBe(true);
+  });
+
+  it.each([
+    '',
+    'CBSE, New Delhi',
+    '234123412345',
+    '123412341234',
+    '2341234123461',
+    '9234123412346',
+    'A119/03001/0057',
+    'XABCDE1234F',
+    'ABC1234567',
+  ])('should find none in %j', (text) => {
+    expect(holdsSensitiveNumber(text)).toBe(false);
+  });
+});
+
+describe('a sensitive number given as another type', () => {
+  it('should be refused as a type that is stored readable, except APAAR', () => {
+    expect(validateIdentifier('PEN', '234123412346')).toBe('sensitive');
+    expect(validateIdentifier('VOTER_ID', 'ABCDE1234F')).toBe('sensitive');
+    expect(validateIdentifier('APAAR', '234123412346')).toBe('ok');
+    expect(validateIdentifier('PEN', '234123412345')).toBe('ok');
+  });
+
+  it('should read a PAN typed with spaces', () => {
+    expect(normalizeIdentifier('PAN', ' abcde 1234 f ')).toBe('ABCDE1234F');
   });
 });
