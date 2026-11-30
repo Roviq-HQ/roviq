@@ -573,11 +573,11 @@
     }
   },
   "students.identifier.number": {
-    "reviewedReason": "Service now also refuses an Aadhaar saved as APAAR; the topic's rule still holds",
+    "reviewedReason": "read: only wider spacing and more digit scripts are refused; the copy still holds",
     "targets": {
       "apps/api-gateway/src/institute/student/student-identifier.resolver.ts": "67b2eb26926c8bcc",
       "apps/api-gateway/src/institute/student/student-identifier.service.ts": "dd498f2edcef4abe",
-      "libs/shared/common-types/src/lib/identity-numbers.ts": "9234a38ffb83d6aa"
+      "libs/shared/common-types/src/lib/identity-numbers.ts": "a617718ac7cb9e46"
     }
   },
   "students.new.academicYear": {
