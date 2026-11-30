@@ -2,6 +2,7 @@
 
 import {
   ErrorCode,
+  holdsSensitiveNumber,
   isSensitiveIdentifierType,
   normalizeIdentifier,
   USER_IDENTIFIER_TYPE_VALUES,
@@ -67,36 +68,47 @@ const DIGITS_ONLY: readonly UserIdentifierType[] = ['AADHAAR', 'APAAR'];
 const NUMBER_PROBLEMS: ReadonlySet<string | null> = new Set([
   ErrorCode.IDENTIFIER_INVALID,
   ErrorCode.IDENTIFIER_CHECKSUM_INVALID,
+  ErrorCode.IDENTIFIER_HOLDS_SENSITIVE,
   ErrorCode.IDENTIFIER_ALREADY_USED,
 ]);
 
+const SENSITIVE_FIELD = { AADHAAR: 'aadhaar', PAN: 'pan' } as const;
+
 /**
  * Identity numbers of a student. Staff add, replace and remove them; the server refuses the student
- * and their guardians. A role that cannot add sees the card only when there is a number to show.
+ * and their guardians. A role that cannot add sees the card only when there is a number to show or
+ * the numbers could not be loaded; a role without the `identifiers` field never sees it.
  */
 export function StudentIdentifiersCard({ studentProfileId }: { studentProfileId: string }) {
   const t = useTranslations('studentIdentifiers');
   const { format } = useFormatDate();
   const ability = useAbility();
-  const canEdit = ability.can('update', 'Student');
+  const allowed = (field: string) =>
+    ability.can('read', 'Student', field) && ability.can('update', 'Student', field);
+  const canRead = ability.can('read', 'Student', 'identifiers');
+  const canEdit = allowed('identifiers');
   const [editing, setEditing] = useState<{ type: UserIdentifierType | null } | null>(null);
   const [removing, setRemoving] = useState<UserIdentifierType | null>(null);
-  const { data, loading, refetch } = useQuery<
+  const { data, loading, error, refetch } = useQuery<
     StudentIdentifiersQuery,
     StudentIdentifiersQueryVariables
-  >(STUDENT_IDENTIFIERS, { variables: { studentProfileId }, fetchPolicy: 'cache-and-network' });
+  >(STUDENT_IDENTIFIERS, {
+    variables: { studentProfileId },
+    fetchPolicy: 'cache-and-network',
+    skip: !canRead,
+  });
   const rows = data?.listStudentIdentifiers ?? [];
 
-  const fieldAllowed: Record<string, boolean> = {
-    AADHAAR: ability.can('read', 'Student', 'aadhaar'),
-    PAN: ability.can('read', 'Student', 'pan'),
-  };
   const recorded = new Set(rows.map((row) => row.type));
   const addable = USER_IDENTIFIER_TYPE_VALUES.filter(
-    (type) => !recorded.has(type) && (!isSensitiveIdentifierType(type) || fieldAllowed[type]),
+    (type) =>
+      !recorded.has(type) && (!isSensitiveIdentifierType(type) || allowed(SENSITIVE_FIELD[type])),
   );
 
-  if (!canEdit && rows.length === 0) return null;
+  // The server decides per student; a rule that covers others only answers FORBIDDEN here.
+  const refused = error !== undefined && extractGraphQLErrorCode(error) === ErrorCode.FORBIDDEN;
+  if (!canRead || refused) return null;
+  if (!canEdit && rows.length === 0 && (data || loading)) return null;
 
   return (
     <Card className="print:break-inside-avoid" data-testid={ids.card}>
@@ -145,7 +157,8 @@ export function StudentIdentifiersCard({ studentProfileId }: { studentProfileId:
                       type="button"
                       variant="outline"
                       className="min-h-11"
-                      title={t('replace')}
+                      title={t('replaceNamed', { type: t(`types.${row.type}`) })}
+                      aria-label={t('replaceNamed', { type: t(`types.${row.type}`) })}
                       data-testid={ids.replaceBtn(row.type)}
                       onClick={() => setEditing({ type: row.type })}
                     >
@@ -155,7 +168,8 @@ export function StudentIdentifiersCard({ studentProfileId }: { studentProfileId:
                       type="button"
                       variant="ghost"
                       className="min-h-11 text-destructive"
-                      title={t('remove.button')}
+                      title={t('remove.named', { type: t(`types.${row.type}`) })}
+                      aria-label={t('remove.named', { type: t(`types.${row.type}`) })}
                       data-testid={ids.removeBtn(row.type)}
                       onClick={() => setRemoving(row.type)}
                     >
@@ -220,14 +234,35 @@ function IdentifierDialog({
   const errorCopy = useErrorCopy();
   const [save] = useMutation<SetStudentIdentifierMutation, SetStudentIdentifierMutationVariables>(
     SET_STUDENT_IDENTIFIER,
-    { refetchQueries: [STUDENT_IDENTIFIERS], awaitRefetchQueries: true },
+    {
+      // Written to the cache: a refetch that fails after the save would read as a failed save.
+      update: (cache, { data }) => {
+        const saved = data?.setStudentIdentifier;
+        if (!saved) return;
+        cache.updateQuery<StudentIdentifiersQuery, StudentIdentifiersQueryVariables>(
+          { query: STUDENT_IDENTIFIERS, variables: { studentProfileId } },
+          (before) =>
+            before && {
+              ...before,
+              listStudentIdentifiers: USER_IDENTIFIER_TYPE_VALUES.flatMap((type) =>
+                type === saved.type
+                  ? [saved]
+                  : before.listStudentIdentifiers.filter((row) => row.type === type),
+              ),
+            },
+        );
+      },
+    },
   );
 
   const schema = z
     .object({
       type: z.enum(USER_IDENTIFIER_TYPE_VALUES, t('form.typeRequired')),
       identityNumber: z.string(),
-      issuingAuthority: z.string().max(100, t('form.issuingAuthorityTooLong')),
+      issuingAuthority: z
+        .string()
+        .max(100, t('form.issuingAuthorityTooLong'))
+        .refine((text) => !holdsSensitiveNumber(text), t('form.sensitive')),
     })
     .superRefine((value, ctx) => {
       const problem = validateIdentifier(
@@ -238,7 +273,7 @@ function IdentifierDialog({
       ctx.addIssue({
         code: 'custom',
         path: ['identityNumber'],
-        message: problem === 'checksum' ? t('form.checksum') : t(`format.${value.type}`),
+        message: problem === 'format' ? t(`format.${value.type}`) : t(`form.${problem}`),
       });
     });
 
@@ -269,7 +304,11 @@ function IdentifierDialog({
       } catch (err) {
         const code = extractGraphQLErrorCode(err);
         if (NUMBER_PROBLEMS.has(code)) {
-          setServerFieldError(form, 'identityNumber', errorCopy(err), {
+          const sameAsOther =
+            code === ErrorCode.IDENTIFIER_HOLDS_SENSITIVE &&
+            (value.type === 'AADHAAR' || value.type === 'APAAR');
+          const message = sameAsOther ? t(`form.sameNumber.${value.type}`) : errorCopy(err);
+          setServerFieldError(form, 'identityNumber', message, {
             alsoClearOnChangeOf: ['type'],
           });
           return;
@@ -338,6 +377,7 @@ function IdentifierDialog({
                   autoComplete="off"
                   maxLength={100}
                   testId={ids.authorityInput}
+                  errorTestId={ids.authorityError}
                 />
               )}
             </form.AppField>
@@ -372,8 +412,19 @@ function RemoveIdentifierDialog({
     RemoveStudentIdentifierMutation,
     RemoveStudentIdentifierMutationVariables
   >(REMOVE_STUDENT_IDENTIFIER, {
-    refetchQueries: [STUDENT_IDENTIFIERS],
-    awaitRefetchQueries: true,
+    update: (cache, { data }, { variables }) => {
+      if (!data?.removeStudentIdentifier) return;
+      cache.updateQuery<StudentIdentifiersQuery, StudentIdentifiersQueryVariables>(
+        { query: STUDENT_IDENTIFIERS, variables: { studentProfileId } },
+        (before) =>
+          before && {
+            ...before,
+            listStudentIdentifiers: before.listStudentIdentifiers.filter(
+              (row) => row.type !== variables?.type,
+            ),
+          },
+      );
+    },
   });
   const typeLabel = type ? t(`types.${type}`) : '';
 

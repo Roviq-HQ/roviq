@@ -105,6 +105,62 @@ describe('student identity numbers card', () => {
     expect(screen.queryByRole('option', { name: 'Aadhaar' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    [
+      'cannot update the field',
+      {
+        action: 'update' as const,
+        subject: 'Student' as const,
+        fields: ['aadhaar'],
+        inverted: true,
+      },
+    ],
+  ])('does not offer Aadhaar to a role that %s', async (_case, rule) => {
+    render([listMock([])], [{ action: 'manage', subject: 'Student' }, rule]);
+    await userEvent.click(await screen.findByTestId(ids.addBtn));
+    await userEvent.click(await screen.findByTestId(ids.typeSelect));
+    expect(await screen.findByRole('option', { name: 'PAN' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Aadhaar' })).not.toBeInTheDocument();
+  });
+
+  it('neither asks for the numbers nor shows the card without the identifiers field', async () => {
+    const answered = vi.fn(() => ({ data: { listStudentIdentifiers: [row()] } }));
+    render(
+      [{ ...listMock([]), result: answered }],
+      [{ action: 'read', subject: 'Student', fields: ['id', 'firstName'] }],
+    );
+    await expect(screen.findByTestId(ids.card, undefined, { timeout: 300 })).rejects.toThrow();
+    expect(answered).not.toHaveBeenCalled();
+  });
+
+  it('hides the card when the server refuses this student', async () => {
+    const answered = vi.fn(() => refused(ErrorCode.FORBIDDEN));
+    render([{ ...listMock([]), result: answered }]);
+    await waitFor(() => expect(answered).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByTestId(ids.card)).not.toBeInTheDocument());
+  });
+
+  it('gives every row button a name of its own', async () => {
+    render([listMock([row(), row({ id: 'i2', type: 'PAN', displayValue: 'XXXXXX234F' })])]);
+    for (const name of ['Replace Aadhaar', 'Replace PAN', 'Remove Aadhaar', 'Remove PAN']) {
+      expect(await screen.findByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('refuses an Aadhaar number typed as another type or in who issued it', async () => {
+    render([listMock([])]);
+    await openAdd('PEN');
+    await userEvent.type(screen.getByTestId(ids.numberInput), '2341 2341 2346');
+    await userEvent.type(screen.getByTestId(ids.authorityInput), 'ABCDE1234F');
+    await userEvent.click(screen.getByTestId(ids.saveBtn));
+    expect(await screen.findByTestId(ids.authorityError)).toHaveTextContent(
+      'Aadhaar or PAN number',
+    );
+    await userEvent.clear(screen.getByTestId(ids.authorityInput));
+    await userEvent.click(screen.getByTestId(ids.saveBtn));
+    expect(await screen.findByTestId(ids.numberError)).toHaveTextContent('Aadhaar or PAN number');
+  });
+
   it('refuses a wrong check digit and a wrong format before asking the server', async () => {
     render([listMock([])]);
     await openAdd('Aadhaar');
@@ -124,7 +180,7 @@ describe('student identity numbers card', () => {
         { type: 'AADHAAR', identityNumber: AADHAAR },
         { data: { setStudentIdentifier: row({ issuingAuthority: null }) } },
       ),
-      listMock([row({ issuingAuthority: null })], Number.POSITIVE_INFINITY),
+      // No second list answer: a refetch would fail, and a saved number must not read as unsaved.
     ]);
     await openAdd('Aadhaar');
     await userEvent.type(screen.getByTestId(ids.numberInput), AADHAAR);
@@ -142,7 +198,8 @@ describe('student identity numbers card', () => {
   it.each([
     [ErrorCode.IDENTIFIER_INVALID, 'right format'],
     [ErrorCode.IDENTIFIER_CHECKSUM_INVALID, 'check digit'],
-    [ErrorCode.IDENTIFIER_ALREADY_USED, 'already has this number'],
+    [ErrorCode.IDENTIFIER_HOLDS_SENSITIVE, 'Aadhaar or PAN number'],
+    [ErrorCode.IDENTIFIER_ALREADY_USED, 'restore that student'],
   ])('shows %s under the number', async (code, copy) => {
     render([listMock([]), setMock({ type: 'PAN', identityNumber: 'ABCDE1234F' }, refused(code))]);
     await openAdd('PAN');
@@ -150,6 +207,36 @@ describe('student identity numbers card', () => {
     await userEvent.click(screen.getByTestId(ids.saveBtn));
     expect(await screen.findByTestId(ids.numberError)).toHaveTextContent(copy);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['AADHAAR', 'Aadhaar', AADHAAR, 'Check that APAAR ID first'],
+    ['APAAR', 'APAAR ID', AADHAAR, 'Check the APAAR ID you typed'],
+  ])('says which value to check when %s is the same number as the other', async (type, label, identityNumber, copy) => {
+    render([
+      listMock([]),
+      setMock({ type, identityNumber }, refused(ErrorCode.IDENTIFIER_HOLDS_SENSITIVE)),
+    ]);
+    await openAdd(label);
+    await userEvent.type(screen.getByTestId(ids.numberInput), identityNumber);
+    await userEvent.click(screen.getByTestId(ids.saveBtn));
+    expect(await screen.findByTestId(ids.numberError)).toHaveTextContent(copy);
+  });
+
+  it('tells a member of staff who is family to ask a colleague', async () => {
+    render([
+      listMock([]),
+      setMock(
+        { type: 'PAN', identityNumber: 'ABCDE1234F' },
+        refused(ErrorCode.IDENTIFIER_OWN_FAMILY),
+      ),
+    ]);
+    await openAdd('PAN');
+    await userEvent.type(screen.getByTestId(ids.numberInput), 'ABCDE1234F');
+    await userEvent.click(screen.getByTestId(ids.saveBtn));
+    expect(await screen.findByTestId(testIds.form.submitError)).toHaveTextContent(
+      'Ask a colleague',
+    );
   });
 
   it('shows another refusal above the save button', async () => {
@@ -176,7 +263,6 @@ describe('student identity numbers card', () => {
         },
         result: { data: { removeStudentIdentifier: true } },
       },
-      listMock([]),
     ]);
     await userEvent.click(await screen.findByTestId(ids.removeBtn('AADHAAR')));
     const dialog = await screen.findByTestId(ids.removeDialog);
@@ -202,6 +288,19 @@ describe('student identity numbers card', () => {
     await userEvent.click(await screen.findByTestId(ids.removeConfirmBtn));
     expect(await screen.findByTestId(ids.empty)).toBeInTheDocument();
     expect(toast.error).toHaveBeenCalledWith('This number was already removed.');
+  });
+
+  it('offers a reader to load again too', async () => {
+    render(
+      [
+        {
+          request: { query: STUDENT_IDENTIFIERS, variables: { studentProfileId: 's1' } },
+          error: new Error('offline'),
+        },
+      ],
+      READER,
+    );
+    expect(await screen.findByTestId(ids.loadError)).toBeInTheDocument();
   });
 
   it('offers to load again when the numbers could not be loaded', async () => {

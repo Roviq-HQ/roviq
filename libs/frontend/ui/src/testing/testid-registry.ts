@@ -929,6 +929,7 @@ export const testIds = {
     numberInput: 'student-identifier-number-input',
     numberError: 'student-identifier-number-error',
     authorityInput: 'student-identifier-authority-input',
+    authorityError: 'student-identifier-authority-error',
     saveBtn: 'student-identifier-save-btn',
     removeDialog: 'student-identifier-remove-dialog',
     removeConfirmBtn: 'student-identifier-remove-confirm-btn',

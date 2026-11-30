@@ -9,6 +9,7 @@
   "updated": "Updated {date}",
   "add": "Add number",
   "replace": "Replace",
+  "replaceNamed": "Replace {type}",
   "cancel": "Cancel",
   "types": {
     "AADHAAR": "Aadhaar",
@@ -50,7 +51,12 @@
     "issuingAuthorityTooLong": "At most 100 characters.",
     "save": "Save number",
     "saved": "{type} saved",
-    "failed": "The number was not saved"
+    "failed": "The number was not saved",
+    "sensitive": "This is an Aadhaar or PAN number. Add it as type Aadhaar or PAN, so it is stored encrypted.",
+    "sameNumber": {
+      "AADHAAR": "This number is already saved as an APAAR ID in your institute. Check that APAAR ID first, for this student and then others: remove it if it is really the Aadhaar number. If it is right, check the Aadhaar number.",
+      "APAAR": "This number is already saved as an Aadhaar number in your institute. Check the APAAR ID you typed against the document; it must not be the Aadhaar number."
+    }
   },
   "remove": {
     "button": "Remove",
@@ -58,6 +64,7 @@
     "description": "The number is removed from this student in your institute. You can add it again later by typing the full number.",
     "confirm": "Remove number",
     "done": "{type} removed",
-    "failed": "The number was not removed. Try again."
+    "failed": "The number was not removed. Try again.",
+    "named": "Remove {type}"
   }
 }
