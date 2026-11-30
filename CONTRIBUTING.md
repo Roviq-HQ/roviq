@@ -17,9 +17,11 @@ databases, the migrations, the seeds and the apps.
 5. Run `pnpm lint:fix`.
 6. Commit with a [Conventional Commits](https://www.conventionalcommits.org/) message, header at
    most 100 characters: `feat(attendance): mark a whole section present`.
-7. Push. The pre-push hook runs `pnpm ci:check`, the same gate as CI; a push that fails it does not
-   leave your machine.
-8. Open a pull request against `main` that names the issue.
+7. Push. The pre-push hook runs a light check (lint and the static checks, under a minute); a push
+   that fails it does not leave your machine.
+8. Open a pull request against `main` that names the issue. CI runs the type-check, the tests and
+   the end-to-end suites on it. To run all of that on your own machine before every push instead,
+   see [docs/testing.md](docs/testing.md#ci-and-pre-push).
 
 ## Security problems
 

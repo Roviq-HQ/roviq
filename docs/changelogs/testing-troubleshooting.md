@@ -1067,3 +1067,10 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause, the repeats:** the test named its member with `Date.now()`, which two workers can share, and the list shows 20 members at a time, oldest first.
 - **Fix:** the hooks of `@roviq/i18n`, `usePersonName`, `useRoleName` and the team's `useMemberName` return the same function until the language changes. `team/__tests__/page.spec.tsx` opens a row menu, refetches the list and expects the menu to stay; it fails with the old hook. The Playwright test names its member with a UUID and filters the list by it. 20 of 20 passed.
 - **Lesson:** a menu or popover that closes by itself in a table is a remounted cell. Check that everything the columns depend on keeps its identity before adding a wait to the test.
+
+## 2026-11-30 — diagnosed and fixed: the pre-push gate type-checked nothing, and CI had fallen behind the gate (ROV-402)
+
+- **Symptom:** the gate printed `✓ typecheck` in a second or two on every push. Separately, twelve static checks and the full unit suite ran only in the gate, and Playwright ran in CI only on a manual trigger.
+- **Cause:** the gate's step ran `nx affected -t typecheck`, and no project has a `typecheck` target: Nx reports "No tasks were run" and exits 0. The static checks were listed twice, once in `scripts/ci-check.sh` and once as steps of the CI `lint` job, and new checks were added to the first list only.
+- **Fix:** the step builds the affected projects (`-t build`, web apart because Playwright serves the web build). The static checks are one list, `scripts/ci-static-checks.sh`, run by the gate, the light check and the `lint` job. CI runs `pnpm test:unit` and the Playwright job on every pull request.
+- **Lesson:** a step that passes in a second has to be read once to see what it ran. A list kept in two places is kept in one.
