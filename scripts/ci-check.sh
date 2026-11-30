@@ -383,35 +383,9 @@ launch lint pnpm -s lint
     pnpm -s nx run web-e2e-suite:e2e
   fi'
 
-# Static gates — fast, always run regardless of affected set since they catch
-# global drift (live views / RLS / testid registry / drizzle migration↔snapshot
-# consistency, the chain building an empty database / context and NATS allowlists / test conventions / doc links /
-# field help / form errors).
-launch gates bash -c 'set -e
-  pnpm -s check:live-views
-  pnpm -s check:live-views-coverage
-  pnpm -s check:rls-coverage
-  pnpm -s check:tenant-foreign-keys
-  pnpm -s check:select-columns
-  pnpm -s check:testids
-  pnpm -s check:field-help
-  pnpm -s check:form-errors
-  pnpm -s check:scope-hrefs
-  pnpm -s check:no-double-cast
-  pnpm -s check:db-drift
-  pnpm -s check:migrations
-  pnpm -s check:synthetic-context-usage
-  pnpm -s check:admin-context-reach
-  pnpm -s check:direct-nats-emit
-  pnpm -s check:store-keys
-  pnpm -s check:log-messages
-  pnpm -s check:audit
-  pnpm -s check:service-db-access
-  pnpm -s check:event-handlers
-  pnpm -s check:docs
-  pnpm -s test:check-integration
-  pnpm -s test:check-dates
-  pnpm -s test:check-skips'
+# Static gates — fast, always run regardless of affected set since they catch global drift.
+# The list is scripts/ci-static-checks.sh, shared with the light check and the CI lint job.
+launch gates bash scripts/ci-static-checks.sh
 
 # ── Collect results ────────────────────────────────────────────────────────
 overall=0

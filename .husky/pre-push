@@ -1,1 +1,7 @@
-pnpm ci:check
+# The full gate runs only where the machine asked for it (git config roviq.gate full);
+# everywhere else a light check runs here and CI runs the suites.
+if [ "$(git config --get roviq.gate)" = "full" ]; then
+  pnpm ci:check
+else
+  pnpm ci:light
+fi

@@ -5,7 +5,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Manual runs include the Playwright job (see e2e-ui).
   workflow_dispatch:
 
 # The jobs read the repository and nothing else.
@@ -19,6 +18,16 @@ concurrency:
 jobs:
   lint:
     name: Lint & Format
+    # A machine that runs the full pre-push gate (git config roviq.gate full) has already run
+    # everything below, so its pushes are not run a second time: the repository variable
+    # LOCAL_GATE_ACTORS is a JSON array of those logins, e.g. ["octocat"]. A pull request is
+    # skipped only when its author is listed too. Every other job needs this one, so they
+    # are skipped with it. A manual run always runs.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || !contains(fromJSON(vars.LOCAL_GATE_ACTORS || '[]'), github.actor)
+      || (github.event_name == 'pull_request'
+          && !contains(fromJSON(vars.LOCAL_GATE_ACTORS || '[]'), github.event.pull_request.user.login))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -28,32 +37,9 @@ jobs:
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
-      - name: Check integration tests use real DB
-        run: pnpm run test:check-integration
-      - name: Check for ambiguous slash-separated date literals
-        run: pnpm run test:check-dates
-      - name: Check every static skip or todo names a ROV issue
-        run: pnpm run test:check-skips
-      - name: Check live-views (no base-table reads in app code)
-        run: pnpm run check:live-views
-      - name: Check live-views coverage (every soft-deletable table has a *Live view)
-        run: pnpm run check:live-views-coverage
-      - name: Check RLS coverage (every pgTable opts into RLS or is exempt)
-        run: pnpm run check:rls-coverage
-      - name: Check migrations (the chain builds an empty database and matches the schema)
-        run: pnpm run check:migrations
-      - name: Check synthetic-context usage (mk*Ctx allowlist — security backdoor gate)
-        run: pnpm run check:synthetic-context-usage
-      - name: Check admin-context reach (admin-role files reachable from institute/reseller resolvers)
-        run: pnpm run check:admin-context-reach
-      - name: Check direct NATS emit usage (registry-bypass allowlist)
-        run: pnpm run check:direct-nats-emit
-      - name: Check service database access (services query through repositories only)
-        run: pnpm run check:service-db-access
-      - name: Check event handlers (message-pattern classes are controllers of a connected app)
-        run: pnpm run check:event-handlers
-      - name: Check testid literals (registry-migrated files use testIds)
-        run: pnpm run check:testids
+      # One list, shared with the pre-push gate: scripts/ci-static-checks.sh.
+      - name: Static checks
+        run: pnpm run check:static
 
   typecheck:
     name: Typecheck
@@ -86,8 +72,9 @@ jobs:
       REDIS_URL: redis://:roviq_redis_dev@localhost:6379
       NATS_URL: nats://gateway:roviq_nats_gateway_dev@localhost:4222
       NATS_TEST_URL: nats://localhost:4224
-      JWT_SECRET: ${{ secrets.CI_JWT_SECRET }}
-      JWT_REFRESH_SECRET: ${{ secrets.CI_JWT_REFRESH_SECRET }}
+      # Test-only values, not secrets: a pull request from a fork receives no secrets.
+      JWT_SECRET: ci-only-access-token-key-for-the-test-database
+      JWT_REFRESH_SECRET: ci-only-refresh-token-key-for-the-test-database
       JWT_EXPIRATION: 15m
       JWT_REFRESH_EXPIRATION: 7d
       WEBAUTHN_RP_ID: localhost
@@ -222,6 +209,10 @@ jobs:
           DATABASE_URL_TEST_MIGRATE: postgresql://roviq:roviq_dev@localhost:5432/roviq_test
       - name: Run affected tests
         run: pnpx nx affected -t test
+      # The whole unit suite, as the pre-push gate runs it: the affected targets above
+      # do not reach the web app's tests.
+      - name: Unit tests
+        run: pnpm test:unit
       # Named gate so a CASL-to-SQL / RLS regression is visible before the full suite runs.
       - name: User & Groups Security Invariants
         run: pnpm vitest run --project integration $USER_GROUPS_GATE_SPECS
@@ -368,11 +359,6 @@ jobs:
 
   e2e-ui:
     name: E2E UI (Playwright)
-    # Paused on push/PR since 2026-11-16 (ROV-277): single-developer repo, the
-    # suite runs on every push via .husky/pre-push (pnpm ci:check). Still
-    # runnable on demand: `gh workflow run CI --ref <branch>`. Remove this
-    # `if` to re-enable.
-    if: github.event_name == 'workflow_dispatch'
     # Playwright 1.59.1 supports Ubuntu 24.04; ubuntu-latest can select 26.04.
     runs-on: ubuntu-24.04
     needs: [lint]
