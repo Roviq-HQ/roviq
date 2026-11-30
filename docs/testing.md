@@ -147,6 +147,11 @@ Tested in `libs/database/src/__tests__/user-identifiers.integration.spec.ts`, ea
 - `roviq_app` reads and writes its own institute's identity numbers only, cannot move one to another person, type or institute, and cannot delete one. The reseller and person roles hold no privilege on the table or its view.
 - For every role, a number is added only for a person with a membership row in the institute; an ended membership counts, and the check runs on insert. Two live rows of an institute cannot hold the same Aadhaar or PAN.
 
+Tested in `libs/database/src/__tests__/data-retention.integration.spec.ts`, each attempted:
+
+- A retention period outside its bounds is stored by no role.
+- No role sets `closed_at` freely: it is the moment an enquiry or application was closed, kept while it stays closed and empty while it is open.
+
 The E2E sections keep the numbering used when the suite was first written, which is one higher than the issue's from 16 on.
 
 CI runs the database and session specs as the named step **Auth Security Invariants** in the `test` job, before the full integration suite. The E2E spec runs in the `e2e-api` job.

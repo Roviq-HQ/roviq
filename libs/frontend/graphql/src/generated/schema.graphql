@@ -2472,6 +2472,42 @@ input CreateTimetableInput {
 }
 
 """
+How long the institute keeps what did not lead to an admission, and what was erased so far
+"""
+type DataRetention {
+  """Null: closed enquiries are kept"""
+  closedEnquiryMonths: Int
+
+  """Applications whose form and documents the daily job erased"""
+  erasedApplications: Int!
+
+  """Enquiries whose personal data the daily job erased"""
+  erasedEnquiries: Int!
+
+  """Null: applications that did not lead to an admission are kept"""
+  nonAdmittedApplicationDays: Int
+}
+
+"""How long the institute keeps what did not lead to an admission"""
+input DataRetentionInput {
+  """
+  Calendar months after an enquiry was lost or dropped, 6 to 120; null is off
+  """
+  closedEnquiryMonths: Int
+
+  """
+  Days after an application was rejected, withdrawn or expired, 90 to 3,650; null is off
+  """
+  nonAdmittedApplicationDays: Int
+}
+
+"""What the next daily run would erase under the given periods"""
+type DataRetentionPreview {
+  applications: Int!
+  enquiries: Int!
+}
+
+"""
 A local date string (i.e., with no associated timezone) in `YYYY-MM-DD` format, e.g. `2020-01-01`.
 """
 scalar DateOnly
@@ -5223,6 +5259,11 @@ type Mutation {
   updateApplication(id: ID!, input: UpdateApplicationInput!): ApplicationModel!
   updateBot(id: ID!, input: UpdateBotInput!): BotModel!
 
+  """
+  Set both retention periods. Once a day a job erases what is past them, for good; null is off, and nothing is erased after a period is switched off.
+  """
+  updateDataRetention(input: DataRetentionInput!): DataRetention!
+
   """Update an enquiry"""
   updateEnquiry(id: ID!, input: UpdateEnquiryInput!): EnquiryModel!
   updateExam(id: ID!, input: UpdateExamInput!): ExamModel!
@@ -6110,6 +6151,14 @@ type Query {
   Get current consent status for every DPDP purpose for a single student. Used by the guardian detail page to show per-child consent badges.
   """
   consentStatusForStudent(studentProfileId: ID!): [ConsentStatus!]!
+
+  """The retention periods of the institute; both null until they are set"""
+  dataRetention: DataRetention!
+
+  """
+  Counts what the daily job would erase now under these periods; changes nothing
+  """
+  dataRetentionPreview(input: DataRetentionInput!): DataRetentionPreview!
 
   """Returns the current Roviq edition: ce or ee"""
   edition: String!
