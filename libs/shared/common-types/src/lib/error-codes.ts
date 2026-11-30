@@ -194,6 +194,8 @@ export const ErrorCode = {
   ERASURE_POLICY_NOT_SET: 'ERASURE_POLICY_NOT_SET',
   /** A row missing or repeated, or one ticked while enrolled and not after leaving */
   ERASURE_POLICY_INVALID: 'ERASURE_POLICY_INVALID',
+  /** Whoever asked, or a guardian of the student, approves */
+  ERASURE_OWN_REQUEST: 'ERASURE_OWN_REQUEST',
   /** The institute's choice erases nothing for a student in this state */
   ERASURE_NOTHING_TO_ERASE: 'ERASURE_NOTHING_TO_ERASE',
   /** No such grievance in the caller's institute */
@@ -733,6 +735,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   ERASURE_NOT_AVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
   ERASURE_POLICY_NOT_SET: HttpStatus.UNPROCESSABLE_ENTITY,
   ERASURE_POLICY_INVALID: HttpStatus.BAD_REQUEST,
+  ERASURE_OWN_REQUEST: HttpStatus.FORBIDDEN,
   ERASURE_NOTHING_TO_ERASE: HttpStatus.UNPROCESSABLE_ENTITY,
   GRIEVANCE_NOT_FOUND: HttpStatus.NOT_FOUND,
   GRIEVANCE_INVALID: HttpStatus.BAD_REQUEST,

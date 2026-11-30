@@ -52,3 +52,20 @@ export type ErasureStudentState = (typeof ERASURE_STUDENT_STATE_VALUES)[number];
 export const ErasureStudentState = Object.fromEntries(
   ERASURE_STUDENT_STATE_VALUES.map((v) => [v, v]),
 ) as { readonly [K in ErasureStudentState]: K };
+
+// ─── ErasureRunStart ──────────────────────────────────────────────────────────
+
+export const ERASURE_RUN_START_VALUES = [
+  // A run began
+  'STARTED',
+  // A run of the request is going
+  'ALREADY_RUNNING',
+  // Approved, and the run could not be started now
+  'NOT_STARTED',
+] as const;
+
+export type ErasureRunStart = (typeof ERASURE_RUN_START_VALUES)[number];
+
+export const ErasureRunStart = Object.fromEntries(ERASURE_RUN_START_VALUES.map((v) => [v, v])) as {
+  readonly [K in ErasureRunStart]: K;
+};

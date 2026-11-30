@@ -3,7 +3,11 @@
  * kept with a reason, or listed here as holding nothing about a student. A new table with a person
  * column fails this spec until someone decides.
  */
-import { ERASURE_KEPT_TABLES, ERASURE_ROW_TABLES } from '@roviq/common-types';
+import {
+  ERASURE_KEPT_TABLES,
+  ERASURE_PROFILE_COLUMNS,
+  ERASURE_ROW_TABLES,
+} from '@roviq/common-types';
 import { getTableName, is } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
@@ -74,6 +78,34 @@ describe('erasure coverage of person tables', () => {
       (table) => !decided.has(table) && !(table in NOT_ABOUT_STUDENTS),
     );
     expect(open).toEqual([]);
+  });
+
+  it('should decide every column of the three profile tables', () => {
+    const technical = new Set([
+      'id',
+      'tenant_id',
+      'version',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+      'created_by',
+      'updated_by',
+      'deleted_by',
+    ]);
+    for (const [name, decisions] of Object.entries(ERASURE_PROFILE_COLUMNS)) {
+      const table = Object.values(schema).find(
+        (value): value is PgTable => is(value, PgTable) && getTableName(value) === name,
+      );
+      if (!table) throw new Error(`no table ${name}`);
+      const columns = getTableConfig(table)
+        .columns.map((column) => column.name)
+        .filter((column) => !technical.has(column));
+      expect(Object.keys(decisions).sort(), name).toEqual(columns.sort());
+      const erasedBy = new Map<string, readonly string[]>(Object.entries(ERASURE_ROW_TABLES));
+      for (const [column, key] of Object.entries(decisions)) {
+        expect(erasedBy.get(key) ?? [name], `${name}.${column}`).toContain(name);
+      }
+    }
   });
 
   it('should name only tables that exist', () => {

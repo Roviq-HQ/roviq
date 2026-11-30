@@ -12,6 +12,7 @@ import {
   erasurePolicySchema,
   erasureRowsSchema,
   RECOMMENDED_ERASURE_ROWS,
+  readErasurePolicy,
 } from '../erasure-catalog';
 
 const accepts = (rows: unknown) => erasureRowsSchema.safeParse(rows).success;
@@ -72,6 +73,28 @@ describe('erasure catalog', () => {
       null,
     ]) {
       expect(erasurePolicySchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('should read a setup of another catalog: the version stays, a new row is unticked', () => {
+    const { PHOTO: _photo, ...others } = RECOMMENDED_ERASURE_ROWS;
+    const stored = {
+      ...POLICY,
+      version: 7,
+      rows: { ...others, GONE_ROW: { enrolled: true, left: true }, ADDRESSES: 'broken' },
+    };
+    expect(readErasurePolicy(stored)).toEqual({
+      ...POLICY,
+      version: 7,
+      rows: {
+        ...RECOMMENDED_ERASURE_ROWS,
+        PHOTO: { enrolled: false, left: false },
+        ADDRESSES: { enrolled: false, left: false },
+      },
+    });
+    expect(readErasurePolicy(POLICY)).toEqual(POLICY);
+    for (const none of [null, undefined, {}, { ...POLICY, version: 0 }]) {
+      expect(readErasurePolicy(none)).toBeNull();
     }
   });
 

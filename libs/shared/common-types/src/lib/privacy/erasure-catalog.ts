@@ -51,6 +51,7 @@ export const ERASURE_KEPT_KEYS = [
   'LOGS',
   'SIGN_IN_ACCOUNT',
   'SHARED_RECORDS',
+  'COPIES',
 ] as const;
 
 export type ErasureKeptKey = (typeof ERASURE_KEPT_KEYS)[number];
@@ -110,6 +111,29 @@ export const erasurePolicySchema = z.strictObject({
 });
 
 export type ErasurePolicy = z.infer<typeof erasurePolicySchema>;
+
+const storedPolicySchema = z.object({
+  version: z.number().int().min(1),
+  rows: z.record(z.string(), z.unknown()),
+  savedAt: z.iso.datetime(),
+  savedByMembershipId: z.uuid(),
+});
+
+/**
+ * The stored setup, read against the catalog of today: a row the catalog gained since is unticked
+ * until the institute chooses, one it lost is left out, and the version stays. Null: not set up.
+ */
+export function readErasurePolicy(stored: unknown): ErasurePolicy | null {
+  const parsed = storedPolicySchema.safeParse(stored);
+  if (!parsed.success) return null;
+  const rows = Object.fromEntries(
+    ERASURE_ROW_KEYS.map((key) => {
+      const own = choice.safeParse(parsed.data.rows[key]);
+      return [key, own.success ? own.data : { enrolled: false, left: false }];
+    }),
+  ) as ErasureRows;
+  return { ...parsed.data, rows };
+}
 
 /** The rows ticked for a student in this state, in the catalog's order. */
 export function erasureItemsFor(rows: ErasureRows, state: ErasureStudentState): ErasureRowKey[] {
@@ -202,6 +226,8 @@ export interface ErasureReportItem {
 export interface ErasureReport {
   items: ErasureReportItem[];
   filesRemoved: number;
+  /** Files another record of the person uses; they stay in storage. */
+  filesKept: number;
 }
 
 /** The tables each choosable row erases from. `user_documents` and its files belong to three rows. */
@@ -222,16 +248,16 @@ export const ERASURE_ROW_TABLES: { readonly [K in ErasureRowKey]: readonly strin
   OPTIONAL_IDENTITY_NUMBERS: ['user_identifiers'],
   MEDICAL_NOTES: ['student_profiles'],
   BLOOD_GROUP_MOTHER_TONGUE: ['tenant_user_profiles'],
-  OTHER_DOCUMENTS: ['user_documents', 'user_document_files'],
-  ADDRESSES: ['user_addresses'],
-  LEAVE_REASONS: ['leaves', 'leave_files'],
-  NOTIFICATIONS: ['notifications'],
-  ENQUIRY_AND_APPLICATION: [
-    'enquiries',
-    'admission_applications',
+  OTHER_DOCUMENTS: [
+    'user_documents',
+    'user_document_files',
     'application_documents',
     'application_document_files',
   ],
+  ADDRESSES: ['user_addresses'],
+  LEAVE_REASONS: ['leaves', 'leave_files'],
+  NOTIFICATIONS: ['notifications'],
+  ENQUIRY_AND_APPLICATION: ['enquiries', 'admission_applications'],
   GUARDIAN_DETAILS: ['guardian_profiles'],
 };
 
@@ -240,7 +266,12 @@ export const ERASURE_KEPT_TABLES: { readonly [K in ErasureKeptKey]: readonly str
   REGISTER_IDENTITY: ['tenant_user_profiles'],
   REGISTER_ADMISSION: ['student_profiles'],
   REGISTER_PARENTS: ['guardian_profiles', 'student_guardian_links'],
-  REGISTER_EVIDENCE: ['user_documents', 'user_document_files'],
+  REGISTER_EVIDENCE: [
+    'user_documents',
+    'user_document_files',
+    'application_documents',
+    'application_document_files',
+  ],
   ACADEMIC_RECORD: [
     'student_academics',
     'attendance_entries',
@@ -257,4 +288,72 @@ export const ERASURE_KEPT_TABLES: { readonly [K in ErasureKeptKey]: readonly str
   LOGS: ['audit_logs', 'auth_events', 'notification_deliveries', 'impersonation_sessions'],
   SIGN_IN_ACCOUNT: ['users', 'phone_numbers', 'memberships', 'user_profiles'],
   SHARED_RECORDS: ['user_documents', 'user_addresses', 'tenant_user_profiles', 'user_identifiers'],
+  COPIES: ['files', 'export_reports'],
+};
+
+/**
+ * Every personal column of the three profile tables is decided: the row that erases it, or the
+ * kept row it belongs to. A spec fails on a column in neither.
+ */
+export const ERASURE_PROFILE_COLUMNS: Readonly<
+  Record<
+    'student_profiles' | 'tenant_user_profiles' | 'guardian_profiles',
+    Readonly<Record<string, ErasureRowKey | ErasureKeptKey>>
+  >
+> = {
+  student_profiles: {
+    user_id: 'SIGN_IN_ACCOUNT',
+    membership_id: 'SIGN_IN_ACCOUNT',
+    admission_number: 'REGISTER_ADMISSION',
+    admission_date: 'REGISTER_ADMISSION',
+    admission_class: 'REGISTER_ADMISSION',
+    admission_type: 'REGISTER_ADMISSION',
+    academic_status: 'REGISTER_ADMISSION',
+    social_category: 'REGISTER_ADMISSION',
+    caste: 'REGISTER_ADMISSION',
+    is_minority: 'REGISTER_ADMISSION',
+    minority_type: 'REGISTER_ADMISSION',
+    is_bpl: 'REGISTER_ADMISSION',
+    is_cwsn: 'REGISTER_ADMISSION',
+    cwsn_type: 'REGISTER_ADMISSION',
+    is_rte_admitted: 'REGISTER_ADMISSION',
+    rte_certificate: 'REGISTER_ADMISSION',
+    previous_school_name: 'REGISTER_ADMISSION',
+    previous_school_board: 'REGISTER_ADMISSION',
+    previous_school_udise: 'REGISTER_ADMISSION',
+    incoming_tc_number: 'REGISTER_ADMISSION',
+    incoming_tc_date: 'REGISTER_ADMISSION',
+    tc_issued: 'REGISTER_ADMISSION',
+    tc_number: 'REGISTER_ADMISSION',
+    tc_issued_date: 'REGISTER_ADMISSION',
+    tc_reason: 'REGISTER_ADMISSION',
+    date_of_leaving: 'REGISTER_ADMISSION',
+    stream: 'ACADEMIC_RECORD',
+    batch_start_date: 'ACADEMIC_RECORD',
+    batch_end_date: 'ACADEMIC_RECORD',
+    course_name: 'ACADEMIC_RECORD',
+    medical_info: 'MEDICAL_NOTES',
+  },
+  tenant_user_profiles: {
+    user_id: 'SIGN_IN_ACCOUNT',
+    first_name: 'REGISTER_IDENTITY',
+    last_name: 'REGISTER_IDENTITY',
+    gender: 'REGISTER_IDENTITY',
+    date_of_birth: 'REGISTER_IDENTITY',
+    blood_group: 'BLOOD_GROUP_MOTHER_TONGUE',
+    nationality: 'REGISTER_IDENTITY',
+    religion: 'REGISTER_IDENTITY',
+    mother_tongue: 'BLOOD_GROUP_MOTHER_TONGUE',
+    profile_image_file_id: 'PHOTO',
+    search_vector: 'REGISTER_IDENTITY',
+  },
+  guardian_profiles: {
+    user_id: 'SIGN_IN_ACCOUNT',
+    membership_id: 'SIGN_IN_ACCOUNT',
+    occupation: 'GUARDIAN_DETAILS',
+    organization: 'GUARDIAN_DETAILS',
+    designation: 'GUARDIAN_DETAILS',
+    annual_income: 'GUARDIAN_DETAILS',
+    education_level: 'GUARDIAN_DETAILS',
+  },
 };
