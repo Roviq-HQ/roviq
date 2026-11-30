@@ -563,8 +563,9 @@ give each row its institute or remove it, then run the migrations again.
 ## Documents and addresses
 
 Each document and address row names its institute. Nothing is in production yet, so a database whose
-old rows stop that migration is reset. Migrate and start the API together: an API from before the
-migration can no longer save a document.
+old rows stop that migration is reset; the query its message names is not kept for that reason.
+Migrate and start the API together: an API from before the migration can no longer save a document,
+and its erasure of documents fails.
 
 ## PDF generation
 

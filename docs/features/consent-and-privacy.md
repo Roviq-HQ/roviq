@@ -171,16 +171,15 @@ it, or a column of the three profile tables is undecided (`erasure-coverage.spec
   the admin saves one (`ERASURE_POLICY_NOT_SET`). A save against another stored version answers
   `CONCURRENT_MODIFICATION`. A stored setup that lacks a row of the catalog keeps its version, and
   the row counts as not ticked.
+- **Numbers are for who decides.** A reader gets what is erased and kept, a reason other than `SETUP`
+  and the file counts only when they may decide about the request: they may approve every request, in
+  a session of their own, and have no part in this one. Everyone else, and the audit log, gets the
+  rows without a number and no reason but `SETUP` (`withoutNumbers`): the same whatever the person's
+  other records hold and whoever asked. On the screen such a reader sees which rows the setup erases
+  and which it keeps, and that some of it may stay.
 - **The preview** (`dataErasurePreview`) uses the erasers' own conditions, counted in the institute's
-  transaction, so it names what the report will name. Everyone who reads it gets the same numbers. A
-  row that depends on who asks (`GUARDIAN_DETAILS`, `UNCOUNTED_ROWS`) has numbers only for who may
-  approve, has no part in the request, and while a request of the student is pending here. The reason
-  `SHARED` is for who may approve every request, in a session of their own. Where a number or a reason
-  is missing, the screen says some of it may stay.
-- **The report** is shown whole only to who may approve every request, in a session of their own.
-  Everyone else, and the audit log, gets the same numbers without the reason `SHARED`, without file
-  counts, and without numbers or a reason but `SETUP` for rows that depend on who asked
-  (`withoutOtherRecords`): the same whatever the guardians' other children and details are.
+  transaction, so it names what the report will name. It gives numbers only while the request of the
+  student is pending here.
 - **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
   `EXPELLED` and `PASSOUT`, else `ENROLLED`.
 - **Fixed at approval**: `student_state`, `policy_version` and `erase_items` are stored in the
