@@ -94,13 +94,13 @@ export interface ErasureRequestPage {
   totalCount: number;
 }
 
-/** A row as an erasure would leave it now: the same counts its report would give. */
+/** A row as an erasure would leave it now; without numbers where they are not given to the caller. */
 export interface ErasurePreviewItemRecord {
   key: ErasureRowKey;
   /** The setup erases it for a student in this state. */
   ticked: boolean;
-  erased: number;
-  kept: number;
+  erased: number | null;
+  kept: number | null;
   reason: ErasureKeepReason | null;
 }
 
@@ -108,6 +108,8 @@ export interface ErasurePreviewRecord {
   studentState: ErasureStudentState;
   policySet: boolean;
   policyVersion: number | null;
+  /** The counts are those the report would give. */
+  exact: boolean;
   items: ErasurePreviewItemRecord[];
 }
 

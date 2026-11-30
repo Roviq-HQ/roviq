@@ -193,11 +193,17 @@ export class ErasurePreviewItemModel {
   @Field({ description: 'The institute’s setup erases it for a student in this state' })
   ticked!: boolean;
 
-  @Field(() => Int, { description: 'Records an erasure would erase now' })
-  erased!: number;
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Records an erasure would erase now; null when the count is not given',
+  })
+  erased!: number | null;
 
-  @Field(() => Int, { description: 'Records an erasure would keep now' })
-  kept!: number;
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Records an erasure would keep now; null when the count is not given',
+  })
+  kept!: number | null;
 
   @Field(() => ErasureKeepReason, { nullable: true })
   reason!: ErasureKeepReason | null;
@@ -213,6 +219,12 @@ export class ErasurePreviewModel {
 
   @Field(() => Int, { nullable: true, description: 'Version of the setup the items come from' })
   policyVersion!: number | null;
+
+  @Field({
+    description:
+      'true: the counts are those the report would give. Only for who may approve a pending request of the student. Otherwise rows with records of the person have no count, and some of what is listed may stay.',
+  })
+  exact!: boolean;
 
   @Field(() => [ErasurePreviewItemModel])
   items!: ErasurePreviewItemModel[];

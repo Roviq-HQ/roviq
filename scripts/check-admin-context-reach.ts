@@ -134,7 +134,7 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
   'apps/api-gateway/src/institute/certificate/repositories/export-report.drizzle-repository.ts#ExportReportDrizzleRepository.run':
     'Admin role only for a PlatformContext; the institute resolver passes its own InstituteContext from the token and runs under withTenant (cross-institute test in compliance-export.integration.spec.ts). Foreign-id test: compliance-export.integration.spec.ts.',
   'apps/api-gateway/src/institute/data-erasure/repositories/erasure-tally.ts#tallyErasure':
-    'Counts only, writes nothing. The student was read under the caller’s own context with the ability asked on the row, and every count is bounded by that institute or that student’s user. Foreign-id test: data-erasure-requests.integration.spec.ts.',
+    'Counts only, writes nothing. Runs only for a caller who may approve (every row, own session, no part in the request) while a request of the student is PENDING in the caller’s institute; student and request are read under the caller’s own context in one transaction, and every count is bounded by that institute or that student’s user. Foreign-id test: data-erasure-requests.integration.spec.ts.',
   'apps/api-gateway/src/institute/institute-group/repositories/institute-group.drizzle-repository.ts#InstituteGroupDrizzleRepository.create':
     'Reseller scope passes its own reseller id from the token as owner; no existing group is read or changed.',
   'apps/api-gateway/src/institute/management/repositories/institute-details.drizzle-repository.ts#InstituteDetailsDrizzleRepository.asCaller':

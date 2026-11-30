@@ -31,7 +31,7 @@ import { and, count, desc, eq, inArray, isNull, lt, type SQL, sql } from 'drizzl
 import { loadMembers, loadStudents } from '../../privacy/repositories/person-names';
 import { ErasureRequestRepository } from './erasure-request.repository';
 import { coversEveryRequest, erasureRequestInScope } from './erasure-scope';
-import { tallyErasure } from './erasure-tally';
+import { tallyErasure, tallyOwnRows } from './erasure-tally';
 import type {
   CreateErasureRequestData,
   CreateErasureRequestResult,
@@ -402,35 +402,76 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
         .select({ erasurePolicy: instituteConfigsLive.erasurePolicy })
         .from(instituteConfigsLive)
         .where(eq(instituteConfigsLive.tenantId, tenantId));
-      return { student, policy: readErasurePolicy(config?.erasurePolicy) };
+      return {
+        student,
+        policy: readErasurePolicy(config?.erasurePolicy),
+        exact: await this.decidesNow(tx, access, student.id),
+      };
     });
     if (!read) return null;
-    const { student, policy } = read;
+    const { student, policy, exact } = read;
     const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
-    if (!policy) return { studentState, policySet: false, policyVersion: null, items: [] };
-    const held = await tallyErasure(this.db, user, {
+    if (!policy) {
+      return { studentState, policySet: false, policyVersion: null, exact: false, items: [] };
+    }
+    const subjectOf = {
       tenantId,
       studentProfileId: student.id,
       userId: student.userId,
       membershipId: student.membershipId,
-    });
+    };
+    const held = exact
+      ? await tallyErasure(this.db, user, subjectOf)
+      : await tallyOwnRows(this.db, user, subjectOf);
     const ticked = new Set(erasureItemsFor(policy.rows, studentState));
     return {
       studentState,
       policySet: true,
       policyVersion: policy.version,
+      exact,
       items: held.map((item) =>
         ticked.has(item.key)
           ? { ...item, ticked: true }
           : {
               key: item.key,
               ticked: false,
-              erased: 0,
-              kept: item.erased + item.kept,
+              erased: item.erased === null ? null : 0,
+              kept: item.erased === null || item.kept === null ? null : item.erased + item.kept,
               reason: 'SETUP' as const,
             },
       ),
     };
+  }
+
+  /**
+   * The caller may approve a request that is pending for the student here. Exact counts depend on
+   * what the person's other records need, so they are for that decision only.
+   */
+  private async decidesNow(
+    tx: DrizzleDB,
+    { user, ability }: InstituteReadAccess,
+    studentProfileId: string,
+  ): Promise<boolean> {
+    // What the approve operation asks: every row, and a session of the person's own.
+    if (user.isImpersonated || !coversEveryRequest(ability, 'approve')) return false;
+    const pending = await tx
+      .select({
+        id: dataErasureRequestsLive.id,
+        studentProfileId: dataErasureRequestsLive.studentProfileId,
+        requestedById: dataErasureRequestsLive.requestedByMembershipId,
+        guardianId: dataErasureRequestsLive.guardianProfileId,
+      })
+      .from(dataErasureRequestsLive)
+      .where(
+        and(
+          eq(dataErasureRequestsLive.tenantId, user.tenantId),
+          eq(dataErasureRequestsLive.studentProfileId, studentProfileId),
+          eq(dataErasureRequestsLive.status, 'PENDING'),
+        ),
+      );
+    // Somebody else approves it, so recording a request opens nothing to its author.
+    const own = await ownRequests(tx, user, pending);
+    return pending.some((request) => !own.has(request.id));
   }
 
   /** Whoever asked takes it back, whatever their role is. */

@@ -3033,6 +3033,10 @@ type ErasurePolicy {
 
 """What an erasure would erase now; counts only"""
 type ErasurePreview {
+  """
+  true: the counts are those the report would give. Only for who may approve a pending request of the student. Otherwise rows with records of the person have no count, and some of what is listed may stay.
+  """
+  exact: Boolean!
   items: [ErasurePreviewItem!]!
 
   """false: the institute has not set up what is erased; no items"""
@@ -3044,11 +3048,11 @@ type ErasurePreview {
 }
 
 type ErasurePreviewItem {
-  """Records an erasure would erase now"""
-  erased: Int!
+  """Records an erasure would erase now; null when the count is not given"""
+  erased: Int
 
-  """Records an erasure would keep now"""
-  kept: Int!
+  """Records an erasure would keep now; null when the count is not given"""
+  kept: Int
   key: ErasureRowKey!
   reason: ErasureKeepReason
 
@@ -6424,7 +6428,7 @@ type Query {
   dataErasurePolicy: ErasurePolicy
 
   """
-  What an erasure would erase for a student now. Counts only; a guardian sees a linked child.
+  What an erasure would erase for a student now. Counts only, exact for who may approve a pending request of the student; a guardian sees a linked child.
   """
   dataErasurePreview(studentProfileId: ID!): ErasurePreview!
   dataErasureRequest(id: ID!): DataErasureRequest!

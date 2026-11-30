@@ -19,7 +19,10 @@ import {
   instituteConfigs,
   studentGuardianLinks,
   studentProfiles,
+  tenantUserProfiles,
   userAddresses,
+  userDocuments,
+  userIdentifiers,
 } from '@roviq/database';
 import { TemporalClientService } from '@roviq/temporal';
 import {
@@ -50,7 +53,7 @@ const REQUEST = `id studentProfileId channel status note overdue requestedByCall
 const CREATE = /* GraphQL */ `mutation Create($input: RequestDataErasureInput!) { requestDataErasure(input: $input) { ${REQUEST} } }`;
 const ONE = /* GraphQL */ `query One($id: ID!) { dataErasureRequest(id: $id) { ${REQUEST} } }`;
 const LIST = /* GraphQL */ `query List($filter: DataErasureFilterInput, $first: Int, $after: String) { dataErasureRequests(filter: $filter, first: $first, after: $after) { totalCount pageInfo { hasNextPage endCursor } edges { node { ${REQUEST} } } } }`;
-const PREVIEW = /* GraphQL */ `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policySet policyVersion items { key ticked erased kept reason } } }`;
+const PREVIEW = /* GraphQL */ `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policySet policyVersion exact items { key ticked erased kept reason } } }`;
 const WITHDRAW = /* GraphQL */ `mutation Withdraw($id: ID!) { withdrawDataErasureRequest(id: $id) { ${REQUEST} } }`;
 const APPROVE = /* GraphQL */ `mutation Approve($id: ID!, $version: Int!, $state: ErasureStudentState!) { approveDataErasureRequest(id: $id, expectedPolicyVersion: $version, expectedStudentState: $state) { run request { ${REQUEST} } } }`;
 const RETRY = /* GraphQL */ `mutation Retry($id: ID!) { retryDataErasureRequest(id: $id) { run request { ${REQUEST} } } }`;
@@ -991,7 +994,7 @@ describe('erasure requests (ROV-271)', () => {
           policySet: boolean;
           studentState: string;
           policyVersion: number | null;
-          items: { key: string; ticked: boolean; erased: number; kept: number }[];
+          items: { key: string; ticked: boolean; erased: number | null; kept: number | null }[];
         };
       }>(home.token, PREVIEW, { id: home.child.id });
       const preview = seen.data?.dataErasurePreview;
@@ -1004,8 +1007,8 @@ describe('erasure requests (ROV-271)', () => {
       expect(preview?.items.find(({ key }) => key === 'ADDRESSES')).toEqual({
         key: 'ADDRESSES',
         ticked: false,
-        erased: 0,
-        kept: 1,
+        erased: null,
+        kept: null,
         reason: 'SETUP',
       });
       expect(preview?.items.filter(({ ticked }) => ticked).map(({ key }) => key)).toEqual(
@@ -1027,8 +1030,223 @@ describe('erasure requests (ROV-271)', () => {
         studentState: 'ENROLLED',
         policySet: false,
         policyVersion: null,
+        exact: false,
         items: [],
       });
+    });
+  });
+
+  describe('what the preview tells of the person’s other records', () => {
+    interface Preview {
+      exact: boolean;
+      items: { key: string; erased: number | null; kept: number | null; reason: string | null }[];
+    }
+    const previewOf = async (token: string, studentProfileId: string): Promise<Preview> => {
+      const res = await send<{ dataErasurePreview: Preview }>(token, PREVIEW, {
+        id: studentProfileId,
+      });
+      if (!res.data) throw new Error(`no preview: ${JSON.stringify(res.errors)}`);
+      return res.data.dataErasurePreview;
+    };
+    const item = (preview: Preview, key: string) => preview.items.find((one) => one.key === key);
+
+    /** The person's own records, whoever put them there. */
+    const addPersonal = (userId: string, author: string) =>
+      fx.asAdmin(async (tx) => {
+        const by = { createdBy: author, updatedBy: author };
+        await tx.insert(userAddresses).values({
+          userId,
+          type: 'CURRENT',
+          line1: '1 Street',
+          city: 'Pune',
+          state: 'MH',
+          postalCode: '411001',
+          ...by,
+        });
+        await tx.insert(userDocuments).values([
+          { userId, type: 'AADHAAR_CARD', ...by },
+          { userId, type: 'INCOME_CERTIFICATE', ...by },
+          { userId, type: 'PASSPORT_PHOTO', ...by },
+        ]);
+      });
+
+    async function pair() {
+      const plain = await fx.family(a, 'WITHDRAWN');
+      const elsewhere = await fx.family(a, 'WITHDRAWN');
+      for (const { child } of [plain, elsewhere]) {
+        await addPersonal(child.userId, a.userId);
+        await fx.asAdmin((tx) =>
+          tx
+            .update(studentProfiles)
+            .set({ medicalInfo: { allergies: ['Peanuts'] } })
+            .where(eq(studentProfiles.id, child.id)),
+        );
+      }
+      return { plain, elsewhere };
+    }
+
+    /** The other institute's membership, with its photo, number, document and address of the person. */
+    async function joinElsewhere(child: Family['child']) {
+      await fx.join(b, child.userId, b.roleId);
+      await fx.asAdmin(async (tx) => {
+        await tx
+          .update(tenantUserProfiles)
+          .set({ bloodGroup: 'O+' })
+          .where(
+            and(
+              eq(tenantUserProfiles.userId, child.userId),
+              eq(tenantUserProfiles.tenantId, b.tenantId),
+            ),
+          );
+        await tx.insert(userIdentifiers).values({
+          tenantId: b.tenantId,
+          userId: child.userId,
+          type: 'PASSPORT',
+          valuePlain: randomUUID().slice(0, 8),
+          ...BY,
+        });
+        await tx.insert(userDocuments).values({
+          userId: child.userId,
+          type: 'INCOME_CERTIFICATE',
+          createdBy: b.userId,
+          updatedBy: b.userId,
+        });
+        await tx.insert(userAddresses).values({
+          userId: child.userId,
+          type: 'PERMANENT',
+          line1: '2 Street',
+          city: 'Pune',
+          state: 'MH',
+          postalCode: '411001',
+          createdBy: b.userId,
+          updatedBy: b.userId,
+        });
+      });
+    }
+
+    it('should be the same for a guardian, a clerk and an approver without a pending request', async () => {
+      const { plain, elsewhere } = await pair();
+      const readers = (home: Family) => [home.token, clerk.token, principal.token, adminToken];
+      const before = await Promise.all(
+        readers(elsewhere).map((token) => previewOf(token, elsewhere.child.id)),
+      );
+      await joinElsewhere(elsewhere.child);
+      const after = await Promise.all(
+        readers(elsewhere).map((token) => previewOf(token, elsewhere.child.id)),
+      );
+      const without = await Promise.all(
+        readers(plain).map((token) => previewOf(token, plain.child.id)),
+      );
+      expect(JSON.stringify(after)).toBe(JSON.stringify(before));
+      expect(JSON.stringify(after)).toBe(JSON.stringify(without));
+      for (const preview of after) {
+        expect(preview.exact).toBe(false);
+        for (const key of ['PHOTO', 'AADHAAR_CARD_SCAN', 'OTHER_DOCUMENTS', 'ADDRESSES']) {
+          expect(item(preview, key)).toMatchObject({ erased: null, kept: null, reason: null });
+        }
+        // The institute's own rows are counted.
+        expect(item(preview, 'MEDICAL_NOTES')).toMatchObject({ erased: 1, kept: 0 });
+      }
+    });
+
+    it('should be exact for an approver while a request is pending, and for nobody else', async () => {
+      const { plain, elsewhere } = await pair();
+      await joinElsewhere(elsewhere.child);
+      await asked(plain.token, plain.child.id);
+      await asked(elsewhere.token, elsewhere.child.id);
+      for (const token of [principal.token, adminToken]) {
+        const without = await previewOf(token, plain.child.id);
+        const withOther = await previewOf(token, elsewhere.child.id);
+        expect([without.exact, withOther.exact]).toEqual([true, true]);
+        expect(item(without, 'ADDRESSES')).toMatchObject({ erased: 1, kept: 0, reason: null });
+        expect(item(withOther, 'ADDRESSES')).toMatchObject({
+          erased: 0,
+          kept: 2,
+          reason: 'SHARED',
+        });
+      }
+      for (const [one, other] of [
+        [plain.token, elsewhere.token],
+        [clerk.token, clerk.token],
+      ] as const) {
+        const without = await previewOf(one, plain.child.id);
+        expect(without.exact).toBe(false);
+        expect(JSON.stringify(await previewOf(other, elsewhere.child.id))).toBe(
+          JSON.stringify(without),
+        );
+      }
+    });
+
+    it.each([
+      'APPROVED',
+      'REJECTED',
+      'WITHDRAWN',
+    ] as const)('should not be exact once the request is %s', async (status) => {
+      const home = await fx.family(a, 'WITHDRAWN');
+      const { id } = await asked(home.token, home.child.id);
+      expect((await previewOf(principal.token, home.child.id)).exact).toBe(true);
+      const answer =
+        status === 'APPROVED'
+          ? await approve(principal.token, id, { state: 'LEFT' })
+          : status === 'REJECTED'
+            ? await send(principal.token, REJECT, { id, reason: REASON })
+            : await send(home.token, WITHDRAW, { id });
+      expect(answer.errors).toBeUndefined();
+      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
+    });
+
+    it('should not be exact by another student’s request, nor by one in another institute', async () => {
+      const home = await fx.family(a, 'WITHDRAWN');
+      const other = await fx.family(a, 'WITHDRAWN');
+      await asked(other.token, other.child.id);
+      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
+      // The same person studies in the other institute, and a request is pending there.
+      const there = await fx.join(b, home.child.userId, b.roleId);
+      await fx.asAdmin(async (tx) => {
+        const [profile] = await tx
+          .insert(studentProfiles)
+          .values({
+            tenantId: b.tenantId,
+            userId: home.child.userId,
+            membershipId: there.membershipId,
+            admissionNumber: `ERA-${randomUUID().slice(0, 8)}`,
+            admissionDate: '2025-04-01',
+            admissionType: 'NEW',
+            socialCategory: 'GENERAL',
+            ...BY,
+          })
+          .returning({ id: studentProfiles.id });
+        await tx.insert(dataErasureRequests).values({
+          tenantId: b.tenantId,
+          studentProfileId: profile.id,
+          requestedByMembershipId: b.membershipId,
+          channel: 'WRITTEN',
+          dueAt: new Date(Date.now() + 86_400_000),
+          ...BY,
+        });
+      });
+      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
+    });
+
+    it('should not be exact for whoever recorded it, a conditional role, or an impersonator', async () => {
+      const home = await fx.family(a, 'WITHDRAWN');
+      await asked(principal.token, home.child.id);
+      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
+      expect((await previewOf(adminToken, home.child.id)).exact).toBe(true);
+      const roleId = await fx.role(a, [
+        {
+          action: 'manage',
+          subject: 'DataErasureRequest',
+          conditions: { studentProfileId: { $in: [home.child.id] } },
+        },
+      ]);
+      const limited = await fx.join(a, await fx.person('Limited'), roleId);
+      expect((await previewOf(limited.token, home.child.id)).exact).toBe(false);
+      const admin = { userId: a.userId, membershipId: a.membershipId, roleId: a.roleId };
+      for (const readOnly of [false, true]) {
+        const token = await fx.impersonate(a, admin, readOnly);
+        expect((await previewOf(token, home.child.id)).exact).toBe(false);
+      }
     });
   });
 

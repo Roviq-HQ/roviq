@@ -78,6 +78,8 @@ export interface ErasureOutcome extends ErasureTally {
  */
 export interface ErasureStep {
   as: 'institute' | 'admin';
+  /** Its rows belong to the person, not to the institute: whoever put them there. */
+  personal?: true;
   count(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureTally>;
   run(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureOutcome>;
 }
@@ -139,6 +141,7 @@ const documents = (key: ErasureRowKey): ErasureStep => {
     and(eq(userDocuments.userId, userId), inArray(userDocuments.type, documentTypes(key)));
   return {
     as: 'admin',
+    personal: true,
     count: async (tx, { userId, sharedAnywhere }) =>
       allOrKept(await rows(tx, userDocuments, own(userId)), sharedAnywhere),
     async run(tx, { userId, sharedAnywhere }) {
@@ -290,6 +293,7 @@ const bloodGroupAndMotherTongue: ErasureStep = {
 
 const addresses: ErasureStep = {
   as: 'admin',
+  personal: true,
   count: async (tx, { userId, sharedAnywhere }) =>
     allOrKept(await rows(tx, userAddresses, eq(userAddresses.userId, userId)), sharedAnywhere),
   async run(tx, subject) {
