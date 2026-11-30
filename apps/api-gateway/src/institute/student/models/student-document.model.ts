@@ -6,8 +6,7 @@ import type { FileRecord } from '../../../files/repositories/types';
 
 registerEnumType(UserDocumentType, {
   name: 'UserDocumentType',
-  description:
-    'Document category — mirrors the 17 values enforced by the user_documents.type CHECK constraint.',
+  description: 'Document category.',
 });
 
 /**

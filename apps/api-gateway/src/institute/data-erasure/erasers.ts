@@ -59,7 +59,7 @@ export interface ErasureSubject {
   guardianProfileId: string | null;
   /** The person holds another role in the institute (a former student who teaches here). */
   sharedHere: boolean;
-  /** The person holds another membership in any institute. Known to an `admin` step only. */
+  /** The person holds another membership in any institute. No step decides by it. */
   sharedAnywhere: boolean;
 }
 
@@ -77,12 +77,11 @@ export interface ErasureOutcome extends ErasureTally {
 
 /**
  * One transaction. `institute` runs as the institute under row security. `admin` is for what the
- * institute role cannot do: every statement is bounded by the institute, or by the student's user
- * for tables that belong to a person.
+ * institute role cannot do: every statement is bounded by the institute.
  */
 export interface ErasureStep {
   as: 'institute' | 'admin';
-  /** Its rows belong to the person, not to the institute: whoever put them there. */
+  /** Its rows are counted only for who decides (`UNCOUNTED_ROWS`). */
   personal?: true;
   /** What it erases depends on who asked. */
   perRequest?: true;
@@ -566,8 +565,8 @@ export async function guardianWhoAsked(
 }
 
 /**
- * Whether the person's other memberships need their rows: another role in the institute, or a
- * membership anywhere (an institute's transaction sees its own ones only). An ended one does not count.
+ * The person's other memberships: another role in the institute, which needs their rows, or one
+ * anywhere (an institute's transaction sees its own ones only). An ended one does not count.
  */
 export async function sharedWith(
   tx: DrizzleDB,
@@ -601,8 +600,8 @@ export const ERASERS: { readonly [K in ErasureRowKey]: readonly ErasureStep[] } 
 };
 
 /**
- * Rows counted only for who decides: they hold records of the person, whose other records need
- * some of them, or depend on who asked.
+ * Rows counted only for who decides: documents and addresses, which another role of the person may
+ * need, or rows that depend on who asked.
  */
 export const UNCOUNTED_ROWS: ReadonlySet<ErasureRowKey> = new Set(
   ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.personal || step.perRequest)),
