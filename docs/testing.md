@@ -152,6 +152,11 @@ Tested in `libs/database/src/__tests__/data-retention.integration.spec.ts`, each
 - A retention period outside its bounds is stored by no role.
 - No role changes `closed_at` on a stored row: it is the moment an enquiry or application was closed, kept while it stays closed and empty while it is open.
 
+Tested in `libs/database/src/__tests__/data-erasure-requests.integration.spec.ts`, each attempted:
+
+- `roviq_app` reads and writes its own institute's erasure requests only, changes the columns of the decision and the run only, and cannot delete one. The reseller role reads none.
+- A request starts pending and moves forward only, and what it erases is fixed once approved, for every role. A student has one request that is not finished; a completed one has no file left.
+
 The E2E sections keep the numbering used when the suite was first written, which is one higher than the issue's from 16 on.
 
 CI runs the database and session specs as the named step **Auth Security Invariants** in the `test` job, before the full integration suite. The E2E spec runs in the `e2e-api` job.

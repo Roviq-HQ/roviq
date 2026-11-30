@@ -615,6 +615,7 @@ Default institute roles:
 - Consent: a parent's rule covers only their linked children; `consentStatusForStudent` refuses another family's child with `FORBIDDEN`.
 - Privacy notice (`PrivacyNotice`): only `institute_admin` publishes and reads the history (through `manage all`); every member reads the notice in force (`docs/features/consent-and-privacy.md`).
 - Concerns about personal data (`Grievance`): `principal` and `institute_admin` read and answer every one; a member raises and reads their own without an ability, found by the token's membership. No grievance operation is open to an impersonation session.
+- Erasure requests (`DataErasureRequest`): `principal` and `institute_admin` record, decide and follow every one, `admin_clerk` records and follows them, a parent asks for, reads and takes back their own request for linked children (`erasure-scope.ts`; another family's answers `ERASURE_REQUEST_NOT_FOUND`). What is erased is set up with `update_config Institute`. No write is open to an impersonation session.
 - `support_staff` reads no student data. Every role that reads students also reads standards and sections, which the student list filters by.
 - Institute setup creates the default roles (`seedDefaultRoles`). The essential seed, which runs on every deploy, rewrites the abilities of every institute's existing default roles from the code (`refreshDefaultRoleAbilities`); it creates no role and leaves each role's navigation, which the institute may have changed. A role keeps its old abilities in the ability cache for up to five minutes.
 

@@ -307,7 +307,8 @@ Environment variables live in `.env` (gitignored). Copy `.env.example` to `.env`
 | INSTITUTE_SETUP_WORKER_ENABLED | `true` runs the institute setup worker (task queue `institute-setup`) in this gateway (ROV-232). Unset or anything else: off, and an approved institute request never finishes setup |
 | BILLING_WORKER_ENABLED | EE: `true` runs the billing worker (task queue `billing-automation`) in this gateway (ROV-295). Unset or anything else: off, and a deleted reseller's billing cleanup never runs |
 | AUDIT_PARTITION_WORKER_ENABLED | `true` runs the audit partition worker (task queue `audit-maintenance`) in this gateway and creates or updates its `audit-partition-cron` schedule (ROV-232). Unset or anything else: off, and audit partitions past retention are never detached |
-| DATA_ERASURE_WORKER_ENABLED | `true` runs the data erasure worker (task queue `data-erasure`) in this gateway and keeps the `privacy-retention-daily` schedule (ROV-172). Unset or anything else: off, and nothing is erased even where an institute has set a retention period |
+| DATA_ERASURE_EXECUTION | `enabled` lets an approved erasure request erase data for good (ROV-271). Unset or `disabled`: off; any other value stops the gateway |
+| DATA_ERASURE_WORKER_ENABLED | `true` runs the data erasure worker (task queue `data-erasure`: erasure requests and retention) in this gateway and keeps the `privacy-retention-daily` schedule (ROV-172, ROV-271). Unset or anything else: off, and nothing is erased even where an institute has set a retention period |
 | STRIPE_SECRET_KEY | Stripe API key (use sk_test_... for dev) |
 | STRIPE_WEBHOOK_SECRET | Validates incoming Stripe webhook signatures |
 | SENTRY_DSN | Sentry error tracking (leave empty to disable) |

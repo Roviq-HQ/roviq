@@ -478,6 +478,20 @@ Concerns are not shown in a "View as" session. A concern about a child you are n
 
 **Concerns raised** is shown to the institute admin and the principal. Filter by status or **Overdue**, click a number to open it, **Mark as in progress** if you need time, then write the answer and click **Send answer**. An answer cannot be changed.
 
+**Erase a child's data** is shown to guardians:
+
+1. Click **Ask to erase data** and choose the child. You see what would be erased now, what is kept for now, and what is always kept.
+2. Add a note if you like, click **Send the request** and confirm. The institute answers within 90 days; the request, its status and the result stay on the page.
+3. Until the institute decides, **Take back** withdraws the request.
+
+**Erasure requests** is shown to the institute admin, the principal and the clerk. **Record a written request** is for one that came on paper. Click a student to open a request:
+
+- The admin and the principal **Approve** or **Reject** it. Rejecting needs a reason the family reads. Approving asks for the student's admission number, erases at once what is listed, and cannot be undone.
+- A request that **Stopped** says why; **Run it again** continues it.
+- While erasing is not switched on by Roviq, requests can be recorded and rejected, not approved.
+
+**What an erasure request erases** is set up by the institute admin: for each kind of data, whether it is erased **while enrolled** and **after leaving**. **Use the recommended setup** fills in Roviq's suggestion; nothing applies until you click **Save**. Requests cannot be approved before the first save, and a request that is already approved keeps what was set up then. The admission register, certificates, consent history and logs are always kept.
+
 **Automatic erasure** is shown to the institute admin. It is off until you set a period:
 
 1. Click **Change** and enter the months for closed enquiries (6 to 120), the days for applications without admission (90 to 3,650), or both. An empty field keeps that data.
