@@ -1,6 +1,11 @@
-import type { GrievanceContact } from '@roviq/common-types';
+import {
+  CLOSED_ENQUIRY_RETENTION_MONTHS,
+  type DataRetention,
+  type GrievanceContact,
+  NON_ADMITTED_APPLICATION_RETENTION_DAYS,
+} from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
-import { foreignKey, jsonb, pgTable, time, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { check, foreignKey, jsonb, pgTable, time, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { tenantColumns } from '../common/columns';
 import { attendanceType } from '../common/enums';
 import { tenantPolicies } from '../common/rls-policies';
@@ -44,6 +49,20 @@ export type AdmissionNumberConfig = {
   no_prefix_from_class: number;
 };
 
+/**
+ * One period of `data_retention`: the key is present, and holds JSON null or a whole number
+ * inside the bounds. The cast runs only on a value already known to be digits.
+ */
+function retentionPeriodIsValid(key: string, bounds: { min: number; max: number }) {
+  const value = sql.raw(`"data_retention"->'${key}'`);
+  return sql`CASE
+      WHEN jsonb_typeof(${value}) = 'null' THEN true
+      WHEN jsonb_typeof(${value}) = 'number' AND (${value})::text ~ '^[0-9]{1,5}$'
+        THEN (${value})::text::integer BETWEEN ${sql.raw(String(bounds.min))} AND ${sql.raw(String(bounds.max))}
+      ELSE false
+    END`;
+}
+
 // ── Table definition ───────────────────────────────────
 
 export const instituteConfigs = pgTable(
@@ -83,6 +102,11 @@ export const instituteConfigs = pgTable(
       }),
     /** Whom a family contacts about personal data; shown with the privacy notice. */
     grievanceContact: jsonb('grievance_contact').$type<GrievanceContact>(),
+    /**
+     * How long the institute keeps closed enquiries and applications that did not lead to an
+     * admission. NULL, or a period of null, is off: nothing is erased automatically.
+     */
+    dataRetention: jsonb('data_retention').$type<DataRetention>(),
     ...tenantColumns,
   },
   (table) => [
@@ -95,6 +119,16 @@ export const instituteConfigs = pgTable(
     uniqueIndex('institute_configs_tenant_id_key')
       .on(table.tenantId)
       .where(sql`${table.deletedAt} IS NULL`),
+    // The bounds hold for every role: a period too short to be meant cannot be stored.
+    check(
+      'chk_institute_configs_data_retention',
+      sql`${table.dataRetention} IS NULL OR (
+        jsonb_typeof(${table.dataRetention}) = 'object'
+        AND ${table.dataRetention} - 'closedEnquiryMonths' - 'nonAdmittedApplicationDays' = '{}'::jsonb
+        AND ${retentionPeriodIsValid('closedEnquiryMonths', CLOSED_ENQUIRY_RETENTION_MONTHS)}
+        AND ${retentionPeriodIsValid('nonAdmittedApplicationDays', NON_ADMITTED_APPLICATION_RETENTION_DAYS)}
+      )`,
+    ),
     ...tenantPolicies('institute_configs'),
   ],
 );
