@@ -54,7 +54,7 @@ const REQUEST = `id studentProfileId channel status note overdue requestedByCall
 const CREATE = /* GraphQL */ `mutation Create($input: RequestDataErasureInput!) { requestDataErasure(input: $input) { ${REQUEST} } }`;
 const ONE = /* GraphQL */ `query One($id: ID!) { dataErasureRequest(id: $id) { ${REQUEST} } }`;
 const LIST = /* GraphQL */ `query List($filter: DataErasureFilterInput, $first: Int, $after: String) { dataErasureRequests(filter: $filter, first: $first, after: $after) { totalCount pageInfo { hasNextPage endCursor } edges { node { ${REQUEST} } } } }`;
-const PREVIEW = /* GraphQL */ `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policySet policyVersion exact items { key ticked erased kept reason } } }`;
+const PREVIEW = /* GraphQL */ `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policySet policyVersion items { key ticked erased kept reason } } }`;
 const WITHDRAW = /* GraphQL */ `mutation Withdraw($id: ID!) { withdrawDataErasureRequest(id: $id) { ${REQUEST} } }`;
 const APPROVE = /* GraphQL */ `mutation Approve($id: ID!, $version: Int!, $state: ErasureStudentState!) { approveDataErasureRequest(id: $id, expectedPolicyVersion: $version, expectedStudentState: $state) { run request { ${REQUEST} } } }`;
 const RETRY = /* GraphQL */ `mutation Retry($id: ID!) { retryDataErasureRequest(id: $id) { run request { ${REQUEST} } } }`;
@@ -746,10 +746,18 @@ describe('erasure requests (ROV-271)', () => {
         expect(codeOf(await approve(staff.token, id, { state: 'LEFT' }))).toBe(
           ErrorCode.ERASURE_OWN_REQUEST,
         );
-        const shown = await send<{ dataErasurePreview: { exact: boolean } }>(staff.token, PREVIEW, {
-          id: home.child.id,
+        const shown = await send<{ dataErasurePreview: { items: object[] } }>(
+          staff.token,
+          PREVIEW,
+          { id: home.child.id },
+        );
+        expect(shown.data?.dataErasurePreview.items).toContainEqual({
+          key: 'GUARDIAN_DETAILS',
+          ticked: true,
+          erased: null,
+          kept: null,
+          reason: null,
         });
-        expect(shown.data?.dataErasurePreview.exact).toBe(false);
       };
       await check();
       await fx.asAdmin(async (tx) => {
@@ -1056,6 +1064,13 @@ describe('erasure requests (ROV-271)', () => {
       expect(preview?.items.find(({ key }) => key === 'ADDRESSES')).toEqual({
         key: 'ADDRESSES',
         ticked: false,
+        erased: 0,
+        kept: 1,
+        reason: 'SETUP',
+      });
+      expect(preview?.items.find(({ key }) => key === 'GUARDIAN_DETAILS')).toEqual({
+        key: 'GUARDIAN_DETAILS',
+        ticked: false,
         erased: null,
         kept: null,
         reason: 'SETUP',
@@ -1079,7 +1094,6 @@ describe('erasure requests (ROV-271)', () => {
         studentState: 'ENROLLED',
         policySet: false,
         policyVersion: null,
-        exact: false,
         items: [],
       });
     });
@@ -1087,7 +1101,6 @@ describe('erasure requests (ROV-271)', () => {
 
   describe('what the preview tells of the person’s other records', () => {
     interface Preview {
-      exact: boolean;
       items: { key: string; erased: number | null; kept: number | null; reason: string | null }[];
     }
     const previewOf = async (token: string, studentProfileId: string): Promise<Preview> => {
@@ -1098,6 +1111,13 @@ describe('erasure requests (ROV-271)', () => {
       return res.data.dataErasurePreview;
     };
     const item = (preview: Preview, key: string) => preview.items.find((one) => one.key === key);
+    const NOT_COUNTED = { erased: null, kept: null, reason: null };
+    /** Whether the reader is told what is erased of the guardian who asked. */
+    const counted = async (token: string, studentProfileId: string) => {
+      const row = item(await previewOf(token, studentProfileId), 'GUARDIAN_DETAILS');
+      if (row?.erased === null) expect(row).toMatchObject(NOT_COUNTED);
+      return row?.erased !== null;
+    };
 
     /** What the institute holds of the person. */
     const addPersonal = (userId: string, { tenantId, userId: author }: TestInstitute) =>
@@ -1176,66 +1196,101 @@ describe('erasure requests (ROV-271)', () => {
       });
     }
 
-    it('should be the same for a guardian, a clerk and an approver without a pending request', async () => {
+    it('should be the same for everyone with and without another institute', async () => {
       const { plain, elsewhere } = await pair();
       const readers = (home: Family) => [home.token, clerk.token, principal.token, adminToken];
-      const before = await Promise.all(
-        readers(elsewhere).map((token) => previewOf(token, elsewhere.child.id)),
-      );
+      const all = async (home: Family) =>
+        JSON.stringify(
+          await Promise.all(readers(home).map((token) => previewOf(token, home.child.id))),
+        );
+      const before = await all(elsewhere);
       await joinElsewhere(elsewhere.child);
-      const after = await Promise.all(
-        readers(elsewhere).map((token) => previewOf(token, elsewhere.child.id)),
-      );
-      const without = await Promise.all(
-        readers(plain).map((token) => previewOf(token, plain.child.id)),
-      );
-      expect(JSON.stringify(after)).toBe(JSON.stringify(before));
-      expect(JSON.stringify(after)).toBe(JSON.stringify(without));
-      for (const preview of after) {
-        expect(preview.exact).toBe(false);
+      expect(await all(elsewhere)).toBe(before);
+      expect(await all(plain)).toBe(before);
+      for (const token of readers(elsewhere)) {
+        const preview = await previewOf(token, elsewhere.child.id);
         for (const key of [
           'PHOTO',
           'AADHAAR_CARD_SCAN',
           'OTHER_DOCUMENTS',
           'ADDRESSES',
-          // Depends on who asks.
-          'GUARDIAN_DETAILS',
+          'MEDICAL_NOTES',
         ]) {
-          expect(item(preview, key)).toMatchObject({ erased: null, kept: null, reason: null });
+          expect(item(preview, key)).toMatchObject({ erased: 1, kept: 0, reason: null });
         }
-        // The institute's own rows are counted.
-        expect(item(preview, 'MEDICAL_NOTES')).toMatchObject({ erased: 1, kept: 0 });
+        expect(item(preview, 'GUARDIAN_DETAILS')).toMatchObject(NOT_COUNTED);
       }
+      // Also for the decision about a pending request.
+      for (const home of [plain, elsewhere]) await asked(home.token, home.child.id);
+      const deciding = await all(elsewhere);
+      expect(deciding).toBe(await all(plain));
+      expect(await counted(principal.token, elsewhere.child.id)).toBe(true);
     });
 
-    it('should be exact for an approver while a request is pending, and for nobody else', async () => {
-      const { plain, elsewhere } = await pair();
-      await joinElsewhere(elsewhere.child);
-      // Another role in this institute is what keeps the rows.
+    it('should be the same in each institute of a person who studied in both', async () => {
+      const here = await fx.family(a, 'WITHDRAWN');
+      await addPersonal(here.child.userId, a);
+      const there = await fx.enrol(b, here.child.userId, 'WITHDRAWN');
+      await fx.guardian(b, [there.id]);
+      await addPersonal(here.child.userId, b);
+      const mine = await previewOf(adminToken, here.child.id);
+      expect(item(mine, 'OTHER_DOCUMENTS')).toMatchObject({ erased: 1, kept: 0 });
+      expect(item(mine, 'ADDRESSES')).toMatchObject({ erased: 1, kept: 0 });
+      expect(await previewOf(fx.tokenOf(b), there.id)).toEqual(mine);
+    });
+
+    it('should count the same for everyone, and name what is shared to whoever may approve', async () => {
       const worksHere = await fx.family(a, 'WITHDRAWN');
-      await addPersonal(worksHere.child.userId, a);
-      await fx.join(a, worksHere.child.userId, a.roleId);
-      for (const home of [plain, elsewhere, worksHere]) await asked(home.token, home.child.id);
-      for (const token of [principal.token, adminToken]) {
-        const without = await previewOf(token, plain.child.id);
-        const withOther = await previewOf(token, elsewhere.child.id);
-        expect([without.exact, withOther.exact]).toEqual([true, true]);
-        expect(item(without, 'ADDRESSES')).toMatchObject({ erased: 1, kept: 0, reason: null });
-        expect(withOther).toEqual(without);
-        const shared = await previewOf(token, worksHere.child.id);
-        expect(item(shared, 'ADDRESSES')).toMatchObject({ erased: 0, kept: 1, reason: 'SHARED' });
-        expect(item(shared, 'OTHER_DOCUMENTS')).toMatchObject({ kept: 1, reason: 'SHARED' });
-      }
-      for (const [one, other] of [
-        [plain.token, elsewhere.token],
-        [clerk.token, clerk.token],
-      ] as const) {
-        const without = await previewOf(one, plain.child.id);
-        expect(without.exact).toBe(false);
-        expect(JSON.stringify(await previewOf(other, elsewhere.child.id))).toBe(
-          JSON.stringify(without),
-        );
-      }
+      const { id, userId } = worksHere.child;
+      await addPersonal(userId, a);
+      await fx.asAdmin((tx) =>
+        tx.insert(userIdentifiers).values({
+          tenantId: a.tenantId,
+          userId,
+          type: 'PASSPORT',
+          valuePlain: randomUUID().slice(0, 8),
+          ...BY,
+        }),
+      );
+      await fx.join(a, userId, a.roleId);
+      const limited = await fx.join(
+        a,
+        await fx.person('Limited'),
+        await fx.role(a, [
+          {
+            action: 'manage',
+            subject: 'DataErasureRequest',
+            conditions: { studentProfileId: { $in: [id] } },
+          },
+        ]),
+      );
+      const others = [worksHere.token, clerk.token, limited.token, await fx.impersonate(a, a)];
+      const check = async (guardianCounted: boolean) => {
+        const whole = await previewOf(principal.token, id);
+        expect(await previewOf(adminToken, id)).toEqual(whole);
+        for (const key of [
+          'PHOTO',
+          'AADHAAR_CARD_SCAN',
+          'OPTIONAL_IDENTITY_NUMBERS',
+          'OTHER_DOCUMENTS',
+          'ADDRESSES',
+        ]) {
+          expect(item(whole, key)).toMatchObject({ erased: 0, kept: 1, reason: 'SHARED' });
+        }
+        expect(await counted(principal.token, id)).toBe(guardianCounted);
+        for (const token of others) {
+          expect((await previewOf(token, id)).items).toEqual(
+            whole.items.map((row) =>
+              row.key === 'GUARDIAN_DETAILS'
+                ? { ...row, ...NOT_COUNTED }
+                : { ...row, reason: null },
+            ),
+          );
+        }
+      };
+      await check(false);
+      await asked(worksHere.token, id);
+      await check(true);
     });
 
     it('should count the details of the guardian who asked, portal or written', async () => {
@@ -1260,10 +1315,10 @@ describe('erasure requests (ROV-271)', () => {
       'APPROVED',
       'REJECTED',
       'WITHDRAWN',
-    ] as const)('should not be exact once the request is %s', async (status) => {
+    ] as const)('should not count them once the request is %s', async (status) => {
       const home = await fx.family(a, 'WITHDRAWN');
       const { id } = await asked(home.token, home.child.id);
-      expect((await previewOf(principal.token, home.child.id)).exact).toBe(true);
+      expect(await counted(principal.token, home.child.id)).toBe(true);
       const answer =
         status === 'APPROVED'
           ? await approve(principal.token, id, { state: 'LEFT' })
@@ -1271,14 +1326,14 @@ describe('erasure requests (ROV-271)', () => {
             ? await send(principal.token, REJECT, { id, reason: REASON })
             : await send(home.token, WITHDRAW, { id });
       expect(answer.errors).toBeUndefined();
-      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
+      expect(await counted(principal.token, home.child.id)).toBe(false);
     });
 
-    it('should not be exact by another student’s request, nor by one in another institute', async () => {
+    it('should not count them by another student’s request, nor by one in another institute', async () => {
       const home = await fx.family(a, 'WITHDRAWN');
       const other = await fx.family(a, 'WITHDRAWN');
       await asked(other.token, other.child.id);
-      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
+      expect(await counted(principal.token, home.child.id)).toBe(false);
       // The same person studies in the other institute, and a request is pending there.
       const there = await fx.join(b, home.child.userId, b.roleId);
       await fx.asAdmin(async (tx) => {
@@ -1304,14 +1359,14 @@ describe('erasure requests (ROV-271)', () => {
           ...BY,
         });
       });
-      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
+      expect(await counted(principal.token, home.child.id)).toBe(false);
     });
 
-    it('should not be exact for whoever recorded it, a conditional role, or an impersonator', async () => {
+    it('should not count them for whoever recorded it, a conditional role, or an impersonator', async () => {
       const home = await fx.family(a, 'WITHDRAWN');
       await asked(principal.token, home.child.id);
-      expect((await previewOf(principal.token, home.child.id)).exact).toBe(false);
-      expect((await previewOf(adminToken, home.child.id)).exact).toBe(true);
+      expect(await counted(principal.token, home.child.id)).toBe(false);
+      expect(await counted(adminToken, home.child.id)).toBe(true);
       const roleId = await fx.role(a, [
         {
           action: 'manage',
@@ -1320,11 +1375,11 @@ describe('erasure requests (ROV-271)', () => {
         },
       ]);
       const limited = await fx.join(a, await fx.person('Limited'), roleId);
-      expect((await previewOf(limited.token, home.child.id)).exact).toBe(false);
+      expect(await counted(limited.token, home.child.id)).toBe(false);
       const admin = { userId: a.userId, membershipId: a.membershipId, roleId: a.roleId };
       for (const readOnly of [false, true]) {
         const token = await fx.impersonate(a, admin, readOnly);
-        expect((await previewOf(token, home.child.id)).exact).toBe(false);
+        expect(await counted(token, home.child.id)).toBe(false);
       }
     });
   });

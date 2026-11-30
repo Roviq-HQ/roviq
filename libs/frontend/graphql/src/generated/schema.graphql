@@ -3038,12 +3038,10 @@ type ErasurePolicy {
   version: Int!
 }
 
-"""What an erasure would erase now; counts only"""
+"""
+What an erasure would erase now; counts only. A row that depends on who asked is counted for who may approve a pending request of the student. Whoever may not approve gets no reason SHARED.
+"""
 type ErasurePreview {
-  """
-  true: the counts are those the report would give. Only for who may approve a pending request of the student. Otherwise rows with records of the person have no count, and some of what is listed may stay.
-  """
-  exact: Boolean!
   items: [ErasurePreviewItem!]!
 
   """false: the institute has not set up what is erased; no items"""
@@ -3068,7 +3066,7 @@ type ErasurePreviewItem {
 }
 
 """
-Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that hold records of the person or depend on who asked, and no reason SHARED.
+Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that depend on who asked, and no reason SHARED.
 """
 type ErasureReport {
   """Files kept because another record of the person uses them"""
@@ -6440,7 +6438,7 @@ type Query {
   dataErasurePolicy: ErasurePolicy
 
   """
-  What an erasure would erase for a student now. Counts only, exact for who may approve a pending request of the student; a guardian sees a linked child.
+  What an erasure would erase for a student now. Counts only; a guardian sees a linked child.
   """
   dataErasurePreview(studentProfileId: ID!): ErasurePreview!
   dataErasureRequest(id: ID!): DataErasureRequest!

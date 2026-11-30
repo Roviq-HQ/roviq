@@ -48,7 +48,7 @@ import { ERASED_APPLICATION, ERASED_ENQUIRY, enquiryHoldsPersonalData } from './
 
 /**
  * Whose data is erased. Read from the request's own student row under the institute's context;
- * the two flags are read once, with the person locked, so every statement of a step agrees.
+ * `sharedHere` is read once, with the person locked, so every statement of a step agrees.
  */
 export interface ErasureSubject {
   tenantId: string;
@@ -59,8 +59,6 @@ export interface ErasureSubject {
   guardianProfileId: string | null;
   /** The person holds another role in the institute (a former student who teaches here). */
   sharedHere: boolean;
-  /** The person holds another membership in any institute. No step decides by it. */
-  sharedAnywhere: boolean;
 }
 
 /** What a step would do, for the preview: the same conditions as its run. */
@@ -81,9 +79,7 @@ export interface ErasureOutcome extends ErasureTally {
  */
 export interface ErasureStep {
   as: 'institute' | 'admin';
-  /** Its rows are counted only for who decides (`UNCOUNTED_ROWS`). */
-  personal?: true;
-  /** What it erases depends on who asked. */
+  /** What it erases depends on who asked: counted only for who decides (`UNCOUNTED_ROWS`). */
   perRequest?: true;
   count(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureTally>;
   run(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureOutcome>;
@@ -150,7 +146,6 @@ const documents = (key: ErasureRowKey): ErasureStep => {
     );
   return {
     as: 'admin',
-    personal: true,
     count: async (tx, subject) =>
       allOrKept(await rows(tx, userDocuments, own(subject)), subject.sharedHere),
     async run(tx, subject) {
@@ -307,7 +302,6 @@ const addressesOf = ({ tenantId, userId }: ErasureSubject) =>
   and(eq(userAddresses.tenantId, tenantId), eq(userAddresses.userId, userId));
 const addresses: ErasureStep = {
   as: 'admin',
-  personal: true,
   count: async (tx, subject) =>
     allOrKept(await rows(tx, userAddresses, addressesOf(subject)), subject.sharedHere),
   async run(tx, subject) {
@@ -564,24 +558,23 @@ export async function guardianWhoAsked(
   return guardian?.id ?? null;
 }
 
-/**
- * The person's other memberships: another role in the institute, which needs their rows, or one
- * anywhere (an institute's transaction sees its own ones only). An ended one does not count.
- */
-export async function sharedWith(
+/** Another role of the person in the institute, which needs their rows. An ended one does not count. */
+export async function otherRoleHere(
   tx: DrizzleDB,
   person: { tenantId: string; userId: string; membershipId: string },
-): Promise<Pick<ErasureSubject, 'sharedHere' | 'sharedAnywhere'>> {
-  const others = await tx
-    .select({ tenantId: membershipsLive.tenantId })
+): Promise<boolean> {
+  const [other] = await tx
+    .select({ id: membershipsLive.id })
     .from(membershipsLive)
     .where(
-      and(eq(membershipsLive.userId, person.userId), ne(membershipsLive.id, person.membershipId)),
-    );
-  return {
-    sharedHere: others.some((other) => other.tenantId === person.tenantId),
-    sharedAnywhere: others.length > 0,
-  };
+      and(
+        eq(membershipsLive.tenantId, person.tenantId),
+        eq(membershipsLive.userId, person.userId),
+        ne(membershipsLive.id, person.membershipId),
+      ),
+    )
+    .limit(1);
+  return other !== undefined;
 }
 
 /** Every row an institute can choose has its eraser; a missing one does not compile. */
@@ -599,10 +592,7 @@ export const ERASERS: { readonly [K in ErasureRowKey]: readonly ErasureStep[] } 
   GUARDIAN_DETAILS: [guardianDetails],
 };
 
-/**
- * Rows counted only for who decides: documents and addresses, which another role of the person may
- * need, or rows that depend on who asked.
- */
+/** Rows counted only for who decides: what they erase depends on who asked. */
 export const UNCOUNTED_ROWS: ReadonlySet<ErasureRowKey> = new Set(
-  ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.personal || step.perRequest)),
+  ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.perRequest)),
 );

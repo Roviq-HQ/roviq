@@ -109,8 +109,6 @@ export interface ErasurePreviewRecord {
   studentState: ErasureStudentState;
   policySet: boolean;
   policyVersion: number | null;
-  /** The counts are those the report would give. */
-  exact: boolean;
   items: ErasurePreviewItemRecord[];
 }
 

@@ -26,6 +26,7 @@ import {
   userProfiles,
   users,
   withAdmin,
+  withTenant,
 } from '@roviq/database';
 import {
   createImpersonationToken,
@@ -127,14 +128,16 @@ export function erasureFixtures(database: () => DrizzleDB) {
   const member = async (inst: TestInstitute, name: DefaultRole): Promise<Member> =>
     join(inst, await person(name), await role(inst, DEFAULT_ROLE_ABILITIES[name]), name);
 
-  const student = async (
+  /** The person studies in the institute, whatever they are elsewhere. */
+  const enrol = async (
     inst: TestInstitute,
+    userId: string,
     academicStatus: AcademicStatus = 'ENROLLED',
     firstName = 'Child',
   ): Promise<Child> => {
     const as = await join(
       inst,
-      await person(firstName),
+      userId,
       await role(inst, DEFAULT_ROLE_ABILITIES.student),
       firstName,
     );
@@ -157,6 +160,12 @@ export function erasureFixtures(database: () => DrizzleDB) {
     });
     return { id, userId: as.userId, membershipId: as.membershipId, token: as.token };
   };
+
+  const student = async (
+    inst: TestInstitute,
+    academicStatus: AcademicStatus = 'ENROLLED',
+    firstName = 'Child',
+  ): Promise<Child> => enrol(inst, await person(firstName), academicStatus, firstName);
 
   const link = (inst: TestInstitute, studentProfileId: string, guardianProfileId: string) =>
     asAdmin((tx) =>
@@ -250,13 +259,15 @@ export function erasureFixtures(database: () => DrizzleDB) {
 
   /** What erasing every row of the student would do now, as the preview counts it. */
   const tally = (inst: TestInstitute, child: Child, guardianProfileId: string | null) =>
-    tallyErasure(database(), mkInstituteCtx(inst.tenantId, 'test:data-erasure'), {
-      tenantId: inst.tenantId,
-      studentProfileId: child.id,
-      userId: child.userId,
-      membershipId: child.membershipId,
-      guardianProfileId,
-    });
+    withTenant(database(), mkInstituteCtx(inst.tenantId, 'test:data-erasure'), (tx) =>
+      tallyErasure(tx, {
+        tenantId: inst.tenantId,
+        studentProfileId: child.id,
+        userId: child.userId,
+        membershipId: child.membershipId,
+        guardianProfileId,
+      }),
+    );
 
   const impersonate = async (
     inst: TestInstitute,
@@ -294,6 +305,7 @@ export function erasureFixtures(database: () => DrizzleDB) {
     person,
     join,
     member,
+    enrol,
     student,
     link,
     guardian,

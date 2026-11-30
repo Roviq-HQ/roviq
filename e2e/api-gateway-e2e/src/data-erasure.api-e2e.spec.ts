@@ -19,7 +19,7 @@ const REQUEST =
   'id status studentState eraseItems report { filesRemoved items { key erased kept reason } }';
 const ASK = `mutation Ask($input: RequestDataErasureInput!) { requestDataErasure(input: $input) { ${REQUEST} } }`;
 const APPROVE = `mutation Approve($id: ID!, $version: Int!, $state: ErasureStudentState!) { approveDataErasureRequest(id: $id, expectedPolicyVersion: $version, expectedStudentState: $state) { run request { ${REQUEST} } } }`;
-const PREVIEW = `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policyVersion exact items { key ticked erased kept } } }`;
+const PREVIEW = `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policyVersion items { key ticked erased kept reason } } }`;
 const WITHDRAW = `mutation Withdraw($id: ID!) { withdrawDataErasureRequest(id: $id) { id status } }`;
 const LINK = `mutation Link($input: LinkGuardianInput!) { linkGuardianToStudent(input: $input) { id } }`;
 const REVOKE = `mutation Revoke($input: RevokeGuardianAccessInput!) { revokeGuardianAccess(input: $input) { id } }`;
@@ -36,6 +36,14 @@ interface Request {
   report: {
     items: { key: string; erased: number | null; kept: number | null; reason: string | null }[];
   } | null;
+}
+
+interface PreviewItem {
+  key: string;
+  ticked: boolean;
+  erased: number | null;
+  kept: number | null;
+  reason: string | null;
 }
 
 describe('Data erasure E2E', () => {
@@ -124,19 +132,23 @@ describe('Data erasure E2E', () => {
       dataErasurePreview: {
         studentState: string;
         policyVersion: number;
-        exact: boolean;
-        items: { key: string; ticked: boolean; erased: number; kept: number }[];
+        items: PreviewItem[];
       };
     }>(PREVIEW, { id: studentProfileId }, admin);
     const preview = shown.data?.dataErasurePreview;
     assert(preview);
-    expect(preview.exact).toBe(true);
-    const guardianSees = await gql<{ dataErasurePreview: { exact: boolean } }>(
+    const guardianSees = await gql<{ dataErasurePreview: { items: PreviewItem[] } }>(
       PREVIEW,
       { id: studentProfileId },
       guardian,
     );
-    expect(guardianSees.data?.dataErasurePreview.exact).toBe(false);
+    // The same numbers, but for the row that depends on who asked.
+    expect(preview.items.find(({ key }) => key === 'GUARDIAN_DETAILS')?.erased).not.toBeNull();
+    expect(guardianSees.data?.dataErasurePreview.items).toEqual(
+      preview.items.map((item) =>
+        item.key === 'GUARDIAN_DETAILS' ? { ...item, erased: null, kept: null } : item,
+      ),
+    );
     const decision = { id, version: preview.policyVersion, state: preview.studentState };
     for (const res of [
       await gql(ONE, { id }, secondInstitute),
@@ -167,11 +179,11 @@ describe('Data erasure E2E', () => {
     );
     expect(done?.studentState).toBe('ENROLLED');
     const read = await gql<{ dataErasureRequest: Request }>(ONE, { id }, guardian);
-    const guardianItems = read.data?.dataErasureRequest.report?.items ?? [];
-    expect(guardianItems.find((item) => item.key === 'PHOTO')).toMatchObject({
-      erased: null,
-      kept: null,
-    });
+    expect(read.data?.dataErasureRequest.report?.items).toEqual(
+      done?.report?.items.map((item) =>
+        item.key === 'GUARDIAN_DETAILS' ? { ...item, erased: null, kept: null } : item,
+      ),
+    );
     const closed = await gql(REVOKE, { input: link }, admin);
     expect(closed.errors).toBeUndefined();
     const items = done?.report?.items ?? [];

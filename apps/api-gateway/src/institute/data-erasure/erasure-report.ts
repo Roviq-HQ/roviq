@@ -45,32 +45,35 @@ export function withUnticked(
   };
 }
 
-/** A report as a reader may see it; null where the number is not for them. */
+/** A row as a reader may see it; null where the number is not for them. */
+export interface ErasureItemView extends Omit<ErasureReportItem, 'erased' | 'kept'> {
+  erased: number | null;
+  kept: number | null;
+}
+
+/** A report as a reader may see it. */
 export interface ErasureReportView {
-  items: (Omit<ErasureReportItem, 'erased' | 'kept'> & {
-    erased: number | null;
-    kept: number | null;
-  })[];
+  items: ErasureItemView[];
   filesRemoved: number | null;
   filesKept: number | null;
 }
 
-/**
- * The report without what depends on the person's other records or on who asked: no number for
- * such a row, nor for files, and nothing named as shared.
- */
+/** A row that depends on who asked keeps neither its numbers nor its reason. */
+export function withoutWhoAsked(item: ErasureItemView): ErasureItemView {
+  if (!UNCOUNTED_ROWS.has(item.key)) return item;
+  const reason = item.reason === 'SETUP' ? item.reason : null;
+  return { key: item.key, erased: null, kept: null, reason };
+}
+
+/** The numbers without the word that the person has another record here. */
+export function withoutShared(item: ErasureItemView): ErasureItemView {
+  return { ...item, reason: item.reason === 'SHARED' ? null : item.reason };
+}
+
+/** The report without who asked, nothing named as shared, and no number of files. */
 export function withoutOtherRecords(report: ErasureReport): ErasureReportView {
   return {
-    items: report.items.map((item) =>
-      UNCOUNTED_ROWS.has(item.key)
-        ? {
-            key: item.key,
-            erased: null,
-            kept: null,
-            reason: item.reason === 'SETUP' ? 'SETUP' : null,
-          }
-        : { ...item, reason: item.reason === 'SHARED' ? null : item.reason },
-    ),
+    items: report.items.map((item) => withoutShared(withoutWhoAsked(item))),
     filesRemoved: null,
     filesKept: null,
   };

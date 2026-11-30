@@ -31,10 +31,15 @@ import {
 import { and, count, desc, eq, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm';
 import { loadMembers, loadStudents } from '../../privacy/repositories/person-names';
 import { guardianWhoAsked } from '../erasers';
-import { withoutOtherRecords } from '../erasure-report';
+import {
+  type ErasureItemView,
+  withoutOtherRecords,
+  withoutShared,
+  withoutWhoAsked,
+} from '../erasure-report';
 import { ErasureRequestRepository } from './erasure-request.repository';
 import { coversEveryRequest, erasureRequestInScope } from './erasure-scope';
-import { tallyErasure, tallyOwnRows } from './erasure-tally';
+import { tallyErasure } from './erasure-tally';
 import type {
   CreateErasureRequestData,
   CreateErasureRequestResult,
@@ -407,7 +412,7 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
   ): Promise<ErasurePreviewRecord | null> {
     const { user, ability } = access;
     const { tenantId } = user;
-    const read = await withTenant(this.db, user, async (tx) => {
+    return withTenant(this.db, user, async (tx): Promise<ErasurePreviewRecord | null> => {
       const [student] = await tx
         .select({
           id: studentProfiles.id,
@@ -428,51 +433,41 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
         .select({ erasurePolicy: instituteConfigsLive.erasurePolicy })
         .from(instituteConfigsLive)
         .where(eq(instituteConfigsLive.tenantId, tenantId));
+      const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
+      const policy = readErasurePolicy(config?.erasurePolicy);
+      if (!policy) return { studentState, policySet: false, policyVersion: null, items: [] };
+      const deciding = await this.requestToDecide(tx, access, student.id);
+      const held = await tallyErasure(tx, {
+        tenantId,
+        studentProfileId: student.id,
+        userId: student.userId,
+        membershipId: student.membershipId,
+        guardianProfileId: deciding?.guardianProfileId ?? null,
+      });
+      const ticked = new Set(erasureItemsFor(policy.rows, studentState));
+      const seen = (item: ErasureItemView) => {
+        const row = deciding ? item : withoutWhoAsked(item);
+        return mayDecide(access) ? row : withoutShared(row);
+      };
       return {
-        student,
-        policy: readErasurePolicy(config?.erasurePolicy),
-        deciding: await this.requestToDecide(tx, access, student.id),
+        studentState,
+        policySet: true,
+        policyVersion: policy.version,
+        items: held.map((item) =>
+          ticked.has(item.key)
+            ? { ...seen(item), ticked: true }
+            : {
+                ...seen({ ...item, erased: 0, kept: item.erased + item.kept, reason: 'SETUP' }),
+                ticked: false,
+              },
+        ),
       };
     });
-    if (!read) return null;
-    const { student, policy, deciding } = read;
-    const exact = deciding !== null;
-    const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
-    if (!policy) {
-      return { studentState, policySet: false, policyVersion: null, exact: false, items: [] };
-    }
-    const subjectOf = {
-      tenantId,
-      studentProfileId: student.id,
-      userId: student.userId,
-      membershipId: student.membershipId,
-    };
-    const held = deciding
-      ? await tallyErasure(this.db, user, { ...subjectOf, ...deciding })
-      : await tallyOwnRows(this.db, user, subjectOf);
-    const ticked = new Set(erasureItemsFor(policy.rows, studentState));
-    return {
-      studentState,
-      policySet: true,
-      policyVersion: policy.version,
-      exact,
-      items: held.map((item) =>
-        ticked.has(item.key)
-          ? { ...item, ticked: true }
-          : {
-              key: item.key,
-              ticked: false,
-              erased: item.erased === null ? null : 0,
-              kept: item.erased === null || item.kept === null ? null : item.erased + item.kept,
-              reason: 'SETUP' as const,
-            },
-      ),
-    };
   }
 
   /**
-   * The request the caller may approve now: pending for the student here. Exact counts depend on
-   * what the person's other records need, so they are for that decision only.
+   * The request the caller may approve now: pending for the student here. What is erased of the
+   * guardian who asked is counted for that decision only.
    */
   private async requestToDecide(
     tx: DrizzleDB,

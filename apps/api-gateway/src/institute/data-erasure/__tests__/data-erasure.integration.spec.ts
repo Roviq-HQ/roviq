@@ -862,7 +862,6 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         membershipId: there.membershipId,
         guardianProfileId: null,
         sharedHere: false,
-        sharedAnywhere: true,
       };
       for (const step of [ERASERS.ADDRESSES[0], ERASERS.AADHAAR_CARD_SCAN[0]]) {
         expect(await step.count(tx, subject)).toEqual({ erased: 1, kept: 0, reason: null });
@@ -902,6 +901,65 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     expect(item('PHOTO')).toMatchObject({ kept: 3, reason: 'SHARED' });
     expect(item('ADDRESSES')).toEqual({ key: 'ADDRESSES', erased: 0, kept: 1, reason: 'SHARED' });
     expect(item('AADHAAR_CARD_SCAN')).toMatchObject({ erased: 1, kept: 1, reason: 'SHARED' });
+    expect(item('OTHER_DOCUMENTS')).toEqual({
+      key: 'OTHER_DOCUMENTS',
+      erased: 0,
+      kept: 1,
+      reason: 'SHARED',
+    });
+    const { fileIds } = made;
+    const scans = [fileIds.passportPhoto, fileIds.removedPhoto, fileIds.aadhaar, fileIds.income];
+    expect((await remainingFiles(scans)).sort()).toEqual([...scans].sort());
+  });
+
+  it('should report the same in each institute of a person who studied in both', async () => {
+    const addAddress = (userId: string) =>
+      fx.asAdmin((tx) =>
+        tx.insert(userAddresses).values({
+          tenantId: inst.tenantId,
+          userId,
+          type: 'CURRENT',
+          line1: SECRET,
+          city: 'Pune',
+          state: 'MH',
+          postalCode: '411001',
+          ...BY,
+        }),
+      );
+    const studied = async (userId: string) => {
+      const child = await fx.enrol(inst, userId, 'WITHDRAWN');
+      const fileIds = [
+        await addDocument(userId, 'AADHAAR_CARD'),
+        await addDocument(userId, 'INCOME_CERTIFICATE'),
+        await addDocument(userId, 'PASSPORT_PHOTO'),
+      ];
+      await addAddress(userId);
+      return { inst, child, fileIds };
+    };
+    const both = await fx.person('Both');
+    const firstOne = await studied(both);
+    const firstOnly = await studied(await fx.person('First'));
+    ({ inst, yearId, standardId, consentNoticeId } = await setUp());
+    const secondOne = await studied(both);
+    const secondOnly = await studied(await fx.person('Second'));
+
+    const reports: string[] = [];
+    for (const made of [firstOne, firstOnly, secondOne, secondOnly]) {
+      const before = await fx.tally(made.inst, made.child, null);
+      inst = made.inst;
+      const id = await approved(made.child, made.inst, EVERYTHING, 'WITHDRAWN');
+      await run(id);
+      const { report } = await fx.requestRow(id);
+      expect(report?.items).toEqual(before);
+      expect(report).toMatchObject({ filesRemoved: 3, filesKept: 0 });
+      const addresses = { key: 'ADDRESSES', erased: 1, kept: 0, reason: null };
+      expect(report?.items).toContainEqual(addresses);
+      expect(await remainingFiles(made.fileIds)).toEqual([]);
+      reports.push(JSON.stringify(report));
+      // The first run left the other institute's files.
+      if (made === firstOne) expect(await remainingFiles(secondOne.fileIds)).toHaveLength(3);
+    }
+    expect(new Set(reports).size).toBe(1);
   });
 
   it('should keep a guardian’s details while another child studies here', async () => {
@@ -1124,12 +1182,18 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
       const elsewhere = await home('WITHDRAWN');
       const { inst: second } = await setUp();
       await fx.join(second, elsewhere.child.userId, second.roleId);
-      // Something the person's other records use stays in storage as well.
+      await addDocument(elsewhere.child.userId, 'AADHAAR_CARD', null, second.tenantId);
       await fx.asAdmin((tx) =>
-        tx
-          .update(userProfiles)
-          .set({ profileImageFileId: elsewhere.fileIds.photo })
-          .where(eq(userProfiles.userId, elsewhere.child.userId)),
+        tx.insert(userAddresses).values({
+          tenantId: second.tenantId,
+          userId: elsewhere.child.userId,
+          type: 'CURRENT',
+          line1: SECRET,
+          city: 'Pune',
+          state: 'MH',
+          postalCode: '411001',
+          ...BY,
+        }),
       );
       const ids: string[] = [];
       for (const made of [plain, elsewhere]) {
@@ -1140,7 +1204,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
       return { plain, elsewhere, plainId: ids[0], elsewhereId: ids[1] };
     }
 
-    it('should tell a guardian, a clerk, a conditional approver and an impersonator the same, with and without another membership', async () => {
+    it('should tell everyone the same of a person with and without another institute', async () => {
       const made = await two((id) => run(id));
       const clerk = await fx.member(inst, 'admin_clerk');
       const limited = await fx.join(
@@ -1163,6 +1227,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         [clerk.token, clerk.token],
         [limited.token, limited.token],
         [viewing, viewing],
+        [fx.tokenOf(inst), fx.tokenOf(inst)],
       ]) {
         const without = await read(one, made.plainId);
         expect(JSON.stringify(await read(other, made.elsewhereId))).toBe(JSON.stringify(without));
@@ -1171,37 +1236,87 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         expect(JSON.stringify((await list(other, made.elsewhere.child.id)).data)).toBe(
           JSON.stringify((await list(one, made.plain.child.id)).data),
         );
-        expect(without.report).toMatchObject({ filesRemoved: null, filesKept: null });
-        expect(without.report.items.map((item) => item.reason)).not.toContain('SHARED');
         const item = (key: ErasureRowKey) => without.report.items.find((row) => row.key === key);
-        for (const key of ['PHOTO', 'AADHAAR_CARD_SCAN', 'OTHER_DOCUMENTS', 'ADDRESSES'] as const) {
-          expect(item(key)).toMatchObject({ erased: null, kept: null, reason: null });
+        for (const [key, erased] of [
+          ['PHOTO', 4],
+          ['AADHAAR_CARD_SCAN', 2],
+          ['OTHER_DOCUMENTS', 1],
+          ['ADDRESSES', 1],
+          ['MEDICAL_NOTES', 1],
+        ] as const) {
+          expect(item(key)).toEqual({ key, erased, kept: 0, reason: null });
         }
-        expect(item('MEDICAL_NOTES')).toMatchObject({ erased: 1, kept: 0 });
       }
     });
 
-    it('should tell whoever may approve every request all of it', async () => {
-      const made = await two((id) => run(id));
-      // A former student who works here: the one case in which the person's rows are kept.
-      const worksHere = await home('WITHDRAWN');
-      await fx.join(inst, worksHere.child.userId, inst.roleId);
-      const worksHereId = await approved(worksHere.child, worksHere, EVERYTHING, 'WITHDRAWN');
-      await run(worksHereId);
+    /** A former student who works here, and whose account uses the institute's photo. */
+    async function sharing() {
+      const made = await home('WITHDRAWN');
+      await fx.join(inst, made.child.userId, inst.roleId);
+      const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+      // Kept by the account, not by the role here.
+      const account = await home('WITHDRAWN');
+      await fx.asAdmin((tx) =>
+        tx
+          .update(userProfiles)
+          .set({ profileImageFileId: account.fileIds.photo })
+          .where(eq(userProfiles.userId, account.child.userId)),
+      );
+      const accountId = await approved(account.child, account, EVERYTHING, 'WITHDRAWN');
+      await run(id);
+      await run(accountId);
+      return { made, id, account, accountId };
+    }
+
+    it('should count the same for everyone, and name what is shared to whoever may approve', async () => {
+      const { made, id, account, accountId } = await sharing();
       const principal = await fx.member(inst, 'principal');
-      for (const token of [principal.token, fx.tokenOf(inst)]) {
-        const without = (await read(token, made.plainId)).report;
-        const shared = (await read(token, made.elsewhereId)).report;
-        expect(without.filesKept).toBe(0);
-        expect(shared.filesKept).toBe(1);
-        const addresses = (report: typeof shared) =>
-          report.items.find((item) => item.key === 'ADDRESSES');
-        expect(addresses(without)).toMatchObject({ erased: 1, kept: 0, reason: null });
-        expect(addresses(shared)).toEqual(addresses(without));
-        expect(addresses((await read(token, worksHereId)).report)).toMatchObject({
-          erased: 0,
-          kept: 1,
-          reason: 'SHARED',
+      const clerk = await fx.member(inst, 'admin_clerk');
+      const viewing = await fx.impersonate(inst, inst);
+      const limited = await fx.join(
+        inst,
+        await fx.person('Limited'),
+        await fx.role(inst, [
+          {
+            action: 'manage',
+            subject: 'DataErasureRequest',
+            conditions: { studentProfileId: { $in: [made.child.id, account.child.id] } },
+          },
+        ]),
+      );
+      const { report: whole } = await read(principal.token, id);
+      expect((await read(fx.tokenOf(inst), id)).report).toEqual(whole);
+      const shared = whole.items.filter((item) => item.reason === 'SHARED').map(({ key }) => key);
+      expect(shared).toEqual([
+        'PHOTO',
+        'AADHAAR_CARD_SCAN',
+        'OPTIONAL_IDENTITY_NUMBERS',
+        'BLOOD_GROUP_MOTHER_TONGUE',
+        'OTHER_DOCUMENTS',
+        'ADDRESSES',
+      ]);
+      expect((await read(principal.token, accountId)).report).toMatchObject({
+        filesRemoved: 7,
+        filesKept: 1,
+      });
+      for (const [reader, own, accounts] of [
+        ['guardian', made.token, account.token],
+        ['clerk', clerk.token, clerk.token],
+        ['limited', limited.token, limited.token],
+        ['impersonator', viewing, viewing],
+      ]) {
+        expect((await read(own, id)).report, reader).toEqual({
+          filesRemoved: null,
+          filesKept: null,
+          items: whole.items.map((item) =>
+            item.key === 'GUARDIAN_DETAILS'
+              ? { key: item.key, erased: null, kept: null, reason: null }
+              : { ...item, reason: null },
+          ),
+        });
+        expect((await read(accounts, accountId)).report, reader).toMatchObject({
+          filesRemoved: null,
+          filesKept: null,
         });
       }
     });

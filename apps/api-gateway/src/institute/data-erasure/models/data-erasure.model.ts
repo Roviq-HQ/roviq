@@ -64,7 +64,7 @@ export class ErasureReportItemModel {
 
 @ObjectType('ErasureReport', {
   description:
-    'Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that hold records of the person or depend on who asked, and no reason SHARED.',
+    'Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that depend on who asked, and no reason SHARED.',
 })
 export class ErasureReportModel {
   @Field(() => [ErasureReportItemModel])
@@ -215,7 +215,10 @@ export class ErasurePreviewItemModel {
   reason!: ErasureKeepReason | null;
 }
 
-@ObjectType('ErasurePreview', { description: 'What an erasure would erase now; counts only' })
+@ObjectType('ErasurePreview', {
+  description:
+    'What an erasure would erase now; counts only. A row that depends on who asked is counted for who may approve a pending request of the student. Whoever may not approve gets no reason SHARED.',
+})
 export class ErasurePreviewModel {
   @Field(() => ErasureStudentState)
   studentState!: ErasureStudentState;
@@ -225,12 +228,6 @@ export class ErasurePreviewModel {
 
   @Field(() => Int, { nullable: true, description: 'Version of the setup the items come from' })
   policyVersion!: number | null;
-
-  @Field({
-    description:
-      'true: the counts are those the report would give. Only for who may approve a pending request of the student. Otherwise rows with records of the person have no count, and some of what is listed may stay.',
-  })
-  exact!: boolean;
 
   @Field(() => [ErasurePreviewItemModel])
   items!: ErasurePreviewItemModel[];

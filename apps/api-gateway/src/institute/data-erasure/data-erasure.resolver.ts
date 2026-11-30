@@ -69,7 +69,7 @@ export class DataErasureResolver {
 
   @Query(() => ErasurePreviewModel, {
     description:
-      'What an erasure would erase for a student now. Counts only, exact for who may approve a pending request of the student; a guardian sees a linked child.',
+      'What an erasure would erase for a student now. Counts only; a guardian sees a linked child.',
   })
   @CheckAbility({ action: 'read', subject: 'DataErasureRequest', rows: 'scoped' })
   dataErasurePreview(

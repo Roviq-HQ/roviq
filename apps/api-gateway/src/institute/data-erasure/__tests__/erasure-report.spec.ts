@@ -35,7 +35,7 @@ describe('erasure report', () => {
     expect(report.items.find((item) => item.key === 'MEDICAL_NOTES')?.reason).toBe('SETUP');
   });
 
-  it('should name nothing as shared, and no number that depends on the person’s other records', () => {
+  it('should name nothing as shared, and no number of files or of what depends on who asked', () => {
     const item = (
       key: ErasureRowKey,
       erased: number,
@@ -50,17 +50,19 @@ describe('erasure report', () => {
           item('OPTIONAL_IDENTITY_NUMBERS', 0, 1, 'SHARED'),
           item('MEDICAL_NOTES', 1, 0, null),
           item('GUARDIAN_DETAILS', 1, 1, 'OTHER_GUARDIAN'),
+          item('LEAVE_REASONS', 2, 0, null),
         ],
         filesRemoved: 3,
         filesKept: 1,
       }),
     ).toEqual({
       items: [
-        { key: 'ADDRESSES', erased: null, kept: null, reason: null },
-        { key: 'PHOTO', erased: null, kept: null, reason: 'SETUP' },
+        { key: 'ADDRESSES', erased: 0, kept: 2, reason: null },
+        { key: 'PHOTO', erased: 0, kept: 0, reason: 'SETUP' },
         { key: 'OPTIONAL_IDENTITY_NUMBERS', erased: 0, kept: 1, reason: null },
         { key: 'MEDICAL_NOTES', erased: 1, kept: 0, reason: null },
         { key: 'GUARDIAN_DETAILS', erased: null, kept: null, reason: null },
+        { key: 'LEAVE_REASONS', erased: 2, kept: 0, reason: null },
       ],
       filesRemoved: null,
       filesKept: null,
