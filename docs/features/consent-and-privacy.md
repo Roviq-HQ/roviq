@@ -201,9 +201,9 @@ photo waits out its 30 days, an import sheet is removed after 30 days, and an ex
 stays.
 
 A record that also belongs to another record of the same person is kept and reported as `SHARED`:
-documents and addresses while the person holds another membership anywhere; the institute's photo,
-numbers, blood group and mother tongue while they hold another role here (a former student who works
-at the institute). An enquiry that another open application, or another student, needs is kept the
+documents, addresses, the institute's photo, numbers, blood group and mother tongue while they hold
+another role here (a former student who works at the institute). The rows are the institute's own:
+what another institute holds of the same person is neither erased nor counted. An enquiry that another open application, or another student, needs is kept the
 same way. Only the details of the guardian the request came from are erased: whoever asked in the
 portal, or the guardian named on a written request; with none named, nobody's. They stay while
 another linked child of theirs studies here (`OTHER_CHILD`); other guardians' details always stay
