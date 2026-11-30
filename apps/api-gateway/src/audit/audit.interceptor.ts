@@ -17,6 +17,7 @@ import {
   redactAuditMasked,
 } from '@roviq/audit';
 import { type AuthUser, isSyntheticContext } from '@roviq/common-types';
+import { withoutQueryValues } from '@roviq/telemetry';
 import { catchError, type Observable, tap } from 'rxjs';
 import { extractActionType, extractEntityType } from './audit.helpers';
 
@@ -157,7 +158,8 @@ export class AuditInterceptor implements NestInterceptor {
             input: safeSerializeArgs(gqlContext.getArgs()),
             error: {
               code: err instanceof Error ? err.name : 'UnknownError',
-              message: err instanceof Error ? err.message : String(err),
+              // A failed query's message carries the values it was run with.
+              message: withoutQueryValues(err instanceof Error ? err.message : String(err)),
             },
           },
           correlationId,

@@ -713,6 +713,26 @@ describe('AuditInterceptor', () => {
     });
   });
 
+  it('should keep the values of a failed query out of the error text', async () => {
+    const { context, gqlContext } = createMockGqlContext({ fieldName: 'createStudent' });
+    mockGqlCreate(gqlContext);
+    const error = new Error('Failed query: insert into "t" ("secret") values ($1)\nparams: 98765');
+
+    await new Promise<void>((resolve) => {
+      interceptor
+        .intercept(context, createErrorCallHandler(error))
+        .subscribe({ error: () => resolve() });
+    });
+
+    await vi.waitFor(() => expect(mockEmit).toHaveBeenCalledOnce());
+    expect(mockEmit.mock.calls[0][0].metadata).toMatchObject({
+      error: {
+        message:
+          'Failed query: insert into "t" ("secret") values ($1)\nparams: [values not logged]',
+      },
+    });
+  });
+
   it('does not crash when auditEmitter.emit rejects', async () => {
     const { context, gqlContext } = createMockGqlContext();
     mockGqlCreate(gqlContext);
