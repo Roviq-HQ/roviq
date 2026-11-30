@@ -19,15 +19,16 @@ jobs:
   lint:
     name: Lint & Format
     # A machine that runs the full pre-push gate (git config roviq.gate full) has already run
-    # everything below, so its pull requests are not run a second time: the repository
-    # variable LOCAL_GATE_ACTORS is a JSON array of those logins, e.g. ["octocat"]. A pull
-    # request is skipped only when both its author and the person who pushed are listed.
-    # Every other job needs this one, so they are skipped with it. A push to main and a
-    # manual run always run.
+    # everything below, so its pushes are not run a second time. GitHub cannot see the
+    # machine, only the login: the repository variable LOCAL_GATE_ACTORS is a JSON array of
+    # the logins that push from such a machine, e.g. ["octocat"]. A pull request is skipped
+    # only when its author is listed too. Every other job needs this one, so they are
+    # skipped with it, and a skipped job counts as passed. A manual run always runs.
     if: >-
-      github.event_name != 'pull_request'
+      github.event_name == 'workflow_dispatch'
       || !contains(fromJSON(vars.LOCAL_GATE_ACTORS || '[]'), github.actor)
-      || !contains(fromJSON(vars.LOCAL_GATE_ACTORS || '[]'), github.event.pull_request.user.login)
+      || (github.event_name == 'pull_request'
+          && !contains(fromJSON(vars.LOCAL_GATE_ACTORS || '[]'), github.event.pull_request.user.login))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
