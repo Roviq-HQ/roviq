@@ -18,6 +18,7 @@ import {
 vi.mock('../contact-card', () => ({ ContactCard: () => <p>contact</p> }));
 vi.mock('../my-concerns-card', () => ({ MyConcernsCard: () => null }));
 vi.mock('../concerns-raised-card', () => ({ ConcernsRaisedCard: () => <p>concerns raised</p> }));
+vi.mock('../data-retention-card', () => ({ DataRetentionCard: () => <p>retention</p> }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { institutePrivacy } = testIds;
@@ -71,6 +72,15 @@ describe('privacy notice page', () => {
     renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
     expect(await screen.findByText('contact')).toBeInTheDocument();
     expect(screen.queryAllByText('concerns raised')).toHaveLength(shown ? 1 : 0);
+  });
+
+  it.each([
+    ['a teacher', TEACHER, false],
+    ['an admin', [{ action: 'update_config' as const, subject: 'Institute' as const }], true],
+  ])('shows the retention periods to %s only with the ability', async (_role, abilityRules, shown) => {
+    renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
+    expect(await screen.findByText('contact')).toBeInTheDocument();
+    expect(screen.queryAllByText('retention')).toHaveLength(shown ? 1 : 0);
   });
 
   it('keeps the contact and the concerns when the notice cannot be loaded', async () => {

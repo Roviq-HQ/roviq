@@ -13,6 +13,16 @@ export type NewEnquiryData = Omit<
   'id' | 'tenantId' | 'enquiryNumber' | 'createdBy' | 'updatedBy'
 >;
 
+export type EnquiryUpdate = Partial<Omit<EnquiryInsert, 'id' | 'tenantId'>>;
+
+/** `erased`: the retention job overwrote the enquiry, and the change is not allowed on it. */
+export type EnquiryUpdateResult =
+  | { kind: 'not_found' }
+  | { kind: 'erased' }
+  | { kind: 'ok'; row: EnquiryRecord };
+
+export type EnquiryConversionResult = { kind: 'erased' } | { kind: 'ok'; row: ApplicationRecord };
+
 export interface NewApplicationData {
   enquiryId: string | null;
   academicYearId: string;

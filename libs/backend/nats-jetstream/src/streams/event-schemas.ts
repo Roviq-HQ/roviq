@@ -615,7 +615,12 @@ const HOLIDAY_SCHEMAS = {
 } as const;
 
 const ENQUIRY_SCHEMAS = {
-  'ENQUIRY.created': tenantBase.catchall(z.unknown()),
+  // Strict: nothing a family told the institute may ride along.
+  'ENQUIRY.created': z.strictObject({
+    enquiryId: uuid,
+    tenantId: uuid,
+    isDuplicate: z.boolean(),
+  }),
 } as const;
 
 /** A Date in process, an ISO string once the payload is serialised for JetStream. */

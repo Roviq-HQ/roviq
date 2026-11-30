@@ -14,6 +14,8 @@ export interface StreamConfig {
   retention: 'workqueue' | 'limits' | 'interest';
   storage: 'file' | 'memory';
   maxDeliver: number;
+  /** Messages older than this are removed, delivered or not. Unset: no age limit. */
+  maxAgeDays?: number;
 }
 
 export interface DlqOptions {

@@ -183,6 +183,11 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/admission/__tests__/application.integration.spec.ts',
   'apps/api-gateway/src/institute/admission/__tests__/enquiry.integration.spec.ts',
   'apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts',
+  // ROV-172: scheduled job, no caller. Institute ids across institutes, then each institute's own
+  // rows; the spec's fixtures and read-back.
+  'apps/api-gateway/src/institute/data-erasure/retention-erasure.repository.ts',
+  'apps/api-gateway/src/institute/data-erasure/__tests__/retention-erasure.integration.spec.ts',
+  'apps/api-gateway/src/institute/privacy/__tests__/data-retention.integration.spec.ts',
   // ROV-270: scheduled job, no caller. Institute ids across institutes, then each institute's own
   // update; the spec's fixtures and read-back.
   'apps/api-gateway/src/institute/admission/offer-expiry.repository.ts',

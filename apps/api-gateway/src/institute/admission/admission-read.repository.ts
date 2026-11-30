@@ -14,12 +14,13 @@ import {
   type DrizzleDB,
   enquiriesLive,
   mkInstituteCtx,
+  namedColumns,
   withTenant,
 } from '@roviq/database';
 import { and, count, eq, gte, lte, type SQL, sql } from 'drizzle-orm';
 import { decodeCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
 import { admissionReadPredicate } from './admission-read-predicate';
-import { toApplicationModel, toEnquiryModel } from './admission-records';
+import { ENQUIRY_COLUMNS, toApplicationModel, toEnquiryModel } from './admission-records';
 import type { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input';
 import type { ApplicationFilterInput, EnquiryFilterInput } from './dto/enquiry-filter.input';
 import type { AdmissionStatisticsModel } from './models/admission-statistics.model';
@@ -50,6 +51,20 @@ export class AdmissionReadRepository {
         .limit(1),
     );
     return rows.length > 0;
+  }
+  /** An enquiry the caller may read; ENQUIRY_NOT_FOUND otherwise. */
+  async getEnquiry(id: string, access: InstituteReadAccess) {
+    const rows = await withTenant(this.db, access.user, (tx) =>
+      tx
+        .select(namedColumns(enquiriesLive, ENQUIRY_COLUMNS))
+        .from(enquiriesLive)
+        .where(and(eq(enquiriesLive.id, id), admissionReadPredicate(access.ability, 'Enquiry')))
+        .limit(1),
+    );
+    if (rows.length === 0) {
+      throw new BusinessException(ErrorCode.ENQUIRY_NOT_FOUND, 'Enquiry not found');
+    }
+    return toEnquiryModel(rows[0]);
   }
   async listEnquiries(
     filter: EnquiryFilterInput,

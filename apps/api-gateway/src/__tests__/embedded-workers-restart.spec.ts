@@ -13,6 +13,7 @@ import { FileSweeperWorkerService } from '../files/workflows/file-sweeper.worker
 import { StudentAdmissionWorkerService } from '../institute/admission/workflows/student-admission.worker';
 import { ComplianceExportWorkerService } from '../institute/certificate/workflows/compliance-export.worker';
 import { TCIssuanceWorkerService } from '../institute/certificate/workflows/tc-issuance.worker';
+import { DataErasureWorkerService } from '../institute/data-erasure/workflows/data-erasure.worker';
 import type { InstituteSetupService } from '../institute/management/seed/institute-setup.service';
 import { InstituteSetupWorkerService } from '../institute/setup/institute-setup.worker';
 import { BulkStudentImportWorkerService } from '../institute/student/workflows/bulk-student-import.worker';
@@ -76,6 +77,11 @@ const cases: Array<{
     flag: 'FILE_SWEEPER_WORKER_ENABLED',
     label: 'File sweeper worker',
     build: (config) => new FileSweeperWorkerService(config, new FakeStorageClient()),
+  },
+  {
+    flag: 'DATA_ERASURE_WORKER_ENABLED',
+    label: 'Data erasure worker',
+    build: (config) => new DataErasureWorkerService(config, new FakeStorageClient()),
   },
 ];
 

@@ -4,7 +4,7 @@ import {
   RetentionPolicy,
   StorageType,
 } from '@nats-io/jetstream';
-import type { NatsConnection } from '@nats-io/nats-core';
+import { type NatsConnection, nanos } from '@nats-io/nats-core';
 import { Logger } from '@nestjs/common';
 import type { StreamConfig } from '../interfaces/jetstream.options';
 import { assertDriftRecreateAllowed } from './drift-gate';
@@ -22,6 +22,11 @@ const STORAGE_MAP: Record<StreamConfig['storage'], StorageType> = {
   memory: StorageType.Memory,
 };
 
+/** Sent only when set, so a stream without a limit keeps what it has. */
+function ageLimit({ maxAgeDays }: StreamConfig): { max_age?: number } {
+  return maxAgeDays === undefined ? {} : { max_age: nanos(maxAgeDays * 24 * 60 * 60 * 1000) };
+}
+
 export async function ensureStreams(nc: NatsConnection, streams: StreamConfig[]): Promise<void> {
   const jsm = await jetstreamManager(nc);
 
@@ -35,6 +40,7 @@ export async function ensureStreams(nc: NatsConnection, streams: StreamConfig[])
         subjects: [...stream.subjects],
         retention: desiredRetention,
         storage: desiredStorage,
+        ...ageLimit(stream),
       });
       logger.log(`Stream "${stream.name}" ensured`);
       continue;
@@ -66,14 +72,18 @@ export async function ensureStreams(nc: NatsConnection, streams: StreamConfig[])
         subjects: [...stream.subjects],
         retention: desiredRetention,
         storage: desiredStorage,
+        ...ageLimit(stream),
       });
       logger.log(`Stream "${stream.name}" recreated with new retention/storage`);
       continue;
     }
 
     try {
-      await jsm.streams.update(stream.name, { subjects: [...stream.subjects] });
-      logger.log(`Stream "${stream.name}" updated (subject list refreshed)`);
+      await jsm.streams.update(stream.name, {
+        subjects: [...stream.subjects],
+        ...ageLimit(stream),
+      });
+      logger.log(`Stream "${stream.name}" updated (subjects and age limit refreshed)`);
     } catch (updateErr) {
       logger.error(
         { err: updateErr },

@@ -7,6 +7,7 @@ import { InstituteAuditResolver } from './audit/institute-audit.resolver';
 import { BotModule } from './bot/bot.module';
 import { CertificateModule } from './certificate/certificate.module';
 import { ConsentModule } from './consent/consent.module';
+import { DataErasureModule } from './data-erasure/data-erasure.module';
 import { ExaminationModule } from './examination/examination.module';
 import { InstituteFileModule } from './file/institute-file.module';
 import { GroupModule } from './group/group.module';
@@ -38,6 +39,7 @@ import { ProfileModule } from './user/profile.module';
     BotModule,
     CertificateModule,
     ConsentModule,
+    DataErasureModule,
     ExaminationModule,
     InstituteFileModule,
     GroupModule,

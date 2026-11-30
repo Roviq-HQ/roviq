@@ -1,4 +1,4 @@
-import type { GrievanceCategory, GrievanceStatus } from '@roviq/common-types';
+import type { DataRetention, GrievanceCategory, GrievanceStatus } from '@roviq/common-types';
 
 export interface GrievancePersonRecord {
   firstName: Record<string, string>;
@@ -53,4 +53,19 @@ export interface GrievancePage {
   records: GrievanceRecord[];
   hasNextPage: boolean;
   totalCount: number;
+}
+
+/** The setting (an institute that never set it: both periods null) and what was erased so far. */
+export interface DataRetentionRecord extends DataRetention {
+  erasedEnquiries: number;
+  erasedApplications: number;
+}
+
+export type DataRetentionSaveResult =
+  | { kind: 'changed' }
+  | { kind: 'saved'; row: DataRetentionRecord };
+
+export interface DataRetentionPreviewRecord {
+  enquiries: number;
+  applications: number;
 }

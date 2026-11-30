@@ -8,6 +8,7 @@
     "statistics": "Statistics"
   },
   "enquiries": {
+    "erased": "Details erased",
     "title": "Admission Enquiries",
     "description": "Track every prospect from first contact through application.",
     "viewMode": {
@@ -346,6 +347,7 @@
     "concurrentModification": "Someone else changed this application just now. Refresh and try again.",
     "applicationNotFound": "This application no longer exists.",
     "enquiryNotFound": "This enquiry no longer exists.",
+    "enquiryErased": "The details of this enquiry were erased. Create a new enquiry instead.",
     "enquiryAlreadyConverted": "This enquiry already has an application.",
     "academicYearNotFound": "The academic year could not be found.",
     "academicYearNotActive": "Choose an academic year that is open for admission.",

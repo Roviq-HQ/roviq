@@ -3,7 +3,39 @@ import type { InferSelectModel } from 'drizzle-orm';
 import type { ApplicationModel } from './models/application.model';
 import type { EnquiryModel } from './models/enquiry.model';
 
-type EnquiryRow = InferSelectModel<typeof enquiries>;
+/** What `toEnquiryModel` reads. */
+export const ENQUIRY_COLUMNS = [
+  'id',
+  'createdBy',
+  'tenantId',
+  'enquiryNumber',
+  'studentName',
+  'dateOfBirth',
+  'gender',
+  'classRequested',
+  'academicYearId',
+  'parentName',
+  'parentPhone',
+  'parentEmail',
+  'parentRelation',
+  'source',
+  'referredBy',
+  'assignedTo',
+  'previousSchool',
+  'previousBoard',
+  'siblingInSchool',
+  'siblingAdmissionNo',
+  'specialNeeds',
+  'notes',
+  'status',
+  'followUpDate',
+  'lastContactedAt',
+  'convertedToApplicationId',
+  'createdAt',
+  'updatedAt',
+] as const;
+
+type EnquiryRow = Pick<InferSelectModel<typeof enquiries>, (typeof ENQUIRY_COLUMNS)[number]>;
 
 /** What `toApplicationModel` reads. */
 export const APPLICATION_COLUMNS = [

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { jetstream, jetstreamManager, RetentionPolicy, StorageType } from '@nats-io/jetstream';
-import type { NatsConnection } from '@nats-io/nats-core';
+import { type NatsConnection, nanos } from '@nats-io/nats-core';
 import { connect } from '@nats-io/transport-node';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STREAMS } from '../stream.config';
@@ -69,6 +69,32 @@ describe('STREAMS runtime configuration', () => {
     expect(config.subjects).toEqual(stream.subjects);
     expect(config.retention).toBe(retention[stream.retention]);
     expect(config.storage).toBe(stream.storage === 'file' ? StorageType.File : StorageType.Memory);
+  });
+
+  it('limits the age of ENQUIRY messages, and only where a limit is set', async () => {
+    const jsm = await jetstreamManager(nc);
+    const ageOf = async (name: string) =>
+      (await jsm.streams.info(`${prefix}_${name}`)).config.max_age;
+    expect(await ageOf('ENQUIRY')).toBe(nanos(7 * 24 * 60 * 60 * 1000));
+    expect(await ageOf('APPLICATION')).toBe(0);
+  });
+
+  it('gives an existing stream its age limit without losing messages', async () => {
+    const jsm = await jetstreamManager(nc);
+    const stream = { ...STREAMS.SECTION, name: `${prefix}_AGE`, subjects: [`${prefix}.AGE.>`] };
+    await ensureStreams(nc, [stream]);
+    try {
+      const { seq } = await jetstream(nc).publish(`${prefix}.AGE.kept`, '{}');
+      await ensureStreams(nc, [{ ...stream, maxAgeDays: 2 }]);
+      const { config } = await jsm.streams.info(stream.name);
+      expect(config.max_age).toBe(nanos(2 * 24 * 60 * 60 * 1000));
+      expect(await jsm.streams.getMessage(stream.name, { seq })).not.toBeNull();
+      // A config without a limit leaves the stream's own.
+      await ensureStreams(nc, [stream]);
+      expect((await jsm.streams.info(stream.name)).config.max_age).toBe(config.max_age);
+    } finally {
+      await jsm.streams.delete(stream.name);
+    }
   });
 
   it.each([

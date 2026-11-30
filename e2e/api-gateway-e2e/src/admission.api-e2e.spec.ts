@@ -32,9 +32,9 @@ import type { ApplicationModel, EnquiryModel } from '@roviq/graphql/generated';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { SEED } from '../../shared/seed-fixtures';
-import { loginAsInstituteAdmin } from './helpers/auth';
+import { loginAsInstituteAdmin, loginAsInstituteAdminSecondInstitute } from './helpers/auth';
 import { gql } from './helpers/gql-client';
-import { subscribeOnce } from './helpers/ws-client';
+import { collectEvents, subscribeOnce } from './helpers/ws-client';
 
 /** Five days from today: inside the allowed range in any timezone. */
 const OFFER_ACCEPT_BY = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
@@ -156,6 +156,44 @@ describe('Admission E2E', () => {
       expect(event.enquiryCreated.id).toBe(createdId);
       expect(event.enquiryCreated.studentName).toBe('Subscription Trigger');
       expect(event.enquiryCreated.isDuplicate).toBe(false);
+    });
+
+    it('sends nothing to a subscriber of another institute', async () => {
+      const other = await loginAsInstituteAdminSecondInstitute();
+      const create = (token: string, phone: string) =>
+        gql<{ createEnquiry: { id: string } }>(
+          `mutation CreateEnquiry($input: CreateEnquiryInput!) {
+            createEnquiry(input: $input) { id }
+          }`,
+          {
+            input: {
+              studentName: 'Isolation Marker',
+              parentName: 'Marker Parent',
+              parentPhone: phone,
+              parentRelation: 'FATHER',
+              classRequested: 'LKG',
+            },
+          },
+          token,
+        );
+      const events = collectEvents<{ enquiryCreated: { id: string } }>(
+        'subscription { enquiryCreated { id } }',
+        other.accessToken,
+      );
+      await events.ready;
+      await new Promise((r) => setTimeout(r, 200));
+      try {
+        const foreign = await create(accessToken, '9765400001');
+        for (const phone of ['9765400002', '9765400003']) {
+          const own = await create(other.accessToken, phone);
+          const id = own.data?.createEnquiry.id;
+          await events.until((event) => event.enquiryCreated.id === id);
+        }
+        const received = events.received().map((event) => event.enquiryCreated.id);
+        expect(received).not.toContain(foreign.data?.createEnquiry.id);
+      } finally {
+        events.close();
+      }
     });
   });
 

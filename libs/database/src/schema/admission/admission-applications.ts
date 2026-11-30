@@ -109,6 +109,16 @@ export const admissionApplications = pgTable(
     /** FK to student_profiles — set after successful enrollment */
     studentProfileId: uuid('student_profile_id'),
 
+    // ── Retention ───────────────────────────────────────
+    /**
+     * When the application entered REJECTED, WITHDRAWN or EXPIRED; NULL in every other
+     * status. Written by the `admission_applications_stamp_closed_at` trigger, never by
+     * application code: the retention period of the institute counts from it.
+     */
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    /** When the retention job last emptied the form and removed the documents of this row. */
+    personalDataErasedAt: timestamp('personal_data_erased_at', { withTimezone: true }),
+
     ...tenantColumns,
   },
   (table) => [

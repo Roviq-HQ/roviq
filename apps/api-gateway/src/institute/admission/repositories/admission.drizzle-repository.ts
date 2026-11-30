@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AdmissionApplicationStatus } from '@roviq/common-types';
+import { type AdmissionApplicationStatus, RETENTION_ENQUIRY_STATUSES } from '@roviq/common-types';
 import {
   academicYearsLive,
   admissionApplications,
@@ -24,7 +24,10 @@ import type {
   ApplicationRecord,
   ApplicationUpdate,
   EnquiryConversionData,
+  EnquiryConversionResult,
   EnquiryRecord,
+  EnquiryUpdate,
+  EnquiryUpdateResult,
   NewApplicationData,
   NewEnquiryData,
 } from './types';
@@ -81,12 +84,24 @@ export class AdmissionDrizzleRepository extends AdmissionRepository {
   async updateEnquiry(
     tenantId: string,
     id: string,
-    updates: Record<string, unknown>,
-  ): Promise<EnquiryRecord | null> {
-    const rows = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      return tx.update(enquiries).set(updates).where(eq(enquiries.id, id)).returning();
+    updates: EnquiryUpdate,
+  ): Promise<EnquiryUpdateResult> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
+      // Locked against the retention job, which skips it until this commits.
+      const [current] = await tx
+        .select({ status: enquiries.status, erasedAt: enquiries.personalDataErasedAt })
+        .from(enquiries) // allow-base-read: the row that is written, locked
+        .where(eq(enquiries.id, id))
+        .for('update');
+      if (!current) return { kind: 'not_found' };
+      const reopens =
+        updates.status !== undefined &&
+        updates.status !== current.status &&
+        !RETENTION_ENQUIRY_STATUSES.some((closed) => closed === updates.status);
+      if (current.erasedAt && reopens) return { kind: 'erased' };
+      const rows = await tx.update(enquiries).set(updates).where(eq(enquiries.id, id)).returning();
+      return { kind: 'ok', row: toEnquiryModel(rows[0]) };
     });
-    return rows[0] ? toEnquiryModel(rows[0]) : null;
   }
 
   async findEnquiry(tenantId: string, id: string): Promise<EnquiryRecord | null> {
@@ -100,8 +115,15 @@ export class AdmissionDrizzleRepository extends AdmissionRepository {
     tenantId: string,
     actorId: string,
     data: EnquiryConversionData,
-  ): Promise<ApplicationRecord> {
-    const appRows = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
+  ): Promise<EnquiryConversionResult> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
+      // The form was copied from the enquiry: not from one the retention job erased since.
+      const [enquiry] = await tx
+        .select({ erasedAt: enquiries.personalDataErasedAt })
+        .from(enquiries) // allow-base-read: the row that is written, locked
+        .where(eq(enquiries.id, data.enquiryId))
+        .for('update');
+      if (enquiry?.erasedAt) return { kind: 'erased' };
       const apps = await tx
         .insert(admissionApplications)
         .values({ tenantId, ...data.application, createdBy: actorId, updatedBy: actorId })
@@ -116,9 +138,8 @@ export class AdmissionDrizzleRepository extends AdmissionRepository {
         })
         .where(eq(enquiries.id, data.enquiryId));
 
-      return apps;
+      return { kind: 'ok', row: toApplicationModel(apps[0]) };
     });
-    return toApplicationModel(appRows[0]);
   }
 
   async userIsMember(tenantId: string, userId: string): Promise<boolean> {

@@ -80,6 +80,8 @@ Detail: [Architecture](architecture.md#file-storage), [Deployment](deployment.md
   cannot be changed (a database rule).
 - A member can raise a concern about personal data with their institute and read its answer. What was
   raised cannot be edited or deleted, and an answer is final (database rules).
+- An institute may set how long it keeps closed enquiries and applications that did not lead to an
+  admission; a daily job then erases their personal data. Both periods are off until they are set.
 
 Detail: [Auth](auth.md#people-and-phone-numbers-rov-292), [Deployment](deployment.md#notification-delivery).
 

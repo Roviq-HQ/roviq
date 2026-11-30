@@ -6,9 +6,17 @@
  * test institute per suite so no seeded data is mutated.
  */
 import { randomUUID } from 'node:crypto';
-import { AdmissionApplicationStatus, EnquirySource, EnquiryStatus } from '@roviq/common-types';
+import {
+  AdmissionApplicationStatus,
+  EnquirySource,
+  EnquiryStatus,
+  ERASED_PHONE,
+  ERASED_TEXT,
+  ErrorCode,
+} from '@roviq/common-types';
 import {
   academicYears,
+  admissionApplications,
   type DrizzleDB,
   enquiries,
   mkAdminCtx,
@@ -17,6 +25,8 @@ import {
   tenantSequences,
   withAdmin,
 } from '@roviq/database';
+import { EventBusService } from '@roviq/event-bus';
+import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import {
   createInstituteToken,
   createIntegrationApp,
@@ -28,8 +38,9 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { and, eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../../app/app.module';
+import { EnquiryResolver } from '../enquiry.resolver';
 
 interface AdmissionFixture {
   academicYearId: string;
@@ -172,11 +183,14 @@ describe('Admission enquiries (integration)', () => {
   let result: IntegrationAppResult;
   let instituteToken: string;
   let fixture: AdmissionFixture;
+  let institute: TestInstitute;
+  let instituteTenantId: string;
   let instituteUserId: string;
 
   beforeAll(async () => {
     result = await createIntegrationApp({ modules: [AppModule] });
-    const institute = await createTestInstitute(result.db);
+    institute = await createTestInstitute(result.db);
+    instituteTenantId = institute.tenantId;
     instituteUserId = institute.userId;
     instituteToken = createInstituteToken({
       sub: institute.userId,
@@ -391,6 +405,165 @@ describe('Admission enquiries (integration)', () => {
     });
     const converted = list.data?.listEnquiries.edges.find((e) => e.node.id === enquiryId);
     expect(converted?.node.status).toBe(EnquiryStatus.APPLICATION_SUBMITTED);
+  });
+
+  describe('an enquiry the retention job erased', () => {
+    const add = async (status: EnquiryStatus, erased = true) => {
+      const [row] = await withAdmin(result.db, mkAdminCtx('test:enquiry'), (tx) =>
+        tx
+          .insert(enquiries)
+          .values({
+            tenantId: instituteTenantId,
+            studentName: erased ? ERASED_TEXT : 'Asha',
+            classRequested: 'Class 1',
+            parentName: erased ? ERASED_TEXT : 'Sunita',
+            parentPhone: ERASED_PHONE,
+            status,
+            personalDataErasedAt: erased ? new Date() : null,
+            createdBy: SYSTEM_USER_ID,
+            updatedBy: SYSTEM_USER_ID,
+          })
+          .returning({ id: enquiries.id }),
+      );
+      return row.id;
+    };
+    const statusOf = async (id: string) => {
+      const [row] = await withAdmin(result.db, mkAdminCtx('test:enquiry'), (tx) =>
+        tx.select({ status: enquiries.status }).from(enquiries).where(eq(enquiries.id, id)),
+      );
+      return row.status;
+    };
+    const move = (id: string, input: Record<string, unknown>) =>
+      gqlRequest<UpdateEnquiryResponse>(result.httpServer, {
+        query: UPDATE_ENQUIRY,
+        token: instituteToken,
+        variables: { id, input },
+      });
+    const convert = (enquiryId: string) =>
+      gqlRequest<ConvertEnquiryResponse>(result.httpServer, {
+        query: CONVERT_ENQUIRY,
+        token: instituteToken,
+        variables: {
+          enquiryId,
+          standardId: fixture.standardId,
+          academicYearId: fixture.academicYearId,
+        },
+      });
+
+    it('is not converted, and no application is made', async () => {
+      const id = await add(EnquiryStatus.LOST);
+      const res = await convert(id);
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ENQUIRY_ERASED);
+      const made = await withAdmin(result.db, mkAdminCtx('test:enquiry'), (tx) =>
+        tx
+          .select({ id: admissionApplications.id })
+          .from(admissionApplications)
+          .where(eq(admissionApplications.enquiryId, id)),
+      );
+      expect(made).toEqual([]);
+      expect(await statusOf(id)).toBe(EnquiryStatus.LOST);
+    });
+
+    it.each([
+      EnquiryStatus.NEW,
+      EnquiryStatus.CONTACTED,
+      EnquiryStatus.ENROLLED,
+    ])('is not moved to %s', async (status) => {
+      const id = await add(EnquiryStatus.LOST);
+      const res = await move(id, { status });
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ENQUIRY_ERASED);
+      expect(await statusOf(id)).toBe(EnquiryStatus.LOST);
+    });
+
+    it('may be closed, keep its status and change another field', async () => {
+      const id = await add(EnquiryStatus.APPLICATION_SUBMITTED);
+      expect(
+        (await move(id, { status: EnquiryStatus.APPLICATION_SUBMITTED })).errors,
+      ).toBeUndefined();
+      expect((await move(id, { followUpDate: '2031-05-15' })).errors).toBeUndefined();
+      expect((await move(id, { status: EnquiryStatus.DROPPED })).errors).toBeUndefined();
+      expect(await statusOf(id)).toBe(EnquiryStatus.DROPPED);
+    });
+
+    it('leaves a closed enquiry that was not erased free to be opened', async () => {
+      const id = await add(EnquiryStatus.LOST, false);
+      expect((await move(id, { status: EnquiryStatus.CONTACTED })).errors).toBeUndefined();
+    });
+  });
+
+  it('createEnquiry: the event carries ids only', async () => {
+    const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+    const res = await gqlRequest<CreateEnquiryResponse>(result.httpServer, {
+      query: CREATE_ENQUIRY,
+      token: instituteToken,
+      variables: {
+        input: {
+          studentName: 'Event Child',
+          classRequested: 'Class 1',
+          parentName: 'Event Parent',
+          parentPhone: '9876500099',
+          parentRelation: 'MOTHER',
+        },
+      },
+    });
+    expect(emit).toHaveBeenCalledExactlyOnceWith(EVENT_PATTERNS.ENQUIRY.created, {
+      enquiryId: res.data?.createEnquiry.id,
+      tenantId: instituteTenantId,
+      isDuplicate: false,
+    });
+    emit.mockRestore();
+  });
+
+  it('enquiryCreated: the row is read as the subscriber, and another institute gets nothing', async () => {
+    const other = await createTestInstitute(result.db);
+    const create = await gqlRequest<CreateEnquiryResponse>(result.httpServer, {
+      query: CREATE_ENQUIRY,
+      token: instituteToken,
+      variables: {
+        input: {
+          studentName: 'Subscribed Child',
+          classRequested: 'Class 1',
+          parentName: 'Subscribed Parent',
+          parentPhone: '9876500098',
+          parentRelation: 'MOTHER',
+        },
+      },
+    });
+    const id = create.data?.createEnquiry.id ?? '';
+    const resolver = result.app.get(EnquiryResolver);
+    const { filter, resolve } = Reflect.getMetadata(
+      'graphql:subscription_options;',
+      EnquiryResolver.prototype.enquiryCreated,
+    );
+    const contextOf = (of: TestInstitute) => ({
+      req: {
+        user: {
+          _scope: 'institute' as const,
+          scope: 'institute' as const,
+          type: 'access' as const,
+          userId: of.userId,
+          tenantId: of.tenantId,
+          membershipId: of.membershipId,
+          roleId: of.roleId,
+        },
+      },
+    });
+    const payload = {
+      enquiryCreated: { enquiryId: id, tenantId: instituteTenantId, isDuplicate: true },
+    };
+    expect(await filter.call(resolver, payload, {}, contextOf(institute))).toBe(true);
+    expect(await resolve.call(resolver, payload, {}, contextOf(institute))).toMatchObject({
+      id,
+      studentName: 'Subscribed Child',
+      isDuplicate: true,
+    });
+    expect(await filter.call(resolver, payload, {}, contextOf(other))).toBe(false);
+    // Not through a payload that names the subscriber's institute either.
+    const forged = { enquiryCreated: { ...payload.enquiryCreated, tenantId: other.tenantId } };
+    expect(await filter.call(resolver, forged, {}, contextOf(other))).toBe(false);
+    await expect(resolve.call(resolver, payload, {}, contextOf(other))).rejects.toMatchObject({
+      code: ErrorCode.ENQUIRY_NOT_FOUND,
+    });
   });
 
   it('cross-scope rejection: reseller token on listEnquiries is FORBIDDEN', async () => {

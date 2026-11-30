@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AbilityFactory, type AbilityRequestContext, type InstituteReadAccess } from '@roviq/casl';
+import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { AdmissionReadRepository } from './admission-read.repository';
 import type { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input';
 import type { ApplicationFilterInput, EnquiryFilterInput } from './dto/enquiry-filter.input';
@@ -31,5 +32,15 @@ export class AdmissionQueryService {
     const ability = await this.abilities.createForUser(context.req.user);
     context.req.ability = ability;
     return this.repository.isVisible(id, subject, { user: context.req.user, ability });
+  }
+
+  /** The enquiry of an event, read as the subscriber; ENQUIRY_NOT_FOUND when they may not see it. */
+  async enquiryForEvent(id: string, context: AbilityRequestContext) {
+    const { user } = context.req;
+    if (user.scope !== 'institute') {
+      throw new BusinessException(ErrorCode.ENQUIRY_NOT_FOUND, 'Enquiry not found');
+    }
+    const ability = await this.abilities.createForUser(user);
+    return this.repository.getEnquiry(id, { user, ability });
   }
 }
