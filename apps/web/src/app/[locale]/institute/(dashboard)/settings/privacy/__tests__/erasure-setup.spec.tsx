@@ -1,3 +1,4 @@
+import { useApolloClient } from '@apollo/client/react';
 import { ERASURE_ROW_KEYS, RECOMMENDED_ERASURE_ROWS } from '@roviq/common-types';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -147,6 +148,67 @@ describe('erasure setup card', () => {
     await userEvent.click(await screen.findByTestId(ids.confirmBtn));
     expect(await within(box(ids.form)).findByRole('alert')).toHaveTextContent(text);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('says on the first save what it will erase', async () => {
+    render([policy(null)]);
+    await userEvent.click(await screen.findByTestId(ids.saveBtn));
+    const dialog = await screen.findByTestId(ids.confirmDialog);
+    expect(dialog).toHaveTextContent(
+      '5 kinds of data will now be erased while a student is enrolled.',
+    );
+    expect(dialog).toHaveTextContent('11 kinds of data will now be erased after a student leaves.');
+  });
+
+  it('keeps unsaved ticks when another admin saved, and says so', async () => {
+    render([
+      policy(setup(1)),
+      save({ ADDRESSES: { enrolled: false, left: false } }, 1, {
+        errors: [new GraphQLError('refused', { extensions: { code: 'CONCURRENT_MODIFICATION' } })],
+      }),
+      policy(setup(2, { NOTIFICATIONS: { enrolled: false, left: false } })),
+    ]);
+    await userEvent.click(await screen.findByTestId(ids.leftCheckbox('ADDRESSES')));
+    await userEvent.click(box(ids.saveBtn));
+    await userEvent.click(await screen.findByTestId(ids.confirmBtn));
+    expect(await screen.findByTestId(ids.newerNotice)).toHaveTextContent('not saved');
+    expect(box(ids.leftCheckbox('ADDRESSES'))).not.toBeChecked();
+    expect(box(ids.leftCheckbox('NOTIFICATIONS'))).toBeChecked();
+    await userEvent.click(box(ids.loadNewerBtn));
+    await waitFor(() => expect(box(ids.leftCheckbox('NOTIFICATIONS'))).not.toBeChecked());
+    expect(box(ids.leftCheckbox('ADDRESSES'))).toBeChecked();
+    expect(screen.queryByTestId(ids.newerNotice)).not.toBeInTheDocument();
+  });
+
+  it('takes over a newer setup while nothing is changed', async () => {
+    const Refresh = () => {
+      const client = useApolloClient();
+      return (
+        <button
+          type="button"
+          onClick={() => void client.refetchQueries({ include: [DATA_ERASURE_POLICY] })}
+        >
+          refresh
+        </button>
+      );
+    };
+    renderWithProviders(
+      <>
+        <Refresh />
+        <ErasureSetupCard />
+      </>,
+      {
+        apolloMocks: [
+          availability(),
+          policy(setup(1)),
+          policy(setup(2, { NOTIFICATIONS: { enrolled: false, left: false } })),
+        ] as never[],
+      },
+    );
+    await screen.findByTestId(ids.form);
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
+    await waitFor(() => expect(box(ids.leftCheckbox('NOTIFICATIONS'))).not.toBeChecked());
+    expect(screen.queryByTestId(ids.unsavedNotice)).not.toBeInTheDocument();
   });
 
   it('is read only for a clerk, with the saved choice, the recommended setup and what is kept', async () => {

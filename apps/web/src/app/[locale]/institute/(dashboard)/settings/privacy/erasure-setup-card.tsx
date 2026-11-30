@@ -10,6 +10,8 @@ import {
 } from '@roviq/common-types';
 import { extractGraphQLErrorCode, useMutation, useQuery } from '@roviq/graphql';
 import {
+  Alert,
+  AlertDescription,
   Badge,
   Button,
   Card,
@@ -32,11 +34,12 @@ import {
   useAppForm,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { useStore } from '@tanstack/react-form';
 import { erasureSetupHelp } from '@web/help/institute-settings/erasure-setup.help';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { AlwaysKept, ErasureNotice, LoadError, useErasureFormat } from './erasure-parts';
 import {
@@ -81,6 +84,7 @@ export function ErasureSetupCard() {
   });
   const { data: availability } = useQuery<DataErasureAvailabilityQuery>(DATA_ERASURE_AVAILABILITY);
   const setup = data?.dataErasurePolicy ?? null;
+  const [generation, setGeneration] = useState(0);
 
   return (
     <Card data-testid={ids.card}>
@@ -114,8 +118,11 @@ export function ErasureSetupCard() {
                   : t('setup.saved', { version: setup.version, date: day(setup.savedAt) })}
             </p>
             {canEdit ? (
-              // A new version starts the form over.
-              <SetupForm key={setup?.version ?? 0} setup={setup} />
+              <SetupForm
+                key={generation}
+                setup={setup}
+                onAdopt={() => setGeneration((n) => n + 1)}
+              />
             ) : (
               <>
                 <p className="text-sm text-muted-foreground" data-testid={ids.readOnly}>
@@ -144,12 +151,29 @@ function ColumnHeads() {
   );
 }
 
-function SetupForm({ setup }: { setup: ErasureSetup | null }) {
+const NOTHING_TICKED = ERASURE_ROW_KEYS.reduce<ErasureRows>(
+  (rows, key) => Object.assign(rows, { [key]: { enrolled: false, left: false } }),
+  { ...RECOMMENDED_ERASURE_ROWS },
+);
+
+/**
+ * Stays on the version it was opened with. A newer one (another admin saved) takes the form over
+ * only while nothing is changed in it; otherwise it says so and `onAdopt` loads the newer one.
+ */
+function SetupForm({
+  setup: latest,
+  onAdopt,
+}: {
+  setup: ErasureSetup | null;
+  onAdopt: () => void;
+}) {
+  const [setup] = useState(latest);
   const t = useTranslations('dataErasure');
   const errorCopy = useErrorCopy();
   const opened = setup ? rowsOf(setup) : RECOMMENDED_ERASURE_ROWS;
   const [review, setReview] = useState<ErasureRows | null>(null);
-  const [save, { loading: saving }] = useMutation<
+  const [refused, setRefused] = useState(false);
+  const [save, { loading: saving, client }] = useMutation<
     SaveDataErasurePolicyMutation,
     SaveDataErasurePolicyMutationVariables
   >(SAVE_DATA_ERASURE_POLICY, {
@@ -170,6 +194,12 @@ function SetupForm({ setup }: { setup: ErasureSetup | null }) {
     onSubmit: ({ value }) => setReview(value),
   });
 
+  const changed = useStore(form.store, (state) => !sameRows(state.values, opened));
+  const newer = (latest?.version ?? 0) !== (setup?.version ?? 0);
+  useEffect(() => {
+    if (newer && !changed && !refused && !saving) onAdopt();
+  }, [newer, changed, refused, saving, onAdopt]);
+
   const store = async (rows: ErasureRows) => {
     try {
       await save({
@@ -180,16 +210,18 @@ function SetupForm({ setup }: { setup: ErasureSetup | null }) {
           },
         },
       });
-      setReview(null);
       toast.success(t('setup.savedToast'));
+      onAdopt();
     } catch (err) {
       setReview(null);
+      const stale = extractGraphQLErrorCode(err) === ErrorCode.CONCURRENT_MODIFICATION;
+      if (stale) {
+        setRefused(true);
+        void client.refetchQueries({ include: [DATA_ERASURE_POLICY] });
+      }
       setFormSubmitError(form, {
         title: t('setup.saveFailed'),
-        description:
-          extractGraphQLErrorCode(err) === ErrorCode.CONCURRENT_MODIFICATION
-            ? t('setup.changedMeanwhile')
-            : errorCopy(err),
+        description: stale ? t('setup.changedMeanwhile') : errorCopy(err),
       });
     }
   };
@@ -222,15 +254,28 @@ function SetupForm({ setup }: { setup: ErasureSetup | null }) {
           ))}
         </ul>
         <p className="text-sm text-muted-foreground">{t('setup.implied')}</p>
-        <form.Subscribe selector={(state) => state.values}>
-          {(values) =>
-            (!setup || !sameRows(values, opened)) && (
-              <p className="text-sm font-medium" role="status" data-testid={ids.unsavedNotice}>
-                {!setup && sameRows(values, opened) ? t('setup.prefilled') : t('setup.unsaved')}
-              </p>
-            )
-          }
-        </form.Subscribe>
+        {(!setup || changed) && (
+          <p className="text-sm font-medium" role="status" data-testid={ids.unsavedNotice}>
+            {changed ? t('setup.unsaved') : t('setup.prefilled')}
+          </p>
+        )}
+        {newer && (changed || refused) && !saving && (
+          <Alert data-testid={ids.newerNotice}>
+            <AlertDescription className="flex flex-wrap items-center gap-2">
+              {t('setup.newer')}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                title={t('setup.loadNewer')}
+                onClick={onAdopt}
+                data-testid={ids.loadNewerBtn}
+              >
+                {t('setup.loadNewer')}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
         <form.AppForm>
           <form.SubmitError />
           <div className="flex flex-wrap justify-end gap-2">
@@ -256,7 +301,10 @@ function SetupForm({ setup }: { setup: ErasureSetup | null }) {
           <DialogHeader>
             <DialogTitle>{t('setup.confirm.title')}</DialogTitle>
             <DialogDescription>
-              {setup && review ? changesOf(opened, review, t) : t('setup.confirm.first')}
+              {review &&
+                (setup
+                  ? changesOf(opened, review, t)
+                  : `${t('setup.confirm.first')} ${changesOf(NOTHING_TICKED, review, t)}`)}
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm">{t('setup.confirm.approved')}</p>

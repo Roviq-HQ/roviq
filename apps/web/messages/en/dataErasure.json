@@ -5,11 +5,11 @@
     "OPTIONAL_IDENTITY_NUMBERS": "Aadhaar, PAN, passport, voter ID and family ID numbers",
     "MEDICAL_NOTES": "Medical notes",
     "BLOOD_GROUP_MOTHER_TONGUE": "Blood group and mother tongue",
-    "OTHER_DOCUMENTS": "Other uploaded documents",
+    "OTHER_DOCUMENTS": "Other uploaded documents, those of the application too",
     "ADDRESSES": "Addresses",
     "LEAVE_REASONS": "Leave reasons and attachments",
     "NOTIFICATIONS": "Notifications sent to the student in Roviq",
-    "ENQUIRY_AND_APPLICATION": "Enquiry and application before admission",
+    "ENQUIRY_AND_APPLICATION": "What was written in the enquiry and the application before admission",
     "GUARDIAN_DETAILS": "Guardians' occupation, employer, income and education"
   },
   "kept": {
@@ -29,7 +29,7 @@
         "reason": "Part of the admission register"
       },
       "REGISTER_EVIDENCE": {
-        "name": "Birth certificate and incoming transfer certificate",
+        "name": "Birth certificate and incoming transfer certificate, those of the application too",
         "reason": "They support the entries of the register"
       },
       "ACADEMIC_RECORD": {
@@ -63,6 +63,10 @@
       "SHARED_RECORDS": {
         "name": "Anything that is also part of another record of the same person",
         "reason": "For example documents of a former student who works at the institute"
+      },
+      "COPIES": {
+        "name": "Copies made earlier",
+        "reason": "A replaced photo and an import sheet are removed by themselves within 30 days. Exports already made stay."
       }
     }
   },
@@ -116,7 +120,7 @@
     "prefilled": "The recommended setup is filled in. Check it and save.",
     "savedToast": "Setup saved",
     "saveFailed": "The setup was not saved",
-    "changedMeanwhile": "Someone saved the setup after you opened it. Load the page again and make your changes there.",
+    "changedMeanwhile": "Someone saved the setup after you opened it. Load the saved setup and make your changes there.",
     "readOnly": "Only an institute admin can change the setup.",
     "confirm": {
       "title": "Save this setup?",
@@ -133,7 +137,9 @@
       "title": "Recommended setup",
       "description": "Roviq's suggestion. It applies only when you save it above.",
       "differs": "Your setup differs"
-    }
+    },
+    "newer": "Someone else saved the setup while you were changing it. Your changes are not saved.",
+    "loadNewer": "Drop my changes and load the saved setup"
   },
   "mine": {
     "title": "Erase a child's data",
@@ -179,19 +185,23 @@
     "later": "Kept for now",
     "laterHint": "Kept by the institute's setup for a student in this state: {state}",
     "nothing": "Nothing is erased for a student in this state.",
-    "count": "{count, plural, =0 {none stored} one {# record} other {# records}}"
+    "count": "{count, plural, =0 {none stored} one {# record} other {# records}}",
+    "nowFor": "Erased now ({state})"
   },
   "report": {
     "title": "Result",
     "erased": "{count, plural, one {# record erased} other {# records erased}}",
     "nothing": "Nothing was stored",
     "kept": "{count, plural, one {# record kept} other {# records kept}}",
-    "files": "{count, plural, =0 {No file was stored} one {# file removed} other {# files removed}}",
+    "files": "{count, plural, =0 {No file was removed} one {# file removed} other {# files removed}}",
     "reasons": {
       "SETUP": "Kept: not in the institute's setup",
       "SHARED": "Also part of another record of this person",
       "OTHER_CHILD": "The guardian has another child here"
-    }
+    },
+    "partialTitle": "Done so far",
+    "filesSoFar": "{count, plural, =0 {No file removed yet} one {# file removed so far} other {# files removed so far}}",
+    "filesKept": "{count, plural, one {# file was kept: another record of this person uses it} other {# files were kept: another record of this person uses them}}"
   },
   "list": {
     "title": "Erasure requests",
@@ -266,11 +276,19 @@
     "waiting": "Approved. Erasing has not started yet. If it stays like this, start it.",
     "failures": {
       "ERASE_FAILED": "Some data could not be erased. What was erased stays erased. Run it again; if it stops again, contact Roviq support.",
-      "FILE_IN_USE": "A file is still used by another record, so it was kept. Remove it there, then run it again.",
       "FILE_NOT_REMOVED": "A file could not be removed from storage. Run it again; if it stops again, contact Roviq support.",
       "NOT_COMPLETED": "The data is erased but the result was not stored. Run it again.",
-      "other": "The run stopped. Run it again; if it stops again, contact Roviq support."
-    }
+      "other": "The run stopped. Run it again; if it stops again, contact Roviq support.",
+      "EXECUTION_OFF": "Erasing was switched off on the server while it was going on. What was erased stays erased. Run it again after Roviq switches it on."
+    },
+    "ownRequest": "You asked for this or are a guardian of the student, so somebody else has to approve it. You can still reject it.",
+    "requesterGone": "The guardian who asked no longer has access to this student. Check that the request still holds before you approve it.",
+    "changedMeanwhile": "The setup or the student's status changed since the list was loaded. The list above is loaded again: check it and type the number once more.",
+    "approvedNotStarted": "Request approved, but erasing has not started. Use Start erasing on the request.",
+    "startAgain": "Start again",
+    "started": "Erasing has started",
+    "alreadyRunning": "Erasing is already going on. Nothing was started.",
+    "running": "Erasing is going on. If it stays like this for more than a few minutes, start it again; a run that is still going is not disturbed."
   },
   "banner": {
     "text": "Some data of this student was erased on {date} on request.",

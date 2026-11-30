@@ -25,7 +25,11 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { DATA_ERASURE_PREVIEW, type ErasureRequest } from './erasure-queries';
+import {
+  DATA_ERASURE_PREVIEW,
+  type ErasurePreviewData,
+  type ErasureRequest,
+} from './erasure-queries';
 import type {
   DataErasurePreviewQuery,
   DataErasurePreviewQueryVariables,
@@ -125,30 +129,63 @@ export function LoadError({
   );
 }
 
-/** What an approval would erase for the student now, from the institute's saved setup. */
-export function ErasurePreview({
-  studentProfileId,
-  staff,
-}: {
-  studentProfileId: string;
-  staff: boolean;
-}) {
-  const t = useTranslations('dataErasure');
+export interface ErasurePreviewState {
+  preview: ErasurePreviewData | undefined;
+  loading: boolean;
+  refetch: () => void;
+}
+
+/** What an approval would erase for the student now; always asked again, never only cached. */
+export function useErasurePreview(studentProfileId: string, skip = false): ErasurePreviewState {
   const { data, loading, refetch } = useQuery<
     DataErasurePreviewQuery,
     DataErasurePreviewQueryVariables
-  >(DATA_ERASURE_PREVIEW, { variables: { studentProfileId }, fetchPolicy: 'cache-and-network' });
-  const preview = data?.dataErasurePreview;
+  >(DATA_ERASURE_PREVIEW, {
+    variables: { studentProfileId },
+    skip,
+    fetchPolicy: 'cache-and-network',
+  });
+  return {
+    preview: data?.dataErasurePreview,
+    loading,
+    // A failed reload leaves what is shown; the server checks it again at approval.
+    refetch: () => void refetch().catch(() => undefined),
+  };
+}
 
+/** The ticked rows, with what would go and what would stay. */
+export function ErasureNow({ preview }: { preview: ErasurePreviewData }) {
+  const t = useTranslations('dataErasure');
+  const itemText = useItemText();
+  const now = preview.items.filter((item) => item.ticked);
+  if (now.length === 0) return <p className="text-sm">{t('preview.nothing')}</p>;
+  return (
+    <ul className="list-disc space-y-1 ps-5 text-sm">
+      {now.map((item) => (
+        <li key={item.key} data-testid={ids.previewRow(item.key)}>
+          {t(`rows.${item.key}`)}:{' '}
+          {itemText(
+            item,
+            (count) => t('preview.count', { count }),
+            t('preview.count', { count: 0 }),
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function ErasurePreview({
+  state: { preview, loading, refetch },
+  staff,
+}: {
+  state: ErasurePreviewState;
+  staff: boolean;
+}) {
+  const t = useTranslations('dataErasure');
   if (!preview && loading) return <Skeleton className="h-32 w-full" aria-busy="true" />;
   if (!preview) {
-    return (
-      <LoadError
-        text={t('preview.loadError')}
-        testId={ids.previewError}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <LoadError text={t('preview.loadError')} testId={ids.previewError} onRetry={refetch} />;
   }
   if (!preview.policySet) {
     return (
@@ -157,23 +194,12 @@ export function ErasurePreview({
       </p>
     );
   }
-  const now = preview.items.filter((item) => item.erased);
-  const later = preview.items.filter((item) => !item.erased);
+  const later = preview.items.filter((item) => !item.ticked);
   return (
     <div className="space-y-4" data-testid={ids.preview}>
       <div className="space-y-2">
         <p className="text-sm font-medium">{t('preview.now')}</p>
-        {now.length === 0 ? (
-          <p className="text-sm">{t('preview.nothing')}</p>
-        ) : (
-          <ul className="list-disc space-y-1 ps-5 text-sm">
-            {now.map((item) => (
-              <li key={item.key} data-testid={ids.previewRow(item.key)}>
-                {t(`rows.${item.key}`)}: {t('preview.count', { count: item.count })}
-              </li>
-            ))}
-          </ul>
-        )}
+        <ErasureNow preview={preview} />
       </div>
       {later.length > 0 && (
         <div className="space-y-2">
@@ -195,6 +221,26 @@ export function ErasurePreview({
   );
 }
 
+type ErasureItem = NonNullable<ErasureRequest['report']>['items'][number];
+
+/** One row of a preview or a result: what goes, what stays and why. */
+function useItemText() {
+  const t = useTranslations('dataErasure');
+  return (
+    item: Pick<ErasureItem, 'erased' | 'kept' | 'reason'>,
+    gone: (count: number) => string,
+    none: string,
+  ) =>
+    [
+      item.erased > 0 && gone(item.erased),
+      item.kept > 0 && t('report.kept', { count: item.kept }),
+      item.kept > 0 && item.reason && t(`report.reasons.${item.reason}`),
+      item.erased === 0 && item.kept === 0 && none,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+}
+
 /** The same list in the settings, the preview and the result. */
 export function AlwaysKept({ testId }: { testId?: string }) {
   const t = useTranslations('dataErasure');
@@ -214,32 +260,40 @@ export function AlwaysKept({ testId }: { testId?: string }) {
   );
 }
 
-export function ErasureReport({ report }: { report: NonNullable<ErasureRequest['report']> }) {
+/** The result; of a run that stopped, what it has done so far. */
+export function ErasureReport({
+  report,
+  partial = false,
+}: {
+  report: NonNullable<ErasureRequest['report']>;
+  partial?: boolean;
+}) {
   const t = useTranslations('dataErasure');
+  const itemText = useItemText();
   return (
     <div className="space-y-4" data-testid={ids.report}>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t('report.title')}</p>
+        <p className="text-sm font-medium">{t(partial ? 'report.partialTitle' : 'report.title')}</p>
         <ul className="list-disc space-y-1 ps-5 text-sm">
           {report.items.map((item) => (
             <li key={item.key} data-testid={ids.reportRow(item.key)}>
               {t(`rows.${item.key}`)}:{' '}
               {item.reason === 'SETUP'
                 ? t('report.reasons.SETUP')
-                : [
-                    item.erased > 0 && t('report.erased', { count: item.erased }),
-                    item.kept > 0 && t('report.kept', { count: item.kept }),
-                    item.kept > 0 && item.reason && t(`report.reasons.${item.reason}`),
-                    item.erased === 0 && item.kept === 0 && t('report.nothing'),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                : itemText(item, (count) => t('report.erased', { count }), t('report.nothing'))}
             </li>
           ))}
         </ul>
-        <p className="text-sm">{t('report.files', { count: report.filesRemoved })}</p>
+        <p className="text-sm">
+          {t(partial ? 'report.filesSoFar' : 'report.files', { count: report.filesRemoved })}
+        </p>
+        {report.filesKept > 0 && (
+          <p className="text-sm" data-testid={ids.reportFilesKept}>
+            {t('report.filesKept', { count: report.filesKept })}
+          </p>
+        )}
       </div>
-      <AlwaysKept />
+      {!partial && <AlwaysKept />}
     </div>
   );
 }

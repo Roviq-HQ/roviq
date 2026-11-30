@@ -3,10 +3,11 @@
 import { useAuth } from '@roviq/auth';
 import {
   ERASURE_REJECTION_REASON_LENGTH,
+  ErrorCode,
   grievanceTextProblem,
   normalizeGrievanceText,
 } from '@roviq/common-types';
-import { useMutation, useQuery } from '@roviq/graphql';
+import { extractGraphQLErrorCode, useMutation, useQuery } from '@roviq/graphql';
 import { zodValidator } from '@roviq/i18n';
 import {
   Alert,
@@ -36,18 +37,22 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import {
+  ErasureNow,
   ErasurePreview,
+  type ErasurePreviewState,
   ErasureReport,
   ErasureStatus,
   ErasureText,
   FixedItems,
   LoadError,
   useErasureFormat,
+  useErasurePreview,
 } from './erasure-parts';
 import {
   APPROVE_DATA_ERASURE,
   DATA_ERASURE_REQUEST,
   DATA_ERASURE_REQUESTS,
+  type ErasurePreviewData,
   type ErasureRequest,
   REJECT_DATA_ERASURE,
   RETRY_DATA_ERASURE,
@@ -143,6 +148,9 @@ function Detail({
   const { isImpersonated } = useAuth();
   const name = person(request.student);
   const open = request.status === 'PENDING';
+  const previewState = useErasurePreview(request.studentProfileId, !open);
+  const blocked = useApproveBlock(request, executionEnabled, previewState);
+  const answering = open || ['APPROVED', 'IN_PROGRESS', 'FAILED'].includes(request.status);
 
   return (
     <>
@@ -162,7 +170,7 @@ function Detail({
           <ErasureStatus status={request.status} overdue={request.overdue} />
           <p className="text-sm text-muted-foreground">
             {[
-              open && t('answerBy', { date: day(request.dueAt) }),
+              answering && t('answerBy', { date: day(request.dueAt) }),
               request.requestedBy && t('sheet.requestedBy', { name: person(request.requestedBy) }),
               request.guardian && t('sheet.guardian', { name: person(request.guardian) }),
               request.decidedAt &&
@@ -175,6 +183,7 @@ function Detail({
               .join(' · ')}
           </p>
         </div>
+        {open && request.requesterStillLinked === false && <RequesterGone />}
         {request.note && <ErasureText>{request.note}</ErasureText>}
         {request.rejectionReason && (
           <div className="space-y-1 rounded-md bg-muted p-3">
@@ -183,11 +192,15 @@ function Detail({
           </div>
         )}
         {request.status === 'FAILED' && <Failure code={request.failureCode} />}
+        {request.status === 'FAILED' && request.report && (
+          <ErasureReport report={request.report} partial />
+        )}
         {request.status === 'APPROVED' && <p className="text-sm">{t('sheet.waiting')}</p>}
+        {request.status === 'IN_PROGRESS' && <p className="text-sm">{t('sheet.running')}</p>}
         {open && (
           <div className="space-y-2">
             <p className="text-sm font-semibold">{t('preview.title')}</p>
-            <ErasurePreview studentProfileId={request.studentProfileId} staff />
+            <ErasurePreview state={previewState} staff />
           </div>
         )}
         {request.status !== 'COMPLETED' &&
@@ -211,7 +224,7 @@ function Detail({
           <div className="flex flex-wrap gap-2">
             {open && (
               <Can I="approve" a="DataErasureRequest">
-                <ApproveButton request={request} enabled={executionEnabled} />
+                <ApproveButton request={request} blocked={blocked} previewState={previewState} />
               </Can>
             )}
             {open && (
@@ -219,7 +232,7 @@ function Detail({
                 <RejectButton id={request.id} />
               </Can>
             )}
-            {(request.status === 'FAILED' || request.status === 'APPROVED') && (
+            {['FAILED', 'APPROVED', 'IN_PROGRESS'].includes(request.status) && (
               <Can I="approve" a="DataErasureRequest">
                 <RetryButton request={request} enabled={executionEnabled} />
               </Can>
@@ -227,9 +240,11 @@ function Detail({
             {request.canWithdraw && <WithdrawButton request={request} name={name} />}
           </div>
         )}
-        {open && !executionEnabled && !isImpersonated && (
+        {open && blocked && !isImpersonated && (
           <Can I="approve" a="DataErasureRequest">
-            <p className="text-sm text-muted-foreground">{t('off.approveHint')}</p>
+            <p className="text-sm text-muted-foreground" data-testid={ids.approveBlocked}>
+              {blocked}
+            </p>
           </Can>
         )}
       </div>
@@ -237,7 +252,7 @@ function Detail({
   );
 }
 
-const FAILURES = ['ERASE_FAILED', 'FILE_IN_USE', 'FILE_NOT_REMOVED', 'NOT_COMPLETED'] as const;
+const FAILURES = ['ERASE_FAILED', 'EXECUTION_OFF', 'FILE_NOT_REMOVED', 'NOT_COMPLETED'] as const;
 
 function Failure({ code }: { code: string | null | undefined }) {
   const t = useTranslations('dataErasure');
@@ -250,40 +265,93 @@ function Failure({ code }: { code: string | null | undefined }) {
   );
 }
 
-function ApproveButton({ request, enabled }: { request: ErasureRequest; enabled: boolean }) {
+/** The guardian who asked lost access since; the institute may still act on the request. */
+function RequesterGone() {
+  const t = useTranslations('dataErasure');
+  return (
+    <Alert data-testid={ids.requesterGone}>
+      <AlertTriangle aria-hidden="true" />
+      <AlertDescription>{t('sheet.requesterGone')}</AlertDescription>
+    </Alert>
+  );
+}
+
+/** Why the request cannot be approved now; null when it can. */
+function useApproveBlock(
+  request: ErasureRequest,
+  enabled: boolean,
+  { preview, loading }: ErasurePreviewState,
+): string | null {
+  const t = useTranslations('dataErasure');
+  if (!enabled) return t('off.approveHint');
+  if (request.isOwnRequest) return t('sheet.ownRequest');
+  if (!preview) return t(loading ? 'preview.loading' : 'preview.loadError');
+  if (!preview.policySet || preview.policyVersion == null) return t('preview.notSetStaff');
+  return preview.items.some((item) => item.ticked) ? null : t('preview.nothing');
+}
+
+function ApproveButton({
+  request,
+  blocked,
+  previewState,
+}: {
+  request: ErasureRequest;
+  blocked: string | null;
+  previewState: ErasurePreviewState;
+}) {
   const t = useTranslations('dataErasure');
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button
         variant="destructive"
-        title={enabled ? t('sheet.approve') : t('off.approveHint')}
-        disabled={!enabled}
+        title={blocked ?? t('sheet.approve')}
+        disabled={blocked !== null}
         onClick={() => setOpen(true)}
         data-testid={ids.approveBtn}
       >
         {t('sheet.approve')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent data-testid={ids.approveDialog}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto" data-testid={ids.approveDialog}>
           <DialogHeader>
             <DialogTitle>{t('sheet.approveTitle')}</DialogTitle>
             <DialogDescription>
               {t('sheet.approveText', { number: request.student?.admissionNumber ?? '' })}
             </DialogDescription>
           </DialogHeader>
-          {open && <ApproveForm request={request} onDone={() => setOpen(false)} />}
+          {request.requesterStillLinked === false && <RequesterGone />}
+          {open && previewState.preview && !blocked ? (
+            <ApproveForm
+              request={request}
+              preview={previewState.preview}
+              onRefused={previewState.refetch}
+              onDone={() => setOpen(false)}
+            />
+          ) : (
+            <p className="text-sm">{blocked}</p>
+          )}
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-function ApproveForm({ request, onDone }: { request: ErasureRequest; onDone: () => void }) {
+function ApproveForm({
+  request,
+  preview,
+  onRefused,
+  onDone,
+}: {
+  request: ErasureRequest;
+  preview: ErasurePreviewData;
+  onRefused: () => void;
+  onDone: () => void;
+}) {
   const t = useTranslations('dataErasure');
   const errorCopy = useErrorCopy();
   const number = request.student?.admissionNumber ?? '';
-  const [approve] = useMutation<
+  const [approve, { client }] = useMutation<
     ApproveDataErasureRequestMutation,
     ApproveDataErasureRequestMutationVariables
   >(APPROVE_DATA_ERASURE, REFETCH);
@@ -296,12 +364,32 @@ function ApproveForm({ request, onDone }: { request: ErasureRequest; onDone: () 
     defaultValues: { admissionNumber: '' },
     validators: { onSubmit: zodValidator(schema) },
     onSubmit: async () => {
+      if (preview.policyVersion == null) return;
       try {
-        await approve({ variables: { id: request.id } });
-        toast.success(t('sheet.approved'));
+        const { data } = await approve({
+          variables: {
+            id: request.id,
+            // What this dialog lists; the server refuses when it changed since.
+            expectedPolicyVersion: preview.policyVersion,
+            expectedStudentState: preview.studentState,
+          },
+        });
+        if (data?.approveDataErasureRequest.run === 'NOT_STARTED') {
+          toast.warning(t('sheet.approvedNotStarted'));
+        } else {
+          toast.success(t('sheet.approved'));
+        }
         onDone();
       } catch (err) {
-        setFormSubmitError(form, { title: t('sheet.approveFailed'), description: errorCopy(err) });
+        onRefused();
+        void client.refetchQueries({ include: [DATA_ERASURE_REQUEST] });
+        const changed = extractGraphQLErrorCode(err) === ErrorCode.CONCURRENT_MODIFICATION;
+        // A changed list is confirmed again.
+        if (changed) form.setFieldValue('admissionNumber', '');
+        setFormSubmitError(form, {
+          title: t('sheet.approveFailed'),
+          description: changed ? t('sheet.changedMeanwhile') : errorCopy(err),
+        });
       }
     },
   });
@@ -315,6 +403,12 @@ function ApproveForm({ request, onDone }: { request: ErasureRequest; onDone: () 
         void form.handleSubmit();
       }}
     >
+      <div className="space-y-2" data-testid={ids.approveItems}>
+        <p className="text-sm font-medium">
+          {t('preview.nowFor', { state: t(`state.${preview.studentState}`) })}
+        </p>
+        <ErasureNow preview={preview} />
+      </div>
       <FieldGroup>
         <form.AppField name="admissionNumber">
           {(field) => (
@@ -453,11 +547,20 @@ function RetryButton({ request, enabled }: { request: ErasureRequest; enabled: b
     RetryDataErasureRequestMutation,
     RetryDataErasureRequestMutationVariables
   >(RETRY_DATA_ERASURE, REFETCH);
-  const label = request.status === 'FAILED' ? t('sheet.retry') : t('sheet.start');
+  const label =
+    request.status === 'FAILED'
+      ? t('sheet.retry')
+      : request.status === 'IN_PROGRESS'
+        ? t('sheet.startAgain')
+        : t('sheet.start');
   const onRetry = async () => {
     try {
-      await retry({ variables: { id: request.id } });
-      toast.success(t('sheet.retried'));
+      const { data } = await retry({ variables: { id: request.id } });
+      if (data?.retryDataErasureRequest.run === 'ALREADY_RUNNING') {
+        toast.info(t('sheet.alreadyRunning'));
+      } else {
+        toast.success(t(request.status === 'APPROVED' ? 'sheet.started' : 'sheet.retried'));
+      }
     } catch (err) {
       toast.error(t('sheet.retryFailed'), { description: errorCopy(err) });
     }

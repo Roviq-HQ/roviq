@@ -1,5 +1,9 @@
 import { gql } from '@roviq/graphql';
-import type { DataErasurePolicyQuery, DataErasureRequestsQuery } from './erasure-queries.generated';
+import type {
+  DataErasurePolicyQuery,
+  DataErasurePreviewQuery,
+  DataErasureRequestsQuery,
+} from './erasure-queries.generated';
 
 export const ERASURE_PAGE_SIZE = 25;
 
@@ -15,6 +19,8 @@ const REQUEST_FIELDS = gql`
     overdue
     requestedByCaller
     canWithdraw
+    isOwnRequest
+    requesterStillLinked
     decidedAt
     rejectionReason
     studentState
@@ -44,6 +50,7 @@ const REQUEST_FIELDS = gql`
     }
     report {
       filesRemoved
+      filesKept
       items {
         key
         erased
@@ -106,10 +113,13 @@ export const DATA_ERASURE_PREVIEW = gql`
     dataErasurePreview(studentProfileId: $studentProfileId) {
       studentState
       policySet
+      policyVersion
       items {
         key
-        count
+        ticked
         erased
+        kept
+        reason
       }
     }
   }
@@ -162,9 +172,20 @@ export const WITHDRAW_DATA_ERASURE = gql`
 `;
 
 export const APPROVE_DATA_ERASURE = gql`
-  mutation ApproveDataErasureRequest($id: ID!) {
-    approveDataErasureRequest(id: $id) {
-      ...ErasureRequestFields
+  mutation ApproveDataErasureRequest(
+    $id: ID!
+    $expectedPolicyVersion: Int!
+    $expectedStudentState: ErasureStudentState!
+  ) {
+    approveDataErasureRequest(
+      id: $id
+      expectedPolicyVersion: $expectedPolicyVersion
+      expectedStudentState: $expectedStudentState
+    ) {
+      run
+      request {
+        ...ErasureRequestFields
+      }
     }
   }
   ${REQUEST_FIELDS}
@@ -182,7 +203,10 @@ export const REJECT_DATA_ERASURE = gql`
 export const RETRY_DATA_ERASURE = gql`
   mutation RetryDataErasureRequest($id: ID!) {
     retryDataErasureRequest(id: $id) {
-      ...ErasureRequestFields
+      run
+      request {
+        ...ErasureRequestFields
+      }
     }
   }
   ${REQUEST_FIELDS}
@@ -190,4 +214,5 @@ export const RETRY_DATA_ERASURE = gql`
 
 export type ErasureRequest =
   DataErasureRequestsQuery['dataErasureRequests']['edges'][number]['node'];
+export type ErasurePreviewData = DataErasurePreviewQuery['dataErasurePreview'];
 export type ErasureSetup = NonNullable<DataErasurePolicyQuery['dataErasurePolicy']>;

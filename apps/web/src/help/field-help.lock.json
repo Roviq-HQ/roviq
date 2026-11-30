@@ -282,10 +282,10 @@
     }
   },
   "instituteSettings.erasureSetup.columns": {
-    "reviewedReason": "new topic, written with the code",
+    "reviewedReason": "approval now also compares the version and state shown to the approver; the help text holds",
     "targets": {
-      "apps/api-gateway/src/institute/data-erasure/repositories/erasure-request.drizzle-repository.ts#ErasureRequestDrizzleRepository.approve": "d66d3516686a1263",
-      "libs/shared/common-types/src/lib/privacy/erasure-catalog.ts": "3087354fd0727256"
+      "apps/api-gateway/src/institute/data-erasure/repositories/erasure-request.drizzle-repository.ts#ErasureRequestDrizzleRepository.approve": "bec00bbc89806669",
+      "libs/shared/common-types/src/lib/privacy/erasure-catalog.ts": "7e9fc332fb1a156a"
     }
   },
   "instituteSettings.info.affiliations": {

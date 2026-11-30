@@ -1,12 +1,13 @@
 /**
- * The admin sets up what an erasure erases; a guardian asks for a child and takes it back; staff
- * record a written request for a new student, approve it and read the result.
+ * The admin sets up what an erasure erases; a guardian asks for a child and takes it back, and asks
+ * again; the admin cannot approve a request of their own, approves the guardian's and reads the
+ * result.
  */
 
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { instituteGraphql } from '../../shared/api-client';
 import { expect, test } from '../../shared/console-guardian';
-import { E2E_USERS } from '../../shared/seed-fixtures';
+import { E2E_USERS, SEED_IDS } from '../../shared/seed-fixtures';
 
 const ids = testIds.instituteDataErasure;
 const setup = testIds.instituteErasureSetup;
@@ -22,6 +23,51 @@ test('an erasure from the setup to the result', async ({ page, browser }) => {
   await page.reload();
   await expect(page.getByTestId(setup.status)).toContainText('Version');
   await expect(page.getByTestId(setup.unsavedNotice)).toHaveCount(0);
+
+  const { academicYears } = await instituteGraphql<{
+    academicYears: { id: string; isActive: boolean }[];
+  }>(page, '{ academicYears { id isActive } }', {});
+  const academicYearId = academicYears.find((year) => year.isActive)?.id;
+  const { standards } = await instituteGraphql<{ standards: { id: string }[] }>(
+    page,
+    'query S($id: ID!) { standards(academicYearId: $id) { id } }',
+    { id: academicYearId },
+  );
+  const { sections } = await instituteGraphql<{ sections: { id: string }[] }>(
+    page,
+    'query S($id: ID!) { sections(standardId: $id) { id } }',
+    { id: standards[0]?.id },
+  );
+  const child = `Erasure ${Date.now()}`;
+  const newStudent = async (firstName: string) => {
+    const { createStudent } = await instituteGraphql<{
+      createStudent: { id: string; admissionNumber: string };
+    }>(
+      page,
+      'mutation C($input: CreateStudentInput!) { createStudent(input: $input) { id admissionNumber } }',
+      {
+        input: {
+          firstName: { en: firstName },
+          gender: 'FEMALE',
+          standardId: standards[0]?.id,
+          sectionId: sections[0]?.id,
+          academicYearId,
+        },
+      },
+    );
+    return createStudent;
+  };
+  const student = await newStudent(child);
+  const written = await newStudent('Written');
+  const link = {
+    studentProfileId: student.id,
+    guardianProfileId: SEED_IDS.GUARDIAN_PROFILE_1,
+  };
+  await instituteGraphql(
+    page,
+    'mutation L($input: LinkGuardianInput!) { linkGuardianToStudent(input: $input) { id } }',
+    { input: { ...link, relationship: 'FATHER' } },
+  );
 
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const guardian = await context.newPage();
@@ -52,59 +98,57 @@ test('an erasure from the setup to the result', async ({ page, browser }) => {
     await open.first().click();
     await guardian.getByTestId(ids.withdrawConfirmBtn).click();
     await expect(open).toHaveCount(0);
+    // For the new child, left for the admin to approve.
+    await guardian.getByTestId(ids.askBtn).click();
+    await guardian.getByTestId(ids.childSelect).click();
+    await guardian.getByRole('option', { name: child }).click();
+    await guardian.getByTestId(ids.sendBtn).click();
+    await guardian.getByTestId(ids.confirmBtn).click();
+    await expect(open).toHaveCount(1);
   } finally {
     await context.close();
   }
 
-  const { academicYears } = await instituteGraphql<{
-    academicYears: { id: string; isActive: boolean }[];
-  }>(page, '{ academicYears { id isActive } }', {});
-  const academicYearId = academicYears.find((year) => year.isActive)?.id;
-  const { standards } = await instituteGraphql<{ standards: { id: string }[] }>(
-    page,
-    'query S($id: ID!) { standards(academicYearId: $id) { id } }',
-    { id: academicYearId },
-  );
-  const { sections } = await instituteGraphql<{ sections: { id: string }[] }>(
-    page,
-    'query S($id: ID!) { sections(standardId: $id) { id } }',
-    { id: standards[0]?.id },
-  );
-  const { createStudent } = await instituteGraphql<{
-    createStudent: { id: string; admissionNumber: string };
-  }>(
-    page,
-    'mutation C($input: CreateStudentInput!) { createStudent(input: $input) { id admissionNumber } }',
-    {
-      input: {
-        firstName: { en: 'Erasure' },
-        gender: 'FEMALE',
-        standardId: standards[0]?.id,
-        sectionId: sections[0]?.id,
-        academicYearId,
-      },
-    },
-  );
-
+  await page.reload();
+  const row = (admissionNumber: string) =>
+    page.getByRole('button', { name: new RegExp(admissionNumber) }).first();
   await page.getByTestId(ids.recordBtn).click();
   await page.getByTestId(ids.recordStudent).click();
-  await page.getByTestId(ids.recordStudentSearch).fill(createStudent.admissionNumber);
-  await page.getByTestId(ids.recordStudentOption(createStudent.id)).click();
+  await page.getByTestId(ids.recordStudentSearch).fill(written.admissionNumber);
+  await page.getByTestId(ids.recordStudentOption(written.id)).click();
   await page.getByTestId(ids.recordSaveBtn).click();
-  const row = page.getByRole('button', { name: new RegExp(createStudent.admissionNumber) }).first();
-  await row.click();
+  await row(written.admissionNumber).click();
+  await expect(page.getByTestId(ids.approveBlocked)).toContainText('somebody else');
+  await expect(page.getByTestId(ids.approveBtn)).toBeDisabled();
+  await page
+    .getByTestId(ids.sheet)
+    .getByRole('button', { name: /Take back the request/ })
+    .click();
+  await page.getByTestId(ids.withdrawConfirmBtn).click();
+  await expect(page.getByTestId(ids.sheet)).toContainText('Taken back');
+  await page.keyboard.press('Escape');
+
+  await row(student.admissionNumber).click();
   await page.getByTestId(ids.approveBtn).click();
+  await expect(
+    page.getByTestId(ids.approveItems).getByTestId(ids.previewRow('PHOTO')),
+  ).toBeVisible();
   await page.getByTestId(ids.approveInput).fill('wrong');
   await page.getByTestId(ids.approveConfirmBtn).click();
   await expect(page.getByTestId(ids.approveError)).toBeVisible();
-  await page.getByTestId(ids.approveInput).fill(createStudent.admissionNumber);
+  await page.getByTestId(ids.approveInput).fill(student.admissionNumber);
   await page.getByTestId(ids.approveConfirmBtn).click();
   await expect(page.getByTestId(ids.report)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId(ids.reportRow('ADDRESSES'))).toContainText('setup');
 
-  await page.goto(`/en/people/students/${createStudent.id}`);
+  await page.goto(`/en/people/students/${student.id}`);
   await page.getByTestId(ids.studentBannerLink).click();
   await expect(page.getByTestId(ids.report)).toBeVisible({ timeout: 15_000 });
+  await instituteGraphql(
+    page,
+    'mutation R($input: RevokeGuardianAccessInput!) { revokeGuardianAccess(input: $input) { id } }',
+    { input: link },
+  );
 });
 
 test('a guardian reads the reason of a refusal on a phone', async ({ page, browser }) => {

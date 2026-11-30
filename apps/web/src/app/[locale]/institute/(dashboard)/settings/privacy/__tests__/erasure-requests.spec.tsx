@@ -1,3 +1,6 @@
+import { InMemoryCache } from '@apollo/client';
+import { MockedProvider } from '@apollo/client/testing/react';
+import { relayStylePagination } from '@apollo/client/utilities';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,6 +19,7 @@ import {
   type ErasureRequest,
   REJECT_DATA_ERASURE,
   REQUEST_DATA_ERASURE,
+  RETRY_DATA_ERASURE,
   WITHDRAW_DATA_ERASURE,
 } from '../erasure-queries';
 import { ErasureRequestsCard } from '../erasure-requests-card';
@@ -24,7 +28,9 @@ import { CONCERN_MY_PROFILE } from '../privacy-concern-queries';
 
 const auth = vi.hoisted(() => ({ isImpersonated: false }));
 vi.mock('@roviq/auth', () => ({ useAuth: () => auth }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
 
 const ids = testIds.instituteDataErasure;
 const person = (en: string, admissionNumber: string | null = null) => ({
@@ -45,6 +51,8 @@ const REQUEST: ErasureRequest = {
   overdue: false,
   requestedByCaller: false,
   canWithdraw: false,
+  isOwnRequest: false,
+  requesterStillLinked: true,
   decidedAt: null,
   rejectionReason: null,
   studentState: null,
@@ -98,7 +106,24 @@ const availability = (executionEnabled = true) => ({
   },
   maxUsageCount: 5,
 });
-const preview = (policySet = true) => ({
+const previewItem = (
+  key: string,
+  ticked: boolean,
+  erased: number,
+  kept: number,
+  reason: string | null,
+) => ({
+  __typename: 'ErasurePreviewItem',
+  key,
+  ticked,
+  erased,
+  kept,
+  reason,
+});
+const preview = (
+  policySet = true,
+  changes: { policyVersion?: number; items?: object[]; maxUsageCount?: number } = {},
+) => ({
   request: { query: DATA_ERASURE_PREVIEW, variables: { studentProfileId: 's1' } },
   result: {
     data: {
@@ -106,16 +131,25 @@ const preview = (policySet = true) => ({
         __typename: 'ErasurePreview',
         studentState: 'ENROLLED',
         policySet,
-        items: policySet
-          ? [
-              { __typename: 'ErasurePreviewItem', key: 'PHOTO', count: 2, erased: true },
-              { __typename: 'ErasurePreviewItem', key: 'ADDRESSES', count: 1, erased: false },
-            ]
-          : [],
+        policyVersion: policySet ? (changes.policyVersion ?? 2) : null,
+        items:
+          changes.items ??
+          (policySet
+            ? [
+                previewItem('PHOTO', true, 2, 1, 'SHARED'),
+                previewItem('ADDRESSES', false, 0, 1, 'SETUP'),
+              ]
+            : []),
       },
     },
   },
-  maxUsageCount: 5,
+  maxUsageCount: changes.maxUsageCount ?? 5,
+});
+const APPROVAL = { id: 'r1', expectedPolicyVersion: 2, expectedStudentState: 'ENROLLED' };
+const runOf = (row: ErasureRequest, run = 'STARTED') => ({
+  __typename: 'DataErasureRun',
+  run,
+  request: row,
 });
 const refusal = (code: string) => ({
   errors: [new GraphQLError('refused', { extensions: { code } })],
@@ -167,12 +201,17 @@ describe('erasure requests of the institute', () => {
       one(request()),
       preview(),
       {
-        request: { query: APPROVE_DATA_ERASURE, variables: { id: 'r1' } },
-        result: { data: { approveDataErasureRequest: approved } },
+        request: { query: APPROVE_DATA_ERASURE, variables: APPROVAL },
+        result: { data: { approveDataErasureRequest: runOf(approved) } },
       },
     ]);
     await open();
+    await waitFor(() => expect(screen.getByTestId(ids.approveBtn)).toBeEnabled());
     await click(ids.approveBtn);
+    const listed = await screen.findByTestId(ids.approveItems);
+    expect(listed).toHaveTextContent('2 records · 1 record kept');
+    expect(listed).toHaveTextContent('another record of this person');
+    expect(listed).not.toHaveTextContent('Addresses');
     await userEvent.type(await screen.findByTestId(ids.approveInput), 'A-102');
     await click(ids.approveConfirmBtn);
     expect(await screen.findByTestId(ids.approveError)).toHaveTextContent('does not match');
@@ -188,20 +227,151 @@ describe('erasure requests of the institute', () => {
     'ERASURE_POLICY_NOT_SET',
     'ERASURE_NOTHING_TO_ERASE',
     'ERASURE_NOT_AVAILABLE',
+    'ERASURE_OWN_REQUEST',
   ])('keeps the refusal %s in the form', async (code) => {
     staff([
       list([request()]),
       one(request()),
-      preview(false),
-      { request: { query: APPROVE_DATA_ERASURE, variables: { id: 'r1' } }, result: refusal(code) },
+      preview(),
+      { request: { query: APPROVE_DATA_ERASURE, variables: APPROVAL }, result: refusal(code) },
     ]);
     await open();
+    await waitFor(() => expect(screen.getByTestId(ids.approveBtn)).toBeEnabled());
     await click(ids.approveBtn);
     await userEvent.type(await screen.findByTestId(ids.approveInput), 'A-101');
     await click(ids.approveConfirmBtn);
     const dialog = screen.getByTestId(ids.approveDialog);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('not approved');
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('loads the list again when it changed meanwhile, and approves that one', async () => {
+    const approved = request({
+      status: 'APPROVED',
+      studentState: 'ENROLLED',
+      policyVersion: 3,
+      eraseItems: ['ADDRESSES'],
+    });
+    staff([
+      list([request()]),
+      one(request()),
+      preview(true, { maxUsageCount: 1 }),
+      preview(true, { policyVersion: 3, items: [previewItem('ADDRESSES', true, 1, 0, null)] }),
+      {
+        request: { query: APPROVE_DATA_ERASURE, variables: APPROVAL },
+        result: refusal('CONCURRENT_MODIFICATION'),
+      },
+      {
+        request: {
+          query: APPROVE_DATA_ERASURE,
+          variables: { ...APPROVAL, expectedPolicyVersion: 3 },
+        },
+        result: { data: { approveDataErasureRequest: runOf(approved, 'NOT_STARTED') } },
+      },
+    ]);
+    await open();
+    await waitFor(() => expect(screen.getByTestId(ids.approveBtn)).toBeEnabled());
+    await click(ids.approveBtn);
+    await userEvent.type(await screen.findByTestId(ids.approveInput), 'A-101');
+    await click(ids.approveConfirmBtn);
+    const dialog = screen.getByTestId(ids.approveDialog);
+    await waitFor(() =>
+      expect(screen.getByTestId(ids.approveItems)).toHaveTextContent('Addresses: 1 record'),
+    );
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('changed since');
+    expect(screen.getByTestId(ids.approveInput)).toHaveValue('');
+    await userEvent.type(screen.getByTestId(ids.approveInput), 'A-101');
+    await click(ids.approveConfirmBtn);
+    await waitFor(() => expect(toast.warning).toHaveBeenCalled());
+    // It did not start, so nothing says that it did.
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the setup is missing', request(), preview(false), 'Set up what is erased first'],
+    [
+      'nothing is ticked',
+      request(),
+      preview(true, { items: [previewItem('PHOTO', false, 0, 1, 'SETUP')] }),
+      'Nothing is erased',
+    ],
+    [
+      'it is the approver’s own request',
+      request({ isOwnRequest: true }),
+      preview(),
+      'somebody else has to approve',
+    ],
+    [
+      'the preview did not load',
+      request(),
+      { ...preview(), result: refusal('INTERNAL_ERROR') },
+      'Could not load',
+    ],
+  ])('disables approving with the reason when %s, and leaves rejecting open', async (_label, row, previewMock, text) => {
+    staff([list([row]), one(row), previewMock]);
+    await open();
+    await waitFor(() => expect(screen.getByTestId(ids.approveBlocked)).toHaveTextContent(text));
+    expect(screen.getByTestId(ids.approveBtn)).toBeDisabled();
+    expect(screen.getByTestId(ids.rejectBtn)).toBeEnabled();
+  });
+
+  it('warns when the guardian who asked has no access any more, in the dialog too', async () => {
+    const row = request({ requesterStillLinked: false });
+    staff([list([row]), one(row), preview()]);
+    await open();
+    expect(await screen.findByTestId(ids.requesterGone)).toHaveTextContent('no longer has access');
+    await waitFor(() => expect(screen.getByTestId(ids.approveBtn)).toBeEnabled());
+    await click(ids.approveBtn);
+    const dialog = await screen.findByTestId(ids.approveDialog);
+    expect(within(dialog).getByTestId(ids.requesterGone)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['STARTED', 'success', 'Erasing has started again'],
+    ['ALREADY_RUNNING', 'info', 'Erasing is already going on. Nothing was started.'],
+  ] as const)('offers to start a run again that is in progress: %s', async (run, kind, text) => {
+    const going = request({
+      status: 'IN_PROGRESS',
+      studentState: 'LEFT',
+      policyVersion: 1,
+      eraseItems: ['PHOTO'],
+    });
+    staff([
+      list([going]),
+      one(going),
+      {
+        request: { query: RETRY_DATA_ERASURE, variables: { id: 'r1' } },
+        result: { data: { retryDataErasureRequest: runOf(going, run) } },
+      },
+    ]);
+    await open();
+    expect(await screen.findByTestId(ids.retryBtn)).toHaveTextContent('Start again');
+    await click(ids.retryBtn);
+    await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(text));
+  });
+
+  it('shows what a run that stopped has done so far', async () => {
+    const failed = request({
+      status: 'FAILED',
+      failureCode: 'ERASE_FAILED',
+      studentState: 'LEFT',
+      policyVersion: 1,
+      eraseItems: ['PHOTO', 'ADDRESSES'],
+      report: {
+        __typename: 'ErasureReport',
+        filesRemoved: 0,
+        filesKept: 0,
+        items: [
+          { __typename: 'ErasureReportItem', key: 'PHOTO', erased: 2, kept: 0, reason: null },
+        ],
+      },
+    });
+    staff([list([failed]), one(failed)]);
+    await open();
+    const report = await screen.findByTestId(ids.report);
+    expect(report).toHaveTextContent('Done so far');
+    expect(report).toHaveTextContent('2 records erased');
+    expect(report).toHaveTextContent('No file removed yet');
   });
 
   it('rejects with a reason of a fitting length', async () => {
@@ -266,7 +436,7 @@ describe('erasure requests of the institute', () => {
   });
 
   it.each([
-    ['FILE_IN_USE', 'still used by another record'],
+    ['EXECUTION_OFF', 'switched off on the server'],
     ['SOMETHING_NEW', 'The run stopped'],
   ])('explains a run that stopped with %s and offers to run it again', async (failureCode, text) => {
     const failed = request({
@@ -289,6 +459,7 @@ describe('erasure requests of the institute', () => {
       report: {
         __typename: 'ErasureReport',
         filesRemoved: 1,
+        filesKept: 1,
         items: [
           { __typename: 'ErasureReportItem', key: 'PHOTO', erased: 2, kept: 0, reason: null },
           {
@@ -324,6 +495,7 @@ describe('erasure requests of the institute', () => {
     expect(screen.getByTestId(ids.reportRow('MEDICAL_NOTES'))).toHaveTextContent('not in the');
     expect(screen.getByTestId(ids.reportRow('LEAVE_REASONS'))).toHaveTextContent('Nothing');
     expect(screen.getByTestId(ids.report)).toHaveTextContent('1 file removed');
+    expect(screen.getByTestId(ids.reportFilesKept)).toHaveTextContent('1 file was kept');
   });
 
   it('asks for a student before it records a written request', async () => {
@@ -453,5 +625,74 @@ describe('a guardian asks to erase a child’s data', () => {
     await screen.findByTestId(ids.mineItem('r1'));
     expect(screen.queryByTestId(ids.askBtn)).not.toBeInTheDocument();
     expect(screen.queryByTestId(ids.withdrawBtn('r1'))).not.toBeInTheDocument();
+  });
+
+  it('loads more requests', async () => {
+    const first = list([request()]);
+    const more = list([request({ id: 'r2' })]);
+    const page = first.result.data.dataErasureRequests;
+    const mocks = [
+      {
+        ...first,
+        result: {
+          data: {
+            dataErasureRequests: {
+              ...page,
+              pageInfo: { __typename: 'PageInfo', hasNextPage: true, endCursor: 'c1' },
+              totalCount: 2,
+            },
+          },
+        },
+      },
+      {
+        ...more,
+        request: {
+          query: DATA_ERASURE_REQUESTS,
+          variables: { filter: {}, first: ERASURE_PAGE_SIZE, after: 'c1' },
+        },
+      },
+    ];
+    // Pages are joined by the app's cache policy.
+    const cache = new InMemoryCache({
+      typePolicies: {
+        Query: { fields: { dataErasureRequests: relayStylePagination(['filter']) } },
+      },
+    });
+    renderWithProviders(
+      <MockedProvider mocks={mocks} cache={cache}>
+        <MyErasureCard />
+      </MockedProvider>,
+    );
+    await click(ids.mineMoreBtn);
+    expect(await screen.findByTestId(ids.mineItem('r2'))).toBeInTheDocument();
+    expect(screen.getByTestId(ids.mineItem('r1'))).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId(ids.mineMoreBtn)).not.toBeInTheDocument());
+  });
+
+  it.each([
+    'PENDING',
+    'APPROVED',
+    'IN_PROGRESS',
+    'FAILED',
+  ] as const)('shows the answer date of a request that is %s', async (status) => {
+    renderWithProviders(<MyErasureCard />, {
+      apolloMocks: [list([request({ status })])] as never[],
+    });
+    expect(await screen.findByTestId(ids.mineItem('r1'))).toHaveTextContent('Answer by 28/02/2027');
+  });
+
+  it('can be closed when no child is linked', async () => {
+    renderWithProviders(<MyErasureCard />, {
+      apolloMocks: [
+        list([]),
+        {
+          ...profile,
+          result: { data: { myProfile: { ...profile.result.data.myProfile, children: [] } } },
+        },
+      ] as never[],
+    });
+    await click(ids.askBtn);
+    await click(ids.noChildrenCancelBtn);
+    expect(await screen.findByTestId(ids.askBtn)).toBeInTheDocument();
   });
 });

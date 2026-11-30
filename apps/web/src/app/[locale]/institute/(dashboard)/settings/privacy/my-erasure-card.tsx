@@ -42,6 +42,7 @@ import {
   ErasureText,
   LoadError,
   useErasureFormat,
+  useErasurePreview,
 } from './erasure-parts';
 import {
   DATA_ERASURE_REQUESTS,
@@ -69,14 +70,27 @@ export function MyErasureCard() {
   // The server refuses a request in an impersonation session.
   const { isImpersonated } = useAuth();
   const [asking, setAsking] = useState(false);
-  const { data, loading, refetch } = useQuery<
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const { data, loading, fetchMore, refetch } = useQuery<
     DataErasureRequestsQuery,
     DataErasureRequestsQueryVariables
   >(DATA_ERASURE_REQUESTS, {
     variables: { filter: {}, first: ERASURE_PAGE_SIZE },
     fetchPolicy: 'cache-and-network',
   });
-  const requests = data?.dataErasureRequests.edges.map(({ node }) => node) ?? [];
+  const connection = data?.dataErasureRequests;
+  const requests = connection?.edges.map(({ node }) => node) ?? [];
+
+  const loadMore = async () => {
+    setIsLoadingMore(true);
+    try {
+      await fetchMore({
+        variables: { filter: {}, first: ERASURE_PAGE_SIZE, after: connection?.pageInfo.endCursor },
+      });
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   return (
     <Card data-testid={ids.mine}>
@@ -115,11 +129,25 @@ export function MyErasureCard() {
             {t('mine.empty')}
           </p>
         ) : (
-          <ul className="space-y-3">
-            {requests.map((request) => (
-              <MyRequest key={request.id} request={request} />
-            ))}
-          </ul>
+          <>
+            <ul className="space-y-3">
+              {requests.map((request) => (
+                <MyRequest key={request.id} request={request} />
+              ))}
+            </ul>
+            {connection?.pageInfo.hasNextPage && (
+              <Button
+                variant="outline"
+                title={t('list.pagination.loadMore')}
+                disabled={isLoadingMore}
+                onClick={() => void loadMore()}
+                data-testid={ids.mineMoreBtn}
+              >
+                {isLoadingMore && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                {t('list.pagination.loadMore')}
+              </Button>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
@@ -181,7 +209,20 @@ function AskForm({ onClose }: { onClose: () => void }) {
   };
 
   if (profile && children.length === 0) {
-    return <p className="text-sm">{t('mine.noChildren')}</p>;
+    return (
+      <div className="space-y-2">
+        <p className="text-sm">{t('mine.noChildren')}</p>
+        <Button
+          type="button"
+          variant="outline"
+          title={t('cancel')}
+          onClick={onClose}
+          data-testid={ids.noChildrenCancelBtn}
+        >
+          {t('cancel')}
+        </Button>
+      </div>
+    );
   }
   return (
     <>
@@ -227,7 +268,7 @@ function AskForm({ onClose }: { onClose: () => void }) {
             studentProfileId && (
               <div className="space-y-2">
                 <p className="text-sm font-semibold">{t('preview.title')}</p>
-                <ErasurePreview studentProfileId={studentProfileId} staff={false} />
+                <ChildPreview studentProfileId={studentProfileId} />
               </div>
             )
           }
@@ -272,11 +313,15 @@ function AskForm({ onClose }: { onClose: () => void }) {
   );
 }
 
+function ChildPreview({ studentProfileId }: { studentProfileId: string }) {
+  return <ErasurePreview state={useErasurePreview(studentProfileId)} staff={false} />;
+}
+
 function MyRequest({ request }: { request: ErasureRequest }) {
   const t = useTranslations('dataErasure');
   const { day, person } = useErasureFormat();
   const { isImpersonated } = useAuth();
-  const open = request.status === 'PENDING' || request.status === 'APPROVED';
+  const open = !['COMPLETED', 'REJECTED', 'WITHDRAWN'].includes(request.status);
   return (
     <li className="space-y-2 rounded-md border p-4" data-testid={ids.mineItem(request.id)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
