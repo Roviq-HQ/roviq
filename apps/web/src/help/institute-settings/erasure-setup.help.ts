@@ -17,6 +17,10 @@ export const erasureSetupHelp = defineFieldHelp('instituteSettings.erasureSetup'
         hi: 'अप्रूव होते समय जो तय हुआ, वही इरेज़ होता है। बाद में सेटअप बदलने से वह नहीं बदलता।',
       },
       {
+        en: "Of the guardians, only the one the request came from is covered. On a written request that names no guardian, no guardian's details are erased.",
+        hi: 'गार्जियन में से सिर्फ़ उनकी जानकारी इरेज़ होती है जिनकी रिक्वेस्ट है। लिखित रिक्वेस्ट में किसी गार्जियन का नाम न हो, तो किसी गार्जियन की जानकारी इरेज़ नहीं होती।',
+      },
+      {
         en: 'What is erased cannot be brought back.',
         hi: 'इरेज़ किया हुआ डेटा वापस नहीं आता।',
       },

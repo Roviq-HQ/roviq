@@ -33,6 +33,7 @@ vi.mock('sonner', () => ({
 }));
 
 const ids = testIds.instituteDataErasure;
+type ErasureReportRow = NonNullable<ErasureRequest['report']>['items'][number];
 const person = (en: string, admissionNumber: string | null = null) => ({
   __typename: 'ErasurePerson' as const,
   firstName: { en },
@@ -510,6 +511,57 @@ describe('erasure requests of the institute', () => {
     expect(screen.getByTestId(ids.reportFilesKept)).toHaveTextContent('1 file was kept');
   });
 
+  const reportItem = (
+    key: ErasureReportRow['key'],
+    erased: number | null,
+    kept: number | null,
+    reason: ErasureReportRow['reason'],
+  ): ErasureReportRow => ({ __typename: 'ErasureReportItem', key, erased, kept, reason });
+
+  it('claims nothing where the counts are not given', async () => {
+    const done = request({
+      status: 'COMPLETED',
+      completedAt: '2026-11-30T08:00:00.000Z',
+      report: {
+        __typename: 'ErasureReport',
+        filesRemoved: null,
+        filesKept: null,
+        items: [
+          reportItem('ADDRESSES', null, null, null),
+          reportItem('PHOTO', null, null, 'SETUP'),
+          reportItem('MEDICAL_NOTES', 1, 0, null),
+        ],
+      },
+    });
+    staff([list([done]), one(done)]);
+    await open();
+    const addresses = await screen.findByTestId(ids.reportRow('ADDRESSES'));
+    expect(addresses).toHaveTextContent('as far as other records of this person allow');
+    expect(addresses).not.toHaveTextContent(/erased|kept|\d/);
+    expect(screen.getByTestId(ids.reportRow('PHOTO'))).toHaveTextContent('not in the');
+    expect(screen.getByTestId(ids.reportRow('MEDICAL_NOTES'))).toHaveTextContent('1 record erased');
+    expect(screen.queryByTestId(ids.reportFiles)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(ids.reportFilesKept)).not.toBeInTheDocument();
+  });
+
+  it('says whose guardian details stayed', async () => {
+    const done = request({
+      status: 'COMPLETED',
+      completedAt: '2026-11-30T08:00:00.000Z',
+      report: {
+        __typename: 'ErasureReport',
+        filesRemoved: 0,
+        filesKept: 0,
+        items: [reportItem('GUARDIAN_DETAILS', 1, 1, 'OTHER_GUARDIAN')],
+      },
+    });
+    staff([list([done]), one(done)]);
+    await open();
+    const row = await screen.findByTestId(ids.reportRow('GUARDIAN_DETAILS'));
+    expect(row).toHaveTextContent("The asking guardian's occupation");
+    expect(row).toHaveTextContent('Only the details of a guardian who asked are erased');
+  });
+
   it('asks for a student before it records a written request', async () => {
     staff([list([])]);
     await click(ids.recordBtn);
@@ -640,16 +692,15 @@ describe('a guardian asks to erase a child’s data', () => {
 
   it('takes back an own request, named by the child', async () => {
     const mine = request({ canWithdraw: true, requestedByCaller: true });
+    const takenBack = request({ status: 'WITHDRAWN', canWithdraw: false });
     renderWithProviders(<MyErasureCard />, {
       apolloMocks: [
-        list([mine]),
+        { ...list([mine]), maxUsageCount: 1 },
+        // The list is read again after it.
+        list([takenBack]),
         {
           request: { query: WITHDRAW_DATA_ERASURE, variables: { id: 'r1' } },
-          result: {
-            data: {
-              withdrawDataErasureRequest: request({ status: 'WITHDRAWN', canWithdraw: false }),
-            },
-          },
+          result: { data: { withdrawDataErasureRequest: takenBack } },
         },
       ] as never[],
     });

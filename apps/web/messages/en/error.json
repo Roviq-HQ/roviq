@@ -106,7 +106,7 @@
   "ERASURE_NOT_AVAILABLE": "Erasing is not switched on yet, so the request stays as it is. You can reject it; approving opens when Roviq switches it on.",
   "ERASURE_POLICY_NOT_SET": "The institute has not set up what is erased, so the request cannot be approved. An institute admin sets it up on the Privacy page.",
   "ERASURE_POLICY_INVALID": "The setup is incomplete. What is erased while enrolled must also be erased after leaving. Check it and save again.",
-  "ERASURE_OWN_REQUEST": "You asked for this erasure or are a guardian of the student. Ask another person who may approve to decide it.",
+  "ERASURE_OWN_REQUEST": "You asked for this erasure, are the student or are a guardian of the student. Ask another person who may approve to decide it.",
   "ERASURE_NOTHING_TO_ERASE": "The institute's setup erases nothing for this student now. Reject the request with a reason, or change the setup on the Privacy page.",
   "GRIEVANCE_LIMIT_REACHED": "You have 5 concerns without an answer. You can raise another one when the institute answers one of them."
 }

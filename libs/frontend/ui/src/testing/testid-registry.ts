@@ -1757,6 +1757,7 @@ export const testIds = {
     failure: 'erasure-failure',
     report: 'erasure-report',
     reportRow: (key: string) => `erasure-report-${key}`,
+    reportFiles: 'erasure-report-files',
     reportFilesKept: 'erasure-report-files-kept',
     studentBanner: 'student-erasure-banner',
     studentBannerLink: 'student-erasure-banner-link',

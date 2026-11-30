@@ -164,13 +164,12 @@ export function ErasureNow({ preview }: { preview: ErasurePreviewData }) {
       {now.map((item) => (
         <li key={item.key} data-testid={ids.previewRow(item.key)}>
           {t(`rows.${item.key}`)}:{' '}
-          {item.erased == null || item.kept == null
-            ? t('preview.uncounted')
-            : itemText(
-                { reason: item.reason, erased: item.erased, kept: item.kept },
-                (count) => t('preview.count', { count }),
-                t('preview.count', { count: 0 }),
-              )}
+          {itemText(
+            item,
+            (count) => t('preview.count', { count }),
+            t('preview.count', { count: 0 }),
+            t('preview.uncounted'),
+          )}
         </li>
       ))}
     </ul>
@@ -239,15 +238,19 @@ function useItemText() {
     item: Pick<ErasureItem, 'erased' | 'kept' | 'reason'>,
     gone: (count: number) => string,
     none: string,
-  ) =>
-    [
-      item.erased > 0 && gone(item.erased),
-      item.kept > 0 && t('report.kept', { count: item.kept }),
-      item.kept > 0 && item.reason && t(`report.reasons.${item.reason}`),
-      item.erased === 0 && item.kept === 0 && none,
+    uncounted: string,
+  ) => {
+    const { erased, kept, reason } = item;
+    if (erased == null || kept == null) return uncounted;
+    return [
+      erased > 0 && gone(erased),
+      kept > 0 && t('report.kept', { count: kept }),
+      kept > 0 && reason && t(`report.reasons.${reason}`),
+      erased === 0 && kept === 0 && none,
     ]
       .filter(Boolean)
       .join(' · ');
+  };
 }
 
 /** The same list in the settings, the preview and the result. */
@@ -289,14 +292,21 @@ export function ErasureReport({
               {t(`rows.${item.key}`)}:{' '}
               {item.reason === 'SETUP'
                 ? t('report.reasons.SETUP')
-                : itemText(item, (count) => t('report.erased', { count }), t('report.nothing'))}
+                : itemText(
+                    item,
+                    (count) => t('report.erased', { count }),
+                    t('report.nothing'),
+                    t('report.uncounted'),
+                  )}
             </li>
           ))}
         </ul>
-        <p className="text-sm">
-          {t(partial ? 'report.filesSoFar' : 'report.files', { count: report.filesRemoved })}
-        </p>
-        {report.filesKept > 0 && (
+        {report.filesRemoved != null && (
+          <p className="text-sm" data-testid={ids.reportFiles}>
+            {t(partial ? 'report.filesSoFar' : 'report.files', { count: report.filesRemoved })}
+          </p>
+        )}
+        {report.filesKept != null && report.filesKept > 0 && (
           <p className="text-sm" data-testid={ids.reportFilesKept}>
             {t('report.filesKept', { count: report.filesKept })}
           </p>
