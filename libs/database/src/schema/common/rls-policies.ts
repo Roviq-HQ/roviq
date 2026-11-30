@@ -87,7 +87,8 @@ export const tenantPolicies = (tableName: string) => [
 ];
 
 /**
- * RLS policies for personal-data tables keyed by `user_id` with no `tenant_id`.
+ * RLS policies for the account's own tables keyed by `user_id` with no `tenant_id`: its phone
+ * numbers and its profile.
  * A row is readable only where its user holds a membership that is not deleted; writes are
  * admin-only because one user's row is shared by every institute they belong to.
  */

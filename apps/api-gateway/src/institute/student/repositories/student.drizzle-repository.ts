@@ -11,7 +11,6 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   mapUniqueViolation,
-  mkAdminCtx,
   mkInstituteCtx,
   namedColumns,
   studentAcademicsLive,
@@ -22,7 +21,6 @@ import {
   USER_DOCUMENT_COLUMNS,
   userDocuments,
   userDocumentsLive,
-  withAdmin,
   withTenant,
 } from '@roviq/database';
 import { and, desc, eq, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
@@ -112,23 +110,24 @@ export class StudentDrizzleRepository extends StudentRepository {
     return rows[0]?.userId ?? null;
   }
 
-  // user_documents is platform-level: the caller proved the user id under tenant RLS first.
   async createDocument(
     data: NewStudentDocumentData,
   ): Promise<{ document: UserDocumentRecord; files: FileRecord[] }> {
-    return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+    return withTenant(this.db, mkInstituteCtx(data.tenantId, ORIGIN), async (tx) => {
       // The files must have been uploaded for this very student.
       await markFilesReady(tx, {
         fileIds: data.fileIds,
         purpose: data.filePurpose,
         userId: data.actorId,
         subjectUserId: data.userId,
+        claimForTenantId: data.tenantId,
       });
       const rows = await tx
         .insert(userDocuments)
         .values({
           createdBy: data.actorId,
           updatedBy: data.actorId,
+          tenantId: data.tenantId,
           userId: data.userId,
           type: data.type,
           description: data.description,
@@ -137,8 +136,8 @@ export class StudentDrizzleRepository extends StudentRepository {
         .returning(namedColumns(userDocuments, USER_DOCUMENT_COLUMNS));
       const document = rows[0];
       await attachUserDocumentFiles(tx, {
+        tenantId: data.tenantId,
         documentId: document.id,
-        userId: data.userId,
         fileIds: data.fileIds,
         actorId: data.actorId,
       });
@@ -156,17 +155,28 @@ export class StudentDrizzleRepository extends StudentRepository {
       return tx
         .select({ type: userDocumentsLive.type })
         .from(userDocumentsLive)
-        .innerJoin(studentProfilesLive, eq(studentProfilesLive.userId, userDocumentsLive.userId))
-        .where(and(eq(userDocumentsLive.id, documentId), studentReadPredicate(ability, null)))
+        .innerJoin(
+          studentProfilesLive,
+          and(
+            eq(studentProfilesLive.userId, userDocumentsLive.userId),
+            eq(studentProfilesLive.tenantId, userDocumentsLive.tenantId),
+          ),
+        )
+        .where(
+          and(
+            eq(userDocumentsLive.tenantId, tenantId),
+            eq(userDocumentsLive.id, documentId),
+            studentReadPredicate(ability, null),
+          ),
+        )
         .limit(1);
     });
     return documents[0]?.type ?? null;
   }
 
-  // The caller read the document under tenant RLS, joined to one of its students, first.
-  removeDocument(documentId: string, actorId: string): Promise<boolean> {
-    return withAdmin(this.db, mkAdminCtx(ORIGIN), (tx) =>
-      removeUserDocument(tx, { documentId, actorId }),
+  removeDocument(tenantId: string, documentId: string, actorId: string): Promise<boolean> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), (tx) =>
+      removeUserDocument(tx, { tenantId, documentId, actorId }),
     );
   }
 

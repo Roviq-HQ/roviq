@@ -1,9 +1,9 @@
 /**
  * M1 User Profile Schema Integration Tests (ROV-151).
  *
- * Verifies user_profiles, user_documents and user_addresses (platform-level, keyed by user, RLS
- * via userScopedPolicies()) and the CHECKs of user_identifiers (per institute; its role rules are
- * in user-identifiers.integration.spec.ts).
+ * Verifies user_profiles (the account's own, RLS via userScopedPolicies()) and the CHECKs and
+ * unique rules of user_identifiers, user_documents and user_addresses (per institute; their role
+ * rules are in user-identifiers and user-documents-addresses.integration.spec.ts).
  *
  * Run: pnpm nx test database --testPathPattern=user-profiles-schema
  */
@@ -20,6 +20,8 @@ const SEED = {
   USER_ADMIN: '00000000-0000-7000-a000-000000000201',
   /** The institute the admin user is a member of. */
   INSTITUTE: '00000000-0000-7000-a000-000000000101',
+  /** Another institute of the admin user. */
+  INSTITUTE_2: '00000000-0000-7000-a000-000000000102',
   USER_TEACHER: '00000000-0000-7000-a000-000000000202',
 };
 
@@ -325,21 +327,21 @@ describe('ROV-151: user_identifiers', () => {
 // ── user_addresses ─────────────────────────────────────────────
 
 describe('ROV-151: user_addresses', () => {
-  it('UNIQUE(user_id, type) rejects second permanent address for same user', async () => {
+  it('UNIQUE(tenant_id, user_id, type) rejects a second permanent address of a person in an institute', async () => {
     await inTransaction(async (client) => {
       const addr1 = 'eeeeeeee-3001-0001-0001-000000000001';
       const addr2 = 'eeeeeeee-3001-0001-0001-000000000002';
 
       await client.query(
-        `INSERT INTO user_addresses (id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
-         VALUES ($1, $2, '${AddressType.PERMANENT}', '123 Main St', 'Jaipur', 'Rajasthan', '302001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+        `INSERT INTO user_addresses (tenant_id, id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
+         VALUES ('${SEED.INSTITUTE}', $1, $2, '${AddressType.PERMANENT}', '123 Main St', 'Jaipur', 'Rajasthan', '302001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
         [addr1, SEED.USER_ADMIN],
       );
 
       const err = await client
         .query(
-          `INSERT INTO user_addresses (id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
-           VALUES ($1, $2, 'PERMANENT', '456 Other St', 'Jodhpur', 'Rajasthan', '342001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_addresses (tenant_id, id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
+           VALUES ('${SEED.INSTITUTE}', $1, $2, 'PERMANENT', '456 Other St', 'Jodhpur', 'Rajasthan', '342001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           [addr2, SEED.USER_ADMIN],
         )
         .catch((e: Error) => e);
@@ -349,20 +351,37 @@ describe('ROV-151: user_addresses', () => {
     });
   });
 
+  it('accepts the same address type of a person in another institute', async () => {
+    await inTransaction(async (client) => {
+      for (const tenantId of [SEED.INSTITUTE, SEED.INSTITUTE_2]) {
+        await client.query(
+          `INSERT INTO user_addresses (tenant_id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
+           VALUES ($1, $2, '${AddressType.EMERGENCY}', '123 Main St', 'Jaipur', 'Rajasthan', '302001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          [tenantId, SEED.USER_ADMIN],
+        );
+      }
+      const res = await client.query(
+        `SELECT tenant_id FROM user_addresses WHERE user_id = $1 AND type = '${AddressType.EMERGENCY}' ORDER BY tenant_id`,
+        [SEED.USER_ADMIN],
+      );
+      expect(res.rows.map((row) => row.tenant_id)).toEqual([SEED.INSTITUTE, SEED.INSTITUTE_2]);
+    });
+  });
+
   it('allows different address types for same user', async () => {
     await inTransaction(async (client) => {
       const addr1 = 'eeeeeeee-3002-0001-0001-000000000001';
       const addr2 = 'eeeeeeee-3002-0001-0001-000000000002';
 
       await client.query(
-        `INSERT INTO user_addresses (id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
-         VALUES ($1, $2, '${AddressType.PERMANENT}', '123 Main St', 'Jaipur', 'Rajasthan', '302001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+        `INSERT INTO user_addresses (tenant_id, id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
+         VALUES ('${SEED.INSTITUTE}', $1, $2, '${AddressType.PERMANENT}', '123 Main St', 'Jaipur', 'Rajasthan', '302001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
         [addr1, SEED.USER_ADMIN],
       );
 
       await client.query(
-        `INSERT INTO user_addresses (id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
-         VALUES ($1, $2, '${AddressType.CURRENT}', '456 Other St', 'Jodhpur', 'Rajasthan', '342001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+        `INSERT INTO user_addresses (tenant_id, id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
+         VALUES ('${SEED.INSTITUTE}', $1, $2, '${AddressType.CURRENT}', '456 Other St', 'Jodhpur', 'Rajasthan', '342001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
         [addr2, SEED.USER_ADMIN],
       );
 
@@ -378,14 +397,50 @@ describe('ROV-151: user_addresses', () => {
     await inTransaction(async (client) => {
       const err = await client
         .query(
-          `INSERT INTO user_addresses (id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
-           VALUES ($1, $2, 'billing', '123 Main', 'Jaipur', 'Rajasthan', '302001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_addresses (tenant_id, id, user_id, type, line1, city, state, postal_code, created_by, updated_by)
+           VALUES ('${SEED.INSTITUTE}', $1, $2, 'billing', '123 Main', 'Jaipur', 'Rajasthan', '302001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           ['eeeeeeee-3003-0001-0001-000000000001', SEED.USER_ADMIN],
         )
         .catch((e: Error) => e);
 
       expect(err).toBeInstanceOf(Error);
       expect((err as Error).message).toMatch(/invalid input value for enum/i);
+    });
+  });
+});
+
+// ── user_documents ─────────────────────────────────────────────
+
+describe('ROV-151: user_documents', () => {
+  const INSERT = `INSERT INTO user_documents (tenant_id, user_id, type, created_by, updated_by)
+    VALUES ($1, $2, $3, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')
+    RETURNING id`;
+
+  it('accepts several documents of one type, in one institute and in another', async () => {
+    await inTransaction(async (client) => {
+      const ids = new Set<string>();
+      for (const tenantId of [SEED.INSTITUTE, SEED.INSTITUTE, SEED.INSTITUTE_2]) {
+        const res = await client.query(INSERT, [tenantId, SEED.USER_ADMIN, 'REPORT_CARD']);
+        ids.add(res.rows[0].id);
+      }
+      expect(ids.size).toBe(3);
+    });
+  });
+
+  it('type CHECK rejects an unknown document type', async () => {
+    await inTransaction(async (client) => {
+      await expect(
+        client.query(INSERT, [SEED.INSTITUTE, SEED.USER_ADMIN, 'selfie']),
+      ).rejects.toThrow(/invalid input value for enum/i);
+    });
+  });
+
+  it('refuses a document without an institute', async () => {
+    await inTransaction(async (client) => {
+      const res = await client.query(INSERT, [SEED.INSTITUTE, SEED.USER_ADMIN, 'REPORT_CARD']);
+      await expect(
+        client.query('UPDATE user_documents SET tenant_id = NULL WHERE id = $1', [res.rows[0].id]),
+      ).rejects.toThrow('null value in column "tenant_id"');
     });
   });
 });

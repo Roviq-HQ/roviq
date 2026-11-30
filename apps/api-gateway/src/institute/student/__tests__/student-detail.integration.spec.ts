@@ -321,8 +321,6 @@ describe('Student detail operations (integration)', () => {
   });
 
   it('listStudentDocuments returns [] for a student with no docs', async () => {
-    // This exercises the withTenant → withAdmin bridge (documents live on
-    // platform-level user_documents) without any real document rows.
     const response = await gqlRequest<{ listStudentDocuments: ReadonlyArray<unknown> }>(
       result.httpServer,
       {

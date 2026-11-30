@@ -59,7 +59,7 @@ export interface ErasureSubject {
   guardianProfileId: string | null;
   /** The person holds another role in the institute (a former student who teaches here). */
   sharedHere: boolean;
-  /** The person holds another membership in any institute. Known to an `admin` step only. */
+  /** The person holds another membership in any institute. No step decides by it. */
   sharedAnywhere: boolean;
 }
 
@@ -77,12 +77,11 @@ export interface ErasureOutcome extends ErasureTally {
 
 /**
  * One transaction. `institute` runs as the institute under row security. `admin` is for what the
- * institute role cannot do: every statement is bounded by the institute, or by the student's user
- * for tables that belong to a person.
+ * institute role cannot do: every statement is bounded by the institute.
  */
 export interface ErasureStep {
   as: 'institute' | 'admin';
-  /** Its rows belong to the person, not to the institute: whoever put them there. */
+  /** Its rows are counted only for who decides (`UNCOUNTED_ROWS`). */
   personal?: true;
   /** What it erases depends on who asked. */
   perRequest?: true;
@@ -143,30 +142,37 @@ const photo: ErasureStep = {
 };
 
 const documents = (key: ErasureRowKey): ErasureStep => {
-  const own = (userId: string) =>
-    and(eq(userDocuments.userId, userId), inArray(userDocuments.type, documentTypes(key)));
+  const own = ({ tenantId, userId }: ErasureSubject) =>
+    and(
+      eq(userDocuments.tenantId, tenantId),
+      eq(userDocuments.userId, userId),
+      inArray(userDocuments.type, documentTypes(key)),
+    );
   return {
     as: 'admin',
     personal: true,
-    count: async (tx, { userId, sharedAnywhere }) =>
-      allOrKept(await rows(tx, userDocuments, own(userId)), sharedAnywhere),
-    async run(tx, { userId, sharedAnywhere }) {
+    count: async (tx, subject) =>
+      allOrKept(await rows(tx, userDocuments, own(subject)), subject.sharedHere),
+    async run(tx, subject) {
       const found = await tx
         .select({ id: userDocuments.id })
         .from(userDocuments) // allow-base-read: a removed document is erased too
-        .where(own(userId))
+        .where(own(subject))
         .for('update');
       const ids = found.map((row) => row.id);
-      if (ids.length === 0 || sharedAnywhere) return { ...tally(0, ids.length), fileIds: [] };
+      if (ids.length === 0 || subject.sharedHere) return { ...tally(0, ids.length), fileIds: [] };
       const pages = await tx
         .delete(userDocumentFiles)
         .where(
-          and(inArray(userDocumentFiles.documentId, ids), eq(userDocumentFiles.userId, userId)),
+          and(
+            eq(userDocumentFiles.tenantId, subject.tenantId),
+            inArray(userDocumentFiles.documentId, ids),
+          ),
         )
         .returning({ fileId: userDocumentFiles.fileId });
       const removed = await tx
         .delete(userDocuments)
-        .where(and(own(userId), inArray(userDocuments.id, ids)))
+        .where(and(own(subject), inArray(userDocuments.id, ids)))
         .returning({ id: userDocuments.id });
       return { ...tally(removed.length), fileIds: pages.map((page) => page.fileId) };
     },
@@ -297,16 +303,18 @@ const bloodGroupAndMotherTongue: ErasureStep = {
   },
 };
 
+const addressesOf = ({ tenantId, userId }: ErasureSubject) =>
+  and(eq(userAddresses.tenantId, tenantId), eq(userAddresses.userId, userId));
 const addresses: ErasureStep = {
   as: 'admin',
   personal: true,
-  count: async (tx, { userId, sharedAnywhere }) =>
-    allOrKept(await rows(tx, userAddresses, eq(userAddresses.userId, userId)), sharedAnywhere),
+  count: async (tx, subject) =>
+    allOrKept(await rows(tx, userAddresses, addressesOf(subject)), subject.sharedHere),
   async run(tx, subject) {
-    if (subject.sharedAnywhere) return { ...(await addresses.count(tx, subject)), fileIds: [] };
+    if (subject.sharedHere) return { ...(await addresses.count(tx, subject)), fileIds: [] };
     const removed = await tx
       .delete(userAddresses)
-      .where(eq(userAddresses.userId, subject.userId))
+      .where(addressesOf(subject))
       .returning({ id: userAddresses.id });
     return { ...tally(removed.length), fileIds: [] };
   },
@@ -557,8 +565,8 @@ export async function guardianWhoAsked(
 }
 
 /**
- * Whether the person's other memberships need their rows: another role in the institute, or a
- * membership anywhere (an institute's transaction sees its own ones only). An ended one does not count.
+ * The person's other memberships: another role in the institute, which needs their rows, or one
+ * anywhere (an institute's transaction sees its own ones only). An ended one does not count.
  */
 export async function sharedWith(
   tx: DrizzleDB,
@@ -592,8 +600,8 @@ export const ERASERS: { readonly [K in ErasureRowKey]: readonly ErasureStep[] } 
 };
 
 /**
- * Rows counted only for who decides: they hold records of the person, whose other records need
- * some of them, or depend on who asked.
+ * Rows counted only for who decides: documents and addresses, which another role of the person may
+ * need, or rows that depend on who asked.
  */
 export const UNCOUNTED_ROWS: ReadonlySet<ErasureRowKey> = new Set(
   ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.personal || step.perRequest)),

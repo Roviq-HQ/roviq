@@ -1,13 +1,24 @@
 import { sql } from 'drizzle-orm';
-import { boolean, date, index, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  date,
+  foreignKey,
+  index,
+  pgTable,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
+import { tenantColumns } from '../common/columns';
 import { userDocumentType } from '../common/enums';
-import { userScopedPolicies } from '../common/rls-policies';
+import { tenantPolicies } from '../common/rls-policies';
+import { institutes } from '../tenant/institutes';
 
 /**
- * Uploaded scans/photos of identity and academic documents — platform-level, keyed by user.
- * RLS: readable only where the user holds a membership; writes are admin-only.
+ * Scans an institute holds of a person's identity and academic documents. Each institute has its
+ * own rows; another institute of the same person cannot read them.
  *
  * The scans themselves are rows in `files`, linked through `user_document_files`. Document
  * verification workflow tracks approval/rejection status.
@@ -55,10 +66,19 @@ export const userDocuments = pgTable(
     /** Document expiry date — relevant for certificates with validity periods */
     expiryDate: date('expiry_date'),
 
-    ...entityColumns,
+    ...tenantColumns,
   },
   (table) => [
-    index('idx_user_documents_user_type').on(table.userId, table.type),
-    ...userScopedPolicies('user_documents'),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [institutes.id],
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    // The target of the pages' key.
+    uniqueIndex('user_documents_id_tenant_key').on(table.id, table.tenantId),
+    index('idx_user_documents_tenant_user_type').on(table.tenantId, table.userId, table.type),
+    index('idx_user_documents_user_id').on(table.userId),
+    ...tenantPolicies('user_documents'),
   ],
 );

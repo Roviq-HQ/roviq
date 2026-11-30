@@ -1028,6 +1028,7 @@ describe('erasure requests (ROV-271)', () => {
       const home = await fx.family(a);
       await fx.asAdmin((tx) =>
         tx.insert(userAddresses).values({
+          tenantId: a.tenantId,
           userId: home.child.userId,
           type: 'CURRENT',
           line1: '1 Street',
@@ -1098,11 +1099,12 @@ describe('erasure requests (ROV-271)', () => {
     };
     const item = (preview: Preview, key: string) => preview.items.find((one) => one.key === key);
 
-    /** The person's own records, whoever put them there. */
-    const addPersonal = (userId: string, author: string) =>
+    /** What the institute holds of the person. */
+    const addPersonal = (userId: string, { tenantId, userId: author }: TestInstitute) =>
       fx.asAdmin(async (tx) => {
         const by = { createdBy: author, updatedBy: author };
         await tx.insert(userAddresses).values({
+          tenantId,
           userId,
           type: 'CURRENT',
           line1: '1 Street',
@@ -1112,9 +1114,9 @@ describe('erasure requests (ROV-271)', () => {
           ...by,
         });
         await tx.insert(userDocuments).values([
-          { userId, type: 'AADHAAR_CARD', ...by },
-          { userId, type: 'INCOME_CERTIFICATE', ...by },
-          { userId, type: 'PASSPORT_PHOTO', ...by },
+          { tenantId, userId, type: 'AADHAAR_CARD', ...by },
+          { tenantId, userId, type: 'INCOME_CERTIFICATE', ...by },
+          { tenantId, userId, type: 'PASSPORT_PHOTO', ...by },
         ]);
       });
 
@@ -1122,7 +1124,7 @@ describe('erasure requests (ROV-271)', () => {
       const plain = await fx.family(a, 'WITHDRAWN');
       const elsewhere = await fx.family(a, 'WITHDRAWN');
       for (const { child } of [plain, elsewhere]) {
-        await addPersonal(child.userId, a.userId);
+        await addPersonal(child.userId, a);
         await fx.asAdmin((tx) =>
           tx
             .update(studentProfiles)
@@ -1154,12 +1156,14 @@ describe('erasure requests (ROV-271)', () => {
           ...BY,
         });
         await tx.insert(userDocuments).values({
+          tenantId: b.tenantId,
           userId: child.userId,
           type: 'INCOME_CERTIFICATE',
           createdBy: b.userId,
           updatedBy: b.userId,
         });
         await tx.insert(userAddresses).values({
+          tenantId: b.tenantId,
           userId: child.userId,
           type: 'PERMANENT',
           line1: '2 Street',
@@ -1207,18 +1211,20 @@ describe('erasure requests (ROV-271)', () => {
     it('should be exact for an approver while a request is pending, and for nobody else', async () => {
       const { plain, elsewhere } = await pair();
       await joinElsewhere(elsewhere.child);
-      await asked(plain.token, plain.child.id);
-      await asked(elsewhere.token, elsewhere.child.id);
+      // Another role in this institute is what keeps the rows.
+      const worksHere = await fx.family(a, 'WITHDRAWN');
+      await addPersonal(worksHere.child.userId, a);
+      await fx.join(a, worksHere.child.userId, a.roleId);
+      for (const home of [plain, elsewhere, worksHere]) await asked(home.token, home.child.id);
       for (const token of [principal.token, adminToken]) {
         const without = await previewOf(token, plain.child.id);
         const withOther = await previewOf(token, elsewhere.child.id);
         expect([without.exact, withOther.exact]).toEqual([true, true]);
         expect(item(without, 'ADDRESSES')).toMatchObject({ erased: 1, kept: 0, reason: null });
-        expect(item(withOther, 'ADDRESSES')).toMatchObject({
-          erased: 0,
-          kept: 2,
-          reason: 'SHARED',
-        });
+        expect(withOther).toEqual(without);
+        const shared = await previewOf(token, worksHere.child.id);
+        expect(item(shared, 'ADDRESSES')).toMatchObject({ erased: 0, kept: 1, reason: 'SHARED' });
+        expect(item(shared, 'OTHER_DOCUMENTS')).toMatchObject({ kept: 1, reason: 'SHARED' });
       }
       for (const [one, other] of [
         [plain.token, elsewhere.token],

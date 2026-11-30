@@ -48,8 +48,8 @@ const GET_USER = /* GraphQL */ `
       resellerMemberships { id }
       platformMembership { id }
       identifiers { type instituteName displayValue isVerified }
-      documents { type isVerified files { id name contentType url } }
-      addresses { type city district }
+      documents { type instituteName isVerified files { id name contentType url } }
+      addresses { type instituteName city district }
     }
   }
 `;
@@ -166,7 +166,7 @@ describe('Admin user queries (integration)', () => {
       ]);
       const [document] = await tx
         .insert(userDocuments)
-        .values({ userId, type: 'BIRTH_CERTIFICATE', ...audit })
+        .values({ tenantId: instituteA.tenantId, userId, type: 'BIRTH_CERTIFICATE', ...audit })
         .returning({ id: userDocuments.id });
       assert(document);
       const fileRow = (name: string) => ({
@@ -189,22 +189,32 @@ describe('Admin user queries (integration)', () => {
       documentFileId = stored[0].id;
       unattachedFileId = stored[1].id;
       await tx.insert(userDocumentFiles).values({
+        tenantId: instituteA.tenantId,
         documentId: document.id,
-        userId,
         fileId: documentFileId,
         position: 0,
         ...audit,
       });
-      await tx.insert(userAddresses).values({
-        userId,
-        type: 'PERMANENT',
-        line1: '12 Model Town',
-        city: 'Hisar',
-        district: 'Hisar',
-        state: 'Haryana',
-        postalCode: '125001',
-        ...audit,
-      });
+      // The same type once per institute that holds it.
+      const address = { userId, type: 'PERMANENT' as const, state: 'Haryana', ...audit };
+      await tx.insert(userAddresses).values([
+        {
+          ...address,
+          tenantId: instituteA.tenantId,
+          line1: '12 Model Town',
+          city: 'Hisar',
+          district: 'Hisar',
+          postalCode: '125001',
+        },
+        {
+          ...address,
+          tenantId: instituteB.tenantId,
+          line1: '4 Mall Road',
+          city: 'Karnal',
+          district: 'Karnal',
+          postalCode: '132001',
+        },
+      ]);
       await tx.insert(authEvents).values({ userId, eventType: 'TOKEN_REFRESH' });
     });
   });
@@ -245,10 +255,16 @@ describe('Admin user queries (integration)', () => {
         }>;
         documents: Array<{
           type: string;
+          instituteName: Record<string, string>;
           isVerified: boolean;
           files: Array<{ id: string; name: string; contentType: string; url: string | null }>;
         }>;
-        addresses: Array<{ type: string; city: string; district: string }>;
+        addresses: Array<{
+          type: string;
+          instituteName: Record<string, string>;
+          city: string;
+          district: string;
+        }>;
       };
     }>(GET_USER, { userId: instituteA.userId });
 
@@ -294,6 +310,7 @@ describe('Admin user queries (integration)', () => {
     expect(user?.documents).toEqual([
       {
         type: 'BIRTH_CERTIFICATE',
+        instituteName: { en: `Test Institute ${run}a` },
         isVerified: false,
         // A sensitive file carries no link in a list.
         files: [
@@ -306,7 +323,20 @@ describe('Admin user queries (integration)', () => {
         ],
       },
     ]);
-    expect(user?.addresses).toEqual([{ type: 'PERMANENT', city: 'Hisar', district: 'Hisar' }]);
+    expect(user?.addresses).toEqual([
+      {
+        type: 'PERMANENT',
+        instituteName: { en: `Test Institute ${run}a` },
+        city: 'Hisar',
+        district: 'Hisar',
+      },
+      {
+        type: 'PERMANENT',
+        instituteName: { en: `Test Institute ${run}b` },
+        city: 'Karnal',
+        district: 'Karnal',
+      },
+    ]);
   });
 
   describe('adminUserDocumentDownloadUrl', () => {

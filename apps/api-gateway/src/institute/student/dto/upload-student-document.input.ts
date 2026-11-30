@@ -26,8 +26,7 @@ export class UploadStudentDocumentInput {
   studentProfileId!: string;
 
   @Field(() => UserDocumentType, {
-    description:
-      'Document category — must match one of the 17 values enforced by the user_documents.type CHECK constraint.',
+    description: 'Document category.',
   })
   @IsEnum(UserDocumentType)
   type!: UserDocumentType;

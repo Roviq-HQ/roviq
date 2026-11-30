@@ -359,6 +359,7 @@ export class AdminUserDrizzleRepository extends AdminUserRepository {
             .select({
               id: userDocumentsLive.id,
               type: userDocumentsLive.type,
+              instituteName: institutes.name,
               description: userDocumentsLive.description,
               referenceNumber: userDocumentsLive.referenceNumber,
               isVerified: userDocumentsLive.isVerified,
@@ -366,12 +367,14 @@ export class AdminUserDrizzleRepository extends AdminUserRepository {
               uploadedAt: userDocumentsLive.createdAt,
             })
             .from(userDocumentsLive)
+            .innerJoin(institutes, eq(institutes.id, userDocumentsLive.tenantId)) // allow-base-read: a deleted institute's documents are still held
             .where(eq(userDocumentsLive.userId, userId))
             .orderBy(desc(userDocumentsLive.createdAt)),
           tx
             .select({
               id: userAddressesLive.id,
               type: userAddressesLive.type,
+              instituteName: institutes.name,
               line1: userAddressesLive.line1,
               line2: userAddressesLive.line2,
               line3: userAddressesLive.line3,
@@ -382,8 +385,9 @@ export class AdminUserDrizzleRepository extends AdminUserRepository {
               postalCode: userAddressesLive.postalCode,
             })
             .from(userAddressesLive)
+            .innerJoin(institutes, eq(institutes.id, userAddressesLive.tenantId)) // allow-base-read: a deleted institute's addresses are still held
             .where(eq(userAddressesLive.userId, userId))
-            .orderBy(asc(userAddressesLive.type)),
+            .orderBy(asc(userAddressesLive.type), asc(userAddressesLive.tenantId)),
         ]);
 
       const documentFiles = await loadUserDocumentFiles(

@@ -625,6 +625,9 @@ type AdminUserAddressModel {
   country: String!
   district: String
   id: ID!
+
+  """The institute that holds the address"""
+  instituteName: I18nText!
   line1: String!
   line2: String
   line3: String
@@ -686,6 +689,9 @@ type AdminUserDocumentModel {
   """
   files: [FileRef!]!
   id: ID!
+
+  """The institute that holds the document"""
+  instituteName: I18nText!
   isVerified: Boolean!
   referenceNumber: String
   rejectionReason: String
@@ -9588,15 +9594,11 @@ input UploadStudentDocumentInput {
   """Target student profile ID (tenant-scoped UUIDv7)."""
   studentProfileId: ID!
 
-  """
-  Document category — must match one of the 17 values enforced by the user_documents.type CHECK constraint.
-  """
+  """Document category."""
   type: UserDocumentType!
 }
 
-"""
-Document category — mirrors the 17 values enforced by the user_documents.type CHECK constraint.
-"""
+"""Document category."""
 enum UserDocumentType {
   AADHAAR_CARD
   ADDRESS_PROOF

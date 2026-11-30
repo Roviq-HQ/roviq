@@ -868,11 +868,15 @@ describe('retention job (ROV-172)', () => {
       await asAdmin(async (tx) => {
         const [copy] = await tx
           .insert(userDocuments)
-          .values({ userId, type: 'BIRTH_CERTIFICATE', ...BY })
+          .values({ tenantId: side.tenantId, userId, type: 'BIRTH_CERTIFICATE', ...BY })
           .returning({ id: userDocuments.id });
-        await tx
-          .insert(userDocumentFiles)
-          .values({ documentId: copy.id, fileId: document.id, userId, position: 0, ...BY });
+        await tx.insert(userDocumentFiles).values({
+          tenantId: side.tenantId,
+          documentId: copy.id,
+          fileId: document.id,
+          position: 0,
+          ...BY,
+        });
       });
 
       expect(await run()).toEqual({ enquiries: 0, applications: 1, files: 0 });

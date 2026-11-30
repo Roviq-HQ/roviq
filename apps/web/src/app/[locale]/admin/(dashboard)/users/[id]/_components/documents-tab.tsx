@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatDate } from '@roviq/i18n';
+import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   Badge,
   Card,
@@ -39,6 +39,7 @@ const VERIFICATION_VARIANT = {
 export function DocumentsTab({ documents }: { documents: UserDetail['documents'] }) {
   const t = useTranslations('adminUsers.documents');
   const { format } = useFormatDate();
+  const resolveI18n = useI18nField();
 
   if (documents.length === 0) {
     return (
@@ -57,6 +58,7 @@ export function DocumentsTab({ documents }: { documents: UserDetail['documents']
           <TableHeader>
             <TableRow>
               <TableHead>{t('columns.type')}</TableHead>
+              <TableHead>{t('columns.institute')}</TableHead>
               <TableHead>{t('columns.files')}</TableHead>
               <TableHead>{t('columns.status')}</TableHead>
               <TableHead>{t('columns.uploaded')}</TableHead>
@@ -78,6 +80,7 @@ export function DocumentsTab({ documents }: { documents: UserDetail['documents']
                       </div>
                     )}
                   </TableCell>
+                  <TableCell>{resolveI18n(doc.instituteName)}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-2">
                       {doc.files.map((file, i) => (

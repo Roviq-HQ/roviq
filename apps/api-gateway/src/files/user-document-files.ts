@@ -36,12 +36,12 @@ export async function loadUserDocumentFiles(
 /** Links files to a document in the order given. Call `markFilesReady` in the same transaction. */
 export async function attachUserDocumentFiles(
   tx: DrizzleDB,
-  params: { documentId: string; userId: string; fileIds: string[]; actorId: string },
+  params: { tenantId: string; documentId: string; fileIds: string[]; actorId: string },
 ): Promise<void> {
   await tx.insert(userDocumentFiles).values(
     params.fileIds.map((fileId, position) => ({
+      tenantId: params.tenantId,
       documentId: params.documentId,
-      userId: params.userId,
       fileId,
       position,
       createdBy: params.actorId,
@@ -51,26 +51,37 @@ export async function attachUserDocumentFiles(
 }
 
 /**
- * Soft-deletes a document, its pages and their files in the caller's transaction. Returns false
- * when the document does not exist or is already removed. Objects are purged later by the sweeper.
+ * Soft-deletes a document of the institute, its pages and their files in the caller's transaction.
+ * Returns false when the document does not exist or is already removed. Objects are purged later by
+ * the sweeper.
  */
 export async function removeUserDocument(
   tx: DrizzleDB,
-  params: { documentId: string; actorId: string },
+  params: { tenantId: string; documentId: string; actorId: string },
 ): Promise<boolean> {
   const deleted = { deletedAt: new Date(), deletedBy: params.actorId, updatedBy: params.actorId };
   // The document row first: its row lock makes a concurrent second removal find nothing.
   const documents = await tx
     .update(userDocuments)
     .set({ ...deleted, version: sql`${userDocuments.version} + 1` })
-    .where(and(eq(userDocuments.id, params.documentId), isNull(userDocuments.deletedAt)))
+    .where(
+      and(
+        eq(userDocuments.tenantId, params.tenantId),
+        eq(userDocuments.id, params.documentId),
+        isNull(userDocuments.deletedAt),
+      ),
+    )
     .returning({ id: userDocuments.id });
   if (documents.length === 0) return false;
   const pages = await tx
     .update(userDocumentFiles)
     .set({ ...deleted, version: sql`${userDocumentFiles.version} + 1` })
     .where(
-      and(eq(userDocumentFiles.documentId, params.documentId), isNull(userDocumentFiles.deletedAt)),
+      and(
+        eq(userDocumentFiles.tenantId, params.tenantId),
+        eq(userDocumentFiles.documentId, params.documentId),
+        isNull(userDocumentFiles.deletedAt),
+      ),
     )
     .returning({ fileId: userDocumentFiles.fileId });
   await markFilesDeleted(tx, {

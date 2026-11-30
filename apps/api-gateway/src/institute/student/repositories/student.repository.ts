@@ -32,7 +32,10 @@ export abstract class StudentRepository {
     studentProfileId: string,
     ability: AppAbility,
   ): Promise<string | null>;
-  /** Marks the files READY, inserts the document and links its files, as admin in one transaction. */
+  /**
+   * Marks the files READY, makes them the institute's, inserts the document and links them, in one
+   * transaction.
+   */
   abstract createDocument(
     data: NewStudentDocumentData,
   ): Promise<{ document: UserDocumentRecord; files: FileRecord[] }>;
@@ -43,7 +46,7 @@ export abstract class StudentRepository {
     ability: AppAbility,
   ): Promise<UserDocumentType | null>;
   /** False when the document was already gone. */
-  abstract removeDocument(documentId: string, actorId: string): Promise<boolean>;
+  abstract removeDocument(tenantId: string, documentId: string, actorId: string): Promise<boolean>;
 
   abstract findProfileIdByMembership(
     tenantId: string,

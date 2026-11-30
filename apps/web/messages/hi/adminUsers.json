@@ -158,6 +158,7 @@
     "file": "फ़ाइल {n}",
     "columns": {
       "type": "दस्तावेज़",
+      "institute": "संस्थान",
       "files": "फ़ाइलें",
       "status": "वेरिफ़िकेशन",
       "uploaded": "अपलोड किया"
@@ -189,6 +190,7 @@
   },
   "addresses": {
     "empty": "कोई पता दर्ज नहीं है।",
+    "institute": "संस्थान: {name}",
     "district": "ज़िला",
     "types": {
       "PERMANENT": "स्थायी पता",

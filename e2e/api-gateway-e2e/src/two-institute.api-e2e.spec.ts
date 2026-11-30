@@ -19,7 +19,7 @@ import { writeFileSync } from 'node:fs';
 import { InstituteType } from '@roviq/common-types';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED } from '../../shared/seed-fixtures';
+import { SEED, SEED_IDS } from '../../shared/seed-fixtures';
 import {
   loginAsGuardian,
   loginAsInstituteAdmin,
@@ -57,6 +57,7 @@ import {
   removeSecondReseller,
   type SecondReseller,
 } from './helpers/second-reseller';
+import { createStudentDocument } from './helpers/student-document';
 import {
   KINDS_WITHOUT_INSTITUTE,
   MUTATION_ARGUMENT_TABLES,
@@ -261,7 +262,16 @@ describe('Two-institute response scan', () => {
     if (!freshId) throw new Error(`myInstitute failed: ${JSON.stringify(mine.errors)}`);
 
     const seeded = [SEED.INSTITUTE_1.id, SEED.INSTITUTE_2.id];
-    const first = await pickInstituteIds(pool, SEED.INSTITUTE_1.id);
+    const firstAdminToken = (await loginAsInstituteAdmin(0)).accessToken;
+    // No seed writes a document of a person.
+    const documentId = await createStudentDocument(firstAdminToken, {
+      userId: SEED_IDS.USER_STUDENT,
+      profileId: SEED_IDS.STUDENT_PROFILE_1,
+    });
+    const first = {
+      ...(await pickInstituteIds(pool, SEED.INSTITUTE_1.id)),
+      user_documents: documentId,
+    };
     const second = await pickInstituteIds(pool, SEED.INSTITUTE_2.id);
     const fresh = await pickInstituteIds(pool, freshId);
     const seededRows = await collectInstituteIds(pool, seeded);
@@ -280,7 +290,7 @@ describe('Two-institute response scan', () => {
       },
       {
         name: 'admin of the first institute',
-        token: (await loginAsInstituteAdmin(0)).accessToken,
+        token: firstAdminToken,
         own: first,
         other: fresh,
         foreign: freshRows,

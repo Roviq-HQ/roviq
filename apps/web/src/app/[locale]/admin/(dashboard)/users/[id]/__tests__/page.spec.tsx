@@ -190,6 +190,73 @@ describe('UserDetailPage', () => {
     );
   });
 
+  it('should name the institute that holds each document', () => {
+    activeTab = 'documents';
+    const document: UserDetail['documents'][number] = {
+      __typename: 'AdminUserDocumentModel',
+      id: 'doc-1',
+      type: 'BIRTH_CERTIFICATE',
+      instituteName: { en: 'Saraswati Vidya Mandir' },
+      description: null,
+      referenceNumber: null,
+      files: [],
+      isVerified: false,
+      rejectionReason: null,
+      uploadedAt: '2026-02-01T00:00:00.000Z',
+    };
+    mockUser(
+      makeUser({
+        documents: [document, { ...document, id: 'doc-2', instituteName: { en: 'Rajdhani' } }],
+      }),
+    );
+
+    renderWithProviders(<UserDetailPage />, { messages });
+
+    expect(screen.getByRole('columnheader', { name: 'Institute' })).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId(adminUserDetail.documentRow('doc-1'))).getByRole('cell', {
+        name: 'Saraswati Vidya Mandir',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId(adminUserDetail.documentRow('doc-2'))).getByRole('cell', {
+        name: 'Rajdhani',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('should name the institute that holds each address', () => {
+    activeTab = 'addresses';
+    const address: UserDetail['addresses'][number] = {
+      __typename: 'AdminUserAddressModel',
+      id: 'addr-1',
+      type: 'PERMANENT',
+      instituteName: { en: 'Saraswati Vidya Mandir' },
+      line1: '12 Model Town',
+      line2: null,
+      line3: null,
+      city: 'Hisar',
+      district: 'Hisar',
+      state: 'Haryana',
+      postalCode: '125001',
+      country: 'IN',
+    };
+    mockUser(
+      makeUser({
+        addresses: [address, { ...address, id: 'addr-2', instituteName: { en: 'Rajdhani' } }],
+      }),
+    );
+
+    renderWithProviders(<UserDetailPage />, { messages });
+
+    expect(screen.getByTestId(adminUserDetail.addressCard('addr-1'))).toHaveTextContent(
+      'Institute: Saraswati Vidya Mandir',
+    );
+    expect(screen.getByTestId(adminUserDetail.addressCard('addr-2'))).toHaveTextContent(
+      'Institute: Rajdhani',
+    );
+  });
+
   it('should show an empty state when the user has no memberships', () => {
     mockUser(makeUser({ memberships: [] }));
 

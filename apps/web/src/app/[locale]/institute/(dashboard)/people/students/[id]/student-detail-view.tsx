@@ -161,8 +161,7 @@ import {
 
 const { institutePeople, instituteStudents } = testIds;
 /**
- * Document types enforced by the `chk_document_type` CHECK constraint on
- * `user_documents.type`. Must stay in sync with the Zod enum and with the
+ * Document types offered for upload. Must stay in sync with `UserDocumentType` and with the
  * `detail.documents.types.*` i18n keys.
  */
 const DOCUMENT_TYPES = [

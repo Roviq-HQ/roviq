@@ -81,5 +81,5 @@ export * from './tenant/timetable/timetable-periods';
 export * from './tenant/timetable/timetable-sections';
 export * from './tenant/timetable/timetables';
 export * from './tenant/year-rollover-section-map';
-// User Profiles (platform-level, no RLS)
+// User Profiles (the account's own, and what each institute records of a person)
 export * from './user-profiles';

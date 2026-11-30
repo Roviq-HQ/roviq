@@ -458,7 +458,7 @@ export class StudentReadRepository {
 
     const userId = studentRows[0].userId;
 
-    // 2. Read documents from the platform-level user_documents table.
+    // 2. Read the documents this institute holds of the student.
     return withTenant(this.db, access.user, async (tx) => {
       const rows = await tx
         .select({
@@ -476,7 +476,12 @@ export class StudentReadRepository {
           updatedAt: userDocumentsLive.updatedAt,
         })
         .from(userDocumentsLive)
-        .where(eq(userDocumentsLive.userId, userId))
+        .where(
+          and(
+            eq(userDocumentsLive.tenantId, access.user.tenantId),
+            eq(userDocumentsLive.userId, userId),
+          ),
+        )
         .orderBy(sql`${userDocumentsLive.createdAt} DESC`);
 
       const visible = rows.filter(

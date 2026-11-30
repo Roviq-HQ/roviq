@@ -55,7 +55,7 @@ fields it set; groups whose rules use one of those fields are re-resolved the sa
 - [`student_guardian_links`](<../../libs/database/src/schema/user-profiles/student-guardian-links.ts>) — link table (read-only from student service; writes via guardian service).
 - [`tenant_user_profiles`](<../../libs/database/src/schema/user-profiles/tenant-user-profiles.ts>) — the institute's own copy of the student's name, demographics and picture; joined on user and tenant. `user_profiles` is the account-level profile and is not read here (see `docs/auth.md` → "People and phone numbers").
 - [`user_identifiers`](<../../libs/database/src/schema/user-profiles/user-identifiers.ts>) — the institute's identity numbers of a person, one per type.
-- [`user_documents`](<../../libs/database/src/schema/user-profiles/user-documents.ts>) — joined via `withAdmin()` for Aadhar/birth cert uploads.
+- [`user_documents`](<../../libs/database/src/schema/user-profiles/user-documents.ts>) — the institute's documents of a person (birth certificate, Aadhaar card), with their pages in `user_document_files`. Read and written as the institute; its document of a student who also studies elsewhere is not the other institute's. The scans are files the institute owns.
 
 All tables spread `tenantColumns` and use `tenantPolicies()` for RLS + admin bypass + soft-delete filter.
 

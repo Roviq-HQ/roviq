@@ -1,9 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { index, jsonb, pgTable, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { foreignKey, index, jsonb, pgTable, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
+import { tenantColumns } from '../common/columns';
 import { addressType } from '../common/enums';
-import { userScopedPolicies } from '../common/rls-policies';
+import { tenantPolicies } from '../common/rls-policies';
+import { institutes } from '../tenant/institutes';
 
 /** Geographic coordinates for OASIS geo-tagging */
 export type Coordinates = {
@@ -12,10 +13,10 @@ export type Coordinates = {
 };
 
 /**
- * User addresses — platform-level, keyed by user.
- * RLS: readable only where the user holds a membership; writes are admin-only.
+ * Addresses an institute holds of a person. Each institute has its own rows; another institute of
+ * the same person cannot read them.
  *
- * Each user can have at most one address per type (permanent, current, emergency).
+ * A person has at most one address per type (permanent, current, emergency) in an institute.
  * District field is essential for Indian government reporting (UDISE+, Shala Darpan).
  */
 export const userAddresses = pgTable(
@@ -45,14 +46,20 @@ export const userAddresses = pgTable(
     /** Geographic coordinates { lat, lng } — used for OASIS geo-tagging */
     coordinates: jsonb().$type<Coordinates>(),
 
-    ...entityColumns,
+    ...tenantColumns,
   },
   (table) => [
-    /** One address per type per user */
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [institutes.id],
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    /** One address per type per person in an institute */
     uniqueIndex('uq_address_user_type')
-      .on(table.userId, table.type)
+      .on(table.tenantId, table.userId, table.type)
       .where(sql`${table.deletedAt} IS NULL`),
     index('idx_user_addresses_user_id').on(table.userId),
-    ...userScopedPolicies('user_addresses'),
+    ...tenantPolicies('user_addresses'),
   ],
 );

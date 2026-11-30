@@ -95,10 +95,6 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
     'Keyed by the tenant id in the verified token.',
   'apps/api-gateway/src/institute/bot/repositories/bot-profile.drizzle-repository.ts#BotProfileDrizzleRepository.revokeMembership':
     'Revokes the membership id read from a bot profile fetched under tenant RLS. Foreign-id test: bot-api-key.integration.spec.ts.',
-  'apps/api-gateway/src/institute/student/repositories/student.drizzle-repository.ts#StudentDrizzleRepository.createDocument':
-    'Writes platform-level user tables (no tenant RLS) for a user id taken from a row already read under tenant RLS. Foreign-id test: student-document-upload.integration.spec.ts.',
-  'apps/api-gateway/src/institute/student/repositories/student.drizzle-repository.ts#StudentDrizzleRepository.removeDocument':
-    'Soft-deletes a platform-level user document (no tenant RLS) only after reading it under tenant RLS joined to a student of the caller institute that the caller may read. Cross-institute refusal: student-document-removal.integration.spec.ts. Foreign-id test: student-document-removal.integration.spec.ts.',
   'apps/api-gateway/src/notification-inbox/repositories/device-token.drizzle-repository.ts#DeviceTokenDrizzleRepository.run':
     'device_tokens is platform-role only. Every write is keyed by the token user id, never an argument; unregister retires only a row whose user_id is the caller, and register moves a token to the caller only by retiring the old row.',
   'apps/api-gateway/src/public-verification/tc-verification.repository.ts#TcVerificationRepository.findByToken':

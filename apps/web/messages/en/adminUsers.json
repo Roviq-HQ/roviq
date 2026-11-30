@@ -158,6 +158,7 @@
     "file": "File {n}",
     "columns": {
       "type": "Document",
+      "institute": "Institute",
       "files": "Files",
       "status": "Verification",
       "uploaded": "Uploaded"
@@ -189,6 +190,7 @@
   },
   "addresses": {
     "empty": "No addresses recorded.",
+    "institute": "Institute: {name}",
     "district": "District",
     "types": {
       "PERMANENT": "Permanent address",

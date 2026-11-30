@@ -76,8 +76,8 @@ export class TenantAnalyticsDrizzleRepository extends TenantAnalyticsRepository 
         .where(and(eq(filesLive.status, 'READY'), isNotNull(filesLive.tenantId)))
         .groupBy(filesLive.tenantId);
 
-      // Files about a person count for every institute the person belongs to. DISTINCT, so a
-      // person with two memberships in one institute is not counted twice there.
+      // Files about a person (account photos) count for every institute the person belongs to.
+      // DISTINCT, so a person with two memberships in one institute is not counted twice there.
       const members = tx
         .selectDistinct({ tenantId: membershipsLive.tenantId, userId: membershipsLive.userId })
         .from(membershipsLive)

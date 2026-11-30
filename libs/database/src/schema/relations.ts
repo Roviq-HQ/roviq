@@ -407,7 +407,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
 
-  // ── User Profiles (platform-level) ──────────────────
+  // ── User Profiles ──────────────────
   userProfiles: {
     user: r.one.users({
       from: r.userProfiles.userId,
@@ -447,6 +447,10 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.userDocuments.userId,
       to: r.users.id,
     }),
+    institute: r.one.institutes({
+      from: r.userDocuments.tenantId,
+      to: r.institutes.id,
+    }),
     verifier: r.one.users({
       from: r.userDocuments.verifiedBy,
       to: r.users.id,
@@ -458,6 +462,10 @@ export const relations = defineRelations(schema, (r) => ({
     user: r.one.users({
       from: r.userAddresses.userId,
       to: r.users.id,
+    }),
+    institute: r.one.institutes({
+      from: r.userAddresses.tenantId,
+      to: r.institutes.id,
     }),
   },
 

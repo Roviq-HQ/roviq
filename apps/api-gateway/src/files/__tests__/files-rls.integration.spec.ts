@@ -17,6 +17,7 @@ import {
   files,
   leaveFiles,
   leaves,
+  memberships,
   mkAdminCtx,
   mkInstituteCtx,
   mkResellerCtx,
@@ -25,6 +26,7 @@ import {
   userDocumentFiles,
   userDocumentFilesLive,
   userDocuments,
+  users,
   withAdmin,
   withReseller,
   withTenant,
@@ -502,15 +504,55 @@ describe.skipIf(!hasTestDb)('files — database rules', () => {
   });
 
   describe("user_document_files (pages of a person's document)", () => {
-    async function insertDocumentFile(subjectUserId: string): Promise<string> {
+    /** A student of both institutes. */
+    let common: string;
+
+    beforeAll(async () => {
+      common = await withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
+        const suffix = randomUUID().slice(0, 8);
+        const audit = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
+        const [user] = await tx
+          .insert(users)
+          .values({
+            email: `files_rls_${suffix}@test.local`,
+            username: `files_rls_${suffix}`,
+            passwordHash: 'not-a-real-hash',
+            ...audit,
+          })
+          .returning({ id: users.id });
+        assert(user);
+        await tx.insert(memberships).values(
+          [tenantA, tenantB].map((tenant) => ({
+            userId: user.id,
+            roleId: tenant.roleId,
+            tenantId: tenant.tenantId,
+            abilities: [],
+            ...audit,
+          })),
+        );
+        return user.id;
+      });
+    });
+
+    afterAll(async () => {
+      await withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
+        await tx.delete(userDocuments).where(eq(userDocuments.userId, common));
+        await tx.delete(files).where(eq(files.subjectUserId, common));
+        await tx.delete(memberships).where(eq(memberships.userId, common));
+        await tx.delete(users).where(eq(users.id, common));
+      });
+    });
+
+    async function insertDocumentFile(owner: TestInstitute | null): Promise<string> {
       return withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
         const [row] = await tx
           .insert(files)
           .values({
-            subjectUserId,
+            tenantId: owner?.tenantId ?? null,
+            subjectUserId: common,
             visibility: 'PRIVATE',
             purpose: 'USER_DOCUMENT',
-            objectKey: `users/${subjectUserId}/user-document/${randomUUID()}.pdf`,
+            objectKey: `users/${common}/user-document/${randomUUID()}.pdf`,
             originalName: 'birth-certificate.pdf',
             contentType: 'application/pdf',
             sizeBytes: 2048,
@@ -526,12 +568,13 @@ describe.skipIf(!hasTestDb)('files — database rules', () => {
       });
     }
 
-    async function insertDocument(userId: string): Promise<string> {
+    async function insertDocument(owner: TestInstitute): Promise<string> {
       return withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
         const [row] = await tx
           .insert(userDocuments)
           .values({
-            userId,
+            tenantId: owner.tenantId,
+            userId: common,
             type: 'BIRTH_CERTIFICATE',
             createdBy: SYSTEM_USER_ID,
             updatedBy: SYSTEM_USER_ID,
@@ -543,10 +586,10 @@ describe.skipIf(!hasTestDb)('files — database rules', () => {
       });
     }
 
-    function pageValues(documentId: string, userId: string, fileId: string) {
+    function pageValues(owner: TestInstitute, documentId: string, fileId: string) {
       return {
+        tenantId: owner.tenantId,
         documentId,
-        userId,
         fileId,
         position: 0,
         createdBy: SYSTEM_USER_ID,
@@ -554,11 +597,13 @@ describe.skipIf(!hasTestDb)('files — database rules', () => {
       };
     }
 
-    async function attachedPage(userId: string): Promise<{ documentId: string; fileId: string }> {
-      const documentId = await insertDocument(userId);
-      const fileId = await insertDocumentFile(userId);
+    async function attachedPage(
+      owner: TestInstitute,
+    ): Promise<{ documentId: string; fileId: string }> {
+      const documentId = await insertDocument(owner);
+      const fileId = await insertDocumentFile(owner);
       await withAdmin(db, mkAdminCtx(ORIGIN), (tx) =>
-        tx.insert(userDocumentFiles).values(pageValues(documentId, userId, fileId)),
+        tx.insert(userDocumentFiles).values(pageValues(owner, documentId, fileId)),
       );
       return { documentId, fileId };
     }
@@ -571,35 +616,114 @@ describe.skipIf(!hasTestDb)('files — database rules', () => {
           .where(eq(userDocumentFilesLive.documentId, documentId)),
       );
 
-    it("should show a document's pages to an institute the person is a member of", async () => {
-      const { documentId, fileId } = await attachedPage(tenantA.userId);
+    const fileSeenBy = (tenant: TestInstitute, fileId: string) =>
+      withTenant(db, mkInstituteCtx(tenant.tenantId, ORIGIN), (tx) =>
+        tx.select({ id: files.id }).from(files).where(eq(files.id, fileId)),
+      );
+
+    it('should show the pages and the scan to the institute that holds the document', async () => {
+      const { documentId, fileId } = await attachedPage(tenantA);
+
+      expect(await pagesSeenBy(tenantA, documentId)).toEqual([{ fileId }]);
+      expect(await fileSeenBy(tenantA, fileId)).toEqual([{ id: fileId }]);
+    });
+
+    it('should hide the pages and the scan from another institute of the same person', async () => {
+      const { documentId, fileId } = await attachedPage(tenantA);
+
+      expect(await pagesSeenBy(tenantB, documentId)).toEqual([]);
+      expect(await fileSeenBy(tenantB, fileId)).toEqual([]);
+      const changed = await withTenant(db, mkInstituteCtx(tenantB.tenantId, ORIGIN), (tx) =>
+        tx
+          .update(files)
+          .set({ status: 'DELETED', updatedBy: tenantB.userId })
+          .where(eq(files.id, fileId))
+          .returning({ id: files.id }),
+      );
+      expect(changed).toEqual([]);
+    });
+
+    it('should let an institute write a page of its own document', async () => {
+      const documentId = await insertDocument(tenantA);
+      const fileId = await insertDocumentFile(tenantA);
+
+      await withTenant(db, mkInstituteCtx(tenantA.tenantId, ORIGIN), (tx) =>
+        tx.insert(userDocumentFiles).values(pageValues(tenantA, documentId, fileId)),
+      );
 
       expect(await pagesSeenBy(tenantA, documentId)).toEqual([{ fileId }]);
     });
 
-    it('should hide the pages from an institute the person is not a member of', async () => {
-      const { documentId } = await attachedPage(tenantA.userId);
+    it.each([
+      ["under the other institute's name", () => tenantA, '42501'],
+      ["of the other institute's document", () => tenantB, '23503'],
+    ])('should refuse an institute writing a page %s', async (_label, named, code) => {
+      const documentId = await insertDocument(tenantA);
+      const fileId = await insertDocumentFile(tenantB);
 
-      expect(await pagesSeenBy(tenantB, documentId)).toEqual([]);
-    });
-
-    it('should refuse an institute role writing a page, even for its own member', async () => {
-      const documentId = await insertDocument(tenantA.userId);
-      const fileId = await insertDocumentFile(tenantA.userId);
-
-      const attempt = withTenant(db, mkInstituteCtx(tenantA.tenantId, ORIGIN), (tx) =>
-        tx.insert(userDocumentFiles).values(pageValues(documentId, tenantA.userId, fileId)),
+      const attempt = withTenant(db, mkInstituteCtx(tenantB.tenantId, ORIGIN), (tx) =>
+        tx.insert(userDocumentFiles).values(pageValues(named(), documentId, fileId)),
       );
 
-      await expect(attempt).rejects.toMatchObject({ cause: { code: '42501' } });
+      await expect(attempt).rejects.toMatchObject({ cause: { code } });
+      expect(await pagesSeenBy(tenantA, documentId)).toEqual([]);
+    });
+
+    it("should refuse a page with another institute's scan", async () => {
+      const fileId = await insertDocumentFile(tenantA);
+      const documentId = await insertDocument(tenantB);
+
+      const attempt = withTenant(db, mkInstituteCtx(tenantB.tenantId, ORIGIN), (tx) =>
+        tx.insert(userDocumentFiles).values(pageValues(tenantB, documentId, fileId)),
+      );
+
+      await expect(attempt).rejects.toMatchObject({ cause: { code: '23503' } });
+    });
+
+    it('should let only its uploader attach a pending scan, which the attaching institute then owns', async () => {
+      const pending = await withTenant(db, mkInstituteCtx(tenantA.tenantId, ORIGIN), async (tx) => {
+        const [row] = await tx
+          .insert(files)
+          .values({
+            subjectUserId: common,
+            visibility: 'PRIVATE',
+            purpose: 'USER_DOCUMENT',
+            objectKey: `users/${common}/user-document/${randomUUID()}.pdf`,
+            originalName: 'birth-certificate.pdf',
+            contentType: 'application/pdf',
+            sizeBytes: 2048,
+            uploadedBy: tenantA.userId,
+            createdBy: tenantA.userId,
+            updatedBy: tenantA.userId,
+          })
+          .returning({ id: files.id });
+        assert(row);
+        return row.id;
+      });
+      const attach = (tenant: TestInstitute) =>
+        withTenant(db, mkInstituteCtx(tenant.tenantId, ORIGIN), (tx) =>
+          markFilesReady(tx, {
+            fileIds: [pending],
+            purpose: 'USER_DOCUMENT',
+            userId: tenant.userId,
+            subjectUserId: common,
+            claimForTenantId: tenant.tenantId,
+          }),
+        );
+
+      await expect(attach(tenantB)).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
+      await attach(tenantA);
+
+      expect(await fileSeenBy(tenantA, pending)).toEqual([{ id: pending }]);
+      expect(await fileSeenBy(tenantB, pending)).toEqual([]);
     });
 
     it('should refuse one file being a page of two documents', async () => {
-      const { fileId } = await attachedPage(tenantA.userId);
-      const second = await insertDocument(tenantA.userId);
+      const { fileId } = await attachedPage(tenantA);
+      const second = await insertDocument(tenantA);
 
       const attempt = withAdmin(db, mkAdminCtx(ORIGIN), (tx) =>
-        tx.insert(userDocumentFiles).values(pageValues(second, tenantA.userId, fileId)),
+        tx.insert(userDocumentFiles).values(pageValues(tenantA, second, fileId)),
       );
 
       await expect(attempt).rejects.toMatchObject({

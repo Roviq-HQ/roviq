@@ -1,8 +1,10 @@
 'use client';
 
+import { useI18nField } from '@roviq/i18n';
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
   Empty,
@@ -17,6 +19,7 @@ const { adminUserDetail } = testIds;
 
 export function AddressesTab({ addresses }: { addresses: UserDetail['addresses'] }) {
   const t = useTranslations('adminUsers.addresses');
+  const resolveI18n = useI18nField();
 
   if (addresses.length === 0) {
     return (
@@ -34,6 +37,9 @@ export function AddressesTab({ addresses }: { addresses: UserDetail['addresses']
         <Card key={a.id} data-testid={adminUserDetail.addressCard(a.id)}>
           <CardHeader>
             <CardTitle className="text-base">{t(`types.${a.type}`)}</CardTitle>
+            <CardDescription>
+              {t('institute', { name: resolveI18n(a.instituteName) })}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <address className="space-y-0.5 text-sm not-italic">
