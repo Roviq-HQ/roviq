@@ -204,7 +204,9 @@ describe('erasure requests of the institute', () => {
       decidedBy: person('Asha'),
     });
     staff([
-      list([request()]),
+      // The list is asked again after the approval.
+      { ...list([request()]), maxUsageCount: 1 },
+      list([approved]),
       one(request()),
       preview(),
       {
