@@ -84,6 +84,7 @@ describe('ListedAttributesSpanExporter', () => {
     );
     expect(exported?.events[1]?.attributes).toEqual({});
     expect(JSON.stringify(exported?.events)).not.toContain(PHONE);
+    expect(exported?.events[0]?.attributes?.['exception.stacktrace']).toContain('span-fields.spec');
   });
 
   it('should keep the identity, timing and status of the span', () => {
