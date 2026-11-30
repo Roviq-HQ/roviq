@@ -76,6 +76,12 @@ export class IdentityCryptoService {
 
   constructor(config: ConfigService) {
     this.key = readKey(config, 'IDENTITY_ENCRYPTION_KEY');
+    const nodeEnv = config.get<string>('NODE_ENV');
+    if (this.key.every((byte) => byte === 0) && nodeEnv !== 'development' && nodeEnv !== 'test') {
+      throw new Error(
+        'IDENTITY_ENCRYPTION_KEY: the all-zero development key is refused unless NODE_ENV is development or test',
+      );
+    }
     this.fingerprintKey = deriveKey(this.key, FINGERPRINT_KEY_INFO);
   }
 

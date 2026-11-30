@@ -11,6 +11,7 @@ function createService(key = TEST_KEY): IdentityCryptoService {
       if (k === 'IDENTITY_ENCRYPTION_KEY') return key;
       throw new Error(`Unexpected key: ${k}`);
     },
+    get: (name: string) => (name === 'NODE_ENV' ? process.env.NODE_ENV : undefined),
   } as ConfigService;
   return new IdentityCryptoService(config);
 }

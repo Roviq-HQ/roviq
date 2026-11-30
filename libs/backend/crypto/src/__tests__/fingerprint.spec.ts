@@ -1,6 +1,6 @@
 import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { IdentityCryptoService } from '../encrypted-field';
 
 const KEY = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
@@ -16,6 +16,7 @@ function createService(key: string | null = KEY): IdentityCryptoService {
       if (key === null) throw new Error(`Configuration key "${name}" does not exist`);
       return key;
     },
+    get: (name: string) => (name === 'NODE_ENV' ? process.env.NODE_ENV : undefined),
   } as ConfigService;
   return new IdentityCryptoService(config);
 }
@@ -163,7 +164,6 @@ describe('IdentityCryptoService.fingerprint', () => {
   });
 });
 
-// What the service does with a missing or placeholder key today. It does not look at NODE_ENV.
 describe('IdentityCryptoService key handling', () => {
   it('should refuse to start without the key', () => {
     expect(() => createService(null)).toThrow(/IDENTITY_ENCRYPTION_KEY/);
@@ -178,12 +178,19 @@ describe('IdentityCryptoService key handling', () => {
     expect(() => new IdentityCryptoService(config)).toThrow('64-character hex string');
   });
 
-  it('should accept the all-zero placeholder key, whatever the environment', () => {
-    const zero = createService('0'.repeat(64));
-    expect(zero.fingerprint(SCOPE, 'AADHAAR', NUMBER)).toMatch(/^[0-9a-f]{64}$/);
-    // Anyone who knows the placeholder computes the same fingerprint: it protects nothing.
-    expect(createService('0'.repeat(64)).fingerprint(SCOPE, 'AADHAAR', NUMBER)).toBe(
-      zero.fingerprint(SCOPE, 'AADHAAR', NUMBER),
-    );
+  it.each([
+    'production',
+    'staging',
+    '',
+  ])('should refuse the all-zero development key when NODE_ENV is %j', (nodeEnv) => {
+    vi.stubEnv('NODE_ENV', nodeEnv);
+    expect(() => createService('0'.repeat(64))).toThrow('the all-zero development key is refused');
+    vi.unstubAllEnvs();
+  });
+
+  it.each(['development', 'test'])('should accept it when NODE_ENV is %s', (nodeEnv) => {
+    vi.stubEnv('NODE_ENV', nodeEnv);
+    expect(() => createService('0'.repeat(64))).not.toThrow();
+    vi.unstubAllEnvs();
   });
 });
