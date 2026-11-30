@@ -391,6 +391,8 @@ export const ErrorCode = {
   ACADEMIC_YEAR_NOT_ACTIVE: 'ACADEMIC_YEAR_NOT_ACTIVE',
   /** Enquiry was already converted to an application */
   ENQUIRY_ALREADY_CONVERTED: 'ENQUIRY_ALREADY_CONVERTED',
+  /** The retention job erased the enquiry: it cannot be converted or opened again */
+  ENQUIRY_ERASED: 'ENQUIRY_ERASED',
   /** A section must be chosen before the applicant can be enrolled */
   SECTION_REQUIRED: 'SECTION_REQUIRED',
   /** The admission offer's deadline has passed; it can no longer be accepted or moved */
@@ -699,6 +701,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   ACADEMIC_YEAR_ARCHIVED: HttpStatus.BAD_REQUEST,
   ACADEMIC_YEAR_NOT_ACTIVE: HttpStatus.CONFLICT,
   ENQUIRY_ALREADY_CONVERTED: HttpStatus.CONFLICT,
+  ENQUIRY_ERASED: HttpStatus.CONFLICT,
   SECTION_REQUIRED: HttpStatus.BAD_REQUEST,
   OFFER_EXPIRED: HttpStatus.UNPROCESSABLE_ENTITY,
   OFFER_DEADLINE_INVALID: HttpStatus.BAD_REQUEST,

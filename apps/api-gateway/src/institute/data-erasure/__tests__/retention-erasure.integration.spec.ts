@@ -38,6 +38,7 @@ import {
 } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { FakeStorageClient } from '@roviq/storage';
+import { createMock } from '@roviq/testing';
 import {
   createIntegrationApp,
   createTestInstitute,
@@ -52,6 +53,7 @@ import { FileSweeper } from '../../../files/file-sweeper';
 import {
   RETENTION_BATCH_SIZE,
   RETENTION_MAX_BATCHES,
+  RETENTION_MAX_FILES,
   RetentionErasure,
 } from '../retention-erasure';
 import { RetentionErasureRepository } from '../retention-erasure.repository';
@@ -318,6 +320,45 @@ describe('retention job (ROV-172)', () => {
     (await asAdmin((tx) => tx.select({ id: files.id }).from(files).where(eq(files.id, id))))
       .length === 1;
 
+  const addStudent = () =>
+    asAdmin(async (tx) => {
+      const name = `ret_${randomUUID().slice(0, 12)}`;
+      const [user] = await tx
+        .insert(users)
+        .values({
+          email: `${name}@test.local`,
+          username: name,
+          passwordHash: 'not-a-hash',
+          ...BY,
+        })
+        .returning({ id: users.id });
+      const [membership] = await tx
+        .insert(memberships)
+        .values({
+          userId: user.id,
+          roleId: side.roleId,
+          tenantId: side.tenantId,
+          abilities: [],
+          ...BY,
+        })
+        .returning({ id: memberships.id });
+      const [student] = await tx
+        .insert(studentProfiles)
+        .values({
+          tenantId: side.tenantId,
+          userId: user.id,
+          membershipId: membership.id,
+          admissionNumber: `RET-${randomUUID().slice(0, 8)}`,
+          admissionDate: '2025-04-01',
+          admissionType: AdmissionType.NEW,
+          academicStatus: AcademicStatus.ENROLLED,
+          socialCategory: SocialCategory.GENERAL,
+          ...BY,
+        })
+        .returning({ id: studentProfiles.id });
+      return { studentId: student.id, userId: user.id };
+    });
+
   const newSweeper = () =>
     new FileSweeper(
       new FilePurgeRepository(result.db, 'test:retention'),
@@ -425,6 +466,47 @@ describe('retention job (ROV-172)', () => {
       expect((await enquiry(id)).notes).toBeNull();
     });
 
+    const SENTINELS = {
+      studentName: ERASED_TEXT,
+      parentName: ERASED_TEXT,
+      parentPhone: ERASED_PHONE,
+    };
+    const EMPTY = {
+      dateOfBirth: null,
+      parentEmail: null,
+      referredBy: null,
+      previousSchool: null,
+      siblingAdmissionNo: null,
+      specialNeeds: null,
+      notes: null,
+    };
+
+    it.each(
+      Object.keys(PERSONAL) as (keyof typeof PERSONAL)[],
+    )('should find an enquiry that holds only %s', async (column) => {
+      const id = await addEnquiry(side, LONG_AGO, {
+        ...SENTINELS,
+        ...EMPTY,
+        [column]: PERSONAL[column],
+      });
+      expect(await run()).toMatchObject({ enquiries: 1 });
+      expect(await enquiry(id)).toMatchObject(ERASED);
+      expect(await run()).toMatchObject({ enquiries: 0 });
+    });
+
+    it('should find an application that holds only the rejection text of a removed document', async () => {
+      const id = await addApplication(side, LONG_AGO, { formData: {}, rejectionReason: null });
+      const { documentId } = await addDocument(side, id, LONG_AGO);
+      expect(await run()).toMatchObject({ applications: 1 });
+      const [document] = await asAdmin((tx) =>
+        tx
+          .select({ reason: applicationDocuments.rejectionReason })
+          .from(applicationDocuments)
+          .where(eq(applicationDocuments.id, documentId)),
+      );
+      expect(document.reason).toBeNull();
+    });
+
     it.each([
       ['a reason', { rejectionReason: 'x' }],
       ['form data', { formData: { a: 1 } }],
@@ -497,6 +579,201 @@ describe('retention job (ROV-172)', () => {
     });
   });
 
+  describe('an enquiry whose application was not admitted', () => {
+    const DAYS_ONLY: DataRetention = { closedEnquiryMonths: null, nonAdmittedApplicationDays: 90 };
+    const CONVERTED = { status: 'APPLICATION_SUBMITTED' as const, updatedAt: LONG_AGO };
+
+    beforeEach(() => setRetention(side, DAYS_ONLY));
+
+    const link = async (
+      enquiryId: string,
+      closedAt: Date | null,
+      extra: Parameters<typeof addApplication>[2] = {},
+    ) => addApplication(side, closedAt, { enquiryId, ...extra });
+
+    it.each([
+      'REJECTED',
+      'WITHDRAWN',
+      'EXPIRED',
+    ] as const)('should be erased when the application is %s, and keep its status', async (status) => {
+      const id = await addEnquiry(side, null, CONVERTED);
+      await link(id, LONG_AGO, { status });
+      expect(await run()).toMatchObject({ enquiries: 1, applications: 1 });
+      expect(await enquiry(id)).toMatchObject({ ...ERASED, status: 'APPLICATION_SUBMITTED' });
+      expect(await run()).toMatchObject({ enquiries: 0 });
+    });
+
+    it('should be erased when only the enquiry names the application', async () => {
+      const applicationId = await addApplication(side, LONG_AGO);
+      const id = await addEnquiry(side, null, {
+        ...CONVERTED,
+        convertedToApplicationId: applicationId,
+      });
+      await run();
+      expect(await isEnquiryErased(id)).toBe(true);
+    });
+
+    it('should count from the last of its applications, to the second', async () => {
+      const due = await addEnquiry(side, null, CONVERTED);
+      await link(due, LONG_AGO);
+      await link(due, NINETY_DAYS_AGO);
+      const early = await addEnquiry(side, null, CONVERTED);
+      await link(early, LONG_AGO);
+      await link(early, second(NINETY_DAYS_AGO, 1));
+      await run();
+      expect(await isEnquiryErased(due)).toBe(true);
+      expect(await isEnquiryErased(early)).toBe(false);
+    });
+
+    it('should be left when somebody worked on it within the period', async () => {
+      const due = await addEnquiry(side, null, { ...CONVERTED, updatedAt: NINETY_DAYS_AGO });
+      await link(due, LONG_AGO);
+      const contacted = await addEnquiry(side, null, {
+        status: 'CONTACTED',
+        updatedAt: second(NINETY_DAYS_AGO, 1),
+      });
+      await link(contacted, LONG_AGO);
+      await run();
+      expect(await isEnquiryErased(due)).toBe(true);
+      expect(await isEnquiryErased(contacted)).toBe(false);
+    });
+
+    it('should be left while a follow-up is planned for today or later', async () => {
+      const dates = ['2026-01-14', '2026-01-15', '2026-02-01'];
+      const ids = [];
+      for (const followUpDate of dates) {
+        const id = await addEnquiry(side, null, { ...CONVERTED, followUpDate });
+        await link(id, LONG_AGO);
+        ids.push(id);
+      }
+      await run();
+      expect(await Promise.all(ids.map(isEnquiryErased))).toEqual([true, false, false]);
+    });
+
+    it("should take today from the institute's calendar", async () => {
+      // 14 January 23:00 UTC is 15 January in Kiritimati: a follow-up of the 14th is past there.
+      const east = await setUp(DAYS_ONLY, 'Pacific/Kiritimati');
+      const id = await addEnquiry(east, null, { ...CONVERTED, followUpDate: '2026-01-14' });
+      await addApplication(east, LONG_AGO, { enquiryId: id });
+      await job.eraseInstitute(east.tenantId, new Date('2026-01-14T09:59:59.000Z'));
+      expect(await isEnquiryErased(id)).toBe(false);
+      await job.eraseInstitute(east.tenantId, new Date('2026-01-14T10:00:00.000Z'));
+      expect(await isEnquiryErased(id)).toBe(true);
+    });
+
+    it('should be left while one of two applications is open', async () => {
+      const id = await addEnquiry(side, null, CONVERTED);
+      await link(id, LONG_AGO);
+      await link(id, null, { status: 'UNDER_REVIEW' });
+      await run();
+      expect(await isEnquiryErased(id)).toBe(false);
+    });
+
+    it('should be left when an application is linked to a student', async () => {
+      const { studentId } = await addStudent();
+      const id = await addEnquiry(side, null, CONVERTED);
+      await link(id, LONG_AGO);
+      await link(id, LONG_AGO, { studentProfileId: studentId });
+      await run();
+      expect(await isEnquiryErased(id)).toBe(false);
+    });
+
+    it('should be left when it is ENROLLED', async () => {
+      const id = await addEnquiry(side, null, { status: 'ENROLLED', updatedAt: LONG_AGO });
+      await link(id, LONG_AGO);
+      await run();
+      expect(await isEnquiryErased(id)).toBe(false);
+    });
+
+    it('should be left when it has no application', async () => {
+      const id = await addEnquiry(side, null, CONVERTED);
+      await run();
+      expect(await isEnquiryErased(id)).toBe(false);
+    });
+
+    it('should be left when only the enquiry period is on', async () => {
+      await setRetention(side, { closedEnquiryMonths: 6, nonAdmittedApplicationDays: null });
+      const id = await addEnquiry(side, null, CONVERTED);
+      await link(id, LONG_AGO);
+      await run();
+      expect(await isEnquiryErased(id)).toBe(false);
+    });
+
+    it('should be erased again after the job when something was typed into it', async () => {
+      const id = await addEnquiry(side, null, CONVERTED);
+      await link(id, LONG_AGO);
+      await run();
+      // Both the job and this write set updated_at to the real clock, long after NOW.
+      await asAdmin((tx) =>
+        tx.update(enquiries).set({ notes: SECRET }).where(eq(enquiries.id, id)),
+      );
+      expect(await run()).toMatchObject({ enquiries: 1 });
+      expect((await enquiry(id)).notes).toBeNull();
+    });
+  });
+
+  describe('a row that stopped being due after it was picked', () => {
+    class RacingRepository extends RetentionErasureRepository {
+      afterPick: () => Promise<void> = async () => {};
+      /** Put among the picked applications, due or not. */
+      stalePick: string[] = [];
+      protected override async pickEnquiries(
+        ...args: Parameters<RetentionErasureRepository['pickEnquiries']>
+      ) {
+        const ids = await super.pickEnquiries(...args);
+        await this.afterPick();
+        return ids;
+      }
+      protected override async pickApplications(
+        ...args: Parameters<RetentionErasureRepository['pickApplications']>
+      ) {
+        return [...(await super.pickApplications(...args)), ...this.stalePick];
+      }
+    }
+
+    it('should leave an enquiry whose application was opened in between', async () => {
+      const racing = new RacingRepository(result.db);
+      const kept = await addEnquiry(side, LONG_AGO);
+      const applicationId = await addApplication(side, NOW, { enquiryId: kept });
+      const erased = await addEnquiry(side, LONG_AGO);
+      racing.afterPick = async () => {
+        await asAdmin((tx) =>
+          tx
+            .update(admissionApplications)
+            .set({ status: 'SUBMITTED' })
+            .where(eq(admissionApplications.id, applicationId)),
+        );
+      };
+      expect(await racing.eraseEnquiries(side.tenantId, NOW, 10)).toBe(1);
+      expect(await isEnquiryErased(erased)).toBe(true);
+      expect(await isEnquiryErased(kept)).toBe(false);
+    });
+
+    it('should leave an application that is not due, and its documents', async () => {
+      const racing = new RacingRepository(result.db);
+      const due = await addApplication(side, LONG_AGO);
+      const open = await addApplication(side, null, { status: 'OFFER_MADE' });
+      const document = await addDocument(side, open);
+      racing.stalePick = [open];
+      const before = await application(open);
+
+      expect(await racing.eraseApplications(side.tenantId, NOW, 10)).toBe(1);
+
+      expect(await isApplicationErased(due)).toBe(true);
+      expect(await application(open)).toEqual(before);
+      const [row] = await asAdmin((tx) =>
+        tx
+          .select({
+            deletedAt: applicationDocuments.deletedAt,
+            reason: applicationDocuments.rejectionReason,
+          })
+          .from(applicationDocuments)
+          .where(eq(applicationDocuments.id, document.documentId)),
+      );
+      expect(row).toEqual({ deletedAt: null, reason: `${SECRET} is blurred` });
+    });
+  });
+
   describe('what is never touched', () => {
     it.each([
       'NEW',
@@ -525,45 +802,6 @@ describe('retention job (ROV-172)', () => {
       expect(await application(id)).toEqual(before);
       expect(await fileExists(document.id)).toBe(true);
     });
-
-    const addStudent = () =>
-      asAdmin(async (tx) => {
-        const name = `ret_${randomUUID().slice(0, 12)}`;
-        const [user] = await tx
-          .insert(users)
-          .values({
-            email: `${name}@test.local`,
-            username: name,
-            passwordHash: 'not-a-hash',
-            ...BY,
-          })
-          .returning({ id: users.id });
-        const [membership] = await tx
-          .insert(memberships)
-          .values({
-            userId: user.id,
-            roleId: side.roleId,
-            tenantId: side.tenantId,
-            abilities: [],
-            ...BY,
-          })
-          .returning({ id: memberships.id });
-        const [student] = await tx
-          .insert(studentProfiles)
-          .values({
-            tenantId: side.tenantId,
-            userId: user.id,
-            membershipId: membership.id,
-            admissionNumber: `RET-${randomUUID().slice(0, 8)}`,
-            admissionDate: '2025-04-01',
-            admissionType: AdmissionType.NEW,
-            academicStatus: AcademicStatus.ENROLLED,
-            socialCategory: SocialCategory.GENERAL,
-            ...BY,
-          })
-          .returning({ id: studentProfiles.id });
-        return { studentId: student.id, userId: user.id };
-      });
 
     it('should leave an application linked to a student, whatever its status', async () => {
       const { studentId } = await addStudent();
@@ -748,13 +986,99 @@ describe('retention job (ROV-172)', () => {
       const id = await addApplication(side, LONG_AGO);
       const document = await addDocument(side, id);
       const broken = vi.spyOn(storage, 'delete').mockRejectedValue(new Error('unavailable'));
-      await expect(run()).rejects.toThrow('Could not purge files');
+      await expect(run()).rejects.toThrow('Retention failed for: files');
       expect(await isApplicationErased(id)).toBe(true);
       expect(await fileExists(document.id)).toBe(true);
 
       broken.mockRestore();
       expect(await run()).toEqual({ enquiries: 0, applications: 0, files: 1 });
       expect(await fileExists(document.id)).toBe(false);
+    });
+
+    it('should remove the other files when one fails, and fail at the end', async () => {
+      const id = await addApplication(side, LONG_AGO);
+      const documents = [];
+      for (let i = 0; i < 4; i++) documents.push(await addDocument(side, id));
+      const real = storage.delete.bind(storage);
+      const broken = vi.spyOn(storage, 'delete').mockImplementation(async (bucket, keys) => {
+        if (keys.some((key) => key.includes(documents[0].id))) throw new Error('unavailable');
+        return real(bucket, keys);
+      });
+
+      await expect(run()).rejects.toThrow('Retention failed for: files');
+      const left = await Promise.all(documents.map((document) => fileExists(document.id)));
+      expect(left).toEqual([true, false, false, false]);
+
+      broken.mockRestore();
+      expect(await run()).toEqual({ enquiries: 0, applications: 0, files: 1 });
+    });
+
+    it('should go past files in use and past a failed file, page after page', async () => {
+      const pages = Array.from({ length: RETENTION_BATCH_SIZE * 7 }, (_, i) => ({
+        id: String(i).padStart(4, '0'),
+        fileId: `file-${i}`,
+      }));
+      const pager = {
+        eraseEnquiries: async () => 0,
+        eraseApplications: async () => 0,
+        unpurgedPages: async (_tenant: string, after: string | null, limit: number) =>
+          pages.filter((page) => after === null || page.id > after).slice(0, limit),
+      };
+      const inUse = new Set(pages.slice(0, RETENTION_BATCH_SIZE * 6).map((page) => page.fileId));
+      const purged: string[] = [];
+      const purge = vi.fn(async ([fileId]: string[]) => {
+        if (inUse.has(fileId)) return { removed: [], inUse: [fileId], missing: [] };
+        if (fileId === 'file-600') throw new Error('unavailable');
+        purged.push(fileId);
+        return { removed: [fileId], inUse: [], missing: [] };
+      });
+      const paged = new RetentionErasure(
+        createMock<RetentionErasureRepository>(pager),
+        { purge },
+        { log: vi.fn(), error: vi.fn() },
+      );
+      await expect(paged.eraseInstitute(side.tenantId, NOW)).rejects.toThrow('files');
+      expect(purged).toEqual(pages.slice(601).map((page) => page.fileId));
+    });
+
+    it('should handle no more files in one attempt than the bound', async () => {
+      const purge = vi.fn(async ([fileId]: string[]) => ({
+        removed: [fileId],
+        inUse: [],
+        missing: [],
+      }));
+      const endless = new RetentionErasure(
+        createMock<RetentionErasureRepository>({
+          eraseEnquiries: async () => 0,
+          eraseApplications: async () => 0,
+          unpurgedPages: async (_tenant: string, _after: string | null, limit: number) =>
+            Array.from({ length: limit }, () => ({ id: randomUUID(), fileId: randomUUID() })),
+        }),
+        { purge },
+        { log: vi.fn(), error: vi.fn() },
+      );
+      expect(await endless.eraseInstitute(side.tenantId, NOW)).toMatchObject({
+        files: RETENTION_MAX_FILES,
+      });
+      expect(purge).toHaveBeenCalledTimes(RETENTION_MAX_FILES);
+    });
+
+    it('should go on with the other kinds when one fails, log the error and name the kind', async () => {
+      const failure = new Error('enquiries are locked');
+      vi.spyOn(repo, 'eraseEnquiries').mockRejectedValue(failure);
+      const error = vi.fn();
+      const id = await addApplication(side, LONG_AGO);
+      const document = await addDocument(side, id);
+      const failing = new RetentionErasure(repo, newSweeper(), { log: vi.fn(), error });
+      await expect(failing.eraseInstitute(side.tenantId, NOW)).rejects.toThrow(
+        /^Retention failed for: enquiries$/,
+      );
+      expect(await isApplicationErased(id)).toBe(true);
+      expect(await fileExists(document.id)).toBe(false);
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        { err: failure, tenantId: side.tenantId },
+        'Retention: enquiries failed',
+      );
     });
 
     it('should leave a row somebody is editing to the next run', async () => {
@@ -776,6 +1100,7 @@ describe('retention job (ROV-172)', () => {
       const logger = {
         log: (...args: unknown[]) => lines.push(args),
         warn: (...args: unknown[]) => lines.push(args),
+        error: (...args: unknown[]) => lines.push(args),
       };
       const enquiryId = await addEnquiry(side, LONG_AGO);
       const applicationId = await addApplication(side, LONG_AGO);

@@ -110,31 +110,45 @@ No default role is granted a `PrivacyNotice` ability by name: `institute_admin` 
 `institute_configs.data_retention` holds two periods, both off (`null`) until the institute admin
 sets them: `closedEnquiryMonths` (6 to 120 calendar months) and `nonAdmittedApplicationDays` (90 to
 3,650 days). Anything else answers `DATA_RETENTION_INVALID`, and a CHECK holds the same bounds for
-every role. `dataRetentionPreview` counts what the job would erase now, by the job's own rules; the
-screen shows it before it saves a period.
+every role. `dataRetentionPreview` counts what is due now, by the job's own rules; the screen shows
+it, with both periods, before it saves. `updateDataRetention` carries the periods the form was opened
+with: when others are stored by then it answers `CONCURRENT_MODIFICATION` and saves nothing. It is
+refused in an impersonation session (`IMPERSONATION_OWN_ACCOUNT`).
 
 The job runs once a day (`privacy-retention-daily`, workflow `applyDataRetention`, one activity per
 institute, so one institute's failure does not stop the others). Rows are kept, so counts stay right:
 
-| Row | Due | What it holds afterwards |
+| Row | Due, on the institute's calendar | What it holds afterwards |
 |-----|-----|--------------------------|
-| Enquiry in `LOST` or `DROPPED` | `closed_at` + the months, on the institute's calendar | Student and parent name `[erased]`, phone `0000000000`; date of birth, e-mail, referrer, previous institute, sibling's admission number, special needs and notes empty |
-| Application in `REJECTED`, `WITHDRAWN` or `EXPIRED` | `closed_at` + the days, on the institute's calendar | `form_data` `{}`, no rejection reason; its documents removed and their files purged |
+| Enquiry in `LOST` or `DROPPED` | `closed_at` + the months | Student and parent name `[erased]`, phone `0000000000`; date of birth, e-mail, referrer, previous institute, sibling's admission number, special needs and notes empty |
+| Enquiry in any status but `ENROLLED`, with at least one application and all of them ended | The later of the last application's `closed_at` and the enquiry's own last change, + the days; no follow-up date from today on | The same |
+| Application in `REJECTED`, `WITHDRAWN` or `EXPIRED` | `closed_at` + the days | `form_data` `{}`, no rejection reason; its documents removed and their files purged |
 
-- The statuses, the class, the year, the source, the gender, the relation and the scores stay.
-- Never touched: a row in any other status, an application linked to a student, an enquiry with an
-  application that is open or linked to a student, and a file another record still uses. Rows in the
-  trash are erased like any other.
+- The second row exists because a conversion copies the enquiry into the application and leaves the
+  enquiry in an open status. Its status is not changed.
+- The statuses, the class, the year, the source, the gender, the relation, the previous board, the
+  sibling flag and the scores stay.
+- Never touched: an application in any other status or linked to a student, an enquiry with an
+  application that is open or linked to a student, any other enquiry that is not lost or dropped, and
+  a file another record still uses. Rows in the trash are erased like any other.
 - `closed_at` is written by a trigger (`stamp_closed_at`): the moment the row entered a closed status,
-  empty in every other one. No role sets it freely. Rows closed before the column existed carry the
-  time of their last change.
-- Each batch (100 rows, at most 5 per kind, institute and run) locks the setting first: a save waits
-  for the batch that is running, and no batch after it uses the old periods.
-- What was typed into an erased row later is erased by the next run. An erased enquiry is shown as
-  "Details erased" and cannot be converted.
-- File removal is finished by the next run when storage fails half way.
-- Logs carry counts and the institute's id. The audit log is not rewritten: entries about the row stay
-  until its own retention ends.
+  empty in every other one. No role changes it on a stored row; a row inserted already closed (an
+  import of old records) may bring its own moment, never a future one. Rows closed before the column
+  existed carry the time of their last change.
+- Each batch holds 100 rows, and an attempt runs at most 5 batches per kind and institute, plus 500
+  files; what is left waits. A failed attempt is tried up to three times. A batch locks the setting
+  first: a save waits for the batch that is running, and no batch after it uses the old periods. The
+  write repeats the conditions, so a row that stopped being due is left.
+- A kind that fails does not stop the other kinds of the institute; the attempt then fails. A file
+  that cannot be removed does not stop the next one, and is tried again by a later run while a period
+  is set. With both periods off, the ordinary file sweep removes what is left.
+- What was typed into an erased row later is erased by the next run, unless a follow-up date from
+  today on is set on an enquiry that is erased because of its applications.
+- An erased enquiry is shown as "Details erased". It cannot be converted or moved to a status other
+  than `LOST` or `DROPPED` (`ENQUIRY_ERASED`).
+- Logs carry counts and the institute's id. The audit log is not rewritten: entries about earlier
+  changes of the row stay, also after a year, when their monthly partition is detached and not
+  dropped ([Audit logging](audit-logging.md#partition-management-temporal)).
 
 Code: `apps/api-gateway/src/institute/data-erasure/`, setting in
 `apps/api-gateway/src/institute/privacy/data-retention.*`.

@@ -156,6 +156,12 @@ async handleRequested(@Payload() event: ApprovalRequestedEvent) { /* ... */ }
 async handleResolved(@Payload() event: ApprovalResolvedEvent) { /* ... */ }
 ```
 
+### Age limit of a stream
+
+A workqueue message stays until a consumer acknowledges it. A stream whose subjects have no consumer
+sets `maxAgeDays` in `STREAMS`; `ensureStreams` applies it to a new and to an existing stream
+(`ENQUIRY`: 7 days). A payload carries ids, not personal data: subscribers load the row themselves.
+
 ### Several handlers for one subject
 
 A workqueue stream lets one consumer filter on a subject, so every handler of that subject in

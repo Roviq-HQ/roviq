@@ -61,6 +61,10 @@ export interface DataRetentionRecord extends DataRetention {
   erasedApplications: number;
 }
 
+export type DataRetentionSaveResult =
+  | { kind: 'changed' }
+  | { kind: 'saved'; row: DataRetentionRecord };
+
 export interface DataRetentionPreviewRecord {
   enquiries: number;
   applications: number;

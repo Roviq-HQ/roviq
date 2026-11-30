@@ -14,7 +14,7 @@ import {
   withAdmin,
   withTenant,
 } from '@roviq/database';
-import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
 import {
   applicationsDue,
   ERASED_APPLICATION,
@@ -49,20 +49,14 @@ export class RetentionErasureRepository {
     return rows.map((row) => row.tenantId);
   }
 
-  /** Overwrites the personal columns of up to `limit` enquiries; 0 when the period is off. */
+  /** Overwrites the personal columns of up to `limit` enquiries; 0 when both periods are off. */
   eraseEnquiries(tenantId: string, now: Date, limit: number): Promise<number> {
     return this.asInstitute(tenantId, async (tx) => {
       const setting = await this.lockSetting(tx, tenantId, now);
-      const due = setting && enquiriesDue(setting.closedEnquiryMonths, setting.clock);
+      const due = setting && enquiriesDue(setting.retention, setting.clock);
       if (!due) return 0;
-      const picked = await tx
-        .select({ id: enquiries.id })
-        .from(enquiries) // allow-base-read: a deleted enquiry holds the same personal data
-        .where(and(eq(enquiries.tenantId, tenantId), due))
-        .orderBy(asc(enquiries.closedAt), asc(enquiries.id))
-        .limit(limit)
-        .for('update', { skipLocked: true });
-      if (picked.length === 0) return 0;
+      const ids = await this.pickEnquiries(tx, and(eq(enquiries.tenantId, tenantId), due), limit);
+      if (ids.length === 0) return 0;
       const rows = await tx
         .update(enquiries)
         .set({
@@ -71,12 +65,8 @@ export class RetentionErasureRepository {
           updatedBy: SYSTEM_USER_ID,
           version: sql`${enquiries.version} + 1`,
         })
-        .where(
-          inArray(
-            enquiries.id,
-            picked.map((row) => row.id),
-          ),
-        )
+        // Still due: an application may have moved since the rows were picked.
+        .where(and(inArray(enquiries.id, ids), eq(enquiries.tenantId, tenantId), due))
         .returning({ id: enquiries.id });
       return rows.length;
     });
@@ -89,47 +79,15 @@ export class RetentionErasureRepository {
   eraseApplications(tenantId: string, now: Date, limit: number): Promise<number> {
     return this.asInstitute(tenantId, async (tx) => {
       const setting = await this.lockSetting(tx, tenantId, now);
-      const due = setting && applicationsDue(setting.nonAdmittedApplicationDays, setting.clock);
+      const due =
+        setting && applicationsDue(setting.retention.nonAdmittedApplicationDays, setting.clock);
       if (!due) return 0;
-      const picked = await tx
-        .select({ id: admissionApplications.id })
-        .from(admissionApplications) // allow-base-read: a deleted application holds the same personal data
-        .where(and(eq(admissionApplications.tenantId, tenantId), due))
-        .orderBy(asc(admissionApplications.closedAt), asc(admissionApplications.id))
-        .limit(limit)
-        .for('update', { skipLocked: true });
+      const picked = await this.pickApplications(
+        tx,
+        and(eq(admissionApplications.tenantId, tenantId), due),
+        limit,
+      );
       if (picked.length === 0) return 0;
-      const ids = picked.map((row) => row.id);
-
-      const detached = {
-        deletedAt: now,
-        deletedBy: SYSTEM_USER_ID,
-        updatedBy: SYSTEM_USER_ID,
-      };
-      const documents = tx
-        .select({ id: applicationDocuments.id })
-        .from(applicationDocuments) // allow-base-read: pages of a document removed earlier count too
-        .where(inArray(applicationDocuments.applicationId, ids));
-      await tx
-        .update(applicationDocumentFiles)
-        .set({ ...detached, version: sql`${applicationDocumentFiles.version} + 1` })
-        .where(
-          and(
-            inArray(applicationDocumentFiles.documentId, documents),
-            isNull(applicationDocumentFiles.deletedAt),
-          ),
-        );
-      // A document removed earlier keeps its own time and author; only its text goes.
-      await tx
-        .update(applicationDocuments)
-        .set({
-          deletedAt: sql`COALESCE(${applicationDocuments.deletedAt}, ${now.toISOString()}::timestamptz)`,
-          deletedBy: sql`COALESCE(${applicationDocuments.deletedBy}, ${SYSTEM_USER_ID}::uuid)`,
-          rejectionReason: null,
-          updatedBy: SYSTEM_USER_ID,
-          version: sql`${applicationDocuments.version} + 1`,
-        })
-        .where(inArray(applicationDocuments.applicationId, ids));
       const rows = await tx
         .update(admissionApplications)
         .set({
@@ -138,10 +96,72 @@ export class RetentionErasureRepository {
           updatedBy: SYSTEM_USER_ID,
           version: sql`${admissionApplications.version} + 1`,
         })
-        .where(inArray(admissionApplications.id, ids))
+        .where(
+          and(
+            inArray(admissionApplications.id, picked),
+            eq(admissionApplications.tenantId, tenantId),
+            due,
+          ),
+        )
         .returning({ id: admissionApplications.id });
-      return rows.length;
+      const ids = rows.map((row) => row.id);
+      if (ids.length > 0) await this.detachDocuments(tx, ids, now);
+      return ids.length;
     });
+  }
+
+  protected async pickEnquiries(tx: DrizzleDB, due: SQL | undefined, limit: number) {
+    const rows = await tx
+      .select({ id: enquiries.id })
+      .from(enquiries) // allow-base-read: a deleted enquiry holds the same personal data
+      .where(due)
+      .orderBy(asc(enquiries.closedAt), asc(enquiries.id))
+      .limit(limit)
+      .for('update', { skipLocked: true });
+    return rows.map((row) => row.id);
+  }
+
+  protected async pickApplications(tx: DrizzleDB, due: SQL | undefined, limit: number) {
+    const rows = await tx
+      .select({ id: admissionApplications.id })
+      .from(admissionApplications) // allow-base-read: a deleted application holds the same personal data
+      .where(due)
+      .orderBy(asc(admissionApplications.closedAt), asc(admissionApplications.id))
+      .limit(limit)
+      .for('update', { skipLocked: true });
+    return rows.map((row) => row.id);
+  }
+
+  private async detachDocuments(tx: DrizzleDB, applicationIds: string[], now: Date) {
+    const documents = tx
+      .select({ id: applicationDocuments.id })
+      .from(applicationDocuments) // allow-base-read: pages of a document removed earlier count too
+      .where(inArray(applicationDocuments.applicationId, applicationIds));
+    await tx
+      .update(applicationDocumentFiles)
+      .set({
+        deletedAt: now,
+        deletedBy: SYSTEM_USER_ID,
+        updatedBy: SYSTEM_USER_ID,
+        version: sql`${applicationDocumentFiles.version} + 1`,
+      })
+      .where(
+        and(
+          inArray(applicationDocumentFiles.documentId, documents),
+          isNull(applicationDocumentFiles.deletedAt),
+        ),
+      );
+    // A document removed earlier keeps its own time and author; only its text goes.
+    await tx
+      .update(applicationDocuments)
+      .set({
+        deletedAt: sql`COALESCE(${applicationDocuments.deletedAt}, ${now.toISOString()}::timestamptz)`,
+        deletedBy: sql`COALESCE(${applicationDocuments.deletedBy}, ${SYSTEM_USER_ID}::uuid)`,
+        rejectionReason: null,
+        updatedBy: SYSTEM_USER_ID,
+        version: sql`${applicationDocuments.version} + 1`,
+      })
+      .where(inArray(applicationDocuments.applicationId, applicationIds));
   }
 
   /**
@@ -186,7 +206,7 @@ export class RetentionErasureRepository {
     tx: DrizzleDB,
     tenantId: string,
     now: Date,
-  ): Promise<(DataRetention & { clock: RetentionClock }) | null> {
+  ): Promise<{ retention: DataRetention; clock: RetentionClock } | null> {
     const [config] = await tx
       .select({ dataRetention: instituteConfigs.dataRetention })
       .from(instituteConfigs) // allow-base-read: the row is locked; the filter is the view's
@@ -199,6 +219,6 @@ export class RetentionErasureRepository {
       .from(institutesLive)
       .where(eq(institutesLive.id, tenantId));
     if (!institute) return null;
-    return { ...parsed.data, clock: { now, timezone: institute.timezone } };
+    return { retention: parsed.data, clock: { now, timezone: institute.timezone } };
   }
 }

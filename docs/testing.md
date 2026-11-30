@@ -150,7 +150,7 @@ Tested in `libs/database/src/__tests__/user-identifiers.integration.spec.ts`, ea
 Tested in `libs/database/src/__tests__/data-retention.integration.spec.ts`, each attempted:
 
 - A retention period outside its bounds is stored by no role.
-- No role sets `closed_at` freely: it is the moment an enquiry or application was closed, kept while it stays closed and empty while it is open.
+- No role changes `closed_at` on a stored row: it is the moment an enquiry or application was closed, kept while it stays closed and empty while it is open.
 
 The E2E sections keep the numbering used when the suite was first written, which is one higher than the issue's from 16 on.
 

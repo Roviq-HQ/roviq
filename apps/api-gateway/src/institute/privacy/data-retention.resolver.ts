@@ -40,14 +40,19 @@ export class DataRetentionResolver {
 
   @Mutation(() => DataRetentionModel, {
     description:
-      'Set both retention periods. Once a day a job erases what is past them, for good; null is off, and nothing is erased after a period is switched off.',
+      'Set both retention periods. Once a day a job erases what is past them, for good; null is off, and nothing is erased after a period is switched off. Not available in an impersonation session.',
   })
   @CheckAbility({ action: 'update_config', subject: 'Institute' })
   updateDataRetention(
     @Args('input') input: DataRetentionInput,
+    @Args('current', {
+      description:
+        'The periods the form was opened with; others stored now: CONCURRENT_MODIFICATION',
+    })
+    current: DataRetentionInput,
     @CurrentUser() user: AuthUser,
   ): Promise<DataRetentionModel> {
     assertTenantContext(user);
-    return this.service.update(user, input);
+    return this.service.update(user, input, current);
   }
 }

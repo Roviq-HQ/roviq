@@ -4,7 +4,10 @@ import type {
   ApplicationRecord,
   ApplicationUpdate,
   EnquiryConversionData,
+  EnquiryConversionResult,
   EnquiryRecord,
+  EnquiryUpdate,
+  EnquiryUpdateResult,
   NewApplicationData,
   NewEnquiryData,
 } from './types';
@@ -22,19 +25,19 @@ export abstract class AdmissionRepository {
     actorId: string,
     data: NewEnquiryData,
   ): Promise<EnquiryRecord>;
-  /** Null when no enquiry has the id. */
+  /** An erased enquiry keeps its status, or becomes one of `RETENTION_ENQUIRY_STATUSES`. */
   abstract updateEnquiry(
     tenantId: string,
     id: string,
-    updates: Record<string, unknown>,
-  ): Promise<EnquiryRecord | null>;
+    updates: EnquiryUpdate,
+  ): Promise<EnquiryUpdateResult>;
   abstract findEnquiry(tenantId: string, id: string): Promise<EnquiryRecord | null>;
   /** Inserts the application and points the enquiry at it, in one transaction. */
   abstract convertEnquiry(
     tenantId: string,
     actorId: string,
     data: EnquiryConversionData,
-  ): Promise<ApplicationRecord>;
+  ): Promise<EnquiryConversionResult>;
 
   /** Whether the user holds a membership of the institute. */
   abstract userIsMember(tenantId: string, userId: string): Promise<boolean>;

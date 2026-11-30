@@ -10,10 +10,14 @@ import {
   institutesLive,
   withTenant,
 } from '@roviq/database';
-import { and, count, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { applicationsDue, enquiriesDue } from '../../data-erasure/retention-rows';
 import { DataRetentionRepository } from './data-retention.repository';
-import type { DataRetentionPreviewRecord, DataRetentionRecord } from './types';
+import type {
+  DataRetentionPreviewRecord,
+  DataRetentionRecord,
+  DataRetentionSaveResult,
+} from './types';
 
 async function read(tx: DrizzleDB, tenantId: string): Promise<DataRetentionRecord> {
   const [config] = await tx
@@ -60,7 +64,7 @@ export class DataRetentionDrizzleRepository extends DataRetentionRepository {
         .where(eq(institutesLive.id, tenantId));
       if (!institute) return { enquiries: 0, applications: 0 };
       const clock = { now: new Date(), timezone: institute.timezone };
-      const dueEnquiries = enquiriesDue(retention.closedEnquiryMonths, clock);
+      const dueEnquiries = enquiriesDue(retention, clock);
       const dueApplications = applicationsDue(retention.nonAdmittedApplicationDays, clock);
       const [enquiryCount] = dueEnquiries
         ? await tx
@@ -78,19 +82,39 @@ export class DataRetentionDrizzleRepository extends DataRetentionRepository {
     });
   }
 
-  save(ctx: InstituteContext, retention: DataRetention): Promise<DataRetentionRecord> {
-    const fields = { dataRetention: retention, updatedBy: ctx.userId };
+  save(
+    ctx: InstituteContext,
+    retention: DataRetention,
+    expected: DataRetention,
+  ): Promise<DataRetentionSaveResult> {
     return withTenant(this.db, ctx, async (tx) => {
+      const { tenantId, userId } = ctx;
       await tx
         .insert(instituteConfigs)
-        .values({ tenantId: ctx.tenantId, ...fields, createdBy: ctx.userId })
-        .onConflictDoUpdate({
+        .values({ tenantId, createdBy: userId, updatedBy: userId })
+        .onConflictDoNothing({
           target: instituteConfigs.tenantId,
           // The unique index is partial; ON CONFLICT matches it only with the same predicate.
-          targetWhere: sql`${instituteConfigs.deletedAt} IS NULL`,
-          set: fields,
+          where: sql`${instituteConfigs.deletedAt} IS NULL`,
         });
-      return read(tx, ctx.tenantId);
+      const live = and(eq(instituteConfigs.tenantId, tenantId), isNull(instituteConfigs.deletedAt));
+      const [config] = await tx
+        .select({ dataRetention: instituteConfigs.dataRetention })
+        .from(instituteConfigs) // allow-base-read: the row is locked; the filter is the view's
+        .where(live)
+        .for('update');
+      const stored = { ...DATA_RETENTION_OFF, ...config?.dataRetention };
+      if (
+        stored.closedEnquiryMonths !== expected.closedEnquiryMonths ||
+        stored.nonAdmittedApplicationDays !== expected.nonAdmittedApplicationDays
+      ) {
+        return { kind: 'changed' };
+      }
+      await tx
+        .update(instituteConfigs)
+        .set({ dataRetention: retention, updatedBy: userId })
+        .where(live);
+      return { kind: 'saved', row: await read(tx, tenantId) };
     });
   }
 }

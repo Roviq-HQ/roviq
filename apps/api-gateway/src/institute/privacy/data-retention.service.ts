@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  assertOwnSession,
   BusinessException,
   type DataRetention,
   dataRetentionSchema,
@@ -27,10 +28,22 @@ export class DataRetentionService {
     return this.repo.preview(ctx, parse(input));
   }
 
-  async update(ctx: InstituteContext, input: DataRetentionInput): Promise<DataRetentionRecord> {
-    const saved = await this.repo.save(ctx, parse(input));
+  /** A setting that erases data is the institute's own decision: not for an impersonator. */
+  async update(
+    ctx: InstituteContext,
+    input: DataRetentionInput,
+    current: DataRetentionInput,
+  ): Promise<DataRetentionRecord> {
+    assertOwnSession(ctx);
+    const result = await this.repo.save(ctx, parse(input), parse(current));
+    if (result.kind === 'changed') {
+      throw new BusinessException(
+        ErrorCode.CONCURRENT_MODIFICATION,
+        'The retention periods changed in the meantime',
+      );
+    }
     this.logger.log({ tenantId: ctx.tenantId }, 'Retention periods changed');
-    return saved;
+    return result.row;
   }
 }
 

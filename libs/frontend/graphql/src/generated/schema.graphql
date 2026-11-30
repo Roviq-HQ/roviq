@@ -5260,9 +5260,15 @@ type Mutation {
   updateBot(id: ID!, input: UpdateBotInput!): BotModel!
 
   """
-  Set both retention periods. Once a day a job erases what is past them, for good; null is off, and nothing is erased after a period is switched off.
+  Set both retention periods. Once a day a job erases what is past them, for good; null is off, and nothing is erased after a period is switched off. Not available in an impersonation session.
   """
-  updateDataRetention(input: DataRetentionInput!): DataRetention!
+  updateDataRetention(
+    """
+    The periods the form was opened with; others stored now: CONCURRENT_MODIFICATION
+    """
+    current: DataRetentionInput!
+    input: DataRetentionInput!
+  ): DataRetention!
 
   """Update an enquiry"""
   updateEnquiry(id: ID!, input: UpdateEnquiryInput!): EnquiryModel!

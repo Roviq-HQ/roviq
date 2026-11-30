@@ -73,6 +73,8 @@ export const STREAMS: Record<string, StreamConfig> = {
     retention: 'workqueue',
     storage: 'file',
     maxDeliver: 3,
+    // No consumer acknowledges these, so nothing else would ever remove them.
+    maxAgeDays: 7,
   },
   ACADEMIC_YEAR: {
     name: 'ACADEMIC_YEAR',

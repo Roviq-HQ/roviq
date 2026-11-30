@@ -17,6 +17,10 @@ import { UpdateEnquiryInput } from './dto/update-enquiry.input';
 import { ApplicationModel } from './models/application.model';
 import { EnquiryConnection, EnquiryModel } from './models/enquiry.model';
 
+interface EnquiryCreatedPayload {
+  enquiryCreated: { enquiryId: string; tenantId: string; isDuplicate: boolean };
+}
+
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => EnquiryModel)
 export class EnquiryResolver {
@@ -63,15 +67,25 @@ export class EnquiryResolver {
     description: 'Real-time new enquiry notifications',
     filter: async function (
       this: EnquiryResolver,
-      payload: { enquiryCreated: { id: string; tenantId: string } },
+      payload: EnquiryCreatedPayload,
       _args: unknown,
       context: AbilityRequestContext,
     ) {
       return (
         context.req.user.scope === 'institute' &&
         payload.enquiryCreated.tenantId === context.req.user.tenantId &&
-        this.queries.filterEvent(payload.enquiryCreated.id, 'Enquiry', context)
+        this.queries.filterEvent(payload.enquiryCreated.enquiryId, 'Enquiry', context)
       );
+    },
+    // The event carries ids: the row is read as the subscriber, by the subscriber's own rules.
+    resolve: async function (
+      this: EnquiryResolver,
+      payload: EnquiryCreatedPayload,
+      _args: unknown,
+      context: AbilityRequestContext,
+    ) {
+      const { enquiryId, isDuplicate } = payload.enquiryCreated;
+      return { ...(await this.queries.enquiryForEvent(enquiryId, context)), isDuplicate };
     },
   })
   @CheckAbility({ action: 'read', subject: 'Enquiry', rows: 'scoped' })

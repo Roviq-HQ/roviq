@@ -327,7 +327,9 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
   `data-erasure` and creates or updates the `privacy-retention-daily` schedule (21:00 UTC, overlap
   `SKIP`) at start, keeping an operator's pause. It erases data for good, and only in institutes
   that have set a retention period (`docs/features/consent-and-privacy.md` → "Retention periods").
-  Without any instance running it, a set period has no effect. More than one instance is safe. It
+  Without any instance running it, a set period has no effect; the schedule stays, and a run it has
+  started waits and executes when a worker returns, at any hour (pause the schedule to prevent it).
+  More than one instance is safe. It
   connects with `DATABASE_URL`; it lists institutes and removes file rows as `roviq_admin` and
   changes each institute's rows as `roviq_app`. Needs the object storage delete access the gateway
   already has.

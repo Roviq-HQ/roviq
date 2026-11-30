@@ -11,17 +11,23 @@ import {
   ErrorCode,
 } from '@roviq/common-types';
 import {
+  academicYears,
+  admissionApplications,
   type DrizzleDB,
   enquiries,
+  impersonationSessions,
   instituteConfigs,
+  institutes,
   memberships,
   mkAdminCtx,
   roles,
   SYSTEM_USER_ID,
+  standards,
   users,
   withAdmin,
 } from '@roviq/database';
 import {
+  createImpersonationToken,
   createInstituteToken,
   createIntegrationApp,
   createPlatformToken,
@@ -32,6 +38,7 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
 import { AppModule } from '../../../app/app.module';
 import { RetentionErasureRepository } from '../../data-erasure/retention-erasure.repository';
 
@@ -45,7 +52,9 @@ const PREVIEW = /* GraphQL */ `
   }
 `;
 const UPDATE = /* GraphQL */ `
-  mutation Update($input: DataRetentionInput!) { updateDataRetention(input: $input) { ${FIELDS} } }
+  mutation Update($input: DataRetentionInput!, $current: DataRetentionInput!) {
+    updateDataRetention(input: $input, current: $current) { ${FIELDS} }
+  }
 `;
 const OFF = {
   closedEnquiryMonths: null,
@@ -79,12 +88,19 @@ describe('retention periods (ROV-172)', () => {
   const read = async (as = token) =>
     (await gqlRequest<{ dataRetention: Retention }>(result.httpServer, { query: READ, token: as }))
       .data?.dataRetention;
-  const update = (input: Record<string, unknown>, as = token) =>
-    gqlRequest<{ updateDataRetention: Retention }>(result.httpServer, {
+  /** Saves as the form does: with the periods stored when it was opened. */
+  const update = async (
+    input: Record<string, unknown>,
+    current?: Record<string, unknown>,
+    as = token,
+  ) => {
+    const [row] = await stored();
+    return gqlRequest<{ updateDataRetention: Retention }>(result.httpServer, {
       query: UPDATE,
-      variables: { input },
+      variables: { input, current: current ?? row?.dataRetention ?? {} },
       token: as,
     });
+  };
   const preview = async (input: Record<string, unknown>) =>
     (
       await gqlRequest<{ dataRetentionPreview: { enquiries: number; applications: number } }>(
@@ -234,7 +250,7 @@ describe('retention periods (ROV-172)', () => {
     for (const request of [
       { query: READ },
       { query: PREVIEW, variables: { input: ON } },
-      { query: UPDATE, variables: { input: ON } },
+      { query: UPDATE, variables: { input: ON, current: {} } },
     ]) {
       const res = await gqlRequest(result.httpServer, { ...request, token: as });
       expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
@@ -244,7 +260,10 @@ describe('retention periods (ROV-172)', () => {
 
   it('should refuse a token of another scope', async () => {
     const as = createPlatformToken({ sub: randomUUID(), membershipId: randomUUID() });
-    for (const request of [{ query: READ }, { query: UPDATE, variables: { input: ON } }]) {
+    for (const request of [
+      { query: READ },
+      { query: UPDATE, variables: { input: ON, current: {} } },
+    ]) {
       const res = await gqlRequest(result.httpServer, { ...request, token: as });
       expect(res.errors).toHaveLength(1);
       expect(res.data ?? null).toBeNull();
@@ -270,6 +289,133 @@ describe('retention periods (ROV-172)', () => {
     expect(await read(tokenOf(other))).toEqual(OFF);
   });
 
+  it.each([
+    ['another admin saved first', ON, { closedEnquiryMonths: 36 }],
+    ['the form is older than a period that is off now', null, ON],
+  ])('should refuse the save when %s, and keep what is stored', async (_label, saved, opened) => {
+    if (saved) await update(saved);
+    const res = await update({ closedEnquiryMonths: 6 }, opened);
+    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.CONCURRENT_MODIFICATION);
+    expect(await read()).toMatchObject(saved ?? OFF);
+  });
+
+  it('should let one of two saves from the same form win', async () => {
+    const both = await Promise.all([
+      update({ closedEnquiryMonths: 6 }, {}),
+      update({ closedEnquiryMonths: 60 }, {}),
+    ]);
+    expect(both.map((res) => res.errors?.[0]?.extensions?.code).filter(Boolean)).toEqual([
+      ErrorCode.CONCURRENT_MODIFICATION,
+    ]);
+    const winner = both.find((res) => !res.errors)?.data?.updateDataRetention;
+    expect((await read())?.closedEnquiryMonths).toBe(winner?.closedEnquiryMonths);
+  });
+
+  it.each([
+    ['full', false, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+    ['view-only', true, ErrorCode.IMPERSONATION_READ_ONLY],
+  ])('should refuse a change in a %s impersonation session', async (_kind, readOnly, code) => {
+    const [session] = await asAdmin((tx) =>
+      tx
+        .insert(impersonationSessions)
+        .values({
+          impersonatorId: SEED_IDS.USER_ADMIN,
+          impersonatorScope: 'platform',
+          targetUserId: inst.userId,
+          targetTenantId: inst.tenantId,
+          reason: 'Test of the retention periods',
+          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+        })
+        .returning({ id: impersonationSessions.id }),
+    );
+    const as = createImpersonationToken({
+      sub: inst.userId,
+      tenantId: inst.tenantId,
+      membershipId: inst.membershipId,
+      roleId: inst.roleId,
+      impersonatorId: SEED_IDS.USER_ADMIN,
+      impersonationSessionId: session.id,
+      readOnly,
+    });
+    const res = await update(ON, {}, as);
+    expect(res.errors?.[0]?.extensions?.code).toBe(code);
+    expect(await read()).toEqual(OFF);
+  });
+
+  it('should preview applications, trash rows and converted enquiries as the job erases them, in another zone too', async () => {
+    const { yearId, standardId } = await asAdmin(async (tx) => {
+      await tx
+        .update(institutes)
+        .set({ timezone: 'Pacific/Kiritimati' })
+        .where(eq(institutes.id, inst.tenantId));
+      const [year] = await tx
+        .insert(academicYears)
+        .values({
+          tenantId: inst.tenantId,
+          label: '2026-27',
+          startDate: '2026-04-01',
+          endDate: '2027-03-31',
+          ...BY,
+        })
+        .returning({ id: academicYears.id });
+      const [standard] = await tx
+        .insert(standards)
+        .values({
+          tenantId: inst.tenantId,
+          academicYearId: year.id,
+          name: { en: 'Class 1' },
+          numericOrder: 1,
+          level: 'PRIMARY',
+          ...BY,
+        })
+        .returning({ id: standards.id });
+      return { yearId: year.id, standardId: standard.id };
+    });
+    const addApplication = (extra: Partial<typeof admissionApplications.$inferInsert>) =>
+      asAdmin((tx) =>
+        tx.insert(admissionApplications).values({
+          tenantId: inst.tenantId,
+          academicYearId: yearId,
+          standardId,
+          formData: { studentName: 'Asha' },
+          status: 'REJECTED',
+          closedAt: LONG_AGO,
+          ...BY,
+          ...extra,
+        }),
+      );
+    const [converted] = await asAdmin((tx) =>
+      tx
+        .insert(enquiries)
+        .values({
+          tenantId: inst.tenantId,
+          studentName: 'Asha',
+          classRequested: 'Class 1',
+          parentName: 'Sunita',
+          parentPhone: '9812345678',
+          status: 'APPLICATION_SUBMITTED',
+          updatedAt: LONG_AGO,
+          ...BY,
+        })
+        .returning({ id: enquiries.id }),
+    );
+    await addApplication({ enquiryId: converted.id });
+    await addApplication({ deletedAt: LONG_AGO });
+    await addApplication({ closedAt: new Date() });
+    await addApplication({ status: 'SUBMITTED' });
+
+    const periods = { closedEnquiryMonths: null, nonAdmittedApplicationDays: 90 };
+    const due = await preview(periods);
+    expect(due).toEqual({ enquiries: 1, applications: 2 });
+    await update(periods);
+    const repo = new RetentionErasureRepository(result.db);
+    expect({
+      enquiries: await repo.eraseEnquiries(inst.tenantId, new Date(), 100),
+      applications: await repo.eraseApplications(inst.tenantId, new Date(), 100),
+    }).toEqual(due);
+    expect(await preview(periods)).toEqual({ enquiries: 0, applications: 0 });
+  });
+
   it('should count what was erased also after the periods are off again', async () => {
     await addEnquiry();
     await update({ closedEnquiryMonths: 6 });
@@ -284,7 +430,7 @@ describe('retention periods (ROV-172)', () => {
     await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(1));
     expect(emit.mock.calls[0][0]).toMatchObject({
       action: 'updateDataRetention',
-      metadata: { input: { input: ON } },
+      metadata: { input: { input: ON, current: {} } },
     });
     emit.mockRestore();
   });

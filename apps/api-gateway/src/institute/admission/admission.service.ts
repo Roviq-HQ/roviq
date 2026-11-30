@@ -34,7 +34,7 @@ import type { UpdateEnquiryInput } from './dto/update-enquiry.input';
 import type { ApplicationModel } from './models/application.model';
 import type { EnquiryModel } from './models/enquiry.model';
 import { AdmissionRepository } from './repositories/admission.repository';
-import type { ApplicationOfferState, ApplicationUpdate } from './repositories/types';
+import type { ApplicationOfferState, ApplicationUpdate, EnquiryUpdate } from './repositories/types';
 import { STUDENT_ADMISSION_TASK_QUEUE } from './workflows/student-admission.types';
 
 @Injectable()
@@ -142,12 +142,8 @@ export class AdmissionService {
       followUpDate: input.followUpDate ?? null,
     });
 
-    // Spread the full record so the `@Subscription(() => EnquiryModel)`
-    // resolver can serve any selected field (id, etc.) without null-field
-    // errors. The enquiryId alias + isDuplicate stay for downstream NATS
-    // consumers that already depend on them.
+    // Ids only: the message outlives the enquiry's own data. Subscribers load the row.
     this.eventBus.emit(EVENT_PATTERNS.ENQUIRY.created, {
-      ...enquiry,
       enquiryId: enquiry.id,
       tenantId,
       isDuplicate,
@@ -170,7 +166,7 @@ export class AdmissionService {
       await this.assertAssignee(tenantId, input.assignedTo);
     }
 
-    const updates: Record<string, unknown> = { updatedBy: actorId };
+    const updates: EnquiryUpdate = { updatedBy: actorId };
     const fields = [
       'studentName',
       'classRequested',
@@ -188,19 +184,22 @@ export class AdmissionService {
       'specialNeeds',
     ] as const;
     for (const field of fields) {
-      if (input[field] !== undefined) updates[field] = input[field];
+      if (input[field] !== undefined) Object.assign(updates, { [field]: input[field] });
     }
 
     if (input.status === EnquiryStatus.CONTACTED || input.status === EnquiryStatus.CAMPUS_VISITED) {
       updates.lastContactedAt = new Date();
     }
 
-    const enquiry = await this.repository.updateEnquiry(tenantId, id, updates);
-    if (!enquiry) {
+    const result = await this.repository.updateEnquiry(tenantId, id, updates);
+    if (result.kind === 'not_found') {
       throw new BusinessException(ErrorCode.ENQUIRY_NOT_FOUND, 'Enquiry not found');
     }
+    if (result.kind === 'erased') {
+      throw new BusinessException(ErrorCode.ENQUIRY_ERASED, 'An erased enquiry stays closed');
+    }
 
-    return enquiry;
+    return result.row;
   }
 
   async convertEnquiryToApplication(
@@ -241,7 +240,7 @@ export class AdmissionService {
       specialNeeds: enq.specialNeeds,
     };
 
-    const application = await this.repository.convertEnquiry(tenantId, actorId, {
+    const result = await this.repository.convertEnquiry(tenantId, actorId, {
       enquiryId,
       application: {
         enquiryId,
@@ -254,8 +253,15 @@ export class AdmissionService {
       enquiryStatus: EnquiryStatus.APPLICATION_SUBMITTED,
     });
 
-    this.logger.log(`Enquiry ${enquiryId} converted to application ${application.id}`);
-    return application;
+    if (result.kind === 'erased') {
+      throw new BusinessException(
+        ErrorCode.ENQUIRY_ERASED,
+        'The details of this enquiry were erased; it cannot become an application',
+      );
+    }
+
+    this.logger.log(`Enquiry ${enquiryId} converted to application ${result.row.id}`);
+    return result.row;
   }
 
   // ══════════════════════════════════════════════════════════
