@@ -64,7 +64,7 @@ export class ErasureReportItemModel {
 
 @ObjectType('ErasureReport', {
   description:
-    'Counts of what a run erased and kept. Whoever may not approve gets no count of files or of rows with records of the person, and no reason SHARED.',
+    'Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that hold records of the person or depend on who asked, and no reason SHARED.',
 })
 export class ErasureReportModel {
   @Field(() => [ErasureReportItemModel])
@@ -165,7 +165,7 @@ export class DataErasureRequestModel {
 
   @Field({
     description:
-      'The caller asked, is the guardian it came from, is linked to the student as a guardian, or is the student: somebody else approves it',
+      'The caller asked, is the guardian it came from, is or was linked to the student as a guardian, or is the student: somebody else approves it',
   })
   isOwnRequest!: boolean;
 

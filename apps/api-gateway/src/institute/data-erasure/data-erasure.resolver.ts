@@ -130,7 +130,7 @@ export class DataErasureResolver {
 
   @Mutation(() => DataErasureRunModel, {
     description:
-      'PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked, for the student and for a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.',
+      'PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked, for the student and for who is or was a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.',
   })
   @CheckAbility({ action: 'approve', subject: 'DataErasureRequest' })
   approveDataErasureRequest(

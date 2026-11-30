@@ -591,7 +591,10 @@ export const ERASERS: { readonly [K in ErasureRowKey]: readonly ErasureStep[] } 
   GUARDIAN_DETAILS: [guardianDetails],
 };
 
-/** Rows with records of the person: what is kept of them depends on the person's other records. */
-export const PERSONAL_ROWS: ReadonlySet<ErasureRowKey> = new Set(
-  ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.personal)),
+/**
+ * Rows counted only for who decides: they hold records of the person, whose other records need
+ * some of them, or depend on who asked.
+ */
+export const UNCOUNTED_ROWS: ReadonlySet<ErasureRowKey> = new Set(
+  ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.personal || step.perRequest)),
 );

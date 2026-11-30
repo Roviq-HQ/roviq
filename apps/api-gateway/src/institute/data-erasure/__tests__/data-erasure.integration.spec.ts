@@ -945,6 +945,57 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
       ]);
     });
 
+    it('should erase those of a guardian whose profile was deleted after asking', async () => {
+      const made = await home('WITHDRAWN');
+      await fx.asAdmin((tx) =>
+        tx
+          .update(guardianProfiles)
+          .set({ deletedAt: new Date(), deletedBy: inst.userId })
+          .where(eq(guardianProfiles.id, made.guardianProfileId)),
+      );
+      const id = await approved(made.child, made, only, 'WITHDRAWN');
+      await run(id);
+      expect(await occupations(made.guardianProfileId)).toEqual([null]);
+      expect((await reportOf(id))('GUARDIAN_DETAILS')).toMatchObject({ erased: 1, kept: 0 });
+    });
+
+    it('should erase nobody’s when a portal request came from a member who is no guardian', async () => {
+      const made = await home('WITHDRAWN');
+      const member = await fx.member(inst, 'principal');
+      const id = await approved(made.child, member, only, 'WITHDRAWN');
+      await run(id);
+      expect(await occupations(made.guardianProfileId)).toEqual(['Engineer']);
+      expect((await reportOf(id))('GUARDIAN_DETAILS')).toMatchObject({
+        erased: 0,
+        kept: 1,
+        reason: 'OTHER_GUARDIAN',
+      });
+    });
+
+    it('should count once, and leave the others alone, when a run that failed runs again', async () => {
+      const made = await home('WITHDRAWN');
+      const other = await fx.guardian(inst, [made.child.id]);
+      const id = await approved(made.child, made, only, 'WITHDRAWN');
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      await activities.beginErasure(input);
+      await activities.eraseItem(input, 'GUARDIAN_DETAILS');
+      await activities.failErasure(input, 'ERASE_FAILED');
+      expect((await fx.requestRow(id)).status).toBe('FAILED');
+      await run(id);
+      expect((await fx.requestRow(id)).status).toBe('COMPLETED');
+      expect(await occupations(made.guardianProfileId, other.guardianProfileId)).toEqual([
+        null,
+        'Engineer',
+      ]);
+      expect((await reportOf(id))('GUARDIAN_DETAILS')).toEqual({
+        key: 'GUARDIAN_DETAILS',
+        erased: 1,
+        kept: 1,
+        reason: 'OTHER_GUARDIAN',
+      });
+    });
+
     it('should keep those of the guardian who asked for the other child, and the other’s', async () => {
       const made = await home('WITHDRAWN');
       const other = await fx.guardian(inst, [made.child.id]);
@@ -1093,6 +1144,74 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
       expect(JSON.stringify(await read(clerk.token, made.elsewhereId))).toBe(
         JSON.stringify(await read(clerk.token, made.plainId)),
       );
+    });
+
+    it('should tell nobody of the guardians’ other children and details, whoever asked', async () => {
+      const clerk = await fx.member(inst, 'admin_clerk');
+      const seen: string[] = [];
+      for (const arrange of [
+        'an asker with no other child, and no details of the other guardian',
+        'an asker with another child',
+        'details of the other guardian',
+        'both',
+      ]) {
+        const made = await home('WITHDRAWN');
+        const other = await fx.guardian(inst, [made.child.id]);
+        if (arrange.startsWith('an asker with no') || arrange.startsWith('an asker with another')) {
+          await fx.asAdmin((tx) =>
+            tx
+              .update(guardianProfiles)
+              .set({
+                occupation: null,
+                organization: null,
+                designation: null,
+                annualIncome: null,
+                educationLevel: null,
+              })
+              .where(eq(guardianProfiles.id, other.guardianProfileId)),
+          );
+        }
+        if (arrange.startsWith('an asker with another') || arrange === 'both') {
+          const sibling = await fx.student(inst, 'ENROLLED');
+          await fx.link(inst, sibling.id, made.guardianProfileId);
+        }
+        const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+        await run(id);
+        const entry = audit.mock.calls
+          .map(([call]) => call)
+          .find((call) => call.metadata?.requestId === id);
+        const reports = [JSON.stringify(entry?.metadata?.report)];
+        for (const token of [made.token, other.token, clerk.token]) {
+          const { report } = await read(token, id);
+          expect(report.items.find((row) => row.key === 'GUARDIAN_DETAILS')).toEqual({
+            key: 'GUARDIAN_DETAILS',
+            erased: null,
+            kept: null,
+            reason: null,
+          });
+          reports.push(JSON.stringify(report));
+        }
+        seen.push(JSON.stringify(reports));
+      }
+      expect(new Set(seen).size).toBe(1);
+    });
+
+    it('should name an unticked row as kept by the setup to everyone', async () => {
+      const made = await home('WITHDRAWN');
+      const id = await approved(
+        made.child,
+        made,
+        { ...EVERYTHING, GUARDIAN_DETAILS: { enrolled: false, left: false } },
+        'WITHDRAWN',
+      );
+      await run(id);
+      const { report } = await read(made.token, id);
+      expect(report.items.find((row) => row.key === 'GUARDIAN_DETAILS')).toEqual({
+        key: 'GUARDIAN_DETAILS',
+        erased: null,
+        kept: null,
+        reason: 'SETUP',
+      });
     });
 
     it('should write the same to the audit log, which more people read', async () => {

@@ -12,6 +12,7 @@ import {
   type ErasureSubject,
   type ErasureTally,
   sharedWith,
+  UNCOUNTED_ROWS,
 } from '../erasers';
 import { EMPTY_REPORT, withOutcome } from '../erasure-report';
 
@@ -23,8 +24,6 @@ export interface ErasureTallyItem extends Omit<ErasureReportItem, 'erased' | 'ke
   erased: number | null;
   kept: number | null;
 }
-
-const isOwn = (step: ErasureStep) => !step.personal && !step.perRequest;
 
 type Tallies = Map<ErasureStep, ErasureTally>;
 
@@ -70,12 +69,17 @@ export async function tallyOwnRows(
 ): Promise<ErasureTallyItem[]> {
   const counted: Tallies = new Map();
   await withTenant(db, ctx, (tx) =>
-    countSteps(tx, { ...student, guardianProfileId: null }, counted, isOwn),
+    countSteps(
+      tx,
+      { ...student, guardianProfileId: null },
+      counted,
+      (step) => !step.personal && !step.perRequest,
+    ),
   );
   return ERASURE_ROW_KEYS.map((key) =>
-    ERASERS[key].every(isOwn)
-      ? itemOf(key, counted)
-      : { key, erased: null, kept: null, reason: null },
+    UNCOUNTED_ROWS.has(key)
+      ? { key, erased: null, kept: null, reason: null }
+      : itemOf(key, counted),
   );
 }
 

@@ -719,6 +719,23 @@ describe('erasure requests (ROV-271)', () => {
       expect((await approve(stranger.token, written.id)).errors).toBeUndefined();
     });
 
+    it('should refuse a guardian whose link was removed, in a staff role', async () => {
+      const home = await fx.family(a);
+      const former = await fx.guardian(a, [home.child.id]);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({ deletedAt: new Date(), deletedBy: a.userId })
+          .where(eq(studentGuardianLinks.guardianProfileId, former.guardianProfileId)),
+      );
+      const { id } = await asked(home.token, home.child.id);
+      const staff = await fx.join(a, former.userId, principal.roleId);
+      const seen = await send<{ dataErasureRequest: Request }>(staff.token, ONE, { id });
+      expect(seen.data?.dataErasureRequest.isOwnRequest).toBe(true);
+      expect(codeOf(await approve(staff.token, id))).toBe(ErrorCode.ERASURE_OWN_REQUEST);
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+    });
+
     it('should refuse the student themself in a staff role, also after the studentship ended', async () => {
       const home = await fx.family(a, 'GRADUATED');
       const { id } = await asked(home.token, home.child.id);

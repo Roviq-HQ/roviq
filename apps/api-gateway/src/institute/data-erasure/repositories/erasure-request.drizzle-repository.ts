@@ -21,6 +21,7 @@ import {
   instituteConfigs,
   instituteConfigsLive,
   memberships,
+  studentGuardianLinks,
   studentGuardianLinksLive,
   studentProfiles,
   studentProfilesLive,
@@ -103,8 +104,8 @@ type RequestPeople = Pick<Row, 'id' | 'studentProfileId' | 'requestedById' | 'gu
 
 /**
  * The requests this user has a part in, whichever membership they act with: they asked, the
- * written request came from them, they are linked to the student as a guardian, or they are the
- * student.
+ * written request came from them, they are or were linked to the student as a guardian, or they
+ * are the student.
  */
 async function ownRequests(
   tx: DrizzleDB,
@@ -134,14 +135,14 @@ async function ownRequests(
     guardianIds.length === 0
       ? []
       : await tx
-          .select({ id: studentGuardianLinksLive.studentProfileId })
-          .from(studentGuardianLinksLive)
+          .select({ id: studentGuardianLinks.studentProfileId })
+          .from(studentGuardianLinks) // allow-base-read: a removed link still makes it their child
           .where(
             and(
-              eq(studentGuardianLinksLive.tenantId, tenantId),
-              inArray(studentGuardianLinksLive.guardianProfileId, guardianIds),
+              eq(studentGuardianLinks.tenantId, tenantId),
+              inArray(studentGuardianLinks.guardianProfileId, guardianIds),
               inArray(
-                studentGuardianLinksLive.studentProfileId,
+                studentGuardianLinks.studentProfileId,
                 rows.map((row) => row.studentProfileId),
               ),
             ),
