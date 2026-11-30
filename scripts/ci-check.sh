@@ -359,7 +359,14 @@ launch() {
 
 # Biome (full repo, matches CI's `pnpm lint`) — catches diagnostics the nx eslint target misses.
 launch lint pnpm -s lint
-(( run_typecheck )) && launch typecheck "${nx_prefix[@]}" -t typecheck --parallel=3
+# Type errors surface in `build` (no project has a separate type-check target). Web is left
+# out: with Playwright in the run, phase 1 built it and the test server serves that build.
+if (( run_typecheck )); then
+  launch typecheck "${nx_prefix[@]}" -t build --parallel=3 --exclude=web
+  if (( ! run_e2e_ui )) && grep -qx web <<< "$affected"; then
+    launch web-build bash -c 'CI=true pnpm -s codegen && cd apps/web && pnpm exec next build'
+  fi
+fi
 # Full unit suite (vitest unit-node + unit-dom); pre-commit no longer runs it.
 # `nx affected -t test` misses apps/web tests (no `test` target; the root vitest
 # `tests:test` cache doesn't track apps/web files), so it false-passes. (ROV-265)
