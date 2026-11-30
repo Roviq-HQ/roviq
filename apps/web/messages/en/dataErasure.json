@@ -1,0 +1,279 @@
+{
+  "rows": {
+    "PHOTO": "Photos: the profile picture and photo documents",
+    "AADHAAR_CARD_SCAN": "Aadhaar card scans",
+    "OPTIONAL_IDENTITY_NUMBERS": "Aadhaar, PAN, passport, voter ID and family ID numbers",
+    "MEDICAL_NOTES": "Medical notes",
+    "BLOOD_GROUP_MOTHER_TONGUE": "Blood group and mother tongue",
+    "OTHER_DOCUMENTS": "Other uploaded documents",
+    "ADDRESSES": "Addresses",
+    "LEAVE_REASONS": "Leave reasons and attachments",
+    "NOTIFICATIONS": "Notifications sent to the student in Roviq",
+    "ENQUIRY_AND_APPLICATION": "Enquiry and application before admission",
+    "GUARDIAN_DETAILS": "Guardians' occupation, employer, income and education"
+  },
+  "kept": {
+    "title": "Always kept",
+    "description": "These are not a choice. They stay under the real name.",
+    "rows": {
+      "REGISTER_IDENTITY": {
+        "name": "Name, gender, date of birth, nationality, religion",
+        "reason": "Part of the admission register"
+      },
+      "REGISTER_ADMISSION": {
+        "name": "Admission number, date and class, category, previous institute, leaving details",
+        "reason": "Part of the admission register"
+      },
+      "REGISTER_PARENTS": {
+        "name": "Parents' names and relationship",
+        "reason": "Part of the admission register"
+      },
+      "REGISTER_EVIDENCE": {
+        "name": "Birth certificate and incoming transfer certificate",
+        "reason": "They support the entries of the register"
+      },
+      "ACADEMIC_RECORD": {
+        "name": "Class history, attendance, marks, report cards",
+        "reason": "The academic record"
+      },
+      "ISSUED_CERTIFICATES": {
+        "name": "Transfer certificate and other certificates issued",
+        "reason": "Documents the institute has issued"
+      },
+      "BOARD_NUMBERS": {
+        "name": "Board and education numbers",
+        "reason": "Registration with the board"
+      },
+      "CONSENT_HISTORY": {
+        "name": "Consent history",
+        "reason": "Shows which consent was given or taken back, and when"
+      },
+      "PRIVACY_CONCERNS": {
+        "name": "Concerns and erasure requests",
+        "reason": "Show what was asked and answered"
+      },
+      "LOGS": {
+        "name": "Activity, sign-in and message delivery logs",
+        "reason": "Not changed; earlier entries stay, also about data that is erased"
+      },
+      "SIGN_IN_ACCOUNT": {
+        "name": "Sign-in account, phone number",
+        "reason": "They belong to the person, not to the institute's record"
+      },
+      "SHARED_RECORDS": {
+        "name": "Anything that is also part of another record of the same person",
+        "reason": "For example documents of a former student who works at the institute"
+      }
+    }
+  },
+  "state": {
+    "ENROLLED": "While enrolled",
+    "LEFT": "After leaving"
+  },
+  "statuses": {
+    "PENDING": "Waiting for a decision",
+    "APPROVED": "Approved",
+    "IN_PROGRESS": "Erasing",
+    "COMPLETED": "Completed",
+    "FAILED": "Stopped",
+    "REJECTED": "Rejected",
+    "WITHDRAWN": "Taken back"
+  },
+  "channels": {
+    "PORTAL": "Asked in the portal",
+    "WRITTEN": "Written request"
+  },
+  "overdue": "Overdue",
+  "yes": "Yes",
+  "no": "No",
+  "retry": "Try again",
+  "cancel": "Cancel",
+  "unknownPerson": "Unknown person",
+  "impersonated": "Not available while you view as someone else.",
+  "about": "About {name}",
+  "requestedOn": "Asked on {date}",
+  "answerBy": "Answer by {date}",
+  "completedOn": "Completed on {date}",
+  "off": {
+    "staff": "Erasing is not switched on yet. You can record and reject requests and set up what will be erased. Approving opens when Roviq switches it on.",
+    "approveHint": "Erasing is not switched on yet."
+  },
+  "setup": {
+    "title": "What an erasure request erases",
+    "description": "Choose what is erased when a family asks to erase a student's data and the institute approves",
+    "loadError": "Could not load the setup. Check your connection and try again.",
+    "notSet": "Not set up yet. Requests can be recorded, but not approved, until the setup is saved.",
+    "saved": "Version {version}, saved on {date}",
+    "savedBy": "Version {version}, saved on {date} by {name}",
+    "choose": "Choose for each kind of data",
+    "data": "Data",
+    "enrolledLabel": "Erase while enrolled: {row}",
+    "leftLabel": "Erase after leaving: {row}",
+    "implied": "What is erased while enrolled is also erased after leaving.",
+    "useRecommended": "Use the recommended setup",
+    "save": "Save",
+    "unsaved": "You have changes that are not saved.",
+    "prefilled": "The recommended setup is filled in. Check it and save.",
+    "savedToast": "Setup saved",
+    "saveFailed": "The setup was not saved",
+    "changedMeanwhile": "Someone saved the setup after you opened it. Load the page again and make your changes there.",
+    "readOnly": "Only an institute admin can change the setup.",
+    "confirm": {
+      "title": "Save this setup?",
+      "enrolledOn": "{count, plural, one {# kind of data will now be erased while a student is enrolled.} other {# kinds of data will now be erased while a student is enrolled.}}",
+      "leftOn": "{count, plural, one {# kind of data will now be erased after a student leaves.} other {# kinds of data will now be erased after a student leaves.}}",
+      "turnedOff": "{count, plural, one {# choice is switched off.} other {# choices are switched off.}}",
+      "first": "The setup applies to requests approved from now on.",
+      "none": "Nothing changes; the version goes up by one.",
+      "approved": "Requests that are already approved are not affected.",
+      "back": "Back",
+      "confirm": "Save the setup"
+    },
+    "recommended": {
+      "title": "Recommended setup",
+      "description": "Roviq's suggestion. It applies only when you save it above.",
+      "differs": "Your setup differs"
+    }
+  },
+  "mine": {
+    "title": "Erase a child's data",
+    "description": "Ask the institute to erase personal data it holds about your child",
+    "ask": "Ask to erase data",
+    "empty": "You have not asked for anything yet.",
+    "loadError": "Could not load your requests. Check your connection and try again.",
+    "recorded": "Your request is recorded. The institute will answer by {date}.",
+    "withdraw": "Take back",
+    "withdrawLabel": "Take back the request about {name}",
+    "withdrawTitle": "Take this request back?",
+    "withdrawText": "The institute will not act on it. You can ask again later.",
+    "withdrawn": "Request taken back",
+    "rejectedBecause": "The institute's answer",
+    "note": "Your note",
+    "noChildren": "No child is linked to your account. Ask the institute to link your child."
+  },
+  "form": {
+    "child": "Child",
+    "childPlaceholder": "Choose a child",
+    "note": "Note for the institute",
+    "noteLimit": "Optional, up to {max} characters",
+    "send": "Send the request",
+    "failed": "The request was not sent",
+    "problems": {
+      "child": "Choose a child.",
+      "TOO_SHORT": "Write a note or leave it empty.",
+      "TOO_LONG": "Use at most {max} characters.",
+      "CONTROL_CHARACTERS": "Remove the special characters and try again."
+    },
+    "confirmTitle": "Send the request?",
+    "confirmText": "If the institute approves it, the data is erased for good. It cannot be brought back.",
+    "confirm": "Yes, send it",
+    "back": "Back"
+  },
+  "preview": {
+    "title": "What would be erased now",
+    "loading": "Loading",
+    "loadError": "Could not load what would be erased. Check your connection and try again.",
+    "notSet": "The institute has not yet set up what is erased. You can still send the request; the institute answers it.",
+    "notSetStaff": "Set up what is erased first: without it a request cannot be approved.",
+    "now": "Erased if approved now",
+    "later": "Kept for now",
+    "laterHint": "Kept by the institute's setup for a student in this state: {state}",
+    "nothing": "Nothing is erased for a student in this state.",
+    "count": "{count, plural, =0 {none stored} one {# record} other {# records}}"
+  },
+  "report": {
+    "title": "Result",
+    "erased": "{count, plural, one {# record erased} other {# records erased}}",
+    "nothing": "Nothing was stored",
+    "kept": "{count, plural, one {# record kept} other {# records kept}}",
+    "files": "{count, plural, =0 {No file was stored} one {# file removed} other {# files removed}}",
+    "reasons": {
+      "SETUP": "Kept: not in the institute's setup",
+      "SHARED": "Also part of another record of this person",
+      "OTHER_CHILD": "The guardian has another child here"
+    }
+  },
+  "list": {
+    "title": "Erasure requests",
+    "description": "Requests to erase a student's personal data, with their decision and result",
+    "record": "Record a written request",
+    "all": "All requests",
+    "filter": "Show requests",
+    "student": "Student",
+    "status": "Status",
+    "asked": "Asked",
+    "due": "Answer by",
+    "channel": "How",
+    "open": "Open the request about {name}",
+    "empty": "No erasure requests",
+    "emptyHint": "Requests of guardians appear here. A request on paper is recorded with the button above.",
+    "emptyFiltered": "No requests match",
+    "loadError": "Could not load the requests",
+    "pagination": {
+      "loadMore": "Load more",
+      "showing": "Showing",
+      "of": "of"
+    }
+  },
+  "record": {
+    "title": "Record a written request",
+    "description": "For a request that came on paper or in person",
+    "student": "Student",
+    "pickStudent": "Choose a student",
+    "searchStudent": "Search by name or admission number",
+    "noStudent": "No student found",
+    "guardian": "Guardian who asked",
+    "noGuardian": "Not named",
+    "note": "Note",
+    "save": "Record the request",
+    "saved": "Request recorded",
+    "failed": "The request was not recorded",
+    "problem": "Choose a student."
+  },
+  "sheet": {
+    "loading": "Loading the request",
+    "requestedBy": "Asked or recorded by {name}",
+    "guardian": "Request of {name}",
+    "decidedBy": "Decided on {date} by {name}",
+    "fixed": "Fixed at approval: {state}, setup version {version}",
+    "items": "What is erased",
+    "approve": "Approve",
+    "approveTitle": "Approve and erase?",
+    "approveText": "What is listed is erased at once and for good. It cannot be brought back. Type the admission number {number} to confirm.",
+    "admissionNumber": "Admission number",
+    "mismatch": "The admission number does not match.",
+    "approveConfirm": "Approve and erase",
+    "approved": "Request approved. Erasing has started.",
+    "approveFailed": "The request was not approved",
+    "reject": "Reject",
+    "rejectTitle": "Reject this request?",
+    "rejectReason": "Reason",
+    "rejectHint": "{min} to {max} characters. The family reads it.",
+    "rejectConfirm": "Reject",
+    "rejected": "Request rejected",
+    "rejectFailed": "The request was not rejected",
+    "problems": {
+      "TOO_SHORT": "Write at least {min} characters.",
+      "TOO_LONG": "Use at most {max} characters.",
+      "CONTROL_CHARACTERS": "Remove the special characters and try again."
+    },
+    "retry": "Run it again",
+    "retried": "Erasing has started again",
+    "retryFailed": "The run was not started",
+    "withdraw": "Take back",
+    "back": "Back",
+    "start": "Start erasing",
+    "waiting": "Approved. Erasing has not started yet. If it stays like this, start it.",
+    "failures": {
+      "ERASE_FAILED": "Some data could not be erased. What was erased stays erased. Run it again; if it stops again, contact Roviq support.",
+      "FILE_IN_USE": "A file is still used by another record, so it was kept. Remove it there, then run it again.",
+      "FILE_NOT_REMOVED": "A file could not be removed from storage. Run it again; if it stops again, contact Roviq support.",
+      "NOT_COMPLETED": "The data is erased but the result was not stored. Run it again.",
+      "other": "The run stopped. Run it again; if it stops again, contact Roviq support."
+    }
+  },
+  "banner": {
+    "text": "Some data of this student was erased on {date} on request.",
+    "link": "See the request"
+  }
+}

@@ -19,6 +19,9 @@ vi.mock('../contact-card', () => ({ ContactCard: () => <p>contact</p> }));
 vi.mock('../my-concerns-card', () => ({ MyConcernsCard: () => null }));
 vi.mock('../concerns-raised-card', () => ({ ConcernsRaisedCard: () => <p>concerns raised</p> }));
 vi.mock('../data-retention-card', () => ({ DataRetentionCard: () => <p>retention</p> }));
+vi.mock('../my-erasure-card', () => ({ MyErasureCard: () => <p>my erasure</p> }));
+vi.mock('../erasure-requests-card', () => ({ ErasureRequestsCard: () => <p>erasure requests</p> }));
+vi.mock('../erasure-setup-card', () => ({ ErasureSetupCard: () => <p>erasure setup</p> }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const { institutePrivacy } = testIds;
@@ -60,6 +63,7 @@ const active = (value: ActivePrivacyNotice | null) => ({
   result: { data: { activePrivacyNotice: value } },
   maxUsageCount: Number.POSITIVE_INFINITY,
 });
+const STAFF_CARDS = ['erasure requests', 'erasure setup'];
 const TEACHER = [{ action: 'read' as const, subject: 'Student' as const }];
 
 beforeEach(() => vi.clearAllMocks());
@@ -81,6 +85,27 @@ describe('privacy notice page', () => {
     renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
     expect(await screen.findByText('contact')).toBeInTheDocument();
     expect(screen.queryAllByText('retention')).toHaveLength(shown ? 1 : 0);
+  });
+
+  it.each([
+    ['a teacher', TEACHER, []],
+    ['a clerk', [{ action: 'read' as const, subject: 'DataErasureRequest' as const }], STAFF_CARDS],
+    [
+      'a guardian',
+      [
+        {
+          action: 'read' as const,
+          subject: 'DataErasureRequest' as const,
+          conditions: { studentProfileId: { $in: ['s1'] } },
+        },
+      ],
+      ['my erasure'],
+    ],
+  ])('shows %s the erasure cards of their side only', async (_role, abilityRules, shown) => {
+    renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
+    expect(await screen.findByText('contact')).toBeInTheDocument();
+    const visible = ['my erasure', ...STAFF_CARDS].filter((name) => screen.queryByText(name));
+    expect(visible).toEqual(shown);
   });
 
   it('keeps the contact and the concerns when the notice cannot be loaded', async () => {

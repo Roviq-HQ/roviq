@@ -268,17 +268,24 @@
     }
   },
   "instituteSettings.dataRetention.closedEnquiryMonths": {
-    "reviewedReason": "Reviewed with the change: copy matches the enquiry reason, the fields and the limits",
+    "reviewedReason": "read: the predicate only moved into a named constant; behaviour unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "80a15d11e1dfa175",
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "c5639fb54bbf752d",
       "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
     }
   },
   "instituteSettings.dataRetention.nonAdmittedApplicationDays": {
-    "reviewedReason": "Reviewed with the change: copy matches the enquiry reason, the fields and the limits",
+    "reviewedReason": "read: the predicate only moved into a named constant; behaviour unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "80a15d11e1dfa175",
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "c5639fb54bbf752d",
       "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
+    }
+  },
+  "instituteSettings.erasureSetup.columns": {
+    "reviewedReason": "new topic, written with the code",
+    "targets": {
+      "apps/api-gateway/src/institute/data-erasure/repositories/erasure-request.drizzle-repository.ts#ErasureRequestDrizzleRepository.approve": "d66d3516686a1263",
+      "libs/shared/common-types/src/lib/privacy/erasure-catalog.ts": "3087354fd0727256"
     }
   },
   "instituteSettings.info.affiliations": {
