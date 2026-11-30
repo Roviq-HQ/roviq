@@ -529,6 +529,7 @@ describe('erasure requests of the institute', () => {
         items: [
           reportItem('ADDRESSES', null, null, null),
           reportItem('PHOTO', null, null, 'SETUP'),
+          reportItem('GUARDIAN_DETAILS', null, null, null),
           reportItem('MEDICAL_NOTES', 1, 0, null),
         ],
       },
@@ -536,12 +537,36 @@ describe('erasure requests of the institute', () => {
     staff([list([done]), one(done)]);
     await open();
     const addresses = await screen.findByTestId(ids.reportRow('ADDRESSES'));
-    expect(addresses).toHaveTextContent('as far as other records of this person allow');
+    expect(addresses).toHaveTextContent('Processed, without a count');
     expect(addresses).not.toHaveTextContent(/erased|kept|\d/);
+    expect(screen.getByTestId(ids.reportRow('GUARDIAN_DETAILS'))).toHaveTextContent(
+      'Processed, without a count',
+    );
     expect(screen.getByTestId(ids.reportRow('PHOTO'))).toHaveTextContent('not in the');
     expect(screen.getByTestId(ids.reportRow('MEDICAL_NOTES'))).toHaveTextContent('1 record erased');
     expect(screen.queryByTestId(ids.reportFiles)).not.toBeInTheDocument();
     expect(screen.queryByTestId(ids.reportFilesKept)).not.toBeInTheDocument();
+  });
+
+  it('does not call an uncounted row of a run that stopped done', async () => {
+    const failed = request({
+      status: 'FAILED',
+      failureCode: 'ERASE_FAILED',
+      studentState: 'LEFT',
+      policyVersion: 1,
+      eraseItems: ['PHOTO'],
+      report: {
+        __typename: 'ErasureReport',
+        filesRemoved: null,
+        filesKept: null,
+        items: [reportItem('PHOTO', null, null, null)],
+      },
+    });
+    staff([list([failed]), one(failed)]);
+    await open();
+    const row = await screen.findByTestId(ids.reportRow('PHOTO'));
+    expect(row).toHaveTextContent('Started, without a count');
+    expect(row).not.toHaveTextContent(/done|processed|erased/i);
   });
 
   it('says whose guardian details stayed', async () => {

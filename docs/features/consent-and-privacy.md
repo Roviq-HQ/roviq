@@ -134,9 +134,10 @@ A request is for one student and is decided by a person; nothing is erased witho
 - **Taking back**: only whoever asked, by the same membership, whatever the role (`FORBIDDEN` to
   staff who can read it).
 - **Deciding**: reject with a reason the family reads, or approve. Nobody approves a request they
-  have a part in: the person who asked or recorded it, the guardian it names, a linked guardian of the
-  student, or the student (a former one in a staff role), by any of their memberships, ended ones too (`ERASURE_OWN_REQUEST`; `isOwnRequest` on the request).
-  They may reject it. Staff see when the guardian who asked lost access since
+  have a part in: the person who asked or recorded it, the guardian it names, a guardian who is or
+  was linked to the student, or the student (a former one in a staff role), by any of their
+  memberships, ended ones too (`ERASURE_OWN_REQUEST`; `isOwnRequest` on the request). They may
+  reject it. Staff see when the guardian who asked lost access since
   (`requesterStillLinked`); it is a warning, not a refusal. Asking, taking back, deciding, running again and the setup are refused in an
   impersonation session.
 - **Statuses**: `PENDING` → `APPROVED`, `REJECTED` or `WITHDRAWN`; `APPROVED` → `IN_PROGRESS` →
@@ -177,9 +178,10 @@ it, or a column of the three profile tables is undecided (`erasure-coverage.spec
   records of the person (`user_documents`, `user_addresses`) or depends on who asks
   (`GUARDIAN_DETAILS`), and the screen says some of it may stay.
 - **The report** is shown whole only to who may approve every request, in a session of their own.
-  Everyone else, and the audit log, gets it without the reason `SHARED`, without numbers for rows that
-  hold records of the person and without file counts (`withoutOtherRecords`): the same whatever the
-  person holds elsewhere.
+  Everyone else, and the audit log, gets it without the reason `SHARED`, without file counts, and without
+  numbers or a reason but `SETUP` for rows that hold records of the person or depend on who asked
+  (`UNCOUNTED_ROWS`, `withoutOtherRecords`): the same whatever the person holds elsewhere, and
+  whatever the guardians' other children and details are.
 - **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
   `EXPELLED` and `PASSOUT`, else `ENROLLED`.
 - **Fixed at approval**: `student_state`, `policy_version` and `erase_items` are stored in the

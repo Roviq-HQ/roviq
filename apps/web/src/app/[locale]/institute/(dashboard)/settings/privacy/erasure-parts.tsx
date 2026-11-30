@@ -296,7 +296,7 @@ export function ErasureReport({
                     item,
                     (count) => t('report.erased', { count }),
                     t('report.nothing'),
-                    t('report.uncounted'),
+                    t(partial ? 'report.uncountedSoFar' : 'report.uncounted'),
                   )}
             </li>
           ))}
