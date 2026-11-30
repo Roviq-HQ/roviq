@@ -109,8 +109,8 @@ const availability = (executionEnabled = true) => ({
 const previewItem = (
   key: string,
   ticked: boolean,
-  erased: number,
-  kept: number,
+  erased: number | null,
+  kept: number | null,
   reason: string | null,
 ) => ({
   __typename: 'ErasurePreviewItem',
@@ -122,7 +122,12 @@ const previewItem = (
 });
 const preview = (
   policySet = true,
-  changes: { policyVersion?: number; items?: object[]; maxUsageCount?: number } = {},
+  changes: {
+    policyVersion?: number;
+    exact?: boolean;
+    items?: object[];
+    maxUsageCount?: number;
+  } = {},
 ) => ({
   request: { query: DATA_ERASURE_PREVIEW, variables: { studentProfileId: 's1' } },
   result: {
@@ -132,6 +137,7 @@ const preview = (
         studentState: 'ENROLLED',
         policySet,
         policyVersion: policySet ? (changes.policyVersion ?? 2) : null,
+        exact: changes.exact ?? policySet,
         items:
           changes.items ??
           (policySet
@@ -300,6 +306,12 @@ describe('erasure requests of the institute', () => {
       request({ isOwnRequest: true }),
       preview(),
       'somebody else has to approve',
+    ],
+    [
+      'the counts came without being exact',
+      request(),
+      preview(true, { exact: false }),
+      'Could not load',
     ],
     [
       'the preview did not load',
@@ -564,6 +576,39 @@ describe('a guardian asks to erase a child’s data', () => {
         'Your request is recorded. The institute will answer by 28/02/2027.',
       ),
     );
+  });
+
+  it.each([
+    ['en', 'Some of it may stay, when other records of this person need it.', 'without a count'],
+    ['hi', 'इसमें से कुछ रह सकता है', 'बिना गिनती के'],
+  ] as const)('promises no exact number while asking (%s)', async (locale, note, uncounted) => {
+    renderWithProviders(<MyErasureCard />, {
+      locale,
+      apolloMocks: [
+        list([]),
+        profile,
+        preview(true, {
+          exact: false,
+          items: [
+            previewItem('PHOTO', true, null, null, null),
+            previewItem('MEDICAL_NOTES', true, 1, 0, null),
+            previewItem('ADDRESSES', false, null, null, 'SETUP'),
+          ],
+        }),
+      ] as never[],
+    });
+    await pick();
+    expect(await screen.findByTestId(ids.previewInexact)).toHaveTextContent(note);
+    expect(screen.getByTestId(ids.previewRow('PHOTO'))).toHaveTextContent(uncounted);
+    expect(screen.getByTestId(ids.previewRow('PHOTO'))).not.toHaveTextContent(/\d/);
+    expect(screen.getByTestId(ids.previewRow('MEDICAL_NOTES'))).toHaveTextContent('1');
+  });
+
+  it('shows the staff exact counts without the note', async () => {
+    staff([list([request()]), one(request()), preview()]);
+    await open();
+    await screen.findByTestId(ids.previewRow('PHOTO'));
+    expect(screen.queryByTestId(ids.previewInexact)).not.toBeInTheDocument();
   });
 
   it('asks for a child and keeps a refusal in the form', async () => {

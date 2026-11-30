@@ -114,6 +114,7 @@ export const DATA_ERASURE_PREVIEW = gql`
       studentState
       policySet
       policyVersion
+      exact
       items {
         key
         ticked

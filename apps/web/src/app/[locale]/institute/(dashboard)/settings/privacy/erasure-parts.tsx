@@ -164,11 +164,13 @@ export function ErasureNow({ preview }: { preview: ErasurePreviewData }) {
       {now.map((item) => (
         <li key={item.key} data-testid={ids.previewRow(item.key)}>
           {t(`rows.${item.key}`)}:{' '}
-          {itemText(
-            item,
-            (count) => t('preview.count', { count }),
-            t('preview.count', { count: 0 }),
-          )}
+          {item.erased == null || item.kept == null
+            ? t('preview.uncounted')
+            : itemText(
+                { reason: item.reason, erased: item.erased, kept: item.kept },
+                (count) => t('preview.count', { count }),
+                t('preview.count', { count: 0 }),
+              )}
         </li>
       ))}
     </ul>
@@ -198,7 +200,14 @@ export function ErasurePreview({
   return (
     <div className="space-y-4" data-testid={ids.preview}>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t('preview.now')}</p>
+        <p className="text-sm font-medium">
+          {t(preview.exact ? 'preview.now' : 'preview.covered')}
+        </p>
+        {!preview.exact && (
+          <p className="text-sm text-muted-foreground" data-testid={ids.previewInexact}>
+            {t('preview.mayStay')}
+          </p>
+        )}
         <ErasureNow preview={preview} />
       </div>
       {later.length > 0 && (

@@ -186,7 +186,10 @@
     "laterHint": "Kept by the institute's setup for a student in this state: {state}",
     "nothing": "Nothing is erased for a student in this state.",
     "count": "{count, plural, =0 {none stored} one {# record} other {# records}}",
-    "nowFor": "Erased now ({state})"
+    "nowFor": "Erased now ({state})",
+    "covered": "Covered if the institute approves now",
+    "mayStay": "Some of it may stay, when other records of this person need it. Records that belong to the person are not counted here.",
+    "uncounted": "what is stored, without a count"
   },
   "report": {
     "title": "Result",
