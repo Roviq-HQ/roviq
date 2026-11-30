@@ -4,6 +4,7 @@ import {
   check,
   customType,
   date,
+  foreignKey,
   index,
   pgTable,
   timestamp,
@@ -12,9 +13,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
+import { tenantColumns } from '../common/columns';
 import { userIdentifierType } from '../common/enums';
-import { userScopedPolicies } from '../common/rls-policies';
+import { tenantPolicies } from '../common/rls-policies';
+import { institutes } from '../tenant/institutes';
 
 /**
  * Drizzle custom type for BYTEA columns storing AES-256-GCM encrypted data.
@@ -36,16 +38,11 @@ export const encryptedBytea = customType<{
 });
 
 /**
- * Government-issued identity documents — platform-level, keyed by user.
- * RLS: readable only where the user holds a membership; writes are admin-only.
+ * Identity numbers an institute records about a person (Aadhaar, PAN, board numbers). Each
+ * institute holds its own rows; another institute of the same person cannot read them.
  *
- * Sensitive identifiers (Aadhaar, PAN) use application-level AES-256-GCM
- * encryption via `IDENTITY_ENCRYPTION_KEY`. Non-sensitive identifiers
- * (APAAR, PEN, registration numbers) stored in `value_plain`.
- *
- * The CHECK constraint enforces that either:
- * - Encrypted path: `value_encrypted`, `value_hash`, and `value_masked` are all set, OR
- * - Plain path: `value_plain` is set
+ * Aadhaar and PAN are stored encrypted (AES-256-GCM, `IDENTITY_ENCRYPTION_KEY`) with a mask for
+ * display; the other types are stored readable in `value_plain`. The CHECKs hold that split.
  */
 export const userIdentifiers = pgTable(
   'user_identifiers',
@@ -78,7 +75,11 @@ export const userIdentifiers = pgTable(
 
     /** AES-256-GCM encrypted value — for Aadhaar, PAN (DPDP Act compliance) */
     valueEncrypted: encryptedBytea('value_encrypted'),
-    /** SHA-256 hash for duplicate detection lookups (e.g., Aadhaar dedup during admission) */
+    /**
+     * Keyed fingerprint of an encrypted value (`IdentityCryptoService.fingerprint`, 64 hex
+     * characters), for finding the same number again inside the institute. Never a plain hash:
+     * a 12-digit number can be recovered from one by trying every number.
+     */
     valueHash: varchar('value_hash', { length: 64 }),
     /** Unencrypted value — for non-sensitive identifiers (APAAR, PEN, registration numbers) */
     valuePlain: varchar('value_plain', { length: 50 }),
@@ -93,7 +94,7 @@ export const userIdentifiers = pgTable(
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
     verifiedBy: uuid('verified_by').references(() => users.id),
 
-    ...entityColumns,
+    ...tenantColumns,
   },
   (table) => [
     /**
@@ -118,13 +119,21 @@ export const userIdentifiers = pgTable(
         AND ${table.valueMasked} IS NOT NULL
       )`,
     ),
-    /** Only one identifier per type per user */
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [institutes.id],
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    /** One number of each type per person in an institute. */
     uniqueIndex('uq_identifier_user_type')
-      .on(table.userId, table.type)
+      .on(table.tenantId, table.userId, table.type)
       .where(sql`${table.deletedAt} IS NULL`),
-    /** Aadhaar lookup by hash for duplicate detection during admission */
-    index('idx_identifiers_aadhaar_hash').on(table.valueHash).where(sql`type = 'AADHAAR'`),
+    /** One person per Aadhaar or PAN in an institute; a removed row releases the number. */
+    uniqueIndex('uq_identifier_tenant_hash')
+      .on(table.tenantId, table.type, table.valueHash)
+      .where(sql`${table.valueHash} IS NOT NULL AND ${table.deletedAt} IS NULL`),
     index('idx_user_identifiers_user_id').on(table.userId),
-    ...userScopedPolicies('user_identifiers'),
+    ...tenantPolicies('user_identifiers'),
   ],
 );

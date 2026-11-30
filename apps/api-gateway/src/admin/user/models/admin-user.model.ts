@@ -135,6 +135,9 @@ export class AdminUserIdentifierModel {
   @Field(() => UserIdentifierType)
   type!: UserIdentifierType;
 
+  @Field(() => I18nTextScalar, { description: 'The institute that recorded the number' })
+  instituteName!: I18nContent;
+
   @Field(() => String, {
     nullable: true,
     description:

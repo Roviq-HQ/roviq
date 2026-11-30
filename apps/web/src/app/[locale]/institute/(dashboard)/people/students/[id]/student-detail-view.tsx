@@ -151,6 +151,7 @@ import {
   useUploadStudentDocument,
 } from '../use-students';
 import { RemoveDocumentButton } from './remove-document-button';
+import { StudentIdentifiersCard } from './student-identifiers-card';
 import {
   AdmissionInfoSection,
   MedicalInfoSection,
@@ -870,22 +871,25 @@ function ProfileTab({ student, refetch }: { student: StudentDetailNode; refetch:
   const t = useTranslations('students');
   // The form, its reset and its local draft are only for roles that can save it.
   return (
-    <Can I="update" a="Student" passThrough>
-      {(canEdit: boolean) =>
-        canEdit ? (
-          <ProfileForm student={student} refetch={refetch} />
-        ) : (
-          <Card className="print:break-inside-avoid">
-            <CardHeader>
-              <CardTitle>{t('detail.profile.title')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <StudentProfileReadOnly student={student} />
-            </CardContent>
-          </Card>
-        )
-      }
-    </Can>
+    <div className="space-y-6">
+      <Can I="update" a="Student" passThrough>
+        {(canEdit: boolean) =>
+          canEdit ? (
+            <ProfileForm student={student} refetch={refetch} />
+          ) : (
+            <Card className="print:break-inside-avoid">
+              <CardHeader>
+                <CardTitle>{t('detail.profile.title')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <StudentProfileReadOnly student={student} />
+              </CardContent>
+            </Card>
+          )
+        }
+      </Can>
+      <StudentIdentifiersCard studentProfileId={student.id} />
+    </div>
   );
 }
 

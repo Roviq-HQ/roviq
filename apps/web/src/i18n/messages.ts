@@ -51,6 +51,7 @@ import enSessions from '../../messages/en/sessions.json';
 import enSettings from '../../messages/en/settings.json';
 import enSignInDetails from '../../messages/en/signInDetails.json';
 import enStaff from '../../messages/en/staff.json';
+import enStudentIdentifiers from '../../messages/en/studentIdentifiers.json';
 import enStudentImport from '../../messages/en/studentImport.json';
 import enStudents from '../../messages/en/students.json';
 import enTimetable from '../../messages/en/timetable.json';
@@ -106,6 +107,7 @@ import hiSessions from '../../messages/hi/sessions.json';
 import hiSettings from '../../messages/hi/settings.json';
 import hiSignInDetails from '../../messages/hi/signInDetails.json';
 import hiStaff from '../../messages/hi/staff.json';
+import hiStudentIdentifiers from '../../messages/hi/studentIdentifiers.json';
 import hiStudentImport from '../../messages/hi/studentImport.json';
 import hiStudents from '../../messages/hi/students.json';
 import hiTimetable from '../../messages/hi/timetable.json';
@@ -163,6 +165,7 @@ const en = {
   sessions: enSessions,
   settings: enSettings,
   staff: enStaff,
+  studentIdentifiers: enStudentIdentifiers,
   students: enStudents,
   studentImport: enStudentImport,
   timetable: enTimetable,
@@ -221,6 +224,7 @@ const hi = {
   sessions: hiSessions,
   settings: hiSettings,
   staff: hiStaff,
+  studentIdentifiers: hiStudentIdentifiers,
   students: hiStudents,
   studentImport: hiStudentImport,
   timetable: hiTimetable,

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CryptoModule } from '@roviq/crypto';
 import { AuthModule } from '../../auth/auth.module';
 import { FilesModule } from '../../files/files.module';
 import { StudentRepositoryModule } from './repositories/student-repository.module';
@@ -12,18 +13,22 @@ import {
 } from './student-bulk-import.resolver';
 import { StudentBulkImportService } from './student-bulk-import.service';
 import { StudentEventHandler } from './student-event.handler';
+import { StudentIdentifierResolver } from './student-identifier.resolver';
+import { StudentIdentifierService } from './student-identifier.service';
 import { StudentQueryService } from './student-query.service';
 import { StudentReadRepository } from './student-read.repository';
 import { BulkStudentImportWorkerService } from './workflows/bulk-student-import.worker';
 
 @Module({
-  imports: [AuthModule, FilesModule, StudentRepositoryModule],
+  imports: [AuthModule, CryptoModule, FilesModule, StudentRepositoryModule],
   controllers: [StudentEventHandler],
   providers: [
     StudentService,
     StudentQueryService,
     StudentReadRepository,
     StudentResolver,
+    StudentIdentifierService,
+    StudentIdentifierResolver,
     StudentAcademicService,
     StudentAcademicResolver,
     StudentBulkImportService,

@@ -1,8 +1,9 @@
 /**
  * M1 User Profile Schema Integration Tests (ROV-151).
  *
- * Verifies platform-level tables: user_profiles, user_identifiers,
- * user_documents, user_addresses — keyed by user, RLS via userScopedPolicies().
+ * Verifies user_profiles, user_documents and user_addresses (platform-level, keyed by user, RLS
+ * via userScopedPolicies()) and the CHECKs of user_identifiers (per institute; its role rules are
+ * in user-identifiers.integration.spec.ts).
  *
  * Run: pnpm nx test database --testPathPattern=user-profiles-schema
  */
@@ -17,6 +18,8 @@ const SUPERUSER_URL = TEST_SUPERUSER_URL;
 /** Use the same admin user from the seed for FK references */
 const SEED = {
   USER_ADMIN: '00000000-0000-7000-a000-000000000201',
+  /** The institute the admin user is a member of. */
+  INSTITUTE: '00000000-0000-7000-a000-000000000101',
   USER_TEACHER: '00000000-0000-7000-a000-000000000202',
 };
 
@@ -190,8 +193,8 @@ describe('ROV-151: user_identifiers', () => {
 
       const identId = 'eeeeeeee-2001-0001-0001-000000000001';
       await client.query(
-        `INSERT INTO user_identifiers (id, user_id, type, value_encrypted, value_hash, value_masked, created_by, updated_by)
-         VALUES ($1, $2, '${UserIdentifierType.AADHAAR}', $3, $4, $5, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+        `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, value_hash, value_masked, created_by, updated_by)
+         VALUES ('${SEED.INSTITUTE}', $1, $2, '${UserIdentifierType.AADHAAR}', $3, $4, $5, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
         [identId, SEED.USER_ADMIN, packed, hash, masked],
       );
 
@@ -219,8 +222,8 @@ describe('ROV-151: user_identifiers', () => {
     await inTransaction(async (client) => {
       const err = await client
         .query(
-          `INSERT INTO user_identifiers (id, user_id, type, value_plain, created_by, updated_by)
-           VALUES ($1, $2, 'invalid_type', 'SOME123', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_plain, created_by, updated_by)
+           VALUES ('${SEED.INSTITUTE}', $1, $2, 'invalid_type', 'SOME123', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           ['eeeeeeee-2002-0001-0001-000000000001', SEED.USER_ADMIN],
         )
         .catch((e: Error) => e);
@@ -230,19 +233,19 @@ describe('ROV-151: user_identifiers', () => {
     });
   });
 
-  it('UNIQUE(user_id, type) rejects duplicate identifier type per user', async () => {
+  it('UNIQUE(tenant_id, user_id, type) rejects a second number of one type in an institute', async () => {
     await inTransaction(async (client) => {
       const id1 = 'eeeeeeee-2003-0001-0001-000000000001';
       const id2 = 'eeeeeeee-2003-0001-0001-000000000002';
 
       await client.query(
-        `INSERT INTO user_identifiers (id, user_id, type, value_plain, created_by, updated_by) VALUES ($1, $2, '${UserIdentifierType.APAAR}', 'APAAR001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+        `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_plain, created_by, updated_by) VALUES ('${SEED.INSTITUTE}', $1, $2, '${UserIdentifierType.APAAR}', 'APAAR001', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
         [id1, SEED.USER_ADMIN],
       );
 
       const err = await client
         .query(
-          `INSERT INTO user_identifiers (id, user_id, type, value_plain, created_by, updated_by) VALUES ($1, $2, '${UserIdentifierType.APAAR}', 'APAAR002', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_plain, created_by, updated_by) VALUES ('${SEED.INSTITUTE}', $1, $2, '${UserIdentifierType.APAAR}', 'APAAR002', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           [id2, SEED.USER_ADMIN],
         )
         .catch((e: Error) => e);
@@ -256,8 +259,8 @@ describe('ROV-151: user_identifiers', () => {
     await inTransaction(async (client) => {
       const err = await client
         .query(
-          `INSERT INTO user_identifiers (id, user_id, type, created_by, updated_by)
-           VALUES ($1, $2, '${UserIdentifierType.PAN}', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, created_by, updated_by)
+           VALUES ('${SEED.INSTITUTE}', $1, $2, '${UserIdentifierType.PAN}', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           ['eeeeeeee-2004-0001-0001-000000000001', SEED.USER_ADMIN],
         )
         .catch((e: Error) => e);
@@ -275,7 +278,7 @@ describe('ROV-151: user_identifiers', () => {
     await inTransaction(async (client) => {
       const err = await client
         .query(
-          `INSERT INTO user_identifiers (id, user_id, type, value_plain, created_by, updated_by) VALUES ($1, $2, $3, '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_plain, created_by, updated_by) VALUES ('${SEED.INSTITUTE}', $1, $2, $3, '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           ['eeeeeeee-2005-0001-0001-000000000001', SEED.USER_ADMIN, type],
         )
         .catch((e: Error) => e);
@@ -292,8 +295,8 @@ describe('ROV-151: user_identifiers', () => {
     await inTransaction(async (client) => {
       const err = await client
         .query(
-          `INSERT INTO user_identifiers (id, user_id, type, value_encrypted, value_hash, value_masked, value_plain, created_by, updated_by)
-           VALUES ($1, $2, $3, '\\x00', $4, 'XXXX-XXXX-2346', '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, value_hash, value_masked, value_plain, created_by, updated_by)
+           VALUES ('${SEED.INSTITUTE}', $1, $2, $3, '\\x00', $4, 'XXXX-XXXX-2346', '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           [
             'eeeeeeee-2006-0001-0001-000000000001',
             SEED.USER_ADMIN,
@@ -311,7 +314,7 @@ describe('ROV-151: user_identifiers', () => {
   it('non-sensitive type (APAAR) may still use value_plain', async () => {
     await inTransaction(async (client) => {
       const res = await client.query(
-        `INSERT INTO user_identifiers (id, user_id, type, value_plain, created_by, updated_by) VALUES ($1, $2, $3, 'APAAR123', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000') RETURNING value_plain`,
+        `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_plain, created_by, updated_by) VALUES ('${SEED.INSTITUTE}', $1, $2, $3, 'APAAR123', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000') RETURNING value_plain`,
         ['eeeeeeee-2007-0001-0001-000000000001', SEED.USER_ADMIN, UserIdentifierType.APAAR],
       );
       expect(res.rows[0].value_plain).toBe('APAAR123');

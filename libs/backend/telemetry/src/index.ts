@@ -13,6 +13,7 @@ export {
   LOG_FIELDS,
   listedLogSerializers,
   serializeError,
+  stackWithoutQueryValues,
   withoutQueryValues,
 } from './log-fields';
 export { createLogger, rootLogger } from './logger';

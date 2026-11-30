@@ -19,7 +19,8 @@ const mockEmit = vi.fn().mockResolvedValue(undefined);
 const mockAuditEmitter = createMock<AuditEmitter>({ emit: mockEmit });
 
 // ── Mock NoAudit decorator (Reflector.createDecorator returns a symbol-like ref) ──
-const { mockNoAudit, mockAuditInstitute, mockMarked } = vi.hoisted(() => ({
+const { mockNoAudit, mockAuditInstitute, mockAuditEntity, mockMarked } = vi.hoisted(() => ({
+  mockAuditEntity: Symbol('AuditEntity'),
   mockNoAudit: Symbol('NoAudit'),
   mockAuditInstitute: Symbol('AuditInstitute'),
   mockMarked: vi.fn<(req: object) => string | null>(),
@@ -34,6 +35,7 @@ vi.mock('@roviq/audit', async () => ({
   AuditModule: vi.fn(),
   NoAudit: mockNoAudit,
   AuditInstitute: mockAuditInstitute,
+  AuditEntity: mockAuditEntity,
   markedAuditInstitute: mockMarked,
 }));
 
@@ -710,6 +712,69 @@ describe('AuditInterceptor', () => {
         },
         complete: () => reject(new Error('Expected error')),
       });
+    });
+  });
+
+  it('should take the entity, its id and the action from @AuditEntity, the id on success only', async () => {
+    const options = {
+      entityType: 'Student',
+      idFrom: 'input.studentProfileId',
+      actionType: 'DELETE',
+    };
+    mockReflector.get.mockImplementation((key: unknown) =>
+      key === mockAuditEntity ? options : undefined,
+    );
+    const id = '0190a0b0-0000-7000-8000-000000000001';
+    const call = () =>
+      createMockGqlContext({
+        fieldName: 'removeThing',
+        args: { input: { studentProfileId: id } },
+      });
+    const ok = call();
+    mockGqlCreate(ok.gqlContext);
+    await subscribeAndExpect(
+      interceptor.intercept(ok.context, createMockCallHandler({ id: 'row-id' })),
+      () => {
+        expect(mockEmit.mock.calls[0][0]).toMatchObject({
+          action: 'removeThing',
+          actionType: 'DELETE',
+          entityType: 'Student',
+          entityId: id,
+        });
+      },
+    );
+    const refused = call();
+    mockGqlCreate(refused.gqlContext);
+    await new Promise<void>((resolve) => {
+      interceptor
+        .intercept(refused.context, createErrorCallHandler(new Error('no')))
+        .subscribe({ error: () => resolve() });
+    });
+    await vi.waitFor(() => expect(mockEmit).toHaveBeenCalledTimes(2));
+    expect(mockEmit.mock.calls[1][0]).toMatchObject({
+      actionType: 'DELETE',
+      entityType: 'Student',
+      entityId: null,
+    });
+  });
+
+  it('should keep the values of a failed query out of the error text', async () => {
+    const { context, gqlContext } = createMockGqlContext({ fieldName: 'createStudent' });
+    mockGqlCreate(gqlContext);
+    const error = new Error('Failed query: insert into "t" ("secret") values ($1)\nparams: 98765');
+
+    await new Promise<void>((resolve) => {
+      interceptor
+        .intercept(context, createErrorCallHandler(error))
+        .subscribe({ error: () => resolve() });
+    });
+
+    await vi.waitFor(() => expect(mockEmit).toHaveBeenCalledOnce());
+    expect(mockEmit.mock.calls[0][0].metadata).toMatchObject({
+      error: {
+        message:
+          'Failed query: insert into "t" ("secret") values ($1)\nparams: [values not logged]',
+      },
     });
   });
 

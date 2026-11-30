@@ -126,30 +126,31 @@
     "joinedOn": "{date} को जुड़े"
   },
   "identity": {
-    "empty": "कोई पहचान दस्तावेज़ दर्ज नहीं है।",
-    "maskingNote": "आधार के सिर्फ़ अंतिम 4 अंक दिखते हैं। पूरा आधार और PAN नंबर ब्राउज़र को कभी नहीं भेजा जाता।",
+    "empty": "कोई आईडी नंबर सेव नहीं है।",
+    "maskingNote": "आधार के सिर्फ़ आख़िरी चार अंक दिखते हैं। पूरा आधार और PAN नंबर ब्राउज़र को कभी नहीं भेजा जाता।",
     "hidden": "छिपा हुआ",
     "verified": "वेरिफ़ाइड",
     "unverified": "वेरिफ़ाइड नहीं",
     "columns": {
       "type": "टाइप",
+      "institute": "संस्थान",
       "value": "नंबर",
       "verified": "वेरिफ़िकेशन",
-      "issuingAuthority": "जारीकर्ता"
+      "issuingAuthority": "किसने जारी किया"
     },
     "types": {
       "AADHAAR": "आधार",
       "PAN": "PAN",
       "PASSPORT": "पासपोर्ट",
-      "VOTER_ID": "मतदाता पहचान पत्र",
-      "APAAR": "APAAR ID",
+      "VOTER_ID": "वोटर आईडी",
+      "APAAR": "APAAR आईडी",
       "PEN": "PEN",
-      "CBSE_REGISTRATION": "CBSE रजिस्ट्रेशन संख्या",
-      "BSEH_ENROLLMENT": "BSEH एनरोलमेंट संख्या",
-      "SHALA_DARPAN_ID": "शाला दर्पण ID",
+      "CBSE_REGISTRATION": "CBSE रजिस्ट्रेशन नंबर",
+      "BSEH_ENROLLMENT": "BSEH एनरोलमेंट नंबर",
+      "SHALA_DARPAN_ID": "शाला दर्पण आईडी",
       "PARIVAR_PEHCHAN_PATRA": "परिवार पहचान पत्र",
       "JAN_AADHAAR": "जन आधार",
-      "MIGRATION_CERTIFICATE": "माइग्रेशन सर्टिफिकेट संख्या"
+      "MIGRATION_CERTIFICATE": "माइग्रेशन सर्टिफ़िकेट नंबर"
     }
   },
   "documents": {

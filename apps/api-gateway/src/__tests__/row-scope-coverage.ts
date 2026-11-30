@@ -212,6 +212,10 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     how: 'predicate',
     spec: 'apps/api-gateway/src/__tests__/student-read-authorization.integration.spec.ts',
   },
+  listStudentIdentifiers: {
+    how: 'predicate',
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-identifier.integration.spec.ts',
+  },
   listStudents: {
     how: 'predicate',
     spec: 'apps/api-gateway/src/__tests__/student-read-authorization.integration.spec.ts',

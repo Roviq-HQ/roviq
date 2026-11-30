@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { ACTIVITY_EVENT_TYPES } from '@roviq/common-types';
+import { ACTIVITY_EVENT_TYPES, identifierDisplayValue } from '@roviq/common-types';
 import {
   authEvents,
   DRIZZLE_DB,
   type DrizzleDB,
   filesLive,
+  institutes,
   institutesLive,
   membershipsLive,
   mkAdminCtx,
@@ -54,26 +55,10 @@ import type {
   AdminUserStatisticsRecord,
 } from './types';
 
-/** Encrypted identifier types: only the stored mask may leave the database. */
-const SENSITIVE_IDENTIFIER_TYPES = new Set(['AADHAAR', 'PAN']);
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Postgres text form keeps microseconds; a JS Date would round them away and skip rows. */
 const createdAtText = sql<string>`${usersLive.createdAt}::text`;
-
-/** Aadhaar is shown as its last four digits only, whatever format the stored mask uses. */
-export function identifierDisplayValue(
-  type: string,
-  valueMasked: string | null,
-  valuePlain: string | null,
-): string | null {
-  if (!SENSITIVE_IDENTIFIER_TYPES.has(type)) return valuePlain ?? valueMasked;
-  if (!valueMasked) return null;
-  if (type !== 'AADHAAR') return valueMasked;
-  const lastFour = valueMasked.replace(/\D/g, '').slice(-4);
-  return lastFour.length === 4 ? `XXXX XXXX ${lastFour}` : null;
-}
 
 @Injectable()
 export class AdminUserDrizzleRepository extends AdminUserRepository {
@@ -360,14 +345,16 @@ export class AdminUserDrizzleRepository extends AdminUserRepository {
             .select({
               id: userIdentifiersLive.id,
               type: userIdentifiersLive.type,
+              instituteName: institutes.name,
               valueMasked: userIdentifiersLive.valueMasked,
               valuePlain: userIdentifiersLive.valuePlain,
               isVerified: userIdentifiersLive.isVerified,
               issuingAuthority: userIdentifiersLive.issuingAuthority,
             })
             .from(userIdentifiersLive)
+            .innerJoin(institutes, eq(institutes.id, userIdentifiersLive.tenantId)) // allow-base-read: a deleted institute's numbers are still held
             .where(eq(userIdentifiersLive.userId, userId))
-            .orderBy(asc(userIdentifiersLive.type)),
+            .orderBy(asc(userIdentifiersLive.type), asc(userIdentifiersLive.tenantId)),
           tx
             .select({
               id: userDocumentsLive.id,

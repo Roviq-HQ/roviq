@@ -405,6 +405,10 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.userIdentifiers.userId,
       to: r.users.id,
     }),
+    institute: r.one.institutes({
+      from: r.userIdentifiers.tenantId,
+      to: r.institutes.id,
+    }),
     verifier: r.one.users({
       from: r.userIdentifiers.verifiedBy,
       to: r.users.id,

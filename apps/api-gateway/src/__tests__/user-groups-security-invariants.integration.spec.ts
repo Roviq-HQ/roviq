@@ -80,7 +80,8 @@ const USER_GROUPS_TABLES = [
   'user_profiles',
 ];
 
-// Keyed by user, not tenant: a row is visible only where its user holds a membership.
+// About a person, keyed by user: visible only where the user holds a membership, and the identity
+// numbers only in the institute that recorded them.
 // `resellerReads`: the reseller role reads the names in `user_profiles` and nothing of the others.
 const USER_SCOPED_TABLES: {
   name: string;
@@ -386,10 +387,13 @@ describe('ROV-205 User & Groups security invariants against PostgreSQL', () => {
       );
       const personal = [student.userId, foreignStudent.userId];
       await tx.insert(userIdentifiers).values(
-        personal.map((userId) => ({
+        [
+          { userId: student.userId, tenantId: tenant.tenantId },
+          { userId: foreignStudent.userId, tenantId: foreignTenant.tenantId },
+        ].map((owner) => ({
           createdBy: SYSTEM_USER_ID,
           updatedBy: SYSTEM_USER_ID,
-          userId,
+          ...owner,
           type: UserIdentifierType.APAAR,
           valuePlain: '123456789012',
         })),

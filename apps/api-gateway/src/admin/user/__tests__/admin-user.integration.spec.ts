@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import {
   authEvents,
   files,
+  institutes,
   memberships,
   mkAdminCtx,
   phoneNumbers,
@@ -46,7 +47,7 @@ const GET_USER = /* GraphQL */ `
       memberships { tenantId instituteName roleName status }
       resellerMemberships { id }
       platformMembership { id }
-      identifiers { type displayValue isVerified }
+      identifiers { type instituteName displayValue isVerified }
       documents { type isVerified files { id name contentType url } }
       addresses { type city district }
     }
@@ -139,6 +140,7 @@ describe('Admin user queries (integration)', () => {
       await tx.insert(userIdentifiers).values([
         {
           userId,
+          tenantId: instituteA.tenantId,
           type: 'AADHAAR',
           valueEncrypted: Buffer.from('ciphertext'),
           valueHash: 'a'.repeat(64),
@@ -146,7 +148,21 @@ describe('Admin user queries (integration)', () => {
           isVerified: true,
           ...audit,
         },
-        { userId, type: 'APAAR', valuePlain: '123456789012', ...audit },
+        // The same type once per institute that recorded it.
+        {
+          userId,
+          tenantId: instituteA.tenantId,
+          type: 'APAAR',
+          valuePlain: '123456789012',
+          ...audit,
+        },
+        {
+          userId,
+          tenantId: instituteB.tenantId,
+          type: 'APAAR',
+          valuePlain: '210987654321',
+          ...audit,
+        },
       ]);
       const [document] = await tx
         .insert(userDocuments)
@@ -221,7 +237,12 @@ describe('Admin user queries (integration)', () => {
         memberships: Array<{ tenantId: string; instituteName: Record<string, string> }>;
         resellerMemberships: unknown[];
         platformMembership: unknown;
-        identifiers: Array<{ type: string; displayValue: string; isVerified: boolean }>;
+        identifiers: Array<{
+          type: string;
+          instituteName: Record<string, string>;
+          displayValue: string;
+          isVerified: boolean;
+        }>;
         documents: Array<{
           type: string;
           isVerified: boolean;
@@ -251,8 +272,24 @@ describe('Admin user queries (integration)', () => {
     expect(user?.resellerMemberships).toEqual([]);
     expect(user?.platformMembership).toBeNull();
     expect(user?.identifiers).toEqual([
-      { type: 'AADHAAR', displayValue: 'XXXX XXXX 4321', isVerified: true },
-      { type: 'APAAR', displayValue: '123456789012', isVerified: false },
+      {
+        type: 'AADHAAR',
+        instituteName: { en: `Test Institute ${run}a` },
+        displayValue: 'XXXX-XXXX-4321',
+        isVerified: true,
+      },
+      {
+        type: 'APAAR',
+        instituteName: { en: `Test Institute ${run}a` },
+        displayValue: '123456789012',
+        isVerified: false,
+      },
+      {
+        type: 'APAAR',
+        instituteName: { en: `Test Institute ${run}b` },
+        displayValue: '210987654321',
+        isVerified: false,
+      },
     ]);
     expect(user?.documents).toEqual([
       {
@@ -306,6 +343,30 @@ describe('Admin user queries (integration)', () => {
 
       expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
     });
+  });
+
+  it('lists the identity numbers a deleted institute recorded', async () => {
+    const setDeleted = (deletedAt: Date | null) =>
+      withAdmin(result.db, mkAdminCtx('test:admin-user'), (tx) =>
+        tx
+          .update(institutes)
+          .set({ deletedAt, deletedBy: deletedAt && SYSTEM_USER_ID })
+          .where(eq(institutes.id, instituteB.tenantId)),
+      );
+    await setDeleted(new Date());
+    try {
+      const res = await gql<{
+        adminGetUser: { identifiers: Array<{ displayValue: string }> };
+      }>(GET_USER, { userId: instituteA.userId });
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.adminGetUser.identifiers.map(({ displayValue }) => displayValue)).toEqual([
+        'XXXX-XXXX-4321',
+        '123456789012',
+        '210987654321',
+      ]);
+    } finally {
+      await setDeleted(null);
+    }
   });
 
   it('returns NOT_FOUND for an unknown user and rejects a malformed id', async () => {

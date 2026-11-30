@@ -4,7 +4,7 @@
 
 import type { Attributes, AttributeValue } from '@opentelemetry/api';
 import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base';
-import { withoutQueryValues } from './log-fields';
+import { stackWithoutQueryValues, withoutQueryValues } from './log-fields';
 
 export const SPAN_ATTRIBUTES: ReadonlySet<string> = new Set([
   // HTTP, old and new names of the same facts: method, route, path, status, sizes.
@@ -92,7 +92,9 @@ const ADDRESS_ATTRIBUTES: ReadonlySet<string> = new Set(['http.target', 'http.ur
 function listedValue(key: string, value: AttributeValue | undefined): AttributeValue | undefined {
   if (typeof value !== 'string') return value;
   if (ADDRESS_ATTRIBUTES.has(key)) return value.split('?', 1)[0];
-  return withoutQueryValues(value);
+  return key === 'exception.stacktrace'
+    ? stackWithoutQueryValues(value)
+    : withoutQueryValues(value);
 }
 
 /** Keep the listed attributes; `dropped` collects the names of the others. */

@@ -87,6 +87,8 @@ export interface AdminUserPlatformMembershipRecord {
 export interface AdminUserIdentifierRecord {
   id: string;
   type: UserIdentifierType;
+  /** The institute that recorded the number. */
+  instituteName: I18nContent;
   /** Never the raw value of an encrypted identifier — see the repository. */
   displayValue: string | null;
   isVerified: boolean;

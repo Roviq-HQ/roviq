@@ -6,6 +6,7 @@ import {
   keepListedLogFields,
   LOG_FIELDS,
   serializeError,
+  stackWithoutQueryValues,
   withoutQueryValues,
 } from '../log-fields';
 
@@ -64,16 +65,67 @@ describe('keepListedLogFields', () => {
 });
 
 describe('withoutQueryValues', () => {
-  it('should cut the parameter values and keep the statement and the stack', () => {
-    const text = `Error: Failed query: select $1\nparams: ${PHONE},${NAME}\n    at run (db.ts:1:1)`;
+  it('should cut everything from the parameter values on', () => {
+    const message = 'Failed query: select $1\nparams: ';
+    const cut = 'Failed query: select $1\nparams: [values not logged]';
+    for (const value of [
+      PHONE,
+      `a\n at ${PHONE}`,
+      `a\n    at f (x.ts:1:1)\n${PHONE}`,
+      `\nparams: ${PHONE}`,
+    ]) {
+      expect(withoutQueryValues(message + value)).toBe(cut);
+    }
+  });
 
-    expect(withoutQueryValues(text)).toBe(
-      'Error: Failed query: select $1\nparams: [values not logged]\n    at run (db.ts:1:1)',
-    );
+  it.each([
+    [
+      `invalid input syntax for type uuid: "${PHONE}"`,
+      'invalid input syntax for type uuid: [values not logged]',
+    ],
+    [
+      `invalid input value for enum "Kind": "a"\n${PHONE}"`,
+      'invalid input value for enum "Kind": [values not logged]',
+    ],
+    [
+      `date/time field value out of range: "${PHONE}"`,
+      'date/time field value out of range: [values not logged]',
+    ],
+    [
+      `value "${PHONE}" is out of range for type integer`,
+      'value [values not logged] is out of range for type integer',
+    ],
+  ])('should cut the input a driver message quotes: %j', (text, expected) => {
+    expect(withoutQueryValues(text)).toBe(expected);
+  });
+
+  it('should keep the names a driver message quotes', () => {
+    const text = 'duplicate key value violates unique constraint "uq"';
+    expect(withoutQueryValues(text)).toBe(text);
   });
 
   it('should leave a text without query values as it is', () => {
     expect(withoutQueryValues('Could not reach NATS')).toBe('Could not reach NATS');
+  });
+});
+
+describe('stackWithoutQueryValues', () => {
+  const FRAMES = '\n    at run (db.ts:1:1)\n    at async main (app.ts:2:2)';
+
+  it('should keep the frames and cut the values, with and without the message', () => {
+    for (const value of [PHONE, `a\n at ${PHONE}`, `a\n    at ${PHONE}\nb`]) {
+      const message = `Failed query: select $1\nparams: ${value}`;
+      const expected = `Error: Failed query: select $1\nparams: [values not logged]${FRAMES}`;
+      expect(stackWithoutQueryValues(`Error: ${message}${FRAMES}`, message)).toBe(expected);
+      expect(stackWithoutQueryValues(`Error: ${message}${FRAMES}`)).toBe(expected);
+    }
+  });
+
+  it('should cut a value that ends like a frame when the message is known', () => {
+    const message = `Failed query: select $1\nparams: a\n    at ${PHONE} (x.ts:1:1)`;
+    expect(stackWithoutQueryValues(`Error: ${message}${FRAMES}`, message)).toBe(
+      `Error: Failed query: select $1\nparams: [values not logged]${FRAMES}`,
+    );
   });
 });
 
@@ -94,6 +146,16 @@ describe('serializeError', () => {
     });
     expect(JSON.stringify(logged)).not.toMatch(new RegExp(`${PHONE}|${NAME}|${PASSWORD}`));
     expect(JSON.stringify(logged)).toContain('insert into \\"users\\"');
+  });
+
+  it('should log no value that looks like a stack frame, in the error or its cause', () => {
+    const value = `a\n    at ${PHONE} (x.ts:1:1)`;
+    const error = new Error(`Failed query: select $1\nparams: ${value}`, {
+      cause: new Error(`invalid input syntax for type date: "${value}"`),
+    });
+    const logged = JSON.stringify(serializeError(error));
+    expect(logged).not.toContain(PHONE);
+    expect(logged).toContain('log-fields.spec');
   });
 
   it('should stop following causes after three levels', () => {

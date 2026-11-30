@@ -3,6 +3,8 @@ import { z } from 'zod';
 const HEX_KEY = /^[0-9a-fA-F]{64}$/;
 /** Used outside production when the key is unset; production refuses it. */
 export const DEV_MESSAGING_ENCRYPTION_KEY = '0'.repeat(64);
+/** Development and test only: a key everyone knows protects nothing. */
+export const DEV_IDENTITY_ENCRYPTION_KEY = '0'.repeat(64);
 
 const envSchema = z
   .looseObject({
@@ -58,6 +60,15 @@ const envSchema = z
       .regex(HEX_KEY, {
         error:
           'MESSAGING_ENCRYPTION_KEY — must be 64 hex characters (32 bytes); generate with: openssl rand -hex 32',
+      })
+      .optional(),
+
+    // Identity numbers (Aadhaar, PAN) are encrypted and fingerprinted with this key (ROV-272)
+    IDENTITY_ENCRYPTION_KEY: z
+      .string()
+      .regex(HEX_KEY, {
+        error:
+          'IDENTITY_ENCRYPTION_KEY — must be 64 hex characters (32 bytes); generate with: openssl rand -hex 32',
       })
       .optional(),
 
@@ -157,6 +168,21 @@ const envSchema = z
           'MESSAGING_ENCRYPTION_KEY — the all-zero development key is refused unless NODE_ENV is development or test; generate one with: openssl rand -hex 32',
       });
     }
+    if (env.IDENTITY_ENCRYPTION_KEY === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IDENTITY_ENCRYPTION_KEY'],
+        message:
+          'IDENTITY_ENCRYPTION_KEY — required unless NODE_ENV is development or test: 64 hex characters (32 bytes) that encrypt identity numbers; losing it loses every stored number',
+      });
+    } else if (env.IDENTITY_ENCRYPTION_KEY === DEV_IDENTITY_ENCRYPTION_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IDENTITY_ENCRYPTION_KEY'],
+        message:
+          'IDENTITY_ENCRYPTION_KEY — the all-zero development key is refused unless NODE_ENV is development or test; generate one with: openssl rand -hex 32',
+      });
+    }
     for (const issue of storageIssues(env)) ctx.addIssue({ code: 'custom', ...issue });
   });
 
@@ -251,5 +277,6 @@ export function validate(config: Record<string, unknown>) {
   return {
     ...result.data,
     MESSAGING_ENCRYPTION_KEY: result.data.MESSAGING_ENCRYPTION_KEY ?? DEV_MESSAGING_ENCRYPTION_KEY,
+    IDENTITY_ENCRYPTION_KEY: result.data.IDENTITY_ENCRYPTION_KEY ?? DEV_IDENTITY_ENCRYPTION_KEY,
   };
 }

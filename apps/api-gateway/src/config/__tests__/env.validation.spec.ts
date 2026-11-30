@@ -1,7 +1,11 @@
 import { ConfigService } from '@nestjs/config';
 import { MessagingTokenCipher } from '@roviq/crypto';
 import { describe, expect, it } from 'vitest';
-import { DEV_MESSAGING_ENCRYPTION_KEY, validate } from '../env.validation';
+import {
+  DEV_IDENTITY_ENCRYPTION_KEY,
+  DEV_MESSAGING_ENCRYPTION_KEY,
+  validate,
+} from '../env.validation';
 
 const BASE = {
   DATABASE_URL: 'postgresql://roviq_pooler@localhost/roviq',
@@ -30,6 +34,7 @@ const PROD = {
   S3_PUBLIC_BASE_URL: 'https://files.example.test',
   ALLOWED_ORIGINS: 'https://app.example.test,https://admin.app.example.test',
   MESSAGING_ENCRYPTION_KEY: REAL_KEY,
+  IDENTITY_ENCRYPTION_KEY: REAL_KEY,
 };
 
 describe('api-gateway env validation: MESSAGING_ENCRYPTION_KEY', () => {
@@ -91,6 +96,56 @@ describe('api-gateway env validation: MESSAGING_ENCRYPTION_KEY', () => {
     for (const key of ['', 'abc', 'g'.repeat(64), '0'.repeat(63)]) {
       expect(() => validate({ ...BASE, NODE_ENV: nodeEnv, MESSAGING_ENCRYPTION_KEY: key })).toThrow(
         'MESSAGING_ENCRYPTION_KEY — must be 64 hex characters',
+      );
+    }
+  });
+});
+
+describe('api-gateway env validation: IDENTITY_ENCRYPTION_KEY', () => {
+  it('should fill in the development key in development and test when it is unset', () => {
+    expect(validate({ ...BASE, NODE_ENV: 'development' }).IDENTITY_ENCRYPTION_KEY).toBe(
+      DEV_IDENTITY_ENCRYPTION_KEY,
+    );
+    expect(validate({ ...BASE, NODE_ENV: 'test' }).IDENTITY_ENCRYPTION_KEY).toBe(
+      DEV_IDENTITY_ENCRYPTION_KEY,
+    );
+  });
+
+  it('should keep a key that is set', () => {
+    expect(validate({ ...PROD, NODE_ENV: 'production' }).IDENTITY_ENCRYPTION_KEY).toBe(REAL_KEY);
+  });
+
+  it.each([
+    'production',
+    'staging',
+    undefined,
+  ])('should require the key when NODE_ENV is %s', (nodeEnv) => {
+    const { IDENTITY_ENCRYPTION_KEY: _removed, ...withoutKey } = PROD;
+    expect(() => validate({ ...withoutKey, NODE_ENV: nodeEnv })).toThrow(
+      'IDENTITY_ENCRYPTION_KEY — required unless NODE_ENV is development or test',
+    );
+  });
+
+  it('should refuse the all-zero development key outside development and test', () => {
+    for (const nodeEnv of ['production', 'staging', undefined]) {
+      expect(() =>
+        validate({
+          ...PROD,
+          NODE_ENV: nodeEnv,
+          IDENTITY_ENCRYPTION_KEY: DEV_IDENTITY_ENCRYPTION_KEY,
+        }),
+      ).toThrow('IDENTITY_ENCRYPTION_KEY — the all-zero development key is refused');
+    }
+  });
+
+  it.each([
+    'development',
+    'test',
+    'production',
+  ])('should refuse a malformed key when NODE_ENV is %s', (nodeEnv) => {
+    for (const key of ['', 'abc', 'g'.repeat(64), '0'.repeat(63)]) {
+      expect(() => validate({ ...PROD, NODE_ENV: nodeEnv, IDENTITY_ENCRYPTION_KEY: key })).toThrow(
+        'IDENTITY_ENCRYPTION_KEY — must be 64 hex characters',
       );
     }
   });

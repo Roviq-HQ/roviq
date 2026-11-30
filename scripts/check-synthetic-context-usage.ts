@@ -79,6 +79,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/privacy-notice/__tests__/privacy-notice.integration.spec.ts',
   // ROV-172: families, staff and the rows read back.
   'apps/api-gateway/src/institute/privacy/__tests__/grievance.integration.spec.ts',
+  // ROV-272: students, guardians and the stored rows read back.
+  'apps/api-gateway/src/institute/student/__tests__/student-identifier.integration.spec.ts',
   'apps/api-gateway/src/institute/examination/__tests__/examination-foreign-id.fixture.ts',
   // ROV-217 fixtures: student and parent roles, a guardian link and published instances.
   'apps/api-gateway/src/institute/examination/__tests__/report-card-own-access.integration.spec.ts',
