@@ -4,6 +4,7 @@ import {
   DataErasureStatus,
   ErasureKeepReason,
   ErasureRowKey,
+  ErasureRunStart,
   ErasureStudentState,
 } from '@roviq/common-types';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
@@ -17,6 +18,11 @@ registerEnumType(DataErasureStatus, {
 registerEnumType(DataErasureChannel, {
   name: 'DataErasureChannel',
   description: 'PORTAL: a guardian asked in the portal. WRITTEN: staff recorded it.',
+});
+registerEnumType(ErasureRunStart, {
+  name: 'ErasureRunStart',
+  description:
+    'STARTED: a run began. ALREADY_RUNNING: one is going. NOT_STARTED: approved, and its run could not be started now.',
 });
 registerEnumType(ErasureStudentState, { name: 'ErasureStudentState' });
 registerEnumType(ErasureRowKey, {
@@ -63,6 +69,9 @@ export class ErasureReportModel {
 
   @Field(() => Int, { description: 'Files removed from storage' })
   filesRemoved!: number;
+
+  @Field(() => Int, { description: 'Files kept because another record of the person uses them' })
+  filesKept!: number;
 }
 
 @ObjectType('DataErasureRequest')
@@ -75,7 +84,7 @@ export class DataErasureRequestModel {
 
   @Field(() => ErasurePersonModel, {
     nullable: true,
-    description: 'Null when the student was deleted',
+    description: 'Null for a guardian when the student was deleted',
   })
   student!: ErasurePersonModel | null;
 
@@ -147,6 +156,28 @@ export class DataErasureRequestModel {
 
   @Field({ description: 'The caller may take it back now' })
   canWithdraw!: boolean;
+
+  @Field({
+    description:
+      'The caller asked, is the guardian it came from, or is linked to the student as a guardian: somebody else approves it',
+  })
+  isOwnRequest!: boolean;
+
+  @Field(() => Boolean, {
+    nullable: true,
+    description:
+      'For staff: the guardian who asked still has access to the student. Null for a written request.',
+  })
+  requesterStillLinked!: boolean | null;
+}
+
+@ObjectType('DataErasureRun', { description: 'A request and whether its run was started' })
+export class DataErasureRunModel {
+  @Field(() => DataErasureRequestModel)
+  request!: DataErasureRequestModel;
+
+  @Field(() => ErasureRunStart)
+  run!: ErasureRunStart;
 }
 
 export const { ConnectionType: DataErasureRequestConnection } = createConnectionType(
@@ -159,11 +190,17 @@ export class ErasurePreviewItemModel {
   @Field(() => ErasureRowKey)
   key!: ErasureRowKey;
 
-  @Field(() => Int, { description: 'Records the institute holds now' })
-  count!: number;
-
   @Field({ description: 'The institute’s setup erases it for a student in this state' })
-  erased!: boolean;
+  ticked!: boolean;
+
+  @Field(() => Int, { description: 'Records an erasure would erase now' })
+  erased!: number;
+
+  @Field(() => Int, { description: 'Records an erasure would keep now' })
+  kept!: number;
+
+  @Field(() => ErasureKeepReason, { nullable: true })
+  reason!: ErasureKeepReason | null;
 }
 
 @ObjectType('ErasurePreview', { description: 'What an erasure would erase now; counts only' })
@@ -173,6 +210,9 @@ export class ErasurePreviewModel {
 
   @Field({ description: 'false: the institute has not set up what is erased; no items' })
   policySet!: boolean;
+
+  @Field(() => Int, { nullable: true, description: 'Version of the setup the items come from' })
+  policyVersion!: number | null;
 
   @Field(() => [ErasurePreviewItemModel])
   items!: ErasurePreviewItemModel[];

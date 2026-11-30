@@ -2515,6 +2515,11 @@ type DataErasureRequest {
   guardian: ErasurePerson
   id: ID!
 
+  """
+  The caller asked, is the guardian it came from, or is linked to the student as a guardian: somebody else approves it
+  """
+  isOwnRequest: Boolean!
+
   """Plain text with line breaks. For staff and for whoever wrote it."""
   note: String
 
@@ -2534,10 +2539,15 @@ type DataErasureRequest {
   """For staff"""
   requestedBy: ErasurePerson
   requestedByCaller: Boolean!
+
+  """
+  For staff: the guardian who asked still has access to the student. Null for a written request.
+  """
+  requesterStillLinked: Boolean
   startedAt: DateTime
   status: DataErasureStatus!
 
-  """Null when the student was deleted"""
+  """Null for a guardian when the student was deleted"""
   student: ErasurePerson
   studentProfileId: ID!
 
@@ -2554,6 +2564,12 @@ type DataErasureRequestConnection {
 type DataErasureRequestEdge {
   cursor: String!
   node: DataErasureRequest!
+}
+
+"""A request and whether its run was started"""
+type DataErasureRun {
+  request: DataErasureRequest!
+  run: ErasureRunStart!
 }
 
 """
@@ -3021,20 +3037,30 @@ type ErasurePreview {
 
   """false: the institute has not set up what is erased; no items"""
   policySet: Boolean!
+
+  """Version of the setup the items come from"""
+  policyVersion: Int
   studentState: ErasureStudentState!
 }
 
 type ErasurePreviewItem {
-  """Records the institute holds now"""
-  count: Int!
+  """Records an erasure would erase now"""
+  erased: Int!
+
+  """Records an erasure would keep now"""
+  kept: Int!
+  key: ErasureRowKey!
+  reason: ErasureKeepReason
 
   """The institute’s setup erases it for a student in this state"""
-  erased: Boolean!
-  key: ErasureRowKey!
+  ticked: Boolean!
 }
 
 """Counts of what a run erased and kept"""
 type ErasureReport {
+  """Files kept because another record of the person uses them"""
+  filesKept: Int!
+
   """Files removed from storage"""
   filesRemoved: Int!
   items: [ErasureReportItem!]!
@@ -3075,6 +3101,15 @@ enum ErasureRowKey {
   OPTIONAL_IDENTITY_NUMBERS
   OTHER_DOCUMENTS
   PHOTO
+}
+
+"""
+STARTED: a run began. ALREADY_RUNNING: one is going. NOT_STARTED: approved, and its run could not be started now.
+"""
+enum ErasureRunStart {
+  ALREADY_RUNNING
+  NOT_STARTED
+  STARTED
 }
 
 enum ErasureStudentState {
@@ -4921,9 +4956,9 @@ type Mutation {
   ): ApplicationModel!
 
   """
-  PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.
+  PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked and for a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.
   """
-  approveDataErasureRequest(id: ID!): DataErasureRequest!
+  approveDataErasureRequest(expectedPolicyVersion: Int!, expectedStudentState: ErasureStudentState!, id: ID!): DataErasureRun!
 
   """Approve a PENDING leave."""
   approveLeave(id: ID!): LeaveModel!
@@ -5378,9 +5413,9 @@ type Mutation {
   resumeSubscription(subscriptionId: ID!): SubscriptionModel!
 
   """
-  Run a FAILED request again, or an APPROVED one whose run did not start. It erases what was fixed at approval. Not available in an impersonation session.
+  Run a FAILED request again, an APPROVED one whose run did not start, or an IN_PROGRESS one whose run ended without a result; a run that is going is left alone. It erases what was fixed at approval. Not available in an impersonation session.
   """
-  retryDataErasureRequest(id: ID!): DataErasureRequest!
+  retryDataErasureRequest(id: ID!): DataErasureRun!
   revokeAllOtherSessions(currentRefreshToken: String!): Boolean!
 
   """
@@ -5570,7 +5605,7 @@ type Mutation {
   withdrawConsent(input: WithdrawConsentInput!): ConsentRecordModel!
 
   """
-  PENDING → WITHDRAWN. A guardian takes back their own request. Not available in an impersonation session.
+  PENDING → WITHDRAWN. Whoever asked takes it back, and nobody else. Not available in an impersonation session.
   """
   withdrawDataErasureRequest(id: ID!): DataErasureRequest!
 }

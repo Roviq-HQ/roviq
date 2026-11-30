@@ -3,6 +3,7 @@
  * what is erased is fixed at approval.
  */
 import { randomUUID } from 'node:crypto';
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuditEmitter } from '@roviq/audit';
 import {
@@ -27,6 +28,7 @@ import {
   type IntegrationAppResult,
   type TestInstitute,
 } from '@roviq/testing/integration';
+import { WorkflowExecutionAlreadyStartedError } from '@temporalio/client';
 import { and, eq } from 'drizzle-orm';
 import {
   afterAll,
@@ -44,14 +46,14 @@ import { AppModule } from '../../../app/app.module';
 import { BY, erasureFixtures, type Family, type Member } from './erasure-fixtures';
 
 const PERSON = '{ firstName lastName admissionNumber }';
-const REQUEST = `id studentProfileId channel status note overdue requestedByCaller canWithdraw rejectionReason studentState policyVersion eraseItems failureCode student ${PERSON} requestedBy ${PERSON} guardian ${PERSON} decidedBy ${PERSON} report { filesRemoved items { key erased kept reason } }`;
+const REQUEST = `id studentProfileId channel status note overdue requestedByCaller canWithdraw rejectionReason studentState policyVersion eraseItems failureCode student ${PERSON} requestedBy ${PERSON} guardian ${PERSON} decidedBy ${PERSON} isOwnRequest requesterStillLinked report { filesRemoved filesKept items { key erased kept reason } }`;
 const CREATE = /* GraphQL */ `mutation Create($input: RequestDataErasureInput!) { requestDataErasure(input: $input) { ${REQUEST} } }`;
 const ONE = /* GraphQL */ `query One($id: ID!) { dataErasureRequest(id: $id) { ${REQUEST} } }`;
 const LIST = /* GraphQL */ `query List($filter: DataErasureFilterInput, $first: Int, $after: String) { dataErasureRequests(filter: $filter, first: $first, after: $after) { totalCount pageInfo { hasNextPage endCursor } edges { node { ${REQUEST} } } } }`;
-const PREVIEW = /* GraphQL */ `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policySet items { key count erased } } }`;
+const PREVIEW = /* GraphQL */ `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policySet policyVersion items { key ticked erased kept reason } } }`;
 const WITHDRAW = /* GraphQL */ `mutation Withdraw($id: ID!) { withdrawDataErasureRequest(id: $id) { ${REQUEST} } }`;
-const APPROVE = /* GraphQL */ `mutation Approve($id: ID!) { approveDataErasureRequest(id: $id) { ${REQUEST} } }`;
-const RETRY = /* GraphQL */ `mutation Retry($id: ID!) { retryDataErasureRequest(id: $id) { ${REQUEST} } }`;
+const APPROVE = /* GraphQL */ `mutation Approve($id: ID!, $version: Int!, $state: ErasureStudentState!) { approveDataErasureRequest(id: $id, expectedPolicyVersion: $version, expectedStudentState: $state) { run request { ${REQUEST} } } }`;
+const RETRY = /* GraphQL */ `mutation Retry($id: ID!) { retryDataErasureRequest(id: $id) { run request { ${REQUEST} } } }`;
 const REJECT = /* GraphQL */ `mutation Reject($id: ID!, $reason: String!) { rejectDataErasureRequest(id: $id, input: { erasureRejectionText: $reason }) { ${REQUEST} } }`;
 const POLICY = /* GraphQL */ `{ dataErasurePolicy { version savedAt savedBy ${PERSON} rows { key enrolled left } } }`;
 const SAVE = /* GraphQL */ `mutation Save($input: SaveDataErasurePolicyInput!) { saveDataErasurePolicy(input: $input) { version savedBy ${PERSON} rows { key enrolled left } } }`;
@@ -70,10 +72,16 @@ interface Request {
   studentState: string | null;
   policyVersion: number | null;
   eraseItems: string[] | null;
+  isOwnRequest: boolean;
+  requesterStillLinked: boolean | null;
   student: unknown;
   requestedBy: unknown;
   guardian: unknown;
   decidedBy: unknown;
+}
+interface Run {
+  run: string;
+  request: Request;
 }
 interface Page {
   dataErasureRequests: {
@@ -119,6 +127,14 @@ describe('erasure requests (ROV-271)', () => {
     if (!res.data) throw new Error('requestDataErasure returned no data');
     return res.data.requestDataErasure;
   }
+  /** Approves what a preview of an enrolled student under the first setup showed. */
+  const approve = (token: string, id: string, shown: { version?: number; state?: string } = {}) =>
+    send<{ approveDataErasureRequest: Run }>(token, APPROVE, {
+      id,
+      version: 1,
+      state: 'ENROLLED',
+      ...shown,
+    });
   const countOf = async (tenantId: string) =>
     (
       await fx.asAdmin((tx) =>
@@ -232,6 +248,18 @@ describe('erasure requests (ROV-271)', () => {
           await ask(clerk.token, home.child.id, { guardianProfileId: other.guardianProfileId }),
         ),
       ).toBe(ErrorCode.GUARDIAN_NOT_FOUND);
+      // One whose access was closed is no source of a written request.
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({ accessRevokedAt: new Date(), accessRevokedBy: a.userId })
+          .where(eq(studentGuardianLinks.guardianProfileId, home.guardianProfileId)),
+      );
+      expect(
+        codeOf(
+          await ask(clerk.token, home.child.id, { guardianProfileId: home.guardianProfileId }),
+        ),
+      ).toBe(ErrorCode.GUARDIAN_NOT_FOUND);
       expect(await countOf(a.tenantId)).toBe(before);
     });
 
@@ -282,7 +310,7 @@ describe('erasure requests (ROV-271)', () => {
         await send(member.token, PREVIEW, { id: home.child.id }),
         await send(member.token, POLICY),
         await send(member.token, WITHDRAW, { id }),
-        await send(member.token, APPROVE, { id }),
+        await approve(member.token, id),
         await send(member.token, RETRY, { id }),
         await send(member.token, REJECT, { id, reason: REASON }),
         await send(member.token, SAVE, { input: { rows: rowsInput(), expectedVersion: 1 } }),
@@ -296,7 +324,7 @@ describe('erasure requests (ROV-271)', () => {
       const { id } = await asked(home.token, home.child.id);
       for (const token of [clerk.token, home.token]) {
         for (const [query, variables] of [
-          [APPROVE, { id }],
+          [APPROVE, { id, version: 1, state: 'ENROLLED' }],
           [RETRY, { id }],
           [REJECT, { id, reason: REASON }],
           [SAVE, { input: { rows: rowsInput(), expectedVersion: 1 } }],
@@ -323,7 +351,80 @@ describe('erasure requests (ROV-271)', () => {
       const theirs = await send<Page>(other.token, LIST);
       expect(theirs.data?.dataErasureRequests.edges[0]?.node.note).toBe('Private');
       const staff = await send<{ dataErasureRequest: Request }>(principal.token, ONE, { id });
-      expect(staff.data?.dataErasureRequest).toMatchObject({ note: 'Private', canWithdraw: true });
+      expect(staff.data?.dataErasureRequest).toMatchObject({
+        note: 'Private',
+        canWithdraw: false,
+        isOwnRequest: false,
+        requesterStillLinked: true,
+      });
+    });
+
+    it('should tell the staff when the guardian who asked has no access any more', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const linked = async (token: string) =>
+        (await send<{ dataErasureRequest: Request }>(token, ONE, { id })).data?.dataErasureRequest
+          .requesterStillLinked;
+      expect(await linked(principal.token)).toBe(true);
+      expect(await linked(home.token)).toBeNull();
+      const link = eq(studentGuardianLinks.studentProfileId, home.child.id);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({ accessRevokedAt: new Date(), accessRevokedBy: a.userId })
+          .where(link),
+      );
+      expect(await linked(principal.token)).toBe(false);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({
+            accessRevokedAt: null,
+            accessRevokedBy: null,
+            deletedAt: new Date(),
+            deletedBy: a.userId,
+          })
+          .where(link),
+      );
+      expect(await linked(principal.token)).toBe(false);
+      // It is a warning: the institute may still act on the request.
+      expect((await approve(principal.token, id)).errors).toBeUndefined();
+    });
+
+    it('should show the staff a deleted student’s name, number and preview, and approve', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentProfiles)
+          .set({ deletedAt: new Date(), deletedBy: a.userId })
+          .where(eq(studentProfiles.id, home.child.id)),
+      );
+      const seen = await send<{ dataErasureRequest: Request }>(principal.token, ONE, { id });
+      expect(seen.data?.dataErasureRequest.student).toMatchObject({
+        firstName: { en: 'Child' },
+        admissionNumber: expect.stringMatching(/^ERA-/),
+      });
+      const shown = await send<{ dataErasurePreview: { policyVersion: number } }>(
+        principal.token,
+        PREVIEW,
+        { id: home.child.id },
+      );
+      expect(shown.data?.dataErasurePreview.policyVersion).toBe(1);
+      const roleId = await fx.role(a, [
+        {
+          action: 'read',
+          subject: 'DataErasureRequest',
+          conditions: { studentProfileId: { $in: [home.child.id] } },
+        },
+      ]);
+      const limited = await fx.join(a, await fx.person('Limited'), roleId);
+      for (const token of [home.token, limited.token]) {
+        expect(codeOf(await send(token, PREVIEW, { id: home.child.id }))).toBe(
+          ErrorCode.STUDENT_NOT_FOUND,
+        );
+      }
+      expect((await approve(principal.token, id)).errors).toBeUndefined();
     });
 
     it('should page, and filter by student and status', async () => {
@@ -370,7 +471,11 @@ describe('erasure requests (ROV-271)', () => {
             ErrorCode.GUARDIAN_NOT_FOUND,
           ],
           [WITHDRAW, { id: foreignRequest }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
-          [APPROVE, { id: foreignRequest }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
+          [
+            APPROVE,
+            { id: foreignRequest, version: 1, state: 'ENROLLED' },
+            ErrorCode.ERASURE_REQUEST_NOT_FOUND,
+          ],
           [REJECT, { id: foreignRequest, reason: REASON }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
           [RETRY, { id: foreignRequest }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
         ] as const) {
@@ -406,6 +511,24 @@ describe('erasure requests (ROV-271)', () => {
       );
     });
 
+    it('should refuse the staff a guardian’s request, and let the recorder take back a written one', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      for (const token of [principal.token, adminToken]) {
+        const seen = await send<{ dataErasureRequest: Request }>(token, ONE, { id });
+        expect(seen.data?.dataErasureRequest.canWithdraw).toBe(false);
+        expect(codeOf(await send(token, WITHDRAW, { id }))).toBe(ErrorCode.FORBIDDEN);
+      }
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+      const other = await fx.family(a);
+      const written = await asked(principal.token, other.child.id);
+      expect(written.canWithdraw).toBe(true);
+      expect(codeOf(await send(adminToken, WITHDRAW, { id: written.id }))).toBe(
+        ErrorCode.FORBIDDEN,
+      );
+      expect((await send(principal.token, WITHDRAW, { id: written.id })).errors).toBeUndefined();
+    });
+
     it('should reject with a reason the family reads, once', async () => {
       const home = await fx.family(a);
       const { id } = await asked(home.token, home.child.id);
@@ -425,7 +548,7 @@ describe('erasure requests (ROV-271)', () => {
       });
       for (const [query, variables] of [
         [REJECT, { id, reason: REASON }],
-        [APPROVE, { id }],
+        [APPROVE, { id, version: 1, state: 'ENROLLED' }],
         [WITHDRAW, { id }],
         [RETRY, { id }],
       ] as const) {
@@ -445,11 +568,10 @@ describe('erasure requests (ROV-271)', () => {
     ] as const)('should fix what is erased for a student who is %s and start the run', async (status, state) => {
       const home = await fx.family(a, status);
       const { id } = await asked(home.token, home.child.id);
-      const done = await send<{ approveDataErasureRequest: Request }>(principal.token, APPROVE, {
-        id,
-      });
+      const done = await approve(principal.token, id, { state });
       const items = erasureItemsFor(RECOMMENDED_ERASURE_ROWS, state);
-      expect(done.data?.approveDataErasureRequest).toMatchObject({
+      expect(done.data?.approveDataErasureRequest.run).toBe('STARTED');
+      expect(done.data?.approveDataErasureRequest.request).toMatchObject({
         status: 'APPROVED',
         studentState: state,
         policyVersion: 1,
@@ -469,14 +591,14 @@ describe('erasure requests (ROV-271)', () => {
       const home = await fx.family(inst);
       const { id } = await asked(home.token, home.child.id);
       const before = await fx.requestRow(id);
-      expect(codeOf(await send(token, APPROVE, { id }))).toBe(ErrorCode.ERASURE_POLICY_NOT_SET);
+      expect(codeOf(await approve(token, id))).toBe(ErrorCode.ERASURE_POLICY_NOT_SET);
       await fx.setPolicy(inst, NONE);
-      expect(codeOf(await send(token, APPROVE, { id }))).toBe(ErrorCode.ERASURE_NOTHING_TO_ERASE);
+      expect(codeOf(await approve(token, id))).toBe(ErrorCode.ERASURE_NOTHING_TO_ERASE);
       await fx.setPolicy(inst, {
         ...NONE,
         ADDRESSES: { enrolled: false, left: true },
       });
-      expect(codeOf(await send(token, APPROVE, { id }))).toBe(ErrorCode.ERASURE_NOTHING_TO_ERASE);
+      expect(codeOf(await approve(token, id))).toBe(ErrorCode.ERASURE_NOTHING_TO_ERASE);
       expect(await fx.requestRow(id)).toEqual(before);
       expect(start).not.toHaveBeenCalled();
     });
@@ -485,8 +607,8 @@ describe('erasure requests (ROV-271)', () => {
       const home = await fx.family(a);
       const { id } = await asked(home.token, home.child.id);
       const answers = await Promise.all([
-        send(principal.token, APPROVE, { id }),
-        send(adminToken, APPROVE, { id }),
+        approve(principal.token, id),
+        approve(adminToken, id),
         send(adminToken, REJECT, { id, reason: REASON }),
         send(home.token, WITHDRAW, { id }),
       ]);
@@ -495,6 +617,140 @@ describe('erasure requests (ROV-271)', () => {
       for (const answer of refused) {
         expect(codeOf(answer)).toBe(ErrorCode.INVALID_STATE_TRANSITION);
       }
+      const { status } = await fx.requestRow(id);
+      expect(start).toHaveBeenCalledTimes(status === 'APPROVED' ? 1 : 0);
+    });
+
+    it('should refuse what the approver was not shown: another setup, another state', async () => {
+      const inst = await createTestInstitute(result.db);
+      await fx.setPolicy(inst);
+      const token = fx.tokenOf(inst);
+      const home = await fx.family(inst);
+      const { id } = await asked(home.token, home.child.id);
+      const before = await fx.requestRow(id);
+      // Another admin saves the setup; the student leaves.
+      await fx.setPolicy(inst, RECOMMENDED_ERASURE_ROWS, 2);
+      expect(codeOf(await approve(token, id))).toBe(ErrorCode.CONCURRENT_MODIFICATION);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentProfiles)
+          .set({ academicStatus: 'WITHDRAWN' })
+          .where(eq(studentProfiles.id, home.child.id)),
+      );
+      expect(codeOf(await approve(token, id, { version: 2 }))).toBe(
+        ErrorCode.CONCURRENT_MODIFICATION,
+      );
+      expect(await fx.requestRow(id)).toEqual(before);
+      expect(start).not.toHaveBeenCalled();
+      const done = await approve(token, id, { version: 2, state: 'LEFT' });
+      expect(done.data?.approveDataErasureRequest.request.status).toBe('APPROVED');
+    });
+
+    it('should require what the approver was shown', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      for (const variables of [
+        { id, state: 'ENROLLED' },
+        { id, version: 1 },
+      ]) {
+        await expect(send(principal.token, APPROVE, variables)).rejects.toThrow('was not provided');
+      }
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+    });
+
+    it('should refuse whoever recorded it, by any membership of the person', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(principal.token, home.child.id);
+      const page = await send<{ dataErasureRequest: Request }>(principal.token, ONE, { id });
+      expect(page.data?.dataErasureRequest).toMatchObject({
+        isOwnRequest: true,
+        requesterStillLinked: null,
+      });
+      expect(codeOf(await approve(principal.token, id))).toBe(ErrorCode.ERASURE_OWN_REQUEST);
+      const second = await fx.join(a, principal.userId, a.roleId);
+      expect(codeOf(await approve(second.token, id))).toBe(ErrorCode.ERASURE_OWN_REQUEST);
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+      expect(start).not.toHaveBeenCalled();
+      const other = await approve(adminToken, id);
+      expect(other.data?.approveDataErasureRequest.request.status).toBe('APPROVED');
+    });
+
+    it('should refuse the guardian who asked, the one named and one only linked, in a staff role', async () => {
+      const home = await fx.family(a);
+      const linked = await fx.guardian(a, [home.child.id]);
+      const named = await fx.guardian(a, [home.child.id]);
+      const portal = await asked(home.token, home.child.id);
+      const staffOf = async (person: Member) =>
+        (await fx.join(a, person.userId, principal.roleId)).token;
+      const asker = await staffOf(home);
+      const relative = await staffOf(linked);
+      for (const token of [asker, relative]) {
+        const seen = await send<{ dataErasureRequest: Request }>(token, ONE, { id: portal.id });
+        expect(seen.data?.dataErasureRequest.isOwnRequest).toBe(true);
+        expect(codeOf(await approve(token, portal.id))).toBe(ErrorCode.ERASURE_OWN_REQUEST);
+      }
+      // Rejecting stays open to them.
+      expect(
+        (await send(relative, REJECT, { id: portal.id, reason: REASON })).errors,
+      ).toBeUndefined();
+
+      const written = await asked(clerk.token, home.child.id, {
+        guardianProfileId: named.guardianProfileId,
+      });
+      // Named on it, also once the link is gone.
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({ deletedAt: new Date(), deletedBy: a.userId })
+          .where(eq(studentGuardianLinks.guardianProfileId, named.guardianProfileId)),
+      );
+      expect(codeOf(await approve(await staffOf(named), written.id))).toBe(
+        ErrorCode.ERASURE_OWN_REQUEST,
+      );
+      const stranger = await fx.member(a, 'principal');
+      const free = await send<{ dataErasureRequest: Request }>(stranger.token, ONE, {
+        id: written.id,
+      });
+      expect(free.data?.dataErasureRequest.isOwnRequest).toBe(false);
+      expect((await approve(stranger.token, written.id)).errors).toBeUndefined();
+    });
+
+    it('should not let another institute’s guardian link make a request one’s own', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const parentElsewhere = await fx.guardian(b, [familyB.child.id]);
+      const here = await fx.join(a, parentElsewhere.userId, principal.roleId);
+      expect((await approve(here.token, id)).errors).toBeUndefined();
+    });
+
+    it('should run again one that is in progress, and leave a run that is going alone', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      await approve(principal.token, id);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(dataErasureRequests)
+          .set({ status: 'IN_PROGRESS', startedAt: new Date() })
+          .where(eq(dataErasureRequests.id, id)),
+      );
+      const before = await fx.requestRow(id);
+      const again = await send<{ retryDataErasureRequest: Run }>(principal.token, RETRY, { id });
+      expect(again.data?.retryDataErasureRequest).toMatchObject({
+        run: 'STARTED',
+        request: { status: 'IN_PROGRESS' },
+      });
+      expect(start).toHaveBeenLastCalledWith(
+        'eraseStudentData',
+        expect.objectContaining({ workflowId: `data-erasure-${a.tenantId}-${id}` }),
+      );
+      const log = vi.spyOn(Logger.prototype, 'log');
+      start.mockRejectedValueOnce(
+        new WorkflowExecutionAlreadyStartedError('started', id, 'eraseStudentData'),
+      );
+      const going = await send<{ retryDataErasureRequest: Run }>(principal.token, RETRY, { id });
+      expect(going.data?.retryDataErasureRequest.run).toBe('ALREADY_RUNNING');
+      expect(log).not.toHaveBeenCalledWith(`Erasure ${id} run started`);
+      expect(await fx.requestRow(id)).toEqual(before);
     });
 
     it('should hold the setup and the student still until the approval commits', async () => {
@@ -503,7 +759,7 @@ describe('erasure requests (ROV-271)', () => {
       const token = fx.tokenOf(inst);
       const home = await fx.family(inst);
       const { id } = await asked(home.token, home.child.id);
-      let approving: Promise<{ data?: { approveDataErasureRequest: Request } | null }> | undefined;
+      let approving: Promise<{ data?: { approveDataErasureRequest: Run } | null }> | undefined;
       let saving: Promise<unknown> | undefined;
       let saved = false;
       // The student is leaving in a transaction of its own; the approval waits for it, with the
@@ -513,7 +769,7 @@ describe('erasure requests (ROV-271)', () => {
           .update(studentProfiles)
           .set({ academicStatus: 'WITHDRAWN' })
           .where(eq(studentProfiles.id, home.child.id));
-        approving = send<{ approveDataErasureRequest: Request }>(token, APPROVE, { id });
+        approving = approve(token, id, { state: 'LEFT' });
         await new Promise((resolve) => setTimeout(resolve, 300));
         saving = send(token, SAVE, {
           input: { rows: rowsInput(NONE), expectedVersion: 1 },
@@ -526,7 +782,7 @@ describe('erasure requests (ROV-271)', () => {
       const done = await approving;
       await saving;
       expect(saved).toBe(true);
-      expect(done?.data?.approveDataErasureRequest).toMatchObject({
+      expect(done?.data?.approveDataErasureRequest.request).toMatchObject({
         studentState: 'LEFT',
         policyVersion: 1,
         eraseItems: erasureItemsFor(RECOMMENDED_ERASURE_ROWS, 'LEFT'),
@@ -537,12 +793,15 @@ describe('erasure requests (ROV-271)', () => {
       const home = await fx.family(a);
       const { id } = await asked(home.token, home.child.id);
       start.mockRejectedValueOnce(new Error('Temporal is down'));
-      const done = await send<{ approveDataErasureRequest: Request }>(principal.token, APPROVE, {
-        id,
+      const done = await approve(principal.token, id);
+      expect(done.data?.approveDataErasureRequest).toMatchObject({
+        run: 'NOT_STARTED',
+        request: { status: 'APPROVED' },
       });
-      expect(done.data?.approveDataErasureRequest.status).toBe('APPROVED');
-      const retried = await send(principal.token, RETRY, { id });
-      expect(retried.errors).toBeUndefined();
+      const log = vi.spyOn(Logger.prototype, 'log');
+      const retried = await send<{ retryDataErasureRequest: Run }>(principal.token, RETRY, { id });
+      expect(retried.data?.retryDataErasureRequest.run).toBe('STARTED');
+      expect(log).toHaveBeenCalledWith(`Erasure ${id} run started`);
       expect(start).toHaveBeenCalledTimes(2);
     });
 
@@ -550,7 +809,7 @@ describe('erasure requests (ROV-271)', () => {
       const home = await fx.family(a);
       const { id } = await asked(home.token, home.child.id);
       const answer = await send(principal.token, RETRY, { id });
-      expect(answer.errors).toBeDefined();
+      expect(codeOf(answer)).toBe(ErrorCode.INVALID_STATE_TRANSITION);
       expect((await fx.requestRow(id)).status).toBe('PENDING');
       expect(start).not.toHaveBeenCalled();
     });
@@ -568,7 +827,7 @@ describe('erasure requests (ROV-271)', () => {
         },
       ]);
       const limited = await fx.join(a, await fx.person('Limited'), roleId);
-      expect(codeOf(await send(limited.token, APPROVE, { id }))).toBe(ErrorCode.FORBIDDEN);
+      expect(codeOf(await approve(limited.token, id))).toBe(ErrorCode.FORBIDDEN);
       expect(codeOf(await send(limited.token, REJECT, { id, reason: REASON }))).toBe(
         ErrorCode.FORBIDDEN,
       );
@@ -596,7 +855,7 @@ describe('erasure requests (ROV-271)', () => {
         await ask(asAdmin, free.child.id),
         await ask(asGuardian, home.child.id),
         await send(asGuardian, WITHDRAW, { id }),
-        await send(asAdmin, APPROVE, { id }),
+        await approve(asAdmin, id),
         await send(asAdmin, REJECT, { id, reason: REASON }),
         await send(asAdmin, RETRY, { id }),
         await send(asAdmin, SAVE, { input: { rows: rowsInput(NONE), expectedVersion: 1 } }),
@@ -636,6 +895,28 @@ describe('erasure requests (ROV-271)', () => {
         POLICY,
       );
       expect(seen.data?.dataErasurePolicy).toMatchObject({ version: 2, savedBy: null });
+    });
+
+    it('should keep the version of a setup stored before the catalog had a row', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = fx.tokenOf(inst);
+      const { PHOTO: _photo, ...older } = RECOMMENDED_ERASURE_ROWS;
+      await fx.setPolicy(inst, older as ErasureRows, 4);
+      const read = await send<{
+        dataErasurePolicy: { version: number; rows: { key: string; enrolled: boolean }[] };
+      }>(token, POLICY);
+      expect(read.data?.dataErasurePolicy.version).toBe(4);
+      expect(read.data?.dataErasurePolicy.rows[0]).toEqual({
+        key: 'PHOTO',
+        enrolled: false,
+        left: false,
+      });
+      const save = (expectedVersion: number) =>
+        send<{ saveDataErasurePolicy: { version: number } }>(token, SAVE, {
+          input: { rows: rowsInput(), expectedVersion },
+        });
+      expect(codeOf(await save(0))).toBe(ErrorCode.CONCURRENT_MODIFICATION);
+      expect((await save(4)).data?.saveDataErasurePolicy.version).toBe(5);
     });
 
     it('should save once when two save at the same time', async () => {
@@ -709,18 +990,25 @@ describe('erasure requests (ROV-271)', () => {
         dataErasurePreview: {
           policySet: boolean;
           studentState: string;
-          items: { key: string; count: number; erased: boolean }[];
+          policyVersion: number | null;
+          items: { key: string; ticked: boolean; erased: number; kept: number }[];
         };
       }>(home.token, PREVIEW, { id: home.child.id });
       const preview = seen.data?.dataErasurePreview;
-      expect(preview).toMatchObject({ policySet: true, studentState: 'ENROLLED' });
+      expect(preview).toMatchObject({
+        policySet: true,
+        policyVersion: 1,
+        studentState: 'ENROLLED',
+      });
       expect(preview?.items.map(({ key }) => key)).toEqual([...ERASURE_ROW_KEYS]);
       expect(preview?.items.find(({ key }) => key === 'ADDRESSES')).toEqual({
         key: 'ADDRESSES',
-        count: 1,
-        erased: false,
+        ticked: false,
+        erased: 0,
+        kept: 1,
+        reason: 'SETUP',
       });
-      expect(preview?.items.filter(({ erased }) => erased).map(({ key }) => key)).toEqual(
+      expect(preview?.items.filter(({ ticked }) => ticked).map(({ key }) => key)).toEqual(
         erasureItemsFor(RECOMMENDED_ERASURE_ROWS, 'ENROLLED'),
       );
       const other = await fx.family(a);
@@ -738,6 +1026,7 @@ describe('erasure requests (ROV-271)', () => {
       expect(seen.data?.dataErasurePreview).toEqual({
         studentState: 'ENROLLED',
         policySet: false,
+        policyVersion: null,
         items: [],
       });
     });
@@ -755,10 +1044,11 @@ describe('erasure requests (ROV-271)', () => {
       const home = await fx.family(a);
       const { id } = await asked(home.token, home.child.id);
       const before = await fx.requestRow(id);
-      for (const query of [APPROVE, RETRY]) {
-        expect(codeOf(await send(principal.token, query, { id }))).toBe(
-          ErrorCode.ERASURE_NOT_AVAILABLE,
-        );
+      for (const answer of [
+        await approve(principal.token, id),
+        await send(principal.token, RETRY, { id }),
+      ]) {
+        expect(codeOf(answer)).toBe(ErrorCode.ERASURE_NOT_AVAILABLE);
       }
       expect(await fx.requestRow(id)).toEqual(before);
       expect(start).not.toHaveBeenCalled();
@@ -817,7 +1107,7 @@ describe('erasure requests (ROV-271)', () => {
     );
     for (const [query, variables] of [
       [ONE, { id }],
-      [APPROVE, { id }],
+      [APPROVE, { id, version: 1, state: 'ENROLLED' }],
       [REJECT, { id, reason: REASON }],
     ] as const) {
       expect(codeOf(await send(principal.token, query, variables))).toBe(

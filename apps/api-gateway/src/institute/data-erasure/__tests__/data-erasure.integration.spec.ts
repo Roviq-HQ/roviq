@@ -36,6 +36,7 @@ import {
   notifications,
   privacyNotices,
   standards,
+  studentGuardianLinks,
   studentProfiles,
   tenantUserProfiles,
   userAddresses,
@@ -55,6 +56,7 @@ import {
 import { count, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../../app/app.module';
+import { insertOrRestoreMembership, restoreMembership } from '../../../auth/membership-lifecycle';
 import { FilePurgeRepository } from '../../../files/file-purge.repository';
 import { FileSweeper } from '../../../files/file-sweeper';
 import { DataErasureRun } from '../data-erasure-run';
@@ -427,7 +429,8 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     if (!info) return null;
     for (const key of info.items) await activities.eraseItem(input, key);
     await activities.purgeErasedFiles(input);
-    await activities.completeErasure(input);
+    await activities.storeErasureResult(input);
+    await activities.announceErasure(input);
     return info;
   }
   const reportOf = async (id: string) => {
@@ -640,7 +643,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     });
     expect(after.student).toEqual({ ...before.student, medical: null });
     expect((await remainingFiles(Object.values(made.fileIds))).sort()).toEqual(
-      [made.fileIds.birth, made.fileIds.incomingTc].sort(),
+      [made.fileIds.birth, made.fileIds.incomingTc, made.fileIds.admissionBirth].sort(),
     );
     expect(storage.has('private', `erasure/${made.fileIds.photo}.pdf`)).toBe(false);
     expect(storage.has('private', `erasure/${made.fileIds.birth}.pdf`)).toBe(true);
@@ -706,7 +709,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     const after = await stored(made);
     const row = await fx.requestRow(id);
     expect(await run(id)).toBeNull();
-    await newRun().complete(inst.tenantId, id);
+    await newRun().store(inst.tenantId, id);
     expect(await stored(made)).toEqual(after);
     expect(await fx.requestRow(id)).toEqual(row);
   });
@@ -729,8 +732,8 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     expect(await activities.beginErasure(input)).not.toBeNull();
     await activities.purgeErasedFiles(input);
     await activities.purgeErasedFiles(input);
-    await activities.completeErasure(input);
-    await activities.completeErasure(input);
+    await activities.storeErasureResult(input);
+    await activities.storeErasureResult(input);
     expect((await fx.requestRow(id)).status).toBe('COMPLETED');
   });
 
@@ -877,7 +880,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     expect(other.formData).toEqual({ studentName: SECRET });
   });
 
-  it('should fail while a record still uses a file, keep the file, and finish by a retry', async () => {
+  it('should keep and report a file a record still uses, and complete', async () => {
     const made = await home();
     const id = await approved(made.child, made);
     // The person's own account uses the same picture.
@@ -887,33 +890,13 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         .set({ profileImageFileId: made.fileIds.photo })
         .where(eq(userProfiles.userId, made.child.userId)),
     );
-    await expect(run(id)).rejects.toMatchObject({ type: 'FILE_IN_USE', nonRetryable: true });
-    await newRun().fail(inst.tenantId, id, 'FILE_IN_USE');
-    expect(await remainingFiles([made.fileIds.photo])).toHaveLength(1);
-    expect(await fx.requestRow(id)).toMatchObject({
-      status: 'FAILED',
-      failureCode: 'FILE_IN_USE',
-      pendingFileIds: [made.fileIds.photo],
-    });
-    expect(emit).toHaveBeenCalledWith('DATA_ERASURE.failed', {
-      tenantId: inst.tenantId,
-      requestId: id,
-      studentProfileId: made.child.id,
-    });
-
-    await fx.asAdmin((tx) =>
-      tx
-        .update(userProfiles)
-        .set({ profileImageFileId: null })
-        .where(eq(userProfiles.userId, made.child.userId)),
-    );
     await run(id);
-    expect(await remainingFiles([made.fileIds.photo])).toEqual([]);
+    expect(await remainingFiles([made.fileIds.photo])).toHaveLength(1);
+    expect(storage.has('private', `erasure/${made.fileIds.photo}.pdf`)).toBe(true);
     const row = await fx.requestRow(id);
     expect(row).toMatchObject({ status: 'COMPLETED', failureCode: null, pendingFileIds: [] });
-    // Both runs count.
-    expect(row.report?.filesRemoved).toBe(6);
-    expect((await reportOf(id))('PHOTO')?.erased).toBe(4);
+    expect(row.report).toMatchObject({ filesRemoved: 5, filesKept: 1 });
+    expect((await stored(made)).profile.photo).toBeNull();
   });
 
   it('should go on with the next file when one cannot be removed', async () => {
@@ -926,7 +909,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     const activities = createDataErasureActivities(newRun());
     const input = { tenantId: inst.tenantId, requestId: id };
     await activities.purgeErasedFiles(input);
-    await activities.completeErasure(input);
+    await activities.storeErasureResult(input);
     expect((await fx.requestRow(id)).status).toBe('COMPLETED');
   });
 
@@ -937,7 +920,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     const input = { tenantId: inst.tenantId, requestId: id };
     await activities.beginErasure(input);
     await activities.eraseItem(input, 'PHOTO');
-    await expect(activities.completeErasure(input)).rejects.toThrow('The result was not stored');
+    await expect(activities.storeErasureResult(input)).rejects.toThrow('The result was not stored');
     expect((await fx.requestRow(id)).status).toBe('IN_PROGRESS');
     expect(audit).not.toHaveBeenCalled();
   });
@@ -971,7 +954,9 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     const id = await approved(made.child, made);
     const before = await stored(made);
     const repo = new ErasureRepository(result.db);
-    await expect(repo.erase(inst.tenantId, id, 'PHOTO')).rejects.toThrow('not part of this run');
+    await expect(repo.erase(inst.tenantId, id, 'PHOTO', () => {})).rejects.toThrow(
+      'not part of this run',
+    );
     expect(await repo.begin(second.tenantId, id)).toBeNull();
     await repo.begin(inst.tenantId, id);
     for (const [tenantId, key] of [
@@ -979,10 +964,12 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
       [second.tenantId, 'PHOTO'],
       [second.tenantId, 'ADDRESSES'],
     ] as const) {
-      await expect(repo.erase(tenantId, id, key)).rejects.toThrow('not part of this run');
+      await expect(repo.erase(tenantId, id, key, () => {})).rejects.toThrow('not part of this run');
     }
     expect(await repo.pendingFiles(second.tenantId, id)).toEqual([]);
-    expect(await repo.complete(second.tenantId, id)).toBeNull();
+    await repo.complete(second.tenantId, id);
+    expect((await fx.requestRow(id)).status).toBe('IN_PROGRESS');
+    expect(await repo.result(second.tenantId, id)).toBeNull();
     expect(await repo.fail(second.tenantId, id, 'ERASE_FAILED')).toBeNull();
     expect(await stored(made)).toEqual(before);
   });
@@ -1080,5 +1067,325 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
     await run(id);
     expect(await counts()).toEqual(before);
+  });
+
+  describe('documents of the admission', () => {
+    it('should keep the only copy of a kept type, its file too, and erase the rest by their rows', async () => {
+      const made = await home('WITHDRAWN');
+      const kept = made.fileIds.admissionBirth;
+      const incomingTc = await addAdmissionDocument(made.applicationId, 'TC_INCOMING');
+      const income = await addAdmissionDocument(made.applicationId, 'INCOME_CERTIFICATE');
+      const unknown = await addAdmissionDocument(made.applicationId, 'SPORTS_CERTIFICATE');
+      const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+      await run(id);
+      const left = await fx.asAdmin((tx) =>
+        tx
+          .select({ type: applicationDocuments.type })
+          .from(applicationDocuments)
+          .where(eq(applicationDocuments.applicationId, made.applicationId)),
+      );
+      expect(left.map((row) => row.type).sort()).toEqual(['BIRTH_CERTIFICATE', 'TC_INCOMING']);
+      expect((await remainingFiles([kept, incomingTc, income, unknown])).sort()).toEqual(
+        [kept, incomingTc].sort(),
+      );
+      for (const fileId of [kept, incomingTc]) {
+        expect(storage.has('private', `erasure/${fileId}.pdf`)).toBe(true);
+      }
+      expect((await reportOf(id))('OTHER_DOCUMENTS')).toMatchObject({ erased: 3, kept: 0 });
+      expect((await reportOf(id))('ENQUIRY_AND_APPLICATION')).toMatchObject({ erased: 2 });
+    });
+
+    it('should keep them all when only the enquiry and the application are ticked', async () => {
+      const made = await home('WITHDRAWN');
+      const income = await addAdmissionDocument(made.applicationId, 'INCOME_CERTIFICATE');
+      const only = Object.fromEntries(
+        ERASURE_ROW_KEYS.map((key) => [
+          key,
+          { enrolled: false, left: key === 'ENQUIRY_AND_APPLICATION' },
+        ]),
+      ) as ErasureRows;
+      const id = await approved(made.child, made, only, 'WITHDRAWN');
+      await run(id);
+      expect((await stored(made)).application?.formData).toEqual({});
+      const f = made.fileIds;
+      const all = [income, f.admissionPhoto, f.admissionAadhaar, f.admissionBirth];
+      expect(await remainingFiles(all)).toHaveLength(4);
+    });
+  });
+
+  describe('switched off while a run is going', () => {
+    it('should stop between two items, end as failed and run again later', async () => {
+      const made = await home();
+      const id = await approved(made.child, made);
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      await activities.beginErasure(input);
+      await activities.eraseItem(input, 'PHOTO');
+      enabled = false;
+      await expect(activities.eraseItem(input, 'MEDICAL_NOTES')).rejects.toMatchObject({
+        type: 'EXECUTION_OFF',
+        nonRetryable: true,
+      });
+      expect((await stored(made)).student.medical).not.toBeNull();
+      await activities.failErasure(input, 'EXECUTION_OFF');
+      expect(await fx.requestRow(id)).toMatchObject({
+        status: 'FAILED',
+        failureCode: 'EXECUTION_OFF',
+      });
+      enabled = true;
+      await run(id);
+      expect(await fx.requestRow(id)).toMatchObject({ status: 'COMPLETED', failureCode: null });
+      expect((await stored(made)).student.medical).toBeNull();
+    });
+
+    it('should stop between two steps of one item', async () => {
+      const made = await home();
+      const id = await approved(made.child, made);
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      await activities.beginErasure(input);
+      const [step] = ERASERS.PHOTO;
+      const original = step.run.bind(step);
+      const turning = vi.spyOn(step, 'run').mockImplementationOnce(async (tx, subject) => {
+        const done = await original(tx, subject);
+        enabled = false;
+        return done;
+      });
+      await expect(activities.eraseItem(input, 'PHOTO')).rejects.toMatchObject({
+        type: 'EXECUTION_OFF',
+      });
+      turning.mockRestore();
+      const after = await stored(made);
+      expect(after.profile.photo).toBeNull();
+      expect(after.documents).toContain('PASSPORT_PHOTO');
+    });
+
+    it('should remove no file before the purge, nor the next one within it', async () => {
+      const made = await home();
+      const id = await approved(made.child, made);
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      await activities.beginErasure(input);
+      await activities.eraseItem(input, 'PHOTO');
+      const pending = (await fx.requestRow(id)).pendingFileIds;
+      enabled = false;
+      const off = { type: 'EXECUTION_OFF', nonRetryable: true };
+      await expect(activities.purgeErasedFiles(input)).rejects.toMatchObject(off);
+      expect(await remainingFiles(pending)).toHaveLength(pending.length);
+      enabled = true;
+      const remove = storage.delete.bind(storage);
+      const turning = vi.spyOn(storage, 'delete').mockImplementationOnce(async (...args) => {
+        enabled = false;
+        return remove(...args);
+      });
+      await expect(activities.purgeErasedFiles(input)).rejects.toMatchObject(off);
+      turning.mockRestore();
+      expect(await remainingFiles(pending)).toHaveLength(pending.length - 1);
+      expect((await fx.requestRow(id)).pendingFileIds).toHaveLength(pending.length - 1);
+    });
+
+    it('should end a begun run whose start is delivered again, and leave an approved one', async () => {
+      const made = await home();
+      const id = await approved(made.child, made);
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      enabled = false;
+      expect(await activities.beginErasure(input)).toBeNull();
+      expect((await fx.requestRow(id)).status).toBe('APPROVED');
+      enabled = true;
+      await activities.beginErasure(input);
+      enabled = false;
+      expect(await activities.beginErasure(input)).toBeNull();
+      expect(await fx.requestRow(id)).toMatchObject({
+        status: 'FAILED',
+        failureCode: 'EXECUTION_OFF',
+      });
+      expect(emit).toHaveBeenCalledWith('DATA_ERASURE.failed', {
+        tenantId: inst.tenantId,
+        requestId: id,
+        studentProfileId: made.child.id,
+      });
+    });
+  });
+
+  describe('a membership given while the run decides', () => {
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 300));
+
+    it('should wait for a new membership elsewhere, and keep what it shares', async () => {
+      const made = await home('WITHDRAWN');
+      const { inst: second } = await setUp();
+      const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      await activities.beginErasure(input);
+      let erasing: Promise<unknown> | undefined;
+      await fx.asAdmin(async (tx) => {
+        await insertOrRestoreMembership(tx, {
+          userId: made.child.userId,
+          tenantId: second.tenantId,
+          roleId: second.roleId,
+          abilities: [],
+          actorId: second.userId,
+        });
+        erasing = activities.eraseItem(input, 'ADDRESSES');
+        await wait();
+      });
+      await erasing;
+      expect((await stored(made)).addresses).toBe(1);
+      expect((await reportOf(id))('ADDRESSES')).toMatchObject({ erased: 0, kept: 1 });
+    });
+
+    it('should wait for a membership brought back, for its documents too', async () => {
+      const made = await home('WITHDRAWN');
+      const { inst: second } = await setUp();
+      const there = await fx.join(second, made.child.userId, second.roleId);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(memberships)
+          .set({ deletedAt: new Date(), deletedBy: second.userId })
+          .where(eq(memberships.id, there.membershipId)),
+      );
+      const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      await activities.beginErasure(input);
+      let erasing: Promise<unknown> | undefined;
+      await fx.asAdmin(async (tx) => {
+        await restoreMembership(tx, { membershipId: there.membershipId, actorId: second.userId });
+        erasing = activities.eraseItem(input, 'OTHER_DOCUMENTS');
+        await wait();
+      });
+      await erasing;
+      expect((await stored(made)).documents).toContain('INCOME_CERTIFICATE');
+    });
+
+    it('should make a membership wait until the step has committed', async () => {
+      const made = await home('WITHDRAWN');
+      const { inst: second } = await setUp();
+      const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+      const activities = createDataErasureActivities(newRun());
+      const input = { tenantId: inst.tenantId, requestId: id };
+      await activities.beginErasure(input);
+      const [step] = ERASERS.ADDRESSES;
+      const original = step.run.bind(step);
+      let joined = false;
+      let joining: Promise<unknown> | undefined;
+      const slow = vi.spyOn(step, 'run').mockImplementationOnce(async (tx, subject) => {
+        joining = fx
+          .asAdmin((other) =>
+            insertOrRestoreMembership(other, {
+              userId: made.child.userId,
+              tenantId: second.tenantId,
+              roleId: second.roleId,
+              abilities: [],
+              actorId: second.userId,
+            }),
+          )
+          .then(() => {
+            joined = true;
+          });
+        await wait();
+        expect(joined).toBe(false);
+        return original(tx, subject);
+      });
+      await activities.eraseItem(input, 'ADDRESSES');
+      slow.mockRestore();
+      await joining;
+      expect(joined).toBe(true);
+      expect((await stored(made)).addresses).toBe(0);
+    });
+  });
+
+  it('should erase the details of a guardian whose link was removed', async () => {
+    const made = await home('WITHDRAWN');
+    await fx.asAdmin((tx) =>
+      tx
+        .update(studentGuardianLinks)
+        .set({ deletedAt: new Date(), deletedBy: inst.userId })
+        .where(eq(studentGuardianLinks.studentProfileId, made.child.id)),
+    );
+    const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+    await run(id);
+    expect((await stored(made)).guardian?.occupation).toBeNull();
+    expect((await reportOf(id))('GUARDIAN_DETAILS')).toMatchObject({ erased: 1, kept: 0 });
+  });
+
+  it('should not keep a guardian’s details for a child they are no longer linked to', async () => {
+    const made = await home('WITHDRAWN');
+    const sibling = await fx.student(inst, 'ENROLLED');
+    await fx.link(inst, sibling.id, made.guardianProfileId);
+    await fx.asAdmin((tx) =>
+      tx
+        .update(studentGuardianLinks)
+        .set({ deletedAt: new Date(), deletedBy: inst.userId })
+        .where(eq(studentGuardianLinks.studentProfileId, sibling.id)),
+    );
+    const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+    await run(id);
+    expect((await stored(made)).guardian?.occupation).toBeNull();
+  });
+
+  it('should announce after the result is stored, and again when a store was away', async () => {
+    const made = await home();
+    const id = await approved(made.child, made);
+    const activities = createDataErasureActivities(newRun());
+    const input = { tenantId: inst.tenantId, requestId: id };
+    const info = await activities.beginErasure(input);
+    for (const key of info?.items ?? []) await activities.eraseItem(input, key);
+    await activities.purgeErasedFiles(input);
+    await expect(activities.announceErasure(input)).rejects.toThrow('not announced');
+    expect(audit).not.toHaveBeenCalled();
+    await activities.storeErasureResult(input);
+    audit.mockRejectedValueOnce(new Error(`${SECRET} away`));
+    await expect(activities.announceErasure(input)).rejects.toMatchObject({ nonRetryable: false });
+    expect((await fx.requestRow(id)).status).toBe('COMPLETED');
+    await activities.announceErasure(input);
+    expect(audit).toHaveBeenCalledTimes(2);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the preview', () => {
+    it.each([
+      ['a family with data in every row', async () => undefined],
+      [
+        'a person with a membership elsewhere',
+        async (made: Home) => {
+          const { inst: second } = await setUp();
+          await fx.join(second, made.child.userId, second.roleId);
+        },
+      ],
+      [
+        'a former student who works here',
+        async (made: Home) => {
+          await fx.join(inst, made.child.userId, inst.roleId);
+          await notify(made.child, null);
+        },
+      ],
+      [
+        'a guardian with another child, and one without',
+        async (made: Home) => {
+          const sibling = await fx.student(inst, 'ENROLLED');
+          await fx.link(inst, sibling.id, made.guardianProfileId);
+          await fx.guardian(inst, [made.child.id]);
+        },
+      ],
+      [
+        'an enquiry another application needs',
+        async (made: Home) => {
+          await addApplication({ enquiryId: made.enquiryId, status: 'SUBMITTED' });
+        },
+      ],
+    ] as const)('should name what the report names, and nothing after the erasure: %s', async (_label, arrange) => {
+      const made = await home('WITHDRAWN');
+      await arrange(made);
+      const before = await fx.tally(inst, made.child);
+      expect(before.filter((item) => item.erased + item.kept === 0)).toEqual([]);
+      const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+      await run(id);
+      expect((await fx.requestRow(id)).report?.items).toEqual(before);
+      expect(await fx.tally(inst, made.child)).toEqual(
+        before.map((item) => ({ ...item, erased: 0 })),
+      );
+    });
   });
 });

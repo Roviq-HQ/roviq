@@ -11,26 +11,55 @@ import {
   proxyActivities,
 } from '@temporalio/workflow';
 import type { DataErasureActivities } from './data-erasure.activities';
-import type { DataErasureInput } from './data-erasure.types';
+import type { DataErasureInput, ErasureFailure } from './data-erasure.types';
 
-const { beginErasure, eraseItem, purgeErasedFiles, completeErasure, failErasure } =
+const { beginErasure, eraseItem, purgeErasedFiles, storeErasureResult } =
   proxyActivities<DataErasureActivities>({
     startToCloseTimeout: '10 minutes',
     retry: { maximumAttempts: 5, initialInterval: '2 seconds', backoffCoefficient: 2 },
   });
 
+// No attempt limit: a run is never left IN_PROGRESS, or finished without its audit entry, because
+// a store was away for a while.
+const { announceErasure, failErasure } = proxyActivities<DataErasureActivities>({
+  startToCloseTimeout: '1 minute',
+  retry: { initialInterval: '2 seconds', backoffCoefficient: 2, maximumInterval: '5 minutes' },
+});
+
 export type DataErasureOutcome = 'COMPLETED' | 'FAILED' | 'NOT_RUN';
 
 export async function eraseStudentData(input: DataErasureInput): Promise<DataErasureOutcome> {
-  const run = await beginErasure(input);
-  if (!run) return 'NOT_RUN';
+  let failure: ErasureFailure | null;
+  try {
+    const run = await beginErasure(input);
+    if (!run) return 'NOT_RUN';
+    failure = await erase(input, run.items);
+    if (!failure) failure = await store(input);
+  } catch (err) {
+    // Cancelled, or the start itself failed: what has begun ends as FAILED and can be run again.
+    await CancellationScope.nonCancellable(() => failErasure(input, 'ERASE_FAILED'));
+    throw err;
+  }
+  if (failure) {
+    const code = failure;
+    await CancellationScope.nonCancellable(() => failErasure(input, code));
+    return 'FAILED';
+  }
+  await CancellationScope.nonCancellable(() => announceErasure(input));
+  return 'COMPLETED';
+}
 
-  let failure: string | null = null;
-  for (const key of run.items) {
+async function erase(
+  input: DataErasureInput,
+  items: Parameters<DataErasureActivities['eraseItem']>[1][],
+): Promise<ErasureFailure | null> {
+  let failure: ErasureFailure | null = null;
+  for (const key of items) {
     try {
       await eraseItem(input, key);
     } catch (err) {
-      if (isCancellation(err)) return stopped(input, err);
+      if (isCancellation(err)) throw err;
+      if (failureType(err) === 'EXECUTION_OFF') return 'EXECUTION_OFF';
       // The other rows are erased all the same; a retry of the request does this one again.
       log.error(`${key} was not erased`, { tenantId: input.tenantId });
       failure = 'ERASE_FAILED';
@@ -39,26 +68,21 @@ export async function eraseStudentData(input: DataErasureInput): Promise<DataEra
   try {
     await purgeErasedFiles(input);
   } catch (err) {
-    if (isCancellation(err)) return stopped(input, err);
-    failure ??= failureType(err) ?? 'FILE_NOT_REMOVED';
+    if (isCancellation(err)) throw err;
+    if (failureType(err) === 'EXECUTION_OFF') return 'EXECUTION_OFF';
+    failure ??= 'FILE_NOT_REMOVED';
   }
-  if (!failure) {
-    try {
-      await completeErasure(input);
-      return 'COMPLETED';
-    } catch (err) {
-      if (isCancellation(err)) return stopped(input, err);
-      failure = 'NOT_COMPLETED';
-    }
-  }
-  await failErasure(input, failure);
-  return 'FAILED';
+  return failure;
 }
 
-/** A cancelled run ends as FAILED, so the request can be run again. */
-async function stopped(input: DataErasureInput, err: unknown): Promise<never> {
-  await CancellationScope.nonCancellable(() => failErasure(input, 'ERASE_FAILED'));
-  throw err;
+async function store(input: DataErasureInput): Promise<ErasureFailure | null> {
+  try {
+    await storeErasureResult(input);
+    return null;
+  } catch (err) {
+    if (isCancellation(err)) throw err;
+    return 'NOT_COMPLETED';
+  }
 }
 
 function failureType(err: unknown): string | null {

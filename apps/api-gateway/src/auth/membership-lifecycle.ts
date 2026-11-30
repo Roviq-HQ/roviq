@@ -173,6 +173,17 @@ export async function decideMembershipRestore(
 }
 
 /**
+ * Held until the commit by whoever gives a person another membership, and by an erasure while it
+ * decides what the person's other memberships still need. Inserting one locks the user's row
+ * through its foreign key; bringing one back does not.
+ */
+export async function lockPersonMemberships(tx: DrizzleDB, userId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`person-memberships:${userId}`}, 0))`,
+  );
+}
+
+/**
  * Brings back the membership of a restored profile: the same row, so everything that refers
  * to it (attendance, marks, leave, timetable) still does. Does nothing when it never ended.
  */
@@ -180,6 +191,11 @@ export async function restoreMembership(
   tx: DrizzleDB,
   params: { membershipId: string; actorId: string },
 ): Promise<void> {
+  const [member] = await tx
+    .select({ userId: memberships.userId })
+    .from(memberships) // allow-base-read: looks at an ended membership
+    .where(eq(memberships.id, params.membershipId));
+  if (member) await lockPersonMemberships(tx, member.userId);
   await tx
     .update(memberships)
     .set({ deletedAt: null, deletedBy: null, updatedBy: params.actorId })
@@ -203,6 +219,7 @@ export async function insertOrRestoreMembership(
   },
 ): Promise<string> {
   const { userId, tenantId, roleId, abilities, actorId } = params;
+  await lockPersonMemberships(tx, userId);
   const [ended] = await tx
     .select({ id: memberships.id })
     .from(memberships) // allow-base-read: looks for the ended membership to bring back

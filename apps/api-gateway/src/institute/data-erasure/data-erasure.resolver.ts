@@ -12,7 +12,7 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import type { AuthUser } from '@roviq/common-types';
+import { type AuthUser, ErasureStudentState } from '@roviq/common-types';
 import { DataErasureService, type ErasureRequestConnectionResult } from './data-erasure.service';
 import { DataErasureFilterInput } from './dto/data-erasure-filter.input';
 import { RejectDataErasureInput } from './dto/reject-data-erasure.input';
@@ -23,6 +23,7 @@ import {
   DataErasureAvailabilityModel,
   DataErasureRequestConnection,
   DataErasureRequestModel,
+  DataErasureRunModel,
   ErasurePolicyModel,
   ErasurePreviewModel,
 } from './models/data-erasure.model';
@@ -117,7 +118,7 @@ export class DataErasureResolver {
 
   @Mutation(() => DataErasureRequestModel, {
     description:
-      'PENDING → WITHDRAWN. A guardian takes back their own request. Not available in an impersonation session.',
+      'PENDING → WITHDRAWN. Whoever asked takes it back, and nobody else. Not available in an impersonation session.',
   })
   @CheckAbility({ action: 'withdraw', subject: 'DataErasureRequest', rows: 'scoped' })
   withdrawDataErasureRequest(
@@ -127,16 +128,22 @@ export class DataErasureResolver {
     return this.service.withdraw(access, id);
   }
 
-  @Mutation(() => DataErasureRequestModel, {
+  @Mutation(() => DataErasureRunModel, {
     description:
-      'PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.',
+      'PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked and for a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.',
   })
   @CheckAbility({ action: 'approve', subject: 'DataErasureRequest' })
   approveDataErasureRequest(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
+    @Args('expectedPolicyVersion', { type: () => Int }) expectedPolicyVersion: number,
+    @Args('expectedStudentState', { type: () => ErasureStudentState })
+    expectedStudentState: ErasureStudentState,
     @CurrentReadAccess() access: InstituteReadAccess,
-  ): Promise<DataErasureRequestModel> {
-    return this.service.approve(access, id);
+  ): Promise<DataErasureRunModel> {
+    return this.service.approve(access, id, {
+      policyVersion: expectedPolicyVersion,
+      studentState: expectedStudentState,
+    });
   }
 
   @Mutation(() => DataErasureRequestModel, {
@@ -152,15 +159,15 @@ export class DataErasureResolver {
     return this.service.reject(access, id, input.erasureRejectionText);
   }
 
-  @Mutation(() => DataErasureRequestModel, {
+  @Mutation(() => DataErasureRunModel, {
     description:
-      'Run a FAILED request again, or an APPROVED one whose run did not start. It erases what was fixed at approval. Not available in an impersonation session.',
+      'Run a FAILED request again, an APPROVED one whose run did not start, or an IN_PROGRESS one whose run ended without a result; a run that is going is left alone. It erases what was fixed at approval. Not available in an impersonation session.',
   })
   @CheckAbility({ action: 'approve', subject: 'DataErasureRequest' })
   retryDataErasureRequest(
     @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
     @CurrentReadAccess() access: InstituteReadAccess,
-  ): Promise<DataErasureRequestModel> {
+  ): Promise<DataErasureRunModel> {
     return this.service.retry(access, id);
   }
 }

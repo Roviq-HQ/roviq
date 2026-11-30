@@ -1,10 +1,12 @@
 import {
   type DrizzleDB,
   memberships,
+  studentProfiles,
   studentProfilesLive,
+  tenantUserProfiles,
   tenantUserProfilesLive,
 } from '@roviq/database';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 export interface PersonRecord {
   firstName: Record<string, string>;
@@ -38,27 +40,35 @@ export async function loadMembers(
   return new Map(rows.map(({ membershipId, ...person }) => [membershipId, person]));
 }
 
-/** Names by student profile id. */
+/** Names by student profile id; with `deleted`, also of a student who was deleted. */
 export async function loadStudents(
   tx: DrizzleDB,
   studentIds: string[],
+  { deleted = false }: { deleted?: boolean } = {},
 ): Promise<Map<string, PersonRecord>> {
   if (studentIds.length === 0) return new Map();
   const rows = await tx
     .select({
-      studentId: studentProfilesLive.id,
-      firstName: tenantUserProfilesLive.firstName,
-      lastName: tenantUserProfilesLive.lastName,
-      admissionNumber: studentProfilesLive.admissionNumber,
+      studentId: studentProfiles.id,
+      firstName: tenantUserProfiles.firstName,
+      lastName: tenantUserProfiles.lastName,
+      admissionNumber: studentProfiles.admissionNumber,
     })
-    .from(studentProfilesLive)
+    .from(studentProfiles) // allow-base-read: the live filter is below unless it is turned off
     .innerJoin(
-      tenantUserProfilesLive,
+      tenantUserProfiles, // allow-base-read: as above
       and(
-        eq(tenantUserProfilesLive.userId, studentProfilesLive.userId),
-        eq(tenantUserProfilesLive.tenantId, studentProfilesLive.tenantId),
+        eq(tenantUserProfiles.userId, studentProfiles.userId),
+        eq(tenantUserProfiles.tenantId, studentProfiles.tenantId),
       ),
     )
-    .where(inArray(studentProfilesLive.id, [...new Set(studentIds)]));
+    .where(
+      and(
+        inArray(studentProfiles.id, [...new Set(studentIds)]),
+        deleted
+          ? undefined
+          : and(isNull(studentProfiles.deletedAt), isNull(tenantUserProfiles.deletedAt)),
+      ),
+    );
   return new Map(rows.map(({ studentId, ...person }) => [studentId, person]));
 }

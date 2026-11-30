@@ -1,6 +1,7 @@
 import type {
   DataErasureChannel,
   DataErasureStatus,
+  ErasureKeepReason,
   ErasurePolicy,
   ErasureReport,
   ErasureRowKey,
@@ -37,6 +38,13 @@ export interface ErasureRequestRecord {
   failureCode: string | null;
   /** The caller may take it back now. */
   canWithdraw: boolean;
+  /** The caller asked, was named, or is a guardian of the student: somebody else approves. */
+  isOwnRequest: boolean;
+  /**
+   * Staff only, for a guardian's own request: whether they still have access to the student.
+   * Null for a written request.
+   */
+  requesterStillLinked: boolean | null;
 }
 
 export interface CreateErasureRequestData {
@@ -55,12 +63,22 @@ export type CreateErasureRequestResult =
 export type ErasureDecisionResult =
   | { kind: 'ok'; record: ErasureRequestRecord }
   | { kind: 'not_found' }
+  /** Somebody else's request, taken back by a member of the staff. */
+  | { kind: 'not_requester' }
   | { kind: 'wrong_status'; status: DataErasureStatus };
 
 export type ErasureApprovalResult =
   | ErasureDecisionResult
+  | { kind: 'own_request' }
   | { kind: 'policy_not_set' }
+  | { kind: 'changed' }
   | { kind: 'nothing_to_erase' };
+
+/** What the approver was shown. */
+export interface ErasureApprovalExpectation {
+  policyVersion: number;
+  studentState: ErasureStudentState;
+}
 
 export interface ErasureRequestQuery {
   status: DataErasureStatus | null;
@@ -76,15 +94,20 @@ export interface ErasureRequestPage {
   totalCount: number;
 }
 
+/** A row as an erasure would leave it now: the same counts its report would give. */
 export interface ErasurePreviewItemRecord {
   key: ErasureRowKey;
-  count: number;
-  erased: boolean;
+  /** The setup erases it for a student in this state. */
+  ticked: boolean;
+  erased: number;
+  kept: number;
+  reason: ErasureKeepReason | null;
 }
 
 export interface ErasurePreviewRecord {
   studentState: ErasureStudentState;
   policySet: boolean;
+  policyVersion: number | null;
   items: ErasurePreviewItemRecord[];
 }
 

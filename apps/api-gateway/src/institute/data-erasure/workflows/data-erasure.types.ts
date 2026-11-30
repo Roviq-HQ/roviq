@@ -11,8 +11,8 @@ export interface DataErasureInput {
 export const ERASURE_FAILURE = {
   /** At least one row could not be erased. */
   ERASE_FAILED: 'ERASE_FAILED',
-  /** A record still uses a file. */
-  FILE_IN_USE: 'FILE_IN_USE',
+  /** Execution was switched off on the server while the run was going. */
+  EXECUTION_OFF: 'EXECUTION_OFF',
   /** A file could not be removed from storage. */
   FILE_NOT_REMOVED: 'FILE_NOT_REMOVED',
   /** The result could not be stored. */

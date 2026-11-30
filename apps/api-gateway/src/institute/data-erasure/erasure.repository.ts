@@ -1,9 +1,4 @@
-import {
-  ERASURE_ROW_KEYS,
-  type ErasureReport,
-  type ErasureReportItem,
-  type ErasureRowKey,
-} from '@roviq/common-types';
+import type { ErasureReport, ErasureRowKey } from '@roviq/common-types';
 import {
   type DrizzleDB,
   dataErasureRequests,
@@ -15,10 +10,14 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { ERASERS, type ErasureOutcome, type ErasureStep, type ErasureSubject } from './erasers';
+import { lockPersonMemberships } from '../../auth/membership-lifecycle';
+import { ERASERS, type ErasureStep, type ErasureSubject, sharedWith } from './erasers';
+import { EMPTY_REPORT, withOutcome, withUnticked } from './erasure-report';
 
 const ORIGIN = 'workflow:data-erasure';
-const EMPTY_REPORT: ErasureReport = { items: [], filesRemoved: 0 };
+
+/** A file left `pending_file_ids`: removed, gone already, or kept because a record uses it. */
+export type ErasedFileFate = 'removed' | 'missing' | 'kept';
 
 /** Ids and keys only: Temporal keeps what an activity returns. */
 export interface ErasureRunInfo {
@@ -55,10 +54,17 @@ export class ErasureRepository {
 
   /**
    * Erases one row of the catalog, each step in its own transaction with its report and the files
-   * it detached. A second run finds nothing left and adds nothing.
+   * it detached. A second run finds nothing left and adds nothing. `assertOn` is asked before
+   * every step: switching execution off stops a run that has begun.
    */
-  async erase(tenantId: string, requestId: string, key: ErasureRowKey): Promise<void> {
+  async erase(
+    tenantId: string,
+    requestId: string,
+    key: ErasureRowKey,
+    assertOn: () => void,
+  ): Promise<void> {
     for (const [index, step] of ERASERS[key].entries()) {
+      assertOn();
       await this.inStep(tenantId, step, async (tx) => {
         const run = await this.lockRun(tx, tenantId, requestId);
         // Only what was fixed at approval, and only while the run is on.
@@ -84,11 +90,11 @@ export class ErasureRepository {
     );
   }
 
-  async fileGone(
+  async fileDone(
     tenantId: string,
     requestId: string,
     fileId: string,
-    removed: boolean,
+    fate: ErasedFileFate,
   ): Promise<void> {
     await this.asInstitute(tenantId, async (tx) => {
       const run = await this.lockRun(tx, tenantId, requestId);
@@ -97,41 +103,47 @@ export class ErasureRepository {
         .update(dataErasureRequests)
         .set({
           pendingFileIds: run.pendingFileIds.filter((id) => id !== fileId),
-          report: { ...run.report, filesRemoved: run.report.filesRemoved + (removed ? 1 : 0) },
+          report: {
+            ...run.report,
+            filesRemoved: run.report.filesRemoved + (fate === 'removed' ? 1 : 0),
+            filesKept: run.report.filesKept + (fate === 'kept' ? 1 : 0),
+          },
           updatedBy: SYSTEM_USER_ID,
         })
         .where(and(this.own(tenantId, requestId), eq(dataErasureRequests.status, 'IN_PROGRESS')));
     });
   }
 
-  /**
-   * Completes the run; the database refuses it while a file is left. Returns the report also when
-   * an earlier attempt completed it, null when the request is in no run.
-   */
-  async complete(
+  /** Completes the run; the database refuses it while a file is left. */
+  async complete(tenantId: string, requestId: string): Promise<void> {
+    await this.asInstitute(tenantId, async (tx) => {
+      const run = await this.lockRun(tx, tenantId, requestId);
+      if (!run) return;
+      await tx
+        .update(dataErasureRequests)
+        .set({
+          status: 'COMPLETED',
+          completedAt: new Date(),
+          report: withUnticked(run.report, run.items),
+          updatedBy: SYSTEM_USER_ID,
+          version: sql`${dataErasureRequests.version} + 1`,
+        })
+        .where(and(this.own(tenantId, requestId), eq(dataErasureRequests.status, 'IN_PROGRESS')));
+    });
+  }
+
+  /** The stored result of a completed request; null for any other. */
+  async result(
     tenantId: string,
     requestId: string,
   ): Promise<{ studentProfileId: string; report: ErasureReport } | null> {
     return this.asInstitute(tenantId, async (tx) => {
-      const run = await this.lockRun(tx, tenantId, requestId);
-      if (run) {
-        await tx
-          .update(dataErasureRequests)
-          .set({
-            status: 'COMPLETED',
-            completedAt: new Date(),
-            report: withUnticked(run.report, run.items),
-            updatedBy: SYSTEM_USER_ID,
-            version: sql`${dataErasureRequests.version} + 1`,
-          })
-          .where(and(this.own(tenantId, requestId), eq(dataErasureRequests.status, 'IN_PROGRESS')));
-      }
       const [row] = await tx
         .select({
           studentProfileId: dataErasureRequests.studentProfileId,
           report: dataErasureRequests.report,
         })
-        .from(dataErasureRequests) // allow-base-read: the run's own row, as it was locked
+        .from(dataErasureRequests) // allow-base-read: the run's own row
         .where(and(this.own(tenantId, requestId), eq(dataErasureRequests.status, 'COMPLETED')));
       return row
         ? { studentProfileId: row.studentProfileId, report: row.report ?? EMPTY_REPORT }
@@ -187,7 +199,10 @@ export class ErasureRepository {
       .from(studentProfiles) // allow-base-read: a student deleted since is erased too
       .where(and(eq(studentProfiles.tenantId, tenantId), eq(studentProfiles.id, studentProfileId)));
     if (!student) throw new Error('The student of the request was not found');
-    return { tenantId, studentProfileId, ...student };
+    // From here to the commit nobody gives the person another membership, and none is given back.
+    await lockPersonMemberships(tx, student.userId);
+    const shared = await sharedWith(tx, { tenantId, ...student });
+    return { tenantId, studentProfileId, ...student, ...shared };
   }
 
   private inStep(tenantId: string, step: ErasureStep, work: (tx: DrizzleDB) => Promise<void>) {
@@ -199,41 +214,4 @@ export class ErasureRepository {
   private asInstitute<T>(tenantId: string, work: (tx: DrizzleDB) => Promise<T>): Promise<T> {
     return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), work);
   }
-}
-
-/** Erased counts add up over steps and retries; what was kept is what the last run found. */
-export function withOutcome(
-  report: ErasureReport,
-  key: ErasureRowKey,
-  done: ErasureOutcome,
-  first: boolean,
-): ErasureReport {
-  const before = report.items.find((item) => item.key === key);
-  const kept = (first ? 0 : (before?.kept ?? 0)) + done.kept;
-  const item: ErasureReportItem = {
-    key,
-    erased: (before?.erased ?? 0) + done.erased,
-    kept,
-    reason: kept > 0 ? (done.reason ?? before?.reason ?? null) : null,
-  };
-  return { ...report, items: [...report.items.filter((other) => other.key !== key), item] };
-}
-
-/** The finished report names every row of the catalog, in its order. */
-export function withUnticked(
-  report: ErasureReport,
-  items: readonly ErasureRowKey[],
-): ErasureReport {
-  return {
-    ...report,
-    items: ERASURE_ROW_KEYS.map(
-      (key) =>
-        report.items.find((item) => item.key === key) ?? {
-          key,
-          erased: 0,
-          kept: 0,
-          reason: items.includes(key) ? null : ('SETUP' as const),
-        },
-    ),
-  };
 }

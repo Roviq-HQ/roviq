@@ -86,12 +86,31 @@ describe('DataErasureWorkerService', () => {
         'beginErasure',
         'eraseItem',
         'purgeErasedFiles',
-        'completeErasure',
+        'storeErasureResult',
+        'announceErasure',
         'failErasure',
       ]),
     );
     expect(ensureSchedule).toHaveBeenCalledTimes(1);
     expect(clientClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('should refuse every step while execution is not enabled, before any query', async () => {
+    vi.stubEnv('DATA_ERASURE_EXECUTION', undefined);
+    const connect = vi.spyOn(Pool.prototype, 'connect');
+    const query = vi.spyOn(Pool.prototype, 'query');
+    const service = buildService();
+    service.onModuleInit();
+    await vi.waitFor(() => expect(Worker.create).toHaveBeenCalled());
+    const created = vi.mocked(Worker.create).mock.calls[0]?.[0].activities;
+    const eraseItem = new Map(Object.entries(created ?? {})).get('eraseItem');
+    await expect(eraseItem({ tenantId: 't', requestId: 'r' }, 'PHOTO')).rejects.toMatchObject({
+      type: 'EXECUTION_OFF',
+      nonRetryable: true,
+    });
+    expect(connect).not.toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
+    await service.onModuleDestroy();
   });
 
   it('should not start without the flag', async () => {

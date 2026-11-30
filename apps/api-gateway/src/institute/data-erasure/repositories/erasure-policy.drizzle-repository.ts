@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { InstituteReadAccess } from '@roviq/casl';
-import type { ErasurePolicy, ErasureRows, InstituteContext } from '@roviq/common-types';
+import {
+  type ErasurePolicy,
+  type ErasureRows,
+  type InstituteContext,
+  readErasurePolicy,
+} from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
@@ -11,7 +16,6 @@ import {
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { loadMembers } from '../../privacy/repositories/person-names';
 import { ErasurePolicyRepository } from './erasure-policy.repository';
-import { storedErasurePolicy } from './erasure-request.drizzle-repository';
 import { coversEveryRequest } from './erasure-scope';
 import type { ErasurePolicyRecord, ErasurePolicySaveResult } from './types';
 
@@ -20,7 +24,7 @@ async function read(tx: DrizzleDB, tenantId: string): Promise<ErasurePolicy | nu
     .select({ erasurePolicy: instituteConfigsLive.erasurePolicy })
     .from(instituteConfigsLive)
     .where(eq(instituteConfigsLive.tenantId, tenantId));
-  return storedErasurePolicy(config?.erasurePolicy);
+  return readErasurePolicy(config?.erasurePolicy);
 }
 
 async function withSaver(tx: DrizzleDB, policy: ErasurePolicy): Promise<ErasurePolicyRecord> {
@@ -69,7 +73,7 @@ export class ErasurePolicyDrizzleRepository extends ErasurePolicyRepository {
         .from(instituteConfigs) // allow-base-read: the row is locked; the filter is the view's
         .where(live)
         .for('update');
-      const version = storedErasurePolicy(config?.erasurePolicy)?.version ?? 0;
+      const version = readErasurePolicy(config?.erasurePolicy)?.version ?? 0;
       if (version !== expectedVersion) return { kind: 'changed' };
       const policy: ErasurePolicy = {
         version: version + 1,

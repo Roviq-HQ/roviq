@@ -6,21 +6,21 @@ import {
   type AppAction,
   type DataErasureStatus,
   ERASURE_RESPONSE_DAYS,
-  ERASURE_ROW_KEYS,
   ERASURE_STATE_OF_STATUS,
-  type ErasurePolicy,
   erasureItemsFor,
-  erasurePolicySchema,
   type InstituteContext,
+  readErasurePolicy,
 } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
   dataErasureRequests,
   dataErasureRequestsLive,
+  guardianProfiles,
   guardianProfilesLive,
   instituteConfigs,
   instituteConfigsLive,
+  memberships,
   studentGuardianLinksLive,
   studentProfiles,
   studentProfilesLive,
@@ -29,12 +29,13 @@ import {
 } from '@roviq/database';
 import { and, count, desc, eq, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm';
 import { loadMembers, loadStudents } from '../../privacy/repositories/person-names';
-import { countErasable } from './erasure-counts';
 import { ErasureRequestRepository } from './erasure-request.repository';
 import { coversEveryRequest, erasureRequestInScope } from './erasure-scope';
+import { tallyErasure } from './erasure-tally';
 import type {
   CreateErasureRequestData,
   CreateErasureRequestResult,
+  ErasureApprovalExpectation,
   ErasureApprovalResult,
   ErasureDecisionResult,
   ErasurePreviewRecord,
@@ -95,6 +96,92 @@ async function loadGuardianMemberships(
   return new Map(rows.map((row) => [row.id, row.membershipId]));
 }
 
+/** What a request says about the people on it. */
+type RequestPeople = Pick<Row, 'id' | 'studentProfileId' | 'requestedById' | 'guardianId'>;
+
+/**
+ * The requests this user has a part in, whichever membership they act with: they asked, the
+ * written request came from them, or they are linked to the student as a guardian.
+ */
+async function ownRequests(
+  tx: DrizzleDB,
+  { tenantId, userId }: InstituteContext,
+  rows: RequestPeople[],
+): Promise<Set<string>> {
+  if (rows.length === 0) return new Set();
+  const askedAs = await tx
+    .select({ id: memberships.id })
+    .from(memberships) // allow-base-read: a membership that ended is still the person's
+    .where(
+      and(
+        eq(memberships.tenantId, tenantId),
+        eq(memberships.userId, userId),
+        inArray(
+          memberships.id,
+          rows.map((row) => row.requestedById),
+        ),
+      ),
+    );
+  const guardianAs = await tx
+    .select({ id: guardianProfiles.id })
+    .from(guardianProfiles) // allow-base-read: a deleted profile is still the person's
+    .where(and(eq(guardianProfiles.tenantId, tenantId), eq(guardianProfiles.userId, userId)));
+  const guardianIds = guardianAs.map((row) => row.id);
+  const children =
+    guardianIds.length === 0
+      ? []
+      : await tx
+          .select({ id: studentGuardianLinksLive.studentProfileId })
+          .from(studentGuardianLinksLive)
+          .where(
+            and(
+              eq(studentGuardianLinksLive.tenantId, tenantId),
+              inArray(studentGuardianLinksLive.guardianProfileId, guardianIds),
+              inArray(
+                studentGuardianLinksLive.studentProfileId,
+                rows.map((row) => row.studentProfileId),
+              ),
+            ),
+          );
+  const asked = new Set(askedAs.map((row) => row.id));
+  const linked = new Set(children.map((row) => row.id));
+  return new Set(
+    rows
+      .filter(
+        (row) =>
+          asked.has(row.requestedById) ||
+          (row.guardianId !== null && guardianIds.includes(row.guardianId)) ||
+          linked.has(row.studentProfileId),
+      )
+      .map((row) => row.id),
+  );
+}
+
+const linkKey = (studentProfileId: string, membershipId: string) =>
+  `${studentProfileId} ${membershipId}`;
+
+/** Student and membership of every guardian who has access to one of these students. */
+async function loadOpenLinks(tx: DrizzleDB, studentIds: string[]): Promise<Set<string>> {
+  if (studentIds.length === 0) return new Set();
+  const rows = await tx
+    .select({
+      studentProfileId: studentGuardianLinksLive.studentProfileId,
+      membershipId: guardianProfilesLive.membershipId,
+    })
+    .from(studentGuardianLinksLive)
+    .innerJoin(
+      guardianProfilesLive,
+      eq(guardianProfilesLive.id, studentGuardianLinksLive.guardianProfileId),
+    )
+    .where(
+      and(
+        inArray(studentGuardianLinksLive.studentProfileId, [...new Set(studentIds)]),
+        isNull(studentGuardianLinksLive.accessRevokedAt),
+      ),
+    );
+  return new Set(rows.map((row) => linkKey(row.studentProfileId, row.membershipId)));
+}
+
 /** A row as this caller may see it: another family member's note and names stay with the staff. */
 async function toRecords(
   tx: DrizzleDB,
@@ -104,10 +191,10 @@ async function toRecords(
   const { user, ability } = access;
   const staff = coversEveryRequest(ability, 'read');
   // One after the other: all run on the transaction's single connection.
-  const students = await loadStudents(
-    tx,
-    rows.map((row) => row.studentProfileId),
-  );
+  const studentIds = rows.map((row) => row.studentProfileId);
+  const students = await loadStudents(tx, studentIds, { deleted: staff });
+  const own = await ownRequests(tx, user, rows);
+  const openLinks = staff ? await loadOpenLinks(tx, studentIds) : new Set<string>();
   const guardianMemberships = staff
     ? await loadGuardianMemberships(
         tx,
@@ -134,7 +221,13 @@ async function toRecords(
       guardian: guardianMembership ? (members.get(guardianMembership) ?? null) : null,
       decidedBy: decidedById ? (members.get(decidedById) ?? null) : null,
       failureCode: staff ? row.failureCode : null,
+      isOwnRequest: own.has(row.id),
+      requesterStillLinked:
+        staff && row.channel === 'PORTAL'
+          ? openLinks.has(linkKey(row.studentProfileId, requestedById))
+          : null,
       canWithdraw:
+        requestedByCaller &&
         row.status === 'PENDING' &&
         ability.can(
           'withdraw',
@@ -186,11 +279,6 @@ async function readOne(
   return record ?? null;
 }
 
-export function storedErasurePolicy(stored: unknown): ErasurePolicy | null {
-  const parsed = erasurePolicySchema.safeParse(stored);
-  return parsed.success ? parsed.data : null;
-}
-
 @Injectable()
 export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
   constructor(@Inject(DRIZZLE_DB) private readonly db: DrizzleDB) {
@@ -228,6 +316,8 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
                 eq(studentGuardianLinksLive.tenantId, tenantId),
                 eq(studentGuardianLinksLive.studentProfileId, student.id),
                 eq(studentGuardianLinksLive.guardianProfileId, data.guardianProfileId),
+                // A guardian whose access was closed has no say about the student.
+                isNull(studentGuardianLinksLive.accessRevokedAt),
               ),
             );
           if (!link) return { kind: 'guardian_not_found' };
@@ -285,53 +375,65 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
     return withTenant(this.db, access.user, (tx) => readOne(tx, access, id));
   }
 
-  preview(
+  async preview(
     access: InstituteReadAccess,
     studentProfileId: string,
   ): Promise<ErasurePreviewRecord | null> {
     const { user, ability } = access;
-    return withTenant(this.db, user, async (tx) => {
+    const { tenantId } = user;
+    const read = await withTenant(this.db, user, async (tx) => {
       const [student] = await tx
         .select({
-          id: studentProfilesLive.id,
-          userId: studentProfilesLive.userId,
-          membershipId: studentProfilesLive.membershipId,
-          academicStatus: studentProfilesLive.academicStatus,
+          id: studentProfiles.id,
+          userId: studentProfiles.userId,
+          membershipId: studentProfiles.membershipId,
+          academicStatus: studentProfiles.academicStatus,
         })
-        .from(studentProfilesLive)
+        .from(studentProfiles) // allow-base-read: staff decide about a deleted student too
         .where(
           and(
-            eq(studentProfilesLive.tenantId, user.tenantId),
-            eq(studentProfilesLive.id, studentProfileId),
+            eq(studentProfiles.tenantId, tenantId),
+            eq(studentProfiles.id, studentProfileId),
+            coversEveryRequest(ability, 'read') ? undefined : isNull(studentProfiles.deletedAt),
           ),
         );
       if (!student || !mayFor(ability, 'read', user, student.id)) return null;
       const [config] = await tx
         .select({ erasurePolicy: instituteConfigsLive.erasurePolicy })
         .from(instituteConfigsLive)
-        .where(eq(instituteConfigsLive.tenantId, user.tenantId));
-      const policy = storedErasurePolicy(config?.erasurePolicy);
-      const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
-      if (!policy) return { studentState, policySet: false, items: [] };
-      const counts = await countErasable(tx, {
-        tenantId: user.tenantId,
-        studentProfileId: student.id,
-        userId: student.userId,
-        membershipId: student.membershipId,
-      });
-      const ticked = erasureItemsFor(policy.rows, studentState);
-      return {
-        studentState,
-        policySet: true,
-        items: ERASURE_ROW_KEYS.map((key) => ({
-          key,
-          count: counts[key],
-          erased: ticked.includes(key),
-        })),
-      };
+        .where(eq(instituteConfigsLive.tenantId, tenantId));
+      return { student, policy: readErasurePolicy(config?.erasurePolicy) };
     });
+    if (!read) return null;
+    const { student, policy } = read;
+    const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
+    if (!policy) return { studentState, policySet: false, policyVersion: null, items: [] };
+    const held = await tallyErasure(this.db, user, {
+      tenantId,
+      studentProfileId: student.id,
+      userId: student.userId,
+      membershipId: student.membershipId,
+    });
+    const ticked = new Set(erasureItemsFor(policy.rows, studentState));
+    return {
+      studentState,
+      policySet: true,
+      policyVersion: policy.version,
+      items: held.map((item) =>
+        ticked.has(item.key)
+          ? { ...item, ticked: true }
+          : {
+              key: item.key,
+              ticked: false,
+              erased: 0,
+              kept: item.erased + item.kept,
+              reason: 'SETUP' as const,
+            },
+      ),
+    };
   }
 
+  /** Whoever asked takes it back, whatever their role is. */
   withdraw(access: InstituteReadAccess, id: string): Promise<ErasureDecisionResult> {
     return this.decide(access, id, 'withdraw', { status: 'WITHDRAWN' });
   }
@@ -345,19 +447,25 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
     });
   }
 
-  approve(access: InstituteReadAccess, id: string): Promise<ErasureApprovalResult> {
+  approve(
+    access: InstituteReadAccess,
+    id: string,
+    expected: ErasureApprovalExpectation,
+  ): Promise<ErasureApprovalResult> {
     const { user } = access;
     const { tenantId } = user;
     return withTenant(this.db, user, async (tx): Promise<ErasureApprovalResult> => {
       const current = await this.lockPending(tx, access, id, 'approve');
       if (current.kind !== 'pending') return current;
+      const { request } = current;
+      if ((await ownRequests(tx, user, [request])).has(id)) return { kind: 'own_request' };
       // Locked until the commit: the setup and the status stay as they are read here.
       const [config] = await tx
         .select({ erasurePolicy: instituteConfigs.erasurePolicy })
         .from(instituteConfigs) // allow-base-read: the row is locked; the filter is the view's
         .where(and(eq(instituteConfigs.tenantId, tenantId), isNull(instituteConfigs.deletedAt)))
         .for('share');
-      const policy = storedErasurePolicy(config?.erasurePolicy);
+      const policy = readErasurePolicy(config?.erasurePolicy);
       if (!policy) return { kind: 'policy_not_set' };
       const [student] = await tx
         .select({ academicStatus: studentProfiles.academicStatus })
@@ -365,12 +473,15 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
         .where(
           and(
             eq(studentProfiles.tenantId, tenantId),
-            eq(studentProfiles.id, current.studentProfileId),
+            eq(studentProfiles.id, request.studentProfileId),
           ),
         )
         .for('share');
       if (!student) return { kind: 'not_found' };
       const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
+      if (policy.version !== expected.policyVersion || studentState !== expected.studentState) {
+        return { kind: 'changed' };
+      }
       const eraseItems = erasureItemsFor(policy.rows, studentState);
       if (eraseItems.length === 0) return { kind: 'nothing_to_erase' };
       return this.write(tx, access, id, {
@@ -392,6 +503,13 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
   ): Promise<ErasureDecisionResult> {
     return withTenant(this.db, access.user, async (tx) => {
       const current = await this.lockPending(tx, access, id, action);
+      if (
+        current.kind === 'pending' &&
+        action === 'withdraw' &&
+        current.request.requestedById !== access.user.membershipId
+      ) {
+        return { kind: 'not_requester' };
+      }
       return current.kind === 'pending' ? this.write(tx, access, id, set) : current;
     });
   }
@@ -403,7 +521,7 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
     id: string,
     action: AppAction,
   ): Promise<
-    | { kind: 'pending'; studentProfileId: string }
+    | { kind: 'pending'; request: RequestPeople }
     | { kind: 'not_found' }
     | { kind: 'wrong_status'; status: DataErasureStatus }
   > {
@@ -411,8 +529,11 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
     if (!visible) return { kind: 'not_found' };
     const [row] = await tx
       .select({
+        id: dataErasureRequests.id,
         status: dataErasureRequests.status,
         studentProfileId: dataErasureRequests.studentProfileId,
+        requestedById: dataErasureRequests.requestedByMembershipId,
+        guardianId: dataErasureRequests.guardianProfileId,
       })
       .from(dataErasureRequests) // allow-base-read: the row is locked; the read above used the view
       .where(
@@ -425,7 +546,7 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
       .for('update');
     if (!row) return { kind: 'not_found' };
     return row.status === 'PENDING'
-      ? { kind: 'pending', studentProfileId: row.studentProfileId }
+      ? { kind: 'pending', request: row }
       : { kind: 'wrong_status', status: row.status };
   }
 

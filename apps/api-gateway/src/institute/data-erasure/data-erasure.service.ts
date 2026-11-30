@@ -8,6 +8,7 @@ import {
   DataErasureStatus,
   ERASURE_NOTE_MAX_LENGTH,
   ERASURE_REJECTION_REASON_LENGTH,
+  ErasureRunStart,
   ErrorCode,
   grievanceTextProblem,
   type InstituteContext,
@@ -22,6 +23,7 @@ import type { RequestDataErasureInput } from './dto/request-data-erasure.input';
 import { ErasurePolicyRepository } from './repositories/erasure-policy.repository';
 import { ErasureRequestRepository } from './repositories/erasure-request.repository';
 import type {
+  ErasureApprovalExpectation,
   ErasureDecisionResult,
   ErasurePreviewRecord,
   ErasureRequestRecord,
@@ -43,6 +45,11 @@ export interface ErasureRequestConnectionResult {
     endCursor: string | null;
   };
   totalCount: number;
+}
+
+export interface ErasureRunResult {
+  request: ErasureRequestRecord;
+  run: ErasureRunStart;
 }
 
 @Injectable()
@@ -157,42 +164,62 @@ export class DataErasureService {
     return this.decided(await this.requests.reject(access, id, text), DataErasureStatus.REJECTED);
   }
 
-  async approve(access: InstituteReadAccess, id: string): Promise<ErasureRequestRecord> {
+  async approve(
+    access: InstituteReadAccess,
+    id: string,
+    expected: ErasureApprovalExpectation,
+  ): Promise<ErasureRunResult> {
     assertOwnSession(access.user);
     this.assertAvailable();
-    const result = await this.requests.approve(access, id);
-    if (result.kind === 'policy_not_set') {
-      throw new BusinessException(
-        ErrorCode.ERASURE_POLICY_NOT_SET,
-        'The institute has not set up what an erasure erases',
-      );
+    const result = await this.requests.approve(access, id, expected);
+    switch (result.kind) {
+      case 'own_request':
+        throw new BusinessException(
+          ErrorCode.ERASURE_OWN_REQUEST,
+          'Somebody who did not ask, and is no guardian of the student, approves the request',
+        );
+      case 'policy_not_set':
+        throw new BusinessException(
+          ErrorCode.ERASURE_POLICY_NOT_SET,
+          'The institute has not set up what an erasure erases',
+        );
+      case 'changed':
+        throw new BusinessException(
+          ErrorCode.CONCURRENT_MODIFICATION,
+          'What the request would erase changed in the meantime',
+        );
+      case 'nothing_to_erase':
+        throw new BusinessException(
+          ErrorCode.ERASURE_NOTHING_TO_ERASE,
+          'The setup erases nothing for this student now',
+        );
     }
-    if (result.kind === 'nothing_to_erase') {
-      throw new BusinessException(
-        ErrorCode.ERASURE_NOTHING_TO_ERASE,
-        'The setup erases nothing for this student now',
-      );
-    }
-    const record = this.decided(result, DataErasureStatus.APPROVED);
-    // Approved is approved: when the run cannot start now, a retry starts it.
-    await this.start(access.user.tenantId, id).catch((err: unknown) => {
+    const request = this.decided(result, DataErasureStatus.APPROVED);
+    try {
+      return { request, run: await this.start(access.user.tenantId, id) };
+    } catch (err) {
+      // Approved is approved: a retry starts the run.
       this.logger.error({ err }, `Erasure ${id} was approved but its run did not start`);
-    });
-    return record;
+      return { request, run: ErasureRunStart.NOT_STARTED };
+    }
   }
 
-  /** Starts the run of a request that failed, or whose run did not start. */
-  async retry(access: InstituteReadAccess, id: string): Promise<ErasureRequestRecord> {
+  /**
+   * Starts the run of a request that failed, whose run did not start, or whose run ended without
+   * a result. A run that is going is left alone.
+   */
+  async retry(access: InstituteReadAccess, id: string): Promise<ErasureRunResult> {
     assertOwnSession(access.user);
     this.assertAvailable();
-    const record = await this.get(access, id);
-    DATA_ERASURE_STATE_MACHINE.assertTransition(record.status, DataErasureStatus.IN_PROGRESS);
-    await this.start(access.user.tenantId, id);
-    return record;
+    const request = await this.get(access, id);
+    if (request.status !== DataErasureStatus.IN_PROGRESS) {
+      DATA_ERASURE_STATE_MACHINE.assertTransition(request.status, DataErasureStatus.IN_PROGRESS);
+    }
+    return { request, run: await this.start(access.user.tenantId, id) };
   }
 
   /** The id carries the institute and the request, so a request has one run at a time. */
-  private async start(tenantId: string, requestId: string): Promise<void> {
+  private async start(tenantId: string, requestId: string): Promise<ErasureRunStart> {
     try {
       await this.temporal.startWorkflow('eraseStudentData', {
         taskQueue: DATA_ERASURE_TASK_QUEUE,
@@ -200,9 +227,12 @@ export class DataErasureService {
         args: [{ tenantId, requestId }],
       });
     } catch (err) {
-      if (!(err instanceof WorkflowExecutionAlreadyStartedError)) throw err;
+      if (err instanceof WorkflowExecutionAlreadyStartedError)
+        return ErasureRunStart.ALREADY_RUNNING;
+      throw err;
     }
     this.logger.log(`Erasure ${requestId} run started`);
+    return ErasureRunStart.STARTED;
   }
 
   private assertAvailable(): void {
@@ -216,6 +246,9 @@ export class DataErasureService {
 
   private decided(result: ErasureDecisionResult, next: DataErasureStatus): ErasureRequestRecord {
     if (result.kind === 'not_found') throw notFound();
+    if (result.kind === 'not_requester') {
+      throw new BusinessException(ErrorCode.FORBIDDEN, 'Whoever asked takes the request back');
+    }
     if (result.kind === 'wrong_status') {
       DATA_ERASURE_STATE_MACHINE.assertTransition(result.status, next);
       throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, 'The request was changed');

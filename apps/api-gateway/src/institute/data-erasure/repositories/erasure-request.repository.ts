@@ -3,6 +3,7 @@ import type { InstituteReadAccess } from '@roviq/casl';
 import type {
   CreateErasureRequestData,
   CreateErasureRequestResult,
+  ErasureApprovalExpectation,
   ErasureApprovalResult,
   ErasureDecisionResult,
   ErasurePreviewRecord,
@@ -34,9 +35,14 @@ export abstract class ErasureRequestRepository {
   abstract withdraw(access: InstituteReadAccess, id: string): Promise<ErasureDecisionResult>;
   /**
    * Fixes what is erased from the setup and the student's status, with the decision, in one
-   * transaction that holds both still.
+   * transaction that holds both still. Refused to whoever asked or is a guardian of the student,
+   * and when the setup or the status is not what the approver was shown.
    */
-  abstract approve(access: InstituteReadAccess, id: string): Promise<ErasureApprovalResult>;
+  abstract approve(
+    access: InstituteReadAccess,
+    id: string,
+    expected: ErasureApprovalExpectation,
+  ): Promise<ErasureApprovalResult>;
   abstract reject(
     access: InstituteReadAccess,
     id: string,

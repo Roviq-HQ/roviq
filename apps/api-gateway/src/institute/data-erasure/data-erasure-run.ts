@@ -6,16 +6,20 @@ import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import type { FileSweeper } from '../../files/file-sweeper';
 import type { ErasureRepository, ErasureRunInfo } from './erasure.repository';
+import { ERASURE_FAILURE } from './workflows/data-erasure.types';
 
 export interface ErasureRunDeps {
   repo: ErasureRepository;
   sweeper: Pick<FileSweeper, 'purge'>;
   eventBus: Pick<EventBusService, 'emit'>;
   audit: Pick<AuditEmitter, 'emit'>;
-  /** Read at every start, so a request approved earlier does not run once it is off. */
+  /** Read before every step, so nothing more is erased once it is off. */
   executionEnabled: () => boolean;
   logger: Pick<LoggerService, 'log' | 'warn' | 'error'>;
 }
+
+/** Execution was switched off while a run was going. */
+export class ErasureExecutionOffError extends Error {}
 
 /** The steps of one erasure run. Logs carry ids, keys and counts only. */
 export class DataErasureRun {
@@ -24,6 +28,8 @@ export class DataErasureRun {
   async begin(tenantId: string, requestId: string): Promise<ErasureRunInfo | null> {
     if (!this.deps.executionEnabled()) {
       this.deps.logger.warn({ tenantId }, `Erasure ${requestId} not run: execution is off`);
+      // A run that had begun ends, so it is not left half way; an approved one stays approved.
+      await this.fail(tenantId, requestId, ERASURE_FAILURE.EXECUTION_OFF);
       return null;
     }
     return this.deps.repo.begin(tenantId, requestId);
@@ -31,37 +37,46 @@ export class DataErasureRun {
 
   async erase(tenantId: string, requestId: string, key: ErasureRowKey): Promise<void> {
     try {
-      await this.deps.repo.erase(tenantId, requestId, key);
+      await this.deps.repo.erase(tenantId, requestId, key, () => this.assertOn());
     } catch (err) {
       this.deps.logger.error({ err, tenantId }, `Erasure ${requestId}: ${key} was not erased`);
       throw err;
     }
   }
 
-  /** How many files are left: still used by a record, or not removable right now. */
-  async purgeFiles(
-    tenantId: string,
-    requestId: string,
-  ): Promise<{ inUse: number; failed: number }> {
+  private assertOn(): void {
+    if (!this.deps.executionEnabled()) throw new ErasureExecutionOffError('execution is off');
+  }
+
+  /** How many files could not be removed right now. A file a record uses is kept and reported. */
+  async purgeFiles(tenantId: string, requestId: string): Promise<{ failed: number }> {
     const { repo, sweeper } = this.deps;
-    let inUse = 0;
     let failed = 0;
     for (const fileId of await repo.pendingFiles(tenantId, requestId)) {
+      this.assertOn();
       try {
         const result = await sweeper.purge([fileId]);
-        if (result.inUse.length > 0) inUse += 1;
-        else await repo.fileGone(tenantId, requestId, fileId, result.removed.length > 0);
+        const fate =
+          result.removed.length > 0 ? 'removed' : result.inUse.length > 0 ? 'kept' : 'missing';
+        await repo.fileDone(tenantId, requestId, fileId, fate);
       } catch (err) {
         this.deps.logger.error({ err, tenantId }, `Erasure ${requestId}: a file was not removed`);
         failed += 1;
       }
     }
-    return { inUse, failed };
+    return { failed };
   }
 
-  async complete(tenantId: string, requestId: string): Promise<void> {
-    const done = await this.deps.repo.complete(tenantId, requestId);
+  async store(tenantId: string, requestId: string): Promise<void> {
+    await this.deps.repo.complete(tenantId, requestId);
+    const done = await this.deps.repo.result(tenantId, requestId);
     if (!done) throw new Error('The request is in no run');
+  }
+
+  /** Tells the audit log and the event stream what is stored; safe to repeat until both took it. */
+  async announce(tenantId: string, requestId: string): Promise<void> {
+    const done = await this.deps.repo.result(tenantId, requestId);
+    if (!done) throw new Error('The request is not completed');
     const { studentProfileId, report } = done;
     await this.deps.audit.emit({
       scope: 'institute',

@@ -1,14 +1,13 @@
 import { ERASURE_ROW_KEYS } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
 import { ERASERS } from '../erasers';
-import { withOutcome, withUnticked } from '../erasure.repository';
+import { withOutcome, withUnticked } from '../erasure-report';
 
-const EMPTY = { items: [], filesRemoved: 0 };
+const EMPTY = { items: [], filesRemoved: 0, filesKept: 0 };
 const done = (erased: number, kept = 0) => ({
   erased,
   kept,
   reason: kept > 0 ? ('SHARED' as const) : null,
-  fileIds: [],
 });
 
 describe('erasure report', () => {

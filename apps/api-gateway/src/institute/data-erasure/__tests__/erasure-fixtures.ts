@@ -17,6 +17,7 @@ import {
   instituteConfigs,
   memberships,
   mkAdminCtx,
+  mkInstituteCtx,
   roles,
   SYSTEM_USER_ID,
   studentGuardianLinks,
@@ -33,6 +34,7 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
+import { tallyErasure } from '../repositories/erasure-tally';
 
 export const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 
@@ -246,6 +248,15 @@ export function erasureFixtures(database: () => DrizzleDB) {
     return row;
   };
 
+  /** What erasing every row of the student would do now, as the preview counts it. */
+  const tally = (inst: TestInstitute, child: Child) =>
+    tallyErasure(database(), mkInstituteCtx(inst.tenantId, 'test:data-erasure'), {
+      tenantId: inst.tenantId,
+      studentProfileId: child.id,
+      userId: child.userId,
+      membershipId: child.membershipId,
+    });
+
   const impersonate = async (
     inst: TestInstitute,
     target: Pick<Member, 'userId' | 'membershipId' | 'roleId'>,
@@ -288,6 +299,7 @@ export function erasureFixtures(database: () => DrizzleDB) {
     family,
     setPolicy,
     requestRow,
+    tally,
     impersonate,
   };
 }
