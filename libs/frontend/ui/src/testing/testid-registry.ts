@@ -1669,6 +1669,8 @@ export const testIds = {
     retentionCancelBtn: 'privacy-retention-cancel-btn',
     retentionSaveBtn: 'privacy-retention-save-btn',
     retentionReview: 'privacy-retention-review',
+    retentionReviewPeriods: 'privacy-retention-review-periods',
+    retentionImpersonated: 'privacy-retention-impersonated',
     retentionReviewBackBtn: 'privacy-retention-review-back-btn',
     retentionConfirmBtn: 'privacy-retention-confirm-btn',
   },

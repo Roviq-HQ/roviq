@@ -481,10 +481,10 @@ Concerns are not shown in a "View as" session. A concern about a child you are n
 **Automatic erasure** is shown to the institute admin. It is off until you set a period:
 
 1. Click **Change** and enter the months for closed enquiries (6 to 120), the days for applications without admission (90 to 3,650), or both. An empty field keeps that data.
-2. Click **Save**. You see how many enquiries and applications are already past the period; they are erased in the next nightly run.
+2. Click **Save**. You see how many enquiries and applications are already past the period; they are erased over the next nightly runs.
 3. Click **Yes, erase automatically**. Erased data cannot be brought back.
 
-The personal details of lost and dropped enquiries, and the form, rejection reason and documents of rejected, withdrawn and expired applications, are erased. The rows stay in the counts; an erased enquiry is shown as "Details erased". Open ones and anything linked to a student are never touched. To stop, empty both fields and save.
+The personal details of lost and dropped enquiries, and the form, rejection reason and documents of rejected, withdrawn and expired applications, are erased. An enquiry that became such an application is erased with it, when nobody has changed it for the same number of days and it has no follow-up date from today on. The rows stay in the counts; an erased enquiry is shown as "Details erased" and cannot be opened or converted again. Open applications and anything linked to a student are never touched. The audit log keeps its entries about earlier changes. To stop, empty both fields and save.
 
 ---
 

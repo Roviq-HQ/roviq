@@ -6,6 +6,7 @@ const ADMISSION_ERROR_KEYS = {
   [ErrorCode.CONCURRENT_MODIFICATION]: 'concurrentModification',
   [ErrorCode.APPLICATION_NOT_FOUND]: 'applicationNotFound',
   [ErrorCode.ENQUIRY_NOT_FOUND]: 'enquiryNotFound',
+  [ErrorCode.ENQUIRY_ERASED]: 'enquiryErased',
   [ErrorCode.ENQUIRY_ALREADY_CONVERTED]: 'enquiryAlreadyConverted',
   [ErrorCode.ACADEMIC_YEAR_NOT_FOUND]: 'academicYearNotFound',
   [ErrorCode.ACADEMIC_YEAR_NOT_ACTIVE]: 'academicYearNotActive',

@@ -21,8 +21,8 @@ export const DATA_RETENTION_PREVIEW = gql`
 `;
 
 export const UPDATE_DATA_RETENTION = gql`
-  mutation UpdateDataRetention($input: DataRetentionInput!) {
-    updateDataRetention(input: $input) {
+  mutation UpdateDataRetention($input: DataRetentionInput!, $current: DataRetentionInput!) {
+    updateDataRetention(input: $input, current: $current) {
       closedEnquiryMonths
       nonAdmittedApplicationDays
       erasedEnquiries

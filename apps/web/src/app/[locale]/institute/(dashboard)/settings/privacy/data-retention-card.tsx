@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuth } from '@roviq/auth';
 import {
   CLOSED_ENQUIRY_RETENTION_MONTHS,
   ErrorCode,
@@ -57,6 +58,8 @@ interface Periods {
 /** How long the institute keeps what did not lead to an admission; off until an admin sets it. */
 export function DataRetentionCard() {
   const t = useTranslations('dataRetention');
+  // The server refuses a change in an impersonation session.
+  const { isImpersonated } = useAuth();
   const [editing, setEditing] = useState(false);
   const { data, loading, refetch } = useQuery<DataRetentionQuery>(DATA_RETENTION, {
     fetchPolicy: 'cache-and-network',
@@ -109,14 +112,20 @@ export function DataRetentionCard() {
                 applications: retention.erasedApplications,
               })}
             </p>
-            <Button
-              variant="outline"
-              title={t('change')}
-              onClick={() => setEditing(true)}
-              data-testid={institutePrivacy.retentionEditBtn}
-            >
-              {t('change')}
-            </Button>
+            {isImpersonated ? (
+              <p className="text-sm" data-testid={institutePrivacy.retentionImpersonated}>
+                {t('impersonated')}
+              </p>
+            ) : (
+              <Button
+                variant="outline"
+                title={t('change')}
+                onClick={() => setEditing(true)}
+                data-testid={institutePrivacy.retentionEditBtn}
+              >
+                {t('change')}
+              </Button>
+            )}
           </>
         )}
       </CardContent>
@@ -133,6 +142,7 @@ function WhatHappens() {
       <li>{t('job.applications')}</li>
       <li>{t('job.never')}</li>
       <li>{t('job.final')}</li>
+      <li>{t('job.audit')}</li>
     </ul>
   );
 }
@@ -151,7 +161,20 @@ function RetentionForm({ retention, onClose }: { retention: Retention; onClose: 
   const [save, { loading: saving }] = useMutation<
     UpdateDataRetentionMutation,
     UpdateDataRetentionMutationVariables
-  >(UPDATE_DATA_RETENTION, { refetchQueries: [DATA_RETENTION], awaitRefetchQueries: true });
+  >(UPDATE_DATA_RETENTION, {
+    update: (cache, { data }) => {
+      if (!data) return;
+      cache.writeQuery<DataRetentionQuery>({
+        query: DATA_RETENTION,
+        data: { dataRetention: data.updateDataRetention },
+      });
+    },
+  });
+  // The periods this form was opened with: the server refuses the save when others are stored now.
+  const [opened] = useState<Periods>({
+    closedEnquiryMonths: retention.closedEnquiryMonths ?? null,
+    nonAdmittedApplicationDays: retention.nonAdmittedApplicationDays ?? null,
+  });
 
   const period = (bounds: { min: number; max: number }) => {
     const message = t('outOfBounds', bounds);
@@ -165,18 +188,22 @@ function RetentionForm({ retention, onClose }: { retention: Retention; onClose: 
     nonAdmittedApplicationDays: period(NON_ADMITTED_APPLICATION_RETENTION_DAYS),
   });
 
-  const failed = (err: unknown) =>
+  const failed = (err: unknown) => {
+    const code = extractGraphQLErrorCode(err);
     setFormSubmitError(form, {
       title: t('saveFailed'),
       description:
-        extractGraphQLErrorCode(err) === ErrorCode.DATA_RETENTION_INVALID
+        code === ErrorCode.DATA_RETENTION_INVALID
           ? t('invalid')
-          : errorCopy(err),
+          : code === ErrorCode.CONCURRENT_MODIFICATION
+            ? t('changedMeanwhile')
+            : errorCopy(err),
     });
+  };
 
   const store = async (periods: Periods) => {
     try {
-      await save({ variables: { input: periods } });
+      await save({ variables: { input: periods, current: opened } });
       toast.success(t('saved'));
       onClose();
     } catch (err) {
@@ -280,6 +307,23 @@ function RetentionForm({ retention, onClose }: { retention: Retention; onClose: 
               })}
             </DialogDescription>
           </DialogHeader>
+          <ul
+            className="list-disc space-y-1 ps-5 text-sm"
+            data-testid={institutePrivacy.retentionReviewPeriods}
+          >
+            <li>
+              {t('enquiries')}:{' '}
+              {review?.periods.closedEnquiryMonths == null
+                ? t('kept')
+                : t('afterMonths', { count: review.periods.closedEnquiryMonths })}
+            </li>
+            <li>
+              {t('applications')}:{' '}
+              {review?.periods.nonAdmittedApplicationDays == null
+                ? t('kept')
+                : t('afterDays', { count: review.periods.nonAdmittedApplicationDays })}
+            </li>
+          </ul>
           <p className="text-sm">{t('review.final')}</p>
           <DialogFooter>
             <Button

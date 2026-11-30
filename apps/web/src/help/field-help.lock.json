@@ -81,9 +81,9 @@
     }
   },
   "admission.convert.academicYear": {
-    "reviewedReason": "Copy written in ROV-346 against these targets; each claim was checked against the code and wrong claims rewritten",
+    "reviewedReason": "Conversion now refuses an erased enquiry; the year field is unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.convertEnquiryToApplication": "de582f94e5b9564e"
+      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.convertEnquiryToApplication": "57eecd1ed072c057"
     }
   },
   "admission.enquiry.followUpDate": {
@@ -268,16 +268,16 @@
     }
   },
   "instituteSettings.dataRetention.closedEnquiryMonths": {
-    "reviewedReason": "New topic, written with the code",
+    "reviewedReason": "Reviewed with the change: copy matches the enquiry reason, the fields and the limits",
     "targets": {
-      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "448473ed0247d294",
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "80a15d11e1dfa175",
       "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
     }
   },
   "instituteSettings.dataRetention.nonAdmittedApplicationDays": {
-    "reviewedReason": "New topic, written with the code",
+    "reviewedReason": "Reviewed with the change: copy matches the enquiry reason, the fields and the limits",
     "targets": {
-      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "448473ed0247d294",
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "80a15d11e1dfa175",
       "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
     }
   },

@@ -15,6 +15,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { RETENTION_ENQUIRY_STATUSES } from '@roviq/common-types';
 import { extractGraphQLErrorCode } from '@roviq/graphql';
 import { useFormatDate } from '@roviq/i18n';
 import { Badge, Card, CardContent, ScrollArea } from '@roviq/ui';
@@ -29,7 +30,7 @@ import {
   type EnquiryStatusKey,
 } from '../admission-constants';
 import { admissionErrorKey } from '../admission-errors';
-import { useEnquiryNames } from '../enquiry-names';
+import { isEnquiryErased, useEnquiryNames } from '../enquiry-names';
 import { type EnquiryNode, useUpdateEnquiry } from '../use-admission';
 
 /**
@@ -89,6 +90,14 @@ export function EnquiriesKanban({ enquiries, onCardClick }: EnquiriesKanbanProps
     const enquiry = enquiries.find((e) => e.id === active.id);
     if (!enquiry) return;
     if (enquiry.status === targetStatus) return;
+    // The server refuses this too: an erased enquiry is not opened again.
+    if (
+      isEnquiryErased(enquiry) &&
+      !RETENTION_ENQUIRY_STATUSES.some((closed) => closed === targetStatus)
+    ) {
+      toast.error(t('errors.moveEnquiry'), { description: t('errors.enquiryErased') });
+      return;
+    }
     try {
       await updateEnquiry({
         variables: {
