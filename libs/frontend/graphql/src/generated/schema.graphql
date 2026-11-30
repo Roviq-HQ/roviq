@@ -3038,12 +3038,10 @@ type ErasurePolicy {
   version: Int!
 }
 
-"""What an erasure would erase now; counts only"""
+"""
+What an erasure would erase now. The counts are for who may approve a pending request of the student and has no part in it. Everyone else gets the rows without counts, and no reason but SETUP.
+"""
 type ErasurePreview {
-  """
-  true: the counts are those the report would give. Only for who may approve a pending request of the student. Otherwise rows with records of the person have no count, and some of what is listed may stay.
-  """
-  exact: Boolean!
   items: [ErasurePreviewItem!]!
 
   """false: the institute has not set up what is erased; no items"""
@@ -3055,10 +3053,14 @@ type ErasurePreview {
 }
 
 type ErasurePreviewItem {
-  """Records an erasure would erase now; null when the count is not given"""
+  """
+  Records an erasure would erase now; null for whoever may not decide about a request
+  """
   erased: Int
 
-  """Records an erasure would keep now; null when the count is not given"""
+  """
+  Records an erasure would keep now; null for whoever may not decide about a request
+  """
   kept: Int
   key: ErasureRowKey!
   reason: ErasureKeepReason
@@ -3068,22 +3070,24 @@ type ErasurePreviewItem {
 }
 
 """
-Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that hold records of the person or depend on who asked, and no reason SHARED.
+Counts of what a run erased and kept, for who may approve every request and has no part in this one. Everyone else gets the rows without counts, and no reason but SETUP.
 """
 type ErasureReport {
-  """Files kept because another record of the person uses them"""
+  """
+  Files kept because another record of the person uses them; null for whoever may not decide
+  """
   filesKept: Int
 
-  """Files removed from storage"""
+  """Files removed from storage; null for whoever may not decide"""
   filesRemoved: Int
   items: [ErasureReportItem!]!
 }
 
 type ErasureReportItem {
-  """Null when the count is not given"""
+  """Null for whoever may not decide about it"""
   erased: Int
 
-  """Null when the count is not given"""
+  """Null for whoever may not decide about it"""
   kept: Int
   key: ErasureRowKey!
   reason: ErasureKeepReason
@@ -6440,7 +6444,7 @@ type Query {
   dataErasurePolicy: ErasurePolicy
 
   """
-  What an erasure would erase for a student now. Counts only, exact for who may approve a pending request of the student; a guardian sees a linked child.
+  What an erasure would erase for a student now. Counts are for who may approve a pending request they have no part in; a guardian sees a linked child.
   """
   dataErasurePreview(studentProfileId: ID!): ErasurePreview!
   dataErasureRequest(id: ID!): DataErasureRequest!

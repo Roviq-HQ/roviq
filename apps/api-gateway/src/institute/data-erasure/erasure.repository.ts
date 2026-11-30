@@ -16,7 +16,7 @@ import {
   type ErasureStep,
   type ErasureSubject,
   guardianWhoAsked,
-  sharedWith,
+  otherRoleHere,
 } from './erasers';
 import { EMPTY_REPORT, withOutcome, withUnticked } from './erasure-report';
 
@@ -211,8 +211,8 @@ export class ErasureRepository {
     const guardianProfileId = await guardianWhoAsked(tx, run);
     // From here to the commit nobody gives the person another membership, and none is given back.
     await lockPersonMemberships(tx, student.userId);
-    const shared = await sharedWith(tx, { tenantId, ...student });
-    return { tenantId, studentProfileId, guardianProfileId, ...student, ...shared };
+    const sharedHere = await otherRoleHere(tx, { tenantId, ...student });
+    return { tenantId, studentProfileId, guardianProfileId, ...student, sharedHere };
   }
 
   private inStep(tenantId: string, step: ErasureStep, work: (tx: DrizzleDB) => Promise<void>) {

@@ -33,7 +33,7 @@ export interface ErasureRequestRecord {
   eraseItems: ErasureRowKey[] | null;
   startedAt: Date | null;
   completedAt: Date | null;
-  /** What it says of the person's other records is for who may approve. */
+  /** Numbers only for who may decide about it. */
   report: ErasureReportView | null;
   /** Staff only. */
   failureCode: string | null;
@@ -95,7 +95,7 @@ export interface ErasureRequestPage {
   totalCount: number;
 }
 
-/** A row as an erasure would leave it now; without numbers where they are not given to the caller. */
+/** A row as an erasure would leave it now; numbers only for who decides. */
 export interface ErasurePreviewItemRecord {
   key: ErasureRowKey;
   /** The setup erases it for a student in this state. */
@@ -109,8 +109,6 @@ export interface ErasurePreviewRecord {
   studentState: ErasureStudentState;
   policySet: boolean;
   policyVersion: number | null;
-  /** The counts are those the report would give. */
-  exact: boolean;
   items: ErasurePreviewItemRecord[];
 }
 

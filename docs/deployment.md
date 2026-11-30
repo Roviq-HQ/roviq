@@ -53,7 +53,7 @@ Consequences for operations:
 - **Online invoice payment needs the gateway's checkout domains.** The institute portal loads `https://checkout.razorpay.com/v1/checkout.js` or `https://sdk.cashfree.com/js/v3/cashfree.js` in the browser; a Content-Security-Policy must allow them. Cashfree production also requires the institute portal domain to be whitelisted in the Cashfree dashboard, and its return URL is derived from the origin of `BILLING_RETURN_URL`.
 - **The upper snake case migration (ROV-227) and the API change together.** Stop the API, run the migration, then start the new API, with no rolling overlap: the old code writes lowercase values the new checks refuse, and a token revoked with a reason the old code does not know is read as token reuse and ends every session of its user.
 - **Consent needs a published privacy notice.** After the privacy notice migrations `consent_records.privacy_notice_id` is required: an API from before them cannot record consent, so migrate and start the new API together. Consent stored earlier is pointed at a placeholder notice (version 0). An institute's guardians cannot give a new consent until its admin publishes a notice (`docs/features/consent-and-privacy.md`).
-- **Documents and addresses need a check before the deploy.** The migration stops on a row whose institute does not follow from its person: list such rows first, and migrate and start the new API together ([documents and addresses](#documents-and-addresses)).
+- **Documents and addresses.** Migrate and start the API together; a database whose old rows stop the migration is reset ([documents and addresses](#documents-and-addresses)).
 - **A refresh token can be inserted only for an active membership.** Data imports that create `refresh_tokens` rows directly will be refused for memberships that do not exist or are not active.
 
 The full list of database-enforced rules and the tests that prove them is in `docs/testing.md` → "Security invariants".
@@ -562,51 +562,10 @@ give each row its institute or remove it, then run the migrations again.
 
 ## Documents and addresses
 
-The migration that gives each document and address its institute uses the one institute the person's
-memberships name, ended ones included. A document of a person with memberships in several institutes
-gets the one institute their student profiles name, removed ones included. The scans follow their
-document. A row with no such institute, or a page whose scan belongs to another institute or to a
-reseller, stops the migration, which then changes nothing: all pending migrations run in one
-transaction. The message holds numbers of rows only.
-
-List those rows before the deploy, on the old schema, as the migration role (`DATABASE_URL_MIGRATE`).
-The query only reads, and returns ids:
-
-```sql
-WITH member AS (
-  SELECT user_id, (array_agg(tenant_id))[1] AS tenant_id FROM memberships
-   GROUP BY user_id HAVING count(DISTINCT tenant_id) = 1
-), student AS (
-  SELECT s.user_id, (array_agg(s.tenant_id))[1] AS tenant_id FROM student_profiles s
-   GROUP BY s.user_id HAVING count(DISTINCT s.tenant_id) = 1
-), placed AS (
-  SELECT d.id, d.user_id, coalesce(m.tenant_id, s.tenant_id) AS tenant_id
-    FROM user_documents d
-    LEFT JOIN member m ON m.user_id = d.user_id
-    LEFT JOIN student s ON s.user_id = d.user_id
-     AND EXISTS (SELECT 1 FROM memberships x
-                  WHERE x.user_id = s.user_id AND x.tenant_id = s.tenant_id)
-)
-SELECT 'document' AS kind, p.id AS row_id, p.user_id AS person_id
-  FROM placed p
- WHERE p.tenant_id IS NULL
-    OR EXISTS (SELECT 1 FROM user_document_files l JOIN files f ON f.id = l.file_id
-                WHERE l.document_id = p.id
-                  AND (f.reseller_id IS NOT NULL OR f.tenant_id <> p.tenant_id))
-UNION ALL
-SELECT 'address', a.id, a.user_id
-  FROM user_addresses a
- WHERE NOT EXISTS (SELECT 1 FROM member m WHERE m.user_id = a.user_id);
-```
-
-Remove each listed row; a removed document takes its pages with it. Removing a row in the portal is
-not enough, because it stays stored: delete it in the database. A scan that nothing else uses is then
-kept for good unless its `files` row is also set to `DELETED` with `deleted_at` and `deleted_by`, which
-the sweeper removes. The one stop the query does not list is a scan that a record of another
-institute also uses: the migration names the rule `files_keep_referenced_tenant`.
-
-An API from before the migration can no longer save a document, and its erasure of documents fails.
-Removing a document still works. Rolling back only the apps keeps that state.
+Each document and address row names its institute. Nothing is in production yet, so a database whose
+old rows stop that migration is reset; the query its message names is not kept for that reason.
+Migrate and start the API together: an API from before the migration can no longer save a document,
+and its erasure of documents fails.
 
 ## PDF generation
 

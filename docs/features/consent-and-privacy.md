@@ -171,17 +171,15 @@ it, or a column of the three profile tables is undecided (`erasure-coverage.spec
   the admin saves one (`ERASURE_POLICY_NOT_SET`). A save against another stored version answers
   `CONCURRENT_MODIFICATION`. A stored setup that lacks a row of the catalog keeps its version, and
   the row counts as not ticked.
-- **The preview** (`dataErasurePreview`) uses the erasers' own conditions. It is exact (`exact: true`:
-  it names what the report will name) only for who may approve, has no part in the request, and while
-  a request of the student is pending here; those counts run in part as `roviq_admin`. For everyone
-  else it counts the institute's rows as the institute, gives no number for documents and addresses
-  (`user_documents`, `user_addresses`) or for a row that depends on who asks
-  (`GUARDIAN_DETAILS`), and the screen says some of it may stay.
-- **The report** is shown whole only to who may approve every request, in a session of their own.
-  Everyone else, and the audit log, gets it without the reason `SHARED`, without file counts, and without
-  numbers or a reason but `SETUP` for documents, addresses and rows that depend on who asked
-  (`UNCOUNTED_ROWS`, `withoutOtherRecords`): the same whatever other role the person holds here, and
-  whatever the guardians' other children and details are.
+- **Numbers are for who decides.** A reader gets what is erased and kept, a reason other than `SETUP`
+  and the file counts only when they may decide about the request: they may approve every request, in
+  a session of their own, and have no part in this one. Everyone else, and the audit log, gets the
+  rows without a number and no reason but `SETUP` (`withoutNumbers`): the same whatever the person's
+  other records hold and whoever asked. On the screen such a reader sees which rows the setup erases
+  and which it keeps, and that some of it may stay.
+- **The preview** (`dataErasurePreview`) uses the erasers' own conditions, counted in the institute's
+  transaction, so it names what the report will name. It gives numbers only while the request of the
+  student is pending here.
 - **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
   `EXPELLED` and `PASSOUT`, else `ENROLLED`.
 - **Fixed at approval**: `student_state`, `policy_version` and `erase_items` are stored in the
@@ -217,7 +215,7 @@ Workflow `eraseStudentData` on task queue `data-erasure`, id from `tenantWorkflo
 one run at a time. Its input is the institute and the request; what is erased is read from the request.
 
 - Each row is erased in its own transactions, as the institute where its role can write, and as
-  `roviq_admin` for deletes, bounded by the institute or by the student's user. A row that fails does
+  `roviq_admin` for deletes, bounded by the institute. A row that fails does
   not stop the others; the request then ends `FAILED`.
 - The report (counts and keys) and the files a step detached (`pending_file_ids`) are stored with the
   step, so a second run erases nothing twice and forgets no file.

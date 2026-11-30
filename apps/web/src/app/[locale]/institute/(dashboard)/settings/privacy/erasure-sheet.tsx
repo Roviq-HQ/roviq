@@ -287,8 +287,10 @@ function useApproveBlock(
   if (request.isOwnRequest) return t('sheet.ownRequest');
   if (!preview) return t(loading ? 'preview.loading' : 'preview.loadError');
   if (!preview.policySet || preview.policyVersion == null) return t('preview.notSetStaff');
-  // The dialog lists exact counts; an earlier answer may have come without them.
-  if (!preview.exact) return t(loading ? 'preview.loading' : 'preview.loadError');
+  // Whoever may not decide gets no numbers, nor does an answer from before the request.
+  if (preview.items.some((item) => item.ticked && item.erased == null)) {
+    return t(loading ? 'preview.loading' : 'preview.notYours');
+  }
   return preview.items.some((item) => item.ticked) ? null : t('preview.nothing');
 }
 

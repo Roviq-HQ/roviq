@@ -125,7 +125,6 @@ const preview = (
   policySet = true,
   changes: {
     policyVersion?: number;
-    exact?: boolean;
     items?: object[];
     maxUsageCount?: number;
   } = {},
@@ -138,7 +137,6 @@ const preview = (
         studentState: 'ENROLLED',
         policySet,
         policyVersion: policySet ? (changes.policyVersion ?? 2) : null,
-        exact: changes.exact ?? policySet,
         items:
           changes.items ??
           (policySet
@@ -204,7 +202,9 @@ describe('erasure requests of the institute', () => {
       decidedBy: person('Asha'),
     });
     staff([
-      list([request()]),
+      // The list is asked again after the approval.
+      { ...list([request()]), maxUsageCount: 1 },
+      list([approved]),
       one(request()),
       preview(),
       {
@@ -309,10 +309,15 @@ describe('erasure requests of the institute', () => {
       'somebody else has to approve',
     ],
     [
-      'the counts came without being exact',
+      'a row it erases came without a number',
       request(),
-      preview(true, { exact: false }),
-      'Could not load',
+      preview(true, {
+        items: [
+          previewItem('PHOTO', false, 0, 1, 'SETUP'),
+          previewItem('GUARDIAN_DETAILS', true, null, null, null),
+        ],
+      }),
+      'only somebody who may decide a pending request sees how many records it covers',
     ],
     [
       'the preview did not load',
@@ -530,7 +535,7 @@ describe('erasure requests of the institute', () => {
           reportItem('ADDRESSES', null, null, null),
           reportItem('PHOTO', null, null, 'SETUP'),
           reportItem('GUARDIAN_DETAILS', null, null, null),
-          reportItem('MEDICAL_NOTES', 1, 0, null),
+          reportItem('MEDICAL_NOTES', null, null, null),
         ],
       },
     });
@@ -543,7 +548,9 @@ describe('erasure requests of the institute', () => {
       'Processed, without a count',
     );
     expect(screen.getByTestId(ids.reportRow('PHOTO'))).toHaveTextContent('not in the');
-    expect(screen.getByTestId(ids.reportRow('MEDICAL_NOTES'))).toHaveTextContent('1 record erased');
+    expect(screen.getByTestId(ids.reportRow('MEDICAL_NOTES')).textContent).toBe(
+      'Medical notes: Processed, without a count',
+    );
     expect(screen.queryByTestId(ids.reportFiles)).not.toBeInTheDocument();
     expect(screen.queryByTestId(ids.reportFilesKept)).not.toBeInTheDocument();
   });
@@ -656,36 +663,46 @@ describe('a guardian asks to erase a child’s data', () => {
   });
 
   it.each([
-    ['en', 'Some of it may stay, when other records of this person need it.', 'without a count'],
-    ['hi', 'इसमें से कुछ रह सकता है', 'बिना गिनती के'],
-  ] as const)('promises no exact number while asking (%s)', async (locale, note, uncounted) => {
+    [
+      'en',
+      'Covered if the institute approves now',
+      'Some of it may stay, when another record at the institute needs it.',
+      'Addresses',
+    ],
+    [
+      'hi',
+      'अभी अप्रूव हो तो इसमें आएगा',
+      'इसमें से कुछ रह सकता है, अगर संस्थान में किसी और रिकॉर्ड में उसकी ज़रूरत है।',
+      'पते',
+    ],
+  ] as const)('lists without numbers what is covered while asking (%s)', async (locale, title, note, addresses) => {
     renderWithProviders(<MyErasureCard />, {
       locale,
       apolloMocks: [
         list([]),
         profile,
         preview(true, {
-          exact: false,
           items: [
-            previewItem('PHOTO', true, null, null, null),
-            previewItem('MEDICAL_NOTES', true, 1, 0, null),
-            previewItem('ADDRESSES', false, null, null, 'SETUP'),
+            previewItem('ADDRESSES', true, null, null, null),
+            previewItem('PHOTO', false, null, null, 'SETUP'),
           ],
         }),
       ] as never[],
     });
     await pick();
-    expect(await screen.findByTestId(ids.previewInexact)).toHaveTextContent(note);
-    expect(screen.getByTestId(ids.previewRow('PHOTO'))).toHaveTextContent(uncounted);
+    const shown = await screen.findByTestId(ids.previewMayStay);
+    expect(shown.textContent).toBe(note);
+    expect(screen.getByTestId(ids.preview)).toHaveTextContent(title);
+    expect(screen.getByTestId(ids.previewRow('ADDRESSES')).textContent).toBe(addresses);
     expect(screen.getByTestId(ids.previewRow('PHOTO'))).not.toHaveTextContent(/\d/);
-    expect(screen.getByTestId(ids.previewRow('MEDICAL_NOTES'))).toHaveTextContent('1');
   });
 
-  it('shows the staff exact counts without the note', async () => {
+  it('shows who decides every count and reason without the note', async () => {
     staff([list([request()]), one(request()), preview()]);
     await open();
     await screen.findByTestId(ids.previewRow('PHOTO'));
-    expect(screen.queryByTestId(ids.previewInexact)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(ids.previewMayStay)).not.toBeInTheDocument();
+    expect(screen.getByTestId(ids.preview)).toHaveTextContent('Erased if approved now');
   });
 
   it('asks for a child and keeps a refusal in the form', async () => {

@@ -4,7 +4,7 @@ import {
   type ErasureReportItem,
   type ErasureRowKey,
 } from '@roviq/common-types';
-import { type ErasureTally, UNCOUNTED_ROWS } from './erasers';
+import type { ErasureTally } from './erasers';
 
 export const EMPTY_REPORT: ErasureReport = { items: [], filesRemoved: 0, filesKept: 0 };
 
@@ -56,21 +56,17 @@ export interface ErasureReportView {
 }
 
 /**
- * The report without what depends on the person's other records or on who asked: no number for
- * such a row, nor for files, and nothing named as shared.
+ * For whoever may not decide about the request: which rows the setup erases and which it keeps. A
+ * number, or another reason, would tell of the person's other records and of who asked.
  */
-export function withoutOtherRecords(report: ErasureReport): ErasureReportView {
+export function withoutNumbers({ items }: Pick<ErasureReport, 'items'>): ErasureReportView {
   return {
-    items: report.items.map((item) =>
-      UNCOUNTED_ROWS.has(item.key)
-        ? {
-            key: item.key,
-            erased: null,
-            kept: null,
-            reason: item.reason === 'SETUP' ? 'SETUP' : null,
-          }
-        : { ...item, reason: item.reason === 'SHARED' ? null : item.reason },
-    ),
+    items: items.map(({ key, reason }) => ({
+      key,
+      erased: null,
+      kept: null,
+      reason: reason === 'SETUP' ? reason : null,
+    })),
     filesRemoved: null,
     filesKept: null,
   };
