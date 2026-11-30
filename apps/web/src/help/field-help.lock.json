@@ -572,6 +572,14 @@
       "libs/shared/common-types/src/lib/enums/user-profile.ts#SOCIAL_CATEGORY_VALUES": "bbeddad581aafbe2"
     }
   },
+  "students.identifier.number": {
+    "reviewedReason": "Read with the code it describes: mask, field rules, replace",
+    "targets": {
+      "apps/api-gateway/src/institute/student/student-identifier.resolver.ts": "0e73b62a5d19336e",
+      "apps/api-gateway/src/institute/student/student-identifier.service.ts": "d0ea1c10fc04a3fe",
+      "libs/shared/common-types/src/lib/identity-numbers.ts": "49747bf206f13ae6"
+    }
+  },
   "students.new.academicYear": {
     "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
     "targets": {

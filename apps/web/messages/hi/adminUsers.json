@@ -133,6 +133,7 @@
     "unverified": "वेरिफ़ाइड नहीं",
     "columns": {
       "type": "टाइप",
+      "institute": "संस्थान",
       "value": "नंबर",
       "verified": "वेरिफ़िकेशन",
       "issuingAuthority": "जारीकर्ता"

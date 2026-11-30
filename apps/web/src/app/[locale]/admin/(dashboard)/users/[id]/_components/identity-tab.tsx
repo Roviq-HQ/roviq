@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18nField } from '@roviq/i18n';
 import {
   Badge,
   Card,
@@ -23,6 +24,7 @@ const { adminUserDetail } = testIds;
 
 export function IdentityTab({ identifiers }: { identifiers: UserDetail['identifiers'] }) {
   const t = useTranslations('adminUsers.identity');
+  const resolveI18n = useI18nField();
 
   if (identifiers.length === 0) {
     return (
@@ -42,6 +44,7 @@ export function IdentityTab({ identifiers }: { identifiers: UserDetail['identifi
           <TableHeader>
             <TableRow>
               <TableHead>{t('columns.type')}</TableHead>
+              <TableHead>{t('columns.institute')}</TableHead>
               <TableHead>{t('columns.value')}</TableHead>
               <TableHead>{t('columns.verified')}</TableHead>
               <TableHead>{t('columns.issuingAuthority')}</TableHead>
@@ -51,6 +54,7 @@ export function IdentityTab({ identifiers }: { identifiers: UserDetail['identifi
             {identifiers.map((id) => (
               <TableRow key={id.id} data-testid={adminUserDetail.identifierRow(id.id)}>
                 <TableCell className="font-medium">{t(`types.${id.type}`)}</TableCell>
+                <TableCell>{resolveI18n(id.instituteName)}</TableCell>
                 <TableCell
                   className="font-mono text-sm"
                   data-testid={adminUserDetail.identifierValue(id.id)}

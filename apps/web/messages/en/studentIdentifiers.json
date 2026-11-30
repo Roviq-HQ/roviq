@@ -1,0 +1,63 @@
+{
+  "title": "Identity numbers",
+  "description": "Numbers your institute recorded for this student. Only the last four characters of Aadhaar and PAN are shown after saving.",
+  "empty": "No identity number recorded.",
+  "loadError": "The identity numbers could not be loaded. Nothing was changed.",
+  "retry": "Try again",
+  "hidden": "Hidden",
+  "issuedBy": "Issued by {name}",
+  "updated": "Updated {date}",
+  "add": "Add number",
+  "replace": "Replace",
+  "cancel": "Cancel",
+  "types": {
+    "AADHAAR": "Aadhaar",
+    "PAN": "PAN",
+    "PASSPORT": "Passport",
+    "VOTER_ID": "Voter ID",
+    "APAAR": "APAAR ID",
+    "PEN": "PEN",
+    "CBSE_REGISTRATION": "CBSE registration no.",
+    "BSEH_ENROLLMENT": "BSEH enrolment no.",
+    "SHALA_DARPAN_ID": "Shala Darpan ID",
+    "PARIVAR_PEHCHAN_PATRA": "Parivar Pehchan Patra",
+    "JAN_AADHAAR": "Jan Aadhaar",
+    "MIGRATION_CERTIFICATE": "Migration certificate no."
+  },
+  "format": {
+    "AADHAAR": "12 digits. Spaces and hyphens are allowed.",
+    "PAN": "10 characters, such as ABCDE1234F.",
+    "PASSPORT": "1 to 50 characters, as printed on the document.",
+    "VOTER_ID": "1 to 50 characters, as printed on the document.",
+    "APAAR": "12 digits.",
+    "PEN": "1 to 50 characters, as printed on the document.",
+    "CBSE_REGISTRATION": "1 to 50 characters, as printed on the document.",
+    "BSEH_ENROLLMENT": "1 to 50 characters, as printed on the document.",
+    "SHALA_DARPAN_ID": "1 to 50 characters, as printed on the document.",
+    "PARIVAR_PEHCHAN_PATRA": "1 to 50 characters, as printed on the document.",
+    "JAN_AADHAAR": "1 to 50 characters, as printed on the document.",
+    "MIGRATION_CERTIFICATE": "1 to 50 characters, as printed on the document."
+  },
+  "form": {
+    "description": "Type the full number. Aadhaar and PAN cannot be read back after saving.",
+    "replaceTitle": "Replace {type}",
+    "type": "Type",
+    "typePlaceholder": "Choose a type",
+    "typeRequired": "Choose the type of number.",
+    "number": "Number",
+    "checksum": "This is not a valid Aadhaar number. Check the digits for a typing mistake.",
+    "issuingAuthority": "Issued by",
+    "issuingAuthorityTooLong": "At most 100 characters.",
+    "save": "Save number",
+    "saved": "{type} saved",
+    "failed": "The number was not saved"
+  },
+  "remove": {
+    "button": "Remove",
+    "title": "Remove {type}?",
+    "description": "The number is removed from this student in your institute. You can add it again later by typing the full number.",
+    "confirm": "Remove number",
+    "done": "{type} removed",
+    "failed": "The number was not removed. Try again."
+  }
+}

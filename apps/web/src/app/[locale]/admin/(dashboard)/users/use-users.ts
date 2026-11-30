@@ -123,6 +123,7 @@ export const ADMIN_GET_USER = gql`
       identifiers {
         id
         type
+        instituteName
         displayValue
         isVerified
         issuingAuthority

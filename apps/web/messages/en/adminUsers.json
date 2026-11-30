@@ -133,6 +133,7 @@
     "unverified": "Not verified",
     "columns": {
       "type": "Type",
+      "institute": "Institute",
       "value": "Number",
       "verified": "Verification",
       "issuingAuthority": "Issued by"
