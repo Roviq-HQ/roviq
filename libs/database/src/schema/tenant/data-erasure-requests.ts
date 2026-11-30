@@ -135,6 +135,12 @@ export const dataErasureRequests = pgTable(
       sql`(${table.status} = 'COMPLETED') = (${table.completedAt} IS NOT NULL)
         AND (${table.status} <> 'COMPLETED' OR (${table.report} IS NOT NULL AND cardinality(${table.pendingFileIds}) = 0))`,
     ),
+    /** Files wait only for a run that began, and each is named. */
+    check(
+      'chk_erasure_pending_files',
+      sql`(cardinality(${table.pendingFileIds}) = 0 OR ${table.status} IN ('IN_PROGRESS', 'FAILED'))
+        AND array_position(${table.pendingFileIds}, NULL) IS NULL`,
+    ),
     check(
       'chk_erasure_failed',
       sql`(${table.status} = 'FAILED') = (${table.failureCode} IS NOT NULL)`,

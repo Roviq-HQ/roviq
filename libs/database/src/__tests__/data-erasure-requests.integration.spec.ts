@@ -302,6 +302,42 @@ describe('data erasure requests: rules for every role', () => {
     });
   });
 
+  it.each([
+    'roviq_app',
+    'roviq_admin',
+  ] as const)('should keep files waiting only for a run that began, each named, as %s', async (role) => {
+    await inRolledBackTx(pool, async (client) => {
+      const inst = await createInstitute(client);
+      if (role === 'roviq_app') await asInstitute(client, inst.tenantId);
+      else await become(client, role);
+      const PENDING_FILES = /chk_erasure_pending_files/;
+      const wait = 'UPDATE data_erasure_requests SET pending_file_ids = $2::uuid[] WHERE id = $1';
+      const file = [randomUUID()];
+      await expectRefused(
+        client,
+        PENDING_FILES,
+        `INSERT INTO data_erasure_requests
+           (tenant_id, student_profile_id, requested_by_membership_id, channel, status, due_at,
+            created_by, updated_by, pending_file_ids)
+         VALUES ($1, $2, $3, 'PORTAL', $4, now() + $5::interval, $6, $6, $7::uuid[])`,
+        [...askParams(inst), file],
+      );
+      const id = await ask(client, inst);
+      await expectRefused(client, PENDING_FILES, wait, [id, file]);
+      await client.query(APPROVE, [id, inst.membershipId]);
+      await expectRefused(client, PENDING_FILES, wait, [id, file]);
+      await client.query(BEGIN, [id]);
+      await expectRefused(client, PENDING_FILES, wait, [id, [file[0], null]]);
+      await client.query(wait, [id, file]);
+      await client.query(FAIL, [id]);
+      await expectRefused(client, PENDING_FILES, wait, [id, [null]]);
+      await client.query(wait, [id, file]);
+      await client.query(BEGIN, [id]);
+      await client.query(wait, [id, []]);
+      await client.query(COMPLETE, [id]);
+    });
+  });
+
   it('should hold one open request per student', async () => {
     await inRolledBackTx(pool, async (client) => {
       const inst = await createInstitute(client);

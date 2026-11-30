@@ -1,0 +1,2 @@
+ALTER TABLE "data_erasure_requests" ADD CONSTRAINT "chk_erasure_pending_files" CHECK ((cardinality("pending_file_ids") = 0 OR "status" IN ('IN_PROGRESS', 'FAILED'))
+        AND array_position("pending_file_ids", NULL) IS NULL);
