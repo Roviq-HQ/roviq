@@ -71,16 +71,19 @@ export function normalizeIdentifier(type: UserIdentifierType, raw: string): stri
   }
 }
 
-/** Twelve digits with at most one separator between two of them; the lookahead finds overlaps. */
-const AADHAAR_IN_TEXT = /(?<![0-9])(?=([2-9](?:[\s\p{P}]?[0-9]){11})(?![0-9]))/gu;
-const PAN_IN_TEXT = /(?<![A-Z0-9])[A-Z]{5}[\s\p{P}]?[0-9]{4}[\s\p{P}]?[A-Z](?![A-Z0-9])/u;
-const DEVANAGARI_ZERO = 0x0966;
+/** Twelve digits with a few separators between two of them; the lookahead finds overlaps. */
+const AADHAAR_IN_TEXT = /(?<![0-9])(?=([2-9](?:[\s\p{P}\p{S}]{0,5}[0-9]){11})(?![0-9]))/gu;
+const PAN_IN_TEXT =
+  /(?<![A-Z0-9])[A-Z]{5}[\s\p{P}\p{S}]{0,5}[0-9]{4}[\s\p{P}\p{S}]{0,5}[A-Z](?![A-Z0-9])/u;
+/** Digits of the Indian scripts, Devanagari to Malayalam: each block has them at the same place. */
+const INDIC_DIGIT =
+  /[\u0966-\u096f\u09e6-\u09ef\u0a66-\u0a6f\u0ae6-\u0aef\u0b66-\u0b6f\u0be6-\u0bef\u0c66-\u0c6f\u0ce6-\u0cef\u0d66-\u0d6f]/g;
 
 /** Whether a text holds an Aadhaar or PAN number, which are only ever stored encrypted. */
 export function holdsSensitiveNumber(text: string): boolean {
   const plain = text
     .normalize('NFKC')
-    .replace(/[\u0966-\u096f]/g, (digit) => String(digit.charCodeAt(0) - DEVANAGARI_ZERO))
+    .replace(INDIC_DIGIT, (digit) => String((digit.charCodeAt(0) - 0x66) % 0x80))
     .toUpperCase();
   if (PAN_IN_TEXT.test(plain)) return true;
   return [...plain.matchAll(AADHAAR_IN_TEXT)].some(([, found]) =>

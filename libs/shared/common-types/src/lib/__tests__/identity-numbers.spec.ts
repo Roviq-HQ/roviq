@@ -155,6 +155,14 @@ describe('holdsSensitiveNumber', () => {
     '2341-2341-2346',
     '2341.2341.2346',
     'Aadhaar: 2341 2341 2346 (father)',
+    '2341  2341  2346',
+    '2341 - 2341 - 2346',
+    '2341 | 2341 + 2346',
+    '2 3 4 1 2 3 4 1 2 3 4 6',
+    'ABCDE - 1234 - F',
+    // Gujarati and Malayalam digits.
+    '\u0ae8\u0ae9\u0aea\u0ae7 \u0ae8\u0ae9\u0aea\u0ae7 \u0ae8\u0ae9\u0aea\u0aec',
+    '\u0d68\u0d69\u0d6a\u0d67 \u0d68\u0d69\u0d6a\u0d67 \u0d68\u0d69\u0d6a\u0d6c',
     '1 234123412346',
     '\u0968\u0969\u096a\u0967 \u0968\u0969\u096a\u0967 \u0968\u0969\u096a\u096c',
     '\uff12\uff13\uff14\uff1123412346',
@@ -175,6 +183,7 @@ describe('holdsSensitiveNumber', () => {
     'A119/03001/0057',
     'XABCDE1234F',
     'ABC1234567',
+    'RTO DL 1234 B',
   ])('should find none in %j', (text) => {
     expect(holdsSensitiveNumber(text)).toBe(false);
   });
