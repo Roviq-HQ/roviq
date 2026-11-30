@@ -1,7 +1,7 @@
-import { ERASURE_ROW_KEYS } from '@roviq/common-types';
+import { ERASURE_ROW_KEYS, type ErasureReportItem, type ErasureRowKey } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
 import { ERASERS } from '../erasers';
-import { withOutcome, withUnticked } from '../erasure-report';
+import { withOutcome, withoutOtherRecords, withUnticked } from '../erasure-report';
 
 const EMPTY = { items: [], filesRemoved: 0, filesKept: 0 };
 const done = (erased: number, kept = 0) => ({
@@ -33,6 +33,38 @@ describe('erasure report', () => {
     expect(report.items.map((item) => item.key)).toEqual([...ERASURE_ROW_KEYS]);
     expect(report.items.find((item) => item.key === 'PHOTO')?.reason).toBeNull();
     expect(report.items.find((item) => item.key === 'MEDICAL_NOTES')?.reason).toBe('SETUP');
+  });
+
+  it('should name nothing as shared, and no number that depends on the person’s other records', () => {
+    const item = (
+      key: ErasureRowKey,
+      erased: number,
+      kept: number,
+      reason: ErasureReportItem['reason'],
+    ): ErasureReportItem => ({ key, erased, kept, reason });
+    expect(
+      withoutOtherRecords({
+        items: [
+          item('ADDRESSES', 0, 2, 'SHARED'),
+          item('PHOTO', 0, 0, 'SETUP'),
+          item('OPTIONAL_IDENTITY_NUMBERS', 0, 1, 'SHARED'),
+          item('MEDICAL_NOTES', 1, 0, null),
+          item('GUARDIAN_DETAILS', 1, 1, 'OTHER_GUARDIAN'),
+        ],
+        filesRemoved: 3,
+        filesKept: 1,
+      }),
+    ).toEqual({
+      items: [
+        { key: 'ADDRESSES', erased: null, kept: null, reason: null },
+        { key: 'PHOTO', erased: null, kept: null, reason: 'SETUP' },
+        { key: 'OPTIONAL_IDENTITY_NUMBERS', erased: 0, kept: 1, reason: null },
+        { key: 'MEDICAL_NOTES', erased: 1, kept: 0, reason: null },
+        { key: 'GUARDIAN_DETAILS', erased: null, kept: null, reason: null },
+      ],
+      filesRemoved: null,
+      filesKept: null,
+    });
   });
 
   it('should have an eraser for every row, and none beside them', () => {

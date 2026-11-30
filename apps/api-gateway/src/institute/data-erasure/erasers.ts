@@ -1,6 +1,8 @@
 import {
+  type DataErasureChannel,
   ERASED_TEXT,
   ERASURE_ERASES_IDENTIFIER,
+  ERASURE_ROW_KEYS,
   ERASURE_ROW_OF_DOCUMENT,
   ERASURE_STATE_OF_STATUS,
   type ErasureKeepReason,
@@ -53,6 +55,8 @@ export interface ErasureSubject {
   studentProfileId: string;
   userId: string;
   membershipId: string;
+  /** The guardian the request came from. */
+  guardianProfileId: string | null;
   /** The person holds another role in the institute (a former student who teaches here). */
   sharedHere: boolean;
   /** The person holds another membership in any institute. Known to an `admin` step only. */
@@ -80,6 +84,8 @@ export interface ErasureStep {
   as: 'institute' | 'admin';
   /** Its rows belong to the person, not to the institute: whoever put them there. */
   personal?: true;
+  /** What it erases depends on who asked. */
+  perRequest?: true;
   count(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureTally>;
   run(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureOutcome>;
 }
@@ -464,6 +470,9 @@ const guardiansOf = ({ tenantId, studentProfileId }: ErasureSubject) =>
        WHERE l.student_profile_id = ${studentProfileId}::uuid AND l.tenant_id = ${tenantId}::uuid)`,
     sql`num_nonnulls(${guardianProfiles.occupation}, ${guardianProfiles.organization}, ${guardianProfiles.designation}, ${guardianProfiles.annualIncome}, ${guardianProfiles.educationLevel}) > 0`,
   );
+/** The request is about the details of whoever made it; nobody else's are touched. */
+const askingGuardian = ({ guardianProfileId }: ErasureSubject) =>
+  guardianProfileId ? eq(guardianProfiles.id, guardianProfileId) : sql`false`;
 /** Their details stay while another child of theirs studies here. */
 const otherChildHere = ({ studentProfileId }: ErasureSubject) => sql`EXISTS (
   SELECT 1 FROM student_guardian_links l
@@ -472,15 +481,34 @@ const otherChildHere = ({ studentProfileId }: ErasureSubject) => sql`EXISTS (
      AND l.student_profile_id <> ${studentProfileId}::uuid
      AND l.deleted_at IS NULL AND s.deleted_at IS NULL
      AND s.academic_status::text NOT IN ${LEFT_STATUSES})`;
+/** The guardian who asked comes first: their other child is the reason whoever else is kept. */
+async function guardiansKept(
+  tx: DrizzleDB,
+  subject: ErasureSubject,
+): Promise<{ kept: number; reason: ErasureKeepReason }> {
+  const mine = await rows(
+    tx,
+    guardianProfiles,
+    and(guardiansOf(subject), askingGuardian(subject), otherChildHere(subject)),
+  );
+  const others = await rows(
+    tx,
+    guardianProfiles,
+    and(guardiansOf(subject), sql`NOT ${askingGuardian(subject)}`),
+  );
+  return { kept: mine + others, reason: mine > 0 ? 'OTHER_CHILD' : 'OTHER_GUARDIAN' };
+}
 const guardianDetails: ErasureStep = {
   as: 'institute',
+  perRequest: true,
   async count(tx, subject) {
-    const here = otherChildHere(subject);
-    return tally(
-      await rows(tx, guardianProfiles, and(guardiansOf(subject), sql`NOT ${here}`)),
-      await rows(tx, guardianProfiles, and(guardiansOf(subject), here)),
-      'OTHER_CHILD',
+    const goes = and(
+      guardiansOf(subject),
+      askingGuardian(subject),
+      sql`NOT ${otherChildHere(subject)}`,
     );
+    const { kept, reason } = await guardiansKept(tx, subject);
+    return tally(await rows(tx, guardianProfiles, goes), kept, reason);
   },
   async run(tx, subject) {
     const done = await tx
@@ -493,14 +521,40 @@ const guardianDetails: ErasureStep = {
         educationLevel: null,
         ...tracked(sql`${guardianProfiles.version} + 1`),
       })
-      .where(and(guardiansOf(subject), sql`NOT ${otherChildHere(subject)}`))
+      .where(
+        and(guardiansOf(subject), askingGuardian(subject), sql`NOT ${otherChildHere(subject)}`),
+      )
       .returning({ id: guardianProfiles.id });
-    return {
-      ...tally(done.length, await rows(tx, guardianProfiles, guardiansOf(subject)), 'OTHER_CHILD'),
-      fileIds: [],
-    };
+    const { kept, reason } = await guardiansKept(tx, subject);
+    return { ...tally(done.length, kept, reason), fileIds: [] };
   },
 };
+
+/**
+ * The guardian a request came from: the one named on a written request, or the profile of the
+ * member who asked in the portal. Null for a written request that names nobody.
+ */
+export async function guardianWhoAsked(
+  tx: DrizzleDB,
+  request: {
+    tenantId: string;
+    channel: DataErasureChannel;
+    guardianProfileId: string | null;
+    requestedByMembershipId: string;
+  },
+): Promise<string | null> {
+  if (request.channel === 'WRITTEN') return request.guardianProfileId;
+  const [guardian] = await tx
+    .select({ id: guardianProfiles.id })
+    .from(guardianProfiles) // allow-base-read: a guardian deleted since still asked
+    .where(
+      and(
+        eq(guardianProfiles.tenantId, request.tenantId),
+        eq(guardianProfiles.membershipId, request.requestedByMembershipId),
+      ),
+    );
+  return guardian?.id ?? null;
+}
 
 /**
  * Whether the person's other memberships need their rows: another role in the institute, or a
@@ -536,3 +590,11 @@ export const ERASERS: { readonly [K in ErasureRowKey]: readonly ErasureStep[] } 
   ENQUIRY_AND_APPLICATION: [admission],
   GUARDIAN_DETAILS: [guardianDetails],
 };
+
+/**
+ * Rows counted only for who decides: they hold records of the person, whose other records need
+ * some of them, or depend on who asked.
+ */
+export const UNCOUNTED_ROWS: ReadonlySet<ErasureRowKey> = new Set(
+  ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.personal || step.perRequest)),
+);

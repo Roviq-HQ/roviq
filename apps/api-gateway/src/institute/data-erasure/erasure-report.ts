@@ -4,7 +4,7 @@ import {
   type ErasureReportItem,
   type ErasureRowKey,
 } from '@roviq/common-types';
-import type { ErasureTally } from './erasers';
+import { type ErasureTally, UNCOUNTED_ROWS } from './erasers';
 
 export const EMPTY_REPORT: ErasureReport = { items: [], filesRemoved: 0, filesKept: 0 };
 
@@ -42,5 +42,36 @@ export function withUnticked(
           reason: items.includes(key) ? null : ('SETUP' as const),
         },
     ),
+  };
+}
+
+/** A report as a reader may see it; null where the number is not for them. */
+export interface ErasureReportView {
+  items: (Omit<ErasureReportItem, 'erased' | 'kept'> & {
+    erased: number | null;
+    kept: number | null;
+  })[];
+  filesRemoved: number | null;
+  filesKept: number | null;
+}
+
+/**
+ * The report without what depends on the person's other records or on who asked: no number for
+ * such a row, nor for files, and nothing named as shared.
+ */
+export function withoutOtherRecords(report: ErasureReport): ErasureReportView {
+  return {
+    items: report.items.map((item) =>
+      UNCOUNTED_ROWS.has(item.key)
+        ? {
+            key: item.key,
+            erased: null,
+            kept: null,
+            reason: item.reason === 'SETUP' ? 'SETUP' : null,
+          }
+        : { ...item, reason: item.reason === 'SHARED' ? null : item.reason },
+    ),
+    filesRemoved: null,
+    filesKept: null,
   };
 }

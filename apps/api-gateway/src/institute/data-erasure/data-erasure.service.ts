@@ -176,7 +176,7 @@ export class DataErasureService {
       case 'own_request':
         throw new BusinessException(
           ErrorCode.ERASURE_OWN_REQUEST,
-          'Somebody who did not ask, and is no guardian of the student, approves the request',
+          'Somebody who did not ask, and neither is the student nor is or was their guardian, approves it',
         );
       case 'policy_not_set':
         throw new BusinessException(

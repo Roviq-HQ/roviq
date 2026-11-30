@@ -487,12 +487,13 @@ Concerns are not shown in a "View as" session. A concern about a child you are n
 **Erasure requests** is shown to the institute admin, the principal and the clerk. **Record a written request** is for one that came on paper. Click a student to open a request:
 
 - The admin and the principal **Approve** or **Reject** it. Rejecting needs a reason the family reads. Approving lists what will be erased and what will stay, asks for the student's admission number, erases at once what is listed, and cannot be undone. If the setup or the student's status changed meanwhile, the list is loaded again and you confirm it once more.
-- **Approve** is off for a request you asked for or recorded, and when you are a guardian of the student: another person approves it. It is also off until the setup is saved. The reason is shown below the buttons.
+- **Approve** is off for a request you asked for or recorded, when you are or were a guardian of the student, and when you are the student: another person approves it. It is also off until the setup is saved. The reason is shown below the buttons.
 - A warning appears when the guardian who asked no longer has access to the student.
+- The result shows every number to those who may approve. Others see no number for documents, photos, addresses, guardians' details and files.
 - A request that **Stopped** says why and what was done so far; **Run it again** continues it. A request that stays on **Erasing** for long can be started again.
 - While erasing is not switched on by Roviq, requests can be recorded and rejected, not approved.
 
-**What an erasure request erases** is set up by the institute admin: for each kind of data, whether it is erased **while enrolled** and **after leaving**. **Use the recommended setup** fills in Roviq's suggestion; nothing applies until you click **Save**. Requests cannot be approved before the first save, and a request that is already approved keeps what was set up then. If another admin saves while you are making changes, the page says so and keeps your changes until you load the saved setup. The admission register, certificates, consent history and logs are always kept.
+**What an erasure request erases** is set up by the institute admin: for each kind of data, whether it is erased **while enrolled** and **after leaving**. **Use the recommended setup** fills in Roviq's suggestion; nothing applies until you click **Save**. Requests cannot be approved before the first save, and a request that is already approved keeps what was set up then. If another admin saves while you are making changes, the page says so and keeps your changes until you load the saved setup. Of the guardians, only the one the request came from is covered: name them when you record a written request. The admission register, certificates, consent history and logs are always kept.
 
 **Automatic erasure** is shown to the institute admin. It is off until you set a period:
 

@@ -12,13 +12,14 @@ import {
   type ErasureSubject,
   type ErasureTally,
   sharedWith,
+  UNCOUNTED_ROWS,
 } from '../erasers';
 import { EMPTY_REPORT, withOutcome } from '../erasure-report';
 
 /** A student the caller has read under their own context. */
 export type ErasureStudent = Omit<ErasureSubject, 'sharedHere' | 'sharedAnywhere'>;
 
-/** A row without numbers: part of it is the person's, and is not counted for this caller. */
+/** A row without numbers: part of it is not counted for this caller. */
 export interface ErasureTallyItem extends Omit<ErasureReportItem, 'erased' | 'kept'> {
   erased: number | null;
   kept: number | null;
@@ -59,17 +60,24 @@ export async function tallyErasure(
 
 /**
  * The same from the institute's own rows only. A row the person owns is not counted at all: the
- * institute's role reads it whoever put it there.
+ * institute's role reads it whoever put it there. Nor is one that depends on who asks.
  */
 export async function tallyOwnRows(
   db: DrizzleDB,
   ctx: InstituteContext,
-  student: ErasureStudent,
+  student: Omit<ErasureStudent, 'guardianProfileId'>,
 ): Promise<ErasureTallyItem[]> {
   const counted: Tallies = new Map();
-  await withTenant(db, ctx, (tx) => countSteps(tx, student, counted, (step) => !step.personal));
+  await withTenant(db, ctx, (tx) =>
+    countSteps(
+      tx,
+      { ...student, guardianProfileId: null },
+      counted,
+      (step) => !step.personal && !step.perRequest,
+    ),
+  );
   return ERASURE_ROW_KEYS.map((key) =>
-    ERASERS[key].some((step) => step.personal)
+    UNCOUNTED_ROWS.has(key)
       ? { key, erased: null, kept: null, reason: null }
       : itemOf(key, counted),
   );

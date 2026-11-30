@@ -17,6 +17,7 @@ import {
 import {
   dataErasureRequests,
   instituteConfigs,
+  memberships,
   studentGuardianLinks,
   studentProfiles,
   tenantUserProfiles,
@@ -718,6 +719,53 @@ describe('erasure requests (ROV-271)', () => {
       expect((await approve(stranger.token, written.id)).errors).toBeUndefined();
     });
 
+    it('should refuse a guardian whose link was removed, in a staff role', async () => {
+      const home = await fx.family(a);
+      const former = await fx.guardian(a, [home.child.id]);
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({ deletedAt: new Date(), deletedBy: a.userId })
+          .where(eq(studentGuardianLinks.guardianProfileId, former.guardianProfileId)),
+      );
+      const { id } = await asked(home.token, home.child.id);
+      const staff = await fx.join(a, former.userId, principal.roleId);
+      const seen = await send<{ dataErasureRequest: Request }>(staff.token, ONE, { id });
+      expect(seen.data?.dataErasureRequest.isOwnRequest).toBe(true);
+      expect(codeOf(await approve(staff.token, id))).toBe(ErrorCode.ERASURE_OWN_REQUEST);
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+    });
+
+    it('should refuse the student themself in a staff role, also after the studentship ended', async () => {
+      const home = await fx.family(a, 'GRADUATED');
+      const { id } = await asked(home.token, home.child.id);
+      const staff = await fx.join(a, home.child.userId, principal.roleId);
+      const check = async () => {
+        const seen = await send<{ dataErasureRequest: Request }>(staff.token, ONE, { id });
+        expect(seen.data?.dataErasureRequest.isOwnRequest).toBe(true);
+        expect(codeOf(await approve(staff.token, id, { state: 'LEFT' }))).toBe(
+          ErrorCode.ERASURE_OWN_REQUEST,
+        );
+        const shown = await send<{ dataErasurePreview: { exact: boolean } }>(staff.token, PREVIEW, {
+          id: home.child.id,
+        });
+        expect(shown.data?.dataErasurePreview.exact).toBe(false);
+      };
+      await check();
+      await fx.asAdmin(async (tx) => {
+        const ended = { deletedAt: new Date(), deletedBy: a.userId };
+        await tx.update(memberships).set(ended).where(eq(memberships.id, home.child.membershipId));
+        await tx.update(studentProfiles).set(ended).where(eq(studentProfiles.id, home.child.id));
+      });
+      await check();
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+      expect(start).not.toHaveBeenCalled();
+      // Another student's request is nothing of theirs.
+      const other = await fx.family(a);
+      const free = await asked(other.token, other.child.id);
+      expect((await approve(staff.token, free.id)).errors).toBeUndefined();
+    });
+
     it('should not let another institute’s guardian link make a request one’s own', async () => {
       const home = await fx.family(a);
       const { id } = await asked(home.token, home.child.id);
@@ -1141,7 +1189,14 @@ describe('erasure requests (ROV-271)', () => {
       expect(JSON.stringify(after)).toBe(JSON.stringify(without));
       for (const preview of after) {
         expect(preview.exact).toBe(false);
-        for (const key of ['PHOTO', 'AADHAAR_CARD_SCAN', 'OTHER_DOCUMENTS', 'ADDRESSES']) {
+        for (const key of [
+          'PHOTO',
+          'AADHAAR_CARD_SCAN',
+          'OTHER_DOCUMENTS',
+          'ADDRESSES',
+          // Depends on who asks.
+          'GUARDIAN_DETAILS',
+        ]) {
           expect(item(preview, key)).toMatchObject({ erased: null, kept: null, reason: null });
         }
         // The institute's own rows are counted.
@@ -1175,6 +1230,24 @@ describe('erasure requests (ROV-271)', () => {
           JSON.stringify(without),
         );
       }
+    });
+
+    it('should count the details of the guardian who asked, portal or written', async () => {
+      const home = await fx.family(a, 'WITHDRAWN');
+      await fx.guardian(a, [home.child.id]);
+      const details = async () =>
+        item(await previewOf(adminToken, home.child.id), 'GUARDIAN_DETAILS');
+      const portal = await asked(home.token, home.child.id);
+      const one = { erased: 1, kept: 1, reason: 'OTHER_GUARDIAN' };
+      expect(await details()).toMatchObject(one);
+      await send(home.token, WITHDRAW, { id: portal.id });
+      const named = await asked(principal.token, home.child.id, {
+        guardianProfileId: home.guardianProfileId,
+      });
+      expect(await details()).toMatchObject(one);
+      await send(principal.token, WITHDRAW, { id: named.id });
+      await asked(principal.token, home.child.id);
+      expect(await details()).toMatchObject({ erased: 0, kept: 2, reason: 'OTHER_GUARDIAN' });
     });
 
     it.each([

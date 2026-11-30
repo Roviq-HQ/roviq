@@ -27,7 +27,7 @@ export const ERASURE_ROW_KEYS = [
   'NOTIFICATIONS',
   // The enquiry and the application that led to admission
   'ENQUIRY_AND_APPLICATION',
-  // Occupation, organisation, designation, income, education of the guardians
+  // Occupation, organisation, designation, income, education of the guardian who asked
   'GUARDIAN_DETAILS',
 ] as const;
 
@@ -205,8 +205,10 @@ export const ERASURE_KEEP_REASONS = [
   'SETUP',
   // The row also belongs to another record of the same person
   'SHARED',
-  // The guardian has another child who studies here
+  // The guardian who asked has another child who studies here
   'OTHER_CHILD',
+  // The details of a guardian who did not ask
+  'OTHER_GUARDIAN',
 ] as const;
 
 export type ErasureKeepReason = (typeof ERASURE_KEEP_REASONS)[number];

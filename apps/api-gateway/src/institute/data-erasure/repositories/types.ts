@@ -3,11 +3,11 @@ import type {
   DataErasureStatus,
   ErasureKeepReason,
   ErasurePolicy,
-  ErasureReport,
   ErasureRowKey,
   ErasureStudentState,
 } from '@roviq/common-types';
 import type { PersonRecord } from '../../privacy/repositories/person-names';
+import type { ErasureReportView } from '../erasure-report';
 
 export interface ErasureRequestRecord {
   id: string;
@@ -33,7 +33,8 @@ export interface ErasureRequestRecord {
   eraseItems: ErasureRowKey[] | null;
   startedAt: Date | null;
   completedAt: Date | null;
-  report: ErasureReport | null;
+  /** What it says of the person's other records is for who may approve. */
+  report: ErasureReportView | null;
   /** Staff only. */
   failureCode: string | null;
   /** The caller may take it back now. */

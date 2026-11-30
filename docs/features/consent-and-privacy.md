@@ -134,9 +134,10 @@ A request is for one student and is decided by a person; nothing is erased witho
 - **Taking back**: only whoever asked, by the same membership, whatever the role (`FORBIDDEN` to
   staff who can read it).
 - **Deciding**: reject with a reason the family reads, or approve. Nobody approves a request they
-  have a part in: the person who asked or recorded it, the guardian it names, or a linked guardian of
-  the student, by any of their memberships (`ERASURE_OWN_REQUEST`; `isOwnRequest` on the request).
-  They may reject it. Staff see when the guardian who asked lost access since
+  have a part in: the person who asked or recorded it, the guardian it names, a guardian who is or
+  was linked to the student, or the student (a former one in a staff role), by any of their
+  memberships, ended ones too (`ERASURE_OWN_REQUEST`; `isOwnRequest` on the request). They may
+  reject it. Staff see when the guardian who asked lost access since
   (`requesterStillLinked`); it is a warning, not a refusal. Asking, taking back, deciding, running again and the setup are refused in an
   impersonation session.
 - **Statuses**: `PENDING` → `APPROVED`, `REJECTED` or `WITHDRAWN`; `APPROVED` → `IN_PROGRESS` →
@@ -162,7 +163,7 @@ it, or a column of the three profile tables is undecided (`erasure-coverage.spec
 | `LEAVE_REASONS` | `leaves.reason` becomes `[erased]`; attachments | no | yes |
 | `NOTIFICATIONS` | Text of in-app notifications becomes `[erased]`; the delivery log stays | no | yes |
 | `ENQUIRY_AND_APPLICATION` | Personal columns of the enquiry, `form_data` and rejection reason of the application that led to admission; its documents follow the document rows | no | yes |
-| `GUARDIAN_DETAILS` | Occupation, organisation, designation, income, education of every guardian ever linked | no | yes |
+| `GUARDIAN_DETAILS` | Occupation, organisation, designation, income, education of the guardian the request came from | no | yes |
 
 - **The institute chooses**, per row, "while enrolled" and "after leaving"
   (`institute_configs.erasure_policy`). A row erased while enrolled is also erased after leaving. `NULL`
@@ -174,7 +175,13 @@ it, or a column of the three profile tables is undecided (`erasure-coverage.spec
   it names what the report will name) only for who may approve, has no part in the request, and while
   a request of the student is pending here; those counts run in part as `roviq_admin`. For everyone
   else it counts the institute's own rows as the institute, gives no number for a row that holds
-  records of the person (`user_documents`, `user_addresses`), and the screen says some of it may stay.
+  records of the person (`user_documents`, `user_addresses`) or depends on who asks
+  (`GUARDIAN_DETAILS`), and the screen says some of it may stay.
+- **The report** is shown whole only to who may approve every request, in a session of their own.
+  Everyone else, and the audit log, gets it without the reason `SHARED`, without file counts, and without
+  numbers or a reason but `SETUP` for rows that hold records of the person or depend on who asked
+  (`UNCOUNTED_ROWS`, `withoutOtherRecords`): the same whatever the person holds elsewhere, and
+  whatever the guardians' other children and details are.
 - **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
   `EXPELLED` and `PASSOUT`, else `ENROLLED`.
 - **Fixed at approval**: `student_state`, `policy_version` and `erase_items` are stored in the
@@ -197,8 +204,10 @@ A record that also belongs to another record of the same person is kept and repo
 documents and addresses while the person holds another membership anywhere; the institute's photo,
 numbers, blood group and mother tongue while they hold another role here (a former student who works
 at the institute). An enquiry that another open application, or another student, needs is kept the
-same way. A guardian's details stay while another linked child of theirs studies here
-(`OTHER_CHILD`). Only a live membership counts: one that has ended keeps nothing. The run holds
+same way. Only the details of the guardian the request came from are erased: whoever asked in the
+portal, or the guardian named on a written request; with none named, nobody's. They stay while
+another linked child of theirs studies here (`OTHER_CHILD`); other guardians' details always stay
+(`OTHER_GUARDIAN`). Only a live membership counts: one that has ended keeps nothing. The run holds
 `lockPersonMemberships` while it decides and erases, and every path that gives or restores a
 membership takes the same lock first.
 

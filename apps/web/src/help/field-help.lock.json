@@ -282,10 +282,10 @@
     }
   },
   "instituteSettings.erasureSetup.columns": {
-    "reviewedReason": "approval now also compares the version and state shown to the approver; the help text holds",
+    "reviewedReason": "guardian details now cover the guardian who asked only; a point says so in en and hi",
     "targets": {
       "apps/api-gateway/src/institute/data-erasure/repositories/erasure-request.drizzle-repository.ts#ErasureRequestDrizzleRepository.approve": "bec00bbc89806669",
-      "libs/shared/common-types/src/lib/privacy/erasure-catalog.ts": "7e9fc332fb1a156a"
+      "libs/shared/common-types/src/lib/privacy/erasure-catalog.ts": "4856faa0e3bc940b"
     }
   },
   "instituteSettings.info.affiliations": {

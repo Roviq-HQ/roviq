@@ -2516,7 +2516,7 @@ type DataErasureRequest {
   id: ID!
 
   """
-  The caller asked, is the guardian it came from, or is linked to the student as a guardian: somebody else approves it
+  The caller asked, is the guardian it came from, is or was linked to the student as a guardian, or is the student: somebody else approves it
   """
   isOwnRequest: Boolean!
 
@@ -3003,10 +3003,11 @@ input EnterTopicAssessmentsInput {
 }
 
 """
-SETUP: not in the institute’s setup. SHARED: also part of another record of the person. OTHER_CHILD: the guardian has another child here.
+SETUP: not in the institute’s setup. SHARED: also part of another record of the person. OTHER_CHILD: the guardian who asked has another child here. OTHER_GUARDIAN: the details of a guardian who did not ask.
 """
 enum ErasureKeepReason {
   OTHER_CHILD
+  OTHER_GUARDIAN
   SETUP
   SHARED
 }
@@ -3060,19 +3061,24 @@ type ErasurePreviewItem {
   ticked: Boolean!
 }
 
-"""Counts of what a run erased and kept"""
+"""
+Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that hold records of the person or depend on who asked, and no reason SHARED.
+"""
 type ErasureReport {
   """Files kept because another record of the person uses them"""
-  filesKept: Int!
+  filesKept: Int
 
   """Files removed from storage"""
-  filesRemoved: Int!
+  filesRemoved: Int
   items: [ErasureReportItem!]!
 }
 
 type ErasureReportItem {
-  erased: Int!
-  kept: Int!
+  """Null when the count is not given"""
+  erased: Int
+
+  """Null when the count is not given"""
+  kept: Int
   key: ErasureRowKey!
   reason: ErasureKeepReason
 }
@@ -4960,7 +4966,7 @@ type Mutation {
   ): ApplicationModel!
 
   """
-  PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked and for a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.
+  PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked, for the student and for who is or was a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.
   """
   approveDataErasureRequest(expectedPolicyVersion: Int!, expectedStudentState: ErasureStudentState!, id: ID!): DataErasureRun!
 
