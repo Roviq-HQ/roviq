@@ -705,6 +705,9 @@ type AdminUserIdentifierModel {
   """
   displayValue: String
   id: ID!
+
+  """The institute that recorded the number"""
+  instituteName: I18nText!
   isVerified: Boolean!
   issuingAuthority: String
   type: UserIdentifierType!
@@ -5001,6 +5004,11 @@ type Mutation {
     studentAcademicId: ID!
   ): Boolean!
 
+  """
+  Remove an identity number of a student; the same rules as recording one.
+  """
+  removeStudentIdentifier(studentProfileId: ID!, type: UserIdentifierType!): Boolean!
+
   """Remove the subject from a section (idempotent). Returns the subject."""
   removeSubjectFromSection(sectionId: ID!, subjectId: ID!): SubjectModel!
 
@@ -5174,6 +5182,11 @@ type Mutation {
     fileId: ID
     staffProfileId: ID!
   ): Boolean!
+
+  """
+  Record or replace an identity number of a student. Aadhaar and PAN need the `aadhaar` or `pan` field; the student and their guardians are refused. IDENTIFIER_ALREADY_USED when another person of the institute has the same Aadhaar or PAN.
+  """
+  setStudentIdentifier(input: SetStudentIdentifierInput!): StudentIdentifierModel!
 
   """Set or remove a student profile picture."""
   setStudentPhoto(
@@ -6264,6 +6277,11 @@ type Query {
   List guardians linked to a single student, with relationship and contact metadata. Used by the Guardians tab on the student detail page.
   """
   listStudentGuardians(studentProfileId: ID!): [StudentGuardianModel!]!
+
+  """
+  Identity numbers this institute recorded for a student. Aadhaar and PAN are left out for a caller without the `aadhaar` or `pan` field.
+  """
+  listStudentIdentifiers(studentProfileId: ID!): [StudentIdentifierModel!]!
 
   """List students with filters and pagination"""
   listStudents(filter: StudentFilterInput): StudentConnection!
@@ -7377,6 +7395,25 @@ input SetRolloverSectionMapInput {
 }
 
 """
+An identity number of a student. It replaces the institute's earlier number of the same type, which is then unverified.
+"""
+input SetStudentIdentifierInput {
+  """
+  The full number. Aadhaar: 12 digits with a valid check digit, spaces and hyphens allowed. PAN: ABCDE1234F. APAAR: 12 digits. Others: 1 to 50 characters.
+  """
+  identityNumber: String!
+
+  """Who issued it, up to 100 characters"""
+  issuingAuthority: String
+  studentProfileId: ID!
+  type: UserIdentifierType!
+  validFrom: DateOnly
+
+  """On or after `validFrom`"""
+  validTo: DateOnly
+}
+
+"""
 A single progress update emitted by the institute-setup Temporal workflow
 """
 type SetupProgressModel {
@@ -7767,6 +7804,24 @@ type StudentHistoryItem {
   sessionId: ID!
   status: AttendanceStatus!
   subjectId: ID
+}
+
+"""An identity number the institute recorded for a student"""
+type StudentIdentifierModel {
+  """
+  Masked for Aadhaar and PAN; the full value of those is never returned. The number itself for other types.
+  """
+  displayValue: String
+  id: ID!
+
+  """Stored encrypted and shown masked"""
+  isSensitive: Boolean!
+  isVerified: Boolean!
+  issuingAuthority: String
+  type: UserIdentifierType!
+  updatedAt: DateTime!
+  validFrom: DateOnly
+  validTo: DateOnly
 }
 
 """Student profile with resolved user profile and current academic record"""

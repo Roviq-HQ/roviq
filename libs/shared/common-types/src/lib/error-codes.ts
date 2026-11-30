@@ -187,6 +187,16 @@ export const ErrorCode = {
   /** The member already has the most unanswered grievances one may have */
   GRIEVANCE_LIMIT_REACHED: 'GRIEVANCE_LIMIT_REACHED',
 
+  // ── Identity numbers ───────────────────────────────────
+  /** The number does not have the format of its type */
+  IDENTIFIER_INVALID: 'IDENTIFIER_INVALID',
+  /** The format is right but the check digit does not match: a typing mistake */
+  IDENTIFIER_CHECKSUM_INVALID: 'IDENTIFIER_CHECKSUM_INVALID',
+  /** Another person of the institute has the same Aadhaar or PAN */
+  IDENTIFIER_ALREADY_USED: 'IDENTIFIER_ALREADY_USED',
+  /** The student has no number of that type in this institute */
+  IDENTIFIER_NOT_FOUND: 'IDENTIFIER_NOT_FOUND',
+
   // ── Leaving an institute ───────────────────────────────
   /** Deleting this profile would end the caller's own membership of the institute */
   CANNOT_REMOVE_OWN_MEMBERSHIP: 'CANNOT_REMOVE_OWN_MEMBERSHIP',
@@ -696,6 +706,10 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   GRIEVANCE_NOT_FOUND: HttpStatus.NOT_FOUND,
   GRIEVANCE_INVALID: HttpStatus.BAD_REQUEST,
   GRIEVANCE_LIMIT_REACHED: HttpStatus.UNPROCESSABLE_ENTITY,
+  IDENTIFIER_INVALID: HttpStatus.BAD_REQUEST,
+  IDENTIFIER_CHECKSUM_INVALID: HttpStatus.BAD_REQUEST,
+  IDENTIFIER_ALREADY_USED: HttpStatus.CONFLICT,
+  IDENTIFIER_NOT_FOUND: HttpStatus.NOT_FOUND,
   GUARDIAN_ALREADY_LINKED: HttpStatus.CONFLICT,
   PRIMARY_GUARDIAN_REQUIRED: HttpStatus.BAD_REQUEST,
   REPLACEMENT_PRIMARY_GUARDIAN_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,

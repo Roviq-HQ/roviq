@@ -103,8 +103,8 @@ export function guardianNames(tx: DrizzleDB) {
 export type GuardianNameRow = Awaited<ReturnType<typeof guardianNames>>[number];
 
 /**
- * Identifiers of the given types. Run inside `withTenant`: RLS returns only people who are
- * members of this institute. Never ask for AADHAAR or PAN here.
+ * Identifiers of the given types. Run inside `withTenant`: RLS returns only numbers this
+ * institute recorded. Never ask for AADHAAR or PAN here.
  */
 export function personIdentifiers(
   tx: DrizzleDB,

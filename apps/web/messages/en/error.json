@@ -92,5 +92,9 @@
   "PRIVACY_CONTACT_INVALID": "The contact is not valid. Check the name, the e-mail and the phone number.",
   "GRIEVANCE_NOT_FOUND": "This concern was not found. Refresh the page and try again.",
   "GRIEVANCE_INVALID": "The text is not valid. Check its length and try again.",
+  "IDENTIFIER_INVALID": "This number does not have the right format. Check it against the document.",
+  "IDENTIFIER_CHECKSUM_INVALID": "The number has a typing mistake: its check digit does not match. Type it again.",
+  "IDENTIFIER_ALREADY_USED": "Another person in your institute already has this number. Check the number and the other records.",
+  "IDENTIFIER_NOT_FOUND": "This number was already removed.",
   "GRIEVANCE_LIMIT_REACHED": "You have 5 concerns without an answer. You can raise another one when the institute answers one of them."
 }

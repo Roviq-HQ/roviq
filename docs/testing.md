@@ -142,6 +142,11 @@ Tested in `libs/database/src/__tests__/grievances.integration.spec.ts`, each att
 - `roviq_app` changes only the status and the answer of a grievance, never what was raised, and cannot delete one; it reads and writes its own institute's only.
 - A grievance starts open, moves forward only and is frozen once answered, for every role. The reseller role reads none.
 
+Tested in `libs/database/src/__tests__/user-identifiers.integration.spec.ts`, each attempted:
+
+- `roviq_app` reads and writes its own institute's identity numbers only, cannot move one to another person, type or institute, and cannot delete one. The reseller and person roles hold nothing.
+- A number is stored only for a member of the institute, for every role. One person in an institute has an Aadhaar or PAN.
+
 The E2E sections keep the numbering used when the suite was first written, which is one higher than the issue's from 16 on.
 
 CI runs the database and session specs as the named step **Auth Security Invariants** in the `test` job, before the full integration suite. The E2E spec runs in the `e2e-api` job.

@@ -1,5 +1,5 @@
 import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
-import type { ConfigService } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import { describe, expect, it } from 'vitest';
 import { IdentityCryptoService } from '../encrypted-field';
 
@@ -174,7 +174,7 @@ describe('IdentityCryptoService key handling', () => {
     ['too short', 'abcd'],
     ['not hex', 'z'.repeat(64)],
   ])('should refuse a key that is %s', (_label, key) => {
-    const config = { getOrThrow: () => key } as unknown as ConfigService;
+    const config = new ConfigService({ IDENTITY_ENCRYPTION_KEY: key });
     expect(() => new IdentityCryptoService(config)).toThrow('64-character hex string');
   });
 

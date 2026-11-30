@@ -26,6 +26,9 @@ The student management module (Linear issue **ROV-167**) provides the institute-
 | `listStudentAcademics` | Query | `[StudentAcademic!]!` | `read Student` |
 | `listStudentGuardians` | Query | `[Guardian!]!` | `read Student` |
 | `listStudentDocuments` | Query | `[UserDocument!]!` | `read Student` |
+| `listStudentIdentifiers` | Query | `[StudentIdentifierModel!]!` | `read Student` |
+| `setStudentIdentifier` | Mutation | `StudentIdentifierModel` | `update Student` |
+| `removeStudentIdentifier` | Mutation | `Boolean` | `update Student` |
 | `enrollStudent` | Mutation | `StudentAcademic` | `update Student` |
 | `updateStudentSection` | Mutation | `StudentAcademic` | `update Student` |
 | `setPromotionDecisions` | Mutation | `Int` (rows updated) | `update Student` |
@@ -51,9 +54,32 @@ fields it set; groups whose rules use one of those fields are re-resolved the sa
 - [`student_academics`](<../../libs/database/src/schema/user-profiles/student-academics.ts>) — per-academic-year enrollment (standard, section, roll number).
 - [`student_guardian_links`](<../../libs/database/src/schema/user-profiles/student-guardian-links.ts>) — link table (read-only from student service; writes via guardian service).
 - [`tenant_user_profiles`](<../../libs/database/src/schema/user-profiles/tenant-user-profiles.ts>) — the institute's own copy of the student's name, demographics and picture; joined on user and tenant. `user_profiles` is the account-level profile and is not read here (see `docs/auth.md` → "People and phone numbers").
+- [`user_identifiers`](<../../libs/database/src/schema/user-profiles/user-identifiers.ts>) — the institute's identity numbers of a person, one per type.
 - [`user_documents`](<../../libs/database/src/schema/user-profiles/user-documents.ts>) — joined via `withAdmin()` for Aadhar/birth cert uploads.
 
 All tables spread `tenantColumns` and use `tenantPolicies()` for RLS + admin bypass + soft-delete filter.
+
+## Identity numbers
+
+The Profile tab of the student page has a card with the numbers the institute recorded for the
+student (Aadhaar, PAN, APAAR, PEN, board numbers). They are the institute's own: another institute
+of the same person neither reads them nor learns that they exist.
+
+- **Aadhaar and PAN** are stored encrypted (`IDENTITY_ENCRYPTION_KEY`) with a keyed fingerprint and a
+  mask: `XXXX-XXXX-2346`, `XXXXXX234F`. No operation returns the full number, and nothing in the
+  gateway decrypts it. The other types are stored and shown readable.
+- **Reading** follows the student's row rule. Aadhaar and PAN are left out for a caller without the
+  `aadhaar` or `pan` field of `Student`.
+- **Recording and removing** need `update Student`, a student the caller may read, and the field rule
+  for Aadhaar and PAN (`FORBIDDEN`). The student and a linked guardian are refused whatever role they
+  hold. A view-only impersonation session writes nothing.
+- The formats are in [`identity-numbers.ts`](../../libs/shared/common-types/src/lib/identity-numbers.ts):
+  `IDENTIFIER_INVALID` for a wrong format, `IDENTIFIER_CHECKSUM_INVALID` for a wrong Aadhaar check
+  digit. The web form applies the same rules.
+- One person in an institute has an Aadhaar or PAN: a second one gets `IDENTIFIER_ALREADY_USED`, which
+  names nobody. A removed number is free again.
+- Setting a type that is already recorded replaces it; it is then unverified.
+- The typed number is masked in the audit log, and no error text or log line carries it.
 
 ## Creating a student
 

@@ -560,8 +560,14 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   listStudentDocuments: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
   },
+  listStudentIdentifiers: {
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-identifier.integration.spec.ts',
+  },
   listStudents: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
+  },
+  removeStudentIdentifier: {
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-identifier.integration.spec.ts',
   },
   removeStudentFromYear: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
@@ -571,6 +577,9 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   },
   setPromotionDecisions: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
+  },
+  setStudentIdentifier: {
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-identifier.integration.spec.ts',
   },
   transitionStudentStatus: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',

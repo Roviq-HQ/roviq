@@ -45,7 +45,7 @@ reseller "Roviq Direct".
 |------|---------------|---------|
 | Setup | Academic years, standards, sections, subjects; institute profile and branding | [Institutes](features/institutes.md) |
 | Admissions | Enquiries, applications, statistics | [Institute portal guide](user-guides/institute-portal.md) |
-| Students | Records, documents, CSV import, enrolment, year-end promotion | [Students](features/students.md) |
+| Students | Records, documents, identity numbers, CSV import, enrolment, year-end promotion | [Students](features/students.md) |
 | Staff and guardians | Staff and qualifications, guardians linked to their children, sign-in details sent on creation | [Staff and guardians](features/staff-and-guardians.md) |
 | Attendance | Daily and per-period attendance, history, reports | [Attendance](features/attendance.md) |
 | Leave and holidays | Leave requests with approval, the holiday calendar; both feed attendance | [Attendance](features/attendance.md) |

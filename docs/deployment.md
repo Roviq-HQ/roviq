@@ -532,6 +532,18 @@ message, never from the report. Where the proxy can, also allow only the provide
 
 **Usage.** `adminSmsUsage(month)` counts the SMS each institute sent in a month, by type.
 
+## Identity numbers
+
+| Variable | Read by | Value |
+|----------|---------|-------|
+| `IDENTITY_ENCRYPTION_KEY` | api-gateway | 64 hex characters (`openssl rand -hex 32`). Encrypts Aadhaar and PAN numbers, and a key derived from it makes the fingerprints that find duplicates. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it and refuses the all-zero development key |
+
+Losing the key loses every stored Aadhaar and PAN number. Changing it makes them unreadable and stops
+duplicates from being found; there is no rotation procedure. Keep a copy outside the server.
+
+The migration that gives each number its institute stops when `user_identifiers` already holds rows:
+give each row its institute or remove it, then run the migrations again.
+
 ## PDF generation
 
 Transfer certificates and other certificates are rendered inside the api-gateway with Typst
@@ -648,7 +660,7 @@ What staging shows about any environment:
 - **The web app needs `HOSTNAME=0.0.0.0`** when it shares more than one network: Next.js binds to
   `HOSTNAME`, which Docker sets to the container id.
 - **The API needs `DATABASE_URL_AUDIT`, `BILLING_ENCRYPTION_KEY` and `IDENTITY_ENCRYPTION_KEY`** at
-  start. `DATABASE_URL_AUDIT` logs in as `roviq_audit_writer`; the deploy script sets its password.
+  start, the last one not all zeros ([identity numbers](#identity-numbers)). `DATABASE_URL_AUDIT` logs in as `roviq_audit_writer`; the deploy script sets its password.
 - **The notification service refuses the `log` provider in production mode.** A channel with no
   real provider is left unset, which turns it off.
 - **The restored stack sends no real messages** only because SMS, WhatsApp and push are off and

@@ -344,14 +344,16 @@ export class AdminUserDrizzleRepository extends AdminUserRepository {
             .select({
               id: userIdentifiersLive.id,
               type: userIdentifiersLive.type,
+              instituteName: institutesLive.name,
               valueMasked: userIdentifiersLive.valueMasked,
               valuePlain: userIdentifiersLive.valuePlain,
               isVerified: userIdentifiersLive.isVerified,
               issuingAuthority: userIdentifiersLive.issuingAuthority,
             })
             .from(userIdentifiersLive)
+            .innerJoin(institutesLive, eq(institutesLive.id, userIdentifiersLive.tenantId))
             .where(eq(userIdentifiersLive.userId, userId))
-            .orderBy(asc(userIdentifiersLive.type)),
+            .orderBy(asc(userIdentifiersLive.type), asc(userIdentifiersLive.tenantId)),
           tx
             .select({
               id: userDocumentsLive.id,
