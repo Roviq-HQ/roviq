@@ -125,7 +125,6 @@ const preview = (
   policySet = true,
   changes: {
     policyVersion?: number;
-    exact?: boolean;
     items?: object[];
     maxUsageCount?: number;
   } = {},
@@ -138,7 +137,6 @@ const preview = (
         studentState: 'ENROLLED',
         policySet,
         policyVersion: policySet ? (changes.policyVersion ?? 2) : null,
-        exact: changes.exact ?? policySet,
         items:
           changes.items ??
           (policySet
@@ -311,9 +309,9 @@ describe('erasure requests of the institute', () => {
       'somebody else has to approve',
     ],
     [
-      'the counts came without being exact',
+      'a row it erases came without a count',
       request(),
-      preview(true, { exact: false }),
+      preview(true, { items: [previewItem('GUARDIAN_DETAILS', true, null, null, null)] }),
       'Could not load',
     ],
     [
@@ -658,36 +656,60 @@ describe('a guardian asks to erase a child’s data', () => {
   });
 
   it.each([
-    ['en', 'Some of it may stay, when other records of this person need it.', 'without a count'],
+    [
+      'en',
+      'Some of it may stay, when another record of this person at the institute needs it.',
+      'without a count',
+    ],
     ['hi', 'इसमें से कुछ रह सकता है', 'बिना गिनती के'],
-  ] as const)('promises no exact number while asking (%s)', async (locale, note, uncounted) => {
+  ] as const)('says what may stay, and gives the numbers, while asking (%s)', async (locale, note, uncounted) => {
     renderWithProviders(<MyErasureCard />, {
       locale,
       apolloMocks: [
         list([]),
         profile,
         preview(true, {
-          exact: false,
           items: [
-            previewItem('PHOTO', true, null, null, null),
-            previewItem('MEDICAL_NOTES', true, 1, 0, null),
-            previewItem('ADDRESSES', false, null, null, 'SETUP'),
+            previewItem('GUARDIAN_DETAILS', true, null, null, null),
+            previewItem('ADDRESSES', true, 1, 0, null),
           ],
         }),
       ] as never[],
     });
     await pick();
-    expect(await screen.findByTestId(ids.previewInexact)).toHaveTextContent(note);
-    expect(screen.getByTestId(ids.previewRow('PHOTO'))).toHaveTextContent(uncounted);
-    expect(screen.getByTestId(ids.previewRow('PHOTO'))).not.toHaveTextContent(/\d/);
-    expect(screen.getByTestId(ids.previewRow('MEDICAL_NOTES'))).toHaveTextContent('1');
+    expect(await screen.findByTestId(ids.previewMayStay)).toHaveTextContent(note);
+    const guardian = screen.getByTestId(ids.previewRow('GUARDIAN_DETAILS'));
+    expect(guardian).toHaveTextContent(uncounted);
+    expect(guardian).not.toHaveTextContent(/\d/);
+    expect(screen.getByTestId(ids.previewRow('ADDRESSES'))).toHaveTextContent('1');
   });
 
-  it('shows the staff exact counts without the note', async () => {
+  it('explains a kept row that comes without a reason, and nothing that is not erased now', async () => {
+    const shown = (items: object[]) =>
+      renderWithProviders(<MyErasureCard />, {
+        apolloMocks: [list([]), profile, preview(true, { items })] as never[],
+      });
+    const { unmount } = shown([previewItem('ADDRESSES', true, 0, 1, null)]);
+    await pick();
+    expect(await screen.findByTestId(ids.previewRow('ADDRESSES'))).toHaveTextContent(
+      '1 record kept',
+    );
+    expect(screen.getByTestId(ids.previewMayStay)).toBeInTheDocument();
+    unmount();
+    shown([
+      previewItem('ADDRESSES', true, 1, 0, null),
+      previewItem('GUARDIAN_DETAILS', false, null, null, 'SETUP'),
+    ]);
+    await pick();
+    expect(await screen.findByTestId(ids.previewRow('ADDRESSES'))).toHaveTextContent('1 record');
+    expect(screen.queryByTestId(ids.previewMayStay)).not.toBeInTheDocument();
+  });
+
+  it('shows the staff every count and reason without the note', async () => {
     staff([list([request()]), one(request()), preview()]);
     await open();
     await screen.findByTestId(ids.previewRow('PHOTO'));
-    expect(screen.queryByTestId(ids.previewInexact)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(ids.previewMayStay)).not.toBeInTheDocument();
   });
 
   it('asks for a child and keeps a refusal in the form', async () => {

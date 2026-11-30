@@ -1716,7 +1716,7 @@ export const testIds = {
     confirmBtn: 'erasure-confirm-btn',
     preview: 'erasure-preview',
     previewError: 'erasure-preview-load-error',
-    previewInexact: 'erasure-preview-inexact',
+    previewMayStay: 'erasure-preview-may-stay',
     previewRow: (key: string) => `erasure-preview-${key}`,
     withdrawBtn: (id: string) => `erasure-withdraw-${id}`,
     withdrawConfirmBtn: 'erasure-withdraw-confirm-btn',

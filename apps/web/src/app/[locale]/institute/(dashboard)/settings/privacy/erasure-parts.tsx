@@ -196,14 +196,16 @@ export function ErasurePreview({
     );
   }
   const later = preview.items.filter((item) => !item.ticked);
+  // Rows this reader gets no count of, or no reason for what stays.
+  const unexplained = preview.items.some(
+    (item) => item.ticked && (item.kept == null || (item.kept > 0 && !item.reason)),
+  );
   return (
     <div className="space-y-4" data-testid={ids.preview}>
       <div className="space-y-2">
-        <p className="text-sm font-medium">
-          {t(preview.exact ? 'preview.now' : 'preview.covered')}
-        </p>
-        {!preview.exact && (
-          <p className="text-sm text-muted-foreground" data-testid={ids.previewInexact}>
+        <p className="text-sm font-medium">{t('preview.now')}</p>
+        {unexplained && (
+          <p className="text-sm text-muted-foreground" data-testid={ids.previewMayStay}>
             {t('preview.mayStay')}
           </p>
         )}
