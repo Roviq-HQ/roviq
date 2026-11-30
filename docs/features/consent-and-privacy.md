@@ -174,13 +174,13 @@ it, or a column of the three profile tables is undecided (`erasure-coverage.spec
 - **The preview** (`dataErasurePreview`) uses the erasers' own conditions. It is exact (`exact: true`:
   it names what the report will name) only for who may approve, has no part in the request, and while
   a request of the student is pending here; those counts run in part as `roviq_admin`. For everyone
-  else it counts the institute's own rows as the institute, gives no number for a row that holds
-  records of the person (`user_documents`, `user_addresses`) or depends on who asks
+  else it counts the institute's rows as the institute, gives no number for documents and addresses
+  (`user_documents`, `user_addresses`) or for a row that depends on who asks
   (`GUARDIAN_DETAILS`), and the screen says some of it may stay.
 - **The report** is shown whole only to who may approve every request, in a session of their own.
   Everyone else, and the audit log, gets it without the reason `SHARED`, without file counts, and without
-  numbers or a reason but `SETUP` for rows that hold records of the person or depend on who asked
-  (`UNCOUNTED_ROWS`, `withoutOtherRecords`): the same whatever the person holds elsewhere, and
+  numbers or a reason but `SETUP` for documents, addresses and rows that depend on who asked
+  (`UNCOUNTED_ROWS`, `withoutOtherRecords`): the same whatever other role the person holds here, and
   whatever the guardians' other children and details are.
 - **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
   `EXPELLED` and `PASSOUT`, else `ENROLLED`.
@@ -203,10 +203,10 @@ stays.
 A record that also belongs to another record of the same person is kept and reported as `SHARED`:
 documents, addresses, the institute's photo, numbers, blood group and mother tongue while they hold
 another role here (a former student who works at the institute). The rows are the institute's own:
-what another institute holds of the same person is neither erased nor counted. An enquiry that another open application, or another student, needs is kept the
-same way. Only the details of the guardian the request came from are erased: whoever asked in the
-portal, or the guardian named on a written request; with none named, nobody's. They stay while
-another linked child of theirs studies here (`OTHER_CHILD`); other guardians' details always stay
+what another institute holds of the same person is neither erased nor counted. An enquiry that
+another open application, or another student, needs is kept the same way. Only the details of the
+guardian the request came from are erased: whoever asked in the portal, or the guardian named on a
+written request; with none named, nobody's. They stay while another linked child of theirs studies here (`OTHER_CHILD`); other guardians' details always stay
 (`OTHER_GUARDIAN`). Only a live membership counts: one that has ended keeps nothing. The run holds
 `lockPersonMemberships` while it decides and erases, and every path that gives or restores a
 membership takes the same lock first.

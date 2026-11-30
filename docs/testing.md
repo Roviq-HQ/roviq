@@ -157,7 +157,7 @@ Tested in `libs/database/src/__tests__/user-identifiers.integration.spec.ts`, ea
 Tested in `libs/database/src/__tests__/user-documents-addresses.integration.spec.ts`, each attempted:
 
 - `roviq_app` reads its own institute's documents, pages and addresses only, also for a person of two institutes; it writes documents and pages of its own, cannot move one to another person, type, institute, document or file, and cannot delete one. The reseller and person roles hold no privilege on them or their views.
-- For every role, a document or address is added only for a person with a membership row in the institute; an ended membership counts. A page names a document of its own institute and a file of that institute or of none. One live address of each type per institute and person.
+- For every role that may write one, a document or address is added only for a person with a membership row in the institute; an ended membership counts, and the check runs on insert. A page names a document of its own institute and not a file of another one; `same-tenant-foreign-keys.integration.spec.ts` attempts both keys, a file of none included. `user-profiles-schema.integration.spec.ts` refuses a second address of a type for an institute and person, and accepts it in another institute.
 
 Tested in `libs/database/src/__tests__/data-retention.integration.spec.ts`, each attempted:
 
