@@ -1,5 +1,5 @@
-import path from 'node:path';
 import { addSessionRestoreInitScript } from '../../shared/auth-helpers';
+import { freshAuthState } from '../../shared/auth-state';
 import { expect, test } from '../../shared/console-guardian';
 import { SEED } from '../../shared/seed-fixtures';
 
@@ -12,18 +12,19 @@ import { SEED } from '../../shared/seed-fixtures';
  * setup projects.
  */
 
-const adminAuth = path.join(__dirname, '../../playwright/.auth/admin.json');
-const resellerAuth = path.join(__dirname, '../../playwright/.auth/reseller.json');
-
 const ADMIN_URL =
   process.env.WEB_URL_ADMIN || `http://admin.localhost:${process.env.E2E_WEB_PORT ?? '4201'}`;
 const RESELLER_URL =
   process.env.WEB_URL_RESELLER || `http://reseller.localhost:${process.env.E2E_WEB_PORT ?? '4201'}`;
 
 test.describe('Cross-portal: institute visibility', () => {
-  test('seeded institute visible to admin is also listed for reseller', async ({ browser }) => {
+  test('seeded institute visible to admin is also listed for reseller', async ({
+    browser,
+  }, testInfo) => {
     // ── Admin portal: confirm institute exists ──
-    const adminCtx = await browser.newContext({ storageState: adminAuth });
+    const adminCtx = await browser.newContext({
+      storageState: await freshAuthState(browser, 'admin', testInfo.timeout),
+    });
     // storageState only ships cookies + localStorage; the app's auth tokens live
     // in sessionStorage. Wire the auto-restore on every navigation in this context.
     await addSessionRestoreInitScript(adminCtx);
@@ -42,7 +43,9 @@ test.describe('Cross-portal: institute visibility', () => {
     await adminCtx.close();
 
     // ── Reseller portal: same institute appears ──
-    const resellerCtx = await browser.newContext({ storageState: resellerAuth });
+    const resellerCtx = await browser.newContext({
+      storageState: await freshAuthState(browser, 'reseller', testInfo.timeout),
+    });
     await addSessionRestoreInitScript(resellerCtx);
     const resellerPage = await resellerCtx.newPage();
 

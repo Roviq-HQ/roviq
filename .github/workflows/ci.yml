@@ -412,8 +412,10 @@ jobs:
           WS_URL: ws://localhost:3004/api/graphql
           NEXT_PUBLIC_API_URL: http://localhost:3004
           NEXT_PUBLIC_WS_URL: ws://localhost:3004
+      # Also when the job is cancelled at its time limit: the list reporter prints the
+      # errors only at the end of a run, so without the report a timed-out run says nothing.
       - name: Upload Playwright report on failure
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-report

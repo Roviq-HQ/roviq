@@ -5,20 +5,10 @@
  * offers a report naming the bad row. The page is refreshed after the import to prove the
  * progress view resumes from the URL.
  */
-import path from 'node:path';
-
 import { deleteStudentViaApi, instituteGraphql } from '../../shared/api-client';
+import { freshAuthState } from '../../shared/auth-state';
 import { expect, test } from '../../shared/console-guardian';
 import { StudentImportPage } from './pages/StudentImportPage';
-
-const INSTITUTE_AUTH_PATH = path.join(
-  __dirname,
-  '..',
-  '..',
-  'playwright',
-  '.auth',
-  'institute.json',
-);
 
 const unique = Date.now();
 const LAST_NAME = `Import${unique}`;
@@ -31,8 +21,10 @@ const CSV = [
 ].join('\n');
 
 test.describe('Students — CSV import', () => {
-  test.afterAll(async ({ browser }) => {
-    const context = await browser.newContext({ storageState: INSTITUTE_AUTH_PATH });
+  test.afterAll(async ({ browser }, testInfo) => {
+    const context = await browser.newContext({
+      storageState: await freshAuthState(browser, 'institute', testInfo.timeout),
+    });
     const page = await context.newPage();
     await page.goto('/en/dashboard');
     const data = await instituteGraphql<{

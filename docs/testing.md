@@ -486,7 +486,9 @@ pnpm test:e2e:ui -- --project=admin -g "dashboard"  # single test by grep
 
 ### Cross-Portal Tests
 
-Tests in `e2e/cross-portal/src/` verify flows that span multiple portals. They depend on all 3 auth setup projects and use `browser.newContext({ storageState })` to switch between authenticated portal sessions within a single test.
+Tests in `e2e/cross-portal/src/` verify flows that span multiple portals. They depend on all 3 auth setup projects and use `browser.newContext({ storageState: await freshAuthState(browser, 'admin', testInfo.timeout) })` to switch between authenticated portal sessions within a single test.
+
+**Saved sign-ins are renewed by the tests, not by the app.** A saved sign-in (`e2e/playwright/.auth/*.json`) holds one refresh token, and the API signs a user out everywhere when a replaced refresh token is shown again. `e2e/shared/auth-state.ts` therefore signs in again before a file is old enough for any test to renew from it (platform tokens last five minutes). The `test` object of `e2e/shared/console-guardian.ts` does this for the project's `storageState`; a spec that opens a context itself calls `freshAuthState()`, never a path to the file.
 
 Example: admin sees an institute → reseller portal also lists it.
 
@@ -539,7 +541,7 @@ The scripts are pure grep — fast enough to run in the `lint` job without extra
 
 **Portal e2e:** Add `*.e2e.spec.ts` files under `e2e/web-<scope>-e2e/src/`. The unified `e2e/playwright.config.ts` picks them up automatically — no per-project config needed.
 
-**Cross-portal e2e:** Add `*.e2e.spec.ts` files under `e2e/cross-portal/src/`. Use `browser.newContext({ storageState })` with the pre-built auth files to switch portals within a test.
+**Cross-portal e2e:** Add `*.e2e.spec.ts` files under `e2e/cross-portal/src/`. Use `browser.newContext({ storageState: await freshAuthState(…) })` (`e2e/shared/auth-state.ts`) to switch portals within a test.
 
 ## E2E Quick Reference
 

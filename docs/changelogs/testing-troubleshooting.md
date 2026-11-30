@@ -1074,3 +1074,11 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause:** the gate's step ran `nx affected -t typecheck`, and no project has a `typecheck` target: Nx reports "No tasks were run" and exits 0. The static checks were listed twice, once in `scripts/ci-check.sh` and once as steps of the CI `lint` job, and new checks were added to the first list only.
 - **Fix:** the step builds the affected projects (`-t build`, web apart because Playwright serves the web build). The static checks are one list, `scripts/ci-static-checks.sh`, run by the gate, the light check and the `lint` job. CI runs `pnpm test:unit` and the Playwright job on every pull request.
 - **Lesson:** a step that passes in a second has to be read once to see what it ran. A list kept in two places is kept in one.
+
+## 2026-11-30 — diagnosed and fixed: every admin Playwright test failed in CI after about four minutes (ROV-402)
+
+- **Symptom:** the first manual CI run with the Playwright job: the institute and reseller projects passed, then 157 admin test attempts failed in a row (page content never appeared) and the job was cancelled at its 30-minute limit. Locally the suite passed.
+- **Cause:** all tests of a portal loaded one saved sign-in. Platform access tokens last five minutes and the web app renews one a minute early; the API replaces the refresh token on renewal and revokes all of the user's sessions when a replaced token is shown again. The first test past the four-minute mark renewed, the next one showed the replaced token from the file, and the admin was signed out for the rest of the run. With many workers the admin suite ends before that mark; CI has two.
+- **Reproduced:** sign in with `--project=admin-setup`, wait five minutes, run two admin specs with `--no-deps --workers=1`: the first test passes, the other six fail.
+- **Fix:** `e2e/shared/auth-state.ts` signs in again before a saved sign-in is old enough for a test to renew from it. The shared `test` object applies it to the project's `storageState`; the specs that open their own context call `freshAuthState()`. The CI job uploads the Playwright report when it is cancelled too.
+- **Lesson:** a shared credential in a test run has a lifetime. A suite that passes only because it finishes inside that lifetime fails on the first slower machine.
