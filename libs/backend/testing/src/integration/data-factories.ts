@@ -19,6 +19,7 @@ import {
   SYSTEM_USER_ID,
   tenantSequences,
   tenantUserProfiles,
+  userIdentifiers,
   users,
   withAdmin,
 } from '@roviq/database';
@@ -472,12 +473,13 @@ export async function createTestGrievance(
 
 /**
  * Delete everything `createTestInstitute` created: membership → role →
- * institute → user, and the privacy notices and grievances stored for it. Call from `afterAll`
+ * institute → user, and the privacy notices, grievances and identity numbers stored for it. Call from `afterAll`
  * to keep the test database tidy.
  */
 export async function cleanupTestInstitute(db: DrizzleDB, tenant: TestInstitute): Promise<void> {
   await withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
     await tx.delete(grievances).where(eq(grievances.tenantId, tenant.tenantId));
+    await tx.delete(userIdentifiers).where(eq(userIdentifiers.tenantId, tenant.tenantId));
     await tx.delete(privacyNotices).where(eq(privacyNotices.tenantId, tenant.tenantId));
     await tx.delete(tenantUserProfiles).where(eq(tenantUserProfiles.tenantId, tenant.tenantId));
     await tx.delete(memberships).where(eq(memberships.tenantId, tenant.tenantId));

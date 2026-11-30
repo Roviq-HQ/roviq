@@ -293,19 +293,62 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
         ...BY,
       });
 
+      // The same person in the other institute, which recorded other numbers.
+      await tx
+        .insert(memberships)
+        .values({ userId: s9.userId, roleId: roleB.id, tenantId: instB.tenantId, ...BY });
       await tx.insert(userIdentifiers).values([
-        { userId: s9.userId, type: 'APAAR', valuePlain: `APAAR${run}9`, ...BY },
-        { userId: s9.userId, type: 'PEN', valuePlain: `PEN${run}9`, ...BY },
         {
           userId: s9.userId,
+          tenantId: instA.tenantId,
+          type: 'APAAR',
+          valuePlain: `APAAR${run}9`,
+          ...BY,
+        },
+        {
+          userId: s9.userId,
+          tenantId: instA.tenantId,
+          type: 'PEN',
+          valuePlain: `PEN${run}9`,
+          ...BY,
+        },
+        {
+          userId: s9.userId,
+          tenantId: instA.tenantId,
           type: 'AADHAAR',
           valueEncrypted: Buffer.from('not-real-ciphertext'),
           valueHash: 'f'.repeat(64),
           valueMasked: AADHAAR_MASKED,
           ...BY,
         },
-        { userId: s10.userId, type: 'APAAR', valuePlain: `APAAR${run}10`, ...BY },
-        { userId: s10.userId, type: 'CBSE_REGISTRATION', valuePlain: 'A119/03001/0057', ...BY },
+        {
+          userId: s10.userId,
+          tenantId: instA.tenantId,
+          type: 'APAAR',
+          valuePlain: `APAAR${run}10`,
+          ...BY,
+        },
+        {
+          userId: s10.userId,
+          tenantId: instA.tenantId,
+          type: 'CBSE_REGISTRATION',
+          valuePlain: 'A119/03001/0057',
+          ...BY,
+        },
+        {
+          userId: s9.userId,
+          tenantId: instB.tenantId,
+          type: 'APAAR',
+          valuePlain: `OTHER${run}A`,
+          ...BY,
+        },
+        {
+          userId: s9.userId,
+          tenantId: instB.tenantId,
+          type: 'PEN',
+          valuePlain: `OTHER${run}P`,
+          ...BY,
+        },
       ]);
 
       await tx.insert(tcRegister).values({
@@ -370,6 +413,8 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
 
   function expectNoLeak(output: ComplianceExportOutput) {
     const cells = allCells(output);
+    // Numbers another institute recorded for the same person.
+    expect(cells.some((cell) => cell.includes(`OTHER${run}`))).toBe(false);
     expect(cells.some((cell) => UUID.test(cell))).toBe(false);
     expect(cells.some((cell) => cell.toUpperCase().includes(name('Other').toUpperCase()))).toBe(
       false,
