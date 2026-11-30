@@ -32,7 +32,7 @@ registerEnumType(ErasureRowKey, {
 registerEnumType(ErasureKeepReason, {
   name: 'ErasureKeepReason',
   description:
-    'SETUP: not in the institute’s setup. SHARED: also part of another record of the person. OTHER_CHILD: the guardian has another child here.',
+    'SETUP: not in the institute’s setup. SHARED: also part of another record of the person. OTHER_CHILD: the guardian who asked has another child here. OTHER_GUARDIAN: the details of a guardian who did not ask.',
 });
 
 @ObjectType('ErasurePerson', { description: 'A person named on an erasure request' })
@@ -52,26 +52,32 @@ export class ErasureReportItemModel {
   @Field(() => ErasureRowKey)
   key!: ErasureRowKey;
 
-  @Field(() => Int)
-  erased!: number;
+  @Field(() => Int, { nullable: true, description: 'Null when the count is not given' })
+  erased!: number | null;
 
-  @Field(() => Int)
-  kept!: number;
+  @Field(() => Int, { nullable: true, description: 'Null when the count is not given' })
+  kept!: number | null;
 
   @Field(() => ErasureKeepReason, { nullable: true })
   reason!: ErasureKeepReason | null;
 }
 
-@ObjectType('ErasureReport', { description: 'Counts of what a run erased and kept' })
+@ObjectType('ErasureReport', {
+  description:
+    'Counts of what a run erased and kept. Whoever may not approve gets no count of files or of rows with records of the person, and no reason SHARED.',
+})
 export class ErasureReportModel {
   @Field(() => [ErasureReportItemModel])
   items!: ErasureReportItemModel[];
 
-  @Field(() => Int, { description: 'Files removed from storage' })
-  filesRemoved!: number;
+  @Field(() => Int, { nullable: true, description: 'Files removed from storage' })
+  filesRemoved!: number | null;
 
-  @Field(() => Int, { description: 'Files kept because another record of the person uses them' })
-  filesKept!: number;
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Files kept because another record of the person uses them',
+  })
+  filesKept!: number | null;
 }
 
 @ObjectType('DataErasureRequest')
@@ -159,7 +165,7 @@ export class DataErasureRequestModel {
 
   @Field({
     description:
-      'The caller asked, is the guardian it came from, or is linked to the student as a guardian: somebody else approves it',
+      'The caller asked, is the guardian it came from, is linked to the student as a guardian, or is the student: somebody else approves it',
   })
   isOwnRequest!: boolean;
 

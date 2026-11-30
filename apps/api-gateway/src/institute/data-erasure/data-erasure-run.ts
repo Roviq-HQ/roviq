@@ -6,6 +6,7 @@ import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import type { FileSweeper } from '../../files/file-sweeper';
 import type { ErasureRepository, ErasureRunInfo } from './erasure.repository';
+import { withoutOtherRecords } from './erasure-report';
 import { ERASURE_FAILURE } from './workflows/data-erasure.types';
 
 export interface ErasureRunDeps {
@@ -91,7 +92,8 @@ export class DataErasureRun {
       entityType: 'Student',
       entityId: studentProfileId,
       changes: null,
-      metadata: { requestId, report },
+      // More people read the audit log than decide about a request.
+      metadata: { requestId, report: withoutOtherRecords(report) },
       correlationId: requestId,
       source: 'api-gateway',
       syntheticOrigin: 'workflow:data-erasure',

@@ -249,12 +249,13 @@ export function erasureFixtures(database: () => DrizzleDB) {
   };
 
   /** What erasing every row of the student would do now, as the preview counts it. */
-  const tally = (inst: TestInstitute, child: Child) =>
+  const tally = (inst: TestInstitute, child: Child, guardianProfileId: string | null) =>
     tallyErasure(database(), mkInstituteCtx(inst.tenantId, 'test:data-erasure'), {
       tenantId: inst.tenantId,
       studentProfileId: child.id,
       userId: child.userId,
       membershipId: child.membershipId,
+      guardianProfileId,
     });
 
   const impersonate = async (

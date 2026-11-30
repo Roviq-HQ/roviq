@@ -33,7 +33,9 @@ interface Request {
   id: string;
   status: string;
   studentState: string | null;
-  report: { items: { key: string; erased: number; kept: number; reason: string | null }[] } | null;
+  report: {
+    items: { key: string; erased: number | null; kept: number | null; reason: string | null }[];
+  } | null;
 }
 
 describe('Data erasure E2E', () => {
@@ -163,9 +165,15 @@ describe('Data erasure E2E', () => {
       },
       { timeout: 60_000, interval: 500 },
     );
+    expect(done?.studentState).toBe('ENROLLED');
+    const read = await gql<{ dataErasureRequest: Request }>(ONE, { id }, guardian);
+    const guardianItems = read.data?.dataErasureRequest.report?.items ?? [];
+    expect(guardianItems.find((item) => item.key === 'PHOTO')).toMatchObject({
+      erased: null,
+      kept: null,
+    });
     const closed = await gql(REVOKE, { input: link }, admin);
     expect(closed.errors).toBeUndefined();
-    expect(done?.studentState).toBe('ENROLLED');
     const items = done?.report?.items ?? [];
     expect(
       items

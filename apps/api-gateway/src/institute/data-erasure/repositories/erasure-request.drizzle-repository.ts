@@ -29,6 +29,8 @@ import {
 } from '@roviq/database';
 import { and, count, desc, eq, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm';
 import { loadMembers, loadStudents } from '../../privacy/repositories/person-names';
+import { guardianWhoAsked } from '../erasers';
+import { withoutOtherRecords } from '../erasure-report';
 import { ErasureRequestRepository } from './erasure-request.repository';
 import { coversEveryRequest, erasureRequestInScope } from './erasure-scope';
 import { tallyErasure, tallyOwnRows } from './erasure-tally';
@@ -101,7 +103,8 @@ type RequestPeople = Pick<Row, 'id' | 'studentProfileId' | 'requestedById' | 'gu
 
 /**
  * The requests this user has a part in, whichever membership they act with: they asked, the
- * written request came from them, or they are linked to the student as a guardian.
+ * written request came from them, they are linked to the student as a guardian, or they are the
+ * student.
  */
 async function ownRequests(
   tx: DrizzleDB,
@@ -143,6 +146,20 @@ async function ownRequests(
               ),
             ),
           );
+  const studentAs = await tx
+    .select({ id: studentProfiles.id })
+    .from(studentProfiles) // allow-base-read: a former student is still the person
+    .where(
+      and(
+        eq(studentProfiles.tenantId, tenantId),
+        eq(studentProfiles.userId, userId),
+        inArray(
+          studentProfiles.id,
+          rows.map((row) => row.studentProfileId),
+        ),
+      ),
+    );
+  const themself = new Set(studentAs.map((row) => row.id));
   const asked = new Set(askedAs.map((row) => row.id));
   const linked = new Set(children.map((row) => row.id));
   return new Set(
@@ -151,7 +168,8 @@ async function ownRequests(
         (row) =>
           asked.has(row.requestedById) ||
           (row.guardianId !== null && guardianIds.includes(row.guardianId)) ||
-          linked.has(row.studentProfileId),
+          linked.has(row.studentProfileId) ||
+          themself.has(row.studentProfileId),
       )
       .map((row) => row.id),
   );
@@ -194,6 +212,7 @@ async function toRecords(
   const studentIds = rows.map((row) => row.studentProfileId);
   const students = await loadStudents(tx, studentIds, { deleted: staff });
   const own = await ownRequests(tx, user, rows);
+  const decides = mayDecide(access);
   const openLinks = staff ? await loadOpenLinks(tx, studentIds) : new Set<string>();
   const guardianMemberships = staff
     ? await loadGuardianMemberships(
@@ -220,6 +239,7 @@ async function toRecords(
       requestedBy: members.get(requestedById) ?? null,
       guardian: guardianMembership ? (members.get(guardianMembership) ?? null) : null,
       decidedBy: decidedById ? (members.get(decidedById) ?? null) : null,
+      report: row.report && !decides ? withoutOtherRecords(row.report) : row.report,
       failureCode: staff ? row.failureCode : null,
       isOwnRequest: own.has(row.id),
       requesterStillLinked:
@@ -241,6 +261,11 @@ async function toRecords(
         ),
     };
   });
+}
+
+/** What the approve operation asks: every row, and a session of the person's own. */
+function mayDecide({ user, ability }: InstituteReadAccess): boolean {
+  return !user.isImpersonated && coversEveryRequest(ability, 'approve');
 }
 
 /** Asked on the row: a guardian's rules name their linked children. */
@@ -405,11 +430,12 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
       return {
         student,
         policy: readErasurePolicy(config?.erasurePolicy),
-        exact: await this.decidesNow(tx, access, student.id),
+        deciding: await this.requestToDecide(tx, access, student.id),
       };
     });
     if (!read) return null;
-    const { student, policy, exact } = read;
+    const { student, policy, deciding } = read;
+    const exact = deciding !== null;
     const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
     if (!policy) {
       return { studentState, policySet: false, policyVersion: null, exact: false, items: [] };
@@ -420,8 +446,8 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
       userId: student.userId,
       membershipId: student.membershipId,
     };
-    const held = exact
-      ? await tallyErasure(this.db, user, subjectOf)
+    const held = deciding
+      ? await tallyErasure(this.db, user, { ...subjectOf, ...deciding })
       : await tallyOwnRows(this.db, user, subjectOf);
     const ticked = new Set(erasureItemsFor(policy.rows, studentState));
     return {
@@ -444,22 +470,24 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
   }
 
   /**
-   * The caller may approve a request that is pending for the student here. Exact counts depend on
+   * The request the caller may approve now: pending for the student here. Exact counts depend on
    * what the person's other records need, so they are for that decision only.
    */
-  private async decidesNow(
+  private async requestToDecide(
     tx: DrizzleDB,
-    { user, ability }: InstituteReadAccess,
+    access: InstituteReadAccess,
     studentProfileId: string,
-  ): Promise<boolean> {
-    // What the approve operation asks: every row, and a session of the person's own.
-    if (user.isImpersonated || !coversEveryRequest(ability, 'approve')) return false;
-    const pending = await tx
+  ): Promise<{ guardianProfileId: string | null } | null> {
+    const { user } = access;
+    if (!mayDecide(access)) return null;
+    // At most one: an index allows a student one open request.
+    const [pending] = await tx
       .select({
         id: dataErasureRequestsLive.id,
         studentProfileId: dataErasureRequestsLive.studentProfileId,
         requestedById: dataErasureRequestsLive.requestedByMembershipId,
         guardianId: dataErasureRequestsLive.guardianProfileId,
+        channel: dataErasureRequestsLive.channel,
       })
       .from(dataErasureRequestsLive)
       .where(
@@ -470,8 +498,15 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
         ),
       );
     // Somebody else approves it, so recording a request opens nothing to its author.
-    const own = await ownRequests(tx, user, pending);
-    return pending.some((request) => !own.has(request.id));
+    if (!pending || (await ownRequests(tx, user, [pending])).has(pending.id)) return null;
+    return {
+      guardianProfileId: await guardianWhoAsked(tx, {
+        tenantId: user.tenantId,
+        channel: pending.channel,
+        guardianProfileId: pending.guardianId,
+        requestedByMembershipId: pending.requestedById,
+      }),
+    };
   }
 
   /** Whoever asked takes it back, whatever their role is. */

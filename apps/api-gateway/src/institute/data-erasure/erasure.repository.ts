@@ -11,7 +11,13 @@ import {
 } from '@roviq/database';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { lockPersonMemberships } from '../../auth/membership-lifecycle';
-import { ERASERS, type ErasureStep, type ErasureSubject, sharedWith } from './erasers';
+import {
+  ERASERS,
+  type ErasureStep,
+  type ErasureSubject,
+  guardianWhoAsked,
+  sharedWith,
+} from './erasers';
 import { EMPTY_REPORT, withOutcome, withUnticked } from './erasure-report';
 
 const ORIGIN = 'workflow:data-erasure';
@@ -69,7 +75,7 @@ export class ErasureRepository {
         const run = await this.lockRun(tx, tenantId, requestId);
         // Only what was fixed at approval, and only while the run is on.
         if (!run?.items.includes(key)) throw new Error(`${key} is not part of this run`);
-        const done = await step.run(tx, await this.subject(tx, tenantId, run.studentProfileId));
+        const done = await step.run(tx, await this.subject(tx, { tenantId, ...run }));
         await tx
           .update(dataErasureRequests)
           .set({
@@ -179,6 +185,9 @@ export class ErasureRepository {
     const [row] = await tx
       .select({
         studentProfileId: dataErasureRequests.studentProfileId,
+        requestedByMembershipId: dataErasureRequests.requestedByMembershipId,
+        guardianProfileId: dataErasureRequests.guardianProfileId,
+        channel: dataErasureRequests.channel,
         items: dataErasureRequests.eraseItems,
         report: dataErasureRequests.report,
         pendingFileIds: dataErasureRequests.pendingFileIds,
@@ -191,18 +200,19 @@ export class ErasureRepository {
 
   private async subject(
     tx: DrizzleDB,
-    tenantId: string,
-    studentProfileId: string,
+    run: Parameters<typeof guardianWhoAsked>[1] & { studentProfileId: string },
   ): Promise<ErasureSubject> {
+    const { tenantId, studentProfileId } = run;
     const [student] = await tx
       .select({ userId: studentProfiles.userId, membershipId: studentProfiles.membershipId })
       .from(studentProfiles) // allow-base-read: a student deleted since is erased too
       .where(and(eq(studentProfiles.tenantId, tenantId), eq(studentProfiles.id, studentProfileId)));
     if (!student) throw new Error('The student of the request was not found');
+    const guardianProfileId = await guardianWhoAsked(tx, run);
     // From here to the commit nobody gives the person another membership, and none is given back.
     await lockPersonMemberships(tx, student.userId);
     const shared = await sharedWith(tx, { tenantId, ...student });
-    return { tenantId, studentProfileId, ...student, ...shared };
+    return { tenantId, studentProfileId, guardianProfileId, ...student, ...shared };
   }
 
   private inStep(tenantId: string, step: ErasureStep, work: (tx: DrizzleDB) => Promise<void>) {
