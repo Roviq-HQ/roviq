@@ -287,9 +287,9 @@ function useApproveBlock(
   if (request.isOwnRequest) return t('sheet.ownRequest');
   if (!preview) return t(loading ? 'preview.loading' : 'preview.loadError');
   if (!preview.policySet || preview.policyVersion == null) return t('preview.notSetStaff');
-  // The dialog counts every row; an answer from before the request may lack one.
+  // Whoever may not decide gets no numbers, nor does an answer from before the request.
   if (preview.items.some((item) => item.ticked && item.erased == null)) {
-    return t(loading ? 'preview.loading' : 'preview.loadError');
+    return t(loading ? 'preview.loading' : 'preview.notYours');
   }
   return preview.items.some((item) => item.ticked) ? null : t('preview.nothing');
 }

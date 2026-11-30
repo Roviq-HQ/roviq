@@ -163,13 +163,17 @@ export function ErasureNow({ preview }: { preview: ErasurePreviewData }) {
     <ul className="list-disc space-y-1 ps-5 text-sm">
       {now.map((item) => (
         <li key={item.key} data-testid={ids.previewRow(item.key)}>
-          {t(`rows.${item.key}`)}:{' '}
-          {itemText(
-            item,
-            (count) => t('preview.count', { count }),
-            t('preview.count', { count: 0 }),
-            t('preview.uncounted'),
-          )}
+          {[
+            t(`rows.${item.key}`),
+            itemText(
+              item,
+              (count) => t('preview.count', { count }),
+              t('preview.count', { count: 0 }),
+              '',
+            ),
+          ]
+            .filter(Boolean)
+            .join(': ')}
         </li>
       ))}
     </ul>
@@ -196,15 +200,13 @@ export function ErasurePreview({
     );
   }
   const later = preview.items.filter((item) => !item.ticked);
-  // Rows this reader gets no count of, or no reason for what stays.
-  const unexplained = preview.items.some(
-    (item) => item.ticked && (item.kept == null || (item.kept > 0 && !item.reason)),
-  );
+  // Only whoever decides gets numbers, and with them what stays and why.
+  const counted = preview.items.every((item) => !item.ticked || item.erased != null);
   return (
     <div className="space-y-4" data-testid={ids.preview}>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t('preview.now')}</p>
-        {unexplained && (
+        <p className="text-sm font-medium">{t(counted ? 'preview.now' : 'preview.covered')}</p>
+        {!counted && (
           <p className="text-sm text-muted-foreground" data-testid={ids.previewMayStay}>
             {t('preview.mayStay')}
           </p>
