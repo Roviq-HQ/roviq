@@ -10,19 +10,9 @@
  * The happy path depends on the test tenant having at least one seeded
  * standard + section under the active academic year.
  */
-import path from 'node:path';
-
 import { deleteStudentViaApi, extractStudentIdFromUrl } from '../../shared/api-client';
+import { newSignedInContext } from '../../shared/auth-state';
 import { expect, test } from '../../shared/console-guardian';
-
-const INSTITUTE_AUTH_PATH = path.join(
-  __dirname,
-  '..',
-  '..',
-  'playwright',
-  '.auth',
-  'institute.json',
-);
 
 // Module-scoped collection of student UUIDs created by this spec. Each
 // test that actually POSTs a student to the API appends the returned id
@@ -33,14 +23,12 @@ const INSTITUTE_AUTH_PATH = path.join(
 const createdStudentIds: string[] = [];
 
 test.describe('Students — create page', () => {
-  test.afterAll(async ({ browser }) => {
+  test.afterAll(async ({ browser }, testInfo) => {
     if (createdStudentIds.length === 0) return;
     // A fresh context is needed because Playwright tears down the
     // per-test context before `afterAll` runs. Re-using the stored auth
     // state gives us the same institute-admin JWT the tests ran under.
-    const context = await browser.newContext({
-      storageState: INSTITUTE_AUTH_PATH,
-    });
+    const context = await newSignedInContext(browser, 'institute', testInfo.timeout);
     const page = await context.newPage();
     // Navigate to the app so `localStorage` is hydrated from the stored
     // origin — `page.evaluate(localStorage)` returns empty on about:blank.

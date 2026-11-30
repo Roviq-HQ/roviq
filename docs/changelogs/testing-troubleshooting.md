@@ -1067,3 +1067,25 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause, the repeats:** the test named its member with `Date.now()`, which two workers can share, and the list shows 20 members at a time, oldest first.
 - **Fix:** the hooks of `@roviq/i18n`, `usePersonName`, `useRoleName` and the team's `useMemberName` return the same function until the language changes. `team/__tests__/page.spec.tsx` opens a row menu, refetches the list and expects the menu to stay; it fails with the old hook. The Playwright test names its member with a UUID and filters the list by it. 20 of 20 passed.
 - **Lesson:** a menu or popover that closes by itself in a table is a remounted cell. Check that everything the columns depend on keeps its identity before adding a wait to the test.
+
+## 2026-11-30 — diagnosed and fixed: the pre-push gate type-checked nothing, and CI had fallen behind the gate (ROV-402)
+
+- **Symptom:** the gate printed `✓ typecheck` in a second or two on every push. Separately, twelve static checks and the full unit suite ran only in the gate, and Playwright ran in CI only on a manual trigger.
+- **Cause:** the gate's step ran `nx affected -t typecheck`, and no project has a `typecheck` target: Nx reports "No tasks were run" and exits 0. The static checks were listed twice, once in `scripts/ci-check.sh` and once as steps of the CI `lint` job, and new checks were added to the first list only.
+- **Fix:** the step builds the affected projects (`-t build`, web apart because Playwright serves the web build). The static checks are one list, `scripts/ci-static-checks.sh`, run by the gate, the light check and the `lint` job. CI runs `pnpm test:unit` and the Playwright job on every pull request.
+- **Lesson:** a step that passes in a second has to be read once to see what it ran. A list kept in two places is kept in one.
+
+## 2026-11-30 — diagnosed and fixed: every admin Playwright test failed in CI after about four minutes (ROV-402)
+
+- **Symptom:** the first manual CI run with the Playwright job: the institute and reseller projects passed, then 157 admin test attempts failed in a row (page content never appeared) and the job was cancelled at its 30-minute limit. Locally the suite passed.
+- **Cause:** all tests of a portal loaded one saved sign-in. Platform access tokens last five minutes and the web app renews one a minute early; the API replaces the refresh token on renewal and revokes all of the user's sessions when a replaced token is shown again. The first test past the four-minute mark renewed, the next one showed the replaced token from the file, and the admin was signed out for the rest of the run. With many workers the admin suite ends before that mark; CI has two.
+- **Reproduced:** sign in with `--project=admin-setup`, wait five minutes, run two admin specs with `--no-deps --workers=1`: the first test passes, the other six fail.
+- **Fix:** `e2e/shared/auth-state.ts` signs in again before a saved sign-in is old enough for a test to renew from it. The shared `test` object applies it to the project's `storageState`; the specs that open their own context call `newSignedInContext()`. The CI job uploads the Playwright report when it is cancelled too.
+- **Lesson:** a shared credential in a test run has a lifetime. A suite that passes only because it finishes inside that lifetime fails on the first slower machine.
+
+## 2026-11-30 — diagnosed and fixed: the student CSV import Playwright test failed in CI in its cleanup hook (ROV-402)
+
+- **Symptom:** in CI only, all three attempts: `page.evaluate: Execution context was destroyed, most likely because of a navigation`, from `deleteStudentViaApi` in the spec's `afterAll`.
+- **Cause:** the hook opened its own context from the saved sign-in without the script that puts the tokens back into sessionStorage. The app found no session and sent the page to the login screen; on CI's slower web server that navigation landed between the hook's two API calls.
+- **Fix:** `newSignedInContext()` in `e2e/shared/auth-state.ts` opens the context and installs the restore script; the two student specs and the cross-portal spec use it.
+- **Lesson:** a context opened by hand is signed in only when the restore script is installed. Open it through the helper.

@@ -14,6 +14,8 @@
     "test:all": "pnpm test && pnpm test:int && pnpm test:e2e:api && pnpm test:e2e:ui",
     "ci:queue": "bash scripts/ci-queue.sh",
     "ci:check": "bash scripts/ci-check.sh",
+    "ci:light": "bash scripts/ci-light.sh",
+    "check:static": "bash scripts/ci-static-checks.sh",
     "test:coverage": "vitest run --project unit-node --project unit-dom --coverage",
     "test:security-mutations": "pnpx tsx scripts/security-mutations.ts",
     "test:check-integration": "bash scripts/ci-check-integration-mocks.sh",

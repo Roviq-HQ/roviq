@@ -64,8 +64,11 @@ database read).
 
 ## Pushing
 
-The full gate (`pnpm ci:check`: lint, typecheck, unit, integration, e2e, gates) runs once, on
-`git push`. Do not run it by hand after each round of fixes.
+On a machine set to the full gate (`git config roviq.gate full`), `pnpm ci:check` (lint,
+typecheck, unit, integration, e2e, gates) runs once, on `git push`. Do not run it by hand after
+each round of fixes. On any other machine the push runs the light check and CI runs the suites
+on the pull request: wait for CI there before merging (`docs/testing.md` → "CI and pre-push").
+The rest of this section is about the full gate.
 
 - **One gate per machine.** Each gate uses every CPU thread; two at once made tests time out. A
   push waits while another checkout's gate runs (`[ci:check] waiting for the gate already

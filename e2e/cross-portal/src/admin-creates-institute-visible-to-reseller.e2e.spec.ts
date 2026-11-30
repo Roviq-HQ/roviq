@@ -1,5 +1,4 @@
-import path from 'node:path';
-import { addSessionRestoreInitScript } from '../../shared/auth-helpers';
+import { newSignedInContext } from '../../shared/auth-state';
 import { expect, test } from '../../shared/console-guardian';
 import { SEED } from '../../shared/seed-fixtures';
 
@@ -12,21 +11,17 @@ import { SEED } from '../../shared/seed-fixtures';
  * setup projects.
  */
 
-const adminAuth = path.join(__dirname, '../../playwright/.auth/admin.json');
-const resellerAuth = path.join(__dirname, '../../playwright/.auth/reseller.json');
-
 const ADMIN_URL =
   process.env.WEB_URL_ADMIN || `http://admin.localhost:${process.env.E2E_WEB_PORT ?? '4201'}`;
 const RESELLER_URL =
   process.env.WEB_URL_RESELLER || `http://reseller.localhost:${process.env.E2E_WEB_PORT ?? '4201'}`;
 
 test.describe('Cross-portal: institute visibility', () => {
-  test('seeded institute visible to admin is also listed for reseller', async ({ browser }) => {
+  test('seeded institute visible to admin is also listed for reseller', async ({
+    browser,
+  }, testInfo) => {
     // ── Admin portal: confirm institute exists ──
-    const adminCtx = await browser.newContext({ storageState: adminAuth });
-    // storageState only ships cookies + localStorage; the app's auth tokens live
-    // in sessionStorage. Wire the auto-restore on every navigation in this context.
-    await addSessionRestoreInitScript(adminCtx);
+    const adminCtx = await newSignedInContext(browser, 'admin', testInfo.timeout);
     const adminPage = await adminCtx.newPage();
 
     await adminPage.goto(`${ADMIN_URL}/en/admin/institutes`);
@@ -42,8 +37,7 @@ test.describe('Cross-portal: institute visibility', () => {
     await adminCtx.close();
 
     // ── Reseller portal: same institute appears ──
-    const resellerCtx = await browser.newContext({ storageState: resellerAuth });
-    await addSessionRestoreInitScript(resellerCtx);
+    const resellerCtx = await newSignedInContext(browser, 'reseller', testInfo.timeout);
     const resellerPage = await resellerCtx.newPage();
 
     await resellerPage.goto(`${RESELLER_URL}/en/reseller/institutes`);

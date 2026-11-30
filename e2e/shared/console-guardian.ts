@@ -28,6 +28,7 @@ import { test as base, type ConsoleMessage, expect } from '@playwright/test';
 import { formatGraphQLError } from '@roviq/common-types';
 import type { GraphQLFormattedError } from 'graphql';
 import { E2E_SESSION_PREFIX, restoreCapturedSession } from './auth-helpers';
+import { freshAuthStateForPath } from './auth-state';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -121,6 +122,16 @@ export const test = base.extend<ConsoleGuardianFixture>({
   consoleWarnings: [[], { option: true }],
   missingI18nKeys: [[], { option: true }],
   graphqlErrors: [[], { option: true }],
+
+  // A saved sign-in is signed in again before it is old enough to be renewed mid-run
+  // (./auth-state.ts says why).
+  storageState: async ({ storageState, browser }, use, testInfo) => {
+    await use(
+      typeof storageState === 'string'
+        ? await freshAuthStateForPath(browser, storageState, testInfo.timeout)
+        : storageState,
+    );
+  },
 
   makeAxeBuilder: async ({ page }, use) => {
     await use(() => new AxeBuilder({ page }).withTags([...AXE_WCAG_TAGS]));
