@@ -245,8 +245,10 @@ describe('privacy notice page', () => {
       apolloMocks: [active(notice([text('en', EN)])), { ...before, maxUsageCount: 1 }, after],
     });
     await userEvent.click(screen.getByTestId(institutePrivacy.reviewBtn));
-    expect(await screen.findByTestId(institutePrivacy.reviewDialog)).toHaveTextContent(
-      '1 guardian has given consent under it',
+    await waitFor(() =>
+      expect(screen.getByTestId(institutePrivacy.reviewDialog)).toHaveTextContent(
+        '1 guardian has given consent under it',
+      ),
     );
   });
 
