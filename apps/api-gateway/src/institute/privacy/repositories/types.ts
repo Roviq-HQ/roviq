@@ -1,10 +1,5 @@
 import type { DataRetention, GrievanceCategory, GrievanceStatus } from '@roviq/common-types';
-
-export interface GrievancePersonRecord {
-  firstName: Record<string, string>;
-  lastName: Record<string, string> | null;
-  admissionNumber: string | null;
-}
+import type { PersonRecord } from './person-names';
 
 export interface GrievanceRecord {
   id: string;
@@ -17,9 +12,9 @@ export interface GrievanceRecord {
   overdue: boolean;
   response: string | null;
   resolvedAt: Date | null;
-  student: GrievancePersonRecord | null;
-  raisedBy: GrievancePersonRecord | null;
-  resolvedBy: GrievancePersonRecord | null;
+  student: PersonRecord | null;
+  raisedBy: PersonRecord | null;
+  resolvedBy: PersonRecord | null;
 }
 
 /** As the member who raised it sees it. */

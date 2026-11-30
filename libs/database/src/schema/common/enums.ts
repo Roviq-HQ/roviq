@@ -18,6 +18,8 @@ import {
   CERTIFICATE_TEMPLATE_TYPE_VALUES,
   COMPETENCY_LEVEL_VALUES,
   COMPLIANCE_REPORT_TYPE_VALUES,
+  DATA_ERASURE_CHANNEL_VALUES,
+  DATA_ERASURE_STATUS_VALUES,
   DAY_SESSION_VALUES,
   DEVICE_PLATFORM_VALUES,
   DOMAIN_GROUP_TYPE_VALUES,
@@ -26,6 +28,7 @@ import {
   EMPLOYMENT_TYPE_VALUES,
   ENQUIRY_SOURCE_VALUES,
   ENQUIRY_STATUS_VALUES,
+  ERASURE_STUDENT_STATE_VALUES,
   EXAM_STATUS_VALUES,
   EXAM_TYPE_VALUES,
   EXPORT_REPORT_STATUS_VALUES,
@@ -107,6 +110,9 @@ export const leaveStatus = pgEnum('LeaveStatus', LEAVE_STATUS_VALUES);
 export type LeaveStatus = (typeof leaveStatus.enumValues)[number];
 export const grievanceCategory = pgEnum('GrievanceCategory', GRIEVANCE_CATEGORY_VALUES);
 export const grievanceStatus = pgEnum('GrievanceStatus', GRIEVANCE_STATUS_VALUES);
+export const dataErasureStatus = pgEnum('DataErasureStatus', DATA_ERASURE_STATUS_VALUES);
+export const dataErasureChannel = pgEnum('DataErasureChannel', DATA_ERASURE_CHANNEL_VALUES);
+export const erasureStudentState = pgEnum('ErasureStudentState', ERASURE_STUDENT_STATE_VALUES);
 export const fileVisibility = pgEnum('FileVisibility', FILE_VISIBILITY_VALUES);
 export const fileStatus = pgEnum('FileStatus', FILE_STATUS_VALUES);
 export const filePurpose = pgEnum('FilePurpose', FILE_PURPOSE_VALUES);

@@ -56,7 +56,7 @@ reseller "Roviq Direct".
 | Government and board reports | Exports for UDISE+, CBSE, BSEH, Shala Darpan and RTE, and the TC and admission registers. Today they are produced from the Admin portal's institute page | [Deployment](deployment.md#background-workers) |
 | Notifications | In-app inbox, email, push, SMS and WhatsApp (from the platform's number or the institute's own, with its message templates registered automatically); each institute chooses its channels and sees who received each notification, per channel | [Architecture](architecture.md#notifications) |
 | Audit | Who did what and when, including actions by the reseller and by Roviq staff | [Audit logging](features/audit-logging.md) |
-| Privacy | Consent records per guardian and purpose, versioned privacy notices, concerns with the institute's answer, retention periods | [Consent and privacy](features/consent-and-privacy.md) |
+| Privacy | Consent records per guardian and purpose, versioned privacy notices, concerns with the institute's answer, erasure requests with the institute's own setup, retention periods | [Consent and privacy](features/consent-and-privacy.md) |
 
 Across every area:
 

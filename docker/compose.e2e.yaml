@@ -253,6 +253,7 @@ services:
       AUDIT_PARTITION_WORKER_ENABLED: "true"
       # Daily retention job; it touches only an institute that has set a period.
       DATA_ERASURE_WORKER_ENABLED: "true"
+      DATA_ERASURE_EXECUTION: "enabled"
       # Embedded Temporal worker so a deleted reseller's billing moves to Roviq Direct. No billing
       # cron is scheduled anywhere, so it runs only the workflows a test starts.
       BILLING_WORKER_ENABLED: "true"

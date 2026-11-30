@@ -191,6 +191,31 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   withdrawConsent: {
     spec: 'apps/api-gateway/src/institute/consent/__tests__/consent-foreign-id.integration.spec.ts',
   },
+  // apps/api-gateway/src/institute/data-erasure
+  approveDataErasureRequest: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  dataErasurePreview: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  dataErasureRequest: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  dataErasureRequests: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  rejectDataErasureRequest: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  requestDataErasure: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  retryDataErasureRequest: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  withdrawDataErasureRequest: {
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
   // apps/api-gateway/src/institute/examination
   addExamSchedule: {
     spec: 'apps/api-gateway/src/institute/examination/__tests__/examination-foreign-id.integration.spec.ts',

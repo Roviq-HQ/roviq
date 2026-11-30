@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { AuditEmitter } from '@roviq/audit';
+import type { EventBusService } from '@roviq/event-bus';
 import { FakeStorageClient } from '@roviq/storage';
 import { createMock } from '@roviq/testing';
 import { Connection } from '@temporalio/client';
@@ -26,6 +28,8 @@ function buildService() {
       DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none',
     }),
     new FakeStorageClient(),
+    createMock<EventBusService>(),
+    createMock<AuditEmitter>(),
   );
 }
 
@@ -69,23 +73,52 @@ describe('DataErasureWorkerService', () => {
     vi.restoreAllMocks();
   });
 
-  it('should run the retention activities and keep the schedule', async () => {
+  it('should run the erasure and retention activities and keep the schedule', async () => {
     const service = buildService();
     service.onModuleInit();
     await service.onModuleDestroy();
 
     const options = vi.mocked(Worker.create).mock.calls[0]?.[0];
     expect(Object.keys(options?.activities ?? {})).toEqual(
-      expect.arrayContaining(['listRetentionInstitutes', 'eraseRetainedData']),
+      expect.arrayContaining([
+        'listRetentionInstitutes',
+        'eraseRetainedData',
+        'beginErasure',
+        'eraseItem',
+        'purgeErasedFiles',
+        'storeErasureResult',
+        'announceErasure',
+        'failErasure',
+      ]),
     );
     expect(ensureSchedule).toHaveBeenCalledTimes(1);
     expect(clientClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('should refuse every step while execution is not enabled, before any query', async () => {
+    vi.stubEnv('DATA_ERASURE_EXECUTION', undefined);
+    const connect = vi.spyOn(Pool.prototype, 'connect');
+    const query = vi.spyOn(Pool.prototype, 'query');
+    const service = buildService();
+    service.onModuleInit();
+    await vi.waitFor(() => expect(Worker.create).toHaveBeenCalled());
+    const created = vi.mocked(Worker.create).mock.calls[0]?.[0].activities;
+    const eraseItem = new Map(Object.entries(created ?? {})).get('eraseItem');
+    await expect(eraseItem({ tenantId: 't', requestId: 'r' }, 'PHOTO')).rejects.toMatchObject({
+      type: 'EXECUTION_OFF',
+      nonRetryable: true,
+    });
+    expect(connect).not.toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
+    await service.onModuleDestroy();
   });
 
   it('should not start without the flag', async () => {
     const service = new DataErasureWorkerService(
       new ConfigService({ DATA_ERASURE_WORKER_ENABLED: 'false' }),
       new FakeStorageClient(),
+      createMock<EventBusService>(),
+      createMock<AuditEmitter>(),
     );
     service.onModuleInit();
     expect(service.workerStatus).toBe('disabled');
@@ -93,8 +126,8 @@ describe('DataErasureWorkerService', () => {
     await service.onModuleDestroy();
   });
 
-  it('should export the workflow from the bundled module', () => {
-    expect(Object.keys(workflows).sort()).toEqual(['applyDataRetention']);
+  it('should export the workflows from the bundled module', () => {
+    expect(Object.keys(workflows).sort()).toEqual(['applyDataRetention', 'eraseStudentData']);
   });
 
   it('should keep the worker running when only the schedule fails', async () => {

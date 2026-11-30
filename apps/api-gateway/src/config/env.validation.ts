@@ -143,6 +143,13 @@ const envSchema = z
     OPENOBSERVE_USER: z.string().optional(),
     OPENOBSERVE_PASSWORD: z.string().optional(),
 
+    // Data erasure runs only when this is exactly `enabled` (ROV-271); unset or `disabled`: off
+    DATA_ERASURE_EXECUTION: z
+      .enum(['disabled', 'enabled'], {
+        error: 'DATA_ERASURE_EXECUTION — enabled or disabled; unset means disabled',
+      })
+      .optional(),
+
     // Temporal — used by certificate (TC issuance) and admission workflows.
     // Address defaults to localhost:7233 inside services; CE-002 made the
     // task-queue name configurable so the worker queue can be renamed without

@@ -268,17 +268,24 @@
     }
   },
   "instituteSettings.dataRetention.closedEnquiryMonths": {
-    "reviewedReason": "Reviewed with the change: copy matches the enquiry reason, the fields and the limits",
+    "reviewedReason": "read: the predicate only moved into a named constant; behaviour unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "80a15d11e1dfa175",
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "c5639fb54bbf752d",
       "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
     }
   },
   "instituteSettings.dataRetention.nonAdmittedApplicationDays": {
-    "reviewedReason": "Reviewed with the change: copy matches the enquiry reason, the fields and the limits",
+    "reviewedReason": "read: the predicate only moved into a named constant; behaviour unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "80a15d11e1dfa175",
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "c5639fb54bbf752d",
       "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
+    }
+  },
+  "instituteSettings.erasureSetup.columns": {
+    "reviewedReason": "approval now also compares the version and state shown to the approver; the help text holds",
+    "targets": {
+      "apps/api-gateway/src/institute/data-erasure/repositories/erasure-request.drizzle-repository.ts#ErasureRequestDrizzleRepository.approve": "bec00bbc89806669",
+      "libs/shared/common-types/src/lib/privacy/erasure-catalog.ts": "7e9fc332fb1a156a"
     }
   },
   "instituteSettings.info.affiliations": {

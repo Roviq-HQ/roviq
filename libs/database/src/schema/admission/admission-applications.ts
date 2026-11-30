@@ -116,7 +116,7 @@ export const admissionApplications = pgTable(
      * application code: the retention period of the institute counts from it.
      */
     closedAt: timestamp('closed_at', { withTimezone: true }),
-    /** When the retention job last emptied the form and removed the documents of this row. */
+    /** When the retention job or an erasure request last overwrote the personal data of this row. */
     personalDataErasedAt: timestamp('personal_data_erased_at', { withTimezone: true }),
 
     ...tenantColumns,

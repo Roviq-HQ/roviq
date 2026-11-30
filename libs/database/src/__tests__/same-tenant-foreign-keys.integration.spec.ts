@@ -75,6 +75,24 @@ const SAME_TENANT_KEYS: readonly (readonly [string, string, string, string])[] =
     'student_profiles',
     'consent_records_student_profile_id_tenant_fkey',
   ],
+  [
+    'data_erasure_requests',
+    'decided_by_membership_id',
+    'memberships',
+    'data_erasure_requests_decided_by_tenant_fkey',
+  ],
+  [
+    'data_erasure_requests',
+    'requested_by_membership_id',
+    'memberships',
+    'data_erasure_requests_requested_by_tenant_fkey',
+  ],
+  [
+    'data_erasure_requests',
+    'student_profile_id',
+    'student_profiles',
+    'data_erasure_requests_student_profile_id_tenant_fkey',
+  ],
   ['enquiries', 'academic_year_id', 'academic_years', 'enquiries_academic_year_id_tenant_fkey'],
   ['exam_marks', 'student_id', 'memberships', 'exam_marks_student_id_tenant_fkey'],
   ['exam_schedules', 'section_id', 'sections', 'exam_schedules_section_id_tenant_fkey'],
@@ -263,6 +281,12 @@ const KEYS_WITH_COPIED_PARENT: readonly (readonly [string, string, string, strin
     'guardian_profile_id',
     'guardian_profiles',
     'consent_records_guardian_profile_id_tenant_fkey',
+  ],
+  [
+    'data_erasure_requests',
+    'guardian_profile_id',
+    'guardian_profiles',
+    'data_erasure_requests_guardian_profile_id_tenant_fkey',
   ],
   [
     'consent_records',

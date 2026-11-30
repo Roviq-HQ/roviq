@@ -2471,6 +2471,120 @@ input CreateTimetableInput {
   workingDays: [String!]!
 }
 
+type DataErasureAvailability {
+  """Requests can be approved on this server"""
+  executionEnabled: Boolean!
+
+  """The institute has chosen what an erasure erases"""
+  policySet: Boolean!
+}
+
+"""PORTAL: a guardian asked in the portal. WRITTEN: staff recorded it."""
+enum DataErasureChannel {
+  PORTAL
+  WRITTEN
+}
+
+input DataErasureFilterInput {
+  """true: only requests that are not finished by their due time"""
+  overdue: Boolean
+  status: DataErasureStatus
+  studentProfileId: ID
+}
+
+type DataErasureRequest {
+  """The caller may take it back now"""
+  canWithdraw: Boolean!
+  channel: DataErasureChannel!
+  completedAt: DateTime
+  decidedAt: DateTime
+
+  """For staff"""
+  decidedBy: ErasurePerson
+
+  """The institute answers by this time"""
+  dueAt: DateTime!
+
+  """Fixed at approval"""
+  eraseItems: [ErasureRowKey!]
+
+  """For staff: why a run stopped"""
+  failureCode: String
+
+  """For staff: the guardian a written request came from"""
+  guardian: ErasurePerson
+  id: ID!
+
+  """
+  The caller asked, is the guardian it came from, or is linked to the student as a guardian: somebody else approves it
+  """
+  isOwnRequest: Boolean!
+
+  """Plain text with line breaks. For staff and for whoever wrote it."""
+  note: String
+
+  """Not finished, and the due time has passed"""
+  overdue: Boolean!
+
+  """Version of the setup, fixed at approval"""
+  policyVersion: Int
+
+  """Set when REJECTED"""
+  rejectionReason: String
+
+  """Grows with the run; names every row once COMPLETED"""
+  report: ErasureReport
+  requestedAt: DateTime!
+
+  """For staff"""
+  requestedBy: ErasurePerson
+  requestedByCaller: Boolean!
+
+  """
+  For staff: the guardian who asked still has access to the student. Null for a written request.
+  """
+  requesterStillLinked: Boolean
+  startedAt: DateTime
+  status: DataErasureStatus!
+
+  """Null for a guardian when the student was deleted"""
+  student: ErasurePerson
+  studentProfileId: ID!
+
+  """Fixed at approval"""
+  studentState: ErasureStudentState
+}
+
+type DataErasureRequestConnection {
+  edges: [DataErasureRequestEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type DataErasureRequestEdge {
+  cursor: String!
+  node: DataErasureRequest!
+}
+
+"""A request and whether its run was started"""
+type DataErasureRun {
+  request: DataErasureRequest!
+  run: ErasureRunStart!
+}
+
+"""
+PENDING → APPROVED, REJECTED or WITHDRAWN; APPROVED → IN_PROGRESS → COMPLETED or FAILED; FAILED can be run again
+"""
+enum DataErasureStatus {
+  APPROVED
+  COMPLETED
+  FAILED
+  IN_PROGRESS
+  PENDING
+  REJECTED
+  WITHDRAWN
+}
+
 """
 How long the institute keeps what did not lead to an admission, and what was erased so far
 """
@@ -2886,6 +3000,125 @@ input EnterMarksInput {
 """Bulk-enter NEP topic assessments."""
 input EnterTopicAssessmentsInput {
   assessments: [TopicAssessmentInput!]!
+}
+
+"""
+SETUP: not in the institute’s setup. SHARED: also part of another record of the person. OTHER_CHILD: the guardian has another child here.
+"""
+enum ErasureKeepReason {
+  OTHER_CHILD
+  SETUP
+  SHARED
+}
+
+"""A person named on an erasure request"""
+type ErasurePerson {
+  """Set when the person is a student"""
+  admissionNumber: String
+  firstName: I18nText!
+  lastName: I18nText
+}
+
+"""What an erasure request erases in the institute"""
+type ErasurePolicy {
+  rows: [ErasureRowChoice!]!
+  savedAt: DateTime!
+
+  """For staff"""
+  savedBy: ErasurePerson
+
+  """1 on the first save, one more on each"""
+  version: Int!
+}
+
+"""What an erasure would erase now; counts only"""
+type ErasurePreview {
+  """
+  true: the counts are those the report would give. Only for who may approve a pending request of the student. Otherwise rows with records of the person have no count, and some of what is listed may stay.
+  """
+  exact: Boolean!
+  items: [ErasurePreviewItem!]!
+
+  """false: the institute has not set up what is erased; no items"""
+  policySet: Boolean!
+
+  """Version of the setup the items come from"""
+  policyVersion: Int
+  studentState: ErasureStudentState!
+}
+
+type ErasurePreviewItem {
+  """Records an erasure would erase now; null when the count is not given"""
+  erased: Int
+
+  """Records an erasure would keep now; null when the count is not given"""
+  kept: Int
+  key: ErasureRowKey!
+  reason: ErasureKeepReason
+
+  """The institute’s setup erases it for a student in this state"""
+  ticked: Boolean!
+}
+
+"""Counts of what a run erased and kept"""
+type ErasureReport {
+  """Files kept because another record of the person uses them"""
+  filesKept: Int!
+
+  """Files removed from storage"""
+  filesRemoved: Int!
+  items: [ErasureReportItem!]!
+}
+
+type ErasureReportItem {
+  erased: Int!
+  kept: Int!
+  key: ErasureRowKey!
+  reason: ErasureKeepReason
+}
+
+type ErasureRowChoice {
+  enrolled: Boolean!
+  key: ErasureRowKey!
+  left: Boolean!
+}
+
+input ErasureRowChoiceInput {
+  """Erase it while the student studies here"""
+  enrolled: Boolean!
+  key: ErasureRowKey!
+
+  """Erase it after the student has left; true whenever `enrolled` is"""
+  left: Boolean!
+}
+
+"""A kind of data an institute may choose to erase on request"""
+enum ErasureRowKey {
+  AADHAAR_CARD_SCAN
+  ADDRESSES
+  BLOOD_GROUP_MOTHER_TONGUE
+  ENQUIRY_AND_APPLICATION
+  GUARDIAN_DETAILS
+  LEAVE_REASONS
+  MEDICAL_NOTES
+  NOTIFICATIONS
+  OPTIONAL_IDENTITY_NUMBERS
+  OTHER_DOCUMENTS
+  PHOTO
+}
+
+"""
+STARTED: a run began. ALREADY_RUNNING: one is going. NOT_STARTED: approved, and its run could not be started now.
+"""
+enum ErasureRunStart {
+  ALREADY_RUNNING
+  NOT_STARTED
+  STARTED
+}
+
+enum ErasureStudentState {
+  ENROLLED
+  LEFT
 }
 
 """One student's marks for a datesheet row."""
@@ -4726,6 +4959,11 @@ type Mutation {
     sectionId: ID
   ): ApplicationModel!
 
+  """
+  PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked and for a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.
+  """
+  approveDataErasureRequest(expectedPolicyVersion: Int!, expectedStudentState: ErasureStudentState!, id: ID!): DataErasureRun!
+
   """Approve a PENDING leave."""
   approveLeave(id: ID!): LeaveModel!
 
@@ -5019,6 +5257,11 @@ type Mutation {
   """Reject an application"""
   rejectApplication(id: ID!, reason: String): ApplicationModel!
 
+  """
+  PENDING → REJECTED, with a reason the family can read. Not available in an impersonation session.
+  """
+  rejectDataErasureRequest(id: ID!, input: RejectDataErasureInput!): DataErasureRequest!
+
   """Reject a PENDING leave."""
   rejectLeave(id: ID!): LeaveModel!
 
@@ -5056,6 +5299,11 @@ type Mutation {
 
   """Request a certificate from template — auto-populates fields"""
   requestCertificate(input: RequestCertificateInput!): CertificateModel!
+
+  """
+  Ask to erase a student’s data. A guardian asks for a linked child; staff record a written request. A student has one open request. Not available in an impersonation session.
+  """
+  requestDataErasure(input: RequestDataErasureInput!): DataErasureRequest!
 
   """
   Request duplicate TC (PRD §5.3) — is_duplicate=true, references original
@@ -5167,6 +5415,11 @@ type Mutation {
   """Restore soft-deleted timetables. Returns the count restored."""
   restoreTimetable(ids: [ID!]!): Int!
   resumeSubscription(subscriptionId: ID!): SubscriptionModel!
+
+  """
+  Run a FAILED request again, an APPROVED one whose run did not start, or an IN_PROGRESS one whose run ended without a result; a run that is going is left alone. It erases what was fixed at approval. Not available in an impersonation session.
+  """
+  retryDataErasureRequest(id: ID!): DataErasureRun!
   revokeAllOtherSessions(currentRefreshToken: String!): Boolean!
 
   """
@@ -5175,6 +5428,11 @@ type Mutation {
   revokeGuardianAccess(input: RevokeGuardianAccessInput!): GuardianLinkModel!
   revokeSession(sessionId: String!): Boolean!
   rotateBotApiKey(botId: ID!): CreateBotResponse!
+
+  """
+  Choose what an erasure request erases. A request approved before keeps what was fixed at its approval. Not available in an impersonation session.
+  """
+  saveDataErasurePolicy(input: SaveDataErasurePolicyInput!): ErasurePolicy!
   scheduleExam(id: ID!): ExamModel!
   selectInstitute(membershipId: String!, selectionToken: String!): AuthPayload!
 
@@ -5349,6 +5607,11 @@ type Mutation {
   Withdraw parental consent for a data processing purpose (creates a new append-only record)
   """
   withdrawConsent(input: WithdrawConsentInput!): ConsentRecordModel!
+
+  """
+  PENDING → WITHDRAWN. Whoever asked takes it back, and nobody else. Not available in an impersonation session.
+  """
+  withdrawDataErasureRequest(id: ID!): DataErasureRequest!
 }
 
 """A concern about personal data, as the member who raised it sees it"""
@@ -6157,6 +6420,23 @@ type Query {
   Get current consent status for every DPDP purpose for a single student. Used by the guardian detail page to show per-child consent badges.
   """
   consentStatusForStudent(studentProfileId: ID!): [ConsentStatus!]!
+  dataErasureAvailability: DataErasureAvailability!
+
+  """
+  What an erasure request erases in the institute; null until it is set up
+  """
+  dataErasurePolicy: ErasurePolicy
+
+  """
+  What an erasure would erase for a student now. Counts only, exact for who may approve a pending request of the student; a guardian sees a linked child.
+  """
+  dataErasurePreview(studentProfileId: ID!): ErasurePreview!
+  dataErasureRequest(id: ID!): DataErasureRequest!
+
+  """
+  Erasure requests, newest first; a guardian sees those of linked children. `first` is capped at 100.
+  """
+  dataErasureRequests(after: String, filter: DataErasureFilterInput, first: Int = 25): DataErasureRequestConnection!
 
   """The retention periods of the institute; both null until they are set"""
   dataRetention: DataRetention!
@@ -6607,6 +6887,12 @@ input RegisterMessagingSenderInput {
   tenantId: ID
 }
 
+"""Why the institute refuses an erasure request"""
+input RejectDataErasureInput {
+  """Plain text, 10 to 500 characters; shown to the family"""
+  erasureRejectionText: String!
+}
+
 input RejectUpiInput {
   paymentId: ID!
   reason: String!
@@ -6718,6 +7004,18 @@ input RequestCertificateInput {
 
   """Certificate template to use for generation."""
   templateId: ID!
+}
+
+"""A request to erase a student's personal data"""
+input RequestDataErasureInput {
+  """Plain text, up to 1,000 characters; line breaks are kept"""
+  erasureRequestNote: String
+
+  """
+  The guardian a written request came from, linked to the student. Staff only: a guardian asks for themself.
+  """
+  guardianProfileId: ID
+  studentProfileId: ID!
 }
 
 """
@@ -7295,6 +7593,17 @@ type RulePreviewResult {
 
   """Sample of up to 10 matching membership IDs"""
   sampleMembershipIds: [String!]!
+}
+
+"""What an erasure request erases in the institute"""
+input SaveDataErasurePolicyInput {
+  """
+  The version the form was opened with, 0 when not set up; another one stored now: CONCURRENT_MODIFICATION
+  """
+  expectedVersion: Int!
+
+  """Every row exactly once"""
+  rows: [ErasureRowChoiceInput!]!
 }
 
 type SectionCount {

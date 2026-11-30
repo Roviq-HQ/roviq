@@ -3,7 +3,8 @@
 /**
  * Privacy: the institute's notice, whom to contact, and concerns about personal data. Every member
  * reads the notice in force (ROV-273) and raises concerns (ROV-172); a role that may publish writes
- * the next version, and the staff who answer see every concern.
+ * the next version, and the staff who answer see every concern. A guardian asks to erase a child's
+ * data; staff decide it and the admin sets up what is erased (ROV-271).
  */
 
 import { useQuery } from '@roviq/graphql';
@@ -34,7 +35,11 @@ import { useState } from 'react';
 import { ConcernsRaisedCard } from './concerns-raised-card';
 import { ContactCard } from './contact-card';
 import { DataRetentionCard } from './data-retention-card';
+import { useErasureRole } from './erasure-parts';
+import { ErasureRequestsCard } from './erasure-requests-card';
+import { ErasureSetupCard } from './erasure-setup-card';
 import { MyConcernsCard } from './my-concerns-card';
+import { MyErasureCard } from './my-erasure-card';
 import { NoticeHistory } from './notice-history';
 import { PrivacyNoticeBody } from './privacy-notice-body';
 import { ACTIVE_PRIVACY_NOTICE, noticeTextFor, PRIVACY_NOTICES } from './privacy-notice-queries';
@@ -53,6 +58,7 @@ export default function PrivacyNoticePage() {
   const ability = useAbility();
   const canPublish = ability.can('create', 'PrivacyNotice');
   const canReadHistory = ability.can('read', 'PrivacyNotice');
+  const erasureRole = useErasureRole();
   const [editing, setEditing] = useState(false);
 
   const activeQuery = useQuery<ActivePrivacyNoticeQuery>(ACTIVE_PRIVACY_NOTICE, {
@@ -96,6 +102,13 @@ export default function PrivacyNoticePage() {
       <Can I="read" a="Grievance">
         <ConcernsRaisedCard />
       </Can>
+      {erasureRole === 'guardian' && <MyErasureCard />}
+      {erasureRole === 'staff' && (
+        <>
+          <ErasureRequestsCard />
+          <ErasureSetupCard />
+        </>
+      )}
       <Can I="update_config" a="Institute">
         <DataRetentionCard />
       </Can>

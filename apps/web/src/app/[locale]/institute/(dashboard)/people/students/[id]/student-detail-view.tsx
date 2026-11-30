@@ -151,6 +151,7 @@ import {
   useUploadStudentDocument,
 } from '../use-students';
 import { RemoveDocumentButton } from './remove-document-button';
+import { StudentErasureBanner } from './student-erasure-banner';
 import { StudentIdentifiersCard } from './student-identifiers-card';
 import {
   AdmissionInfoSection,
@@ -328,6 +329,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
         allowed ? (
           <div className="space-y-6">
             <StudentHeader student={student} onBack={backToList} showBack={!embedded} />
+            <StudentErasureBanner studentProfileId={student.id} />
 
             {/*
               D1+D2 sidebar layout — 2-column grid with a sticky 280px sidebar

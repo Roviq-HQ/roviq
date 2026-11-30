@@ -16,6 +16,7 @@ import enCertificates from '../../messages/en/certificates.json';
 import enCommon from '../../messages/en/common.json';
 import enConsent from '../../messages/en/consent.json';
 import enDashboard from '../../messages/en/dashboard.json';
+import enDataErasure from '../../messages/en/dataErasure.json';
 import enDataRetention from '../../messages/en/dataRetention.json';
 import enDeletedRecords from '../../messages/en/deletedRecords.json';
 import enDlq from '../../messages/en/dlq.json';
@@ -73,6 +74,7 @@ import hiCertificates from '../../messages/hi/certificates.json';
 import hiCommon from '../../messages/hi/common.json';
 import hiConsent from '../../messages/hi/consent.json';
 import hiDashboard from '../../messages/hi/dashboard.json';
+import hiDataErasure from '../../messages/hi/dataErasure.json';
 import hiDataRetention from '../../messages/hi/dataRetention.json';
 import hiDeletedRecords from '../../messages/hi/deletedRecords.json';
 import hiDlq from '../../messages/hi/dlq.json';
@@ -132,6 +134,7 @@ const en = {
   common: enCommon,
   consent: enConsent,
   dashboard: enDashboard,
+  dataErasure: enDataErasure,
   dataRetention: enDataRetention,
   deletedRecords: enDeletedRecords,
   peopleLinks: enPeopleLinks,
@@ -192,6 +195,7 @@ const hi = {
   common: hiCommon,
   consent: hiConsent,
   dashboard: hiDashboard,
+  dataErasure: hiDataErasure,
   dataRetention: hiDataRetention,
   deletedRecords: hiDeletedRecords,
   peopleLinks: hiPeopleLinks,

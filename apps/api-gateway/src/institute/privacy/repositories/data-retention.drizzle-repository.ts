@@ -27,7 +27,19 @@ async function read(tx: DrizzleDB, tenantId: string): Promise<DataRetentionRecor
   const [erasedEnquiries] = await tx
     .select({ n: count() })
     .from(enquiries) // allow-base-read: a deleted enquiry is erased too
-    .where(and(eq(enquiries.tenantId, tenantId), isNotNull(enquiries.personalDataErasedAt)));
+    .where(
+      and(
+        eq(enquiries.tenantId, tenantId),
+        isNotNull(enquiries.personalDataErasedAt),
+        // What a family's own request erased led to a student; the job never touches those.
+        sql`NOT EXISTS (
+          SELECT 1 FROM admission_applications a
+           WHERE a.tenant_id = enquiries.tenant_id
+             AND (a.enquiry_id = enquiries.id OR a.id = enquiries.converted_to_application_id)
+             AND a.student_profile_id IS NOT NULL
+        )`,
+      ),
+    );
   const [erasedApplications] = await tx
     .select({ n: count() })
     .from(admissionApplications) // allow-base-read: a deleted application is erased too
@@ -35,6 +47,7 @@ async function read(tx: DrizzleDB, tenantId: string): Promise<DataRetentionRecor
       and(
         eq(admissionApplications.tenantId, tenantId),
         isNotNull(admissionApplications.personalDataErasedAt),
+        isNull(admissionApplications.studentProfileId),
       ),
     );
   return {

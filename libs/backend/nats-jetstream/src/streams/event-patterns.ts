@@ -115,6 +115,10 @@ export const EVENT_PATTERNS = {
     given: 'CONSENT.given',
     withdrawn: 'CONSENT.withdrawn',
   },
+  DATA_ERASURE: {
+    completed: 'DATA_ERASURE.completed',
+    failed: 'DATA_ERASURE.failed',
+  },
   ENQUIRY: {
     created: 'ENQUIRY.created',
   },

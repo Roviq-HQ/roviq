@@ -1,8 +1,9 @@
-# Consent, privacy notices, concerns and retention
+# Consent, privacy notices, concerns, erasure and retention
 
 Guardians give and withdraw consent per child and purpose. Every consent record names the privacy
 notice the guardian was shown. The institute names whom to contact about personal data, and every
-member can raise a concern and read the answer.
+member can raise a concern and read the answer. A family can ask to erase a student's data; the
+institute chooses what that erases and decides each request.
 
 ## Screens
 
@@ -14,6 +15,10 @@ member can raise a concern and read the answer.
 | | Every member | Whom to contact; raises a concern and reads the answers to their own |
 | | `update_config Institute` | Sets whom to contact |
 | | `update_config Institute` | Retention periods and what was erased so far |
+| | Guardians (`read DataErasureRequest` for linked children) | Asks to erase a child's data, sees what would be erased, follows the request, takes their own back |
+| | Staff (`read DataErasureRequest` for every student) | Every erasure request (filter by status or overdue); records a written one; approves, rejects or runs again with `approve` and `reject` |
+| | Staff; changed with `update_config Institute` | What an erasure request erases, the recommended setup, and what is always kept |
+| `/people/students/<id>` | Staff | A banner with a link when a completed request erased data of the student |
 | | `read Grievance`, `update Grievance` | Every concern of the institute (filter by status or overdue); start and answer |
 | `/settings/consent` ([page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/settings/consent/page.tsx>)) | Guardians | One card per linked child; turning a purpose on shows the notice first |
 
@@ -33,12 +38,22 @@ section headings; it ships no legal text.
 | `updatePrivacyContact` | Mutation | `update_config Institute` |
 | `dataRetention`, `dataRetentionPreview` | Query | `update_config Institute` |
 | `updateDataRetention` | Mutation | `update_config Institute` |
+| `dataErasureAvailability` | Query | Any member of the institute |
+| `dataErasurePolicy` | Query | `read DataErasureRequest` |
+| `saveDataErasurePolicy` | Mutation | `update_config Institute` |
+| `dataErasurePreview`, `dataErasureRequests`, `dataErasureRequest` | Query | `read DataErasureRequest` (rows: a guardian's linked children) |
+| `requestDataErasure` | Mutation | `create DataErasureRequest` (rows: the same) |
+| `withdrawDataErasureRequest` | Mutation | `withdraw DataErasureRequest` (rows: a guardian's own request) |
+| `approveDataErasureRequest`, `retryDataErasureRequest` | Mutation | `approve DataErasureRequest` |
+| `rejectDataErasureRequest` | Mutation | `reject DataErasureRequest` |
 | `raiseGrievance`, `myGrievances` | Mutation, query | Any member; rows found by the token's membership |
 | `grievances`, `grievance` | Query | `read Grievance` |
 | `startGrievance`, `resolveGrievance` | Mutation | `update Grievance` |
 
 No default role is granted a `PrivacyNotice` ability by name: `institute_admin` holds both through
 `manage all`. `Grievance` is held by `principal` (`manage`) and `institute_admin`.
+`DataErasureRequest` is held by `institute_admin`, `principal` (`manage`), `admin_clerk` (`create`,
+`read`) and `parent` (`create`, `read`, `withdraw`, with conditions). The setup is the admin's.
 
 ## Publishing a notice
 
@@ -105,6 +120,114 @@ No default role is granted a `PrivacyNotice` ability by name: `institute_admin` 
 - Which member a row belongs to is checked by the operations, not by row security.
 - No event and no notification: the member reads the answer on the page.
 
+## Erasure requests
+
+A request is for one student and is decided by a person; nothing is erased without an approval.
+
+- **Asking**: a guardian asks for a linked child (`PORTAL`); staff record a written request
+  (`WRITTEN`) and may name the guardian it came from, who must be linked and have access. One request per student that is not
+  finished (`ERASURE_REQUEST_ALREADY_OPEN`). It is due in 90 days (`ERASURE_RESPONSE_DAYS`); the due
+  date does nothing by itself.
+- **Reading**: a guardian sees the requests about linked children, without the names of staff and
+  without another guardian's note. Another family's or institute's request answers
+  `ERASURE_REQUEST_NOT_FOUND`.
+- **Taking back**: only whoever asked, by the same membership, whatever the role (`FORBIDDEN` to
+  staff who can read it).
+- **Deciding**: reject with a reason the family reads, or approve. Nobody approves a request they
+  have a part in: the person who asked or recorded it, the guardian it names, or a linked guardian of
+  the student, by any of their memberships (`ERASURE_OWN_REQUEST`; `isOwnRequest` on the request).
+  They may reject it. Staff see when the guardian who asked lost access since
+  (`requesterStillLinked`); it is a warning, not a refusal. Asking, taking back, deciding, running again and the setup are refused in an
+  impersonation session.
+- **Statuses**: `PENDING` → `APPROVED`, `REJECTED` or `WITHDRAWN`; `APPROVED` → `IN_PROGRESS` →
+  `COMPLETED` or `FAILED`. `retryDataErasureRequest` runs a `FAILED` request, an `APPROVED` one whose
+  run did not start, and an `IN_PROGRESS` one whose run ended without a result; a run that is going is
+  left alone (`run: ALREADY_RUNNING`). The trigger `data_erasure_requests_guard` holds this for every role.
+
+### What is erased
+
+`libs/shared/common-types/src/lib/privacy/erasure-catalog.ts` is the one list, read by the setup, the
+preview, the approval and the run. A spec fails when a table that points at a person is in no row of
+it, or a column of the three profile tables is undecided (`erasure-coverage.spec.ts`), and a row without its eraser does not compile (`erasers.ts`).
+
+| Row | Where | Recommended: enrolled | Recommended: left |
+|-----|-------|-----|-----|
+| `PHOTO` | The institute's photo, photo documents of the student and of the application | yes | yes |
+| `AADHAAR_CARD_SCAN` | Aadhaar card documents of the student and of the application | yes | yes |
+| `OPTIONAL_IDENTITY_NUMBERS` | Aadhaar, PAN, passport, voter ID, family IDs, removed rows too | yes | yes |
+| `MEDICAL_NOTES` | `student_profiles.medical_info` | yes | yes |
+| `BLOOD_GROUP_MOTHER_TONGUE` | `tenant_user_profiles` | yes | yes |
+| `OTHER_DOCUMENTS` | Other uploaded documents of the student and of the application, not the birth certificate and the incoming transfer certificate | no | yes |
+| `ADDRESSES` | `user_addresses` | no | yes |
+| `LEAVE_REASONS` | `leaves.reason` becomes `[erased]`; attachments | no | yes |
+| `NOTIFICATIONS` | Text of in-app notifications becomes `[erased]`; the delivery log stays | no | yes |
+| `ENQUIRY_AND_APPLICATION` | Personal columns of the enquiry, `form_data` and rejection reason of the application that led to admission; its documents follow the document rows | no | yes |
+| `GUARDIAN_DETAILS` | Occupation, organisation, designation, income, education of every guardian ever linked | no | yes |
+
+- **The institute chooses**, per row, "while enrolled" and "after leaving"
+  (`institute_configs.erasure_policy`). A row erased while enrolled is also erased after leaving. `NULL`
+  is "not set up": the form opens with the recommended setup, and no request can be approved until
+  the admin saves one (`ERASURE_POLICY_NOT_SET`). A save against another stored version answers
+  `CONCURRENT_MODIFICATION`. A stored setup that lacks a row of the catalog keeps its version, and
+  the row counts as not ticked.
+- **The preview** (`dataErasurePreview`) uses the erasers' own conditions. It is exact (`exact: true`:
+  it names what the report will name) only for who may approve, has no part in the request, and while
+  a request of the student is pending here; those counts run in part as `roviq_admin`. For everyone
+  else it counts the institute's own rows as the institute, gives no number for a row that holds
+  records of the person (`user_documents`, `user_addresses`), and the screen says some of it may stay.
+- **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
+  `EXPELLED` and `PASSOUT`, else `ENROLLED`.
+- **Fixed at approval**: `student_state`, `policy_version` and `erase_items` are stored in the
+  transaction that approves, with the setup and the student's row locked. A later change of either
+  changes nothing. The approval carries the policy version and the state the preview showed
+  (`expectedPolicyVersion`, `expectedStudentState`); another one under the locks answers
+  `CONCURRENT_MODIFICATION`. A setup that erases nothing for this state: `ERASURE_NOTHING_TO_ERASE`.
+
+### What is always kept
+
+Not a choice, and kept under the real name (`ERASURE_KEPT_KEYS`): the admission register (name,
+gender, date of birth, admission and leaving details, parents' names), the birth certificate and the
+incoming transfer certificate (of the application too: admission copies no document), class history, attendance, marks and report cards, issued
+certificates, board and education numbers, consent records, concerns and requests, the activity,
+sign-in and delivery logs, and the sign-in account. Copies made earlier are not searched: a replaced
+photo waits out its 30 days, an import sheet is removed after 30 days, and an export already made
+stays.
+
+A record that also belongs to another record of the same person is kept and reported as `SHARED`:
+documents and addresses while the person holds another membership anywhere; the institute's photo,
+numbers, blood group and mother tongue while they hold another role here (a former student who works
+at the institute). An enquiry that another open application, or another student, needs is kept the
+same way. A guardian's details stay while another linked child of theirs studies here
+(`OTHER_CHILD`). Only a live membership counts: one that has ended keeps nothing. The run holds
+`lockPersonMemberships` while it decides and erases, and every path that gives or restores a
+membership takes the same lock first.
+
+### The run
+
+Workflow `eraseStudentData` on task queue `data-erasure`, id from `tenantWorkflowId`, so a request has
+one run at a time. Its input is the institute and the request; what is erased is read from the request.
+
+- Each row is erased in its own transactions, as the institute where its role can write, and as
+  `roviq_admin` for deletes, bounded by the institute or by the student's user. A row that fails does
+  not stop the others; the request then ends `FAILED`.
+- The report (counts and keys) and the files a step detached (`pending_file_ids`) are stored with the
+  step, so a second run erases nothing twice and forgets no file.
+- Files are removed last (`FileSweeper.purge`). A file a record still uses is kept, counted in the
+  report (`filesKept`) and leaves the list. A request with a file left cannot be `COMPLETED` (CHECK).
+- Storing the result and announcing it are two steps. Announcing emits `DATA_ERASURE.completed` and
+  writes an audit entry on the student; it and the step that ends a run as `FAILED` are tried without
+  limit, at most 5 minutes apart, so an entry can be written twice but not lost. A stopped run emits `DATA_ERASURE.failed`. Events, logs, the audit entry and Temporal's history carry ids, keys
+  and counts only. The audit log is not rewritten.
+
+### The switch
+
+Approving and running need `DATA_ERASURE_EXECUTION=enabled` on the server; unset or `disabled`,
+`approveDataErasureRequest` and `retryDataErasureRequest` answer `ERASURE_NOT_AVAILABLE`. A run reads
+the switch at its start, before every step of every row and before every file. Off at the start, an
+approved request stays `APPROVED`; off later, the run erases nothing more and the request ends
+`FAILED` (`EXECUTION_OFF`), to be run again once it is on. Everything else works: the setup, the preview,
+recording, taking back and rejecting. The worker flag `DATA_ERASURE_WORKER_ENABLED` is separate.
+
 ## Retention periods
 
 `institute_configs.data_retention` holds two periods, both off (`null`) until the institute admin
@@ -151,4 +274,5 @@ institute, so one institute's failure does not stop the others). Rows are kept, 
   dropped ([Audit logging](audit-logging.md#partition-management-temporal)).
 
 Code: `apps/api-gateway/src/institute/data-erasure/`, setting in
-`apps/api-gateway/src/institute/privacy/data-retention.*`.
+`apps/api-gateway/src/institute/privacy/data-retention.*`. What an erasure request erased is not counted
+as erased by a period.

@@ -67,6 +67,15 @@ export const STREAMS: Record<string, StreamConfig> = {
     storage: 'file',
     maxDeliver: 3,
   },
+  DATA_ERASURE: {
+    name: 'DATA_ERASURE',
+    subjects: ['DATA_ERASURE.>'],
+    retention: 'workqueue',
+    storage: 'file',
+    maxDeliver: 3,
+    // No consumer acknowledges these, so nothing else would ever remove them.
+    maxAgeDays: 7,
+  },
   ENQUIRY: {
     name: 'ENQUIRY',
     subjects: ['ENQUIRY.>'],

@@ -188,6 +188,12 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/data-erasure/retention-erasure.repository.ts',
   'apps/api-gateway/src/institute/data-erasure/__tests__/retention-erasure.integration.spec.ts',
   'apps/api-gateway/src/institute/privacy/__tests__/data-retention.integration.spec.ts',
+  // ROV-271: the erasure run, no caller. The request is read in its own institute first; every
+  // admin delete is bounded by that institute or that student; the specs' fixtures and read-back.
+  'apps/api-gateway/src/institute/data-erasure/erasure.repository.ts',
+  // Counts for the preview, for a student read under the caller's context first; writes nothing.
+  'apps/api-gateway/src/institute/data-erasure/repositories/erasure-tally.ts',
+  'apps/api-gateway/src/institute/data-erasure/__tests__/erasure-fixtures.ts',
   // ROV-270: scheduled job, no caller. Institute ids across institutes, then each institute's own
   // update; the spec's fixtures and read-back.
   'apps/api-gateway/src/institute/admission/offer-expiry.repository.ts',

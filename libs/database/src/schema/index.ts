@@ -40,6 +40,7 @@ export * from './storage/files';
 export * from './tenant/academic-years';
 export * from './tenant/attendance/attendance-entries';
 export * from './tenant/attendance/attendance-sessions';
+export * from './tenant/data-erasure-requests';
 // Examination & report cards
 export * from './tenant/examination/co-scholastic-areas';
 export * from './tenant/examination/co-scholastic-assessments';

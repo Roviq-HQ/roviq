@@ -323,7 +323,12 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
   gateway already creates partitions at boot and daily; only this worker enforces retention.
   It connects with `DATABASE_URL` and runs as `roviq_admin`, reaching partition DDL through the
   `SECURITY DEFINER` functions `ensure_monthly_partition` and `detach_monthly_partition`.
-- **`DATA_ERASURE_WORKER_ENABLED`** (ROV-172): runs `applyDataRetention` on task queue
+- **`DATA_ERASURE_EXECUTION`** (ROV-271): `enabled` lets an approved erasure request erase a student's
+  data for good; unset or `disabled`, requests are recorded and rejected but never approved. Any other
+  value stops the gateway at start. No file of the repository enables it outside the test stacks: it is
+  switched on by a reviewed deploy change. Each process reads its own value at start: to switch it off
+  for running erasures too, change it and restart every gateway. It also needs a gateway that runs the worker below.
+- **`DATA_ERASURE_WORKER_ENABLED`** (ROV-172, ROV-271): runs `applyDataRetention` and `eraseStudentData` on task queue
   `data-erasure` and creates or updates the `privacy-retention-daily` schedule (21:00 UTC, overlap
   `SKIP`) at start, keeping an operator's pause. It erases data for good, and only in institutes
   that have set a retention period (`docs/features/consent-and-privacy.md` → "Retention periods").

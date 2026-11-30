@@ -53,6 +53,9 @@ export function setupTestEnv(): void {
     process.env.DATABASE_URL_TEST ??
     'postgresql://roviq_pooler:roviq_pooler_dev@localhost:5434/roviq_test';
 
+  // Specs run the whole erasure flow; one spec runs it switched off.
+  process.env.DATA_ERASURE_EXECUTION = 'enabled';
+
   // External services — connections are mocked in createIntegrationApp(), but
   // the env vars must still parse cleanly through env.validation.ts.
   setIfMissing('REDIS_URL', 'redis://:roviq_redis_dev@localhost:6379');

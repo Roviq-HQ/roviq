@@ -20,6 +20,7 @@ import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import { sectionInScope } from '../institute/attendance/repositories/attendance-scope';
+import { erasureRequestInScope } from '../institute/data-erasure/repositories/erasure-scope';
 import { reportCardInstanceInScope } from '../institute/examination/repositories/report-card-scope';
 import { guardianLinkedReadPredicate } from '../institute/guardian/guardian-read-predicate';
 import { leaveInScope, mayApplyFor } from '../institute/leave/repositories/leave-scope';
@@ -143,6 +144,7 @@ const EVALUATORS: Readonly<
   ReportCard: {
     predicate: (ability) => reportCardInstanceInScope(ability, reportCardInstancesLive.id),
   },
+  DataErasureRequest: { predicate: (ability, action) => erasureRequestInScope(ability, action) },
   // `ConsentService.consentStatusForStudent` checks `subject('Consent', { studentProfileId })`.
   Consent: { fields: ['studentProfileId'] },
 };

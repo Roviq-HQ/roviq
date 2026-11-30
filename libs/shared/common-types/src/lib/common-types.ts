@@ -109,6 +109,8 @@ export const AppSubject = {
    * every grievance of the institute and answering. A member raises and reads their own without it.
    */
   Grievance: 'Grievance',
+  /** A request to erase a student's personal data, its decision and its result */
+  DataErasureRequest: 'DataErasureRequest',
   /** Automated service account for notifications, integrations, chatbots, and bulk operations */
   Bot: 'Bot',
   /** Pre-admission enquiry from a prospective parent/student */
@@ -521,6 +523,8 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'manage', subject: 'Holiday' },
     // Reads and answers the grievances members raise about their personal data.
     { action: 'manage', subject: 'Grievance' },
+    // Records, decides and follows requests to erase a student's data; the setup is the admin's.
+    { action: 'manage', subject: 'DataErasureRequest' },
     // Support: act as a teacher, student or parent ranked below (INSTITUTE_ROLE_RANK).
     { action: 'impersonate', subject: 'User' },
   ],
@@ -585,6 +589,9 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'create', subject: 'Leave' },
     { action: 'read', subject: 'Leave' },
     { action: 'read', subject: 'Holiday' },
+    // Records a written erasure request and follows it; approving is not theirs.
+    { action: 'create', subject: 'DataErasureRequest' },
+    { action: 'read', subject: 'DataErasureRequest' },
   ],
 
   // ── 6. accountant ───────────────────────────────────────
@@ -869,6 +876,25 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
       conditions: { studentProfileId: { $in: '$user.linkedStudentIds' }, status: 'PENDING' },
     },
     { action: 'read', subject: 'Holiday' },
+    // Guardians ask to erase a child's data, follow it, and take their own request back.
+    {
+      action: 'create',
+      subject: 'DataErasureRequest',
+      conditions: { studentProfileId: { $in: '$user.linkedStudentIds' } },
+    },
+    {
+      action: 'read',
+      subject: 'DataErasureRequest',
+      conditions: { studentProfileId: { $in: '$user.linkedStudentIds' } },
+    },
+    {
+      action: 'withdraw',
+      subject: 'DataErasureRequest',
+      conditions: {
+        studentProfileId: { $in: '$user.linkedStudentIds' },
+        requestedByMembershipId: '$user.membershipId',
+      },
+    },
   ],
 };
 

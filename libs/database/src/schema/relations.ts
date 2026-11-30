@@ -336,6 +336,32 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
 
+  // ── Data erasure requests ───────────────────────────
+  dataErasureRequests: {
+    institute: r.one.institutes({
+      from: r.dataErasureRequests.tenantId,
+      to: r.institutes.id,
+    }),
+    requestedBy: r.one.memberships({
+      from: r.dataErasureRequests.requestedByMembershipId,
+      to: r.memberships.id,
+      alias: 'erasureRequester',
+    }),
+    decidedBy: r.one.memberships({
+      from: r.dataErasureRequests.decidedByMembershipId,
+      to: r.memberships.id,
+      alias: 'erasureDecider',
+    }),
+    studentProfile: r.one.studentProfiles({
+      from: r.dataErasureRequests.studentProfileId,
+      to: r.studentProfiles.id,
+    }),
+    guardianProfile: r.one.guardianProfiles({
+      from: r.dataErasureRequests.guardianProfileId,
+      to: r.guardianProfiles.id,
+    }),
+  },
+
   // ── Holidays ────────────────────────────────────────
   holidays: {
     institute: r.one.institutes({
