@@ -37,6 +37,9 @@ grant  | roviq_app | co_scholastic_assessments | SELECT | *
 grant  | roviq_app | co_scholastic_assessments | UPDATE | *
 grant  | roviq_app | consent_records | INSERT | *
 grant  | roviq_app | consent_records | SELECT | *
+grant  | roviq_app | data_erasure_requests | INSERT | *
+grant  | roviq_app | data_erasure_requests | SELECT | *
+grant  | roviq_app | data_erasure_requests | UPDATE | completed_at, decided_at, decided_by_membership_id, erase_items, failure_code, pending_file_ids, policy_version, rejection_reason, report, started_at, status, student_state, updated_at, updated_by, version
 grant  | roviq_app | enquiries | INSERT | *
 grant  | roviq_app | enquiries | SELECT | *
 grant  | roviq_app | enquiries | UPDATE | *
@@ -399,6 +402,12 @@ policy | consent_records | consent_records_app_insert | roviq_app | INSERT | usi
 policy | consent_records | consent_records_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
 policy | consent_records | consent_records_app_update | roviq_app | UPDATE | using: false | check: 
 policy | consent_records | consent_records_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
+policy | data_erasure_requests | data_erasure_requests_admin_all | roviq_admin | ALL | using: true | check: true
+policy | data_erasure_requests | data_erasure_requests_app_delete | roviq_app | DELETE | using: false | check: 
+policy | data_erasure_requests | data_erasure_requests_app_insert | roviq_app | INSERT | using:  | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | data_erasure_requests | data_erasure_requests_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
+policy | data_erasure_requests | data_erasure_requests_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | data_erasure_requests | data_erasure_requests_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
 policy | device_tokens | device_tokens_admin_all | roviq_admin | ALL | using: true | check: true
 policy | dlq_messages | dlq_admin_all | roviq_admin | ALL | using: true | check: true
 policy | dlq_messages | dlq_writer_conflict_key | roviq_audit_writer | SELECT | using: true | check: 
@@ -830,6 +839,7 @@ view   | roviq_app | co_scholastic_areas_live | SELECT
 view   | roviq_app | co_scholastic_areas_live | UPDATE
 view   | roviq_app | co_scholastic_assessments_live | SELECT
 view   | roviq_app | co_scholastic_assessments_live | UPDATE
+view   | roviq_app | data_erasure_requests_live | SELECT
 view   | roviq_app | device_tokens_live | SELECT
 view   | roviq_app | enquiries_live | SELECT
 view   | roviq_app | enquiries_live | UPDATE

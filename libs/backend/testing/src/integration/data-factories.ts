@@ -7,6 +7,7 @@ import {
 } from '@roviq/common-types';
 import {
   type DrizzleDB,
+  dataErasureRequests,
   grievances,
   institutes,
   memberships,
@@ -473,11 +474,12 @@ export async function createTestGrievance(
 
 /**
  * Delete everything `createTestInstitute` created: membership → role →
- * institute → user, and the privacy notices, grievances and identity numbers stored for it. Call from `afterAll`
- * to keep the test database tidy.
+ * institute → user, and the privacy notices, grievances, erasure requests and identity numbers
+ * stored for it. Call from `afterAll` to keep the test database tidy.
  */
 export async function cleanupTestInstitute(db: DrizzleDB, tenant: TestInstitute): Promise<void> {
   await withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
+    await tx.delete(dataErasureRequests).where(eq(dataErasureRequests.tenantId, tenant.tenantId));
     await tx.delete(grievances).where(eq(grievances.tenantId, tenant.tenantId));
     await tx.delete(userIdentifiers).where(eq(userIdentifiers.tenantId, tenant.tenantId));
     await tx.delete(privacyNotices).where(eq(privacyNotices.tenantId, tenant.tenantId));

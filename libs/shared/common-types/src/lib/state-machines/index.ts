@@ -1,5 +1,6 @@
 export * from './academic-year';
 export * from './admission-application';
+export * from './data-erasure';
 export * from './dlq-status';
 export * from './examination';
 export * from './export-report';

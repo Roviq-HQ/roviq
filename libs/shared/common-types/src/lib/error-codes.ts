@@ -182,6 +182,20 @@ export const ErrorCode = {
   PRIVACY_CONTACT_INVALID: 'PRIVACY_CONTACT_INVALID',
   /** Retention period outside its bounds */
   DATA_RETENTION_INVALID: 'DATA_RETENTION_INVALID',
+  /** No such erasure request, or one the caller may not read */
+  ERASURE_REQUEST_NOT_FOUND: 'ERASURE_REQUEST_NOT_FOUND',
+  /** The student already has an erasure request that is not finished */
+  ERASURE_REQUEST_ALREADY_OPEN: 'ERASURE_REQUEST_ALREADY_OPEN',
+  /** The note or the rejection reason is missing, too short, too long or not plain text */
+  ERASURE_TEXT_INVALID: 'ERASURE_TEXT_INVALID',
+  /** Erasing is not switched on for this server */
+  ERASURE_NOT_AVAILABLE: 'ERASURE_NOT_AVAILABLE',
+  /** The institute has not chosen what an erasure erases */
+  ERASURE_POLICY_NOT_SET: 'ERASURE_POLICY_NOT_SET',
+  /** A row missing or repeated, or one ticked while enrolled and not after leaving */
+  ERASURE_POLICY_INVALID: 'ERASURE_POLICY_INVALID',
+  /** The institute's choice erases nothing for a student in this state */
+  ERASURE_NOTHING_TO_ERASE: 'ERASURE_NOTHING_TO_ERASE',
   /** No such grievance in the caller's institute */
   GRIEVANCE_NOT_FOUND: 'GRIEVANCE_NOT_FOUND',
   /** The raised text or the answer is empty, too short, too long or not plain text */
@@ -713,6 +727,13 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   PRIVACY_NOTICE_INVALID: HttpStatus.BAD_REQUEST,
   PRIVACY_CONTACT_INVALID: HttpStatus.BAD_REQUEST,
   DATA_RETENTION_INVALID: HttpStatus.BAD_REQUEST,
+  ERASURE_REQUEST_NOT_FOUND: HttpStatus.NOT_FOUND,
+  ERASURE_REQUEST_ALREADY_OPEN: HttpStatus.CONFLICT,
+  ERASURE_TEXT_INVALID: HttpStatus.BAD_REQUEST,
+  ERASURE_NOT_AVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
+  ERASURE_POLICY_NOT_SET: HttpStatus.UNPROCESSABLE_ENTITY,
+  ERASURE_POLICY_INVALID: HttpStatus.BAD_REQUEST,
+  ERASURE_NOTHING_TO_ERASE: HttpStatus.UNPROCESSABLE_ENTITY,
   GRIEVANCE_NOT_FOUND: HttpStatus.NOT_FOUND,
   GRIEVANCE_INVALID: HttpStatus.BAD_REQUEST,
   GRIEVANCE_LIMIT_REACHED: HttpStatus.UNPROCESSABLE_ENTITY,

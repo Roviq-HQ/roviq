@@ -30,6 +30,7 @@ import { files } from './storage/files';
 import { academicYears } from './tenant/academic-years';
 import { attendanceEntries } from './tenant/attendance/attendance-entries';
 import { attendanceSessions } from './tenant/attendance/attendance-sessions';
+import { dataErasureRequests } from './tenant/data-erasure-requests';
 import { coScholasticAreas } from './tenant/examination/co-scholastic-areas';
 import { coScholasticAssessments } from './tenant/examination/co-scholastic-assessments';
 import { examMarks } from './tenant/examination/exam-marks';
@@ -149,6 +150,9 @@ export const filesLive = liveView('files_live').as((qb) =>
 );
 export const exportReportsLive = liveView('export_reports_live').as((qb) =>
   qb.select().from(exportReports).where(isNull(exportReports.deletedAt)),
+);
+export const dataErasureRequestsLive = liveView('data_erasure_requests_live').as((qb) =>
+  qb.select().from(dataErasureRequests).where(isNull(dataErasureRequests.deletedAt)),
 );
 export const grievancesLive = liveView('grievances_live').as((qb) =>
   qb.select().from(grievances).where(isNull(grievances.deletedAt)),

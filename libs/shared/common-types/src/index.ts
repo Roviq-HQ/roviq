@@ -13,6 +13,7 @@ export * from './lib/nav-slugs';
 export * from './lib/own-session';
 export * from './lib/policy/file-purpose-policy';
 export * from './lib/policy/password-policy';
+export * from './lib/privacy/erasure-catalog';
 export * from './lib/privacy-notice';
 export * from './lib/reseller-branding';
 export * from './lib/reseller-roles';

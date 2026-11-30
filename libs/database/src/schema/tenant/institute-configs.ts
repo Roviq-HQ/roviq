@@ -1,6 +1,7 @@
 import {
   CLOSED_ENQUIRY_RETENTION_MONTHS,
   type DataRetention,
+  type ErasurePolicy,
   type GrievanceContact,
   NON_ADMITTED_APPLICATION_RETENTION_DAYS,
 } from '@roviq/common-types';
@@ -107,6 +108,8 @@ export const instituteConfigs = pgTable(
      * admission. NULL, or a period of null, is off: nothing is erased automatically.
      */
     dataRetention: jsonb('data_retention').$type<DataRetention>(),
+    /** What an erasure request erases here. NULL: not set up, and no request can be approved. */
+    erasurePolicy: jsonb('erasure_policy').$type<ErasurePolicy>(),
     ...tenantColumns,
   },
   (table) => [
@@ -128,6 +131,10 @@ export const instituteConfigs = pgTable(
         AND ${retentionPeriodIsValid('closedEnquiryMonths', CLOSED_ENQUIRY_RETENTION_MONTHS)}
         AND ${retentionPeriodIsValid('nonAdmittedApplicationDays', NON_ADMITTED_APPLICATION_RETENTION_DAYS)}
       )`,
+    ),
+    check(
+      'chk_institute_configs_erasure_policy',
+      sql`${table.erasurePolicy} IS NULL OR jsonb_typeof(${table.erasurePolicy}) = 'object'`,
     ),
     ...tenantPolicies('institute_configs'),
   ],
