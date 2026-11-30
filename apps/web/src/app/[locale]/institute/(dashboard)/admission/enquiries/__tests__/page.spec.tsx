@@ -333,6 +333,24 @@ describe('EnquiriesPage (component)', () => {
       expect(await screen.findByRole('dialog')).toBeInTheDocument();
     });
 
+    it('shows an erased enquiry without names and offers no conversion', () => {
+      listed.enquiries = [
+        makeEnquiry({
+          studentName: '[erased]',
+          parentName: '[erased]',
+          parentPhone: '0000000000',
+          status: 'LOST',
+        }),
+      ];
+      renderPage();
+      expect(screen.getAllByText(messagesEn.enquiries.erased)).toHaveLength(2);
+      expect(screen.queryByText(/\[erased\]|0000000000/)).not.toBeInTheDocument();
+      expect(
+        screen.getByTestId(instituteAdmissionEnquiries.cardConvertBtn('enq-1')),
+      ).toBeDisabled();
+      expect(screen.getByTestId('enquiry-convert-btn-enq-1')).toBeDisabled();
+    });
+
     it('offers no conversion in the card without the ability', () => {
       renderPage([{ action: 'read', subject: 'Enquiry' }]);
       expect(screen.getByTestId(instituteAdmissionEnquiries.card('enq-1'))).toBeInTheDocument();

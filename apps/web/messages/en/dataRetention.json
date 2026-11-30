@@ -1,0 +1,38 @@
+{
+  "title": "Automatic erasure",
+  "description": "How long the institute keeps personal data that did not lead to an admission",
+  "loadError": "Could not load the setting. Check your connection and try again.",
+  "retry": "Try again",
+  "cancel": "Cancel",
+  "change": "Change",
+  "enquiries": "Closed enquiries",
+  "applications": "Applications without admission",
+  "kept": "Kept. Nothing is erased automatically.",
+  "afterMonths": "{count, plural, one {Erased # month after closing} other {Erased # months after closing}}",
+  "afterDays": "{count, plural, one {Erased # day after closing} other {Erased # days after closing}}",
+  "erasedSoFar": "Erased so far: {enquiries, plural, one {# enquiry} other {# enquiries}}, {applications, plural, one {# application} other {# applications}}",
+  "job": {
+    "when": "Roviq checks once a day, at night, and erases only what is past the period.",
+    "enquiries": "Lost and dropped enquiries: the names, the phone, the e-mail, the date of birth, the notes and the other personal details are erased. The enquiry stays in the counts.",
+    "applications": "Rejected, withdrawn and expired applications: the form, the rejection reason and the documents are erased. The application stays in the counts.",
+    "never": "Open enquiries and applications, and anything linked to a student, are never touched.",
+    "final": "What is erased cannot be brought back. Leave a period empty to keep everything."
+  },
+  "form": {
+    "enquiryMonths": "Erase closed enquiries after (months)",
+    "applicationDays": "Erase applications without admission after (days)",
+    "limit": "{min} to {max}. Leave empty to keep them."
+  },
+  "outOfBounds": "Enter a whole number from {min} to {max}, or leave it empty.",
+  "save": "Save",
+  "saved": "Setting saved",
+  "saveFailed": "The setting was not saved",
+  "invalid": "A period is too short or too long. Check both and save again.",
+  "review": {
+    "title": "Erase automatically?",
+    "due": "Already past these periods, and erased in the next nightly run: {enquiries, plural, one {# enquiry} other {# enquiries}} and {applications, plural, one {# application} other {# applications}}.",
+    "final": "Later ones are erased when they pass the period. Erased data cannot be brought back.",
+    "back": "Back",
+    "confirm": "Yes, erase automatically"
+  }
+}

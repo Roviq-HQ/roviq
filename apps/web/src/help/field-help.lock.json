@@ -87,10 +87,10 @@
     }
   },
   "admission.enquiry.followUpDate": {
-    "reviewedReason": "The follow-up date cell moved to a component shared with the phone card; same date, same overdue rule",
+    "reviewedReason": "Only the shown name of an erased enquiry changed (or a new topic); the field is the same",
     "targets": {
       "apps/api-gateway/src/institute/admission/admission-read.repository.ts#AdmissionReadRepository.listEnquiries": "3e5bce015de8e8a5",
-      "apps/web/src/app/[locale]/institute/(dashboard)/admission/enquiries/page.tsx": "b0f76f694f07505c"
+      "apps/web/src/app/[locale]/institute/(dashboard)/admission/enquiries/page.tsx": "9b5e43cf3dc4b0de"
     }
   },
   "admission.enquiry.source": {
@@ -265,6 +265,20 @@
     "targets": {
       "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "533693f8de1c7b17",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
+    }
+  },
+  "instituteSettings.dataRetention.closedEnquiryMonths": {
+    "reviewedReason": "New topic, written with the code",
+    "targets": {
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "448473ed0247d294",
+      "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
+    }
+  },
+  "instituteSettings.dataRetention.nonAdmittedApplicationDays": {
+    "reviewedReason": "New topic, written with the code",
+    "targets": {
+      "apps/api-gateway/src/institute/data-erasure/retention-rows.ts": "448473ed0247d294",
+      "libs/shared/common-types/src/lib/data-retention.ts": "a07d1b27525445b3"
     }
   },
   "instituteSettings.info.affiliations": {

@@ -29,6 +29,7 @@ import {
   type EnquiryStatusKey,
 } from '../admission-constants';
 import { admissionErrorKey } from '../admission-errors';
+import { useEnquiryNames } from '../enquiry-names';
 import { type EnquiryNode, useUpdateEnquiry } from '../use-admission';
 
 /**
@@ -181,6 +182,7 @@ function KanbanCard({
   dragging?: boolean;
 }) {
   const t = useTranslations('admission');
+  const names = useEnquiryNames()(enquiry);
   const { format } = useFormatDate();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: enquiry.id,
@@ -211,7 +213,7 @@ function KanbanCard({
       <CardContent className="space-y-2 p-3 text-sm">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium">{enquiry.studentName}</p>
+            <p className="truncate font-medium">{names.student}</p>
             <p className="truncate text-xs text-muted-foreground">
               {enquiry.enquiryNumber ? `${enquiry.enquiryNumber} · ` : ''}
               {enquiry.classRequested}
@@ -226,7 +228,7 @@ function KanbanCard({
           </Badge>
         </div>
         <p className="text-xs text-muted-foreground">
-          {enquiry.parentName} · +91 {enquiry.parentPhone}
+          {[names.parent, names.phone].filter(Boolean).join(' · ')}
         </p>
         {followUp && (
           <p

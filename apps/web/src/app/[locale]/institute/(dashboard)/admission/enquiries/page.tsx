@@ -35,6 +35,7 @@ import {
   ENQUIRY_STATUS_VALUES,
   type EnquiryStatusKey,
 } from '../admission-constants';
+import { isEnquiryErased, useEnquiryNames } from '../enquiry-names';
 import {
   type EnquiryFilter,
   type EnquiryNode,
@@ -117,6 +118,8 @@ export default function EnquiriesPage() {
     });
   };
 
+  const namesOf = useEnquiryNames();
+
   // ─── Columns for the table view ─────────────────────────────────────────
   const columns = React.useMemo<ColumnDef<EnquiryNode>[]>(
     () => [
@@ -125,7 +128,7 @@ export default function EnquiriesPage() {
         header: t('enquiries.columns.studentName'),
         cell: ({ row }) => (
           <div className="space-y-0.5">
-            <p className="font-medium">{row.original.studentName}</p>
+            <p className="font-medium">{namesOf(row.original).student}</p>
             <p className="text-xs text-muted-foreground">
               {row.original.enquiryNumber ? `${row.original.enquiryNumber} · ` : ''}
               {row.original.classRequested}
@@ -139,8 +142,8 @@ export default function EnquiriesPage() {
         header: t('enquiries.columns.parent'),
         cell: ({ row }) => (
           <div className="space-y-0.5">
-            <p className="text-sm">{row.original.parentName}</p>
-            <p className="text-xs text-muted-foreground">+91 {row.original.parentPhone}</p>
+            <p className="text-sm">{namesOf(row.original).parent}</p>
+            <p className="text-xs text-muted-foreground">{namesOf(row.original).phone}</p>
           </div>
         ),
       },
@@ -225,7 +228,7 @@ export default function EnquiriesPage() {
                 variant="outline"
                 title={t('enquiries.actions.convert')}
                 data-testid={`enquiry-convert-btn-${row.original.id}`}
-                disabled={!!row.original.convertedToApplicationId}
+                disabled={!!row.original.convertedToApplicationId || isEnquiryErased(row.original)}
                 onClick={(e) => {
                   e.stopPropagation();
                   setConvertEnquiry(row.original);
@@ -241,7 +244,7 @@ export default function EnquiriesPage() {
         ),
       },
     ],
-    [t, formatDistance, personName],
+    [namesOf, t, formatDistance, personName],
   );
 
   return (
@@ -297,7 +300,7 @@ export default function EnquiriesPage() {
                   isLoading={loading && enquiries.length === 0}
                   mobileCard={(enquiry) => (
                     <DataCard
-                      title={enquiry.studentName}
+                      title={namesOf(enquiry).student}
                       subtitle={enquiry.enquiryNumber}
                       badge={<EnquiryStatusBadge status={enquiry.status} />}
                       fields={[
@@ -317,7 +320,9 @@ export default function EnquiriesPage() {
                             variant="outline"
                             title={t('enquiries.actions.convert')}
                             data-testid={instituteAdmissionEnquiries.cardConvertBtn(enquiry.id)}
-                            disabled={!!enquiry.convertedToApplicationId}
+                            disabled={
+                              !!enquiry.convertedToApplicationId || isEnquiryErased(enquiry)
+                            }
                             onClick={() => setConvertEnquiry(enquiry)}
                           >
                             <ArrowRightCircle aria-hidden="true" className="size-4" />

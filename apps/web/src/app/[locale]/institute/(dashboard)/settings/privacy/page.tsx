@@ -33,6 +33,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ConcernsRaisedCard } from './concerns-raised-card';
 import { ContactCard } from './contact-card';
+import { DataRetentionCard } from './data-retention-card';
 import { MyConcernsCard } from './my-concerns-card';
 import { NoticeHistory } from './notice-history';
 import { PrivacyNoticeBody } from './privacy-notice-body';
@@ -94,6 +95,9 @@ export default function PrivacyNoticePage() {
       <MyConcernsCard />
       <Can I="read" a="Grievance">
         <ConcernsRaisedCard />
+      </Can>
+      <Can I="update_config" a="Institute">
+        <DataRetentionCard />
       </Can>
     </>
   );

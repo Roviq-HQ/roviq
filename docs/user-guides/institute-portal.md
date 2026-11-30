@@ -478,6 +478,14 @@ Concerns are not shown in a "View as" session. A concern about a child you are n
 
 **Concerns raised** is shown to the institute admin and the principal. Filter by status or **Overdue**, click a number to open it, **Mark as in progress** if you need time, then write the answer and click **Send answer**. An answer cannot be changed.
 
+**Automatic erasure** is shown to the institute admin. It is off until you set a period:
+
+1. Click **Change** and enter the months for closed enquiries (6 to 120), the days for applications without admission (90 to 3,650), or both. An empty field keeps that data.
+2. Click **Save**. You see how many enquiries and applications are already past the period; they are erased in the next nightly run.
+3. Click **Yes, erase automatically**. Erased data cannot be brought back.
+
+The personal details of lost and dropped enquiries, and the form, rejection reason and documents of rejected, withdrawn and expired applications, are erased. The rows stay in the counts; an erased enquiry is shown as "Details erased". Open ones and anything linked to a student are never touched. To stop, empty both fields and save.
+
 ---
 
 ### Notification Preferences

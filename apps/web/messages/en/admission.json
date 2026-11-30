@@ -8,6 +8,7 @@
     "statistics": "Statistics"
   },
   "enquiries": {
+    "erased": "Details erased",
     "title": "Admission Enquiries",
     "description": "Track every prospect from first contact through application.",
     "viewMode": {
