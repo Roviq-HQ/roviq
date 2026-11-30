@@ -480,7 +480,7 @@ Concerns are not shown in a "View as" session. A concern about a child you are n
 
 **Erase a child's data** is shown to guardians:
 
-1. Click **Ask to erase data** and choose the child. You see what an approval would cover now, what is kept for now, and what is always kept. Some of what is covered may stay, when other records of the person need it.
+1. Click **Ask to erase data** and choose the child. You see what an approval would erase now and how many records, what is kept for now, and what is always kept. The details of the guardian who asks are not counted.
 2. Add a note if you like, click **Send the request** and confirm. The institute answers within 90 days; the request, its status and the result stay on the page.
 3. Until the institute decides, **Take back** withdraws the request. Only the person who asked can take it back.
 
@@ -489,7 +489,7 @@ Concerns are not shown in a "View as" session. A concern about a child you are n
 - The admin and the principal **Approve** or **Reject** it. Rejecting needs a reason the family reads. Approving lists what will be erased and what will stay, asks for the student's admission number, erases at once what is listed, and cannot be undone. If the setup or the student's status changed meanwhile, the list is loaded again and you confirm it once more.
 - **Approve** is off for a request you asked for or recorded, when you are or were a guardian of the student, and when you are the student: another person approves it. It is also off until the setup is saved. The reason is shown below the buttons.
 - A warning appears when the guardian who asked no longer has access to the student.
-- The result shows every number to those who may approve. Others see no number for documents, photos, addresses, guardians' details and files.
+- The result shows every number and reason to those who may approve. Others see no number for guardians' details and files, and not that a record was kept for another record of the person.
 - A request that **Stopped** says why and what was done so far; **Run it again** continues it. A request that stays on **Erasing** for long can be started again.
 - While erasing is not switched on by Roviq, requests can be recorded and rejected, not approved.
 
