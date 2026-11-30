@@ -207,8 +207,12 @@ grant  | roviq_app | timetables | INSERT | *
 grant  | roviq_app | timetables | SELECT | *
 grant  | roviq_app | timetables | UPDATE | *
 grant  | roviq_app | user_addresses | SELECT | *
+grant  | roviq_app | user_document_files | INSERT | *
 grant  | roviq_app | user_document_files | SELECT | *
+grant  | roviq_app | user_document_files | UPDATE | deleted_at, deleted_by, updated_at, updated_by, version
+grant  | roviq_app | user_documents | INSERT | *
 grant  | roviq_app | user_documents | SELECT | *
+grant  | roviq_app | user_documents | UPDATE | deleted_at, deleted_by, description, expiry_date, is_verified, reference_number, rejection_reason, updated_at, updated_by, verified_at, verified_by, version
 grant  | roviq_app | user_identifiers | INSERT | *
 grant  | roviq_app | user_identifiers | SELECT | *
 grant  | roviq_app | user_identifiers | UPDATE | deleted_at, deleted_by, is_verified, issuing_authority, updated_at, updated_by, valid_from, valid_to, value_encrypted, value_hash, value_masked, value_plain, verified_at, verified_by, version
@@ -789,14 +793,23 @@ policy | timetables | timetables_app_select | roviq_app | SELECT | using: (tenan
 policy | timetables | timetables_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
 policy | timetables | timetables_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
 policy | user_addresses | user_addresses_admin_all | roviq_admin | ALL | using: true | check: true
-policy | user_addresses | user_addresses_app_select | roviq_app | SELECT | using: (user_id IN ( SELECT m.user_id FROM memberships m WHERE ((m.tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) AND (m.deleted_at IS NULL)))) | check: 
-policy | user_addresses | user_addresses_reseller_read | roviq_reseller | SELECT | using: ((user_id IN ( SELECT m.user_id FROM (memberships m JOIN institutes i ON ((i.id = m.tenant_id))) WHERE ((i.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid) AND (m.deleted_at IS NULL)))) OR (user_id IN ( SELECT rm.user_id FROM reseller_memberships rm WHERE (rm.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid)))) | check: 
+policy | user_addresses | user_addresses_app_delete | roviq_app | DELETE | using: false | check: 
+policy | user_addresses | user_addresses_app_insert | roviq_app | INSERT | using:  | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | user_addresses | user_addresses_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
+policy | user_addresses | user_addresses_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | user_addresses | user_addresses_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
 policy | user_document_files | user_document_files_admin_all | roviq_admin | ALL | using: true | check: true
-policy | user_document_files | user_document_files_app_select | roviq_app | SELECT | using: (user_id IN ( SELECT m.user_id FROM memberships m WHERE ((m.tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) AND (m.deleted_at IS NULL)))) | check: 
-policy | user_document_files | user_document_files_reseller_read | roviq_reseller | SELECT | using: ((user_id IN ( SELECT m.user_id FROM (memberships m JOIN institutes i ON ((i.id = m.tenant_id))) WHERE ((i.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid) AND (m.deleted_at IS NULL)))) OR (user_id IN ( SELECT rm.user_id FROM reseller_memberships rm WHERE (rm.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid)))) | check: 
+policy | user_document_files | user_document_files_app_delete | roviq_app | DELETE | using: false | check: 
+policy | user_document_files | user_document_files_app_insert | roviq_app | INSERT | using:  | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | user_document_files | user_document_files_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
+policy | user_document_files | user_document_files_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | user_document_files | user_document_files_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
 policy | user_documents | user_documents_admin_all | roviq_admin | ALL | using: true | check: true
-policy | user_documents | user_documents_app_select | roviq_app | SELECT | using: (user_id IN ( SELECT m.user_id FROM memberships m WHERE ((m.tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) AND (m.deleted_at IS NULL)))) | check: 
-policy | user_documents | user_documents_reseller_read | roviq_reseller | SELECT | using: ((user_id IN ( SELECT m.user_id FROM (memberships m JOIN institutes i ON ((i.id = m.tenant_id))) WHERE ((i.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid) AND (m.deleted_at IS NULL)))) OR (user_id IN ( SELECT rm.user_id FROM reseller_memberships rm WHERE (rm.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid)))) | check: 
+policy | user_documents | user_documents_app_delete | roviq_app | DELETE | using: false | check: 
+policy | user_documents | user_documents_app_insert | roviq_app | INSERT | using:  | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | user_documents | user_documents_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
+policy | user_documents | user_documents_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
+policy | user_documents | user_documents_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
 policy | user_identifiers | user_identifiers_admin_all | roviq_admin | ALL | using: true | check: true
 policy | user_identifiers | user_identifiers_app_delete | roviq_app | DELETE | using: false | check: 
 policy | user_identifiers | user_identifiers_app_insert | roviq_app | INSERT | using:  | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
@@ -1026,9 +1039,6 @@ view   | roviq_reseller | timetable_entries_live | SELECT
 view   | roviq_reseller | timetable_periods_live | SELECT
 view   | roviq_reseller | timetable_sections_live | SELECT
 view   | roviq_reseller | timetables_live | SELECT
-view   | roviq_reseller | user_addresses_live | SELECT
-view   | roviq_reseller | user_document_files_live | SELECT
-view   | roviq_reseller | user_documents_live | SELECT
 view   | roviq_reseller | user_profiles_live | SELECT
 view   | roviq_reseller | users_live | SELECT
 view   | roviq_reseller | year_rollover_section_map_live | SELECT

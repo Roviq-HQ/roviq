@@ -113,5 +113,6 @@ export const USER_DOCUMENT_COLUMNS = [
   'verifiedBy',
   'rejectionReason',
   'expiryDate',
+  'tenantId',
   ...AUDIT_COLUMNS,
 ] as const;

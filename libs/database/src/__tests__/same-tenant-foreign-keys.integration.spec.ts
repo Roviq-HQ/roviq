@@ -383,6 +383,12 @@ const KEYS_WITH_COPIED_PARENT: readonly (readonly [string, string, string, strin
     'timetables',
     'timetable_sections_timetable_id_tenant_fkey',
   ],
+  [
+    'user_document_files',
+    'document_id',
+    'user_documents',
+    'user_document_files_document_id_tenant_fkey',
+  ],
 ];
 
 /**
@@ -451,6 +457,7 @@ const TENANT_OR_NONE_KEYS: readonly (readonly [string, string, string])[] = [
   ['staff_qualifications', 'certificate_file_id', 'files'],
   ['tc_register', 'pdf_file_id', 'files'],
   ['tenant_user_profiles', 'profile_image_file_id', 'files'],
+  ['user_document_files', 'file_id', 'files'],
 ];
 
 const orNoneRule = (table: string, column: string): string => `${table}_${column}_tenant_or_none`;

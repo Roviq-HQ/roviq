@@ -1,40 +1,49 @@
 import { sql } from 'drizzle-orm';
-import { index, pgTable, smallint, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
-import { userScopedPolicies } from '../common/rls-policies';
+import { foreignKey, index, pgTable, smallint, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { sameTenantForeignKey, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
+import { tenantPolicies } from '../common/rls-policies';
 import { files } from '../storage/files';
+import { institutes } from '../tenant/institutes';
 import { userDocuments } from './user-documents';
 
-/**
- * Pages of a user document, in order. Platform-level like `user_documents`: readable only
- * where the user holds a membership; writes are admin-only.
- */
+/** Pages of a document an institute holds of a person, in order. */
 export const userDocumentFiles = pgTable(
   'user_document_files',
   {
     id: uuid().default(sql`uuidv7()`).primaryKey(),
-    documentId: uuid('document_id')
-      .notNull()
-      .references(() => userDocuments.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-    fileId: uuid('file_id')
-      .notNull()
-      .references(() => files.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
-    // Copied from the document so the row-level policy needs no join.
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+    documentId: uuid('document_id').notNull(),
+    fileId: uuid('file_id').notNull(),
     /** Page order within the document, starting at 0. */
     position: smallint('position').notNull(),
-    ...entityColumns,
+    ...tenantColumns,
   },
   (table) => [
+    sameTenantOrNoneForeignKey(
+      'user_document_files_file_id_tenant_or_none_fkey',
+      table.fileId,
+      files.id,
+    )
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    sameTenantForeignKey(
+      'user_document_files_document_id_tenant_fkey',
+      [table.documentId, table.tenantId],
+      [userDocuments.id, userDocuments.tenantId],
+    )
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [institutes.id],
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    index('user_document_files_tenant_id_idx').on(table.tenantId),
     index('user_document_files_document_id_idx').on(table.documentId),
-    index('user_document_files_user_id_idx').on(table.userId),
     // Unfiltered: the file sweeper and the foreign-key check on deleting a file look up rows of any state.
     index('user_document_files_file_id_idx').on(table.fileId),
     // A file belongs to one record only.
     uniqueIndex('user_document_files_file_id_key').on(table.fileId).where(sql`deleted_at IS NULL`),
-    ...userScopedPolicies('user_document_files'),
+    ...tenantPolicies('user_document_files'),
   ],
 );
