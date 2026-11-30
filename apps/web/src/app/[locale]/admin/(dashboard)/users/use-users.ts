@@ -131,6 +131,7 @@ export const ADMIN_GET_USER = gql`
       documents {
         id
         type
+        instituteName
         description
         files {
           id
@@ -145,6 +146,7 @@ export const ADMIN_GET_USER = gql`
       addresses {
         id
         type
+        instituteName
         line1
         line2
         line3
