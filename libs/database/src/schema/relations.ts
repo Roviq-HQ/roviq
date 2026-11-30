@@ -407,7 +407,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
 
-  // ── User Profiles (platform-level) ──────────────────
+  // ── User Profiles ──────────────────
   userProfiles: {
     user: r.one.users({
       from: r.userProfiles.userId,

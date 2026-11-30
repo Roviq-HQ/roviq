@@ -274,6 +274,23 @@ describe('documents and addresses: the institute role', () => {
     });
   });
 
+  it('should accept a person whose membership has ended', async () => {
+    await inRolledBackTx(pool, async (client) => {
+      await become(client, 'roviq_admin');
+      const own = await createInstitute(client);
+      await client.query(
+        'UPDATE memberships SET deleted_at = now(), deleted_by = $3 WHERE user_id = $1 AND tenant_id = $2',
+        [own.first, own.tenantId, SYSTEM],
+      );
+      const params = [own.tenantId, own.first, SYSTEM];
+      await asInstitute(client, own.tenantId);
+      expect((await client.query(DOCUMENT, params)).rowCount).toBe(1);
+      await become(client, 'roviq_admin');
+      expect((await client.query(DOCUMENT, params)).rowCount).toBe(1);
+      expect((await client.query(ADDRESS, params)).rowCount).toBe(1);
+    });
+  });
+
   it('should refuse moving a row, rewriting its origin and deleting it', async () => {
     await inRolledBackTx(pool, async (client) => {
       const own = await createInstitute(client);

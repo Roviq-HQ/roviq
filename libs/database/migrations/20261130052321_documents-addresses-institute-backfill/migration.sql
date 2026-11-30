@@ -1,6 +1,8 @@
 -- Documents and addresses become rows of the institute that recorded them. A row stored before
 -- this names only its person, so it gets that person's institute when all of their memberships,
--- ended ones included, name exactly one. The next migration makes the columns NOT NULL.
+-- ended ones included, name exactly one. A document of a person of several institutes gets the one
+-- institute their student profiles name, removed ones included: only a student has documents.
+-- The next migration makes the columns NOT NULL.
 
 -- The statements below must see every institute's rows. A role that row security filters
 -- would change nothing and report success, so it is refused before anything is written.
@@ -8,7 +10,7 @@ DO $$
 DECLARE
   item text;
 BEGIN
-  FOREACH item IN ARRAY ARRAY['memberships', 'user_documents', 'user_document_files',
+  FOREACH item IN ARRAY ARRAY['memberships', 'student_profiles', 'user_documents', 'user_document_files',
                               'user_addresses', 'files', 'user_profiles', 'resellers',
                               'institute_group_branding']
   LOOP
@@ -26,6 +28,16 @@ UPDATE user_documents d
          GROUP BY user_id
         HAVING count(DISTINCT tenant_id) = 1) m
  WHERE d.tenant_id IS NULL AND m.user_id = d.user_id;
+--> statement-breakpoint
+UPDATE user_documents d
+   SET tenant_id = s.tenant_id
+  FROM (SELECT user_id, (array_agg(tenant_id))[1] AS tenant_id
+          FROM student_profiles
+         GROUP BY user_id
+        HAVING count(DISTINCT tenant_id) = 1) s
+ WHERE d.tenant_id IS NULL AND s.user_id = d.user_id
+   AND EXISTS (SELECT 1 FROM memberships m
+                WHERE m.user_id = s.user_id AND m.tenant_id = s.tenant_id);
 --> statement-breakpoint
 UPDATE user_addresses a
    SET tenant_id = m.tenant_id
@@ -51,8 +63,8 @@ BEGIN
   SELECT count(*) INTO pages FROM user_document_files WHERE tenant_id IS NULL;
   SELECT count(*) INTO addresses FROM user_addresses WHERE tenant_id IS NULL;
   IF documents + pages + addresses > 0 THEN
-    RAISE EXCEPTION 'rows whose person does not belong to exactly one institute: user_documents %, user_document_files %, user_addresses %', documents, pages, addresses
-      USING HINT = 'Give each row its institute or remove it, then run the migrations again.';
+    RAISE EXCEPTION 'rows whose institute does not follow from their person: user_documents %, user_document_files %, user_addresses %', documents, pages, addresses
+      USING HINT = 'Remove these rows, then run the migrations again. docs/deployment.md has the query that lists them.';
   END IF;
 END
 $$;
@@ -81,7 +93,7 @@ BEGIN
       OR (f.tenant_id IS NOT NULL AND f.tenant_id <> p.tenant_id);
   IF broken > 0 THEN
     RAISE EXCEPTION 'user_document_files names a file of another owner: % row(s)', broken
-      USING HINT = 'Correct the rows, then run the migrations again.';
+      USING HINT = 'Remove these rows, then run the migrations again. docs/deployment.md has the query that lists them.';
   END IF;
 END
 $$;

@@ -20,6 +20,9 @@ import {
   SYSTEM_USER_ID,
   tenantSequences,
   tenantUserProfiles,
+  userAddresses,
+  userDocumentFiles,
+  userDocuments,
   userIdentifiers,
   users,
   withAdmin,
@@ -481,6 +484,9 @@ export async function cleanupTestInstitute(db: DrizzleDB, tenant: TestInstitute)
   await withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
     await tx.delete(dataErasureRequests).where(eq(dataErasureRequests.tenantId, tenant.tenantId));
     await tx.delete(grievances).where(eq(grievances.tenantId, tenant.tenantId));
+    await tx.delete(userDocumentFiles).where(eq(userDocumentFiles.tenantId, tenant.tenantId));
+    await tx.delete(userDocuments).where(eq(userDocuments.tenantId, tenant.tenantId));
+    await tx.delete(userAddresses).where(eq(userAddresses.tenantId, tenant.tenantId));
     await tx.delete(userIdentifiers).where(eq(userIdentifiers.tenantId, tenant.tenantId));
     await tx.delete(privacyNotices).where(eq(privacyNotices.tenantId, tenant.tenantId));
     await tx.delete(tenantUserProfiles).where(eq(tenantUserProfiles.tenantId, tenant.tenantId));
