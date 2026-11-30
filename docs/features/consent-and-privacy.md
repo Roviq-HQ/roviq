@@ -170,9 +170,11 @@ it, or a column of the three profile tables is undecided (`erasure-coverage.spec
   the admin saves one (`ERASURE_POLICY_NOT_SET`). A save against another stored version answers
   `CONCURRENT_MODIFICATION`. A stored setup that lacks a row of the catalog keeps its version, and
   the row counts as not ticked.
-- **The preview** (`dataErasurePreview`) uses the erasers' own conditions, so it names what the report
-  will name: what would be erased and kept, and why. Counts under `roviq_admin` are bounded by the
-  student the caller may read.
+- **The preview** (`dataErasurePreview`) uses the erasers' own conditions. It is exact (`exact: true`:
+  it names what the report will name) only for who may approve, has no part in the request, and while
+  a request of the student is pending here; those counts run in part as `roviq_admin`. For everyone
+  else it counts the institute's own rows as the institute, gives no number for a row that holds
+  records of the person (`user_documents`, `user_addresses`), and the screen says some of it may stay.
 - **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
   `EXPELLED` and `PASSOUT`, else `ENROLLED`.
 - **Fixed at approval**: `student_state`, `policy_version` and `erase_items` are stored in the

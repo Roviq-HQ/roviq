@@ -480,7 +480,7 @@ Concerns are not shown in a "View as" session. A concern about a child you are n
 
 **Erase a child's data** is shown to guardians:
 
-1. Click **Ask to erase data** and choose the child. You see what would be erased now, what is kept for now, and what is always kept.
+1. Click **Ask to erase data** and choose the child. You see what an approval would cover now, what is kept for now, and what is always kept. Some of what is covered may stay, when other records of the person need it.
 2. Add a note if you like, click **Send the request** and confirm. The institute answers within 90 days; the request, its status and the result stay on the page.
 3. Until the institute decides, **Take back** withdraws the request. Only the person who asked can take it back.
 
