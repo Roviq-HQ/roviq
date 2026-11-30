@@ -1080,5 +1080,12 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Symptom:** the first manual CI run with the Playwright job: the institute and reseller projects passed, then 157 admin test attempts failed in a row (page content never appeared) and the job was cancelled at its 30-minute limit. Locally the suite passed.
 - **Cause:** all tests of a portal loaded one saved sign-in. Platform access tokens last five minutes and the web app renews one a minute early; the API replaces the refresh token on renewal and revokes all of the user's sessions when a replaced token is shown again. The first test past the four-minute mark renewed, the next one showed the replaced token from the file, and the admin was signed out for the rest of the run. With many workers the admin suite ends before that mark; CI has two.
 - **Reproduced:** sign in with `--project=admin-setup`, wait five minutes, run two admin specs with `--no-deps --workers=1`: the first test passes, the other six fail.
-- **Fix:** `e2e/shared/auth-state.ts` signs in again before a saved sign-in is old enough for a test to renew from it. The shared `test` object applies it to the project's `storageState`; the specs that open their own context call `freshAuthState()`. The CI job uploads the Playwright report when it is cancelled too.
+- **Fix:** `e2e/shared/auth-state.ts` signs in again before a saved sign-in is old enough for a test to renew from it. The shared `test` object applies it to the project's `storageState`; the specs that open their own context call `newSignedInContext()`. The CI job uploads the Playwright report when it is cancelled too.
 - **Lesson:** a shared credential in a test run has a lifetime. A suite that passes only because it finishes inside that lifetime fails on the first slower machine.
+
+## 2026-11-30 — diagnosed and fixed: the student CSV import Playwright test failed in CI in its cleanup hook (ROV-402)
+
+- **Symptom:** in CI only, all three attempts: `page.evaluate: Execution context was destroyed, most likely because of a navigation`, from `deleteStudentViaApi` in the spec's `afterAll`.
+- **Cause:** the hook opened its own context from the saved sign-in without the script that puts the tokens back into sessionStorage. The app found no session and sent the page to the login screen; on CI's slower web server that navigation landed between the hook's two API calls.
+- **Fix:** `newSignedInContext()` in `e2e/shared/auth-state.ts` opens the context and installs the restore script; the two student specs and the cross-portal spec use it.
+- **Lesson:** a context opened by hand is signed in only when the restore script is installed. Open it through the helper.

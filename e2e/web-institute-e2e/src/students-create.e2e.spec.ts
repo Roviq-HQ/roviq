@@ -11,7 +11,7 @@
  * standard + section under the active academic year.
  */
 import { deleteStudentViaApi, extractStudentIdFromUrl } from '../../shared/api-client';
-import { freshAuthState } from '../../shared/auth-state';
+import { newSignedInContext } from '../../shared/auth-state';
 import { expect, test } from '../../shared/console-guardian';
 
 // Module-scoped collection of student UUIDs created by this spec. Each
@@ -28,9 +28,7 @@ test.describe('Students — create page', () => {
     // A fresh context is needed because Playwright tears down the
     // per-test context before `afterAll` runs. Re-using the stored auth
     // state gives us the same institute-admin JWT the tests ran under.
-    const context = await browser.newContext({
-      storageState: await freshAuthState(browser, 'institute', testInfo.timeout),
-    });
+    const context = await newSignedInContext(browser, 'institute', testInfo.timeout);
     const page = await context.newPage();
     // Navigate to the app so `localStorage` is hydrated from the stored
     // origin — `page.evaluate(localStorage)` returns empty on about:blank.

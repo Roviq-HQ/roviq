@@ -6,7 +6,7 @@
  * progress view resumes from the URL.
  */
 import { deleteStudentViaApi, instituteGraphql } from '../../shared/api-client';
-import { freshAuthState } from '../../shared/auth-state';
+import { newSignedInContext } from '../../shared/auth-state';
 import { expect, test } from '../../shared/console-guardian';
 import { StudentImportPage } from './pages/StudentImportPage';
 
@@ -22,9 +22,7 @@ const CSV = [
 
 test.describe('Students — CSV import', () => {
   test.afterAll(async ({ browser }, testInfo) => {
-    const context = await browser.newContext({
-      storageState: await freshAuthState(browser, 'institute', testInfo.timeout),
-    });
+    const context = await newSignedInContext(browser, 'institute', testInfo.timeout);
     const page = await context.newPage();
     await page.goto('/en/dashboard');
     const data = await instituteGraphql<{

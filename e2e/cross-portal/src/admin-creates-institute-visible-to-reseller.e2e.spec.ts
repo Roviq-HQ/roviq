@@ -1,5 +1,4 @@
-import { addSessionRestoreInitScript } from '../../shared/auth-helpers';
-import { freshAuthState } from '../../shared/auth-state';
+import { newSignedInContext } from '../../shared/auth-state';
 import { expect, test } from '../../shared/console-guardian';
 import { SEED } from '../../shared/seed-fixtures';
 
@@ -22,12 +21,7 @@ test.describe('Cross-portal: institute visibility', () => {
     browser,
   }, testInfo) => {
     // ── Admin portal: confirm institute exists ──
-    const adminCtx = await browser.newContext({
-      storageState: await freshAuthState(browser, 'admin', testInfo.timeout),
-    });
-    // storageState only ships cookies + localStorage; the app's auth tokens live
-    // in sessionStorage. Wire the auto-restore on every navigation in this context.
-    await addSessionRestoreInitScript(adminCtx);
+    const adminCtx = await newSignedInContext(browser, 'admin', testInfo.timeout);
     const adminPage = await adminCtx.newPage();
 
     await adminPage.goto(`${ADMIN_URL}/en/admin/institutes`);
@@ -43,10 +37,7 @@ test.describe('Cross-portal: institute visibility', () => {
     await adminCtx.close();
 
     // ── Reseller portal: same institute appears ──
-    const resellerCtx = await browser.newContext({
-      storageState: await freshAuthState(browser, 'reseller', testInfo.timeout),
-    });
-    await addSessionRestoreInitScript(resellerCtx);
+    const resellerCtx = await newSignedInContext(browser, 'reseller', testInfo.timeout);
     const resellerPage = await resellerCtx.newPage();
 
     await resellerPage.goto(`${RESELLER_URL}/en/reseller/institutes`);

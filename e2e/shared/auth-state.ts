@@ -12,8 +12,8 @@
  */
 import { existsSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { Browser, Page } from '@playwright/test';
-import { persistSessionStorage } from './auth-helpers';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { addSessionRestoreInitScript, persistSessionStorage } from './auth-helpers';
 import { LoginPage } from './pages/LoginPage';
 import { E2E_USERS, SEED } from './seed-fixtures';
 
@@ -115,6 +115,24 @@ export async function freshAuthState(
   } finally {
     await context.close();
   }
+}
+
+/**
+ * A context signed in as `name`, for a spec that needs one beside the test's own (a cleanup
+ * hook, a second portal). It restores the tokens on every page load: without that the app
+ * finds no session and sends the page to the login screen while the spec is still using it.
+ */
+export async function newSignedInContext(
+  browser: Browser,
+  name: AuthStateName,
+  testTimeoutMs: number,
+): Promise<BrowserContext> {
+  const context = await browser.newContext({
+    baseURL: AUTH_STATES[name].baseURL,
+    storageState: await freshAuthState(browser, name, testTimeoutMs),
+  });
+  await addSessionRestoreInitScript(context);
+  return context;
 }
 
 /** `freshAuthState` for a `storageState` path; any other path is returned as it is. */
