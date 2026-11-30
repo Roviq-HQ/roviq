@@ -125,24 +125,30 @@ No default role is granted a `PrivacyNotice` ability by name: `institute_admin` 
 A request is for one student and is decided by a person; nothing is erased without an approval.
 
 - **Asking**: a guardian asks for a linked child (`PORTAL`); staff record a written request
-  (`WRITTEN`) and may name the linked guardian it came from. One request per student that is not
+  (`WRITTEN`) and may name the guardian it came from, who must be linked and have access. One request per student that is not
   finished (`ERASURE_REQUEST_ALREADY_OPEN`). It is due in 90 days (`ERASURE_RESPONSE_DAYS`); the due
   date does nothing by itself.
 - **Reading**: a guardian sees the requests about linked children, without the names of staff and
   without another guardian's note. Another family's or institute's request answers
   `ERASURE_REQUEST_NOT_FOUND`.
-- **Deciding**: reject with a reason the family reads, or approve. Whoever recorded a request may
-  approve it. Asking, taking back, deciding, running again and the setup are refused in an
+- **Taking back**: only whoever asked, by the same membership, whatever the role (`FORBIDDEN` to
+  staff who can read it).
+- **Deciding**: reject with a reason the family reads, or approve. Nobody approves a request they
+  have a part in: the person who asked or recorded it, the guardian it names, or a linked guardian of
+  the student, by any of their memberships (`ERASURE_OWN_REQUEST`; `isOwnRequest` on the request).
+  They may reject it. Staff see when the guardian who asked lost access since
+  (`requesterStillLinked`); it is a warning, not a refusal. Asking, taking back, deciding, running again and the setup are refused in an
   impersonation session.
 - **Statuses**: `PENDING` → `APPROVED`, `REJECTED` or `WITHDRAWN`; `APPROVED` → `IN_PROGRESS` →
-  `COMPLETED` or `FAILED`; `FAILED` can be run again, and so can an `APPROVED` one whose run did not
-  start. The trigger `data_erasure_requests_guard` holds this for every role.
+  `COMPLETED` or `FAILED`. `retryDataErasureRequest` runs a `FAILED` request, an `APPROVED` one whose
+  run did not start, and an `IN_PROGRESS` one whose run ended without a result; a run that is going is
+  left alone (`run: ALREADY_RUNNING`). The trigger `data_erasure_requests_guard` holds this for every role.
 
 ### What is erased
 
 `libs/shared/common-types/src/lib/privacy/erasure-catalog.ts` is the one list, read by the setup, the
 preview, the approval and the run. A spec fails when a table that points at a person is in no row of
-it (`erasure-coverage.spec.ts`), and a row without its eraser does not compile (`erasers.ts`).
+it, or a column of the three profile tables is undecided (`erasure-coverage.spec.ts`), and a row without its eraser does not compile (`erasers.ts`).
 
 | Row | Where | Recommended: enrolled | Recommended: left |
 |-----|-------|-----|-----|
@@ -151,37 +157,48 @@ it (`erasure-coverage.spec.ts`), and a row without its eraser does not compile (
 | `OPTIONAL_IDENTITY_NUMBERS` | Aadhaar, PAN, passport, voter ID, family IDs, removed rows too | yes | yes |
 | `MEDICAL_NOTES` | `student_profiles.medical_info` | yes | yes |
 | `BLOOD_GROUP_MOTHER_TONGUE` | `tenant_user_profiles` | yes | yes |
-| `OTHER_DOCUMENTS` | Other uploaded documents, not the birth certificate and the incoming transfer certificate | no | yes |
+| `OTHER_DOCUMENTS` | Other uploaded documents of the student and of the application, not the birth certificate and the incoming transfer certificate | no | yes |
 | `ADDRESSES` | `user_addresses` | no | yes |
 | `LEAVE_REASONS` | `leaves.reason` becomes `[erased]`; attachments | no | yes |
 | `NOTIFICATIONS` | Text of in-app notifications becomes `[erased]`; the delivery log stays | no | yes |
-| `ENQUIRY_AND_APPLICATION` | Personal columns, `form_data`, documents of the application that led to admission | no | yes |
-| `GUARDIAN_DETAILS` | Occupation, organisation, designation, income, education | no | yes |
+| `ENQUIRY_AND_APPLICATION` | Personal columns of the enquiry, `form_data` and rejection reason of the application that led to admission; its documents follow the document rows | no | yes |
+| `GUARDIAN_DETAILS` | Occupation, organisation, designation, income, education of every guardian ever linked | no | yes |
 
 - **The institute chooses**, per row, "while enrolled" and "after leaving"
   (`institute_configs.erasure_policy`). A row erased while enrolled is also erased after leaving. `NULL`
   is "not set up": the form opens with the recommended setup, and no request can be approved until
   the admin saves one (`ERASURE_POLICY_NOT_SET`). A save against another stored version answers
-  `CONCURRENT_MODIFICATION`.
+  `CONCURRENT_MODIFICATION`. A stored setup that lacks a row of the catalog keeps its version, and
+  the row counts as not ticked.
+- **The preview** (`dataErasurePreview`) uses the erasers' own conditions, so it names what the report
+  will name: what would be erased and kept, and why. Counts under `roviq_admin` are bounded by the
+  student the caller may read.
 - **The student's state** is `LEFT` for `GRADUATED`, `TRANSFERRED_OUT`, `DROPPED_OUT`, `WITHDRAWN`,
   `EXPELLED` and `PASSOUT`, else `ENROLLED`.
 - **Fixed at approval**: `student_state`, `policy_version` and `erase_items` are stored in the
   transaction that approves, with the setup and the student's row locked. A later change of either
-  changes nothing. A setup that erases nothing for this state: `ERASURE_NOTHING_TO_ERASE`.
+  changes nothing. The approval carries the policy version and the state the preview showed
+  (`expectedPolicyVersion`, `expectedStudentState`); another one under the locks answers
+  `CONCURRENT_MODIFICATION`. A setup that erases nothing for this state: `ERASURE_NOTHING_TO_ERASE`.
 
 ### What is always kept
 
 Not a choice, and kept under the real name (`ERASURE_KEPT_KEYS`): the admission register (name,
 gender, date of birth, admission and leaving details, parents' names), the birth certificate and the
-incoming transfer certificate, class history, attendance, marks and report cards, issued
+incoming transfer certificate (of the application too: admission copies no document), class history, attendance, marks and report cards, issued
 certificates, board and education numbers, consent records, concerns and requests, the activity,
-sign-in and delivery logs, and the sign-in account.
+sign-in and delivery logs, and the sign-in account. Copies made earlier are not searched: a replaced
+photo waits out its 30 days, an import sheet is removed after 30 days, and an export already made
+stays.
 
 A record that also belongs to another record of the same person is kept and reported as `SHARED`:
 documents and addresses while the person holds another membership anywhere; the institute's photo,
 numbers, blood group and mother tongue while they hold another role here (a former student who works
 at the institute). An enquiry that another open application, or another student, needs is kept the
-same way. A guardian's details stay while another child of theirs studies here (`OTHER_CHILD`).
+same way. A guardian's details stay while another linked child of theirs studies here
+(`OTHER_CHILD`). Only a live membership counts: one that has ended keeps nothing. The run holds
+`lockPersonMemberships` while it decides and erases, and every path that gives or restores a
+membership takes the same lock first.
 
 ### The run
 
@@ -193,18 +210,20 @@ one run at a time. Its input is the institute and the request; what is erased is
   not stop the others; the request then ends `FAILED`.
 - The report (counts and keys) and the files a step detached (`pending_file_ids`) are stored with the
   step, so a second run erases nothing twice and forgets no file.
-- Files are removed last (`FileSweeper.purge`). A file a record still uses is kept and the request
-  ends `FAILED` (`FILE_IN_USE`) until that record lets go of it. A request with a file left cannot be
-  `COMPLETED` (CHECK).
-- Completing emits `DATA_ERASURE.completed` and writes an audit entry on the student; a stopped run
-  emits `DATA_ERASURE.failed`. Events, logs, the audit entry and Temporal's history carry ids, keys
+- Files are removed last (`FileSweeper.purge`). A file a record still uses is kept, counted in the
+  report (`filesKept`) and leaves the list. A request with a file left cannot be `COMPLETED` (CHECK).
+- Storing the result and announcing it are two steps. Announcing emits `DATA_ERASURE.completed` and
+  writes an audit entry on the student; it and the step that ends a run as `FAILED` are tried without
+  limit, at most 5 minutes apart, so an entry can be written twice but not lost. A stopped run emits `DATA_ERASURE.failed`. Events, logs, the audit entry and Temporal's history carry ids, keys
   and counts only. The audit log is not rewritten.
 
 ### The switch
 
 Approving and running need `DATA_ERASURE_EXECUTION=enabled` on the server; unset or `disabled`,
-`approveDataErasureRequest` and `retryDataErasureRequest` answer `ERASURE_NOT_AVAILABLE`, and a run
-already started leaves its request `APPROVED`. Everything else works: the setup, the preview,
+`approveDataErasureRequest` and `retryDataErasureRequest` answer `ERASURE_NOT_AVAILABLE`. A run reads
+the switch at its start, before every step of every row and before every file. Off at the start, an
+approved request stays `APPROVED`; off later, the run erases nothing more and the request ends
+`FAILED` (`EXECUTION_OFF`), to be run again once it is on. Everything else works: the setup, the preview,
 recording, taking back and rejecting. The worker flag `DATA_ERASURE_WORKER_ENABLED` is separate.
 
 ## Retention periods
