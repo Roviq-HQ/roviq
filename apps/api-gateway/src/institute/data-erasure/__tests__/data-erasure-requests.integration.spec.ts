@@ -1,0 +1,828 @@
+/**
+ * ROV-271: a family asks to erase a student's data, the institute decides by its own setup, and
+ * what is erased is fixed at approval.
+ */
+import { randomUUID } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import { AuditEmitter } from '@roviq/audit';
+import {
+  DEFAULT_ROLE_ABILITIES,
+  ERASURE_ROW_KEYS,
+  type ErasureRows,
+  ErrorCode,
+  erasureItemsFor,
+  RECOMMENDED_ERASURE_ROWS,
+} from '@roviq/common-types';
+import {
+  dataErasureRequests,
+  instituteConfigs,
+  studentGuardianLinks,
+  studentProfiles,
+  userAddresses,
+} from '@roviq/database';
+import { TemporalClientService } from '@roviq/temporal';
+import {
+  createIntegrationApp,
+  createTestInstitute,
+  type IntegrationAppResult,
+  type TestInstitute,
+} from '@roviq/testing/integration';
+import { and, eq } from 'drizzle-orm';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
+import { AppModule } from '../../../app/app.module';
+import { BY, erasureFixtures, type Family, type Member } from './erasure-fixtures';
+
+const PERSON = '{ firstName lastName admissionNumber }';
+const REQUEST = `id studentProfileId channel status note overdue requestedByCaller canWithdraw rejectionReason studentState policyVersion eraseItems failureCode student ${PERSON} requestedBy ${PERSON} guardian ${PERSON} decidedBy ${PERSON} report { filesRemoved items { key erased kept reason } }`;
+const CREATE = /* GraphQL */ `mutation Create($input: RequestDataErasureInput!) { requestDataErasure(input: $input) { ${REQUEST} } }`;
+const ONE = /* GraphQL */ `query One($id: ID!) { dataErasureRequest(id: $id) { ${REQUEST} } }`;
+const LIST = /* GraphQL */ `query List($filter: DataErasureFilterInput, $first: Int, $after: String) { dataErasureRequests(filter: $filter, first: $first, after: $after) { totalCount pageInfo { hasNextPage endCursor } edges { node { ${REQUEST} } } } }`;
+const PREVIEW = /* GraphQL */ `query Preview($id: ID!) { dataErasurePreview(studentProfileId: $id) { studentState policySet items { key count erased } } }`;
+const WITHDRAW = /* GraphQL */ `mutation Withdraw($id: ID!) { withdrawDataErasureRequest(id: $id) { ${REQUEST} } }`;
+const APPROVE = /* GraphQL */ `mutation Approve($id: ID!) { approveDataErasureRequest(id: $id) { ${REQUEST} } }`;
+const RETRY = /* GraphQL */ `mutation Retry($id: ID!) { retryDataErasureRequest(id: $id) { ${REQUEST} } }`;
+const REJECT = /* GraphQL */ `mutation Reject($id: ID!, $reason: String!) { rejectDataErasureRequest(id: $id, input: { erasureRejectionText: $reason }) { ${REQUEST} } }`;
+const POLICY = /* GraphQL */ `{ dataErasurePolicy { version savedAt savedBy ${PERSON} rows { key enrolled left } } }`;
+const SAVE = /* GraphQL */ `mutation Save($input: SaveDataErasurePolicyInput!) { saveDataErasurePolicy(input: $input) { version savedBy ${PERSON} rows { key enrolled left } } }`;
+const AVAILABLE = /* GraphQL */ `{ dataErasureAvailability { executionEnabled policySet } }`;
+const REASON = 'The register must be kept for now.';
+
+interface Request {
+  id: string;
+  studentProfileId: string;
+  channel: string;
+  status: string;
+  note: string | null;
+  canWithdraw: boolean;
+  requestedByCaller: boolean;
+  rejectionReason: string | null;
+  studentState: string | null;
+  policyVersion: number | null;
+  eraseItems: string[] | null;
+  student: unknown;
+  requestedBy: unknown;
+  guardian: unknown;
+  decidedBy: unknown;
+}
+interface Page {
+  dataErasureRequests: {
+    totalCount: number;
+    pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    edges: { node: Request }[];
+  };
+}
+
+const rowsInput = (rows: ErasureRows = RECOMMENDED_ERASURE_ROWS) =>
+  ERASURE_ROW_KEYS.map((key) => ({ key, ...rows[key] }));
+const NONE = Object.fromEntries(
+  ERASURE_ROW_KEYS.map((key) => [key, { enrolled: false, left: false }]),
+) as ErasureRows;
+
+describe('erasure requests (ROV-271)', () => {
+  let result: IntegrationAppResult;
+  let a: TestInstitute;
+  let b: TestInstitute;
+  let adminToken: string;
+  let principal: Member;
+  let clerk: Member;
+  let familyB: Family;
+  let foreignRequest: string;
+  let start: MockInstance<TemporalClientService['startWorkflow']>;
+  const fx = erasureFixtures(() => result.db);
+
+  const request = foreignIdRequests({
+    httpServer: () => result.httpServer,
+    foreignIds: () => [foreignRequest, familyB.child.id, familyB.guardianProfileId],
+    callerTokens: () => [adminToken, principal.token],
+    specFile: __filename,
+  });
+  const send = <T>(token: string, query: string, variables?: Record<string, unknown>) =>
+    request<T>({ query, variables, token });
+  const codeOf = (res: { errors?: { extensions?: { code?: unknown } }[] }) =>
+    res.errors?.[0]?.extensions?.code;
+  const ask = (token: string, studentProfileId: string, input: Record<string, unknown> = {}) =>
+    send<{ requestDataErasure: Request }>(token, CREATE, { input: { studentProfileId, ...input } });
+  async function asked(token: string, studentProfileId: string, input = {}) {
+    const res = await ask(token, studentProfileId, input);
+    expect(res.errors).toBeUndefined();
+    if (!res.data) throw new Error('requestDataErasure returned no data');
+    return res.data.requestDataErasure;
+  }
+  const countOf = async (tenantId: string) =>
+    (
+      await fx.asAdmin((tx) =>
+        tx
+          .select({ id: dataErasureRequests.id })
+          .from(dataErasureRequests)
+          .where(eq(dataErasureRequests.tenantId, tenantId)),
+      )
+    ).length;
+
+  beforeAll(async () => {
+    result = await createIntegrationApp({ modules: [AppModule] });
+    a = await createTestInstitute(result.db);
+    b = await createTestInstitute(result.db);
+    adminToken = fx.tokenOf(a);
+    principal = await fx.member(a, 'principal');
+    clerk = await fx.member(a, 'admin_clerk');
+    familyB = await fx.family(b);
+    await fx.setPolicy(a);
+    await fx.setPolicy(b);
+    foreignRequest = (await asked(familyB.token, familyB.child.id)).id;
+  });
+  afterAll(async () => {
+    await result?.close();
+  });
+  beforeEach(() => {
+    start = vi.spyOn(TemporalClientService.prototype, 'startWorkflow').mockResolvedValue('run');
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('asking', () => {
+    it('should record a guardian’s request for a linked child, due in 90 days', async () => {
+      const home = await fx.family(a);
+      const mine = await asked(home.token, home.child.id, {
+        erasureRequestNote: '  Please\r\nerase  ',
+      });
+      expect(mine).toMatchObject({
+        channel: 'PORTAL',
+        status: 'PENDING',
+        note: 'Please\nerase',
+        requestedByCaller: true,
+        canWithdraw: true,
+        studentState: null,
+        eraseItems: null,
+        // Names are for the staff.
+        requestedBy: null,
+        guardian: null,
+      });
+      const [row] = await fx.asAdmin((tx) =>
+        tx
+          .select({ dueAt: dataErasureRequests.dueAt, createdAt: dataErasureRequests.createdAt })
+          .from(dataErasureRequests)
+          .where(eq(dataErasureRequests.id, mine.id)),
+      );
+      expect(Math.round((row.dueAt.getTime() - row.createdAt.getTime()) / 86_400_000)).toBe(90);
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it('should record a written request of staff, with the guardian it came from', async () => {
+      const home = await fx.family(a);
+      const written = await asked(clerk.token, home.child.id, {
+        guardianProfileId: home.guardianProfileId,
+      });
+      expect(written).toMatchObject({
+        channel: 'WRITTEN',
+        canWithdraw: false,
+        guardian: { firstName: { en: 'parent' } },
+        requestedBy: { firstName: { en: 'admin_clerk' } },
+      });
+      // The guardian sees the request, not who recorded it.
+      const seen = await send<{ dataErasureRequest: Request }>(home.token, ONE, { id: written.id });
+      expect(seen.data?.dataErasureRequest).toMatchObject({
+        status: 'PENDING',
+        requestedByCaller: false,
+        canWithdraw: false,
+        requestedBy: null,
+        guardian: null,
+      });
+    });
+
+    it('should refuse another family’s child, a revoked link and an unknown student alike', async () => {
+      const home = await fx.family(a);
+      const other = await fx.family(a);
+      const before = await countOf(a.tenantId);
+      const answers = [await ask(home.token, other.child.id), await ask(home.token, randomUUID())];
+      await fx.asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({ accessRevokedAt: new Date(), accessRevokedBy: a.userId })
+          .where(eq(studentGuardianLinks.studentProfileId, home.child.id)),
+      );
+      answers.push(await ask(home.token, home.child.id));
+      for (const answer of answers) {
+        expect(codeOf(answer)).toBe(ErrorCode.STUDENT_NOT_FOUND);
+        expect(answer.errors?.[0]?.message).toBe(answers[0]?.errors?.[0]?.message);
+      }
+      expect(await countOf(a.tenantId)).toBe(before);
+    });
+
+    it('should refuse a guardian who names a guardian, and a guardian who is not linked', async () => {
+      const home = await fx.family(a);
+      const other = await fx.family(a);
+      const before = await countOf(a.tenantId);
+      expect(
+        codeOf(await ask(home.token, home.child.id, { guardianProfileId: home.guardianProfileId })),
+      ).toBe(ErrorCode.FORBIDDEN);
+      expect(
+        codeOf(
+          await ask(clerk.token, home.child.id, { guardianProfileId: other.guardianProfileId }),
+        ),
+      ).toBe(ErrorCode.GUARDIAN_NOT_FOUND);
+      expect(await countOf(a.tenantId)).toBe(before);
+    });
+
+    it('should keep one open request per student, also against two at once', async () => {
+      const home = await fx.family(a);
+      const answers = await Promise.all([
+        ask(home.token, home.child.id),
+        ask(clerk.token, home.child.id),
+        ask(adminToken, home.child.id),
+      ]);
+      expect(answers.filter((answer) => !answer.errors)).toHaveLength(1);
+      for (const answer of answers.filter((one) => one.errors)) {
+        expect(codeOf(answer)).toBe(ErrorCode.ERASURE_REQUEST_ALREADY_OPEN);
+      }
+    });
+
+    it('should allow a new request after the first was taken back', async () => {
+      const home = await fx.family(a);
+      const first = await asked(home.token, home.child.id);
+      await send(home.token, WITHDRAW, { id: first.id });
+      await asked(home.token, home.child.id);
+    });
+
+    it.each([
+      ['too long', 'x'.repeat(1001)],
+      ['with a control character', 'Please\u0001erase'],
+    ])('should refuse a note %s', async (_label, erasureRequestNote) => {
+      const home = await fx.family(a);
+      expect(codeOf(await ask(home.token, home.child.id, { erasureRequestNote }))).toBe(
+        ErrorCode.ERASURE_TEXT_INVALID,
+      );
+    });
+
+    it.each([
+      'class_teacher',
+      'nurse',
+      'receptionist',
+      'vice_principal',
+      'student',
+    ] as const)('should refuse a %s every operation', async (role) => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const member = await fx.member(a, role);
+      const answers = [
+        await ask(member.token, home.child.id),
+        await send(member.token, ONE, { id }),
+        await send(member.token, LIST),
+        await send(member.token, PREVIEW, { id: home.child.id }),
+        await send(member.token, POLICY),
+        await send(member.token, WITHDRAW, { id }),
+        await send(member.token, APPROVE, { id }),
+        await send(member.token, RETRY, { id }),
+        await send(member.token, REJECT, { id, reason: REASON }),
+        await send(member.token, SAVE, { input: { rows: rowsInput(), expectedVersion: 1 } }),
+      ];
+      expect(answers.map(codeOf)).toEqual(answers.map(() => ErrorCode.FORBIDDEN));
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+    });
+
+    it('should refuse a clerk and a guardian the decisions', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      for (const token of [clerk.token, home.token]) {
+        for (const [query, variables] of [
+          [APPROVE, { id }],
+          [RETRY, { id }],
+          [REJECT, { id, reason: REASON }],
+          [SAVE, { input: { rows: rowsInput(), expectedVersion: 1 } }],
+        ] as const) {
+          expect(codeOf(await send(token, query, variables))).toBe(ErrorCode.FORBIDDEN);
+        }
+      }
+      expect(codeOf(await send(clerk.token, WITHDRAW, { id }))).toBe(ErrorCode.FORBIDDEN);
+    });
+  });
+
+  describe('reading', () => {
+    it('should list to a guardian the requests of linked children only, without another’s note', async () => {
+      const home = await fx.family(a);
+      const other = await fx.guardian(a, [home.child.id]);
+      const stranger = await fx.family(a);
+      await asked(stranger.token, stranger.child.id);
+      const { id } = await asked(other.token, home.child.id, { erasureRequestNote: 'Private' });
+      const page = await send<Page>(home.token, LIST);
+      expect(page.data?.dataErasureRequests.totalCount).toBe(1);
+      expect(page.data?.dataErasureRequests.edges.map(({ node }) => node)).toEqual([
+        expect.objectContaining({ id, note: null, requestedByCaller: false, canWithdraw: false }),
+      ]);
+      const theirs = await send<Page>(other.token, LIST);
+      expect(theirs.data?.dataErasureRequests.edges[0]?.node.note).toBe('Private');
+      const staff = await send<{ dataErasureRequest: Request }>(principal.token, ONE, { id });
+      expect(staff.data?.dataErasureRequest).toMatchObject({ note: 'Private', canWithdraw: true });
+    });
+
+    it('should page, and filter by student and status', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = fx.tokenOf(inst);
+      const homes = [await fx.family(inst), await fx.family(inst), await fx.family(inst)];
+      const ids: string[] = [];
+      for (const home of homes) ids.push((await asked(home.token, home.child.id)).id);
+      await send(homes[0].token, WITHDRAW, { id: ids[0] });
+      const first = await send<Page>(token, LIST, { first: 2 });
+      expect(first.data?.dataErasureRequests.edges.map(({ node }) => node.id)).toEqual([
+        ids[2],
+        ids[1],
+      ]);
+      const rest = await send<Page>(token, LIST, {
+        first: 2,
+        after: first.data?.dataErasureRequests.pageInfo.endCursor,
+      });
+      expect(rest.data?.dataErasureRequests.edges.map(({ node }) => node.id)).toEqual([ids[0]]);
+      const withdrawn = await send<Page>(token, LIST, { filter: { status: 'WITHDRAWN' } });
+      expect(withdrawn.data?.dataErasureRequests.totalCount).toBe(1);
+      const one = await send<Page>(token, LIST, {
+        filter: { studentProfileId: homes[1].child.id },
+      });
+      expect(one.data?.dataErasureRequests.edges.map(({ node }) => node.id)).toEqual([ids[1]]);
+    });
+
+    it('should answer another institute’s ids like ids of no row (dataErasureRequest, dataErasureRequests, dataErasurePreview, requestDataErasure, withdrawDataErasureRequest, approveDataErasureRequest, rejectDataErasureRequest, retryDataErasureRequest)', async () => {
+      const before = await fx.requestRow(foreignRequest);
+      const own = await fx.family(a);
+      for (const token of [adminToken, principal.token]) {
+        for (const [query, variables, code] of [
+          [ONE, { id: foreignRequest }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
+          [PREVIEW, { id: familyB.child.id }, ErrorCode.STUDENT_NOT_FOUND],
+          [CREATE, { input: { studentProfileId: familyB.child.id } }, ErrorCode.STUDENT_NOT_FOUND],
+          [
+            CREATE,
+            {
+              input: {
+                studentProfileId: own.child.id,
+                guardianProfileId: familyB.guardianProfileId,
+              },
+            },
+            ErrorCode.GUARDIAN_NOT_FOUND,
+          ],
+          [WITHDRAW, { id: foreignRequest }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
+          [APPROVE, { id: foreignRequest }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
+          [REJECT, { id: foreignRequest, reason: REASON }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
+          [RETRY, { id: foreignRequest }, ErrorCode.ERASURE_REQUEST_NOT_FOUND],
+        ] as const) {
+          expect(codeOf(await send(token, query, variables))).toBe(code);
+        }
+        const list = await send<Page>(token, LIST, {
+          filter: { studentProfileId: familyB.child.id },
+        });
+        expect(list.data?.dataErasureRequests.totalCount).toBe(0);
+      }
+      expect(await fx.requestRow(foreignRequest)).toEqual(before);
+      expect(start).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('taking back and rejecting', () => {
+    it('should let the guardian who asked take it back, and nobody else of the family', async () => {
+      const home = await fx.family(a);
+      const other = await fx.guardian(a, [home.child.id]);
+      const { id } = await asked(home.token, home.child.id);
+      expect(codeOf(await send(other.token, WITHDRAW, { id }))).toBe(
+        ErrorCode.ERASURE_REQUEST_NOT_FOUND,
+      );
+      const done = await send<{ withdrawDataErasureRequest: Request }>(home.token, WITHDRAW, {
+        id,
+      });
+      expect(done.data?.withdrawDataErasureRequest).toMatchObject({
+        status: 'WITHDRAWN',
+        canWithdraw: false,
+      });
+      expect(codeOf(await send(home.token, WITHDRAW, { id }))).toBe(
+        ErrorCode.INVALID_STATE_TRANSITION,
+      );
+    });
+
+    it('should reject with a reason the family reads, once', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      for (const reason of ['Too short', 'x'.repeat(501), `${REASON}\u0001`]) {
+        expect(codeOf(await send(principal.token, REJECT, { id, reason }))).toBe(
+          ErrorCode.ERASURE_TEXT_INVALID,
+        );
+      }
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+      const done = await send(principal.token, REJECT, { id, reason: `  ${REASON} ` });
+      expect(done.errors).toBeUndefined();
+      const seen = await send<{ dataErasureRequest: Request }>(home.token, ONE, { id });
+      expect(seen.data?.dataErasureRequest).toMatchObject({
+        status: 'REJECTED',
+        rejectionReason: REASON,
+        decidedBy: null,
+      });
+      for (const [query, variables] of [
+        [REJECT, { id, reason: REASON }],
+        [APPROVE, { id }],
+        [WITHDRAW, { id }],
+        [RETRY, { id }],
+      ] as const) {
+        expect(codeOf(await send(principal.token, query, variables))).toBe(
+          ErrorCode.INVALID_STATE_TRANSITION,
+        );
+      }
+    });
+  });
+
+  describe('approving', () => {
+    it.each([
+      ['ENROLLED', 'ENROLLED'],
+      ['SUSPENDED', 'ENROLLED'],
+      ['WITHDRAWN', 'LEFT'],
+      ['GRADUATED', 'LEFT'],
+    ] as const)('should fix what is erased for a student who is %s and start the run', async (status, state) => {
+      const home = await fx.family(a, status);
+      const { id } = await asked(home.token, home.child.id);
+      const done = await send<{ approveDataErasureRequest: Request }>(principal.token, APPROVE, {
+        id,
+      });
+      const items = erasureItemsFor(RECOMMENDED_ERASURE_ROWS, state);
+      expect(done.data?.approveDataErasureRequest).toMatchObject({
+        status: 'APPROVED',
+        studentState: state,
+        policyVersion: 1,
+        eraseItems: items,
+        decidedBy: { firstName: { en: 'principal' } },
+      });
+      expect(start).toHaveBeenCalledExactlyOnceWith('eraseStudentData', {
+        taskQueue: 'data-erasure',
+        workflowId: `data-erasure-${a.tenantId}-${id}`,
+        args: [{ tenantId: a.tenantId, requestId: id }],
+      });
+    });
+
+    it('should refuse without a setup, and a setup that erases nothing', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = fx.tokenOf(inst);
+      const home = await fx.family(inst);
+      const { id } = await asked(home.token, home.child.id);
+      const before = await fx.requestRow(id);
+      expect(codeOf(await send(token, APPROVE, { id }))).toBe(ErrorCode.ERASURE_POLICY_NOT_SET);
+      await fx.setPolicy(inst, NONE);
+      expect(codeOf(await send(token, APPROVE, { id }))).toBe(ErrorCode.ERASURE_NOTHING_TO_ERASE);
+      await fx.setPolicy(inst, {
+        ...NONE,
+        ADDRESSES: { enrolled: false, left: true },
+      });
+      expect(codeOf(await send(token, APPROVE, { id }))).toBe(ErrorCode.ERASURE_NOTHING_TO_ERASE);
+      expect(await fx.requestRow(id)).toEqual(before);
+      expect(start).not.toHaveBeenCalled();
+    });
+
+    it('should approve once when two decide at the same time', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const answers = await Promise.all([
+        send(principal.token, APPROVE, { id }),
+        send(adminToken, APPROVE, { id }),
+        send(adminToken, REJECT, { id, reason: REASON }),
+        send(home.token, WITHDRAW, { id }),
+      ]);
+      const refused = answers.filter((answer) => answer.errors);
+      expect(refused).toHaveLength(3);
+      for (const answer of refused) {
+        expect(codeOf(answer)).toBe(ErrorCode.INVALID_STATE_TRANSITION);
+      }
+    });
+
+    it('should hold the setup and the student still until the approval commits', async () => {
+      const inst = await createTestInstitute(result.db);
+      await fx.setPolicy(inst);
+      const token = fx.tokenOf(inst);
+      const home = await fx.family(inst);
+      const { id } = await asked(home.token, home.child.id);
+      let approving: Promise<{ data?: { approveDataErasureRequest: Request } | null }> | undefined;
+      let saving: Promise<unknown> | undefined;
+      let saved = false;
+      // The student is leaving in a transaction of its own; the approval waits for it, with the
+      // setup already held, and a save waits for the approval.
+      await fx.asAdmin(async (tx) => {
+        await tx
+          .update(studentProfiles)
+          .set({ academicStatus: 'WITHDRAWN' })
+          .where(eq(studentProfiles.id, home.child.id));
+        approving = send<{ approveDataErasureRequest: Request }>(token, APPROVE, { id });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        saving = send(token, SAVE, {
+          input: { rows: rowsInput(NONE), expectedVersion: 1 },
+        }).then(() => {
+          saved = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(saved).toBe(false);
+      });
+      const done = await approving;
+      await saving;
+      expect(saved).toBe(true);
+      expect(done?.data?.approveDataErasureRequest).toMatchObject({
+        studentState: 'LEFT',
+        policyVersion: 1,
+        eraseItems: erasureItemsFor(RECOMMENDED_ERASURE_ROWS, 'LEFT'),
+      });
+    });
+
+    it('should stay approved when the run cannot start, and start it by a retry', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      start.mockRejectedValueOnce(new Error('Temporal is down'));
+      const done = await send<{ approveDataErasureRequest: Request }>(principal.token, APPROVE, {
+        id,
+      });
+      expect(done.data?.approveDataErasureRequest.status).toBe('APPROVED');
+      const retried = await send(principal.token, RETRY, { id });
+      expect(retried.errors).toBeUndefined();
+      expect(start).toHaveBeenCalledTimes(2);
+    });
+
+    it('should refuse a retry of a pending request', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const answer = await send(principal.token, RETRY, { id });
+      expect(answer.errors).toBeDefined();
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+      expect(start).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a custom role', () => {
+    it('should be refused the decisions when its rule covers some students only', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const roleId = await fx.role(a, [
+        {
+          action: 'manage',
+          subject: 'DataErasureRequest',
+          conditions: { studentProfileId: { $in: [home.child.id] } },
+        },
+      ]);
+      const limited = await fx.join(a, await fx.person('Limited'), roleId);
+      expect(codeOf(await send(limited.token, APPROVE, { id }))).toBe(ErrorCode.FORBIDDEN);
+      expect(codeOf(await send(limited.token, REJECT, { id, reason: REASON }))).toBe(
+        ErrorCode.FORBIDDEN,
+      );
+      const other = await fx.family(a);
+      expect(codeOf(await ask(limited.token, other.child.id))).toBe(ErrorCode.STUDENT_NOT_FOUND);
+      expect(codeOf(await send(limited.token, PREVIEW, { id: other.child.id }))).toBe(
+        ErrorCode.STUDENT_NOT_FOUND,
+      );
+    });
+  });
+
+  describe('impersonation', () => {
+    it.each([
+      ['full', false, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+      ['view-only', true, ErrorCode.IMPERSONATION_READ_ONLY],
+    ])('should refuse a %s session every write', async (_kind, readOnly, code) => {
+      const home = await fx.family(a);
+      const free = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const before = await countOf(a.tenantId);
+      const admin = { userId: a.userId, membershipId: a.membershipId, roleId: a.roleId };
+      const asAdmin = await fx.impersonate(a, admin, readOnly);
+      const asGuardian = await fx.impersonate(a, home, readOnly);
+      const answers = [
+        await ask(asAdmin, free.child.id),
+        await ask(asGuardian, home.child.id),
+        await send(asGuardian, WITHDRAW, { id }),
+        await send(asAdmin, APPROVE, { id }),
+        await send(asAdmin, REJECT, { id, reason: REASON }),
+        await send(asAdmin, RETRY, { id }),
+        await send(asAdmin, SAVE, { input: { rows: rowsInput(NONE), expectedVersion: 1 } }),
+      ];
+      expect(answers.map(codeOf)).toEqual(answers.map(() => code));
+      expect(await countOf(a.tenantId)).toBe(before);
+      expect((await fx.requestRow(id)).status).toBe('PENDING');
+      expect(start).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setup', () => {
+    it('should save, read back and count versions, and show the saver to staff only', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = fx.tokenOf(inst);
+      const home = await fx.family(inst);
+      expect(
+        (await send<{ dataErasurePolicy: unknown }>(token, POLICY)).data?.dataErasurePolicy,
+      ).toBeNull();
+      const save = (rows: unknown, expectedVersion: number) =>
+        send<{ saveDataErasurePolicy: { version: number } }>(token, SAVE, {
+          input: { rows, expectedVersion },
+        });
+      expect((await save(rowsInput(), 0)).data?.saveDataErasurePolicy.version).toBe(1);
+      const changed = { ...RECOMMENDED_ERASURE_ROWS, ADDRESSES: { enrolled: false, left: false } };
+      expect((await save(rowsInput(changed), 1)).data?.saveDataErasurePolicy.version).toBe(2);
+      for (const stale of [0, 1, 3]) {
+        expect(codeOf(await save(rowsInput(), stale))).toBe(ErrorCode.CONCURRENT_MODIFICATION);
+      }
+      const read = await send<{ dataErasurePolicy: { version: number; rows: unknown } }>(
+        token,
+        POLICY,
+      );
+      expect(read.data?.dataErasurePolicy).toMatchObject({ version: 2, rows: rowsInput(changed) });
+      const seen = await send<{ dataErasurePolicy: { savedBy: unknown; version: number } }>(
+        home.token,
+        POLICY,
+      );
+      expect(seen.data?.dataErasurePolicy).toMatchObject({ version: 2, savedBy: null });
+    });
+
+    it('should save once when two save at the same time', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = fx.tokenOf(inst);
+      const input = { rows: rowsInput(), expectedVersion: 0 };
+      const answers = await Promise.all([
+        send(token, SAVE, { input }),
+        send(token, SAVE, { input }),
+      ]);
+      expect(answers.filter((answer) => answer.errors).map(codeOf)).toEqual([
+        ErrorCode.CONCURRENT_MODIFICATION,
+      ]);
+    });
+
+    it.each([
+      ['a missing row', () => rowsInput().slice(1)],
+      ['a repeated row', () => [...rowsInput().slice(0, -1), rowsInput()[0]]],
+      ['a row twice beside a full list', () => [...rowsInput(), rowsInput()[0]]],
+      [
+        'a row erased while enrolled and kept after leaving',
+        () =>
+          rowsInput().map((row, i) => (i === 0 ? { ...row, enrolled: true, left: false } : row)),
+      ],
+    ])('should refuse %s', async (_label, rows) => {
+      const before = (await send(adminToken, POLICY)).data;
+      expect(
+        codeOf(await send(adminToken, SAVE, { input: { rows: rows(), expectedVersion: 1 } })),
+      ).toBe(ErrorCode.ERASURE_POLICY_INVALID);
+      expect((await send(adminToken, POLICY)).data).toEqual(before);
+    });
+
+    it('should refuse the principal and leave another institute as it is', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = fx.tokenOf(inst);
+      const theirs = async () =>
+        (
+          await fx.asAdmin((tx) =>
+            tx
+              .select({ policy: instituteConfigs.erasurePolicy })
+              .from(instituteConfigs)
+              .where(eq(instituteConfigs.tenantId, b.tenantId)),
+          )
+        )[0];
+      const before = await theirs();
+      expect(
+        codeOf(
+          await send(principal.token, SAVE, { input: { rows: rowsInput(), expectedVersion: 1 } }),
+        ),
+      ).toBe(ErrorCode.FORBIDDEN);
+      await send(token, SAVE, { input: { rows: rowsInput(NONE), expectedVersion: 0 } });
+      expect(await theirs()).toEqual(before);
+    });
+  });
+
+  describe('preview', () => {
+    it('should count what is held and say what the setup erases now', async () => {
+      const home = await fx.family(a);
+      await fx.asAdmin((tx) =>
+        tx.insert(userAddresses).values({
+          userId: home.child.userId,
+          type: 'CURRENT',
+          line1: '1 Street',
+          city: 'Pune',
+          state: 'MH',
+          postalCode: '411001',
+          ...BY,
+        }),
+      );
+      const seen = await send<{
+        dataErasurePreview: {
+          policySet: boolean;
+          studentState: string;
+          items: { key: string; count: number; erased: boolean }[];
+        };
+      }>(home.token, PREVIEW, { id: home.child.id });
+      const preview = seen.data?.dataErasurePreview;
+      expect(preview).toMatchObject({ policySet: true, studentState: 'ENROLLED' });
+      expect(preview?.items.map(({ key }) => key)).toEqual([...ERASURE_ROW_KEYS]);
+      expect(preview?.items.find(({ key }) => key === 'ADDRESSES')).toEqual({
+        key: 'ADDRESSES',
+        count: 1,
+        erased: false,
+      });
+      expect(preview?.items.filter(({ erased }) => erased).map(({ key }) => key)).toEqual(
+        erasureItemsFor(RECOMMENDED_ERASURE_ROWS, 'ENROLLED'),
+      );
+      const other = await fx.family(a);
+      expect(codeOf(await send(home.token, PREVIEW, { id: other.child.id }))).toBe(
+        ErrorCode.STUDENT_NOT_FOUND,
+      );
+    });
+
+    it('should list nothing before the setup', async () => {
+      const inst = await createTestInstitute(result.db);
+      const home = await fx.family(inst);
+      const seen = await send<{ dataErasurePreview: unknown }>(home.token, PREVIEW, {
+        id: home.child.id,
+      });
+      expect(seen.data?.dataErasurePreview).toEqual({
+        studentState: 'ENROLLED',
+        policySet: false,
+        items: [],
+      });
+    });
+  });
+
+  describe('switched off', () => {
+    beforeEach(() => {
+      const config = result.app.get(ConfigService);
+      const get = config.get.bind(config) as (key: string, fallback?: unknown) => unknown;
+      vi.spyOn(config, 'get').mockImplementation(((key: string, fallback?: unknown) =>
+        key === 'DATA_ERASURE_EXECUTION' ? undefined : get(key, fallback)) as typeof config.get);
+    });
+
+    it('should refuse approving and retrying before any write, and keep the rest open', async () => {
+      const home = await fx.family(a);
+      const { id } = await asked(home.token, home.child.id);
+      const before = await fx.requestRow(id);
+      for (const query of [APPROVE, RETRY]) {
+        expect(codeOf(await send(principal.token, query, { id }))).toBe(
+          ErrorCode.ERASURE_NOT_AVAILABLE,
+        );
+      }
+      expect(await fx.requestRow(id)).toEqual(before);
+      expect(start).not.toHaveBeenCalled();
+      expect((await send(home.token, AVAILABLE)).data).toEqual({
+        dataErasureAvailability: { executionEnabled: false, policySet: true },
+      });
+      expect((await send(home.token, PREVIEW, { id: home.child.id })).errors).toBeUndefined();
+      expect((await send(adminToken, REJECT, { id, reason: REASON })).errors).toBeUndefined();
+      const second = await asked(home.token, home.child.id);
+      expect((await send(home.token, WITHDRAW, { id: second.id })).errors).toBeUndefined();
+      const inst = await createTestInstitute(result.db);
+      expect(
+        (await send(fx.tokenOf(inst), SAVE, { input: { rows: rowsInput(), expectedVersion: 0 } }))
+          .errors,
+      ).toBeUndefined();
+    });
+  });
+
+  it('should keep what people typed out of the audit log', async () => {
+    const emit = vi.spyOn(result.app.get(AuditEmitter), 'emit');
+    const home = await fx.family(a);
+    const note = `Private note ${randomUUID()}`;
+    const reason = `Private reason ${randomUUID()}`;
+    const { id } = await asked(home.token, home.child.id, { erasureRequestNote: note });
+    await ask(home.token, home.child.id, { erasureRequestNote: note });
+    await send(principal.token, REJECT, { id, reason });
+    await send(principal.token, REJECT, { id, reason });
+    await vi.waitFor(() => expect(emit.mock.calls.length).toBeGreaterThanOrEqual(4));
+    const logged = JSON.stringify(emit.mock.calls);
+    expect(logged).not.toContain(note);
+    expect(logged).not.toContain(reason);
+  });
+
+  it('should give the default roles what the screens need', () => {
+    const subjects = (role: keyof typeof DEFAULT_ROLE_ABILITIES) =>
+      DEFAULT_ROLE_ABILITIES[role]
+        .filter((rule) => rule.subject === 'DataErasureRequest')
+        .map((rule) => `${String(rule.action)}${rule.conditions ? ' (some)' : ''}`);
+    expect(subjects('principal')).toEqual(['manage']);
+    expect(subjects('admin_clerk')).toEqual(['create', 'read']);
+    expect(subjects('parent')).toEqual(['create (some)', 'read (some)', 'withdraw (some)']);
+    const others = Object.keys(DEFAULT_ROLE_ABILITIES).filter(
+      (role) => !['principal', 'admin_clerk', 'parent'].includes(role),
+    ) as (keyof typeof DEFAULT_ROLE_ABILITIES)[];
+    expect(others.flatMap(subjects)).toEqual([]);
+  });
+
+  it('should not read a request removed from the table', async () => {
+    const home = await fx.family(a);
+    const { id } = await asked(home.token, home.child.id);
+    await fx.asAdmin((tx) =>
+      tx
+        .update(dataErasureRequests)
+        .set({ deletedAt: new Date(), deletedBy: a.userId })
+        .where(and(eq(dataErasureRequests.id, id), eq(dataErasureRequests.tenantId, a.tenantId))),
+    );
+    for (const [query, variables] of [
+      [ONE, { id }],
+      [APPROVE, { id }],
+      [REJECT, { id, reason: REASON }],
+    ] as const) {
+      expect(codeOf(await send(principal.token, query, variables))).toBe(
+        ErrorCode.ERASURE_REQUEST_NOT_FOUND,
+      );
+    }
+  });
+});

@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { AuditEmitter } from '@roviq/audit';
 import type { EventBusService } from '@roviq/event-bus';
 import { FakeStorageClient } from '@roviq/storage';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, type EmbeddedTemporalWorker } from '@roviq/temporal';
@@ -81,7 +82,13 @@ const cases: Array<{
   {
     flag: 'DATA_ERASURE_WORKER_ENABLED',
     label: 'Data erasure worker',
-    build: (config) => new DataErasureWorkerService(config, new FakeStorageClient()),
+    build: (config) =>
+      new DataErasureWorkerService(
+        config,
+        new FakeStorageClient(),
+        createMock<EventBusService>(),
+        createMock<AuditEmitter>(),
+      ),
   },
 ];
 

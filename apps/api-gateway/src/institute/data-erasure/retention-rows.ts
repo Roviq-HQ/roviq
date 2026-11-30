@@ -23,6 +23,10 @@ export const ERASED_ENQUIRY = {
   notes: null,
 } satisfies Partial<typeof enquiries.$inferInsert>;
 
+/** The personal columns hold something else than `ERASED_ENQUIRY`. */
+export const enquiryHoldsPersonalData = sql`((${enquiries.studentName}, ${enquiries.parentName}, ${enquiries.parentPhone}) IS DISTINCT FROM (${ERASED_TEXT}, ${ERASED_TEXT}, ${ERASED_PHONE})
+      OR num_nonnulls(${enquiries.dateOfBirth}, ${enquiries.parentEmail}, ${enquiries.referredBy}, ${enquiries.previousSchool}, ${enquiries.siblingAdmissionNo}, ${enquiries.specialNeeds}, ${enquiries.notes}) > 0)`;
+
 /** What the personal columns of an erased application hold. */
 export const ERASED_APPLICATION = {
   formData: {},
@@ -91,8 +95,7 @@ export function enquiriesDue(retention: DataRetention, clock: RetentionClock) {
   if (!reason) return undefined;
   return and(
     reason,
-    sql`((${enquiries.studentName}, ${enquiries.parentName}, ${enquiries.parentPhone}) IS DISTINCT FROM (${ERASED_TEXT}, ${ERASED_TEXT}, ${ERASED_PHONE})
-      OR num_nonnulls(${enquiries.dateOfBirth}, ${enquiries.parentEmail}, ${enquiries.referredBy}, ${enquiries.previousSchool}, ${enquiries.siblingAdmissionNo}, ${enquiries.specialNeeds}, ${enquiries.notes}) > 0)`,
+    enquiryHoldsPersonalData,
     // An application that is open, or that led to a student, still needs its enquiry.
     sql`NOT EXISTS (
       SELECT 1 FROM admission_applications a

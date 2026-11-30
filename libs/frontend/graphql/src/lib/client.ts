@@ -230,6 +230,7 @@ export function createApolloClient(config: ApolloClientConfig) {
           subscriptions: relayStylePagination(['filter']),
           invoices: relayStylePagination(['instituteId', 'filter']),
           grievances: relayStylePagination(['filter']),
+          dataErasureRequests: relayStylePagination(['filter']),
           notificationDeliveryLog: relayStylePagination(['filter']),
           adminListUsers: filterCursorPagination(),
           adminListResellers: filterCursorPagination(),

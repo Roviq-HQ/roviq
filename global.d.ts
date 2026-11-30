@@ -30,6 +30,8 @@ declare global {
       TEMPORAL_ADDRESS?: string;
       /** 'true' runs the hourly file sweeper worker in this gateway (ROV-300). */
       FILE_SWEEPER_WORKER_ENABLED?: string;
+      /** 'enabled' lets an approved erasure request erase data; unset or 'disabled' is off (ROV-271). */
+      DATA_ERASURE_EXECUTION?: string;
       /** Malware scanner for uploads: 'clamav', 'eicar' or 'off' (ROV-303). */
       FILE_SCANNER?: string;
       CLAMAV_HOST?: string;

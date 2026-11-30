@@ -1,0 +1,99 @@
+import type {
+  DataErasureChannel,
+  DataErasureStatus,
+  ErasurePolicy,
+  ErasureReport,
+  ErasureRowKey,
+  ErasureStudentState,
+} from '@roviq/common-types';
+import type { PersonRecord } from '../../privacy/repositories/person-names';
+
+export interface ErasureRequestRecord {
+  id: string;
+  studentProfileId: string;
+  student: PersonRecord | null;
+  channel: DataErasureChannel;
+  status: DataErasureStatus;
+  /** Only for staff and for whoever wrote it. */
+  note: string | null;
+  requestedAt: Date;
+  dueAt: Date;
+  overdue: boolean;
+  requestedByCaller: boolean;
+  /** Staff only. */
+  requestedBy: PersonRecord | null;
+  /** Staff only: the guardian a written request came from. */
+  guardian: PersonRecord | null;
+  decidedBy: PersonRecord | null;
+  decidedAt: Date | null;
+  rejectionReason: string | null;
+  studentState: ErasureStudentState | null;
+  policyVersion: number | null;
+  eraseItems: ErasureRowKey[] | null;
+  startedAt: Date | null;
+  completedAt: Date | null;
+  report: ErasureReport | null;
+  /** Staff only. */
+  failureCode: string | null;
+  /** The caller may take it back now. */
+  canWithdraw: boolean;
+}
+
+export interface CreateErasureRequestData {
+  studentProfileId: string;
+  note: string | null;
+  guardianProfileId: string | null;
+}
+
+export type CreateErasureRequestResult =
+  | { kind: 'ok'; record: ErasureRequestRecord }
+  | { kind: 'student_not_found' }
+  | { kind: 'guardian_not_found' }
+  | { kind: 'guardian_not_allowed' }
+  | { kind: 'already_open' };
+
+export type ErasureDecisionResult =
+  | { kind: 'ok'; record: ErasureRequestRecord }
+  | { kind: 'not_found' }
+  | { kind: 'wrong_status'; status: DataErasureStatus };
+
+export type ErasureApprovalResult =
+  | ErasureDecisionResult
+  | { kind: 'policy_not_set' }
+  | { kind: 'nothing_to_erase' };
+
+export interface ErasureRequestQuery {
+  status: DataErasureStatus | null;
+  overdue: boolean;
+  studentProfileId: string | null;
+  first: number;
+  afterId: string | null;
+}
+
+export interface ErasureRequestPage {
+  records: ErasureRequestRecord[];
+  hasNextPage: boolean;
+  totalCount: number;
+}
+
+export interface ErasurePreviewItemRecord {
+  key: ErasureRowKey;
+  count: number;
+  erased: boolean;
+}
+
+export interface ErasurePreviewRecord {
+  studentState: ErasureStudentState;
+  policySet: boolean;
+  items: ErasurePreviewItemRecord[];
+}
+
+export interface ErasurePolicyRecord {
+  policy: ErasurePolicy;
+  /** Staff only. */
+  savedBy: PersonRecord | null;
+}
+
+export type ErasurePolicySaveResult =
+  | { kind: 'changed' }
+  | { kind: 'saved'; record: ErasurePolicyRecord };

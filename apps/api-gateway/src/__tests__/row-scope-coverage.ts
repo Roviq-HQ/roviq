@@ -124,6 +124,31 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     how: 'token',
     spec: 'apps/api-gateway/src/institute/consent/__tests__/consent-foreign-id.integration.spec.ts',
   },
+  // apps/api-gateway/src/institute/data-erasure
+  dataErasurePolicy: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  dataErasurePreview: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  dataErasureRequest: {
+    how: 'predicate',
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  dataErasureRequests: {
+    how: 'predicate',
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  requestDataErasure: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
+  withdrawDataErasureRequest: {
+    how: 'predicate',
+    spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
+  },
   // apps/api-gateway/src/institute/examination
   myReportCards: {
     how: 'token',

@@ -96,6 +96,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'adminVerifyImpersonationOtp.sessionId': 'impersonation_sessions',
   'applyLeave.input.userId': 'memberships',
   'approveApplication.id': 'admission_applications',
+  'approveDataErasureRequest.id': 'data_erasure_requests',
   'approveLeave.id': 'leaves',
   'approveTC.id': 'tc_register',
   'archiveAcademicYear.id': 'academic_years',
@@ -147,6 +148,8 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'rejectTC.id': 'tc_register',
   'removeApplicationDocument.id': 'application_documents',
   'removeExamSchedule.id': 'exam_schedules',
+  'rejectDataErasureRequest.id': 'data_erasure_requests',
+  'retryDataErasureRequest.id': 'data_erasure_requests',
   'resellerAddInstituteToGroup.groupId': 'institute_groups',
   'recordManualPayment.input.collectedById': 'reseller_memberships',
   'resellerChangeTeamMemberRole.membershipId': 'reseller_memberships',
@@ -191,6 +194,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'updateSubject.id': 'subjects',
   'updateSubscriptionPlan.id': 'plans',
   'updateTimetable.id': 'timetables',
+  'withdrawDataErasureRequest.id': 'data_erasure_requests',
 };
 
 /**
@@ -224,6 +228,7 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'createTimetable.input.workingDays': ['MONDAY'],
   'createTimetableDayOverride.input.overrideType': 'CANCELLATION',
   'raiseGrievance.input.grievanceText': 'A concern of the two institute scan',
+  'rejectDataErasureRequest.input.erasureRejectionText': 'A reason of the two institute scan',
   'resellerCreateInstituteRequest.input.firstAdmin.email': 'two-institute-scan@roviq.test',
   'resellerCreateInstituteRequest.input.slug': 'two-institute-scan',
   'resellerInviteTeamMember.input.email': 'two-institute-scan@roviq.test',

@@ -262,3 +262,16 @@ describe('api-gateway env validation: object storage outside development and tes
     }
   });
 });
+
+describe('api-gateway env validation: DATA_ERASURE_EXECUTION', () => {
+  it.each([undefined, 'disabled', 'enabled'])('should accept %s', (value) => {
+    const env = validate({ ...BASE, NODE_ENV: 'test', DATA_ERASURE_EXECUTION: value });
+    expect(env.DATA_ERASURE_EXECUTION).toBe(value);
+  });
+
+  it.each(['true', '1', 'ENABLED', 'on', 'enabled ', ''])('should refuse %j at start', (value) => {
+    expect(() => validate({ ...BASE, NODE_ENV: 'test', DATA_ERASURE_EXECUTION: value })).toThrow(
+      /DATA_ERASURE_EXECUTION/,
+    );
+  });
+});

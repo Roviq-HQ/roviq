@@ -49,6 +49,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'attendanceCounts.sessionId': 'attendance_sessions',
   'attendanceEntries.sessionId': 'attendance_sessions',
   'attendanceSession.id': 'attendance_sessions',
+  'dataErasureRequest.id': 'data_erasure_requests',
   'entityAuditTimeline.entityId': 'student_profiles',
   'exam.id': 'exams',
   'getApplication.id': 'admission_applications',
@@ -103,6 +104,7 @@ export const NOT_CALLED: Readonly<Record<string, string>> = {};
  */
 export const WITHOUT_DATA: Readonly<Record<string, string>> = {
   bulkImportProgress: 'needs the id of an import workflow that is running',
+  dataErasureRequest: 'the seed has no erasure request',
   generateInvoicePdf: 'the seed has no invoice',
   getApplication: 'the seed has no admission application',
   getCertificate: 'the seed has no issued certificate',
