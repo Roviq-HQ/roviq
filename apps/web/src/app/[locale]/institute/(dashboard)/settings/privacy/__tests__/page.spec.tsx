@@ -241,9 +241,12 @@ describe('privacy notice page', () => {
 
   it('counts the guardians when the review opens, not when the page did', async () => {
     const [before, after] = [history([{ guardianCount: 0 }]), history([{ guardianCount: 1 }])];
-    await openForm({
+    renderWithProviders(<PrivacyNoticePage />, {
       apolloMocks: [active(notice([text('en', EN)])), { ...before, maxUsageCount: 1 }, after],
     });
+    // A refetch joins a first request that is still under way.
+    await screen.findByTestId(institutePrivacy.historyRow(3));
+    await userEvent.click(screen.getByTestId(institutePrivacy.newVersionBtn));
     await userEvent.click(screen.getByTestId(institutePrivacy.reviewBtn));
     await waitFor(() =>
       expect(screen.getByTestId(institutePrivacy.reviewDialog)).toHaveTextContent(
