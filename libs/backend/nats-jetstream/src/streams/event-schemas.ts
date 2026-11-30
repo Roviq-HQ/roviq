@@ -614,6 +614,17 @@ const HOLIDAY_SCHEMAS = {
   }),
 } as const;
 
+// Strict: ids only, the request row holds the rest.
+const dataErasurePayload = z.strictObject({
+  tenantId: uuid,
+  requestId: uuid,
+  studentProfileId: uuid,
+});
+const DATA_ERASURE_SCHEMAS = {
+  'DATA_ERASURE.completed': dataErasurePayload,
+  'DATA_ERASURE.failed': dataErasurePayload,
+} as const;
+
 const ENQUIRY_SCHEMAS = {
   // Strict: nothing a family told the institute may ride along.
   'ENQUIRY.created': z.strictObject({
@@ -761,6 +772,7 @@ export const _DOMAIN_SCHEMA_MAPS = [
   SUBJECT_SCHEMAS,
   GROUP_SCHEMAS,
   HOLIDAY_SCHEMAS,
+  DATA_ERASURE_SCHEMAS,
   ENQUIRY_SCHEMAS,
   RESELLER_SCHEMAS,
   IMPERSONATION_SCHEMAS,

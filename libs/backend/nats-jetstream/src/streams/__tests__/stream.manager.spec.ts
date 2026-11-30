@@ -16,6 +16,7 @@ describe('STREAMS config', () => {
     'GROUP',
     'APPLICATION',
     'ENQUIRY',
+    'DATA_ERASURE',
     'ACADEMIC_YEAR',
     'SUBJECT',
     'HOLIDAY',
