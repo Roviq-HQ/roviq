@@ -1,7 +1,7 @@
 import { ERASURE_ROW_KEYS, type ErasureReportItem, type ErasureRowKey } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
 import { ERASERS } from '../erasers';
-import { withOutcome, withoutOtherRecords, withUnticked } from '../erasure-report';
+import { withOutcome, withoutNumbers, withUnticked } from '../erasure-report';
 
 const EMPTY = { items: [], filesRemoved: 0, filesKept: 0 };
 const done = (erased: number, kept = 0) => ({
@@ -35,7 +35,7 @@ describe('erasure report', () => {
     expect(report.items.find((item) => item.key === 'MEDICAL_NOTES')?.reason).toBe('SETUP');
   });
 
-  it('should name nothing as shared, and no number of files or of what depends on who asked', () => {
+  it('should give whoever may not decide no number, and no reason but the setup', () => {
     const item = (
       key: ErasureRowKey,
       erased: number,
@@ -43,26 +43,24 @@ describe('erasure report', () => {
       reason: ErasureReportItem['reason'],
     ): ErasureReportItem => ({ key, erased, kept, reason });
     expect(
-      withoutOtherRecords({
+      withoutNumbers({
         items: [
           item('ADDRESSES', 0, 2, 'SHARED'),
-          item('PHOTO', 0, 0, 'SETUP'),
-          item('OPTIONAL_IDENTITY_NUMBERS', 0, 1, 'SHARED'),
+          item('PHOTO', 0, 3, 'SETUP'),
           item('MEDICAL_NOTES', 1, 0, null),
-          item('GUARDIAN_DETAILS', 1, 1, 'OTHER_GUARDIAN'),
-          item('LEAVE_REASONS', 2, 0, null),
+          item('GUARDIAN_DETAILS', 0, 1, 'OTHER_CHILD'),
+          item('LEAVE_REASONS', 0, 1, 'OTHER_GUARDIAN'),
         ],
         filesRemoved: 3,
         filesKept: 1,
       }),
     ).toEqual({
       items: [
-        { key: 'ADDRESSES', erased: 0, kept: 2, reason: null },
-        { key: 'PHOTO', erased: 0, kept: 0, reason: 'SETUP' },
-        { key: 'OPTIONAL_IDENTITY_NUMBERS', erased: 0, kept: 1, reason: null },
-        { key: 'MEDICAL_NOTES', erased: 1, kept: 0, reason: null },
+        { key: 'ADDRESSES', erased: null, kept: null, reason: null },
+        { key: 'PHOTO', erased: null, kept: null, reason: 'SETUP' },
+        { key: 'MEDICAL_NOTES', erased: null, kept: null, reason: null },
         { key: 'GUARDIAN_DETAILS', erased: null, kept: null, reason: null },
-        { key: 'LEAVE_REASONS', erased: 2, kept: 0, reason: null },
+        { key: 'LEAVE_REASONS', erased: null, kept: null, reason: null },
       ],
       filesRemoved: null,
       filesKept: null,

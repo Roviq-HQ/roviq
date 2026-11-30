@@ -4,7 +4,7 @@ import {
   type ErasureReportItem,
   type ErasureRowKey,
 } from '@roviq/common-types';
-import { type ErasureTally, UNCOUNTED_ROWS } from './erasers';
+import type { ErasureTally } from './erasers';
 
 export const EMPTY_REPORT: ErasureReport = { items: [], filesRemoved: 0, filesKept: 0 };
 
@@ -45,35 +45,28 @@ export function withUnticked(
   };
 }
 
-/** A row as a reader may see it; null where the number is not for them. */
-export interface ErasureItemView extends Omit<ErasureReportItem, 'erased' | 'kept'> {
-  erased: number | null;
-  kept: number | null;
-}
-
-/** A report as a reader may see it. */
+/** A report as a reader may see it; null where the number is not for them. */
 export interface ErasureReportView {
-  items: ErasureItemView[];
+  items: (Omit<ErasureReportItem, 'erased' | 'kept'> & {
+    erased: number | null;
+    kept: number | null;
+  })[];
   filesRemoved: number | null;
   filesKept: number | null;
 }
 
-/** A row that depends on who asked keeps neither its numbers nor its reason. */
-export function withoutWhoAsked(item: ErasureItemView): ErasureItemView {
-  if (!UNCOUNTED_ROWS.has(item.key)) return item;
-  const reason = item.reason === 'SETUP' ? item.reason : null;
-  return { key: item.key, erased: null, kept: null, reason };
-}
-
-/** The numbers without the word that the person has another record here. */
-export function withoutShared(item: ErasureItemView): ErasureItemView {
-  return { ...item, reason: item.reason === 'SHARED' ? null : item.reason };
-}
-
-/** The report without who asked, nothing named as shared, and no number of files. */
-export function withoutOtherRecords(report: ErasureReport): ErasureReportView {
+/**
+ * For whoever may not decide about the request: which rows the setup erases and which it keeps. A
+ * number, or another reason, would tell of the person's other records and of who asked.
+ */
+export function withoutNumbers({ items }: Pick<ErasureReport, 'items'>): ErasureReportView {
   return {
-    items: report.items.map((item) => withoutShared(withoutWhoAsked(item))),
+    items: items.map(({ key, reason }) => ({
+      key,
+      erased: null,
+      kept: null,
+      reason: reason === 'SETUP' ? reason : null,
+    })),
     filesRemoved: null,
     filesKept: null,
   };

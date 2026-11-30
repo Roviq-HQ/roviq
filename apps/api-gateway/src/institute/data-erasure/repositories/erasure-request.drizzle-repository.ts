@@ -31,12 +31,7 @@ import {
 import { and, count, desc, eq, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm';
 import { loadMembers, loadStudents } from '../../privacy/repositories/person-names';
 import { guardianWhoAsked } from '../erasers';
-import {
-  type ErasureItemView,
-  withoutOtherRecords,
-  withoutShared,
-  withoutWhoAsked,
-} from '../erasure-report';
+import { EMPTY_REPORT, withoutNumbers, withUnticked } from '../erasure-report';
 import { ErasureRequestRepository } from './erasure-request.repository';
 import { coversEveryRequest, erasureRequestInScope } from './erasure-scope';
 import { tallyErasure } from './erasure-tally';
@@ -245,7 +240,8 @@ async function toRecords(
       requestedBy: members.get(requestedById) ?? null,
       guardian: guardianMembership ? (members.get(guardianMembership) ?? null) : null,
       decidedBy: decidedById ? (members.get(decidedById) ?? null) : null,
-      report: row.report && !decides ? withoutOtherRecords(row.report) : row.report,
+      report:
+        row.report && !(decides && !own.has(row.id)) ? withoutNumbers(row.report) : row.report,
       failureCode: staff ? row.failureCode : null,
       isOwnRequest: own.has(row.id),
       requesterStillLinked:
@@ -436,39 +432,33 @@ export class ErasureRequestDrizzleRepository extends ErasureRequestRepository {
       const studentState = ERASURE_STATE_OF_STATUS[student.academicStatus];
       const policy = readErasurePolicy(config?.erasurePolicy);
       if (!policy) return { studentState, policySet: false, policyVersion: null, items: [] };
+      const ticked = erasureItemsFor(policy.rows, studentState);
       const deciding = await this.requestToDecide(tx, access, student.id);
-      const held = await tallyErasure(tx, {
-        tenantId,
-        studentProfileId: student.id,
-        userId: student.userId,
-        membershipId: student.membershipId,
-        guardianProfileId: deciding?.guardianProfileId ?? null,
-      });
-      const ticked = new Set(erasureItemsFor(policy.rows, studentState));
-      const seen = (item: ErasureItemView) => {
-        const row = deciding ? item : withoutWhoAsked(item);
-        return mayDecide(access) ? row : withoutShared(row);
-      };
+      const items = deciding
+        ? (
+            await tallyErasure(tx, {
+              tenantId,
+              studentProfileId: student.id,
+              userId: student.userId,
+              membershipId: student.membershipId,
+              guardianProfileId: deciding.guardianProfileId,
+            })
+          ).map((item) =>
+            ticked.includes(item.key)
+              ? item
+              : { ...item, erased: 0, kept: item.erased + item.kept, reason: 'SETUP' as const },
+          )
+        : withoutNumbers(withUnticked(EMPTY_REPORT, ticked)).items;
       return {
         studentState,
         policySet: true,
         policyVersion: policy.version,
-        items: held.map((item) =>
-          ticked.has(item.key)
-            ? { ...seen(item), ticked: true }
-            : {
-                ...seen({ ...item, erased: 0, kept: item.erased + item.kept, reason: 'SETUP' }),
-                ticked: false,
-              },
-        ),
+        items: items.map((item) => ({ ...item, ticked: ticked.includes(item.key) })),
       };
     });
   }
 
-  /**
-   * The request the caller may approve now: pending for the student here. What is erased of the
-   * guardian who asked is counted for that decision only.
-   */
+  /** The request the caller may approve now: pending for the student here. Only they get numbers. */
   private async requestToDecide(
     tx: DrizzleDB,
     access: InstituteReadAccess,

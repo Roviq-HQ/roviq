@@ -2,7 +2,6 @@ import {
   type DataErasureChannel,
   ERASED_TEXT,
   ERASURE_ERASES_IDENTIFIER,
-  ERASURE_ROW_KEYS,
   ERASURE_ROW_OF_DOCUMENT,
   ERASURE_STATE_OF_STATUS,
   type ErasureKeepReason,
@@ -79,8 +78,6 @@ export interface ErasureOutcome extends ErasureTally {
  */
 export interface ErasureStep {
   as: 'institute' | 'admin';
-  /** What it erases depends on who asked: counted only for who decides (`UNCOUNTED_ROWS`). */
-  perRequest?: true;
   count(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureTally>;
   run(tx: DrizzleDB, subject: ErasureSubject): Promise<ErasureOutcome>;
 }
@@ -502,7 +499,6 @@ async function guardiansKept(
 }
 const guardianDetails: ErasureStep = {
   as: 'institute',
-  perRequest: true,
   async count(tx, subject) {
     const goes = and(
       guardiansOf(subject),
@@ -591,8 +587,3 @@ export const ERASERS: { readonly [K in ErasureRowKey]: readonly ErasureStep[] } 
   ENQUIRY_AND_APPLICATION: [admission],
   GUARDIAN_DETAILS: [guardianDetails],
 };
-
-/** Rows counted only for who decides: what they erase depends on who asked. */
-export const UNCOUNTED_ROWS: ReadonlySet<ErasureRowKey> = new Set(
-  ERASURE_ROW_KEYS.filter((key) => ERASERS[key].some((step) => step.perRequest)),
-);

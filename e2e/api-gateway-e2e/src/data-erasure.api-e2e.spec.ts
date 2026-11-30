@@ -142,12 +142,15 @@ describe('Data erasure E2E', () => {
       { id: studentProfileId },
       guardian,
     );
-    // The same numbers, but for the row that depends on who asked.
-    expect(preview.items.find(({ key }) => key === 'GUARDIAN_DETAILS')?.erased).not.toBeNull();
+    // The same rows; the numbers are for who decides.
+    expect(preview.items.filter(({ erased }) => erased === null)).toEqual([]);
     expect(guardianSees.data?.dataErasurePreview.items).toEqual(
-      preview.items.map((item) =>
-        item.key === 'GUARDIAN_DETAILS' ? { ...item, erased: null, kept: null } : item,
-      ),
+      preview.items.map((item) => ({
+        ...item,
+        erased: null,
+        kept: null,
+        reason: item.ticked ? null : 'SETUP',
+      })),
     );
     const decision = { id, version: preview.policyVersion, state: preview.studentState };
     for (const res of [
@@ -180,9 +183,12 @@ describe('Data erasure E2E', () => {
     expect(done?.studentState).toBe('ENROLLED');
     const read = await gql<{ dataErasureRequest: Request }>(ONE, { id }, guardian);
     expect(read.data?.dataErasureRequest.report?.items).toEqual(
-      done?.report?.items.map((item) =>
-        item.key === 'GUARDIAN_DETAILS' ? { ...item, erased: null, kept: null } : item,
-      ),
+      done?.report?.items.map((item) => ({
+        ...item,
+        erased: null,
+        kept: null,
+        reason: item.reason === 'SETUP' ? 'SETUP' : null,
+      })),
     );
     const closed = await gql(REVOKE, { input: link }, admin);
     expect(closed.errors).toBeUndefined();

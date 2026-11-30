@@ -52,10 +52,10 @@ export class ErasureReportItemModel {
   @Field(() => ErasureRowKey)
   key!: ErasureRowKey;
 
-  @Field(() => Int, { nullable: true, description: 'Null when the count is not given' })
+  @Field(() => Int, { nullable: true, description: 'Null for whoever may not decide about it' })
   erased!: number | null;
 
-  @Field(() => Int, { nullable: true, description: 'Null when the count is not given' })
+  @Field(() => Int, { nullable: true, description: 'Null for whoever may not decide about it' })
   kept!: number | null;
 
   @Field(() => ErasureKeepReason, { nullable: true })
@@ -64,18 +64,22 @@ export class ErasureReportItemModel {
 
 @ObjectType('ErasureReport', {
   description:
-    'Counts of what a run erased and kept. Whoever may not approve gets no count of files, no count or reason but SETUP for rows that depend on who asked, and no reason SHARED.',
+    'Counts of what a run erased and kept, for who may approve every request and has no part in this one. Everyone else gets the rows without counts, and no reason but SETUP.',
 })
 export class ErasureReportModel {
   @Field(() => [ErasureReportItemModel])
   items!: ErasureReportItemModel[];
 
-  @Field(() => Int, { nullable: true, description: 'Files removed from storage' })
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Files removed from storage; null for whoever may not decide',
+  })
   filesRemoved!: number | null;
 
   @Field(() => Int, {
     nullable: true,
-    description: 'Files kept because another record of the person uses them',
+    description:
+      'Files kept because another record of the person uses them; null for whoever may not decide',
   })
   filesKept!: number | null;
 }
@@ -201,13 +205,15 @@ export class ErasurePreviewItemModel {
 
   @Field(() => Int, {
     nullable: true,
-    description: 'Records an erasure would erase now; null when the count is not given',
+    description:
+      'Records an erasure would erase now; null for whoever may not decide about a request',
   })
   erased!: number | null;
 
   @Field(() => Int, {
     nullable: true,
-    description: 'Records an erasure would keep now; null when the count is not given',
+    description:
+      'Records an erasure would keep now; null for whoever may not decide about a request',
   })
   kept!: number | null;
 
@@ -217,7 +223,7 @@ export class ErasurePreviewItemModel {
 
 @ObjectType('ErasurePreview', {
   description:
-    'What an erasure would erase now; counts only. A row that depends on who asked is counted for who may approve a pending request of the student. Whoever may not approve gets no reason SHARED.',
+    'What an erasure would erase now. The counts are for who may approve a pending request of the student and has no part in it. Everyone else gets the rows without counts, and no reason but SETUP.',
 })
 export class ErasurePreviewModel {
   @Field(() => ErasureStudentState)
