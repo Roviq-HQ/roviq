@@ -363,7 +363,8 @@ launch lint pnpm -s lint
 # out: with Playwright in the run, phase 1 built it and the test server serves that build.
 if (( run_typecheck )); then
   launch typecheck "${nx_prefix[@]}" -t build --parallel=3 --exclude=web
-  if (( ! run_e2e_ui )) && grep -qx web <<< "$affected"; then
+  # Nx prints the list one name per line, or as a JSON array when its output is not a terminal.
+  if (( ! run_e2e_ui )) && grep -qE '(^|")web("|$)' <<< "$affected"; then
     launch web-build bash -c 'CI=true pnpm -s codegen && cd apps/web && pnpm exec next build'
   fi
 fi
