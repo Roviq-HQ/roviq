@@ -10,6 +10,7 @@ import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { metrics } from '@opentelemetry/api';
 import {
   AuditEmitter,
+  AuditEntity,
   type AuditEventPayload,
   AuditInstitute,
   markedAuditInstitute,
@@ -95,7 +96,7 @@ export class AuditInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const fromArgs = readInstituteId(
+    const fromArgs = readArgumentId(
       gqlContext.getArgs(),
       this.reflector.get(AuditInstitute, context.getHandler()),
     );
@@ -110,8 +111,9 @@ export class AuditInterceptor implements NestInterceptor {
       if (succeeded || user.scope === 'platform') return fromArgs ?? confirmed;
       return confirmed;
     };
-    const actionType = extractActionType(info.fieldName);
-    const entityType = extractEntityType(info.fieldName);
+    const entity = this.reflector.get(AuditEntity, context.getHandler());
+    const actionType = entity?.actionType ?? extractActionType(info.fieldName);
+    const entityType = entity?.entityType ?? extractEntityType(info.fieldName);
     const correlationId: string = req.correlationId ?? crypto.randomUUID();
 
     return next.handle().pipe(
@@ -121,7 +123,9 @@ export class AuditInterceptor implements NestInterceptor {
             action: info.fieldName,
             actionType,
             entityType,
-            entityId: ((result as Record<string, unknown>)?.id as string) ?? null,
+            entityId: entity
+              ? readArgumentId(gqlContext.getArgs(), entity.idFrom)
+              : (((result as Record<string, unknown>)?.id as string) ?? null),
             changes: null,
             metadata: { input: safeSerializeArgs(gqlContext.getArgs()) },
             correlationId,
@@ -251,8 +255,8 @@ export class AuditInterceptor implements NestInterceptor {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The institute id at `path` in the mutation arguments; null unless it is a UUID. */
-export function readInstituteId(args: unknown, path: string | undefined): string | null {
+/** The id at `path` in the mutation arguments; null unless it is a UUID. */
+export function readArgumentId(args: unknown, path: string | undefined): string | null {
   if (!path) return null;
   let value: unknown = args;
   for (const key of path.split('.')) {

@@ -25,7 +25,7 @@ Service side-effects → AuditEmitter → NATS JetStream (AUDIT.log)
 | `AuditEmitter` | `libs/backend/audit/src/audit-emitter.ts` | Service-level event emission (Layer 2) |
 | `AuditConsumer` | `apps/api-gateway/src/audit/audit.consumer.ts` | Batched raw SQL writes from NATS |
 | Resolvers | `apps/api-gateway/src/{admin,reseller,institute}/audit/*-audit.resolver.ts` | `adminAuditLogs`, `adminAuthEvents` (platform), `resellerAuditLogs` (reseller), `auditLogs`, `entityAuditTimeline` (institute) |
-| Decorators | `libs/backend/audit/src/decorators/` | `@AuditMask()`, `@NoAudit()`, `@AuditInstitute()` |
+| Decorators | `libs/backend/audit/src/decorators/` | `@AuditMask()`, `@NoAudit()`, `@AuditInstitute()`, `@AuditEntity()` |
 | Partition workflow | `apps/api-gateway/src/audit/workflows/` | Temporal cron for monthly partition management |
 
 ## Database Schema
@@ -55,6 +55,8 @@ Service side-effects → AuditEmitter → NATS JetStream (AUDIT.log)
 An institute also reads the platform- and reseller-scoped rows that name it in `subject_tenant_id`.
 
 - **Naming the institute**: `@AuditInstitute('<argument path>')` on the resolver method (for example `@AuditInstitute('id')` or `@AuditInstitute('input.instituteId')`). When the arguments do not hold the id, call `markAuditInstitute(req, id)` in the resolver once the institute is known. A new platform or reseller mutation that acts on one institute must carry one of the two, or the institute will not see it. Nothing enforces this yet.
+- **Naming the entity**: the action type and the entity come from the mutation's name, the entity id from the result. `@AuditEntity({ entityType, idFrom, actionType })` on the resolver method names them where the name does not (`removeStudentIdentifier` is a DELETE on the `Student`). The id is taken only when the mutation succeeded.
+- **Error text**: the values of a failed query, and an input PostgreSQL quotes in its message, are removed before the row is written.
 - **Refused actions**: the interceptor takes the subject from the arguments only when the mutation succeeded or the caller is a platform admin. A refused reseller action names an institute only if the server confirmed it with `markAuditInstitute`.
 - **Database trigger**: `trg_audit_logs_check_subject_tenant` clears the subject of a reseller row whose institute belongs to another reseller.
 - **What the institute gets**: the `auditLogs` query returns actor, action and the stated reason of such a row. IP address, user agent, impersonation ids are nulled and `metadata` is reduced to `{ reason }`. RLS exposes the whole row to SQL run as `roviq_app`, which only the gateway does.
