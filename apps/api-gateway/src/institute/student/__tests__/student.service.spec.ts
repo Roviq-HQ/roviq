@@ -301,7 +301,7 @@ describe('StudentService (unit)', () => {
 
       expect(repository.findReadableDocumentType).toHaveBeenCalledWith('tenant-1', 'doc-1', admin);
       expect(repository.removeDocument).toHaveBeenCalledTimes(1);
-      expect(repository.removeDocument).toHaveBeenCalledWith('doc-1', 'user-1');
+      expect(repository.removeDocument).toHaveBeenCalledWith('tenant-1', 'doc-1', 'user-1');
       // No event: EVENT_PATTERNS has no student-document group; the mutation is audited instead.
       expect(eventBus.emit).not.toHaveBeenCalled();
     });

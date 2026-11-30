@@ -238,12 +238,13 @@ describe.skipIf(!hasTestDb)('FileSweeper (integration)', () => {
     });
   }
 
-  /** A page of a person's document, written as roviq_admin like the real code does. */
+  /** A page of a document the institute holds of a person. */
   async function linkToUserDocument(fileId: string, pageDeleted: boolean): Promise<string> {
     return asAdmin(async (tx) => {
       const [document] = await tx
         .insert(userDocuments)
         .values({
+          tenantId: tenantA.tenantId,
           userId: tenantA.userId,
           type: 'BIRTH_CERTIFICATE',
           createdBy: SYSTEM_USER_ID,
@@ -255,8 +256,8 @@ describe.skipIf(!hasTestDb)('FileSweeper (integration)', () => {
       const [page] = await tx
         .insert(userDocumentFiles)
         .values({
+          tenantId: tenantA.tenantId,
           documentId: document.id,
-          userId: tenantA.userId,
           fileId,
           position: 0,
           createdBy: SYSTEM_USER_ID,

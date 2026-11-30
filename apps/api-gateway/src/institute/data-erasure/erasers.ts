@@ -143,30 +143,37 @@ const photo: ErasureStep = {
 };
 
 const documents = (key: ErasureRowKey): ErasureStep => {
-  const own = (userId: string) =>
-    and(eq(userDocuments.userId, userId), inArray(userDocuments.type, documentTypes(key)));
+  const own = ({ tenantId, userId }: ErasureSubject) =>
+    and(
+      eq(userDocuments.tenantId, tenantId),
+      eq(userDocuments.userId, userId),
+      inArray(userDocuments.type, documentTypes(key)),
+    );
   return {
     as: 'admin',
     personal: true,
-    count: async (tx, { userId, sharedAnywhere }) =>
-      allOrKept(await rows(tx, userDocuments, own(userId)), sharedAnywhere),
-    async run(tx, { userId, sharedAnywhere }) {
+    count: async (tx, subject) =>
+      allOrKept(await rows(tx, userDocuments, own(subject)), subject.sharedHere),
+    async run(tx, subject) {
       const found = await tx
         .select({ id: userDocuments.id })
         .from(userDocuments) // allow-base-read: a removed document is erased too
-        .where(own(userId))
+        .where(own(subject))
         .for('update');
       const ids = found.map((row) => row.id);
-      if (ids.length === 0 || sharedAnywhere) return { ...tally(0, ids.length), fileIds: [] };
+      if (ids.length === 0 || subject.sharedHere) return { ...tally(0, ids.length), fileIds: [] };
       const pages = await tx
         .delete(userDocumentFiles)
         .where(
-          and(inArray(userDocumentFiles.documentId, ids), eq(userDocumentFiles.userId, userId)),
+          and(
+            eq(userDocumentFiles.tenantId, subject.tenantId),
+            inArray(userDocumentFiles.documentId, ids),
+          ),
         )
         .returning({ fileId: userDocumentFiles.fileId });
       const removed = await tx
         .delete(userDocuments)
-        .where(and(own(userId), inArray(userDocuments.id, ids)))
+        .where(and(own(subject), inArray(userDocuments.id, ids)))
         .returning({ id: userDocuments.id });
       return { ...tally(removed.length), fileIds: pages.map((page) => page.fileId) };
     },
@@ -297,16 +304,18 @@ const bloodGroupAndMotherTongue: ErasureStep = {
   },
 };
 
+const addressesOf = ({ tenantId, userId }: ErasureSubject) =>
+  and(eq(userAddresses.tenantId, tenantId), eq(userAddresses.userId, userId));
 const addresses: ErasureStep = {
   as: 'admin',
   personal: true,
-  count: async (tx, { userId, sharedAnywhere }) =>
-    allOrKept(await rows(tx, userAddresses, eq(userAddresses.userId, userId)), sharedAnywhere),
+  count: async (tx, subject) =>
+    allOrKept(await rows(tx, userAddresses, addressesOf(subject)), subject.sharedHere),
   async run(tx, subject) {
-    if (subject.sharedAnywhere) return { ...(await addresses.count(tx, subject)), fileIds: [] };
+    if (subject.sharedHere) return { ...(await addresses.count(tx, subject)), fileIds: [] };
     const removed = await tx
       .delete(userAddresses)
-      .where(eq(userAddresses.userId, subject.userId))
+      .where(addressesOf(subject))
       .returning({ id: userAddresses.id });
     return { ...tally(removed.length), fileIds: [] };
   },

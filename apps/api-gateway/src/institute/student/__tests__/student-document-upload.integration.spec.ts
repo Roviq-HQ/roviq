@@ -24,6 +24,7 @@ import {
   SYSTEM_USER_ID,
   studentProfiles,
   tenantUserProfiles,
+  userDocumentFiles,
   userDocuments,
   userProfiles,
   users,
@@ -120,7 +121,7 @@ describe('uploadStudentDocument (integration)', () => {
     owner: TestInstitute,
   ): Promise<{ userId: string; profileId: string }> {
     const suffix = randomUUID().slice(0, 8);
-    return withAdmin(app.db, mkAdminCtx(ORIGIN), async (tx) => {
+    const userId = await withAdmin(app.db, mkAdminCtx(ORIGIN), async (tx) => {
       const [user] = await tx
         .insert(users)
         .values({
@@ -137,9 +138,18 @@ describe('uploadStudentDocument (integration)', () => {
         createdBy: SYSTEM_USER_ID,
         updatedBy: SYSTEM_USER_ID,
       });
+      return user.id;
+    });
+    return { userId, profileId: await joinAsStudent(owner, userId) };
+  }
+
+  /** Makes the person a student of the institute, beside any other institute they are in. */
+  async function joinAsStudent(owner: TestInstitute, userId: string): Promise<string> {
+    const suffix = randomUUID().slice(0, 8);
+    return withAdmin(app.db, mkAdminCtx(ORIGIN), async (tx) => {
       await tx.insert(tenantUserProfiles).values({
         tenantId: owner.tenantId,
-        userId: user.id,
+        userId,
         firstName: { en: `Student ${suffix}` },
         createdBy: SYSTEM_USER_ID,
         updatedBy: SYSTEM_USER_ID,
@@ -147,7 +157,7 @@ describe('uploadStudentDocument (integration)', () => {
       const [membership] = await tx
         .insert(memberships)
         .values({
-          userId: user.id,
+          userId,
           roleId: owner.roleId,
           tenantId: owner.tenantId,
           abilities: [],
@@ -159,7 +169,7 @@ describe('uploadStudentDocument (integration)', () => {
         .insert(studentProfiles)
         .values({
           tenantId: owner.tenantId,
-          userId: user.id,
+          userId,
           membershipId: membership.id,
           admissionNumber: `ADM-${suffix}`,
           admissionDate: '2025-04-01',
@@ -170,7 +180,7 @@ describe('uploadStudentDocument (integration)', () => {
           updatedBy: SYSTEM_USER_ID,
         })
         .returning({ id: studentProfiles.id });
-      return { userId: user.id, profileId: profile.id };
+      return profile.id;
     });
   }
 
@@ -234,6 +244,42 @@ describe('uploadStudentDocument (integration)', () => {
         .where(eq(userDocuments.userId, studentUserId));
       return rows.map((row) => row.type).sort();
     });
+  }
+
+  /** The institute each stored row of a document names: the document, its pages, their files. */
+  async function ownersOf(documentId: string): Promise<Record<string, (string | null)[]>> {
+    return withAdmin(app.db, mkAdminCtx(ORIGIN), async (tx) => {
+      const document = await tx
+        .select({ tenantId: userDocuments.tenantId })
+        .from(userDocuments)
+        .where(eq(userDocuments.id, documentId));
+      const pages = await tx
+        .select({ tenantId: userDocumentFiles.tenantId, fileTenantId: files.tenantId })
+        .from(userDocumentFiles)
+        .innerJoin(files, eq(files.id, userDocumentFiles.fileId))
+        .where(eq(userDocumentFiles.documentId, documentId));
+      return {
+        document: document.map((row) => row.tenantId),
+        pages: pages.map((row) => row.tenantId),
+        files: pages.map((row) => row.fileTenantId),
+      };
+    });
+  }
+
+  async function listedIn(profileId: string, token: string): Promise<string[]> {
+    const response = await gqlRequest<{ listStudentDocuments: { id: string }[] }>(app.httpServer, {
+      query: /* GraphQL */ `
+        query ($studentProfileId: ID!) {
+          listStudentDocuments(studentProfileId: $studentProfileId) {
+            id
+          }
+        }
+      `,
+      variables: { studentProfileId: profileId },
+      token,
+    });
+    expect(response.errors).toBeUndefined();
+    return (response.data?.listStudentDocuments ?? []).map((document) => document.id);
   }
 
   /** Profiles and uploads of another institute. */
@@ -366,6 +412,12 @@ describe('uploadStudentDocument (integration)', () => {
     expect(document?.files.map((file) => file.id)).toEqual(pages);
     expect(await fileStatuses(pages)).toEqual(['READY', 'READY']);
     expect(await documentTypes()).toEqual(['AADHAAR_CARD', 'REPORT_CARD']);
+    assert(document);
+    expect(await ownersOf(document.id)).toEqual({
+      document: [tenant.tenantId],
+      pages: [tenant.tenantId, tenant.tenantId],
+      files: [tenant.tenantId, tenant.tenantId],
+    });
   });
 
   it('quarantines an infected page, removes its bytes and records it; nothing is attached', async () => {
@@ -447,6 +499,7 @@ describe('uploadStudentDocument (integration)', () => {
   describe('ids of another institute (ROV-293)', () => {
     let foreignTenant: TestInstitute;
     let foreignStudent: { userId: string; profileId: string };
+    const commonUserIds: string[] = [];
 
     const documentsOf = (userIds: string[]) =>
       withAdmin(app.db, mkAdminCtx(ORIGIN), (tx) =>
@@ -466,6 +519,7 @@ describe('uploadStudentDocument (integration)', () => {
     afterAll(async () => {
       await withAdmin(app.db, mkAdminCtx(ORIGIN), async (tx) => {
         await tx.delete(userDocuments).where(eq(userDocuments.userId, foreignStudent.userId));
+        await tx.delete(userDocuments).where(inArray(userDocuments.userId, commonUserIds));
         await tx
           .delete(files)
           .where(
@@ -476,6 +530,14 @@ describe('uploadStudentDocument (integration)', () => {
           );
         await tx.delete(studentProfiles).where(eq(studentProfiles.id, foreignStudent.profileId));
         await tx.delete(userProfiles).where(eq(userProfiles.userId, foreignStudent.userId));
+        await tx.delete(files).where(inArray(files.subjectUserId, commonUserIds));
+        await tx.delete(studentProfiles).where(inArray(studentProfiles.userId, commonUserIds));
+        await tx
+          .delete(tenantUserProfiles)
+          .where(inArray(tenantUserProfiles.userId, commonUserIds));
+        await tx.delete(userProfiles).where(inArray(userProfiles.userId, commonUserIds));
+        await tx.delete(memberships).where(inArray(memberships.userId, commonUserIds));
+        await tx.delete(users).where(inArray(users.id, commonUserIds));
       });
       await cleanupTestInstitute(app.db, foreignTenant);
       await withAdmin(app.db, mkAdminCtx(ORIGIN), (tx) =>
@@ -525,6 +587,82 @@ describe('uploadStudentDocument (integration)', () => {
       expect(response.data).toBeNull();
       expect(await documentsOf([foreignStudent.userId, studentUserId])).toEqual(before.documents);
       expect(await fileRows([foreignPage])).toEqual(before.files);
+    });
+
+    it('lists a document of a student of two institutes only in the institute that uploaded it', async () => {
+      const { userId, profileId } = await insertStudent(tenant);
+      commonUserIds.push(userId);
+      const otherProfileId = await joinAsStudent(foreignTenant, userId);
+      const foreignToken = createInstituteToken({
+        sub: foreignTenant.userId,
+        tenantId: foreignTenant.tenantId,
+        membershipId: foreignTenant.membershipId,
+        roleId: foreignTenant.roleId,
+      });
+      const uploadFor = async (uploader: TestInstitute, profile: string, token: string) => {
+        const page = await createPendingFile(uploader.userId, PDF, userId);
+        const response = await gqlRequest<{ uploadStudentDocument: { id: string } }>(
+          app.httpServer,
+          {
+            query: UPLOAD,
+            variables: {
+              input: { studentProfileId: profile, type: 'AADHAAR_CARD', fileIds: [page] },
+            },
+            token,
+          },
+        );
+        expect(response.errors).toBeUndefined();
+        assert(response.data);
+        return { id: response.data.uploadStudentDocument.id, page };
+      };
+
+      const here = await uploadFor(tenant, profileId, adminToken);
+      expect(await listedIn(profileId, adminToken)).toEqual([here.id]);
+      expect(await listedIn(otherProfileId, foreignToken)).toEqual([]);
+
+      const there = await uploadFor(foreignTenant, otherProfileId, foreignToken);
+      expect(await listedIn(profileId, adminToken)).toEqual([here.id]);
+      expect(await listedIn(otherProfileId, foreignToken)).toEqual([there.id]);
+      expect(await ownersOf(there.id)).toEqual({
+        document: [foreignTenant.tenantId],
+        pages: [foreignTenant.tenantId],
+        files: [foreignTenant.tenantId],
+      });
+
+      const download = (fileId: string, token: string) =>
+        gqlRequest<{ fileDownloadUrl: string }>(app.httpServer, {
+          query: /* GraphQL */ `
+            mutation Download($fileId: ID!) {
+              fileDownloadUrl(fileId: $fileId)
+            }
+          `,
+          variables: { fileId },
+          token,
+        });
+      expect((await download(here.page, adminToken)).data?.fileDownloadUrl).toBeTruthy();
+      const refused = await download(here.page, foreignToken);
+      expect(refused.errors?.[0]?.extensions?.code).toBe(ErrorCode.FILE_NOT_FOUND);
+    });
+
+    it('refuses the pending page another institute uploaded for a student of both', async () => {
+      const { userId, profileId } = await insertStudent(tenant);
+      commonUserIds.push(userId);
+      await joinAsStudent(foreignTenant, userId);
+      const foreignPage = await createPendingFile(foreignTenant.userId, PDF, userId);
+      foreign.push(foreignPage);
+      const before = await fileRows([foreignPage]);
+
+      const response = await request<{ uploadStudentDocument: { id: string } }>({
+        query: UPLOAD,
+        variables: {
+          input: { studentProfileId: profileId, type: 'REPORT_CARD', fileIds: [foreignPage] },
+        },
+        token: adminToken,
+      });
+
+      expect(response.errors?.[0]?.extensions?.code).toBe(ErrorCode.FILE_NOT_FOUND);
+      expect(await documentsOf([userId])).toEqual([]);
+      expect(await fileRows([foreignPage])).toEqual(before);
     });
   });
 });

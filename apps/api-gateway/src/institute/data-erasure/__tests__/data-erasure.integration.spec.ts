@@ -54,7 +54,7 @@ import {
   type IntegrationAppResult,
   type TestInstitute,
 } from '@roviq/testing/integration';
-import { count, eq, inArray } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../../app/app.module';
 import { insertOrRestoreMembership, restoreMembership } from '../../../auth/membership-lifecycle';
@@ -169,16 +169,17 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     userId: string,
     type: UserDocumentType,
     deletedAt: Date | null = null,
+    tenantId = inst.tenantId,
   ) => {
-    const fileId = await addFile('USER_DOCUMENT', null, userId);
+    const fileId = await addFile('USER_DOCUMENT', tenantId, userId);
     await fx.asAdmin(async (tx) => {
       const [document] = await tx
         .insert(userDocuments)
-        .values({ userId, type, description: SECRET, deletedAt, ...BY })
+        .values({ tenantId, userId, type, description: SECRET, deletedAt, ...BY })
         .returning({ id: userDocuments.id });
       await tx
         .insert(userDocumentFiles)
-        .values({ userId, documentId: document.id, fileId, position: 0, deletedAt, ...BY });
+        .values({ tenantId, documentId: document.id, fileId, position: 0, deletedAt, ...BY });
     });
     return fileId;
   };
@@ -327,6 +328,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         .insert(leaveFiles)
         .values({ tenantId: inst.tenantId, leaveId: leave.id, fileId: leaveFile, ...BY });
       await tx.insert(userAddresses).values({
+        tenantId: inst.tenantId,
         userId: child.userId,
         type: 'CURRENT',
         line1: SECRET,
@@ -743,7 +745,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     expect((await fx.requestRow(id)).status).toBe('COMPLETED');
   });
 
-  it('should leave a person’s shared records alone while another institute holds a membership', async () => {
+  it('should erase this institute’s rows and leave another institute’s rows of the same person', async () => {
     const made = await home('WITHDRAWN');
     const { inst: second } = await setUp();
     const there = await fx.join(second, made.child.userId, second.roleId);
@@ -760,21 +762,56 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         valuePlain: 'P1234567',
         ...BY,
       });
+      await tx.insert(userAddresses).values({
+        tenantId: second.tenantId,
+        userId: made.child.userId,
+        type: 'CURRENT',
+        line1: SECRET,
+        city: 'Pune',
+        state: 'MH',
+        postalCode: '411001',
+        ...BY,
+      });
     });
+    const theirScan = await addDocument(made.child.userId, 'AADHAAR_CARD', null, second.tenantId);
+    const records = async (tenantId: string) =>
+      fx.asAdmin(async (tx) => ({
+        documents: (
+          await tx
+            .select({ type: userDocuments.type })
+            .from(userDocuments)
+            .where(
+              and(
+                eq(userDocuments.tenantId, tenantId),
+                eq(userDocuments.userId, made.child.userId),
+              ),
+            )
+        ).map((row) => row.type),
+        addresses: (
+          await tx
+            .select({ id: userAddresses.id })
+            .from(userAddresses)
+            .where(
+              and(
+                eq(userAddresses.tenantId, tenantId),
+                eq(userAddresses.userId, made.child.userId),
+              ),
+            )
+        ).length,
+      }));
     const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
 
     await run(id);
 
-    const documentsLeft = await fx.asAdmin((tx) =>
-      tx
-        .select({ type: userDocuments.type })
-        .from(userDocuments)
-        .where(eq(userDocuments.userId, made.child.userId)),
-    );
-    expect(documentsLeft).toHaveLength(6);
+    const mine = await records(inst.tenantId);
+    expect(mine.addresses).toBe(0);
+    expect(mine.documents).not.toContain('AADHAAR_CARD');
+    expect(mine.documents).not.toContain('PASSPORT_PHOTO');
     const item = await reportOf(id);
-    expect(item('ADDRESSES')).toEqual({ key: 'ADDRESSES', erased: 0, kept: 1, reason: 'SHARED' });
-    expect(item('AADHAAR_CARD_SCAN')).toMatchObject({ erased: 1, kept: 1, reason: 'SHARED' });
+    expect(item('ADDRESSES')).toEqual({ key: 'ADDRESSES', erased: 1, kept: 0, reason: null });
+    expect(item('AADHAAR_CARD_SCAN')).toMatchObject({ erased: 2, kept: 0, reason: null });
+    expect(await records(second.tenantId)).toEqual({ documents: ['AADHAAR_CARD'], addresses: 1 });
+    expect(await remainingFiles([theirScan])).toEqual([theirScan]);
     // This institute's own rows go; the other institute's stay.
     const theirs = await fx.asAdmin((tx) =>
       tx
@@ -802,16 +839,40 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     expect(await remainingFiles([theirPhoto])).toEqual([theirPhoto]);
     expect(await remainingFiles([made.fileIds.photo])).toEqual([]);
 
-    // Once that membership has ended, a new request erases them.
-    await fx.asAdmin((tx) =>
-      tx
-        .update(memberships)
-        .set({ deletedAt: new Date(), deletedBy: inst.userId })
-        .where(eq(memberships.id, there.membershipId)),
-    );
-    const again = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
-    await run(again);
-    expect((await reportOf(again))('ADDRESSES')).toMatchObject({ erased: 1, kept: 0 });
+    // The other way round: the same steps in the other institute take its rows and no others.
+    await addDocument(made.child.userId, 'AADHAAR_CARD');
+    await fx.asAdmin(async (tx) => {
+      await tx.insert(userAddresses).values({
+        tenantId: inst.tenantId,
+        userId: made.child.userId,
+        type: 'PERMANENT',
+        line1: SECRET,
+        city: 'Pune',
+        state: 'MH',
+        postalCode: '411001',
+        ...BY,
+      });
+    });
+    const kept = await records(inst.tenantId);
+    await fx.asAdmin(async (tx) => {
+      const subject = {
+        tenantId: second.tenantId,
+        studentProfileId: randomUUID(),
+        userId: made.child.userId,
+        membershipId: there.membershipId,
+        guardianProfileId: null,
+        sharedHere: false,
+        sharedAnywhere: true,
+      };
+      for (const step of [ERASERS.ADDRESSES[0], ERASERS.AADHAAR_CARD_SCAN[0]]) {
+        expect(await step.count(tx, subject)).toEqual({ erased: 1, kept: 0, reason: null });
+        expect(await step.run(tx, subject)).toMatchObject({ erased: 1, kept: 0, reason: null });
+      }
+    });
+    expect(await records(second.tenantId)).toEqual({ documents: [], addresses: 0 });
+    expect(await records(inst.tenantId)).toEqual(kept);
+    expect(kept).toMatchObject({ addresses: 1 });
+    expect(kept.documents).toContain('AADHAAR_CARD');
   });
 
   it('should keep the photo, numbers and documents of a former student who works here now', async () => {
@@ -837,7 +898,10 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         .where(eq(notifications.id, general)),
     );
     expect(kept?.data).toEqual({ name: SECRET });
-    expect((await reportOf(id))('PHOTO')).toMatchObject({ kept: 3, reason: 'SHARED' });
+    const item = await reportOf(id);
+    expect(item('PHOTO')).toMatchObject({ kept: 3, reason: 'SHARED' });
+    expect(item('ADDRESSES')).toEqual({ key: 'ADDRESSES', erased: 0, kept: 1, reason: 'SHARED' });
+    expect(item('AADHAAR_CARD_SCAN')).toMatchObject({ erased: 1, kept: 1, reason: 'SHARED' });
   });
 
   it('should keep a guardian’s details while another child studies here', async () => {
@@ -1119,6 +1183,11 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
 
     it('should tell whoever may approve every request all of it', async () => {
       const made = await two((id) => run(id));
+      // A former student who works here: the one case in which the person's rows are kept.
+      const worksHere = await home('WITHDRAWN');
+      await fx.join(inst, worksHere.child.userId, inst.roleId);
+      const worksHereId = await approved(worksHere.child, worksHere, EVERYTHING, 'WITHDRAWN');
+      await run(worksHereId);
       const principal = await fx.member(inst, 'principal');
       for (const token of [principal.token, fx.tokenOf(inst)]) {
         const without = (await read(token, made.plainId)).report;
@@ -1128,7 +1197,12 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
         const addresses = (report: typeof shared) =>
           report.items.find((item) => item.key === 'ADDRESSES');
         expect(addresses(without)).toMatchObject({ erased: 1, kept: 0, reason: null });
-        expect(addresses(shared)).toMatchObject({ erased: 0, kept: 1, reason: 'SHARED' });
+        expect(addresses(shared)).toEqual(addresses(without));
+        expect(addresses((await read(token, worksHereId)).report)).toMatchObject({
+          erased: 0,
+          kept: 1,
+          reason: 'SHARED',
+        });
       }
     });
 
@@ -1581,9 +1655,8 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
   describe('a membership given while the run decides', () => {
     const wait = () => new Promise((resolve) => setTimeout(resolve, 300));
 
-    it('should wait for a new membership elsewhere, and keep what it shares', async () => {
+    it('should wait for another role here, and keep what it shares', async () => {
       const made = await home('WITHDRAWN');
-      const { inst: second } = await setUp();
       const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
       const activities = createDataErasureActivities(newRun());
       const input = { tenantId: inst.tenantId, requestId: id };
@@ -1592,10 +1665,10 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
       await fx.asAdmin(async (tx) => {
         await insertOrRestoreMembership(tx, {
           userId: made.child.userId,
-          tenantId: second.tenantId,
-          roleId: second.roleId,
+          tenantId: inst.tenantId,
+          roleId: inst.roleId,
           abilities: [],
-          actorId: second.userId,
+          actorId: inst.userId,
         });
         erasing = activities.eraseItem(input, 'ADDRESSES');
         await wait();
@@ -1607,12 +1680,11 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
 
     it('should wait for a membership brought back, for its documents too', async () => {
       const made = await home('WITHDRAWN');
-      const { inst: second } = await setUp();
-      const there = await fx.join(second, made.child.userId, second.roleId);
+      const there = await fx.join(inst, made.child.userId, inst.roleId);
       await fx.asAdmin((tx) =>
         tx
           .update(memberships)
-          .set({ deletedAt: new Date(), deletedBy: second.userId })
+          .set({ deletedAt: new Date(), deletedBy: inst.userId })
           .where(eq(memberships.id, there.membershipId)),
       );
       const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
@@ -1621,7 +1693,7 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
       await activities.beginErasure(input);
       let erasing: Promise<unknown> | undefined;
       await fx.asAdmin(async (tx) => {
-        await restoreMembership(tx, { membershipId: there.membershipId, actorId: second.userId });
+        await restoreMembership(tx, { membershipId: there.membershipId, actorId: inst.userId });
         erasing = activities.eraseItem(input, 'OTHER_DOCUMENTS');
         await wait();
       });
@@ -1631,7 +1703,6 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
 
     it('should make a membership wait until the step has committed', async () => {
       const made = await home('WITHDRAWN');
-      const { inst: second } = await setUp();
       const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
       const activities = createDataErasureActivities(newRun());
       const input = { tenantId: inst.tenantId, requestId: id };
@@ -1645,10 +1716,10 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
           .asAdmin((other) =>
             insertOrRestoreMembership(other, {
               userId: made.child.userId,
-              tenantId: second.tenantId,
-              roleId: second.roleId,
+              tenantId: inst.tenantId,
+              roleId: inst.roleId,
               abilities: [],
-              actorId: second.userId,
+              actorId: inst.userId,
             }),
           )
           .then(() => {

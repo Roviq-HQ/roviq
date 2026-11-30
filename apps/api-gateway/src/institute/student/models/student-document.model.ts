@@ -14,9 +14,8 @@ registerEnumType(UserDocumentType, {
  * A single uploaded document for a student, used by the "Documents" tab
  * on the student detail page (ROV-167).
  *
- * Backed by the platform-level `user_documents` table (scoped per tenant via
- * the join through `student_profiles → users`). A document may have several
- * files because some are multi-page scans.
+ * Backed by the institute's own `user_documents` rows. A document may have several files
+ * because some are multi-page scans.
  */
 @ObjectType({
   description: 'A user document upload (birth certificate, TC, report card, etc.)',

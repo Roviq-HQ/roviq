@@ -98,6 +98,8 @@ export interface AdminUserIdentifierRecord {
 export interface AdminUserDocumentRecord {
   id: string;
   type: UserDocumentType;
+  /** The institute that holds the document. */
+  instituteName: I18nContent;
   description: string | null;
   files: FileRecord[];
   referenceNumber: string | null;
@@ -109,6 +111,8 @@ export interface AdminUserDocumentRecord {
 export interface AdminUserAddressRecord {
   id: string;
   type: AddressType;
+  /** The institute that holds the address. */
+  instituteName: I18nContent;
   line1: string;
   line2: string | null;
   line3: string | null;

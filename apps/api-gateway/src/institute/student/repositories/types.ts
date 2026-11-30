@@ -63,6 +63,7 @@ export interface StudentStatusRecord {
 export type UserDocumentRecord = typeof userDocuments.$inferSelect;
 
 export interface NewStudentDocumentData {
+  tenantId: string;
   userId: string;
   actorId: string;
   type: UserDocumentType;

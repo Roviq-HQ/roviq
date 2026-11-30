@@ -161,8 +161,8 @@ export class FileDrizzleRepository extends FileRepository {
           pendingBytes: sql<string>`coalesce(sum(${filesLive.sizeBytes}) filter (where ${filesLive.status} = 'PENDING'), 0)`,
         })
         .from(filesLive)
-        // Its own files, plus the files about each of its members. A person in two institutes
-        // counts in full for both: each of them can upload to and read that person's files.
+        // Its own files, plus the files about each of its members: account photos and uploads not
+        // attached yet. Those count in full for every institute the person belongs to.
         .where(
           or(
             eq(filesLive.tenantId, tenantId),
@@ -212,7 +212,13 @@ export class FileDrizzleRepository extends FileRepository {
         .select({ id: userDocumentsLive.id, type: userDocumentsLive.type })
         .from(userDocumentFilesLive)
         .innerJoin(userDocumentsLive, eq(userDocumentsLive.id, userDocumentFilesLive.documentId))
-        .innerJoin(studentProfilesLive, eq(studentProfilesLive.userId, userDocumentsLive.userId))
+        .innerJoin(
+          studentProfilesLive,
+          and(
+            eq(studentProfilesLive.userId, userDocumentsLive.userId),
+            eq(studentProfilesLive.tenantId, userDocumentsLive.tenantId),
+          ),
+        )
         .where(and(eq(userDocumentFilesLive.fileId, fileId), studentReadPredicate(ability, null)))
         .limit(1);
       return rows[0] ?? null;

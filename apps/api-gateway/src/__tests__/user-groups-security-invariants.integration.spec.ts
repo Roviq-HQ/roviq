@@ -80,8 +80,8 @@ const USER_GROUPS_TABLES = [
   'user_profiles',
 ];
 
-// About a person, keyed by user: visible only where the user holds a membership, and the identity
-// numbers only in the institute that recorded them.
+// About a person, keyed by user: the account's profile is visible only where the user holds a
+// membership, the identity numbers, documents and addresses only in the institute that holds them.
 // `resellerReads`: the reseller role reads the names in `user_profiles` and nothing of the others.
 const USER_SCOPED_TABLES: {
   name: string;
@@ -385,12 +385,12 @@ describe('ROV-205 User & Groups security invariants against PostgreSQL', () => {
         foreign.sectionRows[0],
         'INV-0',
       );
-      const personal = [student.userId, foreignStudent.userId];
+      const owners = [
+        { userId: student.userId, tenantId: tenant.tenantId },
+        { userId: foreignStudent.userId, tenantId: foreignTenant.tenantId },
+      ];
       await tx.insert(userIdentifiers).values(
-        [
-          { userId: student.userId, tenantId: tenant.tenantId },
-          { userId: foreignStudent.userId, tenantId: foreignTenant.tenantId },
-        ].map((owner) => ({
+        owners.map((owner) => ({
           createdBy: SYSTEM_USER_ID,
           updatedBy: SYSTEM_USER_ID,
           ...owner,
@@ -399,18 +399,18 @@ describe('ROV-205 User & Groups security invariants against PostgreSQL', () => {
         })),
       );
       await tx.insert(userDocuments).values(
-        personal.map((userId) => ({
+        owners.map((owner) => ({
           createdBy: SYSTEM_USER_ID,
           updatedBy: SYSTEM_USER_ID,
-          userId,
+          ...owner,
           type: UserDocumentType.BIRTH_CERTIFICATE,
         })),
       );
       await tx.insert(userAddresses).values(
-        personal.map((userId) => ({
+        owners.map((owner) => ({
           createdBy: SYSTEM_USER_ID,
           updatedBy: SYSTEM_USER_ID,
-          userId,
+          ...owner,
           type: AddressType.PERMANENT,
           line1: '12 Test Lane',
           city: 'Jaipur',

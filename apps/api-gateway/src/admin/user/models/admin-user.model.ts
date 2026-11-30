@@ -160,6 +160,9 @@ export class AdminUserDocumentModel {
   @Field(() => UserDocumentType)
   type!: UserDocumentType;
 
+  @Field(() => I18nTextScalar, { description: 'The institute that holds the document' })
+  instituteName!: I18nContent;
+
   @Field(() => String, { nullable: true })
   description?: string | null;
 
@@ -189,6 +192,9 @@ export class AdminUserAddressModel {
 
   @Field(() => AddressType)
   type!: AddressType;
+
+  @Field(() => I18nTextScalar, { description: 'The institute that holds the address' })
+  instituteName!: I18nContent;
 
   @Field()
   line1!: string;

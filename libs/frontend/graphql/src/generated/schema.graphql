@@ -625,6 +625,9 @@ type AdminUserAddressModel {
   country: String!
   district: String
   id: ID!
+
+  """The institute that holds the address"""
+  instituteName: I18nText!
   line1: String!
   line2: String
   line3: String
@@ -686,6 +689,9 @@ type AdminUserDocumentModel {
   """
   files: [FileRef!]!
   id: ID!
+
+  """The institute that holds the document"""
+  instituteName: I18nText!
   isVerified: Boolean!
   referenceNumber: String
   rejectionReason: String

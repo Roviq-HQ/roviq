@@ -145,8 +145,8 @@ export class StudentService {
 
   /**
    * Saves a document for a student from files uploaded beforehand. The student must be one
-   * the caller can read in this institute; `user_documents` is platform-level and
-   * written as admin. Files become READY only together with the document row.
+   * the caller can read in this institute, and the document and its files become the institute's
+   * own. Files become READY only together with the document row.
    */
   async uploadDocument(
     input: {
@@ -186,6 +186,7 @@ export class StudentService {
     await this.files.verifyUploads(input.fileIds, DOCUMENT_FILE_PURPOSE);
 
     const { document: inserted, files } = await this.repository.createDocument({
+      tenantId,
       userId,
       actorId,
       type: input.type,
@@ -231,7 +232,7 @@ export class StudentService {
       throw new BusinessException(ErrorCode.STUDENT_NOT_FOUND, 'Document not found');
     }
 
-    const removed = await this.repository.removeDocument(documentId, actorId);
+    const removed = await this.repository.removeDocument(tenantId, documentId, actorId);
     if (!removed) {
       throw new BusinessException(ErrorCode.STUDENT_NOT_FOUND, 'Document not found');
     }

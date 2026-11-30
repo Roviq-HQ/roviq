@@ -204,7 +204,6 @@ const KIND_BY_PATH: Record<string, Kind> = {
 export const KINDS_WITHOUT_INSTITUTE: readonly Kind[] = [
   'auth_providers',
   'impersonation_sessions',
-  'user_documents',
 ];
 
 /** Fixed values for required arguments that are not ids. */

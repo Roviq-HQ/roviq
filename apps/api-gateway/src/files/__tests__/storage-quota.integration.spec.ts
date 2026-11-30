@@ -1,7 +1,8 @@
 /**
  * ROV-302 / ROV-297 — an institute's own files and the files about its members count against
  * the storage its plan allows, an upload over the limit is refused for that institute only, and
- * the platform sees usage per institute. A person in two institutes counts in full for both.
+ * the platform sees usage per institute. A file of a person in two institutes counts in full for
+ * both while no institute owns it, and for its owner only once one does.
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -272,6 +273,23 @@ describe('storage quota and usage (integration)', () => {
     await setStatus(pendingId, 'DELETED');
     const third = await requestUpload(tokenA, 2 * MB);
     expect(third.errors).toBeUndefined();
+  });
+
+  it('counts a scan one institute owns for that institute only, also for a person of both', async () => {
+    const before = { a: await usage(tokenA), b: await usage(tokenB) };
+    const scan = await insertFile(
+      { tenantId: instB.tenantId, subjectUserId: instA.userId },
+      instB.userId,
+      MB,
+      'READY',
+    );
+
+    const after = { a: await usage(tokenA), b: await usage(tokenB) };
+    expect(after.b.data?.storageUsage.usedBytes).toBe(
+      (before.b.data?.storageUsage.usedBytes ?? 0) + MB,
+    );
+    expect(after.a.data?.storageUsage).toEqual(before.a.data?.storageUsage);
+    await setStatus(scan, 'DELETED');
   });
 
   it('shows the platform the storage used by each institute, sortable', async () => {

@@ -111,9 +111,17 @@ describe('deleteStudentDocument (integration)', () => {
         createdBy: SYSTEM_USER_ID,
         updatedBy: SYSTEM_USER_ID,
       });
+      studentUserId = user.id;
+    });
+    studentProfileId = await joinAsStudent(tenant, studentUserId);
+  }
+
+  async function joinAsStudent(owner: TestInstitute, userId: string): Promise<string> {
+    const suffix = randomUUID().slice(0, 8);
+    return withAdmin(app.db, mkAdminCtx(ORIGIN), async (tx) => {
       await tx.insert(tenantUserProfiles).values({
-        tenantId: tenant.tenantId,
-        userId: user.id,
+        tenantId: owner.tenantId,
+        userId,
         firstName: { en: `Student ${suffix}` },
         createdBy: SYSTEM_USER_ID,
         updatedBy: SYSTEM_USER_ID,
@@ -121,9 +129,9 @@ describe('deleteStudentDocument (integration)', () => {
       const [membership] = await tx
         .insert(memberships)
         .values({
-          userId: user.id,
-          roleId: tenant.roleId,
-          tenantId: tenant.tenantId,
+          userId,
+          roleId: owner.roleId,
+          tenantId: owner.tenantId,
           abilities: [],
           createdBy: SYSTEM_USER_ID,
           updatedBy: SYSTEM_USER_ID,
@@ -132,8 +140,8 @@ describe('deleteStudentDocument (integration)', () => {
       const [profile] = await tx
         .insert(studentProfiles)
         .values({
-          tenantId: tenant.tenantId,
-          userId: user.id,
+          tenantId: owner.tenantId,
+          userId,
           membershipId: membership.id,
           admissionNumber: `ADM-${suffix}`,
           admissionDate: '2025-04-01',
@@ -144,16 +152,20 @@ describe('deleteStudentDocument (integration)', () => {
           updatedBy: SYSTEM_USER_ID,
         })
         .returning({ id: studentProfiles.id });
-      studentUserId = user.id;
-      studentProfileId = profile.id;
+      return profile.id;
     });
   }
 
-  async function createDocument(type: UserDocumentType, pages: number): Promise<StoredDocument> {
+  async function createDocument(
+    type: UserDocumentType,
+    pages: number,
+    owner = tenant,
+  ): Promise<StoredDocument> {
     return withAdmin(app.db, mkAdminCtx(ORIGIN), async (tx) => {
       const [document] = await tx
         .insert(userDocuments)
         .values({
+          tenantId: owner.tenantId,
           userId: studentUserId,
           type,
           createdBy: SYSTEM_USER_ID,
@@ -166,6 +178,7 @@ describe('deleteStudentDocument (integration)', () => {
         const [file] = await tx
           .insert(files)
           .values({
+            tenantId: owner.tenantId,
             subjectUserId: studentUserId,
             visibility: 'PRIVATE',
             purpose: 'USER_DOCUMENT',
@@ -174,16 +187,16 @@ describe('deleteStudentDocument (integration)', () => {
             contentType: 'application/pdf',
             sizeBytes: 2048,
             status: 'READY',
-            uploadedBy: tenant.userId,
-            createdBy: tenant.userId,
-            updatedBy: tenant.userId,
+            uploadedBy: owner.userId,
+            createdBy: owner.userId,
+            updatedBy: owner.userId,
           })
           .returning({ id: files.id });
         fileIds.push(file.id);
         pageFileIds.push(file.id);
         await tx.insert(userDocumentFiles).values({
+          tenantId: owner.tenantId,
           documentId: document.id,
-          userId: studentUserId,
           fileId: file.id,
           position,
           createdBy: SYSTEM_USER_ID,
@@ -284,10 +297,8 @@ describe('deleteStudentDocument (integration)', () => {
         await tx.delete(userDocuments).where(inArray(userDocuments.id, documentIds));
       }
       if (fileIds.length > 0) await tx.delete(files).where(inArray(files.id, fileIds));
-      if (studentProfileId) {
-        await tx.delete(studentProfiles).where(eq(studentProfiles.id, studentProfileId));
-      }
       if (studentUserId) {
+        await tx.delete(studentProfiles).where(eq(studentProfiles.userId, studentUserId));
         await tx.delete(tenantUserProfiles).where(eq(tenantUserProfiles.userId, studentUserId));
         await tx.delete(userProfiles).where(eq(userProfiles.userId, studentUserId));
         await tx.delete(memberships).where(eq(memberships.userId, studentUserId));
@@ -390,5 +401,34 @@ describe('deleteStudentDocument (integration)', () => {
     const response = await remove('not-a-uuid', adminToken);
 
     expect(response.errors?.[0]?.extensions?.code).toBe('BAD_REQUEST');
+  });
+
+  it('lets each institute of a person of both remove only its own document', async () => {
+    const otherProfileId = await joinAsStudent(foreignTenant, studentUserId);
+    const here = await createDocument('INCOME_CERTIFICATE', 1);
+    const there = await createDocument('INCOME_CERTIFICATE', 1, foreignTenant);
+    documentsOfTenant.push(here.id);
+
+    // Reads the person as its own student, and still finds no such document.
+    const refused = await remove(here.id, foreignAdminToken);
+    expect(refused.errors?.[0]?.extensions?.code).toBe(ErrorCode.STUDENT_NOT_FOUND);
+    await expectUntouched(here);
+    const alsoRefused = await remove(there.id, adminToken);
+    expect(alsoRefused.errors?.[0]?.extensions?.code).toBe(ErrorCode.STUDENT_NOT_FOUND);
+    await expectUntouched(there);
+
+    const removed = await remove(there.id, foreignAdminToken);
+    expect(removed.errors).toBeUndefined();
+    expect((await stored(there)).row.deletedBy).toBe(foreignTenant.userId);
+    expect((await stored(there)).files.map((file) => file.status)).toEqual(['DELETED']);
+    await expectUntouched(here);
+
+    const own = await remove(here.id, adminToken);
+    expect(own.errors).toBeUndefined();
+    expect((await stored(here)).row.deletedBy).toBe(tenant.userId);
+
+    await withAdmin(app.db, mkAdminCtx(ORIGIN), (tx) =>
+      tx.delete(studentProfiles).where(eq(studentProfiles.id, otherProfileId)),
+    );
   });
 });
