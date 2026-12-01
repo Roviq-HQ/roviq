@@ -185,14 +185,17 @@ export abstract class ExaminationRepository {
     reportCardId: string,
     ability: AppAbility,
   ): Promise<ReportCardInstanceRecord[]>;
-  abstract listReportCardInstancesByStudent(
-    studentProfileId: string,
+  /**
+   * Published instances the ability admits, of the membership's own student profile and of the
+   * children its guardian profile is linked to with open access. Newest first.
+   */
+  abstract listOwnReportCardInstances(
+    membershipId: string,
+    ability: AppAbility,
   ): Promise<ReportCardInstanceRecord[]>;
   abstract publishReportCardInstances(reportCardId: string): Promise<number>;
 
   // ── Generation helpers ─────────────────────────────────────────────────────────
   abstract listExamsInTerm(examTermId: string): Promise<ExamRecord[]>;
   abstract listSubjectTopicsForSubjects(subjectIds: string[]): Promise<SubjectTopicRecord[]>;
-  /** Resolve the student-profile id for a membership (student portal). */
-  abstract findStudentProfileIdByMembership(membershipId: string): Promise<string | null>;
 }

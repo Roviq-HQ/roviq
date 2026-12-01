@@ -55,6 +55,11 @@ export interface UserInfo {
 export interface NavAbility {
   action: AppAction;
   subject: AppSubject;
+  /**
+   * Limits the entry to viewers whose rules reach every row (`all`: a page for staff) or only
+   * their own rows (`own`: a student's, a guardian's children's). Default: both.
+   */
+  reach?: 'all' | 'own';
 }
 
 /**

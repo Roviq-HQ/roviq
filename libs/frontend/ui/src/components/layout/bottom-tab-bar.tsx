@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { cn } from '../../lib/utils';
 import { testIds } from '../../testing/testid-registry';
 import { useAbility } from '../auth/ability-provider';
+import { isNavVisible } from './nav-ability';
 import { useSidebar } from './sidebar';
 import type { BottomNavConfig, NavRegistryEntry } from './types';
 
@@ -69,9 +70,7 @@ export function BottomTabBar({ bottomNav, navRegistry }: BottomTabBarProps) {
     .map((slug) => {
       const entry = navRegistry[slug];
       if (!entry) return null;
-      if (entry.ability && !ability.can(entry.ability.action, entry.ability.subject)) {
-        return null;
-      }
+      if (!isNavVisible(ability, entry.ability)) return null;
       return { slug, href: entry.href, label: entry.label, icon: entry.icon };
     })
     .filter((t): t is ResolvedTab => t !== null)

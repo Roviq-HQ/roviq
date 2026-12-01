@@ -494,8 +494,10 @@ export function useReportCardInstance(
   return { instance: data?.reportCardInstance ?? null, loading };
 }
 export function useMyReportCards() {
-  const { data, loading } = useQuery<{ myReportCards: ReportCardInstance[] }>(MY_REPORT_CARDS);
-  return { instances: data?.myReportCards ?? [], loading };
+  const { data, loading, error, refetch } = useQuery<{ myReportCards: ReportCardInstance[] }>(
+    MY_REPORT_CARDS,
+  );
+  return { instances: data?.myReportCards ?? [], loading, error, refetch };
 }
 export function useAllSubjects() {
   const { data, loading } = useQuery<{ subjects: SubjectRef[] }>(SUBJECTS);

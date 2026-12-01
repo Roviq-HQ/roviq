@@ -163,7 +163,7 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     spec: 'apps/api-gateway/src/institute/examination/__tests__/exam-marks-authorization.integration.spec.ts',
   },
   myReportCards: {
-    how: 'token',
+    how: 'predicate',
     spec: 'apps/api-gateway/src/institute/examination/__tests__/report-card-own-access.integration.spec.ts',
   },
   reportCard: {

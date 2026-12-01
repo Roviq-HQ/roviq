@@ -54,6 +54,7 @@ export {
   PageErrorBoundary,
 } from './components/layout/error-boundary';
 export { ErrorPage, type ErrorPageProps } from './components/layout/error-page';
+export { abilityReach } from './components/layout/nav-ability';
 export { NotFoundPage, type NotFoundPageProps } from './components/layout/not-found-page';
 export { PageHeader } from './components/layout/page-header';
 export {

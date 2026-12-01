@@ -85,14 +85,8 @@ export class ReportCardService {
     return inst;
   }
 
-  /** Published report cards for a student (student/parent portal). */
-  listForStudent(studentProfileId: string): Promise<ReportCardInstanceRecord[]> {
-    return this.repo.listReportCardInstancesByStudent(studentProfileId);
-  }
-
-  /** Published report cards for the signed-in student (resolves profile by membership). */
-  async listForMembership(membershipId: string): Promise<ReportCardInstanceRecord[]> {
-    const profileId = await this.repo.findStudentProfileIdByMembership(membershipId);
-    return profileId ? this.repo.listReportCardInstancesByStudent(profileId) : [];
+  /** The published report cards of the signed-in student, or of the guardian's children. */
+  listOwn(membershipId: string, ability: AppAbility): Promise<ReportCardInstanceRecord[]> {
+    return this.repo.listOwnReportCardInstances(membershipId, ability);
   }
 }
