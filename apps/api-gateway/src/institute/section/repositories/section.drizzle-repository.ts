@@ -11,8 +11,10 @@ import {
   sections,
   sectionsLive,
   softDelete,
+  staffProfilesLive,
   standardsLive,
   studentAcademicsLive,
+  tenantUserProfilesLive,
   type UniqueViolationErrors,
   withTenant,
 } from '@roviq/database';
@@ -20,6 +22,7 @@ import { getRequestContext } from '@roviq/request-context';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { SectionRepository } from './section.repository';
 import type {
+  ClassTeacherOption,
   CreateSectionData,
   SectionRecord,
   SectionWriteResult,
@@ -123,11 +126,14 @@ export class SectionDrizzleRepository extends SectionRepository {
   async findByStandard(standardId: string): Promise<SectionRecord[]> {
     const tenantId = this.getTenantId();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:section'), async (tx) => {
-      return tx
-        .select(liveColumns)
-        .from(sectionsLive)
-        .where(eq(sectionsLive.standardId, standardId))
-        .orderBy(asc(sectionsLive.displayOrder)) as Promise<SectionRecord[]>;
+      return (
+        tx
+          .select(liveColumns)
+          .from(sectionsLive)
+          .where(eq(sectionsLive.standardId, standardId))
+          // id second: equal display orders would change places after every edit of a row.
+          .orderBy(asc(sectionsLive.displayOrder), asc(sectionsLive.id)) as Promise<SectionRecord[]>
+      );
     });
   }
 
@@ -170,7 +176,7 @@ export class SectionDrizzleRepository extends SectionRepository {
           )
           .limit(1);
         if (!standard) return { kind: 'standard_not_found' };
-        if (data.classTeacherId && !(await this.membershipExists(tx, data.classTeacherId))) {
+        if (data.classTeacherId && !(await this.isCurrentStaff(tx, data.classTeacherId))) {
           return { kind: 'class_teacher_not_found' };
         }
 
@@ -216,7 +222,7 @@ export class SectionDrizzleRepository extends SectionRepository {
           .where(eq(sectionsLive.id, id))
           .limit(1);
         if (!section) return { kind: 'section_not_found' };
-        if (data.classTeacherId && !(await this.membershipExists(tx, data.classTeacherId))) {
+        if (data.classTeacherId && !(await this.isCurrentStaff(tx, data.classTeacherId))) {
           return { kind: 'class_teacher_not_found' };
         }
 
@@ -251,11 +257,36 @@ export class SectionDrizzleRepository extends SectionRepository {
     ).catch(mapUniqueViolation(SECTION_TAKEN));
   }
 
-  private async membershipExists(tx: DrizzleDB, membershipId: string): Promise<boolean> {
+  async findClassTeacherOptions(): Promise<ClassTeacherOption[]> {
+    const tenantId = this.getTenantId();
+    return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:section'), async (tx) =>
+      tx
+        .select({
+          membershipId: membershipsLive.id,
+          firstName: tenantUserProfilesLive.firstName,
+          lastName: tenantUserProfilesLive.lastName,
+        })
+        .from(staffProfilesLive)
+        .innerJoin(membershipsLive, eq(membershipsLive.id, staffProfilesLive.membershipId))
+        .innerJoin(
+          tenantUserProfilesLive,
+          and(
+            eq(tenantUserProfilesLive.userId, staffProfilesLive.userId),
+            eq(tenantUserProfilesLive.tenantId, staffProfilesLive.tenantId),
+          ),
+        )
+        .where(eq(membershipsLive.status, 'ACTIVE'))
+        .orderBy(asc(membershipsLive.id)),
+    );
+  }
+
+  /** The membership of a current staff member: what `findClassTeacherOptions` lists. */
+  private async isCurrentStaff(tx: DrizzleDB, membershipId: string): Promise<boolean> {
     const [row] = await tx
       .select({ id: membershipsLive.id })
       .from(membershipsLive)
-      .where(eq(membershipsLive.id, membershipId))
+      .innerJoin(staffProfilesLive, eq(staffProfilesLive.membershipId, membershipsLive.id))
+      .where(and(eq(membershipsLive.id, membershipId), eq(membershipsLive.status, 'ACTIVE')))
       .limit(1);
     return row !== undefined;
   }

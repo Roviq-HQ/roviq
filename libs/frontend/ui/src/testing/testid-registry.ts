@@ -1123,11 +1123,26 @@ export const testIds = {
     sectionDeleteCancelBtn: 'academics-section-delete-cancel-btn',
     sectionDeleteConfirmBtn: 'academics-section-delete-confirm-btn',
     sectionCreateCancelBtn: 'academics-section-create-cancel-btn',
+    // Class teacher: the picker button, or the plain name for a person who may not change it
+    sectionClassTeacher: (sectionId: string) => `academics-section-${sectionId}-class-teacher`,
+    classTeacherSearchInput: 'academics-class-teacher-search-input',
+    classTeacherOption: (membershipId: string) => `academics-class-teacher-option-${membershipId}`,
+    classTeacherRemove: 'academics-class-teacher-remove',
+    classTeacherRetryBtn: 'academics-class-teacher-retry-btn',
     // Subjects
     subjectNewBtn: 'academics-subject-new-btn',
     subjectsTable: 'academics-subjects-table',
     subjectImportBtn: 'academics-subject-import-btn',
     subjectCreateCancelBtn: 'academics-subject-create-cancel-btn',
+    // Sections of an elective subject
+    electiveSectionCount: (subjectId: string) => `academics-elective-${subjectId}-section-count`,
+    electiveSectionsBtn: (subjectId: string) => `academics-elective-${subjectId}-sections-btn`,
+    electiveSectionsRetryBtn: (subjectId: string) => `academics-elective-${subjectId}-retry-btn`,
+    electiveSectionsSheet: 'academics-elective-sections-sheet',
+    electiveSectionsToggleGroup: (group: string) => `academics-elective-sections-toggle-${group}`,
+    electiveSection: (sectionId: string) => `academics-elective-section-${sectionId}`,
+    electiveSectionsCancelBtn: 'academics-elective-sections-cancel-btn',
+    electiveSectionsSaveBtn: 'academics-elective-sections-save-btn',
   },
 
   // ── Institute: admission → applications ───────────────────────────────

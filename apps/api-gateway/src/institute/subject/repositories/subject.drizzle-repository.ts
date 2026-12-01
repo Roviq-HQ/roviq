@@ -5,6 +5,7 @@ import {
   type DrizzleDB,
   mkInstituteCtx,
   sectionSubjects,
+  sectionSubjectsLive,
   sectionsLive,
   softDelete,
   standardSubjects,
@@ -20,6 +21,7 @@ import { SubjectRepository } from './subject.repository';
 import type {
   CreateSubjectData,
   CreateSubjectResult,
+  SectionSubjectLink,
   SubjectLinkFailure,
   SubjectLinkResult,
   SubjectNameOption,
@@ -117,6 +119,29 @@ export class SubjectDrizzleRepository extends SubjectRepository {
     });
   }
 
+  async findSectionLinks(standardId: string): Promise<SectionSubjectLink[]> {
+    const tenantId = this.getTenantId();
+    return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:subject'), async (tx) =>
+      tx
+        .select({
+          subjectId: sectionSubjectsLive.subjectId,
+          sectionId: sectionSubjectsLive.sectionId,
+        })
+        .from(sectionSubjectsLive)
+        .innerJoin(sectionsLive, eq(sectionsLive.id, sectionSubjectsLive.sectionId))
+        .innerJoin(subjectsLive, eq(subjectsLive.id, sectionSubjectsLive.subjectId))
+        .innerJoin(
+          standardSubjectsLive,
+          and(
+            eq(standardSubjectsLive.subjectId, sectionSubjectsLive.subjectId),
+            eq(standardSubjectsLive.standardId, sectionsLive.standardId),
+          ),
+        )
+        .where(eq(sectionsLive.standardId, standardId))
+        .orderBy(asc(sectionSubjectsLive.subjectId), asc(sectionSubjectsLive.sectionId)),
+    );
+  }
+
   async findByAcademicYear(academicYearId: string): Promise<SubjectNameOption[]> {
     const tenantId = this.getTenantId();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:subject'), async (tx) => {
@@ -154,7 +179,12 @@ export class SubjectDrizzleRepository extends SubjectRepository {
         const found = await tx
           .select({ id: sectionsLive.id })
           .from(sectionsLive)
-          .where(inArray(sectionsLive.id, sectionIds));
+          .where(
+            and(
+              inArray(sectionsLive.id, sectionIds),
+              inArray(sectionsLive.standardId, standardIds),
+            ),
+          );
         if (found.length !== sectionIds.length) return { kind: 'section_not_found' };
       }
 
@@ -276,6 +306,23 @@ export class SubjectDrizzleRepository extends SubjectRepository {
             isNull(standardSubjects.deletedAt),
           ),
         );
+      const classSections = await tx
+        .select({ id: sectionsLive.id })
+        .from(sectionsLive)
+        .where(eq(sectionsLive.standardId, standardId));
+      await tx
+        .update(sectionSubjects)
+        .set({ deletedAt: new Date(), deletedBy: userId, updatedBy: userId })
+        .where(
+          and(
+            eq(sectionSubjects.subjectId, subjectId),
+            inArray(
+              sectionSubjects.sectionId,
+              classSections.map((section) => section.id),
+            ),
+            isNull(sectionSubjects.deletedAt),
+          ),
+        );
       return { kind: 'ok' };
     });
   }
@@ -286,6 +333,9 @@ export class SubjectDrizzleRepository extends SubjectRepository {
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:subject'), async (tx) => {
       const missing = await this.missingForSectionLink(tx, subjectId, sectionId);
       if (missing) return missing;
+      if (!(await this.taughtInClassOf(tx, subjectId, sectionId))) {
+        return { kind: 'section_not_found' };
+      }
       await tx
         .insert(sectionSubjects)
         .values({ tenantId, subjectId, sectionId, createdBy: userId, updatedBy: userId })
@@ -350,5 +400,20 @@ export class SubjectDrizzleRepository extends SubjectRepository {
       .where(eq(sectionsLive.id, sectionId))
       .limit(1);
     return section ? null : { kind: 'section_not_found' };
+  }
+
+  /** Whether the section's standard teaches the subject. */
+  private async taughtInClassOf(
+    tx: DrizzleDB,
+    subjectId: string,
+    sectionId: string,
+  ): Promise<boolean> {
+    const [row] = await tx
+      .select({ id: standardSubjectsLive.id })
+      .from(standardSubjectsLive)
+      .innerJoin(sectionsLive, eq(sectionsLive.standardId, standardSubjectsLive.standardId))
+      .where(and(eq(sectionsLive.id, sectionId), eq(standardSubjectsLive.subjectId, subjectId)))
+      .limit(1);
+    return row !== undefined;
   }
 }

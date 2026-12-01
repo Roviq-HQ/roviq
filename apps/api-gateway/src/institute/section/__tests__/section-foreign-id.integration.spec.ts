@@ -10,6 +10,7 @@ import {
   mkAdminCtx,
   SYSTEM_USER_ID,
   sections,
+  staffProfiles,
   standards,
   withAdmin,
 } from '@roviq/database';
@@ -168,6 +169,15 @@ describe('section: another institute id (ROV-293)', () => {
           ...BY,
         })
         .returning({ id: sections.id });
+      // Only a current staff member may be a class teacher.
+      await tx.insert(staffProfiles).values({
+        tenantId: inst.tenantId,
+        userId: inst.userId,
+        membershipId: inst.membershipId,
+        employeeId: `EMP-${randomUUID().slice(0, 8)}`,
+        dateOfJoining: '2025-06-01',
+        ...BY,
+      });
       return {
         yearId: year.id,
         standardId: standard.id,

@@ -8,7 +8,7 @@ import { StandardRepository } from '../standard/repositories/standard.repository
 import type { CreateSectionInput } from './dto/create-section.input';
 import type { UpdateSectionInput } from './dto/update-section.input';
 import { SectionRepository } from './repositories/section.repository';
-import type { SectionRecord, SectionWriteResult } from './repositories/types';
+import type { ClassTeacherOption, SectionRecord, SectionWriteResult } from './repositories/types';
 
 @Injectable()
 export class SectionService {
@@ -89,6 +89,10 @@ export class SectionService {
     return record;
   }
 
+  async findClassTeacherOptions(): Promise<ClassTeacherOption[]> {
+    return this.repo.findClassTeacherOptions();
+  }
+
   async assignClassTeacher(sectionId: string, classTeacherId: string): Promise<SectionRecord> {
     const record = this.unwrap(await this.repo.update(sectionId, { classTeacherId }), sectionId);
     this.eventBus.emit(EVENT_PATTERNS.SECTION.teacher_assigned, {
@@ -118,7 +122,7 @@ export class SectionService {
       case 'class_teacher_not_found':
         throw new BusinessException(
           ErrorCode.MEMBERSHIP_NOT_FOUND,
-          'Class teacher is not a member of this institute',
+          'Class teacher is not a current staff member of this institute',
         );
     }
   }

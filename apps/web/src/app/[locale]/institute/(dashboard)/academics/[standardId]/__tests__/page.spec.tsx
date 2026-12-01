@@ -1,17 +1,19 @@
 import '@testing-library/jest-dom/vitest';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import type { RawRuleOf } from '@casl/ability';
-import { type AppAbility, GenderRestriction } from '@roviq/common-types';
+import { type AppAbility, GenderRestriction, SubjectType } from '@roviq/common-types';
 import { TooltipProvider } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as React from 'react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import errorEn from '../../../../../../../../messages/en/error.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
-import type { Section } from '../../use-academics';
+import type { Section, Subject } from '../../use-academics';
+import type { SectionSubjectLink } from '../../use-section-subjects';
 
 const { instituteAcademics: ids } = testIds;
 
@@ -37,6 +39,7 @@ const deleteSectionMock = vi.fn();
 const createSectionMock = vi.fn();
 const createSubjectMock = vi.fn();
 const sectionsState: { sections: Section[] } = { sections: [] };
+const subjectsState: { subjects: Subject[] } = { subjects: [] };
 
 vi.mock('../../use-academics', () => ({
   useStandards: () => ({ standards: [], loading: false, error: undefined, refetch: vi.fn() }),
@@ -47,7 +50,7 @@ vi.mock('../../use-academics', () => ({
     refetch: vi.fn(),
   }),
   useSubjectsByStandard: () => ({
-    subjects: [],
+    subjects: subjectsState.subjects,
     loading: false,
     error: undefined,
     refetch: vi.fn(),
@@ -55,6 +58,17 @@ vi.mock('../../use-academics', () => ({
   useCreateSection: () => ({ createSection: createSectionMock, loading: false }),
   useCreateSubject: () => ({ createSubject: createSubjectMock, loading: false }),
   useDeleteSection: () => ({ deleteSection: deleteSectionMock, loading: false }),
+}));
+
+const saveSections = vi.fn();
+let linksChanged: () => void = () => undefined;
+vi.mock('../../use-section-subjects', () => ({
+  useSectionSubjectLinks: () => {
+    const [links, setLinks] = React.useState<SectionSubjectLink[]>([]);
+    linksChanged = () => setLinks((current) => [...current]);
+    return { links, loading: false, error: undefined, refetch: vi.fn() };
+  },
+  useSaveSubjectSections: () => saveSections,
 }));
 
 vi.mock('sonner', () => ({
@@ -75,6 +89,7 @@ function section(id: string, name: string): Section {
     batchStatus: null,
     capacity: 40,
     classTeacherId: null,
+    classTeacher: null,
     currentStrength: 12,
     endTime: null,
     startTime: null,
@@ -237,5 +252,60 @@ describe('StandardDetailPage section create', () => {
     expect(await within(dialog).findByText(errorEn.SECTION_NAME_DUPLICATE)).toBeInTheDocument();
     expect(within(dialog).queryByText('raw server text')).toBeNull();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('StandardDetailPage elective sections', () => {
+  const BIOTECH: Subject = {
+    __typename: 'SubjectModel',
+    id: 'sub-bio',
+    name: 'Biotechnology',
+    shortName: null,
+    boardCode: null,
+    type: SubjectType.ACADEMIC,
+    isMandatory: false,
+    hasPractical: false,
+    theoryMarks: 80,
+    practicalMarks: 0,
+    internalMarks: 20,
+    isElective: true,
+    electiveGroup: null,
+    createdAt: '2026-04-01T00:00:00Z',
+    updatedAt: '2026-04-01T00:00:00Z',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    saveSections.mockReset();
+    sectionsState.sections = [SECTION_B];
+    subjectsState.subjects = [BIOTECH, { ...BIOTECH, id: 'sub-maths', isElective: false }];
+  });
+
+  it('should offer the sections of an elective subject only', async () => {
+    renderPage();
+    await userEvent.click(screen.getByTestId(ids.standardSubjectsTab));
+
+    expect(screen.getByTestId(ids.electiveSectionsBtn('sub-bio'))).toBeInTheDocument();
+    expect(screen.queryByTestId(ids.electiveSectionsBtn('sub-maths'))).toBeNull();
+  });
+
+  it('should keep the open sheet and its choices when a failed save reads the links again', async () => {
+    saveSections.mockImplementation(async () => {
+      act(() => linksChanged());
+      throw new Error('network');
+    });
+    renderPage();
+    await userEvent.click(screen.getByTestId(ids.standardSubjectsTab));
+    await userEvent.click(screen.getByTestId(ids.electiveSectionsBtn('sub-bio')));
+    await userEvent.click(await screen.findByTestId(ids.electiveSection(SECTION_B.id)));
+    await userEvent.click(screen.getByTestId(ids.electiveSectionsSaveBtn));
+
+    expect(await screen.findByTestId(testIds.form.submitError)).toBeInTheDocument();
+    expect(saveSections).toHaveBeenCalledExactlyOnceWith(
+      'sub-bio',
+      { added: [SECTION_B.id], removed: [] },
+      expect.any(Function),
+    );
+    expect(screen.getByTestId(ids.electiveSection(SECTION_B.id))).toBeChecked();
   });
 });

@@ -46,6 +46,14 @@ const SUBJECTS_BY_STANDARD = /* GraphQL */ `
     }
   }
 `;
+const SECTION_LINKS = /* GraphQL */ `
+  query SectionSubjectLinks($standardId: ID!) {
+    sectionSubjectLinks(standardId: $standardId) {
+      subjectId
+      sectionId
+    }
+  }
+`;
 const SUBJECTS_BY_YEAR = /* GraphQL */ `
   query SubjectsByAcademicYear($academicYearId: ID) {
     subjectsByAcademicYear(academicYearId: $academicYearId) {
@@ -258,6 +266,26 @@ describe('subject: another institute id (ROV-293)', () => {
     expect(own.data?.subjectsByStandard).toEqual([{ id: a.subjectId }]);
     expect(foreign.errors).toBeUndefined();
     expect(foreign.data?.subjectsByStandard).toEqual([]);
+  });
+
+  it('sectionSubjectLinks should list its own standard and nothing of another institute standard', async () => {
+    const own = await request<{ sectionSubjectLinks: unknown[] }>({
+      query: SECTION_LINKS,
+      variables: { standardId: a.standardId },
+      token: tokenA,
+    });
+    const foreign = await request<{ sectionSubjectLinks: unknown[] }>({
+      query: SECTION_LINKS,
+      variables: { standardId: b.standardId },
+      token: tokenA,
+    });
+
+    expect(own.errors).toBeUndefined();
+    expect(own.data?.sectionSubjectLinks).toEqual([
+      { subjectId: a.subjectId, sectionId: a.sectionId },
+    ]);
+    expect(foreign.errors).toBeUndefined();
+    expect(foreign.data?.sectionSubjectLinks).toEqual([]);
   });
 
   it('subjectsByAcademicYear should list its own year and nothing of another institute year', async () => {

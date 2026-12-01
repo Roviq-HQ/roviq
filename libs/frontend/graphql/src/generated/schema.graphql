@@ -1571,6 +1571,15 @@ input ChangeStudentClassInput {
   studentAcademicId: ID!
 }
 
+"""A class teacher, or a staff member who may become one: names only."""
+type ClassTeacherModel {
+  firstName: I18nText!
+  lastName: I18nText
+
+  """Membership id; matches `SectionModel.classTeacherId`."""
+  membershipId: ID!
+}
+
 """Clear one assignment cell."""
 input ClearTimetableEntryInput {
   dayOfWeek: String!
@@ -2393,7 +2402,7 @@ input CreateSubjectInput {
   practicalMarks: Int
 
   """
-  Sections this subject is directly assigned to (overrides standard-level assignment).
+  Sections this subject is directly assigned to (overrides standard-level assignment). Each must be of one of `standardIds`.
   """
   sectionIds: [ID!]
 
@@ -5002,12 +5011,14 @@ type Mutation {
   """Permanently retire a timetable (→ ARCHIVED)."""
   archiveTimetable(id: ID!): TimetableModel!
 
-  """Set the class teacher for a section. Returns the updated section."""
+  """
+  Set the class teacher for a section: the membership of a current staff member. To remove one, call `updateSection` with `classTeacherId: null`.
+  """
   assignClassTeacher(classTeacherId: ID!, sectionId: ID!): SectionModel!
   assignPlanToInstitute(input: AssignPlanInput!): AssignPlanResult!
 
   """
-  Link the subject to a section (idempotent). Returns the subject for cache-update parity.
+  Link the subject to a section (idempotent). The section’s standard must teach the subject. Returns the subject for cache-update parity.
   """
   assignSubjectToSection(sectionId: ID!, subjectId: ID!): SubjectModel!
 
@@ -5323,7 +5334,9 @@ type Mutation {
   """Remove the subject from a section (idempotent). Returns the subject."""
   removeSubjectFromSection(sectionId: ID!, subjectId: ID!): SubjectModel!
 
-  """Remove the subject from a standard (idempotent). Returns the subject."""
+  """
+  Remove the subject from a standard and from its sections (idempotent). Returns the subject.
+  """
   removeSubjectFromStandard(standardId: ID!, subjectId: ID!): SubjectModel!
   removeTimetablePeriod(periodId: ID!, timetableId: ID!): Boolean!
   removeTimetableSection(sectionId: ID!, timetableId: ID!): Boolean!
@@ -6451,6 +6464,11 @@ type Query {
   Whether the caller may view as this user: an active member of the same institute whose every role ranks below the caller. Same rule as impersonateUser.
   """
   canImpersonateUser(targetUserId: String!): Boolean!
+
+  """
+  Current staff members who may be a class teacher. A suspended or ended membership is left out.
+  """
+  classTeacherOptions: [ClassTeacherModel!]!
   coScholasticAreas: [CoScholasticAreaModel!]!
 
   """
@@ -6781,6 +6799,9 @@ type Query {
 
   """Fetch a section by id."""
   section(id: ID!): SectionModel!
+
+  """Which of the standard’s sections each subject is taught in."""
+  sectionSubjectLinks(standardId: ID!): [SectionSubjectLinkModel!]!
 
   """
   Weekly grid for a section. Defaults to the active timetable covering the section.
@@ -7702,6 +7723,11 @@ type SectionModel {
   academicYearId: String!
   batchStatus: BatchStatus
   capacity: Int
+
+  """
+  The person named by `classTeacherId`; null when none is set or the person is not on the staff now.
+  """
+  classTeacher: ClassTeacherModel
   classTeacherId: String
   createdAt: DateTime!
   currentStrength: Int!
@@ -7738,6 +7764,12 @@ type SectionStrengthNormsModel {
   exemptionAllowed: Boolean!
   hardMax: Float!
   optimal: Float!
+}
+
+"""A subject taught in a section."""
+type SectionSubjectLinkModel {
+  sectionId: ID!
+  subjectId: ID!
 }
 
 """Latest health check result for one platform dependency"""

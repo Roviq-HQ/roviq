@@ -594,17 +594,7 @@ describe('Institute scope E2E', () => {
       assert(subjectsByStdRes.data);
       expect(subjectsByStdRes.data.subjectsByStandard.length).toBeGreaterThanOrEqual(1);
 
-      const removeStdRes = await gql<{ removeSubjectFromStandard: SubjectModel }>(
-        `mutation Remove($subjectId: ID!, $standardId: ID!) {
-          removeSubjectFromStandard(subjectId: $subjectId, standardId: $standardId) { id }
-        }`,
-        { subjectId, standardId },
-        instToken,
-      );
-      expect(removeStdRes.errors).toBeUndefined();
-      expect(removeStdRes.data?.removeSubjectFromStandard.id).toBe(subjectId);
-
-      // ── Subject ↔ Section ──
+      // ── Subject ↔ Section (only while the section's class teaches the subject) ──
       const assignSecRes = await gql<{ assignSubjectToSection: SubjectModel }>(
         `mutation Assign($subjectId: ID!, $sectionId: ID!) {
           assignSubjectToSection(subjectId: $subjectId, sectionId: $sectionId) { id }
@@ -624,6 +614,16 @@ describe('Institute scope E2E', () => {
       );
       expect(removeSecRes.errors).toBeUndefined();
       expect(removeSecRes.data?.removeSubjectFromSection.id).toBe(subjectId);
+
+      const removeStdRes = await gql<{ removeSubjectFromStandard: SubjectModel }>(
+        `mutation Remove($subjectId: ID!, $standardId: ID!) {
+          removeSubjectFromStandard(subjectId: $subjectId, standardId: $standardId) { id }
+        }`,
+        { subjectId, standardId },
+        instToken,
+      );
+      expect(removeStdRes.errors).toBeUndefined();
+      expect(removeStdRes.data?.removeSubjectFromStandard.id).toBe(subjectId);
 
       // ── Teacher RBAC ──
       const teacherListStdRes = await gql<{ standards: StandardModel[] }>(

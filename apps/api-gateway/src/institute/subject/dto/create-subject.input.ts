@@ -123,7 +123,7 @@ export class CreateSubjectInput {
   @Field(() => [ID], {
     nullable: true,
     description:
-      'Sections this subject is directly assigned to (overrides standard-level assignment).',
+      'Sections this subject is directly assigned to (overrides standard-level assignment). Each must be of one of `standardIds`.',
   })
   sectionIds?: string[];
 }
