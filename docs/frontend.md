@@ -380,6 +380,11 @@ Sidebar items (`NavItem` in `navGroups`) take the same optional `ability`.
 before the sidebar, drawer and command palette render, so a gated page never
 shows a link that leads to a forbidden screen.
 
+Where staff and students or guardians hold the same pair but use different pages, the `ability`
+also takes `reach`: `all` shows the entry to a viewer with a rule without conditions (staff), `own`
+to one whose every rule has conditions (their own rows). "Report cards" and "My report cards" use
+it. `abilityReach()` from `@roviq/ui` answers the same question on a page.
+
 ### Quick actions
 
 The top-bar **Quick actions** button (and Ctrl/⌘+K) opens the command palette. Its first group is

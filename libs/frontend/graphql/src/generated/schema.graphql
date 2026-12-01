@@ -6703,7 +6703,9 @@ type Query {
   """Get current user profile based on membership type"""
   myProfile: MyProfile!
 
-  """Published report cards for the signed-in student."""
+  """
+  Published report cards of the signed-in student, or of the children a signed-in guardian is linked to. Empty for staff.
+  """
   myReportCards: [ReportCardInstanceModel!]!
   mySessions(
     """Identifies the current session without returning token hashes."""

@@ -46,6 +46,9 @@ describe('report cards: a student and a parent read only their own (ROV-217)', (
   let staffToken: string;
   let studentToken: string;
   let parentToken: string;
+  let parentUserId: string;
+  let parentMembershipId: string;
+  let guardianProfileId: string;
   /** On `fx.draftCardId`: published for the student and for a classmate. */
   let ownPublished: string;
   let classmatePublished: string;
@@ -110,6 +113,8 @@ describe('report cards: a student and a parent read only their own (ROV-217)', (
     });
 
     const parent = await createTestTeacher(result.db, inst.tenantId);
+    parentUserId = parent.userId;
+    parentMembershipId = parent.membershipId;
     parentToken = createInstituteToken({
       sub: parent.userId,
       tenantId: inst.tenantId,
@@ -127,9 +132,10 @@ describe('report cards: a student and a parent read only their own (ROV-217)', (
           ...BY,
         })
         .returning({ id: guardianProfiles.id });
+      guardianProfileId = guardian.id;
       await tx.insert(studentGuardianLinks).values({
         tenantId: inst.tenantId,
-        guardianProfileId: guardian.id,
+        guardianProfileId,
         studentProfileId: fx.student.profileId,
         relationship: GuardianRelationship.MOTHER,
         ...BY,
@@ -249,15 +255,135 @@ describe('report cards: a student and a parent read only their own (ROV-217)', (
     }
   });
 
-  it('should answer myReportCards with the published cards of the signed-in student only', async () => {
-    const MINE = '{ myReportCards { id } }';
-    const own = await ask<{ myReportCards: { id: string }[] }>(MINE, {}, studentToken);
-    expect(own.errors).toBeUndefined();
-    expect(own.data?.myReportCards.map((row) => row.id)).toEqual([ownPublished]);
+  describe('myReportCards', () => {
+    const MINE = '{ myReportCards { id studentProfileId status } }';
 
-    // A parent is not a student: the query reads the caller's own student profile.
-    const parent = await ask<{ myReportCards: { id: string }[] }>(MINE, {}, parentToken);
-    expect(parent.errors).toBeUndefined();
-    expect(parent.data?.myReportCards).toEqual([]);
+    const mine = async (token: string) => {
+      const res = await ask<{ myReportCards: { id: string }[] }>(MINE, {}, token);
+      expect(res.errors).toBeUndefined();
+      return res.data?.myReportCards.map((row) => row.id).sort();
+    };
+
+    const linkOtherStudent = (change: { accessRevokedAt?: Date; accessRevokedBy?: string } = {}) =>
+      asAdmin(async (tx) => {
+        const [link] = await tx
+          .insert(studentGuardianLinks)
+          .values({
+            tenantId: inst.tenantId,
+            guardianProfileId,
+            studentProfileId: fx.otherStudent.profileId,
+            relationship: GuardianRelationship.MOTHER,
+            ...change,
+            ...BY,
+          })
+          .returning({ id: studentGuardianLinks.id });
+        return link.id;
+      });
+
+    const unlink = (id: string) =>
+      asAdmin((tx) =>
+        tx
+          .update(studentGuardianLinks)
+          .set({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID })
+          .where(eq(studentGuardianLinks.id, id)),
+      );
+
+    it('should answer a student only their own published cards', async () => {
+      expect(await mine(studentToken)).toEqual([ownPublished]);
+    });
+
+    it('should answer a guardian the published card of the one linked child', async () => {
+      expect(await mine(parentToken)).toEqual([ownPublished]);
+    });
+
+    it('should answer a guardian of two children the published cards of both', async () => {
+      const link = await linkOtherStudent();
+
+      // Not `fx.instanceId`: the first child's other card is generated, not published.
+      expect(await mine(parentToken)).toEqual([ownPublished, classmatePublished].sort());
+
+      await unlink(link);
+      expect(await mine(parentToken)).toEqual([ownPublished]);
+    });
+
+    it('should leave out a child whose link access the institute closed', async () => {
+      const link = await linkOtherStudent({
+        accessRevokedAt: new Date(),
+        accessRevokedBy: SYSTEM_USER_ID,
+      });
+
+      expect(await mine(parentToken)).toEqual([ownPublished]);
+
+      await unlink(link);
+    });
+
+    it('should answer nothing to staff, who read every card elsewhere', async () => {
+      expect(await mine(staffToken)).toEqual([]);
+    });
+
+    it('should leave out a linked child the ability does not admit', async () => {
+      const onlyOther = await asAdmin(async (tx) => {
+        const [role] = await tx
+          .insert(roles)
+          .values({
+            tenantId: inst.tenantId,
+            name: { en: `narrow ${randomUUID().slice(0, 8)}` },
+            abilities: [
+              {
+                action: 'read',
+                subject: 'ReportCard',
+                conditions: { studentProfileId: fx.otherStudent.profileId, status: 'PUBLISHED' },
+              },
+            ],
+            ...BY,
+          })
+          .returning({ id: roles.id });
+        return role.id;
+      });
+      const token = createInstituteToken({
+        sub: parentUserId,
+        tenantId: inst.tenantId,
+        membershipId: parentMembershipId,
+        roleId: onlyOther,
+      });
+
+      // Admitted by the ability but not a child; a child but not admitted by the ability.
+      expect(await mine(token)).toEqual([]);
+    });
+
+    it('should answer nothing to a guardian of another institute', async () => {
+      const other = await createTestInstitute(result.db);
+      const foreign = await createTestTeacher(result.db, other.tenantId);
+      const roleId = await asAdmin(async (tx) => {
+        const [role] = await tx
+          .insert(roles)
+          .values({
+            tenantId: other.tenantId,
+            name: { en: `parent ${randomUUID().slice(0, 8)}` },
+            abilities: DEFAULT_ROLE_ABILITIES.parent,
+            ...BY,
+          })
+          .returning({ id: roles.id });
+        await tx
+          .update(memberships)
+          .set({ roleId: role.id, abilities: [] })
+          .where(eq(memberships.id, foreign.membershipId));
+        await tx.insert(guardianProfiles).values({
+          tenantId: other.tenantId,
+          userId: foreign.userId,
+          membershipId: foreign.membershipId,
+          ...BY,
+        });
+        return role.id;
+      });
+
+      const token = createInstituteToken({
+        sub: foreign.userId,
+        tenantId: other.tenantId,
+        membershipId: foreign.membershipId,
+        roleId,
+      });
+      expect(await mine(token)).toEqual([]);
+    });
   });
 });

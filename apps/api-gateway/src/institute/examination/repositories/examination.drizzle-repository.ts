@@ -30,6 +30,7 @@ import {
   gradeBandsLive,
   gradingSchemes,
   gradingSchemesLive,
+  guardianProfilesLive,
   i18nDisplay,
   mapUniqueViolation,
   membershipsLive,
@@ -43,6 +44,7 @@ import {
   staffProfilesLive,
   standardsLive,
   studentAcademicsLive,
+  studentGuardianLinksLive,
   studentProfilesLive,
   subjectsLive,
   subjectTopics,
@@ -52,7 +54,7 @@ import {
   withTenant,
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, asc, between, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, between, count, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { ExaminationRepository } from './examination.repository';
 import { reportCardInScope, reportCardInstanceInScope } from './report-card-scope';
 import type {
@@ -1563,20 +1565,46 @@ export class ExaminationDrizzleRepository extends ExaminationRepository {
     });
   }
 
-  async listReportCardInstancesByStudent(
-    studentProfileId: string,
+  async listOwnReportCardInstances(
+    membershipId: string,
+    ability: AppAbility,
   ): Promise<ReportCardInstanceRecord[]> {
     return withTenant(this.db, this.ctx(), async (tx) => {
+      const own = tx
+        .select({ id: studentProfilesLive.id })
+        .from(studentProfilesLive)
+        .where(eq(studentProfilesLive.membershipId, membershipId));
+      const children = tx
+        .select({ id: studentGuardianLinksLive.studentProfileId })
+        .from(studentGuardianLinksLive)
+        .innerJoin(
+          guardianProfilesLive,
+          eq(guardianProfilesLive.id, studentGuardianLinksLive.guardianProfileId),
+        )
+        .where(
+          and(
+            eq(guardianProfilesLive.membershipId, membershipId),
+            isNull(studentGuardianLinksLive.accessRevokedAt),
+          ),
+        );
       return tx
         .select()
         .from(reportCardInstancesLive)
         .where(
           and(
-            eq(reportCardInstancesLive.studentProfileId, studentProfileId),
             eq(reportCardInstancesLive.status, 'PUBLISHED'),
+            // Staff read every card of the institute, and none of them is their own.
+            or(
+              inArray(reportCardInstancesLive.studentProfileId, own),
+              inArray(reportCardInstancesLive.studentProfileId, children),
+            ),
+            reportCardInstanceInScope(ability, reportCardInstancesLive.id),
           ),
         )
-        .orderBy(desc(reportCardInstancesLive.createdAt)) as Promise<ReportCardInstanceRecord[]>;
+        .orderBy(
+          desc(reportCardInstancesLive.createdAt),
+          desc(reportCardInstancesLive.id),
+        ) as Promise<ReportCardInstanceRecord[]>;
     });
   }
 
@@ -1605,17 +1633,6 @@ export class ExaminationDrizzleRepository extends ExaminationRepository {
         .select(examCols)
         .from(examsLive)
         .where(eq(examsLive.examTermId, examTermId)) as Promise<ExamRecord[]>;
-    });
-  }
-
-  async findStudentProfileIdByMembership(membershipId: string): Promise<string | null> {
-    return withTenant(this.db, this.ctx(), async (tx) => {
-      const rows = await tx
-        .select({ id: studentProfilesLive.id })
-        .from(studentProfilesLive)
-        .where(eq(studentProfilesLive.membershipId, membershipId))
-        .limit(1);
-      return rows[0]?.id ?? null;
     });
   }
 }

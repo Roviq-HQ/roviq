@@ -196,12 +196,16 @@ export class ReportCardResolver {
   }
 
   @Query(() => [ReportCardInstanceModel], {
-    description: 'Published report cards for the signed-in student.',
+    description:
+      'Published report cards of the signed-in student, or of the children a signed-in guardian is linked to. Empty for staff.',
   })
   @CheckAbility({ action: 'read', subject: 'ReportCard', rows: 'scoped' })
-  myReportCards(@CurrentUser() user: AuthUser): Promise<ReportCardInstanceRecord[]> {
+  myReportCards(
+    @CurrentUser() user: AuthUser,
+    @CurrentAbility() ability: AppAbility,
+  ): Promise<ReportCardInstanceRecord[]> {
     assertTenantContext(user);
-    return this.cards.listForMembership(user.membershipId);
+    return this.cards.listOwn(user.membershipId, ability);
   }
 
   @Query(() => String, { description: 'Base64-encoded report-card PDF.' })

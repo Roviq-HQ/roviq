@@ -181,7 +181,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
       href: '/examinations/report-cards',
       icon: FileText,
       label: t('reportCards'),
-      ability: { action: 'read', subject: 'ReportCard' },
+      ability: { action: 'read', subject: 'ReportCard', reach: 'all' },
     },
     [NAV_SLUGS.gradingSchemes]: {
       href: '/examinations/grading-schemes',
@@ -193,7 +193,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
       href: '/examinations/report-cards/my',
       icon: FileText,
       label: t('myReportCards'),
-      ability: { action: 'read', subject: 'ReportCard' },
+      ability: { action: 'read', subject: 'ReportCard', reach: 'own' },
     },
     [NAV_SLUGS.attendance]: {
       href: '/attendance',

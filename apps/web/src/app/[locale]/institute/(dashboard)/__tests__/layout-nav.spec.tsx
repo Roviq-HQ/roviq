@@ -70,6 +70,20 @@ describe('Institute sidebar abilities', () => {
     expect(sidebarItem(href).ability).toEqual({ action: 'read', subject });
   });
 
+  it('shows the staff report cards to staff and the own ones to students and guardians', () => {
+    renderWithProviders(
+      <InstituteDashboard>
+        <div />
+      </InstituteDashboard>,
+    );
+    const pair = { action: 'read', subject: 'ReportCard' };
+
+    expect(sidebarItem('/examinations/report-cards').ability).toEqual({ ...pair, reach: 'all' });
+    expect(sidebarItem('/examinations/report-cards/my').ability).toEqual({ ...pair, reach: 'own' });
+    expect(captured.config?.navRegistry?.reportCards.ability).toEqual({ ...pair, reach: 'all' });
+    expect(captured.config?.navRegistry?.myReportCards.ability).toEqual({ ...pair, reach: 'own' });
+  });
+
   it('keeps the pages every member may open ungated', () => {
     renderWithProviders(
       <InstituteDashboard>
