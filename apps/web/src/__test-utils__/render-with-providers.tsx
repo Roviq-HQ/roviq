@@ -60,7 +60,13 @@ export function renderWithProviders(
 
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <MockedProvider mocks={apolloMocks} link={apolloLink} cache={apolloCache}>
+      <MockedProvider
+        mocks={apolloMocks}
+        link={apolloLink}
+        cache={apolloCache}
+        // Its ten-second timer outlives the test environment of a slow file.
+        devtools={{ enabled: false }}
+      >
         <NextIntlClientProvider
           locale={locale}
           messages={messages}
