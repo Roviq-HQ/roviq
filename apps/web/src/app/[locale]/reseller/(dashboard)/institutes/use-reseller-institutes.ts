@@ -1,5 +1,5 @@
-import type { ApolloCache } from '@apollo/client';
-import { gql, useMutation, useQuery } from '@roviq/graphql';
+import type { ApolloCache, ApolloClient } from '@apollo/client';
+import { gql, useApolloClient, useMutation, useQuery } from '@roviq/graphql';
 import type {
   InstituteAffiliationModel,
   InstituteGroupConnection,
@@ -44,12 +44,17 @@ const RESELLER_INSTITUTES_QUERY = gql`
   }
 `;
 
+const PAGE_SIZE = 20;
+/** The server's limit for one page. */
+const MAX_PAGE_SIZE = 100;
+
 export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
+  const client = useApolloClient();
   const { data, loading, error, fetchMore, refetch } = useQuery<
     ResellerInstitutesQuery,
     ResellerInstitutesQueryVariables
   >(RESELLER_INSTITUTES_QUERY, {
-    variables: { filter: { first: 20, ...filter } },
+    variables: { filter: { first: PAGE_SIZE, ...filter } },
     notifyOnNetworkStatusChange: true,
   });
 
@@ -57,8 +62,31 @@ export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
     const endCursor = data?.resellerListInstitutes.pageInfo.endCursor;
     if (!endCursor) return;
     return fetchMore({
-      variables: { filter: { first: 20, ...filter, after: endCursor } },
+      variables: { filter: { first: PAGE_SIZE, ...filter, after: endCursor } },
     });
+  };
+
+  const loaded = data?.resellerListInstitutes.edges.length ?? 0;
+  /** Reads every page on screen again, so the rows stay where they are. */
+  const refresh = async () => {
+    let missing = Math.max(loaded, PAGE_SIZE);
+    let after: string | null = null;
+    do {
+      const first = Math.min(missing, MAX_PAGE_SIZE);
+      const page: ApolloClient.QueryResult<ResellerInstitutesQuery> = await client.query<
+        ResellerInstitutesQuery,
+        ResellerInstitutesQueryVariables
+      >({
+        query: RESELLER_INSTITUTES_QUERY,
+        variables: { filter: { ...filter, first, ...(after && { after }) } },
+        fetchPolicy: 'network-only',
+        // A request already under way was read before the event.
+        context: { queryDeduplication: false },
+      });
+      const info = page.data?.resellerListInstitutes.pageInfo;
+      missing -= first;
+      after = info?.hasNextPage ? info.endCursor : null;
+    } while (missing > 0 && after);
   };
 
   return {
@@ -69,6 +97,7 @@ export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
     error,
     loadMore,
     refetch,
+    refresh,
   };
 }
 

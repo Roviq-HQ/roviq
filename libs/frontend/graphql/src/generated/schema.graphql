@@ -8664,6 +8664,11 @@ type Subscription {
   """A new notification for the signed-in user in this scope."""
   notificationReceived: NotificationModel!
   resellerInstituteCreated: InstituteModel!
+
+  """
+  Setup progress of one of the reseller's institutes, one event per step. Another institute is not found.
+  """
+  resellerInstituteSetupProgress(instituteId: ID!): SetupProgressModel!
   resellerInstituteStatusChanged: InstituteModel!
 
   """Fires when an invoice is raised for one of this reseller's institutes"""

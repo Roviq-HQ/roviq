@@ -23,6 +23,7 @@ import { Building2, CircleAlert } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { InstituteList } from '../../institutes/_components/institute-list';
+import { LiveInstitutes } from '../../institutes/_components/live-institutes';
 import { useResellerGroup } from '../../institutes/use-reseller-groups';
 
 const { resellerGroups } = testIds;
@@ -112,21 +113,23 @@ export default function ResellerInstituteGroupPage() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t('detail.institutes')}</h2>
-        <InstituteList
-          filter={{ groupId: group.id }}
-          withGroup={false}
-          emptyState={
-            <Empty className="py-12">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Building2 />
-                </EmptyMedia>
-                <EmptyTitle>{t('addInstitute.noMembers')}</EmptyTitle>
-                <EmptyDescription>{t('detail.emptyHint')}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          }
-        />
+        <LiveInstitutes>
+          <InstituteList
+            filter={{ groupId: group.id }}
+            withGroup={false}
+            emptyState={
+              <Empty className="py-12">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <Building2 />
+                  </EmptyMedia>
+                  <EmptyTitle>{t('addInstitute.noMembers')}</EmptyTitle>
+                  <EmptyDescription>{t('detail.emptyHint')}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            }
+          />
+        </LiveInstitutes>
       </section>
     </div>
   );

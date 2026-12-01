@@ -53,7 +53,8 @@ Use these links or the sidebar navigation to move around the portal.
    - **Group** -- filter by institute group (trust or chain), or pick **No group**.
    - **State** and **District** -- filter by the institute's address.
 4. Choose **By group** to see the institutes under the header of their group. Click a header to open or close it, and the arrow beside it to open the page of the group.
-5. Switch to the **Awaiting Approval** tab to see institutes that have been submitted but not yet approved by the platform admin.
+5. The list updates by itself when the platform adds an institute or decides on a request.
+6. Switch to the **Awaiting Approval** tab to see institutes that have been submitted but not yet approved by the platform admin.
 
 ### Creating a New Institute
 

@@ -27,6 +27,7 @@ import {
   useResellerInstituteFilters,
 } from './_components/institute-filters';
 import { InstituteList } from './_components/institute-list';
+import { LiveInstitutes } from './_components/live-institutes';
 
 const { resellerInstitutes } = testIds;
 
@@ -55,62 +56,64 @@ export default function ResellerInstitutesPage() {
   const filterState = useResellerInstituteFilters();
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title={<span data-testid={resellerInstitutes.title}>{t('title')}</span>}
-        description={t('description')}
-        actions={
-          <Can I="create" a="Institute">
-            <Button title={t('requestInstitute')} onClick={() => router.push('/institutes/new')}>
-              <Plus className="size-4" />
-              {t('requestInstitute')}
-            </Button>
-          </Can>
-        }
-      />
-
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="all">{t('tabs.all')}</TabsTrigger>
-          <TabsTrigger value="pending">{t('tabs.pending')}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="all" className="mt-4 space-y-4">
-          <ButtonGroup className="ms-auto" aria-label={t('view.label')}>
-            {VIEWS.map(({ value, Icon }) => (
-              <Button
-                key={value}
-                variant={view === value ? 'secondary' : 'ghost'}
-                size="sm"
-                title={t(`view.${value}`)}
-                aria-pressed={view === value}
-                onClick={() => setView(value)}
-                data-testid={resellerInstitutes.viewBtn(value)}
-              >
-                <Icon aria-hidden="true" className="size-4" />
-                {t(`view.${value}`)}
+    <LiveInstitutes>
+      <div className="space-y-4">
+        <PageHeader
+          title={<span data-testid={resellerInstitutes.title}>{t('title')}</span>}
+          description={t('description')}
+          actions={
+            <Can I="create" a="Institute">
+              <Button title={t('requestInstitute')} onClick={() => router.push('/institutes/new')}>
+                <Plus className="size-4" />
+                {t('requestInstitute')}
               </Button>
-            ))}
-          </ButtonGroup>
-          <ResellerInstituteFilters {...filterState} withGroup={view === 'list'} />
-          {view === 'grouped' ? (
-            <GroupedInstitutes filter={withoutGroup(filterState.queryFilter)} />
-          ) : (
-            <InstituteList
-              filter={filterState.queryFilter}
-              emptyState={<NoInstitutes kind={filterState.hasFilters ? 'no_match' : 'none'} />}
-            />
-          )}
-        </TabsContent>
+            </Can>
+          }
+        />
 
-        <TabsContent value="pending" className="mt-4 space-y-4">
-          <InstituteList
-            filter={{ status: 'PENDING_APPROVAL' }}
-            emptyState={<NoInstitutes kind="none_pending" />}
-          />
-        </TabsContent>
-      </Tabs>
-    </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList>
+            <TabsTrigger value="all">{t('tabs.all')}</TabsTrigger>
+            <TabsTrigger value="pending">{t('tabs.pending')}</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="all" className="mt-4 space-y-4">
+            <ButtonGroup className="ms-auto" aria-label={t('view.label')}>
+              {VIEWS.map(({ value, Icon }) => (
+                <Button
+                  key={value}
+                  variant={view === value ? 'secondary' : 'ghost'}
+                  size="sm"
+                  title={t(`view.${value}`)}
+                  aria-pressed={view === value}
+                  onClick={() => setView(value)}
+                  data-testid={resellerInstitutes.viewBtn(value)}
+                >
+                  <Icon aria-hidden="true" className="size-4" />
+                  {t(`view.${value}`)}
+                </Button>
+              ))}
+            </ButtonGroup>
+            <ResellerInstituteFilters {...filterState} withGroup={view === 'list'} />
+            {view === 'grouped' ? (
+              <GroupedInstitutes filter={withoutGroup(filterState.queryFilter)} />
+            ) : (
+              <InstituteList
+                filter={filterState.queryFilter}
+                emptyState={<NoInstitutes kind={filterState.hasFilters ? 'no_match' : 'none'} />}
+              />
+            )}
+          </TabsContent>
+
+          <TabsContent value="pending" className="mt-4 space-y-4">
+            <InstituteList
+              filter={{ status: 'PENDING_APPROVAL' }}
+              emptyState={<NoInstitutes kind="none_pending" />}
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </LiveInstitutes>
   );
 }
 

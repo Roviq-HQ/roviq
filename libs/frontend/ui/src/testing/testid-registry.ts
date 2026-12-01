@@ -542,6 +542,7 @@ export const testIds = {
   // ── Reseller: institute detail ─────────────────────────────────────────
   resellerInstituteDetail: {
     firstAdminCard: 'reseller-institute-detail-first-admin-card',
+    setupProgress: 'reseller-institute-detail-setup-progress',
     usersTab: 'reseller-institute-users-tab',
     usersLoading: 'reseller-institute-users-loading',
     usersEmpty: 'reseller-institute-users-empty',

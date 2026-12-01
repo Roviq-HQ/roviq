@@ -68,8 +68,9 @@ Every GraphQL operation, event and error code of the institute domain. The model
 
 | Subscription | Filter |
 |-------------|--------|
-| `resellerInstituteCreated` | `resellerId` from JWT |
-| `resellerInstituteStatusChanged` | `resellerId` from JWT |
+| `resellerInstituteCreated` | `read:Institute`; `resellerId` from JWT |
+| `resellerInstituteStatusChanged` | `read:Institute`; `resellerId` from JWT. Sent when the platform approves or rejects a request |
+| `resellerInstituteSetupProgress(instituteId)` | `read:Institute`; the institute must be the reseller's (`INSTITUTE_NOT_FOUND`), read again for each event |
 
 ---
 

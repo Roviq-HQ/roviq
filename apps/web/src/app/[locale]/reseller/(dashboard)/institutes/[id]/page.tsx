@@ -38,17 +38,19 @@ import {
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FirstAdminCard } from '@web/components/institute/first-admin-card';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
-import { AlertTriangle, Loader2, Pause, Play } from 'lucide-react';
+import { AlertTriangle, Pause, Play } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { useResellerInstituteEvents } from '../use-institute-events';
 import {
   useResellerInstitute,
   useResellerReactivateInstitute,
   useResellerSuspendInstitute,
 } from '../use-reseller-institutes';
+import { SetupProgress } from './setup-progress';
 import { ResellerInstituteUsersTab } from './users-tab';
 
 const STATUS_COLOR: Record<InstituteStatus, string> = {
@@ -78,6 +80,8 @@ export default function ResellerInstituteDetailPage() {
 
   const { data, loading, refetch } = useResellerInstitute(params.id);
   const institute = data?.resellerGetInstitute;
+  // The event writes the new status into this page.
+  useResellerInstituteEvents(() => undefined);
 
   const [suspendInst] = useResellerSuspendInstitute();
   const [reactivateInst] = useResellerReactivateInstitute();
@@ -164,10 +168,11 @@ export default function ResellerInstituteDetailPage() {
       )}
 
       {institute.status === 'PENDING' && (
-        <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950">
-          <Loader2 className="size-5 shrink-0 animate-spin text-blue-600" />
-          <p className="text-sm text-blue-800 dark:text-blue-200">{t('setupBanner')}</p>
-        </div>
+        <SetupProgress
+          instituteId={institute.id}
+          setupStatus={institute.setupStatus}
+          onEnd={() => void refetch()}
+        />
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>

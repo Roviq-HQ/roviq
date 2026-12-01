@@ -3,6 +3,7 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
+import { isUUID } from 'class-validator';
 import { encodeCursor } from '../../common/pagination/relay-pagination.model';
 import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
 import { InstituteService } from '../../institute/management/institute.service';
@@ -89,6 +90,17 @@ export class ResellerInstituteService {
       throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, `Institute ${id} not found`);
     }
     return record;
+  }
+
+  /** Whether the institute is one of the reseller's, read under the reseller's own role. */
+  async isOwn(resellerId: string, id: string): Promise<boolean> {
+    return isUUID(id) && (await this.instituteRepo.findByReseller(resellerId, id)) !== null;
+  }
+
+  async assertOwn(resellerId: string, id: string): Promise<void> {
+    if (!(await this.isOwn(resellerId, id))) {
+      throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, `Institute ${id} not found`);
+    }
   }
 
   /** Suspend an active institute — full_management tier only */

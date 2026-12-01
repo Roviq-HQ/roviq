@@ -55,7 +55,6 @@
     "of": "of"
   },
   "pendingBanner": "Awaiting platform admin approval. You will be notified when approved.",
-  "setupBanner": "Institute setup is in progress.",
   "detail": {
     "title": "Institute Details",
     "tabs": {
@@ -321,5 +320,22 @@
     "empty": "No institutes in this group yet.",
     "noMatch": "No institute here matches your filters.",
     "moreGroups": "Show more groups"
+  },
+  "setup": {
+    "running": "Roviq is setting up this institute",
+    "waiting": "Setup starts by itself. This page shows each step as it happens; you can leave it and come back.",
+    "stepsDone": "{done} of {total} steps done",
+    "steps": {
+      "identity": "admin access",
+      "infrastructure": "services",
+      "configuration": "settings and the academic year",
+      "academic_structure": "classes, sections and subjects",
+      "demo_data": "demo data",
+      "complete": "last checks"
+    },
+    "completed": "Setup is complete",
+    "completedHint": "Roviq makes the institute active next. Until then its people cannot sign in.",
+    "failed": "Setup did not finish",
+    "failedHint": "The institute cannot be used yet. Tell Roviq support its name and code; they start the setup again."
   }
 }

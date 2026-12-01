@@ -23,6 +23,7 @@ import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { type ResellerInstituteNode, useResellerInstitutes } from '../use-reseller-institutes';
 import { InstituteStatusBadge, InstituteTypeBadge } from './institute-badges';
+import { useLiveRefresh } from './live-institutes';
 
 const { resellerInstitutes } = testIds;
 const DASH = '\u2014';
@@ -48,8 +49,10 @@ export function InstituteList({
   const router = useRouter();
   const columns = useInstituteColumns(withGroup);
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
-  const { institutes, totalCount, hasNextPage, loading, error, loadMore, refetch } =
+  const { institutes, totalCount, hasNextPage, loading, error, loadMore, refetch, refresh } =
     useResellerInstitutes(filter);
+  // A failed refresh leaves the rows as they are; the live-updates banner names a lost connection.
+  useLiveRefresh(() => void refresh().catch(() => undefined));
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true);
