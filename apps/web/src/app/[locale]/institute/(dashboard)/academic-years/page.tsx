@@ -21,7 +21,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { AcademicYearSelector } from '@web/components/pickers/academic-year-picker';
+import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { parseISO } from 'date-fns';
 import {
   Archive,
@@ -250,6 +252,7 @@ function YearCard({ year, onEdit }: { year: AcademicYear; onEdit: (year: Academi
 function ArchiveButton({ year }: { year: AcademicYear }) {
   const t = useTranslations('academicYears');
   const { archiveYear, loading } = useArchiveAcademicYear();
+  const errorCopy = useErrorCopy();
   const [open, setOpen] = useState(false);
 
   const handleArchive = async () => {
@@ -258,26 +261,38 @@ function ArchiveButton({ year }: { year: AcademicYear }) {
       toast.success(t('archived', { year: year.label }));
       setOpen(false);
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(errorCopy(err));
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setOpen(true)}>
-        <Archive className="size-3.5" />
+      <Button
+        variant="outline"
+        size="sm"
+        className="gap-1.5"
+        title={t('archive')}
+        onClick={() => setOpen(true)}
+        data-testid={instituteAcademicYears.archiveBtn(year.id)}
+      >
+        <Archive className="size-3.5" aria-hidden="true" />
         {t('archive')}
       </Button>
-      <DialogContent>
+      <DialogContent data-testid={instituteAcademicYears.archiveDialog}>
         <DialogHeader>
           <DialogTitle>{t('archiveTitle')}</DialogTitle>
           <DialogDescription>{t('archiveConfirm', { year: year.label })}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            {t('cancel')}
           </Button>
-          <Button variant="destructive" onClick={handleArchive} disabled={loading}>
+          <Button
+            variant="destructive"
+            onClick={handleArchive}
+            disabled={loading}
+            data-testid={instituteAcademicYears.archiveConfirmBtn}
+          >
             {loading ? t('archiving') : t('archive')}
           </Button>
         </DialogFooter>
@@ -289,6 +304,7 @@ function ArchiveButton({ year }: { year: AcademicYear }) {
 function DeleteButton({ year }: { year: AcademicYear }) {
   const t = useTranslations('academicYears');
   const { deleteYear, loading } = useDeleteAcademicYear();
+  const errorCopy = useErrorCopy();
   const [open, setOpen] = useState(false);
 
   const handleDelete = async () => {
@@ -297,7 +313,7 @@ function DeleteButton({ year }: { year: AcademicYear }) {
       toast.success(t('deleted', { year: year.label }));
       setOpen(false);
     } catch (err) {
-      toast.error((err as Error).message);
+      toast.error(errorCopy(err));
     }
   };
 
@@ -307,21 +323,28 @@ function DeleteButton({ year }: { year: AcademicYear }) {
         variant="ghost"
         size="sm"
         className="text-muted-foreground hover:text-destructive"
+        title={t('delete')}
         onClick={() => setOpen(true)}
+        data-testid={instituteAcademicYears.deleteBtn(year.id)}
       >
         {t('delete')}
       </Button>
-      <DialogContent>
+      <DialogContent data-testid={instituteAcademicYears.deleteDialog}>
         <DialogHeader>
           <DialogTitle>{t('delete')}</DialogTitle>
           <DialogDescription>{t('deleteConfirm', { year: year.label })}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            {t('cancel')}
           </Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={loading}>
-            {loading ? '...' : t('delete')}
+          <Button
+            variant="destructive"
+            onClick={handleDelete}
+            disabled={loading}
+            data-testid={instituteAcademicYears.deleteConfirmBtn}
+          >
+            {loading ? t('deleting') : t('delete')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -351,5 +374,3 @@ function YearCardsSkeleton() {
     </div>
   );
 }
-
-import { testIds } from '@roviq/ui/testing/testid-registry';
