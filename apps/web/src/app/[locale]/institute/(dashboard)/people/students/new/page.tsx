@@ -14,6 +14,7 @@ import {
   Spinner,
   setFormSubmitError,
   setServerFieldError,
+  useAbility,
   useAppForm,
   useBreadcrumbOverride,
 } from '@roviq/ui';
@@ -42,6 +43,9 @@ import {
 } from './student-form';
 
 const { instituteStudents } = testIds;
+/** A draft stays in the browser: it must not keep another person's contact details. */
+const NOT_IN_DRAFT = ['guardian'] as const;
+
 export default function CreateStudentPage() {
   const t = useTranslations('students');
   const { data: yearsData, loading: yearsLoading } = useAcademicYearsForStudents();
@@ -83,6 +87,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
   const resolveI18n = useI18nField();
   const router = useRouter();
   const [createStudent] = useCreateStudent();
+  const mayAddGuardian = useAbility().can('create', 'Guardian');
 
   const { defaultLocale } = useInstituteLocales();
   const schema = React.useMemo(() => buildSchema(t, defaultLocale), [t, defaultLocale]);
@@ -113,7 +118,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
               admissionDate: parsed.admissionDate,
               admissionType: parsed.admissionType,
               isRteAdmitted: parsed.isRteAdmitted,
-              guardian: guardianInput(parsed.guardian),
+              guardian: mayAddGuardian ? guardianInput(parsed.guardian) : undefined,
             },
           },
         });
@@ -146,7 +151,13 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
   const { hasDraft, restoreDraft, discardDraft, clearDraft } = useFormDraft<StudentFormValues>({
     key: 'students:new',
     form,
+    omit: NOT_IN_DRAFT,
   });
+
+  // Without the section on screen, nobody could see or undo what it holds.
+  React.useEffect(() => {
+    if (!mayAddGuardian) form.setFieldValue('guardian.mode', 'NONE', { dontUpdateMeta: true });
+  }, [form, mayAddGuardian]);
 
   // Cascading-dropdown dependencies — render-prop trees can't read sibling
   // state without `useStore`.
@@ -376,9 +387,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
           </FieldGroup>
         </FieldSet>
 
-        <Can I="create" a="Guardian">
-          <GuardianFields form={form} />
-        </Can>
+        {mayAddGuardian && <GuardianFields form={form} />}
 
         <form.AppForm>
           <form.SubmitError />

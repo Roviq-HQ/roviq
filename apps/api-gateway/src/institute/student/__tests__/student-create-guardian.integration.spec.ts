@@ -4,7 +4,9 @@
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { Writable } from 'node:stream';
 import { setTimeout } from 'node:timers/promises';
+import { AuditEmitter } from '@roviq/audit';
 import {
   type AbilityRule,
   AcademicStatus,
@@ -35,6 +37,7 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
+import { createListedLogger, requestLoggerParams } from '@roviq/telemetry';
 import {
   createInstituteToken,
   createIntegrationApp,
@@ -44,6 +47,7 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
+import { Logger, PARAMS_PROVIDER_TOKEN } from 'nestjs-pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../../app/app.module';
 import { IdentityService } from '../../../auth/identity.service';
@@ -84,6 +88,8 @@ const CREATE_STUDENT = /* GraphQL */ `
   }
 `;
 
+const LIMITED = { id: randomUUID() };
+
 describe('createStudent with a guardian (ROV-203)', () => {
   let result: IntegrationAppResult;
   let inst: TestInstitute;
@@ -92,6 +98,7 @@ describe('createStudent with a guardian (ROV-203)', () => {
   let clerkToken: string;
   let parentRoleId: string;
   let emit: ReturnType<typeof vi.spyOn>;
+  const lines: string[] = [];
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>
     withAdmin(result.db, mkAdminCtx(ORIGIN), fn);
@@ -233,7 +240,23 @@ describe('createStudent with a guardian (ROV-203)', () => {
     );
 
   beforeAll(async () => {
-    result = await createIntegrationApp({ modules: [AppModule] });
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(String(chunk));
+        done();
+      },
+    });
+    result = await createIntegrationApp({
+      modules: [AppModule],
+      overrides: [
+        {
+          provide: PARAMS_PROVIDER_TOKEN,
+          useValue: requestLoggerParams(createListedLogger({ level: 'trace' }, stream), false),
+        },
+      ],
+    });
+    // As main.ts does: every `new Logger(...)` of the application writes through pino.
+    result.app.useLogger(result.app.get(Logger));
     inst = await createTestInstitute(result.db);
     token = createInstituteToken({
       sub: inst.userId,
@@ -485,6 +508,69 @@ describe('createStudent with a guardian (ROV-203)', () => {
 
   it('refuses a malformed phone of the new guardian', () =>
     refused(newGuardian({ phone: '12' }), ErrorCode.VALIDATION_FAILED));
+
+  it.each([
+    ['only some guardians', [{ action: 'manage', subject: 'Guardian', conditions: LIMITED }]],
+    [
+      'all but some guardians',
+      [
+        { action: 'manage', subject: 'Guardian' },
+        { action: 'manage', subject: 'Guardian', conditions: LIMITED, inverted: true },
+      ],
+    ],
+  ] satisfies [string, AbilityRule[]][])('refuses a role that may add %s', async (_name, rules) => {
+    const roleId = await addRole(`Limited ${randomUUID()}`, [
+      { action: 'manage', subject: 'Student' },
+      ...rules,
+    ]);
+    const member = await addMember(roleId);
+    const limitedToken = createInstituteToken({
+      sub: member.userId,
+      tenantId: inst.tenantId,
+      membershipId: member.membershipId,
+      roleId,
+    });
+    const guardian = await addGuardian();
+
+    await refused(newGuardian(), ErrorCode.FORBIDDEN, limitedToken);
+    await refused(
+      { guardianProfileId: guardian.id, relationship: GuardianRelationship.FATHER },
+      ErrorCode.FORBIDDEN,
+      limitedToken,
+    );
+    expect((await create(undefined, limitedToken)).errors).toBeUndefined();
+  });
+
+  it('a failing event does not lose the sign-in details', async () => {
+    emit.mockImplementation((pattern: string) => {
+      if (pattern === EVENT_PATTERNS.STUDENT.admitted) throw new Error('event bus down');
+    });
+
+    const res = await create(newGuardian({ email: `kept.${randomUUID()}@example.test` }));
+
+    // The failure itself is not hidden.
+    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.INTERNAL_ERROR);
+    expect(welcomes()).toHaveLength(1);
+  });
+
+  it('shows the temporary password in no response, audit row or log line', async () => {
+    const audit = vi.spyOn(result.app.get(AuditEmitter), 'emit').mockResolvedValue(undefined);
+    lines.length = 0;
+
+    const res = await create(
+      newGuardian({ email: `secret.${randomUUID()}@example.test`, phone: '9876500003' }),
+    );
+
+    const password = welcomes()[0][1].tempPassword;
+    expect(password).toMatch(/^\S{20,}$/);
+    expect(res.errors).toBeUndefined();
+    expect(JSON.stringify(res)).not.toContain(password);
+    await vi.waitFor(() => expect(audit).toHaveBeenCalled());
+    expect(JSON.stringify(audit.mock.calls)).not.toContain(password);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.join('')).not.toContain(password);
+    audit.mockRestore();
+  });
 
   it('needs create Guardian; without one the same caller still creates a student', async () => {
     await refused(newGuardian(), ErrorCode.FORBIDDEN, clerkToken);

@@ -12,6 +12,9 @@
  * optional fields (the ROV-226 silent-failure bug on blank DOB).
  */
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { createMongoAbility } from '@casl/ability';
+import type { AppAbility } from '@roviq/common-types';
+import { AbilityContext } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -585,6 +588,77 @@ describe('CreateStudentPage (component)', () => {
 
       expect(await screen.findByTestId('form-submit-error')).toHaveTextContent(errors.generic);
       expect(toastError).not.toHaveBeenCalled();
+    });
+
+    const STUDENT_ONLY: Parameters<typeof renderWithProviders>[1] = {
+      abilityRules: [{ action: 'manage', subject: 'Student' }],
+    };
+
+    it('keeps the guardian out of the saved draft', async () => {
+      renderPage();
+      await userEvent.type(screen.getByTestId('students-new-first-name-en'), 'Aarav');
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+      await userEvent.type(screen.getByTestId(ids.newGuardianEmailInput), 'sunita@example.test');
+
+      const draft = () => window.localStorage.getItem('roviq:draft:students:new') ?? '';
+      await waitFor(() => expect(draft()).toContain('Aarav'), { timeout: 3000 });
+      expect(draft()).not.toContain('guardian');
+      expect(draft()).not.toContain('sunita');
+    });
+
+    it.each([
+      ['may add guardians', {}],
+      ['may not', STUDENT_ONLY],
+    ])('sends no guardian from an old draft restored by a person who %s', async (_name, options) => {
+      window.localStorage.setItem(
+        'roviq:draft:students:new',
+        JSON.stringify({
+          savedAt: Date.now() - 60_000,
+          values: {
+            firstName: { en: 'Aarav' },
+            academicYearId: ACTIVE_YEAR_ID,
+            standardId: STANDARD_ID,
+            sectionId: SECTION_ID,
+            guardian: {
+              mode: 'EXISTING',
+              existing: { id: GUARDIAN_ID, label: 'Sunita Mehta' },
+              relationship: 'MOTHER',
+              isPrimaryContact: true,
+            },
+          },
+        }),
+      );
+      renderWithProviders(<CreateStudentPage />, options);
+      await userEvent.click(screen.getByRole('button', { name: /^restore$/i }));
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      const { input } = createStudentMock.mock.calls[0][0].variables;
+      expect(input.firstName).toEqual({ en: 'Aarav' });
+      expect(input.guardian).toBeUndefined();
+    });
+
+    it('drops a guardian once the person may no longer add one', async () => {
+      const full = createMongoAbility<AppAbility>([{ action: 'manage', subject: 'all' }]);
+      const { rerender } = renderWithProviders(
+        <AbilityContext.Provider value={full}>
+          <CreateStudentPage />
+        </AbilityContext.Provider>,
+      );
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+
+      const students = createMongoAbility<AppAbility>([{ action: 'manage', subject: 'Student' }]);
+      rerender(
+        <AbilityContext.Provider value={students}>
+          <CreateStudentPage />
+        </AbilityContext.Provider>,
+      );
+      expect(screen.queryByTestId(ids.newGuardianModeSelect)).not.toBeInTheDocument();
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      expect(createStudentMock.mock.calls[0][0].variables.input.guardian).toBeUndefined();
     });
 
     it('is hidden from a person who may not add guardians', () => {

@@ -34,32 +34,28 @@ function guardianSchema(t: StudentsTranslator, defaultLocale: string) {
     }),
     isPrimaryContact: z.boolean(),
   };
-  return z.preprocess(
-    // A draft saved before the form asked for a guardian has none.
-    (value) => value ?? { mode: 'NONE' },
-    z.discriminatedUnion('mode', [
-      z.object({ mode: z.literal('NONE') }),
-      z.object({
-        mode: z.literal('NEW'),
-        firstName: buildI18nTextSchema(t('new.errors.guardianFirstNameRequired'), defaultLocale),
-        lastName: buildI18nTextSchema(
-          t('new.errors.guardianLastNameRequired'),
-          defaultLocale,
-        ).optional(),
-        phone: emptyStringToUndefined(phoneSchema(t('new.errors.phoneInvalid')).optional()),
-        email: emptyStringToUndefined(z.email(t('new.errors.emailInvalid')).optional()),
-        ...link,
-      }),
-      z.object({
-        mode: z.literal('EXISTING'),
-        existing: z.object(
-          { id: z.uuid(), label: z.string() },
-          { error: t('new.errors.guardianRequired') },
-        ),
-        ...link,
-      }),
-    ]),
-  );
+  return z.discriminatedUnion('mode', [
+    z.object({ mode: z.literal('NONE') }),
+    z.object({
+      mode: z.literal('NEW'),
+      firstName: buildI18nTextSchema(t('new.errors.guardianFirstNameRequired'), defaultLocale),
+      lastName: buildI18nTextSchema(
+        t('new.errors.guardianLastNameRequired'),
+        defaultLocale,
+      ).optional(),
+      phone: emptyStringToUndefined(phoneSchema(t('new.errors.phoneInvalid')).optional()),
+      email: emptyStringToUndefined(z.email(t('new.errors.emailInvalid')).optional()),
+      ...link,
+    }),
+    z.object({
+      mode: z.literal('EXISTING'),
+      existing: z.object(
+        { id: z.uuid(), label: z.string() },
+        { error: t('new.errors.guardianRequired') },
+      ),
+      ...link,
+    }),
+  ]);
 }
 
 export function buildSchema(t: StudentsTranslator, defaultLocale: string) {

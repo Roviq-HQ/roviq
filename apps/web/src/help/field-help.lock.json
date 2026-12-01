@@ -602,16 +602,16 @@
     }
   },
   "students.new.academicYear": {
-    "reviewedReason": "the submit handler shows refusals in the form; the field's default and effect are unchanged",
+    "reviewedReason": "guardian right, draft and event order changed; this field's values, default and effect are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx#StudentForm": "1fcc5ca1ff199a54"
+      "apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx#StudentForm": "76d19412a1cc11bd"
     }
   },
   "students.new.admissionType": {
-    "reviewedReason": "the form gained a guardian section and create a guardian input; this field's values, default and effect are unchanged",
+    "reviewedReason": "guardian right, draft and event order changed; this field's values, default and effect are unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/awr.export.ts": "70fe5ba515c3e4ec",
-      "apps/api-gateway/src/institute/student/student.service.ts#StudentService.create": "d21383702d4749b0",
+      "apps/api-gateway/src/institute/student/student.service.ts#StudentService.create": "2e61f617d3e15afb",
       "libs/shared/common-types/src/lib/enums/user-profile.ts#ADMISSION_TYPE_VALUES": "9a09ce5f6d345b29"
     }
   },

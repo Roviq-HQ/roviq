@@ -56,6 +56,11 @@ export interface UseFormDraftOptions<TValues> {
    * keystrokes into a single write.
    */
   debounceMs?: number;
+  /**
+   * Values that are never stored, such as another person's contact details. Restoring a draft
+   * leaves them as they are in the form. Pass a constant: a new array re-subscribes the autosave.
+   */
+  omit?: readonly (keyof TValues & string)[];
   /** @internal — present for backwards compatibility with the typed generic; not consumed. */
   _values?: TValues;
 }
@@ -74,6 +79,8 @@ export interface UseFormDraftResult<TValues> {
   /** The currently-stored draft values, if any. */
   storedDraft: TValues | null;
 }
+
+const NOTHING_OMITTED: readonly never[] = [];
 
 interface StoredDraft<TValues> {
   values: TValues;
@@ -124,6 +131,7 @@ export function useFormDraft<TValues>({
   form,
   enabled = true,
   debounceMs = 1000,
+  omit = NOTHING_OMITTED,
 }: UseFormDraftOptions<TValues>): UseFormDraftResult<TValues> {
   const [storedDraft, setStoredDraft] = React.useState<StoredDraft<TValues> | null>(() =>
     readStoredDraft<TValues>(key),
@@ -132,18 +140,21 @@ export function useFormDraft<TValues>({
 
   const saveDraft = React.useCallback(() => {
     if (!enabled) return;
-    const values = form.state.values as TValues;
-    writeStoredDraft<TValues>(key, values);
-  }, [enabled, form, key]);
+    const values: Partial<TValues> = { ...(form.state.values as TValues) };
+    for (const name of omit) delete values[name];
+    writeStoredDraft(key, values);
+  }, [enabled, form, key, omit]);
 
   const restoreDraft = React.useCallback(() => {
     if (!storedDraft) return;
     // `keepDefaultValues: true` works around tanstack/form#1798 — without it
     // the reset is reverted on the next render because the form reconciles
     // `defaultValues` and decides the reset was stale.
-    form.reset(storedDraft.values, { keepDefaultValues: true });
+    const restored: TValues = { ...storedDraft.values };
+    for (const name of omit) restored[name] = (form.state.values as TValues)[name];
+    form.reset(restored, { keepDefaultValues: true });
     setBannerDismissed(true);
-  }, [form, storedDraft]);
+  }, [form, omit, storedDraft]);
 
   const discardDraft = React.useCallback(() => {
     removeStoredDraft(key);

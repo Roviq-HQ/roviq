@@ -125,7 +125,8 @@ link are written in the same transaction
 a refusal (`GUARDIAN_NOT_FOUND`, `EMAIL_TAKEN`, or one of the student's own) leaves no student, no
 guardian and no account. A new guardian is always a new account, and their sign-in details are
 sent after the commit, by the rules of `createGuardian`. The form asks for it in its Guardian
-section, hidden from people without `create Guardian`.
+section, hidden from people without `create Guardian`; the form's saved draft leaves the guardian
+out.
 
 `bulkCreateStudents` makes the same read before it claims the uploaded file or starts the
 import workflow, with the same three codes. `deleteStudent` answers `STUDENT_NOT_FOUND` for a

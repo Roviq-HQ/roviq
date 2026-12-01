@@ -27,7 +27,7 @@ export const GuardianFields = withForm({
   defaultValues: emptyStudentForm(''),
   render: function GuardianFields({ form }) {
     const t = useTranslations('students');
-    const mode = useStore(form.store, (state) => state.values.guardian?.mode ?? 'NONE');
+    const mode = useStore(form.store, (state) => state.values.guardian.mode);
 
     return (
       <FieldSet>

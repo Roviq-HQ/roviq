@@ -1,8 +1,7 @@
-import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { admissionClassError, assertAdmissionClass } from './admission-class';
 /** Student CRUD service (ROV-154). Queries live in StudentRepository and StudentReadRepository. */
 
 import { Injectable, Logger } from '@nestjs/common';
+import { allowsEveryRow } from '@roviq/casl';
 import {
   AcademicStatus,
   AdmissionType,
@@ -16,6 +15,7 @@ import {
   UserDocumentType,
 } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
+import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { IdentityService } from '../../auth/identity.service';
 import type { TenantUserProfileFields } from '../../auth/tenant-user-profile';
@@ -24,6 +24,7 @@ import { createGuardianAccount } from '../guardian/guardian-account';
 import { GuardianRepository } from '../guardian/repositories/guardian.repository';
 import { SignInDetailsService } from '../sign-in-details/sign-in-details.service';
 import { englishOrFirst } from '../sign-in-details/sign-in-target';
+import { admissionClassError, assertAdmissionClass } from './admission-class';
 import type {
   CreateStudentGuardianInput,
   CreateStudentInput,
@@ -167,7 +168,9 @@ export class StudentService {
     const admitted = await this.admitWithAccounts(student, input, chosenGuardian);
     const { studentProfileId, membershipId, admissionNumber } = admitted;
 
-    // Emitted only once the institute transaction has committed.
+    // Only once the institute transaction has committed. The sign-in details first: the password
+    // exists nowhere else, so nothing that can throw comes before them.
+    admitted.sendGuardianSignInDetails?.();
     this.eventBus.emit(EVENT_PATTERNS.STUDENT.admitted, {
       studentProfileId,
       membershipId,
@@ -184,7 +187,6 @@ export class StudentService {
         tenantId,
       });
     }
-    admitted.sendGuardianSignInDetails?.();
 
     this.logger.log(`Student created: ${studentProfileId} (admission: ${admissionNumber})`);
 
@@ -197,7 +199,9 @@ export class StudentService {
     ability: AppAbility,
   ): Promise<GuardianChoice | null> {
     if (!input) return null;
-    if (!ability.can('create', 'Guardian')) {
+    const pair = { action: 'create', subject: 'Guardian' } as const;
+    // A rule limited to some guardians is refused as the guard refuses it on `createGuardian`.
+    if (!ability.can(pair.action, pair.subject) || !allowsEveryRow(ability, pair)) {
       throw new BusinessException(ErrorCode.FORBIDDEN, 'Not allowed to add or link a guardian');
     }
     const choice = guardianChoice(input);
