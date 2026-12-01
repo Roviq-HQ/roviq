@@ -18,8 +18,17 @@ vi.mock('../../use-examinations', () => ({
   useAllSubjects: () => ({ subjects: [], loading: false }),
 }));
 
-vi.mock('../../../people/staff/use-staff', () => ({
-  useStaff: () => ({ staff: [] }),
+const useStaff = vi.hoisted(() => vi.fn(() => ({ staff: [] })));
+vi.mock('../../../people/staff/use-staff', () => ({ useStaff }));
+
+vi.mock('../../../academics/use-academics', async (original) => ({
+  ...(await original<typeof import('../../../academics/use-academics')>()),
+  useSectionsByAcademicYear: () => ({
+    sections: [
+      { id: 'sec-a', displayLabel: 'Class 5-A' },
+      { id: 'sec-b', displayLabel: 'Class 5-B' },
+    ],
+  }),
 }));
 
 function paper(of: typeof OWN) {
@@ -79,6 +88,21 @@ describe('Datesheet marks entry (ROV-339)', () => {
       expect(screen.queryByTestId(ex.scheduleDeleteBtn(id))).not.toBeInTheDocument();
     }
     expect(screen.queryByTestId(ex.addScheduleBtn)).not.toBeInTheDocument();
+  });
+
+  it('names the section of each paper', () => {
+    renderDatesheet(SUBJECT_TEACHER);
+
+    expect(screen.getByTestId(ex.scheduleRow(OWN.id))).toHaveTextContent('Class 5-A');
+    expect(screen.getByTestId(ex.scheduleRow(OTHER_SECTION.id))).toHaveTextContent('Class 5-B');
+  });
+
+  it('asks for the staff list only when the role may read staff', () => {
+    renderDatesheet(SUBJECT_TEACHER);
+    expect(useStaff).toHaveBeenLastCalledWith(undefined, { skip: true });
+
+    renderDatesheet([...SUBJECT_TEACHER, { action: 'read', subject: 'Staff' }]);
+    expect(useStaff).toHaveBeenLastCalledWith(undefined, { skip: false });
   });
 
   it('offers it to no one while the exam is not in marks entry', () => {

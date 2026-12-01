@@ -55,10 +55,11 @@ const STAFF_LIST_QUERY = gql`
   }
 `;
 
-export function useStaff(filter?: StaffListFilter) {
+export function useStaff(filter?: StaffListFilter, options?: { skip?: boolean }) {
   const { data, loading, refetch } = useQuery<{ listStaff: StaffListNode[] }>(STAFF_LIST_QUERY, {
     variables: { filter: { first: 25, ...filter } },
     notifyOnNetworkStatusChange: true,
+    skip: options?.skip,
   });
   return {
     staff: data?.listStaff ?? [],
