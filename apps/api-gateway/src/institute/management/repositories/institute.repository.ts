@@ -18,7 +18,12 @@ export abstract class InstituteRepository {
     params: InstituteSearchParams,
   ): Promise<{ records: InstituteListRecord[]; total: number }>;
   abstract create(data: CreateInstituteData): Promise<InstituteRecord>;
-  abstract updateStatus(id: string, status: InstituteStatus): Promise<InstituteRecord>;
+  /** Null when the institute is no longer in status `from`. */
+  abstract updateStatus(
+    id: string,
+    from: InstituteStatus,
+    to: InstituteStatus,
+  ): Promise<InstituteRecord | null>;
   /** Null when the institute is no longer in status `from`. */
   abstract reject(
     id: string,

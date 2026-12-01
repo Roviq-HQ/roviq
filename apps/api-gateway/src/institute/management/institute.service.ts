@@ -28,6 +28,7 @@ import type {
   UpdateInstituteConfigData,
 } from './repositories/types';
 import { InstituteSetupService } from './seed/institute-setup.service';
+import { assertStatusChanged } from './status-change';
 
 export type NewInstituteData = Omit<CreateInstituteData, 'firstAdminUserId'> & {
   firstAdmin: InstituteFirstAdminInput;
@@ -259,7 +260,9 @@ export class InstituteService {
       );
     }
 
-    const record = await this.instituteRepo.updateStatus(id, 'ACTIVE');
+    const record = assertStatusChanged(
+      await this.instituteRepo.updateStatus(id, institute.status, 'ACTIVE'),
+    );
     this.emitEvent(EVENT_PATTERNS.INSTITUTE.activated, {
       instituteId: id,
       tenantId: id,
@@ -271,7 +274,9 @@ export class InstituteService {
   async deactivate(id: string): Promise<InstituteRecord> {
     const institute = await this.requireInstitute(id);
     INSTITUTE_STATE_MACHINE.assertTransition(institute.status, 'INACTIVE');
-    const record = await this.instituteRepo.updateStatus(id, 'INACTIVE');
+    const record = assertStatusChanged(
+      await this.instituteRepo.updateStatus(id, institute.status, 'INACTIVE'),
+    );
     this.emitEvent(EVENT_PATTERNS.INSTITUTE.deactivated, {
       instituteId: id,
       tenantId: id,
@@ -283,7 +288,9 @@ export class InstituteService {
   async suspend(id: string, reason?: string): Promise<InstituteRecord> {
     const institute = await this.requireInstitute(id);
     INSTITUTE_STATE_MACHINE.assertTransition(institute.status, 'SUSPENDED');
-    const record = await this.instituteRepo.updateStatus(id, 'SUSPENDED');
+    const record = assertStatusChanged(
+      await this.instituteRepo.updateStatus(id, institute.status, 'SUSPENDED'),
+    );
     this.emitEvent(EVENT_PATTERNS.INSTITUTE.suspended, {
       instituteId: id,
       tenantId: id,

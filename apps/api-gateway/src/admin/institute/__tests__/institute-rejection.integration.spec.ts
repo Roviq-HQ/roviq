@@ -196,7 +196,7 @@ describe('institute rejection (integration)', () => {
       variables: { id: institute.tenantId },
       token: platformToken(),
     });
-    expect(res.errors?.[0]?.extensions?.code).toBe('SETUP_NOT_COMPLETE');
+    expect(res.errors?.[0]?.extensions?.code).toBe('INVALID_STATE_TRANSITION');
     expect(await stored()).toMatchObject({ status: 'REJECTED', reason: REASON });
   });
 

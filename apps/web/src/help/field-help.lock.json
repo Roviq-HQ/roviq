@@ -216,9 +216,9 @@
     }
   },
   "instituteSettings.branding.theme": {
-    "reviewedReason": "a rejected institute keeps its reason; this field's values and effect are unchanged",
+    "reviewedReason": "a status change is written only from the status that was read; this field's values and effect are unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "b72b88c8b6e8deab",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "73c060f4b9caa9b8",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/branding-display.tsx": "b95107c9e72b9df1"
     }
   },
@@ -236,9 +236,9 @@
     }
   },
   "instituteSettings.config.gradingSystem": {
-    "reviewedReason": "a rejected institute keeps its reason; this field's values and effect are unchanged",
+    "reviewedReason": "a status change is written only from the status that was read; this field's values and effect are unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "b72b88c8b6e8deab"
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "73c060f4b9caa9b8"
     }
   },
   "instituteSettings.config.hardMax": {
@@ -261,9 +261,9 @@
     }
   },
   "instituteSettings.config.shifts": {
-    "reviewedReason": "a rejected institute keeps its reason; this field's values and effect are unchanged",
+    "reviewedReason": "a status change is written only from the status that was read; this field's values and effect are unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "b72b88c8b6e8deab",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "73c060f4b9caa9b8",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },

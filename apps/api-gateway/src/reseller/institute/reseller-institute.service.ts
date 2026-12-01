@@ -7,6 +7,7 @@ import { isUUID } from 'class-validator';
 import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
 import { InstituteService } from '../../institute/management/institute.service';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
+import { assertStatusChanged, assertStatusIs } from '../../institute/management/status-change';
 import type { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input';
 import type { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input';
 
@@ -39,7 +40,9 @@ export class ResellerInstituteService {
     });
 
     // Override status to PENDING_APPROVAL (repo defaults to ACTIVE)
-    const pendingRecord = await this.instituteRepo.updateStatus(record.id, 'PENDING_APPROVAL');
+    const pendingRecord = assertStatusChanged(
+      await this.instituteRepo.updateStatus(record.id, record.status, 'PENDING_APPROVAL'),
+    );
 
     // Spread the full record so `adminInstituteApprovalRequested` (typed as
     // InstituteModel) can resolve any selected field.
@@ -111,14 +114,11 @@ export class ResellerInstituteService {
   /** Suspend an active institute — full_management tier only */
   async suspend(id: string, reason?: string) {
     const institute = await this.findById(id);
-    if (institute.status !== 'ACTIVE') {
-      throw new BusinessException(
-        ErrorCode.SETUP_NOT_COMPLETE,
-        `Cannot suspend: status is ${institute.status}, must be ACTIVE`,
-      );
-    }
+    assertStatusIs(institute.status, 'ACTIVE');
 
-    const record = await this.instituteRepo.updateStatus(id, 'SUSPENDED');
+    const record = assertStatusChanged(
+      await this.instituteRepo.updateStatus(id, 'ACTIVE', 'SUSPENDED'),
+    );
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.suspended, {
       instituteId: id,
@@ -135,14 +135,11 @@ export class ResellerInstituteService {
   /** Reactivate a suspended institute — full_management tier only */
   async reactivate(id: string) {
     const institute = await this.findById(id);
-    if (institute.status !== 'SUSPENDED') {
-      throw new BusinessException(
-        ErrorCode.SETUP_NOT_COMPLETE,
-        `Cannot reactivate: status is ${institute.status}, must be SUSPENDED`,
-      );
-    }
+    assertStatusIs(institute.status, 'SUSPENDED');
 
-    const record = await this.instituteRepo.updateStatus(id, 'ACTIVE');
+    const record = assertStatusChanged(
+      await this.instituteRepo.updateStatus(id, 'SUSPENDED', 'ACTIVE'),
+    );
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.activated, {
       instituteId: id,
