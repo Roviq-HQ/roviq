@@ -26,7 +26,6 @@
       "descriptionPlaceholder": "Optional plan description",
       "code": "Plan Code",
       "codePlaceholder": "e.g. PRO",
-      "codeRequired": "Plan code is required",
       "amount": "Amount (₹)",
       "amountPlaceholder": "e.g. 999",
       "currency": "Currency",
@@ -84,6 +83,7 @@
     },
     "actions": {
       "edit": "Edit Plan",
+      "menu": "Plan actions",
       "archive": "Archive",
       "restore": "Restore",
       "delete": "Delete",
@@ -100,12 +100,26 @@
       "restoreSuccess": "Plan restored.",
       "restoreError": "Failed to restore plan.",
       "deleteConfirmTitle": "Delete this plan?",
-      "deleteConfirmDescription": "Permanently deleting \"{name}\" cannot be undone. This will fail if any subscriptions reference it.",
+      "deleteConfirmDescription": "\"{name}\" moves to the trash and cannot be brought back. Only a plan no institute has ever used can be deleted.",
       "deleteConfirm": "Delete Plan",
       "deleteSuccess": "Plan deleted.",
-      "deleteError": "Failed to delete plan."
+      "deleteError": "Failed to delete plan.",
+      "deleteHasHistory": "An institute has used this plan, so it cannot be deleted. Archive it instead."
     },
-    "empty": "No subscription plans found.",
+    "deleted": "Deleted",
+    "subscribers": "{active} active, {total} in all",
+    "views": {
+      "active": "Active",
+      "archived": "Archived",
+      "trash": "Trash"
+    },
+    "emptyView": {
+      "active": "No active plans. Create one, or restore one from Archived.",
+      "archived": "No archived plans.",
+      "trash": "No deleted plans."
+    },
+    "loadError": "The plans could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
     "emptyTitle": "No subscription plans yet",
     "emptyDescription": "Create your first subscription plan to start billing institutes.",
     "accessDenied": "You do not have permission to manage subscription plans."
@@ -461,7 +475,10 @@
     "INVOICE_NOT_FOUND": "This invoice no longer exists.",
     "PAYMENT_NOT_FOUND": "This payment no longer exists.",
     "GATEWAY_CONFIG_NOT_FOUND": "This gateway configuration no longer exists.",
-    "PLAN_IN_USE": "This plan is used by active subscriptions and cannot be changed this way.",
+    "PLAN_HAS_HISTORY": "An institute has used this plan, so it cannot be deleted. Archive it instead.",
+    "PLAN_ALREADY_ARCHIVED": "This plan is already archived. Reload to see it under Archived.",
+    "PLAN_NOT_ARCHIVED": "This plan is already active. Reload to see it under Active.",
+    "PLAN_NOT_ACTIVE": "This plan is archived, so it cannot be given to an institute. Choose another plan, or restore this one first.",
     "GATEWAY_CONFIG_IN_USE": "This gateway has online payments that are not completed yet, so it was not deleted. You can delete it once they are paid or closed.",
     "PLAN_CODE_DUPLICATE": "A plan with this code already exists. Use a different code.",
     "SUBSCRIPTION_ALREADY_ACTIVE": "This institute already has an active subscription.",

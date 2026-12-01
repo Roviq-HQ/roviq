@@ -5,7 +5,7 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { billingError } from '../billing.errors';
-import { PlanRepository } from '../repositories/plan.repository';
+import { type PlanListParams, PlanRepository } from '../repositories/plan.repository';
 
 @Injectable()
 export class PlanService {
@@ -14,7 +14,7 @@ export class PlanService {
     private readonly eventBus: EventBusService,
   ) {}
 
-  async listPlans(resellerId: string, params: { status?: string; first: number; after?: string }) {
+  async listPlans(resellerId: string, params: PlanListParams) {
     return this.repo.findByResellerId(resellerId, params);
   }
 
@@ -87,25 +87,51 @@ export class PlanService {
     },
   ) {
     const { version, ...data } = input;
-    const plan = await this.repo.update(resellerId, id, data, version);
+    const result = await this.repo.update(resellerId, id, data, version);
+    if (result.kind === 'not_found') planNotFound();
+    if (result.kind === 'stale') {
+      billingError(
+        'CONCURRENT_MODIFICATION',
+        'Plan was modified by another request. Refresh and try again.',
+      );
+    }
     this.eventBus.emit(EVENT_PATTERNS.BILLING.plan.updated, { id });
-    return plan;
+    return result.plan;
   }
 
   async archivePlan(resellerId: string, id: string) {
-    const plan = await this.repo.archive(resellerId, id);
+    const result = await this.repo.archive(resellerId, id);
+    if (result.kind === 'not_found') planNotFound();
+    if (result.kind === 'already_there') {
+      billingError('PLAN_ALREADY_ARCHIVED', 'The plan is already archived');
+    }
     this.eventBus.emit(EVENT_PATTERNS.BILLING.plan.archived, { id });
-    return plan;
+    return result.plan;
   }
 
   async restorePlan(resellerId: string, id: string) {
-    const plan = await this.repo.restore(resellerId, id);
+    const result = await this.repo.restore(resellerId, id);
+    if (result.kind === 'not_found') planNotFound();
+    if (result.kind === 'already_there') {
+      billingError('PLAN_NOT_ARCHIVED', 'Only an archived plan can be restored');
+    }
     this.eventBus.emit(EVENT_PATTERNS.BILLING.plan.restored, { id });
-    return plan;
+    return result.plan;
   }
 
   async deletePlan(resellerId: string, id: string) {
-    await this.repo.softDelete(resellerId, id);
+    const result = await this.repo.softDelete(resellerId, id);
+    if (result === 'not_found') planNotFound();
+    if (result === 'has_history') {
+      billingError(
+        'PLAN_HAS_HISTORY',
+        'A plan that a subscription has used can be archived, not deleted',
+      );
+    }
     this.eventBus.emit(EVENT_PATTERNS.BILLING.plan.deleted, { id });
   }
+}
+
+function planNotFound(): never {
+  billingError('PLAN_NOT_FOUND', 'Subscription plan not found');
 }

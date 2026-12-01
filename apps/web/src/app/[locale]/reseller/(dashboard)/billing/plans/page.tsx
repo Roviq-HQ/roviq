@@ -13,23 +13,31 @@ import {
   Button,
   Can,
   DataTable,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   useAbility,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { useResellerBillingErrorMessage } from '../use-reseller-billing-error-message';
 import { createPlanColumns, type PlanAction } from './plan-columns';
 import { PlanFormDialog } from './plan-form-dialog';
 import {
+  PLAN_VIEWS,
   type SubscriptionPlanNode,
   useArchivePlan,
   useDeletePlan,
   useRestorePlan,
   useSubscriptionPlans,
 } from './use-plans';
+
+const { resellerBillingPlans: ids } = testIds;
 
 export default function PlansPage() {
   const t = useTranslations('billing');
@@ -50,7 +58,14 @@ function PlansContent() {
   const { format } = useFormatDate();
   const { currency } = useFormatNumber();
   const ti = useI18nField();
-  const { plans, loading } = useSubscriptionPlans();
+  const canDelete = useAbility().can('delete', 'SubscriptionPlan');
+  const [view, setView] = useQueryState(
+    'view',
+    parseAsStringLiteral(PLAN_VIEWS).withDefault('active'),
+  );
+  // The trash holds deleted plans, which only a member who may delete plans sees.
+  const shownView = view === 'trash' && !canDelete ? 'active' : view;
+  const { plans, loading, error, refetch } = useSubscriptionPlans(shownView);
 
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingPlan, setEditingPlan] = React.useState<SubscriptionPlanNode | null>(null);
@@ -131,7 +146,7 @@ function PlansContent() {
           <p className="text-muted-foreground">{t('plans.description')}</p>
         </div>
         <Can I="create" a="SubscriptionPlan">
-          <Button data-testid={testIds.resellerBillingPlans.createBtn} onClick={handleCreate}>
+          <Button data-testid={ids.createBtn} onClick={handleCreate}>
             <Plus className="me-1 size-4" />
             {t('plans.createPlan')}
           </Button>
@@ -142,12 +157,43 @@ function PlansContent() {
         {(allowed: boolean) =>
           allowed ? (
             <>
-              <DataTable
-                columns={columns}
-                data={plans}
-                isLoading={loading}
-                emptyMessage={t('plans.empty')}
-              />
+              <Tabs
+                value={shownView}
+                onValueChange={(next) =>
+                  void setView(PLAN_VIEWS.find((known) => known === next) ?? 'active')
+                }
+              >
+                <TabsList>
+                  {PLAN_VIEWS.filter((name) => name !== 'trash' || canDelete).map((name) => (
+                    <TabsTrigger key={name} value={name} data-testid={ids.viewTab(name)}>
+                      {t(`plans.views.${name}`)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                <TabsContent value={shownView} className="mt-4">
+                  {error && plans.length === 0 ? (
+                    <div role="alert" className="space-y-2" data-testid={ids.loadError}>
+                      <p className="text-destructive">
+                        {errorMessage(error, t('plans.loadError'))}
+                      </p>
+                      <Button
+                        variant="outline"
+                        title={t('plans.retry')}
+                        onClick={() => void refetch()}
+                      >
+                        {t('plans.retry')}
+                      </Button>
+                    </div>
+                  ) : (
+                    <DataTable
+                      columns={columns}
+                      data={plans}
+                      isLoading={loading && plans.length === 0}
+                      emptyMessage={t(`plans.emptyView.${shownView}`)}
+                    />
+                  )}
+                </TabsContent>
+              </Tabs>
 
               <PlanFormDialog open={dialogOpen} onOpenChange={setDialogOpen} plan={editingPlan} />
 
@@ -168,6 +214,7 @@ function PlansContent() {
                     </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={executeAction}
+                      data-testid={ids.confirmBtn}
                       disabled={isExecuting}
                       className={
                         confirmAction?.type === 'delete'

@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { loadMessages } from '@web/i18n/client-messages';
 import { NextIntlClientProvider } from 'next-intl';
 import { toast } from 'sonner';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import account from '../../../../messages/en/account.json';
 import accountHi from '../../../../messages/hi/account.json';
 import { LanguagePreference } from '../language-preference';
@@ -33,6 +33,11 @@ function setup(overrides: Partial<ReturnType<typeof useAuth>> = {}) {
   );
   return auth;
 }
+
+// Every text of both languages: on a busy machine longer than the second a test waits.
+beforeAll(async () => {
+  await loadMessages('hi');
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -522,8 +522,12 @@ export const ErrorCode = {
   PAYMENT_NOT_FOUND: 'PAYMENT_NOT_FOUND',
   /** Payment gateway configuration not found or deleted */
   GATEWAY_CONFIG_NOT_FOUND: 'GATEWAY_CONFIG_NOT_FOUND',
-  /** Plan is still used by active subscriptions */
-  PLAN_IN_USE: 'PLAN_IN_USE',
+  /** A subscription has used the plan, so it can be archived but never deleted */
+  PLAN_HAS_HISTORY: 'PLAN_HAS_HISTORY',
+  /** The plan is already archived */
+  PLAN_ALREADY_ARCHIVED: 'PLAN_ALREADY_ARCHIVED',
+  /** Only an archived plan can be restored */
+  PLAN_NOT_ARCHIVED: 'PLAN_NOT_ARCHIVED',
   /** Gateway configuration still has payments waiting to be completed */
   GATEWAY_CONFIG_IN_USE: 'GATEWAY_CONFIG_IN_USE',
   /** Plan code already exists for this reseller */
@@ -803,7 +807,9 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   INVOICE_NOT_FOUND: HttpStatus.NOT_FOUND,
   PAYMENT_NOT_FOUND: HttpStatus.NOT_FOUND,
   GATEWAY_CONFIG_NOT_FOUND: HttpStatus.NOT_FOUND,
-  PLAN_IN_USE: HttpStatus.CONFLICT,
+  PLAN_HAS_HISTORY: HttpStatus.UNPROCESSABLE_ENTITY,
+  PLAN_ALREADY_ARCHIVED: HttpStatus.CONFLICT,
+  PLAN_NOT_ARCHIVED: HttpStatus.CONFLICT,
   GATEWAY_CONFIG_IN_USE: HttpStatus.CONFLICT,
   PLAN_CODE_DUPLICATE: HttpStatus.CONFLICT,
   SUBSCRIPTION_TERMINAL: HttpStatus.UNPROCESSABLE_ENTITY,

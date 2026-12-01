@@ -17,6 +17,7 @@ function createMockSubRepo() {
     findById: vi.fn(),
     findByResellerId: vi.fn(),
     create: vi.fn(),
+    changePlan: vi.fn(),
     update: vi.fn(),
   };
 }
@@ -92,7 +93,10 @@ describe('SubscriptionService', () => {
       requestContext.run(TEST_CTX, async () => {
         subRepo.findActiveByTenant.mockResolvedValue(null);
         planRepo.findById.mockResolvedValue(activePlan);
-        subRepo.create.mockResolvedValue({ id: 'new-sub', status: 'ACTIVE', plan: activePlan });
+        subRepo.create.mockResolvedValue({
+          kind: 'ok',
+          subscription: { id: 'new-sub', status: 'ACTIVE', plan: activePlan },
+        });
 
         const result = await service.assignPlan('reseller-1', {
           tenantId: 'tenant-1',
@@ -109,7 +113,10 @@ describe('SubscriptionService', () => {
       requestContext.run(TEST_CTX, async () => {
         subRepo.findActiveByTenant.mockResolvedValue(null);
         planRepo.findById.mockResolvedValue({ ...activePlan, trialDays: 14 });
-        subRepo.create.mockResolvedValue({ id: 'new-sub', status: 'TRIALING', plan: activePlan });
+        subRepo.create.mockResolvedValue({
+          kind: 'ok',
+          subscription: { id: 'new-sub', status: 'TRIALING', plan: activePlan },
+        });
 
         const result = await service.assignPlan('reseller-1', {
           tenantId: 'tenant-1',
@@ -244,7 +251,10 @@ describe('SubscriptionService', () => {
 
       subRepo.findById.mockResolvedValue(sub);
       planRepo.findById.mockResolvedValue({ ...activePlan, id: 'new-plan', amount: 200000n });
-      subRepo.update.mockResolvedValue({ ...sub, planId: 'new-plan' });
+      subRepo.changePlan.mockResolvedValue({
+        kind: 'ok',
+        subscription: { ...sub, planId: 'new-plan' },
+      });
 
       await service.changePlan('reseller-1', 'sub-1', 'new-plan');
 
@@ -252,20 +262,15 @@ describe('SubscriptionService', () => {
       // Credit = 50% * 100000 = 50000
       // Charge = 50% * 200000 = 100000
       // Delta = 100000 - 50000 = 50000
-      expect(subRepo.update).toHaveBeenCalledWith(
-        'reseller-1',
-        'sub-1',
-        expect.objectContaining({
-          planId: 'new-plan',
-          metadata: expect.objectContaining({
-            lastPlanChange: expect.objectContaining({
-              credit: 50000,
-              charge: 100000,
-              prorationDelta: 50000,
-            }),
-          }),
+      expect(subRepo.changePlan).toHaveBeenCalledWith('reseller-1', 'sub-1', {
+        fromPlanId: 'old-plan',
+        toPlanId: 'new-plan',
+        lastPlanChange: expect.objectContaining({
+          credit: 50000,
+          charge: 100000,
+          prorationDelta: 50000,
         }),
-      );
+      });
 
       vi.useRealTimers();
     });

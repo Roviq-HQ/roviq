@@ -122,9 +122,8 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
         code: z
           .string()
           .trim()
-          .min(1, t('plans.form.codeRequired'))
           .max(50, t('plans.form.codeMaxLength'))
-          .regex(/^[A-Z0-9_-]+$/, t('plans.form.codeFormat'))
+          .regex(/^[A-Z0-9_-]*$/, t('plans.form.codeFormat'))
           .optional(),
         description: z.record(z.string().min(2).max(5), z.string().max(500)).optional(),
         amount: z
@@ -221,6 +220,8 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
               .replace(/^_|_$/g, '')
               .slice(0, 50) ||
             'PLAN';
+          // A refused code is shown beside its field, also when it was made here.
+          form.setFieldValue('code', code);
           await createPlan({
             variables: {
               input: {

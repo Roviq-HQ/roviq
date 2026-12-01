@@ -164,8 +164,6 @@ export const ADMIN_REACH_ALLOWLIST: Readonly<Record<string, string>> = {
     'Bound in FilesModule for FileSweeper; reached only by the sweeper workflow and FileService.purge (server workflows), which no resolver calls.',
   'apps/api-gateway/src/institute/management/seed/repositories/institute-setup.drizzle-repository.ts':
     'Imported by InstituteService; runs only from institute activation, which no non-admin resolver method calls.',
-  'ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts':
-    'Reached through a dataloader: counts subscribers for plan ids already returned to the caller by a reseller-scoped query.',
   'libs/backend/casl/src/seed-roles.ts':
     'Imported with the casl library; seeds default roles for a tenant chosen by institute creation, not by a request argument.',
   'libs/database/src/tenant-db.ts': 'Defines the wrappers themselves.',

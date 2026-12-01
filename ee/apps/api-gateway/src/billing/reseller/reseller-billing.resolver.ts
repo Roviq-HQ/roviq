@@ -2,9 +2,10 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AuditInstitute } from '@roviq/audit';
 import { assertResellerContext, CurrentUser, ResellerScope } from '@roviq/auth-backend';
-import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import type { AuthUser } from '@roviq/common-types';
+import { AbilityGuard, CheckAbility, CurrentAbility } from '@roviq/casl';
+import { type AppAbility, type AuthUser, BusinessException, ErrorCode } from '@roviq/common-types';
 import { i18nDisplay } from '@roviq/database';
+import { PlanStatus } from '@roviq/ee-billing-types';
 import { billingError } from '../billing.errors';
 import { AssignPlanInput } from '../dto/assign-plan.input';
 import { BillingFilterInput } from '../dto/billing-filter.input';
@@ -60,17 +61,35 @@ export class ResellerBillingResolver {
   // Plans (ROV-114)
   // ---------------------------------------------------------------------------
 
-  @Query(() => [SubscriptionPlanModel], { name: 'subscriptionPlans' })
+  @Query(() => [SubscriptionPlanModel], {
+    name: 'subscriptionPlans',
+    description:
+      'Plans of the reseller, newest first. Active ones unless `status` names others; `includeDeleted` adds the deleted ones and `deletedOnly` lists nothing else; both need the right to delete plans.',
+  })
   @UseGuards(AbilityGuard)
   @CheckAbility({ action: 'read', subject: 'SubscriptionPlan' })
   async resellerListPlans(
     @CurrentUser() user: AuthUser,
-    @Args('status', { nullable: true }) status?: string,
+    @CurrentAbility() ability: AppAbility,
+    @Args('status', {
+      type: () => [PlanStatus],
+      nullable: true,
+      defaultValue: [PlanStatus.ACTIVE],
+    })
+    status?: PlanStatus[],
+    @Args('includeDeleted', { type: () => Boolean, nullable: true, defaultValue: false })
+    includeDeleted?: boolean,
+    @Args('deletedOnly', { type: () => Boolean, nullable: true, defaultValue: false })
+    deletedOnly?: boolean,
     @Args('first', { type: () => Int, nullable: true, defaultValue: 20 }) first?: number,
     @Args('after', { nullable: true }) after?: string,
   ) {
+    if ((includeDeleted || deletedOnly) && !ability.can('delete', 'SubscriptionPlan')) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, 'Not allowed to see deleted plans');
+    }
     const { items } = await this.planService.listPlans(rid(user), {
-      status,
+      statuses: status ?? [PlanStatus.ACTIVE],
+      deleted: deletedOnly ? 'only' : includeDeleted ? 'included' : 'none',
       first: first ?? 20,
       after,
     });

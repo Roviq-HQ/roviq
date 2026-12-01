@@ -25,6 +25,8 @@ const subscription = (status: SubscriptionNode['status']): SubscriptionNode => (
     sortOrder: null,
     status: 'ACTIVE',
     subscriberCount: 1,
+    activeSubscriberCount: 1,
+    deletedAt: null,
     trialDays: 0,
     version: 1,
     createdAt: NOW,

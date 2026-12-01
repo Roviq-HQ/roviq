@@ -5,6 +5,7 @@ import type {
   CreateSubscriptionPlanMutation,
   CreateSubscriptionPlanMutationVariables,
   SubscriptionPlansQuery,
+  SubscriptionPlansQueryVariables,
   UpdateSubscriptionPlanMutation,
   UpdateSubscriptionPlanMutationVariables,
 } from './use-plans.generated';
@@ -12,8 +13,8 @@ import type {
 export type SubscriptionPlanNode = SubscriptionPlansQuery['subscriptionPlans'][number];
 
 const SUBSCRIPTION_PLANS_QUERY = gql`
-  query SubscriptionPlans {
-    subscriptionPlans {
+  query SubscriptionPlans($status: [PlanStatus!], $deletedOnly: Boolean) {
+    subscriptionPlans(status: $status, deletedOnly: $deletedOnly, first: 100) {
       id
       name
       description
@@ -25,6 +26,8 @@ const SUBSCRIPTION_PLANS_QUERY = gql`
       entitlements
       status
       subscriberCount
+      activeSubscriberCount
+      deletedAt
       version
       createdAt
       updatedAt
@@ -70,10 +73,25 @@ const UPDATE_PLAN_MUTATION = gql`
   }
 `;
 
-export function useSubscriptionPlans() {
-  const { data, loading, error, refetch } =
-    useQuery<SubscriptionPlansQuery>(SUBSCRIPTION_PLANS_QUERY);
+export const PLAN_VIEWS = ['active', 'archived', 'trash'] as const;
+export type PlanView = (typeof PLAN_VIEWS)[number];
 
+const VIEW_VARIABLES: Record<PlanView, SubscriptionPlansQueryVariables> = {
+  active: { status: ['ACTIVE'] },
+  archived: { status: ['INACTIVE'] },
+  trash: { status: ['ACTIVE', 'INACTIVE'], deletedOnly: true },
+};
+
+/** The plans of one view: the active ones, which can be assigned, unless another is named. */
+export function useSubscriptionPlans(view: PlanView = 'active') {
+  const { data, loading, error, refetch } = useQuery<
+    SubscriptionPlansQuery,
+    SubscriptionPlansQueryVariables
+  >(SUBSCRIPTION_PLANS_QUERY, {
+    variables: VIEW_VARIABLES[view],
+    // An action moves a plan between views, and refetches only the view on screen.
+    fetchPolicy: 'cache-and-network',
+  });
   return {
     plans: data?.subscriptionPlans ?? ([] as SubscriptionPlanNode[]),
     loading,

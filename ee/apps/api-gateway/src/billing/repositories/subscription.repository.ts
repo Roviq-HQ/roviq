@@ -3,14 +3,63 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   institutes,
-  mkAdminCtx,
   mkResellerCtx,
-  withAdmin,
+  namedColumns,
   withReseller,
 } from '@roviq/database';
-import { plans, plansLive, subscriptions } from '@roviq/ee-database';
+import { plans, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
+import {
+  lockAssignablePlan,
+  mayChangePlan,
+  PLAN_COLUMNS,
+  PREVIOUS_PLANS,
+  usedPlan,
+} from './plan-usage';
+
+type SubscriptionRow = typeof subscriptions.$inferSelect;
+type PlanRow = typeof plans.$inferSelect;
+
+const SUBSCRIPTION_COLUMNS = namedColumns(subscriptions, [
+  'id',
+  'tenantId',
+  'planId',
+  'resellerId',
+  'status',
+  'currentPeriodStart',
+  'currentPeriodEnd',
+  'trialEndsAt',
+  'cancelledAt',
+  'cancelReason',
+  'pausedAt',
+  'pauseReason',
+  'gatewaySubscriptionId',
+  'gatewayProvider',
+  'metadata',
+  'createdAt',
+  'createdBy',
+  'updatedAt',
+  'updatedBy',
+] as const);
+
+/** Why a plan could not be taken by a subscription, decided under the plan's lock. */
+export type PlanRefusal = 'plan_not_found' | 'plan_not_active';
+
+export type CreateSubscriptionResult =
+  | { kind: 'ok'; subscription: SubscriptionRow & { plan: PlanRow } }
+  | { kind: PlanRefusal };
+
+export type ChangePlanResult =
+  | { kind: 'ok'; subscription: SubscriptionRow }
+  | { kind: PlanRefusal | 'subscription_changed' | 'subscription_terminal' };
+
+export interface PlanSubscriberCounts {
+  /** Every subscription that is, or was, on the plan. */
+  total: number;
+  /** Subscriptions on the plan that have not ended. */
+  active: number;
+}
 
 @Injectable()
 export class SubscriptionRepository {
@@ -122,39 +171,98 @@ export class SubscriptionRepository {
     );
   }
 
-  async create(resellerId: string, data: typeof subscriptions.$inferInsert) {
+  async create(
+    resellerId: string,
+    data: typeof subscriptions.$inferInsert,
+  ): Promise<CreateSubscriptionResult> {
     return withReseller(
       this.db,
       mkResellerCtx(resellerId, 'repository:subscription'),
       async (tx) => {
-        const [sub] = await tx.insert(subscriptions).values(data).returning();
+        const refusal = await planRefusal(tx, data.planId);
+        if (refusal) return { kind: refusal };
+        const [sub] = await tx.insert(subscriptions).values(data).returning(SUBSCRIPTION_COLUMNS);
         const [plan] = await tx
-          .select()
-          .from(plansLive)
-          .where(eq(plansLive.id, sub.planId))
+          .select(PLAN_COLUMNS)
+          .from(plans) // allow-base-read: the plan was just locked as a live one
+          .where(eq(plans.id, sub.planId))
           .limit(1);
-        return { ...sub, plan };
+        return { kind: 'ok', subscription: { ...sub, plan } };
       },
     );
   }
 
-  /** Batch count active subscriptions per plan ID (for DataLoader). Uses admin context
-   * because this is a cross-plan aggregation — the parent query already filtered by reseller. */
-  async countByPlanIds(planIds: string[]): Promise<Map<string, number>> {
-    const rows = await withAdmin(this.db, mkAdminCtx('repository:subscription'), (tx) =>
+  /**
+   * Moves a subscription to another plan and keeps the one it leaves among its previous plans.
+   * `fromPlanId` is the plan the proration was computed for.
+   */
+  async changePlan(
+    resellerId: string,
+    id: string,
+    change: { fromPlanId: string; toPlanId: string; lastPlanChange: Record<string, unknown> },
+  ): Promise<ChangePlanResult> {
+    return withReseller(
+      this.db,
+      mkResellerCtx(resellerId, 'repository:subscription'),
+      async (tx) => {
+        const [current] = await tx
+          .select({
+            planId: subscriptions.planId,
+            status: subscriptions.status,
+            metadata: subscriptions.metadata,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, id))
+          .for('update');
+        if (current && !mayChangePlan(current.status)) return { kind: 'subscription_terminal' };
+        if (current?.planId !== change.fromPlanId) return { kind: 'subscription_changed' };
+        const refusal = await planRefusal(tx, change.toPlanId);
+        if (refusal) return { kind: refusal };
+
+        const metadata = (current.metadata ?? {}) as Record<string, unknown>;
+        const previous = (metadata[PREVIOUS_PLANS] ?? []) as string[];
+        const [subscription] = await tx
+          .update(subscriptions)
+          .set({
+            planId: change.toPlanId,
+            metadata: {
+              ...metadata,
+              lastPlanChange: change.lastPlanChange,
+              [PREVIOUS_PLANS]: [...new Set([...previous, change.fromPlanId])],
+            },
+            updatedAt: new Date(),
+            updatedBy: this.userId,
+          })
+          .where(eq(subscriptions.id, id))
+          .returning(SUBSCRIPTION_COLUMNS);
+        return { kind: 'ok', subscription };
+      },
+    );
+  }
+
+  /** Subscriptions per plan of the reseller (for DataLoader); another reseller's plan has none. */
+  async countByPlanIds(
+    resellerId: string,
+    planIds: string[],
+  ): Promise<Map<string, PlanSubscriberCounts>> {
+    const ctx = mkResellerCtx(resellerId, 'repository:subscription');
+    const rows = await withReseller(this.db, ctx, (tx) =>
       tx
-        .select({ planId: subscriptions.planId, total: count() })
-        .from(subscriptions)
-        .where(
-          and(
-            inArray(subscriptions.planId, planIds),
-            sql`${subscriptions.status} IN ('TRIALING', 'ACTIVE', 'PAUSED')`,
-          ),
-        )
-        .groupBy(subscriptions.planId),
+        .select({
+          planId: plans.id,
+          total: count(),
+          active: sql<number>`count(*) filter (
+            where ${subscriptions.planId} = ${plans.id}
+              and ${subscriptions.status} in ('TRIALING', 'ACTIVE', 'PAUSED', 'PAST_DUE')
+          )`.mapWith(Number),
+        })
+        .from(plans) // allow-base-read: deleted plans are counted for the trash view
+        .innerJoin(subscriptions, usedPlan(plans.id))
+        .where(inArray(plans.id, planIds))
+        .groupBy(plans.id),
     );
 
-    return new Map(rows.map((r) => [r.planId, r.total]));
+    return new Map(rows.map(({ planId, ...counts }) => [planId, counts]));
   }
 
   async update(resellerId: string, id: string, data: Partial<typeof subscriptions.$inferInsert>) {
@@ -171,4 +279,10 @@ export class SubscriptionRepository {
       },
     );
   }
+}
+
+async function planRefusal(tx: DrizzleDB, planId: string): Promise<PlanRefusal | null> {
+  const plan = await lockAssignablePlan(tx, planId);
+  if (!plan) return 'plan_not_found';
+  return plan.status === 'ACTIVE' ? null : 'plan_not_active';
 }

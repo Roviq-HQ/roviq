@@ -586,7 +586,7 @@ describe('Billing institute flows E2E', () => {
         { input: { subscriptionId, newPlanId: archivedPlanId } },
         resellerToken,
       );
-      expect(codeOf(toArchived)).toBe('PLAN_NOT_FOUND');
+      expect(codeOf(toArchived)).toBe('PLAN_NOT_ACTIVE');
 
       const unknownSub = await gql(
         CHANGE_PLAN,
