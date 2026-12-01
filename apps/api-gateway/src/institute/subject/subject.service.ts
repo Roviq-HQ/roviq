@@ -7,7 +7,12 @@ import { AcademicYearRepository } from '../academic-year/repositories/academic-y
 import type { CreateSubjectInput } from './dto/create-subject.input';
 import type { UpdateSubjectInput } from './dto/update-subject.input';
 import { SubjectRepository } from './repositories/subject.repository';
-import type { SubjectLinkFailure, SubjectNameOption, SubjectRecord } from './repositories/types';
+import type {
+  SectionSubjectLink,
+  SubjectLinkFailure,
+  SubjectNameOption,
+  SubjectRecord,
+} from './repositories/types';
 
 @Injectable()
 export class SubjectService {
@@ -36,6 +41,10 @@ export class SubjectService {
 
   async findByStandard(standardId: string): Promise<SubjectRecord[]> {
     return this.repo.findByStandard(standardId);
+  }
+
+  async findSectionLinks(standardId: string): Promise<SectionSubjectLink[]> {
+    return this.repo.findSectionLinks(standardId);
   }
 
   async findByAcademicYear(academicYearId?: string | null): Promise<SubjectNameOption[]> {

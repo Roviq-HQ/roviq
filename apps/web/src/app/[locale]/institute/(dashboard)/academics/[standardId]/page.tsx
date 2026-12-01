@@ -59,6 +59,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { ClassTeacherCell } from '../class-teacher-cell';
+import { ElectiveSections, ElectiveSectionsSheet } from '../elective-sections';
 import {
   type Section,
   type Standard,
@@ -70,6 +71,7 @@ import {
   useStandards,
   useSubjectsByStandard,
 } from '../use-academics';
+import { useSectionSubjectLinks } from '../use-section-subjects';
 
 const { instituteAcademics } = testIds;
 const SUBJECT_TYPE_COLORS: Record<string, string> = {
@@ -112,6 +114,8 @@ const STREAM_OPTIONS: ReadonlyArray<{ name: string; code: string }> = [
 function emptyToUndefined<T extends string>(value: T | ''): T | undefined {
   return value === '' ? undefined : value;
 }
+
+const sectionColumnHelper = createColumnHelper<Section>();
 
 export default function StandardDetailPage() {
   const t = useTranslations('academics');
@@ -194,6 +198,7 @@ export default function StandardDetailPage() {
               <TabsContent value="subjects" className="mt-4">
                 <SubjectsTab
                   subjects={subjects}
+                  sections={sections}
                   loading={subjectsLoading}
                   standardId={standardId}
                   t={t}
@@ -235,99 +240,108 @@ function SectionsTab({
   t: ReturnType<typeof useTranslations<'academics'>>;
 }) {
   const resolveI18n = useI18nField();
-  const sectionColumnHelper = createColumnHelper<Section>();
   const [deleteSection, setDeleteSection] = React.useState<Section | null>(null);
 
-  const sectionColumns: ColumnDef<Section, unknown>[] = [
-    sectionColumnHelper.accessor('name', {
-      header: t('name'),
-      cell: ({ getValue }) => <span className="font-medium">{resolveI18n(getValue())}</span>,
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.accessor('displayLabel', {
-      header: t('displayLabel'),
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.accessor('stream', {
-      header: t('stream'),
-      cell: ({ getValue }) => {
-        const stream = getValue() as StreamObject | null;
-        if (!stream) return '—';
-        return (
-          <Badge variant="secondary" className="text-[10px]">
-            {stream.name}
-          </Badge>
-        );
-      },
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.accessor('mediumOfInstruction', {
-      header: t('medium'),
-      cell: ({ getValue }) => getValue() ?? '—',
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.accessor('genderRestriction', {
-      header: t('genderRestriction'),
-      cell: ({ getValue }) => {
-        const gender = getValue() as string;
-        return (
-          <Badge
-            variant="secondary"
-            className={`text-[10px] border-0 ${GENDER_COLORS[gender] ?? ''}`}
-          >
-            {t(`genderOptions.${gender}` as Parameters<typeof t>[0])}
-          </Badge>
-        );
-      },
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.display({
-      id: 'classTeacher',
-      header: t('classTeacher'),
-      cell: ({ row }) => <ClassTeacherCell section={row.original} />,
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.display({
-      id: 'strength',
-      header: t('currentStrength'),
-      cell: ({ row }) => (
-        <CapacityBar
-          current={row.original.currentStrength}
-          capacity={row.original.capacity ?? 40}
-          hardMax={45}
-          className="w-32"
-        />
-      ),
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.display({
-      id: 'timetable',
-      header: '',
-      cell: ({ row }) => (
-        <Can I="read" a="Timetable">
-          <Button variant="ghost" size="sm" className="gap-1.5" asChild title={t('viewTimetable')}>
-            <LocaleLink
-              href={`/timetable/section-timetable?section=${row.original.id}&standard=${standardId}`}
-              data-testid={instituteAcademics.sectionViewTimetableBtn(row.original.id)}
+  // Kept between renders: a new cell function is a new component, which would close an open picker.
+  const sectionColumns = React.useMemo<ColumnDef<Section, unknown>[]>(
+    () => [
+      sectionColumnHelper.accessor('name', {
+        header: t('name'),
+        cell: ({ getValue }) => <span className="font-medium">{resolveI18n(getValue())}</span>,
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.accessor('displayLabel', {
+        header: t('displayLabel'),
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.accessor('stream', {
+        header: t('stream'),
+        cell: ({ getValue }) => {
+          const stream = getValue() as StreamObject | null;
+          if (!stream) return '—';
+          return (
+            <Badge variant="secondary" className="text-[10px]">
+              {stream.name}
+            </Badge>
+          );
+        },
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.accessor('mediumOfInstruction', {
+        header: t('medium'),
+        cell: ({ getValue }) => getValue() ?? '—',
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.accessor('genderRestriction', {
+        header: t('genderRestriction'),
+        cell: ({ getValue }) => {
+          const gender = getValue() as string;
+          return (
+            <Badge
+              variant="secondary"
+              className={`text-[10px] border-0 ${GENDER_COLORS[gender] ?? ''}`}
             >
-              <CalendarClock className="size-4" /> {t('viewTimetable')}
-            </LocaleLink>
-          </Button>
-        </Can>
-      ),
-    }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.display({
-      id: 'actions',
-      cell: ({ row }) => (
-        <Can I="delete" a="Section">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t('deleteSection')}
-            title={t('deleteSection')}
-            className="text-muted-foreground hover:text-destructive"
-            onClick={() => setDeleteSection(row.original)}
-            data-testid={instituteAcademics.sectionDeleteBtn(row.original.id)}
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        </Can>
-      ),
-    }) as ColumnDef<Section, unknown>,
-  ];
+              {t(`genderOptions.${gender}` as Parameters<typeof t>[0])}
+            </Badge>
+          );
+        },
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.display({
+        id: 'classTeacher',
+        header: t('classTeacher'),
+        cell: ({ row }) => <ClassTeacherCell section={row.original} />,
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.display({
+        id: 'strength',
+        header: t('currentStrength'),
+        cell: ({ row }) => (
+          <CapacityBar
+            current={row.original.currentStrength}
+            capacity={row.original.capacity ?? 40}
+            hardMax={45}
+            className="w-32"
+          />
+        ),
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.display({
+        id: 'timetable',
+        header: '',
+        cell: ({ row }) => (
+          <Can I="read" a="Timetable">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5"
+              asChild
+              title={t('viewTimetable')}
+            >
+              <LocaleLink
+                href={`/timetable/section-timetable?section=${row.original.id}&standard=${standardId}`}
+                data-testid={instituteAcademics.sectionViewTimetableBtn(row.original.id)}
+              >
+                <CalendarClock className="size-4" /> {t('viewTimetable')}
+              </LocaleLink>
+            </Button>
+          </Can>
+        ),
+      }) as ColumnDef<Section, unknown>,
+      sectionColumnHelper.display({
+        id: 'actions',
+        cell: ({ row }) => (
+          <Can I="delete" a="Section">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t('deleteSection')}
+              title={t('deleteSection')}
+              className="text-muted-foreground hover:text-destructive"
+              onClick={() => setDeleteSection(row.original)}
+              data-testid={instituteAcademics.sectionDeleteBtn(row.original.id)}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </Can>
+        ),
+      }) as ColumnDef<Section, unknown>,
+    ],
+    [t, resolveI18n, standardId],
+  );
 
   if (loading) {
     return (
@@ -436,16 +450,20 @@ function DeleteSectionDialog({
 
 function SubjectsTab({
   subjects,
+  sections,
   loading,
   standardId,
   t,
 }: {
   subjects: Subject[];
+  sections: Section[];
   loading: boolean;
   standardId: string;
   t: ReturnType<typeof useTranslations<'academics'>>;
 }) {
   const subjectColumnHelper = createColumnHelper<Subject>();
+  const links = useSectionSubjectLinks(standardId);
+  const [elective, setElective] = React.useState<Subject | null>(null);
 
   const subjectColumns: ColumnDef<Subject, unknown>[] = [
     subjectColumnHelper.accessor('name', {
@@ -498,9 +516,12 @@ function SubjectsTab({
       header: t('isElective'),
       cell: ({ row }) =>
         row.original.isElective ? (
-          <Badge variant="outline" className="text-[10px]">
-            {row.original.electiveGroup ?? t('isElective')}
-          </Badge>
+          <ElectiveSections
+            subject={row.original}
+            sections={sections}
+            links={links}
+            onChoose={setElective}
+          />
         ) : null,
     }) as ColumnDef<Subject, unknown>,
   ];
@@ -552,6 +573,14 @@ function SubjectsTab({
         data={subjects}
         data-testid={instituteAcademics.subjectsTable}
       />
+      {elective && (
+        <ElectiveSectionsSheet
+          subject={elective}
+          sections={sections}
+          links={links}
+          onClose={() => setElective(null)}
+        />
+      )}
     </div>
   );
 }

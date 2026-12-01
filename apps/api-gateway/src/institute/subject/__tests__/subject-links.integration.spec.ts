@@ -3,9 +3,12 @@
  * A hard DELETE as `roviq_app` is blocked by RLS and removes nothing, so the
  * repository soft-deletes instead.
  */
+import { ErrorCode } from '@roviq/common-types';
 import {
   academicYears,
+  memberships,
   mkAdminCtx,
+  roles,
   SYSTEM_USER_ID,
   sectionSubjects,
   sectionSubjectsLive,
@@ -20,6 +23,7 @@ import {
   createInstituteToken,
   createIntegrationApp,
   createTestInstitute,
+  createTestTeacher,
   gqlRequest,
   type IntegrationAppResult,
   type TestInstitute,
@@ -35,9 +39,19 @@ describe('Subject links (integration)', () => {
   let subjectId: string;
   let standardId: string;
   let sectionId: string;
+  /** A section of another class, which does not teach the subject. */
+  let otherClassSectionId: string;
 
   const admin = <T>(fn: Parameters<typeof withAdmin<T>>[2]) =>
     withAdmin(result.db, mkAdminCtx('test:subject-links'), fn);
+
+  const tokenOf = (member: { userId: string; membershipId: string; roleId: string }) =>
+    createInstituteToken({
+      sub: member.userId,
+      tenantId: institute.tenantId,
+      membershipId: member.membershipId,
+      roleId: member.roleId,
+    });
 
   async function run(mutation: string, target: 'standardId' | 'sectionId', id: string) {
     const response = await gqlRequest<Record<string, { id: string }>>(result.httpServer, {
@@ -98,6 +112,30 @@ describe('Subject links (integration)', () => {
         .insert(subjects)
         .values({ tenantId, name: 'Mathematics', ...audit })
         .returning({ id: subjects.id });
+      const [otherStandard] = await tx
+        .insert(standards)
+        .values({
+          tenantId,
+          academicYearId: year.id,
+          name: { en: 'Class 6' },
+          numericOrder: 6,
+          level: 'UPPER_PRIMARY',
+          ...audit,
+        })
+        .returning({ id: standards.id });
+      const [otherSection] = await tx
+        .insert(sections)
+        .values({
+          tenantId,
+          standardId: otherStandard.id,
+          academicYearId: year.id,
+          name: { en: 'A' },
+          displayLabel: 'Class 6-A',
+          capacity: 40,
+          ...audit,
+        })
+        .returning({ id: sections.id });
+      otherClassSectionId = otherSection.id;
       standardId = standard.id;
       sectionId = section.id;
       subjectId = subject.id;
@@ -176,5 +214,130 @@ describe('Subject links (integration)', () => {
 
     await run('assignSubjectToSection', 'sectionId', sectionId);
     expect(await liveCount()).toHaveLength(1);
+  });
+
+  describe('a section of a class that does not teach the subject', () => {
+    const storedLinks = () =>
+      admin((tx) =>
+        tx
+          .select({ subjectId: sectionSubjects.subjectId, sectionId: sectionSubjects.sectionId })
+          .from(sectionSubjects)
+          .where(eq(sectionSubjects.tenantId, institute.tenantId)),
+      );
+    const storedSubjects = () =>
+      admin((tx) =>
+        tx
+          .select({ id: subjects.id })
+          .from(subjects)
+          .where(eq(subjects.tenantId, institute.tenantId)),
+      );
+
+    it('is refused by assignSubjectToSection, and nothing is stored', async () => {
+      const before = await storedLinks();
+      const response = await gqlRequest(result.httpServer, {
+        query: `mutation($subjectId: ID!, $sectionId: ID!) {
+          assignSubjectToSection(subjectId: $subjectId, sectionId: $sectionId) { id }
+        }`,
+        token,
+        variables: { subjectId, sectionId: otherClassSectionId },
+      });
+
+      expect(response.errors?.[0]?.extensions?.code).toBe(ErrorCode.SECTION_NOT_FOUND);
+      expect(response.data).toBeNull();
+      expect(await storedLinks()).toEqual(before);
+    });
+
+    it.each([
+      ['of another class', () => [standardId]],
+      ['when no class is named', () => []],
+    ])('is refused by createSubject %s, and nothing is stored', async (_case, standardIds) => {
+      const before = { links: await storedLinks(), subjects: await storedSubjects() };
+      const response = await gqlRequest(result.httpServer, {
+        query: `mutation($standardIds: [ID!], $sectionIds: [ID!]) {
+          createSubject(input: { name: "Physics", standardIds: $standardIds, sectionIds: $sectionIds }) { id }
+        }`,
+        token,
+        variables: { standardIds: standardIds(), sectionIds: [otherClassSectionId] },
+      });
+
+      expect(response.errors?.[0]?.extensions?.code).toBe(ErrorCode.SECTION_NOT_FOUND);
+      expect(response.data).toBeNull();
+      expect({ links: await storedLinks(), subjects: await storedSubjects() }).toEqual(before);
+    });
+
+    it('loses a link it already has', async () => {
+      await admin((tx) =>
+        tx.insert(sectionSubjects).values({
+          tenantId: institute.tenantId,
+          subjectId,
+          sectionId: otherClassSectionId,
+          createdBy: SYSTEM_USER_ID,
+          updatedBy: SYSTEM_USER_ID,
+        }),
+      );
+      await run('removeSubjectFromSection', 'sectionId', otherClassSectionId);
+
+      const live = await admin((tx) =>
+        tx
+          .select({ id: sectionSubjectsLive.id })
+          .from(sectionSubjectsLive)
+          .where(eq(sectionSubjectsLive.sectionId, otherClassSectionId)),
+      );
+      expect(live).toEqual([]);
+    });
+  });
+
+  describe('sectionSubjectLinks', () => {
+    const list = (asToken: string) =>
+      gqlRequest<{ sectionSubjectLinks: unknown[] }>(result.httpServer, {
+        query: `query($standardId: ID!) {
+          sectionSubjectLinks(standardId: $standardId) { subjectId sectionId }
+        }`,
+        token: asToken,
+        variables: { standardId },
+      });
+
+    it('lists the live links of the class', async () => {
+      await run('assignSubjectToSection', 'sectionId', sectionId);
+      const linked = await list(token);
+      expect(linked.errors).toBeUndefined();
+      expect(linked.data?.sectionSubjectLinks).toEqual([{ subjectId, sectionId }]);
+
+      await run('removeSubjectFromSection', 'sectionId', sectionId);
+      expect((await list(token)).data?.sectionSubjectLinks).toEqual([]);
+    });
+
+    it('is open to a role that only reads subjects, which may not change a link', async () => {
+      const teacher = await createTestTeacher(result.db, institute.tenantId);
+      const teacherToken = tokenOf(teacher);
+
+      expect((await list(teacherToken)).errors).toBeUndefined();
+      for (const operation of ['assignSubjectToSection', 'removeSubjectFromSection']) {
+        const response = await gqlRequest(result.httpServer, {
+          query: `mutation($subjectId: ID!, $sectionId: ID!) {
+            ${operation}(subjectId: $subjectId, sectionId: $sectionId) { id }
+          }`,
+          token: teacherToken,
+          variables: { subjectId, sectionId },
+        });
+        expect(response.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+        expect(response.data).toBeNull();
+      }
+    });
+
+    it('is refused to a role that does not read subjects', async () => {
+      const member = await createTestTeacher(result.db, institute.tenantId);
+      await admin(async (tx) => {
+        await tx.update(roles).set({ abilities: [] }).where(eq(roles.id, member.roleId));
+        await tx
+          .update(memberships)
+          .set({ abilities: [] })
+          .where(eq(memberships.id, member.membershipId));
+      });
+
+      const response = await list(tokenOf(member));
+      expect(response.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+      expect(response.data).toBeNull();
+    });
   });
 });

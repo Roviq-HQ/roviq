@@ -108,8 +108,8 @@ Every id these mutations take is read under the caller's institute in the write 
 - `createSection`: the standard (`STANDARD_NOT_FOUND`), the academic year (`ACADEMIC_YEAR_NOT_FOUND`), that the standard belongs to that year (`STANDARD_NOT_FOUND`), then the class teacher (`MEMBERSHIP_NOT_FOUND`).
 - `updateSection`, `assignClassTeacher`: the section (`SECTION_NOT_FOUND`), then the class teacher.
 - A class teacher is the active membership of a current staff member; any other membership answers `MEMBERSHIP_NOT_FOUND`. `updateSection` with `classTeacherId: null` removes one.
-- `createSubject`: each standard and section it names (`STANDARD_NOT_FOUND`, `SECTION_NOT_FOUND`).
-- The four subject link mutations: the subject (`SUBJECT_NOT_FOUND`), then the standard or section.
+- `createSubject`: each standard and section it names (`STANDARD_NOT_FOUND`, `SECTION_NOT_FOUND`); a section must be of one of the standards.
+- The four subject link mutations: the subject (`SUBJECT_NOT_FOUND`), then the standard or section. `assignSubjectToSection` also refuses a section whose standard does not teach the subject (`SECTION_NOT_FOUND`).
 
 ### Queries
 
@@ -127,6 +127,7 @@ Every id these mutations take is read under the caller's institute in the write 
 | `subjects` | `read:Subject` | `[SubjectModel]` |
 | `subject(id)` | `read:Subject` | `SubjectModel` |
 | `subjectsByStandard(standardId)` | `read:Subject` | `[SubjectModel]` |
+| `sectionSubjectLinks(standardId)` | `read:Subject` | `[SectionSubjectLinkModel]`: which of the standard's sections each subject is taught in |
 
 ### Subscriptions
 

@@ -136,5 +136,21 @@
     "remove": "Remove class teacher",
     "assigned": "{name} is now the class teacher of {section}.",
     "removed": "{section} has no class teacher now."
+  },
+  "electiveSections": {
+    "count": "{count} of {total} sections",
+    "button": "Sections",
+    "buttonTitle": "Choose the sections that take {subject}",
+    "title": "Sections for {subject}",
+    "description": "Tick the sections of this class that take this elective subject.",
+    "noStream": "No stream",
+    "selectAll": "Select all",
+    "clear": "Clear",
+    "selectGroup": "Select all sections: {group}",
+    "clearGroup": "Clear all sections: {group}",
+    "saved": "Sections of {subject} saved.",
+    "saveFailed": "Not all changes were saved.",
+    "loadFailed": "The sections of this subject could not be loaded.",
+    "retry": "Try again"
   }
 }

@@ -136,5 +136,21 @@
     "remove": "क्लास टीचर हटाएँ",
     "assigned": "{name} अब {section} के क्लास टीचर हैं।",
     "removed": "{section} में अब कोई क्लास टीचर नहीं है।"
+  },
+  "electiveSections": {
+    "count": "{total} में से {count} सेक्शन",
+    "button": "सेक्शन",
+    "buttonTitle": "{subject} किन सेक्शन में है, चुनें",
+    "title": "{subject} के सेक्शन",
+    "description": "इस क्लास के जिन सेक्शन में यह ऐच्छिक विषय है, उन पर टिक करें।",
+    "noStream": "कोई स्ट्रीम नहीं",
+    "selectAll": "सब चुनें",
+    "clear": "सब हटाएँ",
+    "selectGroup": "{group} के सब सेक्शन चुनें",
+    "clearGroup": "{group} के सब सेक्शन हटाएँ",
+    "saved": "{subject} के सेक्शन सेव हो गए।",
+    "saveFailed": "सब बदलाव सेव नहीं हुए।",
+    "loadFailed": "इस विषय के सेक्शन लोड नहीं हो पाए।",
+    "retry": "फिर से कोशिश करें"
   }
 }

@@ -4,9 +4,10 @@ import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { CreateSubjectInput } from './dto/create-subject.input';
 import { UpdateSubjectInput } from './dto/update-subject.input';
+import { SectionSubjectLinkModel } from './models/section-subject-link.model';
 import { SubjectModel } from './models/subject.model';
 import { SubjectOptionModel } from './models/subject-option.model';
-import type { SubjectNameOption, SubjectRecord } from './repositories/types';
+import type { SectionSubjectLink, SubjectNameOption, SubjectRecord } from './repositories/types';
 import { SubjectService } from './subject.service';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
@@ -50,6 +51,16 @@ export class SubjectResolver {
     academicYearId?: string | null,
   ): Promise<SubjectNameOption[]> {
     return this.subjectService.findByAcademicYear(academicYearId);
+  }
+
+  @Query(() => [SectionSubjectLinkModel], {
+    description: 'Which of the standard’s sections each subject is taught in.',
+  })
+  @CheckAbility({ action: 'read', subject: 'Subject' })
+  async sectionSubjectLinks(
+    @Args('standardId', { type: () => ID }) standardId: string,
+  ): Promise<SectionSubjectLink[]> {
+    return this.subjectService.findSectionLinks(standardId);
   }
 
   @Mutation(() => SubjectModel, { description: 'Create a subject in the current institute.' })
@@ -106,7 +117,7 @@ export class SubjectResolver {
 
   @Mutation(() => SubjectModel, {
     description:
-      'Link the subject to a section (idempotent). Returns the subject for cache-update parity.',
+      'Link the subject to a section (idempotent). The section’s standard must teach the subject. Returns the subject for cache-update parity.',
   })
   @CheckAbility({ action: 'update', subject: 'Subject' })
   async assignSubjectToSection(

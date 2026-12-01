@@ -25,6 +25,12 @@ export interface SubjectRecord {
   updatedAt: Date;
 }
 
+/** A subject taught in a section. */
+export interface SectionSubjectLink {
+  subjectId: string;
+  sectionId: string;
+}
+
 export interface CreateSubjectData {
   name: string;
   shortName?: string;

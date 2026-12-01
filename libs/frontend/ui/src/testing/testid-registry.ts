@@ -1134,6 +1134,15 @@ export const testIds = {
     subjectsTable: 'academics-subjects-table',
     subjectImportBtn: 'academics-subject-import-btn',
     subjectCreateCancelBtn: 'academics-subject-create-cancel-btn',
+    // Sections of an elective subject
+    electiveSectionCount: (subjectId: string) => `academics-elective-${subjectId}-section-count`,
+    electiveSectionsBtn: (subjectId: string) => `academics-elective-${subjectId}-sections-btn`,
+    electiveSectionsRetryBtn: (subjectId: string) => `academics-elective-${subjectId}-retry-btn`,
+    electiveSectionsSheet: 'academics-elective-sections-sheet',
+    electiveSectionsToggleGroup: (group: string) => `academics-elective-sections-toggle-${group}`,
+    electiveSection: (sectionId: string) => `academics-elective-section-${sectionId}`,
+    electiveSectionsCancelBtn: 'academics-elective-sections-cancel-btn',
+    electiveSectionsSaveBtn: 'academics-elective-sections-save-btn',
   },
 
   // ── Institute: admission → applications ───────────────────────────────
