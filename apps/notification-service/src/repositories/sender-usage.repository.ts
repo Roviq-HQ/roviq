@@ -1,12 +1,24 @@
-import type { ClaimedUsageLevel, Recipient, SenderUsageDetails, SenderUsageQuery } from './types';
+import type {
+  ReachedUsageLevel,
+  Recipient,
+  SenderUsageDetails,
+  SenderUsageQuery,
+  UsageLevelRef,
+} from './types';
 
 export abstract class SenderUsageRepository {
   /**
-   * Counts the sender's messages since `since`, and for the platform's sender the institute's
-   * part, and records every level reached on `day`. Returns the highest level of each limit
-   * when this call recorded it; a level recorded before is not returned again.
+   * The highest level reached on each limit that is above everything recorded for the day: the
+   * sender's own limit, and on the platform's sender the share of each named institute. Reads
+   * only, and gives up after a short statement timeout.
    */
-  abstract claimReachedLevels(query: SenderUsageQuery): Promise<ClaimedUsageLevel[]>;
+  abstract findNewlyReached(query: SenderUsageQuery): Promise<ReachedUsageLevel[]>;
+
+  /**
+   * Records a level and the lower ones it covers; what is recorded already stays. Returns
+   * false when a higher level of the same limit and day is recorded: the alert is out of date.
+   */
+  abstract recordLevel(level: UsageLevelRef): Promise<boolean>;
 
   /** The active platform users whose role may manage messaging senders. */
   abstract findManagers(): Promise<Recipient[]>;

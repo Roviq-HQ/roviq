@@ -14,12 +14,20 @@ import {
   usersLive,
   withAdmin,
 } from '@roviq/database';
-import { and, asc, eq, gte, sql } from 'drizzle-orm';
-import { reachedLevels } from '../delivery/whatsapp/usage-levels';
+import { and, asc, count, eq, gte, inArray, isNull, max, sql } from 'drizzle-orm';
+import { HIGHEST_LEVEL, levelsUpTo, reachedLevels } from '../delivery/whatsapp/usage-levels';
 import { SenderUsageRepository } from './sender-usage.repository';
-import type { ClaimedUsageLevel, Recipient, SenderUsageDetails, SenderUsageQuery } from './types';
+import type {
+  ReachedUsageLevel,
+  Recipient,
+  SenderUsageDetails,
+  SenderUsageQuery,
+  UsageLevelRef,
+} from './types';
 
 const ORIGIN = 'repository:sender-usage';
+/** The check is a side read: it gives up rather than hold a connection. */
+export const USAGE_STATEMENT_TIMEOUT_MS = 1_500;
 
 @Injectable()
 export class SenderUsageDrizzleRepository extends SenderUsageRepository {
@@ -27,9 +35,10 @@ export class SenderUsageDrizzleRepository extends SenderUsageRepository {
     super();
   }
 
-  async claimReachedLevels(query: SenderUsageQuery): Promise<ClaimedUsageLevel[]> {
-    const { senderId, tenantId, since, day } = query;
+  async findNewlyReached(query: SenderUsageQuery): Promise<ReachedUsageLevel[]> {
+    const { senderId, since, day } = query;
     return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${USAGE_STATEMENT_TIMEOUT_MS}`));
       const [sender] = await tx
         .select({
           scope: messagingSendersLive.scope,
@@ -41,51 +50,76 @@ export class SenderUsageDrizzleRepository extends SenderUsageRepository {
         .limit(1);
       if (!sender) return [];
 
+      const a = messagingSenderUsageAlerts;
+      const recordedRows = await tx
+        .select({ instituteId: a.instituteId, highest: max(a.threshold) })
+        .from(a)
+        .where(and(eq(a.senderId, senderId), eq(a.day, day)))
+        .groupBy(a.instituteId);
+      const recorded = new Map(recordedRows.map((row) => [row.instituteId, row.highest ?? 0]));
+      /** A limit reported in full needs no counting until the next day. */
+      const isOpen = (instituteId: string | null) =>
+        (recorded.get(instituteId) ?? 0) < HIGHEST_LEVEL;
+
       const d = notificationDeliveries;
-      const [sent] = await tx
-        .select({
-          total: sql<number>`count(*)::int`,
-          forTenant: sql<number>`count(*) FILTER (WHERE ${d.tenantId} = ${tenantId})::int`,
-        })
-        .from(d)
-        .where(and(eq(d.senderId, senderId), eq(d.status, 'SENT'), gte(d.createdAt, since)));
-      if (!sent) return [];
-
-      const limits = [
-        { instituteId: null as string | null, sent: sent.total, cap: sender.dailyCap },
-      ];
-      if (sender.scope === 'platform' && tenantId !== null && sender.instituteDailyCap !== null) {
-        limits.push({
-          instituteId: tenantId,
-          sent: sent.forTenant,
-          cap: sender.instituteDailyCap,
-        });
-      }
-
-      const claimed: ClaimedUsageLevel[] = [];
-      for (const limit of limits) {
-        const levels = reachedLevels(limit.sent, limit.cap);
-        const highest = levels.at(-1);
-        if (highest === undefined) continue;
-        // Lowest first in every caller, so two that record at once cannot deadlock. The unique
-        // key waits for the other one and then skips what it recorded.
-        const recorded = await tx
-          .insert(messagingSenderUsageAlerts)
-          .values(
-            levels.map((threshold) => ({
-              senderId,
-              instituteId: limit.instituteId,
-              day,
-              threshold,
-            })),
-          )
-          .onConflictDoNothing()
-          .returning({ threshold: messagingSenderUsageAlerts.threshold });
-        if (recorded.some((row) => row.threshold === highest)) {
-          claimed.push({ ...limit, threshold: highest });
+      const sentInWindow = and(
+        eq(d.senderId, senderId),
+        eq(d.status, 'SENT'),
+        gte(d.createdAt, since),
+      );
+      const reached: ReachedUsageLevel[] = [];
+      const add = (instituteId: string | null, sent: number, cap: number) => {
+        const threshold = reachedLevels(sent, cap).at(-1);
+        if (threshold !== undefined && threshold > (recorded.get(instituteId) ?? 0)) {
+          reached.push({ instituteId, threshold, sent, cap });
         }
+      };
+
+      if (isOpen(null)) {
+        const [row] = await tx.select({ sent: count() }).from(d).where(sentInWindow);
+        add(null, row?.sent ?? 0, sender.dailyCap);
       }
-      return claimed;
+      const share = sender.scope === 'platform' ? sender.instituteDailyCap : null;
+      const instituteIds = share === null ? [] : query.instituteIds.filter(isOpen);
+      if (share !== null && instituteIds.length > 0) {
+        const rows = await tx
+          .select({ instituteId: d.tenantId, sent: count() })
+          .from(d)
+          .where(and(sentInWindow, inArray(d.tenantId, instituteIds)))
+          .groupBy(d.tenantId);
+        for (const row of rows) add(row.instituteId, row.sent, share);
+      }
+      return reached;
+    });
+  }
+
+  async recordLevel(level: UsageLevelRef): Promise<boolean> {
+    const { senderId, instituteId, day, threshold } = level;
+    const a = messagingSenderUsageAlerts;
+    return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      // Lowest first in every caller, so two that record at once cannot deadlock.
+      await tx
+        .insert(a)
+        .values(
+          levelsUpTo(threshold).map((covered) => ({
+            senderId,
+            instituteId,
+            day,
+            threshold: covered,
+          })),
+        )
+        .onConflictDoNothing();
+      const [row] = await tx
+        .select({ highest: max(a.threshold) })
+        .from(a)
+        .where(
+          and(
+            eq(a.senderId, senderId),
+            eq(a.day, day),
+            instituteId === null ? isNull(a.instituteId) : eq(a.instituteId, instituteId),
+          ),
+        );
+      return (row?.highest ?? 0) <= threshold;
     });
   }
 

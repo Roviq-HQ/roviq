@@ -7,8 +7,10 @@ import { PLATFORM_AUDIENCE, sourceOf } from '../services/recipient-resolver.serv
 
 /**
  * A sender, or one institute's share of the platform's, reached a level of its daily limit:
- * tells the platform users who manage senders (ROV-331). The dedupe key is the level itself,
- * so a redelivered event alerts nobody twice.
+ * tells the platform users who manage senders (ROV-331). The level is recorded first, so the
+ * senders stop emitting it, and the dispatch follows whether or not it was recorded before: a
+ * redelivery after a failed dispatch sends, and the dedupe key (the level itself) keeps a
+ * repeated event from alerting anyone twice. Only a level below a recorded one is dropped.
  */
 @Controller()
 export class MessagingSenderListener {
@@ -32,6 +34,7 @@ export class MessagingSenderListener {
       this.logger.warn({ senderId }, 'Sender not found; usage alert not sent');
       return;
     }
+    if (!(await this.usage.recordLevel({ senderId, instituteId, day, threshold }))) return;
     const recipients = await this.usage.findManagers();
     if (recipients.length === 0) {
       this.logger.warn({ senderId }, 'No platform user manages senders; usage alert not sent');
@@ -48,6 +51,7 @@ export class MessagingSenderListener {
       source: sourceOf(ctx),
       dedupeKey: `sender-usage:${senderId}:${instituteId ?? 'sender'}:${day}:${threshold}`,
       inApp: true,
+      readingEndsFlow: false,
     });
   }
 }

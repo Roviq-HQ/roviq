@@ -64,6 +64,8 @@ export interface RegularDispatch {
   dedupeKey?: string;
   /** False when the event names no portal to show an in-app copy in. */
   inApp: boolean;
+  /** False: one recipient reading the in-app copy does not end the flow for the others. */
+  readingEndsFlow?: false;
 }
 
 export interface SecretDispatch {
@@ -132,7 +134,8 @@ export class NotificationDispatcher {
         : { flowId: flowWorkflowId(eventKey) };
     const outside = channelsOf(type.flow).length > 0;
     // Only a row some workflow waits on carries its id: seen events for others signal nothing.
-    const flowId = outside && 'flowId' in plan ? plan.flowId : null;
+    const flowId =
+      outside && 'flowId' in plan && req.readingEndsFlow !== false ? plan.flowId : null;
     const copy = composeInApp(message);
 
     const recipients: FlowRecipient[] = [];

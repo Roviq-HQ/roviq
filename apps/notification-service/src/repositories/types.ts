@@ -83,19 +83,26 @@ export interface InAppRow {
 
 export interface SenderUsageQuery {
   senderId: string;
-  /** The institute of the message just sent; null for a platform or reseller message. */
-  tenantId: string | null;
+  /** Institutes whose messages were sent or refused since the last check. */
+  instituteIds: string[];
   since: Date;
   /** The calendar day in India, `YYYY-MM-DD`. */
   day: string;
 }
 
-export interface ClaimedUsageLevel {
+export interface ReachedUsageLevel {
   /** The institute whose share was reached; null for the sender's own limit. */
   instituteId: string | null;
   threshold: number;
   sent: number;
   cap: number;
+}
+
+export interface UsageLevelRef {
+  senderId: string;
+  instituteId: string | null;
+  day: string;
+  threshold: number;
 }
 
 export interface SenderUsageDetails {

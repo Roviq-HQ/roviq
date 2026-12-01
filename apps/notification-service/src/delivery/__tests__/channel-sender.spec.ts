@@ -96,7 +96,7 @@ describe('ChannelSender', () => {
       take: vi.fn().mockResolvedValue({ ok: true, grantedAt: new Date() }),
       throttle: vi.fn().mockResolvedValue(new Date('2026-11-24T10:00:02.000Z')),
     });
-    usage = createMock<SenderUsageAlerts>({ afterSent: vi.fn() });
+    usage = createMock<SenderUsageAlerts>({ check: vi.fn() });
     breaker = createMock<ProviderBreaker>({
       allow: vi.fn().mockResolvedValue({ ok: true }),
       succeeded: vi.fn().mockResolvedValue(undefined),
@@ -353,22 +353,34 @@ describe('ChannelSender', () => {
       );
     });
 
-    it("should have the sender's usage checked after a SENT row is stored, and only then", async () => {
+    it("should have the sender's usage checked after a SENT row is stored", async () => {
       await sender.attempt(whatsappAttempt());
 
-      expect(usage.afterSent).toHaveBeenCalledExactlyOnceWith(SENDER.id, INSTITUTE.tenantId);
+      expect(usage.check).toHaveBeenCalledExactlyOnceWith(SENDER.id, INSTITUTE.tenantId);
       expect(writes.recordDelivery.mock.invocationCallOrder[0]).toBeLessThan(
-        usage.afterSent.mock.invocationCallOrder[0] ?? 0,
+        usage.check.mock.invocationCallOrder[0] ?? 0,
       );
 
-      usage.afterSent.mockClear();
+      usage.check.mockClear();
       whatsappSend.mockRejectedValue(
         new ChannelAdapterError('WA_TEMPLATE_REJECTED', 'refused', false),
       );
       await sender.attempt(whatsappAttempt());
       route.resolveSender.mockResolvedValue(null);
       await sender.attempt(whatsappAttempt());
-      expect(usage.afterSent).not.toHaveBeenCalled();
+      expect(usage.check).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['skips', 'over' as const],
+      ['holds', { deferUntil: new Date('2026-11-24T01:30:00.000Z') }],
+    ])("should have the sender's usage checked when a full sender %s the message", async (_what, full) => {
+      route.capacity.mockResolvedValue(full);
+
+      await sender.attempt(whatsappAttempt());
+
+      expect(whatsappSend).not.toHaveBeenCalled();
+      expect(usage.check).toHaveBeenCalledExactlyOnceWith(SENDER.id, INSTITUTE.tenantId);
     });
 
     it("should skip as no_template, before the provider, when the sender's account has not approved it", async () => {

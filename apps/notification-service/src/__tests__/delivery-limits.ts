@@ -28,7 +28,7 @@ export function noDeliveryLimits(): [SenderRateLimiter, ProviderBreaker, SenderU
 
 /** For specs about something else: nothing is checked after a send. */
 export function noUsageAlerts(): SenderUsageAlerts {
-  return createMock<SenderUsageAlerts>({ afterSent: vi.fn() });
+  return createMock<SenderUsageAlerts>({ check: vi.fn() });
 }
 
 /**

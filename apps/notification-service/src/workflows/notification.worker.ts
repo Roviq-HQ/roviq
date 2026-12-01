@@ -19,7 +19,6 @@ import { MessagingSenderDrizzleRepository } from '../repositories/messaging-send
 import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository';
 import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository';
 import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
-import { SenderUsageDrizzleRepository } from '../repositories/sender-usage.drizzle-repository';
 import { DeliveryCanary } from '../services/delivery-canary.service';
 import { TemplateSyncStarter } from '../services/template-sync-starter.service';
 import { NotificationMetrics } from '../telemetry/notification-metrics';
@@ -50,6 +49,7 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
     private readonly templates: TemplateSendability,
     private readonly cloud: WhatsAppCloud,
     private readonly templateSyncStarter: TemplateSyncStarter,
+    private readonly usage: SenderUsageAlerts,
   ) {
     super(config, {
       flag: 'NOTIFICATION_WORKER_ENABLED',
@@ -73,7 +73,7 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
       this.metrics,
       this.rate,
       this.breaker,
-      new SenderUsageAlerts(new SenderUsageDrizzleRepository(db), new Clock(), this.eventBus),
+      this.usage,
     );
     return {
       ...createNotificationActivities({ sender, recipients, writes }),

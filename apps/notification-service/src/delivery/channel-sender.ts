@@ -18,7 +18,7 @@ import {
   type ChannelMessage,
 } from './adapters/channel-adapter';
 import type { ChannelAdapters } from './adapters/channel-adapters';
-import { type DeferReason, evaluateChannelGate } from './channel-gate';
+import { type DeferReason, evaluateChannelGate, type SenderCapacity } from './channel-gate';
 import type { ConsentGate } from './consent-gate';
 import { adapterBreakerName, type ProviderBreaker } from './rate/provider-breaker';
 import type { SenderRateLimiter } from './rate/sender-rate-limiter';
@@ -117,7 +117,7 @@ export class ChannelSender {
       flowId: a.flowId,
     });
     if (outcome.status === 'SENT' && outcome.route) {
-      this.usage.afterSent(outcome.route.senderId, a.audience.tenantId);
+      this.usage.check(outcome.route.senderId, a.audience.tenantId);
     }
     this.metrics.delivery({
       channel: a.channel,
@@ -203,7 +203,7 @@ export class ChannelSender {
       capacity: anyRouted
         ? async () => {
             const sender = firstSender();
-            return sender === null ? 'ok' : this.whatsapp.capacity(sender, tenantId, a.critical);
+            return sender === null ? 'ok' : this.capacityOf(sender, a);
           }
         : undefined,
     });
@@ -309,7 +309,18 @@ export class ChannelSender {
     const tenantId = a.audience.tenantId;
     if (await this.whatsapp.optedOut(sender, phone)) return false;
     if (quietHours && (await this.whatsapp.quietUntil(tenantId, a.critical)) !== null) return false;
-    return (await this.whatsapp.capacity(sender, tenantId, a.critical)) === 'ok';
+    return (await this.capacityOf(sender, a)) === 'ok';
+  }
+
+  private async capacityOf(
+    sender: MessagingSenderRecord,
+    a: ChannelAttempt,
+  ): Promise<SenderCapacity> {
+    const { tenantId } = a.audience;
+    const capacity = await this.whatsapp.capacity(sender, tenantId, a.critical);
+    // At the limit no SENT row follows that would have the usage checked.
+    if (capacity !== 'ok') this.usage.check(sender.id, tenantId);
+    return capacity;
   }
 
   /** One send through one sender: its rate, then its breaker, then the provider. */
