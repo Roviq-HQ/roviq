@@ -1,21 +1,26 @@
 import { Int, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import DataLoader from 'dataloader';
 import { SubscriptionPlanModel } from './models/subscription-plan.model';
-import { SubscriptionRepository } from './repositories/subscription.repository';
+import {
+  type PlanSubscriberCounts,
+  SubscriptionRepository,
+} from './repositories/subscription.repository';
+
+const NO_SUBSCRIBERS: PlanSubscriberCounts = { total: 0, active: 0 };
 
 /**
  * Resolves computed fields on SubscriptionPlanModel.
- * `subscriberCount` uses DataLoader to batch-count active subscriptions per plan.
+ * One DataLoader batch counts the subscriptions of every plan of the request.
  */
 @Resolver(() => SubscriptionPlanModel)
 export class PlanFieldResolver {
-  private readonly countLoader: DataLoader<string, number>;
+  private readonly countLoader: DataLoader<string, PlanSubscriberCounts>;
 
   constructor(private readonly subscriptionRepo: SubscriptionRepository) {
     this.countLoader = new DataLoader(
       async (planIds: readonly string[]) => {
         const counts = await this.subscriptionRepo.countByPlanIds([...planIds]);
-        return planIds.map((id) => counts.get(id) ?? 0);
+        return planIds.map((id) => counts.get(id) ?? NO_SUBSCRIBERS);
       },
       // The resolver is a singleton: a cached count would outlive every later subscription.
       { cache: false },
@@ -24,6 +29,11 @@ export class PlanFieldResolver {
 
   @ResolveField('subscriberCount', () => Int)
   async resolveSubscriberCount(@Parent() plan: SubscriptionPlanModel): Promise<number> {
-    return this.countLoader.load(plan.id);
+    return (await this.countLoader.load(plan.id)).total;
+  }
+
+  @ResolveField('activeSubscriberCount', () => Int)
+  async resolveActiveSubscriberCount(@Parent() plan: SubscriptionPlanModel): Promise<number> {
+    return (await this.countLoader.load(plan.id)).active;
   }
 }

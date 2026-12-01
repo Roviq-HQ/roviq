@@ -10,16 +10,34 @@ import {
   type UniqueViolationErrors,
   withReseller,
 } from '@roviq/database';
-import { plans, plansLive } from '@roviq/ee-database';
+import { PlanStatus } from '@roviq/ee-billing-types';
+import { plans, plansLive, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, count, desc, eq, type SQL, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
 import { billingError } from '../billing.errors';
+import { PLAN_COLUMNS, usedPlan } from './plan-usage';
 
 // The service checks the code first; only a second create running at once gets here.
 const PLAN_CODE_TAKEN: UniqueViolationErrors = {
   uq_plan_code_reseller: () =>
     new BusinessException(ErrorCode.PLAN_CODE_DUPLICATE, 'A plan with this code already exists'),
 };
+
+type PlanRow = typeof plans.$inferSelect;
+
+export interface PlanListParams {
+  statuses: PlanStatus[];
+  includeDeleted: boolean;
+  first: number;
+  after?: string;
+}
+
+export type PlanStatusChange =
+  | { kind: 'ok'; plan: PlanRow }
+  | { kind: 'not_found' }
+  | { kind: 'already_there' };
+
+export type PlanDeletion = 'ok' | 'not_found' | 'has_history';
 
 @Injectable()
 export class PlanRepository {
@@ -54,46 +72,35 @@ export class PlanRepository {
     });
   }
 
-  async findByResellerId(
-    resellerId: string,
-    params: {
-      status?: string;
-      first: number;
-      after?: string;
-    },
-  ) {
+  async findByResellerId(resellerId: string, params: PlanListParams) {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), async (tx) => {
-      const conditions: SQL[] = [];
-      if (params.status) {
-        conditions.push(
-          eq(plansLive.status, params.status as (typeof plans.$inferSelect)['status']),
-        );
-      }
+      const conditions: SQL[] = [inArray(plans.status, params.statuses)];
+      if (!params.includeDeleted) conditions.push(isNull(plans.deletedAt));
 
       if (params.after) {
         const [cursor] = await tx
-          .select({ createdAt: plansLive.createdAt, id: plansLive.id })
-          .from(plansLive)
-          .where(eq(plansLive.id, params.after))
+          .select({ createdAt: plans.createdAt, id: plans.id })
+          .from(plans) // allow-base-read: the cursor may be a deleted plan of the trash view
+          .where(eq(plans.id, params.after))
           .limit(1);
         if (cursor) {
           conditions.push(
-            sql`(${plansLive.createdAt}, ${plansLive.id}) < (${cursor.createdAt}, ${cursor.id})`,
+            sql`(${plans.createdAt}, ${plans.id}) < (${cursor.createdAt}, ${cursor.id})`,
           );
         }
       }
 
-      const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-      const [items, [{ total }]] = await Promise.all([
-        tx
-          .select()
-          .from(plansLive)
-          .where(where)
-          .orderBy(desc(plansLive.createdAt), desc(plansLive.id))
-          .limit(params.first),
-        tx.select({ total: count() }).from(plansLive).where(where),
-      ]);
+      const where = and(...conditions);
+      const items = await tx
+        .select(PLAN_COLUMNS)
+        .from(plans) // allow-base-read: the trash view lists deleted plans; live ones are filtered above
+        .where(where)
+        .orderBy(desc(plans.createdAt), desc(plans.id))
+        .limit(params.first);
+      const [{ total }] = await tx
+        .select({ total: count() })
+        .from(plans) // allow-base-read: the trash view lists deleted plans; live ones are filtered above
+        .where(where);
 
       return { items, totalCount: total };
     });
@@ -121,7 +128,7 @@ export class PlanRepository {
           updatedAt: new Date(),
           updatedBy: this.userId,
         })
-        .where(and(eq(plans.id, id), eq(plans.version, expectedVersion)))
+        .where(and(eq(plans.id, id), eq(plans.version, expectedVersion), isNull(plans.deletedAt)))
         .returning();
       if (!plan) {
         billingError(
@@ -134,38 +141,53 @@ export class PlanRepository {
   }
 
   /** ACTIVE → INACTIVE. Blocks new subscriptions but keeps existing ones. */
-  async archive(resellerId: string, id: string) {
-    return withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), async (tx) => {
-      const [plan] = await tx
-        .update(plans)
-        .set({ status: 'INACTIVE', updatedAt: new Date(), updatedBy: this.userId })
-        .where(and(eq(plans.id, id), eq(plans.status, 'ACTIVE')))
-        .returning();
-      if (!plan) {
-        billingError('PLAN_NOT_FOUND', 'Active plan not found');
-      }
-      return plan;
-    });
+  archive(resellerId: string, id: string): Promise<PlanStatusChange> {
+    return this.setStatus(resellerId, id, PlanStatus.INACTIVE);
   }
 
   /** INACTIVE → ACTIVE. Makes plan available for new subscriptions again. */
-  async restore(resellerId: string, id: string) {
+  restore(resellerId: string, id: string): Promise<PlanStatusChange> {
+    return this.setStatus(resellerId, id, PlanStatus.ACTIVE);
+  }
+
+  /**
+   * Refused for a plan any subscription has ever used. The row lock waits for a subscription that
+   * is being made on the plan, and makes the next one wait (`lockAssignablePlan`).
+   */
+  async softDelete(resellerId: string, id: string): Promise<PlanDeletion> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), async (tx) => {
-      const [plan] = await tx
-        .update(plans)
-        .set({ status: 'ACTIVE', updatedAt: new Date(), updatedBy: this.userId })
-        .where(and(eq(plans.id, id), eq(plans.status, 'INACTIVE')))
-        .returning();
-      if (!plan) {
-        billingError('PLAN_NOT_FOUND', 'Archived plan not found');
-      }
-      return plan;
+      if (!(await lockPlan(tx, id))) return 'not_found';
+      const [used] = await tx
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(usedPlan(id))
+        .limit(1);
+      if (used) return 'has_history';
+      await softDelete(tx, plans, id);
+      return 'ok';
     });
   }
 
-  async softDelete(resellerId: string, id: string) {
-    await withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), (tx) =>
-      softDelete(tx, plans, id),
-    );
+  private setStatus(resellerId: string, id: string, status: PlanStatus): Promise<PlanStatusChange> {
+    return withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), async (tx) => {
+      const current = await lockPlan(tx, id);
+      if (!current) return { kind: 'not_found' };
+      if (current.status === status) return { kind: 'already_there' };
+      const [plan] = await tx
+        .update(plans)
+        .set({ status, updatedAt: new Date(), updatedBy: this.userId })
+        .where(eq(plans.id, id))
+        .returning(PLAN_COLUMNS);
+      return { kind: 'ok', plan };
+    });
   }
+}
+
+async function lockPlan(tx: DrizzleDB, id: string) {
+  const [plan] = await tx
+    .select({ status: plans.status })
+    .from(plans) // allow-base-read: a row lock needs the table, not the view
+    .where(and(eq(plans.id, id), isNull(plans.deletedAt)))
+    .for('update');
+  return plan;
 }

@@ -8,7 +8,7 @@ import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { billingError } from '../billing.errors';
 import { PlanRepository } from '../repositories/plan.repository';
-import { SubscriptionRepository } from '../repositories/subscription.repository';
+import { type PlanRefusal, SubscriptionRepository } from '../repositories/subscription.repository';
 import { InvoiceService } from './invoice.service';
 
 // Subscription transitions are validated via SUBSCRIPTION_STATE_MACHINE
@@ -58,7 +58,7 @@ export class SubscriptionService {
     // Fetch and validate plan
     const plan = await this.planRepo.findById(resellerId, input.planId);
     if (!plan) billingError('PLAN_NOT_FOUND', 'Subscription plan not found');
-    if (plan.status !== 'ACTIVE') billingError('PLAN_NOT_FOUND', 'Plan is not active');
+    if (plan.status !== 'ACTIVE') planNotActive();
     if (plan.resellerId !== resellerId) {
       billingError('PLAN_NOT_FOUND', 'Plan does not belong to this reseller');
     }
@@ -68,7 +68,7 @@ export class SubscriptionService {
     const hasTrial = plan.trialDays > 0;
     const period = BillingPeriod.fromInterval(now, plan.interval as BillingInterval);
 
-    const subscription = await this.subscriptionRepo.create(resellerId, {
+    const created = await this.subscriptionRepo.create(resellerId, {
       tenantId: input.tenantId,
       resellerId,
       planId: input.planId,
@@ -79,6 +79,8 @@ export class SubscriptionService {
       createdBy: userId,
       updatedBy: userId,
     });
+    if (created.kind !== 'ok') refusePlan(created.kind);
+    const { subscription } = created;
 
     // Generate first invoice for non-trial plans (before emitting event)
     if (!hasTrial && plan.amount > 0n) {
@@ -122,7 +124,7 @@ export class SubscriptionService {
 
     const newPlan = await this.planRepo.findById(resellerId, newPlanId);
     if (!newPlan) billingError('PLAN_NOT_FOUND', 'New plan not found');
-    if (newPlan.status !== 'ACTIVE') billingError('PLAN_NOT_FOUND', 'New plan is not active');
+    if (newPlan.status !== 'ACTIVE') planNotActive();
 
     // Calculate proration
     const now = Date.now();
@@ -138,20 +140,25 @@ export class SubscriptionService {
     const charge = Math.round(remainingFraction * newAmount);
     const prorationDelta = charge - credit;
 
-    const updated = await this.subscriptionRepo.update(resellerId, subscriptionId, {
-      planId: newPlanId,
-      metadata: {
-        ...((sub.metadata as Record<string, unknown>) ?? {}),
-        lastPlanChange: {
-          oldPlanId: sub.planId,
-          newPlanId,
-          prorationDelta,
-          credit,
-          charge,
-          changedAt: new Date().toISOString(),
-        },
+    const changed = await this.subscriptionRepo.changePlan(resellerId, subscriptionId, {
+      fromPlanId: sub.planId,
+      toPlanId: newPlanId,
+      lastPlanChange: {
+        oldPlanId: sub.planId,
+        newPlanId,
+        prorationDelta,
+        credit,
+        charge,
+        changedAt: new Date().toISOString(),
       },
     });
+    if (changed.kind === 'subscription_changed') {
+      billingError(
+        'CONCURRENT_MODIFICATION',
+        'The subscription changed in the meantime. Refresh and try again.',
+      );
+    }
+    if (changed.kind !== 'ok') refusePlan(changed.kind);
 
     this.emitEvent(EVENT_PATTERNS.BILLING.subscription.plan_changed, {
       subscriptionId,
@@ -162,7 +169,7 @@ export class SubscriptionService {
       prorationDelta,
     });
 
-    return updated;
+    return changed.subscription;
   }
 
   // ---------------------------------------------------------------------------
@@ -278,4 +285,13 @@ export class SubscriptionService {
   async getActiveByTenant(resellerId: string, tenantId: string) {
     return this.subscriptionRepo.findActiveByTenant(resellerId, tenantId);
   }
+}
+
+function planNotActive(): never {
+  billingError('PLAN_NOT_ACTIVE', 'Plan is not active');
+}
+
+function refusePlan(kind: PlanRefusal): never {
+  if (kind === 'plan_not_active') planNotActive();
+  billingError('PLAN_NOT_FOUND', 'Subscription plan not found');
 }

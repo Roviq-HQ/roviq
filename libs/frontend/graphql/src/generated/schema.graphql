@@ -6922,7 +6922,11 @@ type Query {
   """Subjects linked to the given standard via `standard_subjects`."""
   subjectsByStandard(standardId: ID!): [SubjectModel!]!
   subscriptionPlan(id: ID!): SubscriptionPlanModel!
-  subscriptionPlans(after: String, first: Int = 20, status: String): [SubscriptionPlanModel!]!
+
+  """
+  Plans of the reseller, newest first. Active ones unless `status` names others; `includeDeleted` adds the deleted ones and needs the right to delete plans.
+  """
+  subscriptionPlans(after: String, first: Int = 20, includeDeleted: Boolean = false, status: [PlanStatus!] = [ACTIVE]): [SubscriptionPlanModel!]!
   subscriptions(after: String, first: Int = 20, status: String): [SubscriptionModel!]!
 
   """
@@ -8568,9 +8572,13 @@ type SubscriptionModelEdge {
 }
 
 type SubscriptionPlanModel {
+  activeSubscriberCount: Int!
   amount: BigInt!
   createdAt: DateTime!
   currency: String!
+
+  """When the plan was deleted."""
+  deletedAt: DateTime
   description: I18nText
   entitlements: JSON!
   id: ID!

@@ -499,7 +499,11 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
     });
 
     it('deletePlan should refuse a plan of another reseller', async () => {
-      await refusesAndWritesNothing(DELETE_PLAN, { id: billsB.sparePlanId }, ErrorCode.NOT_FOUND);
+      await refusesAndWritesNothing(
+        DELETE_PLAN,
+        { id: billsB.sparePlanId },
+        ErrorCode.PLAN_NOT_FOUND,
+      );
     });
   });
 

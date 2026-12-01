@@ -11,9 +11,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Archive, MoreHorizontal, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { SubscriptionPlanNode } from './use-plans';
+
+const { resellerBillingPlans: ids } = testIds;
 
 export type PlanAction =
   | { type: 'edit'; plan: SubscriptionPlanNode }
@@ -22,7 +25,7 @@ export type PlanAction =
   | { type: 'delete'; plan: SubscriptionPlanNode };
 
 export function createPlanColumns(
-  t: (key: string) => string,
+  t: (key: string, values?: Record<string, number>) => string,
   formatDate: (date: Date) => string,
   formatCurrency: (amount: number) => string,
   ti: (field: Record<string, string> | string | null | undefined) => string,
@@ -56,10 +59,11 @@ export function createPlanColumns(
       header: t('plans.columns.status'),
       cell: ({ row }) => {
         const status = row.getValue<PlanStatusType>('status');
-        const isActive = status === 'ACTIVE';
+        const isDeleted = row.original.deletedAt !== null;
+        const isActive = status === 'ACTIVE' && !isDeleted;
         return (
           <Badge variant={isActive ? 'default' : 'secondary'}>
-            {t(`plans.statuses.${status}`)}
+            {t(isDeleted ? 'plans.deleted' : `plans.statuses.${status}`)}
           </Badge>
         );
       },
@@ -68,7 +72,12 @@ export function createPlanColumns(
       accessorKey: 'subscriberCount',
       header: t('plans.columns.subscriberCount'),
       cell: ({ row }) => (
-        <span className="text-sm">{row.getValue<number | null>('subscriberCount') ?? '—'}</span>
+        <span className="text-sm">
+          {t('plans.subscribers', {
+            active: row.original.activeSubscriberCount ?? 0,
+            total: row.original.subscriberCount ?? 0,
+          })}
+        </span>
       ),
     },
     {
@@ -84,7 +93,9 @@ export function createPlanColumns(
       id: 'actions',
       cell: ({ row }) => {
         const plan = row.original;
+        if (plan.deletedAt) return null;
         const isArchived = plan.status === 'INACTIVE';
+        const hasHistory = (plan.subscriberCount ?? 0) > 0;
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -92,6 +103,8 @@ export function createPlanColumns(
                 variant="ghost"
                 size="icon"
                 className="size-8"
+                title={t('plans.actions.menu')}
+                data-testid={ids.rowMenuBtn(plan.id)}
                 onClick={(e) => e.stopPropagation()}
               >
                 <MoreHorizontal className="size-4" />
@@ -104,12 +117,18 @@ export function createPlanColumns(
                   {t('plans.actions.edit')}
                 </DropdownMenuItem>
                 {isArchived ? (
-                  <DropdownMenuItem onClick={() => onAction?.({ type: 'restore', plan })}>
+                  <DropdownMenuItem
+                    data-testid={ids.restoreItem}
+                    onClick={() => onAction?.({ type: 'restore', plan })}
+                  >
                     <RotateCcw className="me-2 size-4" />
                     {t('plans.actions.restore')}
                   </DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem onClick={() => onAction?.({ type: 'archive', plan })}>
+                  <DropdownMenuItem
+                    data-testid={ids.archiveItem}
+                    onClick={() => onAction?.({ type: 'archive', plan })}
+                  >
                     <Archive className="me-2 size-4" />
                     {t('plans.actions.archive')}
                   </DropdownMenuItem>
@@ -119,11 +138,18 @@ export function createPlanColumns(
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive"
+                  disabled={hasHistory}
+                  data-testid={ids.deleteItem}
                   onClick={() => onAction?.({ type: 'delete', plan })}
                 >
                   <Trash2 className="me-2 size-4" />
                   {t('plans.actions.delete')}
                 </DropdownMenuItem>
+                {hasHistory && (
+                  <p className="max-w-56 px-2 pb-1.5 text-xs text-muted-foreground">
+                    {t('plans.actions.deleteHasHistory')}
+                  </p>
+                )}
               </Can>
             </DropdownMenuContent>
           </DropdownMenu>

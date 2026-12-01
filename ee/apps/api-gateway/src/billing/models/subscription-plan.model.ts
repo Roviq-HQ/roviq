@@ -42,9 +42,21 @@ export class SubscriptionPlanModel {
   @Field(() => PlanStatus)
   status!: PlanRow['status'];
 
-  /** Number of active/trialing/paused subscriptions using this plan — resolved via DataLoader */
-  @Field(() => Int, { nullable: true })
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Subscriptions of any status that are, or were, on this plan. A plan with one can be archived but not deleted.',
+  })
   subscriberCount?: number | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Subscriptions on this plan now that are trialing, active, paused or past due.',
+  })
+  activeSubscriberCount?: number | null;
+
+  @Field(() => DateTimeScalar, { nullable: true, description: 'When the plan was deleted.' })
+  deletedAt?: Date | null;
 
   @Field(() => Int, { description: 'Optimistic concurrency version counter' })
   version!: number;

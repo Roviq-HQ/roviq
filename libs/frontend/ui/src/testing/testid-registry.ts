@@ -2144,6 +2144,13 @@ export const testIds = {
   // ── Reseller: billing → plans ──────────────────────────────────────────
   resellerBillingPlans: {
     createBtn: 'billing-create-plan-btn',
+    viewTab: (view: 'active' | 'archived' | 'trash') => `billing-plans-view-${view}`,
+    loadError: 'billing-plans-load-error',
+    rowMenuBtn: (id: string) => `billing-plan-menu-${id}`,
+    archiveItem: 'billing-plan-archive-item',
+    restoreItem: 'billing-plan-restore-item',
+    deleteItem: 'billing-plan-delete-item',
+    confirmBtn: 'billing-plan-confirm-btn',
     // Form dialog
     createDialog: 'billing-create-plan-dialog',
     nameInput: (locale: string) => `billing-plan-name-input-${locale}`,

@@ -1,3 +1,4 @@
+import { ErrorCode } from '@roviq/common-types';
 import { BillingInterval } from '@roviq/ee-billing-types';
 import { requestContext } from '@roviq/request-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +21,8 @@ function createMockRepo() {
     create: vi.fn(),
     update: vi.fn(),
     softDelete: vi.fn(),
+    archive: vi.fn(),
+    restore: vi.fn(),
   };
 }
 
@@ -114,14 +117,44 @@ describe('PlanService', () => {
   });
 
   describe('deletePlan', () => {
-    it('should delegate to repo softDelete', () =>
-      requestContext.run(TEST_CTX, async () => {
-        repo.softDelete.mockResolvedValue({ id: 'plan-1' });
+    it('should delete and emit the event', async () => {
+      repo.softDelete.mockResolvedValue('ok');
 
-        await service.deletePlan('reseller-1', 'plan-1');
+      await service.deletePlan('reseller-1', 'plan-1');
 
-        expect(repo.softDelete).toHaveBeenCalledWith('reseller-1', 'plan-1');
-      }));
+      expect(repo.softDelete).toHaveBeenCalledWith('reseller-1', 'plan-1');
+      expect(eventBus.emit).toHaveBeenCalledWith('BILLING.plan.deleted', { id: 'plan-1' });
+    });
+
+    it.each([
+      ['not_found', ErrorCode.PLAN_NOT_FOUND, 404],
+      ['has_history', ErrorCode.PLAN_HAS_HISTORY, 422],
+    ])('should refuse %s without an event', async (result, code, status) => {
+      repo.softDelete.mockResolvedValue(result);
+
+      const refusal = await service.deletePlan('reseller-1', 'plan-1').catch((e) => e);
+
+      expect(refusal).toMatchObject({ code });
+      expect(refusal.getStatus()).toBe(status);
+      expect(eventBus.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('archivePlan and restorePlan', () => {
+    it.each([
+      ['archivePlan', 'archive', 'already_there', ErrorCode.PLAN_ALREADY_ARCHIVED, 409],
+      ['restorePlan', 'restore', 'already_there', ErrorCode.PLAN_NOT_ARCHIVED, 409],
+      ['archivePlan', 'archive', 'not_found', ErrorCode.PLAN_NOT_FOUND, 404],
+      ['restorePlan', 'restore', 'not_found', ErrorCode.PLAN_NOT_FOUND, 404],
+    ] as const)('%s should refuse when %s answers %s', async (method, repoMethod, kind, code, status) => {
+      repo[repoMethod].mockResolvedValue({ kind });
+
+      const refusal = await service[method]('reseller-1', 'plan-1').catch((e) => e);
+
+      expect(refusal).toMatchObject({ code });
+      expect(refusal.getStatus()).toBe(status);
+      expect(eventBus.emit).not.toHaveBeenCalled();
+    });
   });
 
   describe('getPlan', () => {
