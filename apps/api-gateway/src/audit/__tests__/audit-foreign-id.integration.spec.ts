@@ -61,6 +61,7 @@ describe('audit log filters: another institute or reseller id (ROV-293)', () => 
   let resellerOwn: TestReseller;
   let resellerOther: TestReseller;
   let instA: TestInstitute;
+  let instA2: TestInstitute;
   let instB: TestInstitute;
   let instDirect: TestInstitute;
   let sessionB: string;
@@ -72,6 +73,8 @@ describe('audit log filters: another institute or reseller id (ROV-293)', () => 
     specFile: __filename,
   });
   const ownRowId = randomUUID();
+  const secondOwnRowId = randomUUID();
+  const aboutOwnRowId = randomUUID();
   const foreignRowIds = { b: randomUUID(), direct: randomUUID(), reseller: randomUUID() };
 
   const instituteToken = () =>
@@ -125,6 +128,7 @@ describe('audit log filters: another institute or reseller id (ROV-293)', () => 
     resellerOwn = await createTestReseller(result.db);
     resellerOther = await createTestReseller(result.db);
     instA = await createTestInstitute(result.db, { resellerId: resellerOwn.resellerId });
+    instA2 = await createTestInstitute(result.db, { resellerId: resellerOwn.resellerId });
     instB = await createTestInstitute(result.db, { resellerId: resellerOther.resellerId });
     instDirect = await createTestInstitute(result.db);
     sessionB = await session(instB);
@@ -132,6 +136,14 @@ describe('audit log filters: another institute or reseller id (ROV-293)', () => 
     await withAdmin(result.db, mkAdminCtx(ORIGIN), (tx) =>
       tx.insert(auditLogs).values([
         row(instA, ownRowId, null),
+        row(instA2, secondOwnRowId, null),
+        {
+          ...row(instA, aboutOwnRowId, null),
+          scope: 'reseller',
+          tenantId: null,
+          resellerId: resellerOwn.resellerId,
+          subjectTenantId: instA.tenantId,
+        },
         row(instB, foreignRowIds.b, sessionB),
         row(instDirect, foreignRowIds.direct, sessionDirect),
         {
@@ -179,8 +191,8 @@ describe('audit log filters: another institute or reseller id (ROV-293)', () => 
 
     it('should return only its own rows for filter.tenantId of another institute', async () => {
       const connection = await list({ tenantId: instB.tenantId });
-      expect(ids(connection)).toEqual([ownRowId]);
-      expect(connection.totalCount).toBe(1);
+      expect(ids(connection).sort()).toEqual([ownRowId, aboutOwnRowId].sort());
+      expect(connection.totalCount).toBe(2);
     });
 
     it('should return no rows for filter.resellerId of another reseller', async () => {
@@ -208,16 +220,25 @@ describe('audit log filters: another institute or reseller id (ROV-293)', () => 
       return res.data.resellerAuditLogs;
     };
 
-    it('should return only its own institutes rows for filter.tenantId of another reseller institute', async () => {
+    it('should return no rows for filter.tenantId of another reseller institute', async () => {
       const connection = await list({ tenantId: instB.tenantId });
-      expect(ids(connection)).toEqual([ownRowId]);
-      expect(connection.totalCount).toBe(1);
+      expect(ids(connection)).toEqual([]);
+      expect(connection.totalCount).toBe(0);
     });
 
-    it('should return only its own institutes rows for filter.tenantId of a platform-owned institute', async () => {
+    it('should return no rows for filter.tenantId of a platform-owned institute', async () => {
       const connection = await list({ tenantId: instDirect.tenantId });
-      expect(ids(connection)).toEqual([ownRowId]);
-      expect(connection.totalCount).toBe(1);
+      expect(ids(connection)).toEqual([]);
+      expect(connection.totalCount).toBe(0);
+    });
+
+    it('should return the rows of, and about, one of its own institutes', async () => {
+      expect(ids(await list({ tenantId: instA.tenantId })).sort()).toEqual(
+        [ownRowId, aboutOwnRowId].sort(),
+      );
+      const other = await list({ tenantId: instA2.tenantId });
+      expect(ids(other)).toEqual([secondOwnRowId]);
+      expect(other.totalCount).toBe(1);
     });
 
     it('should return no rows for filter.resellerId of another reseller', async () => {

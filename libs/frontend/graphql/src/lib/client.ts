@@ -162,6 +162,7 @@ export function createApolloCache(): InMemoryCache {
         fields: {
           auditLogs: relayStylePagination(['filter']),
           adminAuditLogs: relayStylePagination(['filter']),
+          resellerAuditLogs: relayStylePagination(['filter']),
           subscriptions: relayStylePagination(['filter']),
           invoices: relayStylePagination(['instituteId', 'filter']),
           grievances: relayStylePagination(['filter']),

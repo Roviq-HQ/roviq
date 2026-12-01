@@ -1,21 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  academicYearsLive,
   DRIZZLE_DB,
   type DrizzleDB,
   instituteAffiliationsLive,
   instituteGroupsLive,
   mkAdminCtx,
   resellersLive,
-  sectionsLive,
-  standardSubjectsLive,
-  standardsLive,
-  subjectsLive,
   withAdmin,
 } from '@roviq/database';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
+import {
+  type AcademicTreeRows,
+  readAcademicTreeRows,
+} from '../../../institute/management/academic-tree';
 import { AdminInstituteRepository } from './admin-institute.repository';
-import type { AcademicTreeRows, AdminResellerStatusRow } from './types';
+import type { AdminResellerStatusRow } from './types';
 
 @Injectable()
 export class AdminInstituteDrizzleRepository extends AdminInstituteRepository {
@@ -50,69 +49,9 @@ export class AdminInstituteDrizzleRepository extends AdminInstituteRepository {
   }
 
   async findAcademicTreeRows(instituteId: string): Promise<AcademicTreeRows> {
-    return withAdmin(this.db, mkAdminCtx('service:admin-institute'), async (tx) => {
-      const yearRows = await tx
-        .select({ id: academicYearsLive.id })
-        .from(academicYearsLive)
-        .where(eq(academicYearsLive.tenantId, instituteId))
-        .orderBy(desc(academicYearsLive.startDate))
-        .limit(1);
-      const academicYearId = yearRows[0]?.id;
-
-      if (!academicYearId) return { academicYearId: null };
-
-      const [standards, sections, standardSubjects, subjects] = await Promise.all([
-        tx
-          .select({
-            id: standardsLive.id,
-            name: standardsLive.name,
-            numericOrder: standardsLive.numericOrder,
-            department: standardsLive.department,
-          })
-          .from(standardsLive)
-          .where(
-            and(
-              eq(standardsLive.tenantId, instituteId),
-              eq(standardsLive.academicYearId, academicYearId),
-            ),
-          )
-          .orderBy(asc(standardsLive.numericOrder)),
-        tx
-          .select({
-            id: sectionsLive.id,
-            name: sectionsLive.name,
-            stream: sectionsLive.stream,
-            standardId: sectionsLive.standardId,
-          })
-          .from(sectionsLive)
-          .where(
-            and(
-              eq(sectionsLive.tenantId, instituteId),
-              eq(sectionsLive.academicYearId, academicYearId),
-            ),
-          )
-          .orderBy(asc(sectionsLive.displayOrder), asc(sectionsLive.name)),
-        tx
-          .select({
-            subjectId: standardSubjectsLive.subjectId,
-            standardId: standardSubjectsLive.standardId,
-          })
-          .from(standardSubjectsLive)
-          .where(eq(standardSubjectsLive.tenantId, instituteId)),
-        tx
-          .select({
-            id: subjectsLive.id,
-            name: subjectsLive.name,
-            shortName: subjectsLive.shortName,
-            boardCode: subjectsLive.boardCode,
-            type: subjectsLive.type,
-          })
-          .from(subjectsLive)
-          .where(eq(subjectsLive.tenantId, instituteId)),
-      ]);
-
-      return { academicYearId, standards, sections, standardSubjects, subjects };
-    });
+    return withAdmin(this.db, mkAdminCtx('service:admin-institute'), (tx) =>
+      readAcademicTreeRows(tx, instituteId),
+    );
   }
 
   async findPrimaryBoard(instituteId: string): Promise<string | undefined> {

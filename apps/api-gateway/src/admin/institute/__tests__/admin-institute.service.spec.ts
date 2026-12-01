@@ -448,6 +448,7 @@ describe('AdminInstituteService', () => {
 
       vi.mocked(adminRepo.findAcademicTreeRows).mockResolvedValue({
         academicYearId: YEAR_ID,
+        academicYearLabel: '2026-27',
         standards: [
           { id: STD_ID, name: { en: 'Class 5' }, numericOrder: 5, department: 'PRIMARY' },
         ],
@@ -467,6 +468,7 @@ describe('AdminInstituteService', () => {
       const tree = await service.getAcademicTree(INSTITUTE_ID);
 
       expect(tree.academicYearId).toBe(YEAR_ID);
+      expect(tree.academicYearLabel).toBe('2026-27');
       expect(tree.standards).toHaveLength(1);
 
       const [std] = tree.standards;
@@ -486,6 +488,7 @@ describe('AdminInstituteService', () => {
 
       vi.mocked(adminRepo.findAcademicTreeRows).mockResolvedValue({
         academicYearId: YEAR_ID,
+        academicYearLabel: '2026-27',
         standards: [{ id: STD_ID, name: { en: 'Class 1' }, numericOrder: 1, department: null }],
         sections: [],
         standardSubjects: [{ subjectId: MISSING_SUBJ, standardId: STD_ID }],

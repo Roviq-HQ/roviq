@@ -1,15 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { BusinessException, ErrorCode } from '@roviq/common-types';
+import { BusinessException, ErrorCode, type ResellerContext } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { isUUID } from 'class-validator';
 import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
+import { buildAcademicTree } from '../../institute/management/academic-tree';
 import { InstituteService } from '../../institute/management/institute.service';
+import type { AcademicTreeModel } from '../../institute/management/models/academic-tree.model';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
 import { assertStatusChanged, assertStatusIs } from '../../institute/management/status-change';
 import type { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input';
 import type { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input';
+import { ResellerAcademicRepository } from './repositories/reseller-academic.repository';
 
 @Injectable()
 export class ResellerInstituteService {
@@ -18,6 +21,7 @@ export class ResellerInstituteService {
     private readonly instituteService: InstituteService,
     private readonly groupService: InstituteGroupService,
     private readonly eventBus: EventBusService,
+    private readonly academicRepo: ResellerAcademicRepository,
   ) {}
 
   private getResellerId(): string {
@@ -109,6 +113,15 @@ export class ResellerInstituteService {
     if (!(await this.isOwn(resellerId, id))) {
       throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, `Institute ${id} not found`);
     }
+  }
+
+  /** The academic structure of one of the reseller's institutes, read-only. */
+  async getAcademicTree(ctx: ResellerContext, id: string): Promise<AcademicTreeModel> {
+    const rows = await this.academicRepo.findAcademicTreeRows(ctx, id);
+    if (!rows) {
+      throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, `Institute ${id} not found`);
+    }
+    return buildAcademicTree(id, rows);
   }
 
   /** Suspend an active institute — full_management tier only */

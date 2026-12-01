@@ -70,6 +70,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/__tests__/billing-invoice-period.integration.spec.ts',
   'apps/api-gateway/src/__tests__/plan-lifecycle.integration.spec.ts',
   'apps/api-gateway/src/audit/__tests__/audit-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/audit/__tests__/audit-paging.integration.spec.ts',
   'apps/api-gateway/src/files/__tests__/files-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/academic-year/__tests__/academic-year-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/academic-year/__tests__/academic-year-overlap.integration.spec.ts',
@@ -122,6 +123,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/subject/__tests__/subject-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/timetable/__tests__/timetable-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/__tests__/reseller-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/reseller/institute/__tests__/reseller-academic-tree.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-list.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-pages.integration.spec.ts',
@@ -149,6 +151,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/admin/institute/__tests__/institute-rejection.integration.spec.ts',
   'apps/api-gateway/src/admin/institute/__tests__/institute-status-change.integration.spec.ts',
   'apps/api-gateway/src/admin/institute/admin-institute.loaders.ts',
+  'apps/api-gateway/src/admin/institute/__tests__/admin-institute-platform.integration.spec.ts',
   // ROV-184: integration fixtures (refresh tokens) for the tenant analytics query.
   'apps/api-gateway/src/admin/monitoring/tenant-analytics/__tests__/tenant-analytics.integration.spec.ts',
   'apps/api-gateway/src/admin/reseller/__tests__/reseller-suspension.integration.spec.ts',

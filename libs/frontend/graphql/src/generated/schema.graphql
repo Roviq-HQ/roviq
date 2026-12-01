@@ -55,18 +55,21 @@ enum AcademicStatus {
 }
 
 """
-Read-only tree of an institute’s academic structure — standards → sections + subjects. Returned by adminGetInstituteAcademicTree. Admin-only view; institute portal owns CRUD.
+Read-only tree of an institute’s academic structure: standards, their sections and subjects. No person and no strength is part of it.
 """
 type AcademicTreeModel {
   """
-  Academic-year id this tree was snapshotted against (current active year when null)
+  The academic year the tree was read for: the active one, else the most recent; null when the institute has none.
   """
   academicYearId: String
+
+  """Label of that year, e.g. "2026-27"."""
+  academicYearLabel: String
   instituteId: ID!
   standards: [AcademicTreeStandardNode!]!
 }
 
-"""A section node inside the admin academic-structure tree"""
+"""A section node inside the academic-structure tree"""
 type AcademicTreeSectionNode {
   id: ID!
   name: I18nText!
@@ -77,7 +80,7 @@ type AcademicTreeSectionNode {
   stream: JSON
 }
 
-"""A standard (grade) node inside the admin academic-structure tree"""
+"""A standard (grade) node inside the academic-structure tree"""
 type AcademicTreeStandardNode {
   """Education level (PRIMARY, SECONDARY, …) this grade belongs to"""
   department: String
@@ -87,7 +90,7 @@ type AcademicTreeStandardNode {
   subjects: [AcademicTreeSubjectNode!]!
 }
 
-"""A subject node inside the admin academic-structure tree"""
+"""A subject node inside the academic-structure tree"""
 type AcademicTreeSubjectNode {
   """Board code (e.g. CBSE 041 for Mathematics)"""
   boardCode: String
@@ -1266,7 +1269,9 @@ input AuditLogFilterInput {
   """
   syntheticOrigin: String
 
-  """Filter by institute (tenant) — platform admins only."""
+  """
+  Filter by institute (tenant). Platform scope: its own entries and the platform and reseller actions about it. Reseller scope: its own entries while it belongs to the caller’s reseller, and that reseller’s own actions about it. Ignored in institute scope, where the caller’s own institute is always the filter.
+  """
   tenantId: ID
 
   """Filter by the user who performed the action."""
@@ -6964,6 +6969,11 @@ type Query {
   """One team member with their live sessions"""
   resellerGetTeamMember(membershipId: ID!): ResellerTeamMemberDetailModel!
   resellerImpersonationSessions(activeOnly: Boolean, first: Int = 50, sessionId: String): [ImpersonationSessionModel!]!
+
+  """
+  Standards, sections and subjects of one of the reseller’s institutes, read-only. Names no person.
+  """
+  resellerInstituteAcademicTree(instituteId: ID!): AcademicTreeModel!
   resellerInstituteStatistics: InstituteStatisticsModel!
 
   """

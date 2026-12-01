@@ -13,11 +13,12 @@ import {
 } from '@roviq/ui';
 import { useTranslations } from 'next-intl';
 
-const GET_ACADEMIC_TREE = gql`
+export const GET_ACADEMIC_TREE = gql`
   query AdminGetInstituteAcademicTree($instituteId: ID!) {
     adminGetInstituteAcademicTree(instituteId: $instituteId) {
       instituteId
       academicYearId
+      academicYearLabel
       standards {
         id
         name
@@ -65,6 +66,7 @@ interface Data {
   adminGetInstituteAcademicTree: {
     instituteId: string;
     academicYearId: string | null;
+    academicYearLabel: string | null;
     standards: Standard[];
   };
 }
@@ -114,6 +116,9 @@ export function AcademicTreeTab({ instituteId }: { instituteId: string }) {
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
+        {tree.academicYearLabel && (
+          <p className="text-sm font-medium">{t('year', { label: tree.academicYearLabel })}</p>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         {Array.from(groups.entries()).map(([dept, stds]) => (
@@ -121,7 +126,9 @@ export function AcademicTreeTab({ instituteId }: { instituteId: string }) {
             <h3 className="text-sm font-semibold text-muted-foreground">
               {dept === '__none__'
                 ? t('noDepartment')
-                : t(`departments.${dept}`, { defaultValue: dept })}
+                : t.has(`departments.${dept}`)
+                  ? t(`departments.${dept}`)
+                  : dept}
             </h3>
             <div className="space-y-3 pl-2">
               {stds.map((std) => (

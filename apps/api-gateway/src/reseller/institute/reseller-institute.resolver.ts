@@ -1,8 +1,15 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AuditInstitute } from '@roviq/audit';
-import { GqlAuthGuard, ResellerScopeGuard } from '@roviq/auth-backend';
+import {
+  assertResellerContext,
+  CurrentUser,
+  GqlAuthGuard,
+  ResellerScopeGuard,
+} from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
+import type { AuthUser } from '@roviq/common-types';
+import { AcademicTreeModel } from '../../institute/management/models/academic-tree.model';
 import { InstituteModel } from '../../institute/management/models/institute.model';
 import { InstituteConnection } from '../../institute/management/models/institute-connection.model';
 import { InstituteStatisticsModel } from '../../institute/management/models/institute-statistics.model';
@@ -36,6 +43,19 @@ export class ResellerInstituteResolver {
   @CheckAbility({ action: 'read', subject: 'Institute' })
   async resellerGetInstitute(@Args('id', { type: () => ID }) id: string) {
     return this.resellerInstituteService.findById(id);
+  }
+
+  @Query(() => AcademicTreeModel, {
+    description:
+      'Standards, sections and subjects of one of the reseller’s institutes, read-only. Names no person.',
+  })
+  @CheckAbility({ action: 'read', subject: 'Standard' })
+  async resellerInstituteAcademicTree(
+    @CurrentUser() user: AuthUser,
+    @Args('instituteId', { type: () => ID }) instituteId: string,
+  ) {
+    assertResellerContext(user);
+    return this.resellerInstituteService.getAcademicTree(user, instituteId);
   }
 
   @AuditInstitute('id')

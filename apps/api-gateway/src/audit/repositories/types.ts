@@ -60,6 +60,8 @@ export interface FindAuditLogsParams {
   tenantId?: string;
   /** Reseller scope: set resellerId for RLS via withReseller */
   resellerId?: string;
+  /** Only entries of one institute, or about it. RLS still decides which of them are visible. */
+  instituteId?: string;
   filter?: {
     /** One reseller's activity — see AuditLogFilterInput.resellerId. */
     resellerId?: string;

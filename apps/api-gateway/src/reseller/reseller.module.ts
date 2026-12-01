@@ -5,6 +5,8 @@ import { InstituteGroupModule } from '../institute/institute-group/institute-gro
 import { InstituteModule } from '../institute/management/institute.module';
 import { ResellerAuditResolver } from './audit/reseller-audit.resolver';
 import { ResellerImpersonationResolver } from './impersonation/reseller-impersonation.resolver';
+import { ResellerAcademicDrizzleRepository } from './institute/repositories/reseller-academic.drizzle-repository';
+import { ResellerAcademicRepository } from './institute/repositories/reseller-academic.repository';
 import { ResellerInstituteLoaders } from './institute/reseller-institute.loaders';
 import { ResellerInstituteResolver } from './institute/reseller-institute.resolver';
 import { ResellerInstituteService } from './institute/reseller-institute.service';
@@ -32,6 +34,7 @@ import { ResellerUserModule } from './user/reseller-user.module';
     ResellerInstituteFieldResolver,
     ResellerInstituteLoaders,
     ResellerInstituteService,
+    { provide: ResellerAcademicRepository, useClass: ResellerAcademicDrizzleRepository },
     ResellerInstituteGroupResolver,
     ResellerInstituteGroupService,
     ResellerImpersonationResolver,

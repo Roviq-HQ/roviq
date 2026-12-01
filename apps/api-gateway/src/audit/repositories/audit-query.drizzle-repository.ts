@@ -38,30 +38,32 @@ function decodeCursor(cursor: string): { timestamp: string; id: string } {
 }
 
 /**
- * Builds the WHERE clause for an audit-log query. Extracted from the resolver method to keep
- * its cognitive complexity in bounds. `needsSessionJoin` signals when impersonation_sessions
+ * Builds the conditions of an audit-log query: what the filter selects, and where the page
+ * starts, which the total leaves out. `needsSessionJoin` signals when impersonation_sessions
  * must be joined (only the impersonatorScope filter reads a column off that table).
  */
 function buildAuditConditions(
-  tenantId: string | undefined,
+  instituteId: string | undefined,
   filter: FindAuditLogsParams['filter'],
   after: string | undefined,
-): { whereClause: SQL | undefined; needsSessionJoin: boolean } {
+): { filterClause: SQL | undefined; pageClause: SQL | undefined; needsSessionJoin: boolean } {
   const conditions: SQL[] = [];
 
-  // Defense-in-depth: explicit tenant filter alongside RLS (skip for platform admins)
+  // Defense-in-depth: explicit institute filter alongside RLS (skip for platform admins)
   // Its own rows, plus platform and reseller actions that were about this institute.
-  if (tenantId) {
-    const visible = or(eq(auditLogs.tenantId, tenantId), eq(auditLogs.subjectTenantId, tenantId));
+  if (instituteId) {
+    const visible = or(
+      eq(auditLogs.tenantId, instituteId),
+      eq(auditLogs.subjectTenantId, instituteId),
+    );
     if (visible) conditions.push(visible);
   }
 
   // Cursor: base64url("timestamp:uuid") → WHERE (created_at, id) < ($N, $N)
+  let pageClause: SQL | undefined;
   if (after) {
     const { timestamp, id } = decodeCursor(after);
-    conditions.push(
-      sql`(${auditLogs.createdAt}, ${auditLogs.id}) < (${timestamp}::timestamptz, ${id}::uuid)`,
-    );
+    pageClause = sql`(${auditLogs.createdAt}, ${auditLogs.id}) < (${timestamp}::timestamptz, ${id}::uuid)`;
   }
 
   if (filter?.resellerId) {
@@ -105,7 +107,11 @@ function buildAuditConditions(
     conditions.push(inArray(impersonationSessions.impersonatorScope, impersonatorScopes));
   }
 
-  return { whereClause: and(...conditions), needsSessionJoin: !!impersonatorScopes?.length };
+  return {
+    filterClause: and(...conditions),
+    pageClause,
+    needsSessionJoin: !!impersonatorScopes?.length,
+  };
 }
 
 @Injectable()
@@ -115,7 +121,7 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
   }
 
   async findAuditLogs(params: FindAuditLogsParams): Promise<AuditLogQueryResult> {
-    const { tenantId, resellerId, filter, first, after } = params;
+    const { tenantId, resellerId, instituteId, filter, first, after } = params;
 
     // Scope-aware DB wrapper: institute → withTenant, reseller → withReseller, platform → withAdmin
     const runInContext = (fn: (tx: DrizzleDB) => Promise<AuditLogQueryResult>) => {
@@ -127,7 +133,11 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
     };
 
     return runInContext(async (tx) => {
-      const { whereClause, needsSessionJoin } = buildAuditConditions(tenantId, filter, after);
+      const { filterClause, pageClause, needsSessionJoin } = buildAuditConditions(
+        tenantId ?? instituteId,
+        filter,
+        after,
+      );
 
       // Aliases for actor and user JOINs (both reference the users table)
       const actor = alias(users, 'actor'); // allow-base-read: an entry keeps the name of a removed user
@@ -181,10 +191,10 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
 
       const [dataRows, countRows] = await Promise.all([
         dataQuery
-          .where(whereClause)
+          .where(and(filterClause, pageClause))
           .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
           .limit(first + 1),
-        countQuery.where(whereClause),
+        countQuery.where(filterClause),
       ]);
 
       const hasNextPage = dataRows.length > first;

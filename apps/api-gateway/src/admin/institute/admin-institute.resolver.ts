@@ -4,6 +4,7 @@ import { AuditInstitute } from '@roviq/audit';
 import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { InstituteService } from '../../institute/management/institute.service';
+import { AcademicTreeModel } from '../../institute/management/models/academic-tree.model';
 import { InstituteModel } from '../../institute/management/models/institute.model';
 import { InstituteConnection } from '../../institute/management/models/institute-connection.model';
 import { InstituteStatisticsModel } from '../../institute/management/models/institute-statistics.model';
@@ -11,7 +12,6 @@ import { AdminInstituteService } from './admin-institute.service';
 import { AdminCreateInstituteInput } from './dto/admin-create-institute.input';
 import { AdminListInstitutesFilterInput } from './dto/admin-list-institutes-filter.input';
 import { AdminRejectInstituteArgs } from './dto/admin-reject-institute.args';
-import { AcademicTreeModel } from './models/academic-tree.model';
 import { DeletedInstituteModel } from './models/deleted-institute.model';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
