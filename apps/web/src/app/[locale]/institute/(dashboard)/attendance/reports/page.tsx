@@ -34,8 +34,7 @@ import { usePersonName } from '@web/hooks/use-person-name';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
 import { ArrowLeft, BarChart3, CalendarDays, Download, History, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { useAcademicYears } from '../../academic-years/use-academic-years';
@@ -71,8 +70,7 @@ function daysAgoIso(days: number): string {
 
 export default function AttendanceReportsPage() {
   const t = useTranslations('attendance');
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
   const [tab, setTab] = useQueryState('tab', parseAsString.withDefault('absentees'));
 
   return (
@@ -150,8 +148,7 @@ function AbsenteesByStudentTab() {
   const t = useTranslations('attendance');
   const resolveI18n = useI18nField();
   const personName = usePersonName();
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
 
   const [startDate, setStartDate] = useQueryState(
     'startDate',

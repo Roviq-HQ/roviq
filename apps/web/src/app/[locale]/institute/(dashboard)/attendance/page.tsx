@@ -30,8 +30,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { BarChart3, CalendarDays, CheckCheck, ClipboardCheck, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -87,9 +86,8 @@ function attendanceError(
 export default function AttendancePage() {
   const t = useTranslations('attendance');
   const resolveI18n = useI18nField();
-  const params = useParams();
   const { user } = useAuth();
-  const locale = params.locale as string;
+  const locale = useLocale();
 
   const [date, setDate] = useQueryState('date', parseAsString.withDefault(todayIso()));
   const [yearId, setYearId] = useQueryState('year', parseAsString);

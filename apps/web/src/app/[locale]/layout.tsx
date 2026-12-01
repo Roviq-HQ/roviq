@@ -1,5 +1,6 @@
 import type { Locale } from '@roviq/i18n';
 import { routing, rtlLocales } from '@roviq/i18n';
+import { LocaleProvider } from '@web/components/locale-provider';
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import { notFound } from 'next/navigation';
@@ -37,7 +38,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     >
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
+          <LocaleProvider>{children}</LocaleProvider>
         </NextIntlClientProvider>
       </body>
     </html>

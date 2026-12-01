@@ -51,8 +51,7 @@ import {
 import { SectionPicker } from '@web/components/pickers/section-picker';
 import { CalendarClock, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -105,8 +104,7 @@ const ALL_STATUSES = '__all__';
 
 export default function TimetablePage() {
   const t = useTranslations('timetable');
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
   const resolveI18n = useI18nField();
   const { format } = useFormatDate();
 

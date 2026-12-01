@@ -24,6 +24,8 @@
     "browser": "Use browser language",
     "saved": "Language preference saved",
     "saveFailed": "Could not save your language. Please try again.",
+    "switchFailed": "The language was not changed, because its texts could not be loaded. Check your connection and try again.",
+    "switchedNotSaved": "The language is changed until you reload the page, but it was not saved to your account. Pick it again to save it.",
     "saving": "Saving…",
     "loading": "Loading language preference…",
     "loadFailed": "Could not load your saved language.",

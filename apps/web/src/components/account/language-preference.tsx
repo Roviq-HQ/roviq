@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@roviq/auth';
-import { localeLabels, locales, usePathname, useRouter } from '@roviq/i18n';
+import { localeLabels, locales } from '@roviq/i18n';
 import {
   Button,
   Card,
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { switchLocale } from '@web/i18n/switch-locale';
 import { resolveAccountLocale } from '@web/lib/account-locale';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -36,24 +37,25 @@ export function LanguagePreference() {
     isImpersonated,
   } = useAuth();
   const t = useTranslations('account.language');
-  const router = useRouter();
-  const pathname = usePathname();
   const [pending, setPending] = useState(false);
 
-  function save(value: string) {
+  async function save(value: string) {
     const locale = value === 'browser' ? null : value;
     setPending(true);
-    savePreferredLocale(locale)
-      .then(
-        () => {
-          toast.success(t('saved'));
-          router.replace(`${pathname}${window.location.search}${window.location.hash}`, {
-            locale: resolveAccountLocale(locale, navigator.languages),
-          });
-        },
-        () => toast.error(t('saveFailed')),
-      )
-      .finally(() => setPending(false));
+    try {
+      await savePreferredLocale(locale);
+    } catch {
+      toast.error(t('saveFailed'));
+      return;
+    } finally {
+      setPending(false);
+    }
+    try {
+      const switched = await switchLocale(resolveAccountLocale(locale, navigator.languages));
+      toast.success(switched('saved'));
+    } catch {
+      toast.error(t('switchFailed'));
+    }
   }
 
   return (

@@ -178,7 +178,7 @@ Two forms that describe the same behaviour import one topic.
 
 App-wide reusable components live in `apps/web/src/components/` (import via the `@web/components/*` alias) — prefer these over re-building per feature. Data-coupled ones fetch via `@roviq/graphql` (inline `gql`/`useQuery`) or reuse existing feature hooks through the `@web/*` alias; they must NOT live in `@roviq/ui` (a lib cannot import app code). **Add one concise line here per new common component.**
 
-- `hooks/useLocaleChange()` — topbar language switch handler wired into all three `(dashboard)/layout.tsx` (`LayoutConfig.onLocaleChange`): saves the account language, then navigates; navigates only when impersonating.
+- `hooks/useLocaleChange()` — topbar language switch handler wired into all three `(dashboard)/layout.tsx` (`LayoutConfig.onLocaleChange`): switches the page in place, then saves the account language; a failed save keeps the new language until a reload and says so. Saves nothing when impersonating or signed out. How the switch works: "Switching the language in place".
 - `FieldHelpButton` + `FieldLabelWithInfo` (`@roviq/ui`) — the ⓘ button and popover for a help topic, and a label with that button beside it plus the topic's hint; use `FieldLabelWithInfo help={…}` for a raw `FieldLabel` (see "Field help").
 - `setServerFieldError(form, field, message)` (`@roviq/ui`) — shows a server rejection under a form field; cleared when that field's value changes, and kept when the field is unmounted and mounted again (a wizard step, a tab). Pass the form or the `formApi` that `onSubmit` receives. Never hand-set `errorMap` with `setFieldMeta`: an `onChange` error sticks and refuses every submit.
 - `setFormSubmitError(form, { title, description })` + `<form.SubmitError />` (`@roviq/ui`) — a failed submit that is not about one field: the alert sits directly above the submit button, scrolls into view, stays while the person edits, and clears when the next submit starts. It never disables the submit button. `clearFormSubmitError(form)` removes it early. Which error goes where: "Error messages" → "Where it shows".
@@ -269,6 +269,14 @@ apps/<app>/messages/
 └── hi/
     └── ... (same structure)
 ```
+
+**Switching the language in place**: `switchLocale(locale)` (`apps/web/src/i18n/switch-locale.ts`) loads the other language's texts, sets the language cookie and changes the URL with `history.replaceState`. `LocaleProvider` (in the `[locale]` layout) takes the language from the URL and gives everything below it the matching texts, so the page is not mounted again: typed values, open dialogs, scroll position and loaded data stay, and the only request is the one that saves the preference. Never switch with `router.replace(…, { locale })` from a page a person is working on.
+
+- It also updates `<html lang>` and `dir`. The formats and the time zone stay the server's, through the provider around it. `useFormatDate`, `useFormatNumber` and `useI18nField` follow, and so do errors already shown under fields (`FormLocaleProvider`: `useAppForm` runs its validators again). An error a server sent keeps its language until it clears.
+- Server components render no text of their own (layouts, skeletons, wrappers), so nothing needs a refresh from the server. Keep it so: text in a server component would not switch. The document title and description are English only.
+- Read the language with `useLocale()`, never with `useParams().locale`: the route parameter keeps the language of the last navigation.
+- The texts of a language are one chunk, `apps/web/src/i18n/messages.<locale>.ts`, loaded on the first switch. When they cannot be loaded, nothing changes and a toast says so.
+- The next navigation loads the pages of the new language and mounts the portal again once. Back returns to the language the URL of that entry names.
 
 **Locale routing**: All routes use `[locale]` segment — e.g. `/en/dashboard`, `/hi/dashboard`. The middleware auto-detects browser locale and redirects `/` to `/<defaultLocale>/`.
 

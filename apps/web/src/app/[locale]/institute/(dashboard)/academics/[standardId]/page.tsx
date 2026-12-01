@@ -53,7 +53,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -115,7 +115,7 @@ function emptyToUndefined<T extends string>(value: T | ''): T | undefined {
 export default function StandardDetailPage() {
   const t = useTranslations('academics');
   const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
   const standardId = params.standardId as string;
   const [yearId] = useQueryState('year', parseAsString);
 

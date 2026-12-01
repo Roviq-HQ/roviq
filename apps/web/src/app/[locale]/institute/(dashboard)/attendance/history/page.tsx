@@ -31,8 +31,7 @@ import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { usePersonName } from '@web/hooks/use-person-name';
 import { ArrowLeft, Check, ChevronsUpDown, ClipboardList, MailCheck, User } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { type StudentListNode, useStudents } from '../../people/students/use-students';
@@ -82,8 +81,7 @@ function parseIsoDateLocal(iso: string): Date {
 
 export default function AttendanceHistoryPage() {
   const t = useTranslations('attendance');
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
 
   const [studentId, setStudentId] = useQueryState('studentId', parseAsString);
   const [startDate, setStartDate] = useQueryState(
@@ -297,7 +295,7 @@ function HistoryResults({
   const tDelivery = useTranslations('notificationDelivery');
   const { format } = useFormatDate();
   const canReadDelivery = useAbility().can('read', 'NotificationDelivery');
-  const { locale } = useParams<{ locale: string }>();
+  const locale = useLocale();
   const { rows, loading } = useStudentHistory(studentId, startDate, endDate);
 
   const tableRows: HistoryRow[] = React.useMemo(
