@@ -419,6 +419,28 @@ describe('marks entry by subject and section (ROV-339)', () => {
     });
   });
 
+  it('enterTopicAssessments is refused while the exam is not in marks entry', async () => {
+    const admin = await actor('exam_coordinator');
+
+    await refused(
+      ENTER_TOPICS,
+      {
+        input: {
+          assessments: [
+            {
+              examScheduleId: fx.spareScheduleId,
+              studentId: fx.otherStudent.membershipId,
+              subjectTopicId: fx.topicId,
+              competencyLevel: 'ADVANCED',
+            },
+          ],
+        },
+      },
+      admin.token,
+      ErrorCode.EXAM_NOT_IN_MARKS_ENTRY,
+    );
+  });
+
   // Last: these change the exams the tests above read.
   describe.each([
     'exam_coordinator',

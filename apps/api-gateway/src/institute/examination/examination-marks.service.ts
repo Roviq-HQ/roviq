@@ -120,12 +120,7 @@ export class ExaminationMarksService {
     ability: AppAbility,
   ): Promise<ExamMarkRecord[]> {
     const exam = await this.requireExam(examId);
-    if (exam.status !== 'MARKS_ENTRY') {
-      throw new BusinessException(
-        ErrorCode.EXAM_NOT_IN_MARKS_ENTRY,
-        `Exam is ${exam.status}; open marks entry first`,
-      );
-    }
+    this.assertMarksEntryOpen(exam);
     const schedules = await this.repo.findSchedulesByExam(examId);
     const scheduleById = new Map(schedules.map((s) => [s.id, s]));
     for (const m of marks) {
@@ -169,6 +164,15 @@ export class ExaminationMarksService {
       throw new BusinessException(
         ErrorCode.FORBIDDEN,
         'Not authorized to enter marks for this subject in this section',
+      );
+    }
+  }
+
+  private assertMarksEntryOpen(exam: ExamRecord): void {
+    if (exam.status !== 'MARKS_ENTRY') {
+      throw new BusinessException(
+        ErrorCode.EXAM_NOT_IN_MARKS_ENTRY,
+        `Exam is ${exam.status}; open marks entry first`,
       );
     }
   }
@@ -284,7 +288,10 @@ export class ExaminationMarksService {
     return results;
   }
 
-  /** Bulk-enter NEP topic-wise competency assessments. */
+  /**
+   * Bulk-enter NEP topic-wise competency assessments, only while the exam is in MARKS_ENTRY
+   * and for topics of the paper's own subject.
+   */
   async upsertTopicAssessments(
     data: UpsertTopicAssessmentData[],
     ability: AppAbility,
@@ -305,6 +312,7 @@ export class ExaminationMarksService {
         throw new BusinessException(ErrorCode.EXAM_SCHEDULE_NOT_FOUND, 'Datesheet row not found');
       }
       this.assertMayEnterMarks(ability, schedule);
+      this.assertMarksEntryOpen(exam);
       yearBySchedule.set(scheduleId, {
         sectionId: schedule.sectionId,
         subjectId: schedule.subjectId,
