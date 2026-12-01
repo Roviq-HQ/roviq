@@ -24,6 +24,7 @@ import {
   Avatar,
   AvatarFallback,
   AvatarImage,
+  abilityReach,
   Badge,
   Button,
   Can,
@@ -75,6 +76,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  useAbility,
   useAppForm,
   useBreadcrumbOverride,
 } from '@roviq/ui';
@@ -464,6 +466,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
  */
 function StudentSidebar({ student }: { student: StudentDetailNode }) {
   const t = useTranslations('students');
+  const reportCardReach = abilityReach(useAbility(), 'read', 'ReportCard');
   const tDelivery = useTranslations('notificationDelivery');
   const { format } = useFormatDate();
   const resolveI18n = useI18nField();
@@ -557,7 +560,11 @@ function StudentSidebar({ student }: { student: StudentDetailNode }) {
                 title={t('detail.sidebar.viewExams')}
               >
                 <LocaleLink
-                  href="/examinations/report-cards"
+                  href={
+                    reportCardReach === 'own'
+                      ? '/examinations/report-cards/my'
+                      : '/examinations/report-cards'
+                  }
                   data-testid={testIds.instituteStudents.detailViewExamsLink}
                 >
                   <GraduationCap className="size-3.5" />
