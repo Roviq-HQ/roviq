@@ -85,8 +85,6 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
     'Impersonation (ROV-94): every target is checked against the actor scope, tenant, reseller and role rank before a session is issued; sessions are listed and ended only for the actor.',
   'apps/api-gateway/src/files/repositories/profile-photo.drizzle-repository.ts#ProfilePhotoDrizzleRepository.setOwn':
     'Keyed by the user id in the verified token; the file must have been uploaded by and for that same user. Foreign-id test: profile-photo-foreign-id.integration.spec.ts.',
-  'apps/api-gateway/src/institute/academic-year/repositories/academic-year.drizzle-repository.ts#AcademicYearDrizzleRepository.findInstituteType':
-    'Keyed by the tenant id in the verified token. Reads only the institute type. Foreign-id test: academic-year-foreign-id.integration.spec.ts.',
   'apps/api-gateway/src/institute/bot/repositories/bot-profile.drizzle-repository.ts#BotProfileDrizzleRepository.createBotRole':
     'Keyed by the tenant id in the verified token.',
   'apps/api-gateway/src/institute/bot/repositories/bot-profile.drizzle-repository.ts#BotProfileDrizzleRepository.createBotUser':

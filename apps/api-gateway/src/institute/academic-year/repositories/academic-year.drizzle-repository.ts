@@ -9,14 +9,12 @@ import {
   instituteConfigsLive,
   institutesLive,
   mapUniqueViolation,
-  mkAdminCtx,
   mkInstituteCtx,
   sectionsLive,
   softDelete,
   standardsLive,
   type TermConfig,
   type UniqueViolationErrors,
-  withAdmin,
   withTenant,
   yearRolloverSectionMap,
 } from '@roviq/database';
@@ -307,9 +305,9 @@ export class AcademicYearDrizzleRepository extends AcademicYearRepository {
     const tenantId = this.getTenantId();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:academic-year'), async (tx) => {
       const conditions = [
-        // Date ranges overlap: existing.start < new.end AND existing.end > new.start
-        sql`${academicYearsLive.startDate} < ${endDate}`,
-        sql`${academicYearsLive.endDate} > ${startDate}`,
+        // Both ends are days of the year: two years that share one day overlap.
+        sql`${academicYearsLive.startDate} <= ${endDate}`,
+        sql`${academicYearsLive.endDate} >= ${startDate}`,
       ];
       if (excludeId) {
         conditions.push(ne(academicYearsLive.id, excludeId));
@@ -425,16 +423,17 @@ export class AcademicYearDrizzleRepository extends AcademicYearRepository {
     });
   }
 
-  // `institutes` has no institute-role policy on its own id, hence the admin role; keyed by the token tenant.
   async findInstituteType(tenantId: string): Promise<InstituteType | null> {
-    const rows = await withAdmin(this.db, mkAdminCtx('service:academic-year'), async (tx) => {
-      return tx
-        .select({ type: institutesLive.type })
-        .from(institutesLive)
-        .where(eq(institutesLive.id, tenantId))
-        .limit(1);
-    });
-    if (rows.length === 0) return null;
-    return rows[0].type as InstituteType;
+    const rows = await withTenant(
+      this.db,
+      mkInstituteCtx(tenantId, 'repository:academic-year'),
+      (tx) =>
+        tx
+          .select({ type: institutesLive.type })
+          .from(institutesLive)
+          .where(eq(institutesLive.id, tenantId))
+          .limit(1),
+    );
+    return rows[0]?.type ?? null;
   }
 }

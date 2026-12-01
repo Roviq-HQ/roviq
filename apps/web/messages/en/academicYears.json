@@ -98,6 +98,7 @@
   "termLabelRequired": "Term name is required.",
   "termDateRequired": "Term start and end dates are required.",
   "delete": "Delete",
+  "deleting": "Deleting...",
   "deleteConfirm": "Are you sure you want to delete {year}? This action cannot be undone.",
   "deleted": "{year} has been deleted",
   "errors": {

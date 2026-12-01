@@ -1088,6 +1088,13 @@ export const testIds = {
     activateCapacityWarning: 'academic-years-activate-capacity-warning',
     activateConfirmBtn: 'academic-years-activate-confirm-btn',
     activateCancelBtn: 'academic-years-activate-cancel-btn',
+    // Archive and delete confirmations
+    archiveBtn: (id: string) => `academic-years-archive-btn-${id}`,
+    archiveDialog: 'academic-years-archive-dialog',
+    archiveConfirmBtn: 'academic-years-archive-confirm-btn',
+    deleteBtn: (id: string) => `academic-years-delete-btn-${id}`,
+    deleteDialog: 'academic-years-delete-dialog',
+    deleteConfirmBtn: 'academic-years-delete-confirm-btn',
   },
 
   // ── Institute: academics (standards/sections/subjects) ────────────────

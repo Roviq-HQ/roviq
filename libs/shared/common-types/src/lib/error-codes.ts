@@ -160,6 +160,8 @@ export const ErrorCode = {
   STUDENT_ALREADY_ENROLLED: 'STUDENT_ALREADY_ENROLLED',
   /** Student has attendance, marks, assessments or report cards in that year — cannot remove */
   STUDENT_YEAR_HAS_RECORDS: 'STUDENT_YEAR_HAS_RECORDS',
+  /** A selected year record is TRANSFERRED: only the transfer certificate flow sets that result */
+  PROMOTION_DECISION_LOCKED: 'PROMOTION_DECISION_LOCKED',
 
   // ── Student ────────────────────────────────────────────
   /** Cannot mark a student TRANSFERRED_OUT before issuing a Transfer Certificate */
@@ -644,6 +646,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   SECTION_HAS_STUDENTS: HttpStatus.CONFLICT,
   STUDENT_ALREADY_ENROLLED: HttpStatus.CONFLICT,
   STUDENT_YEAR_HAS_RECORDS: HttpStatus.CONFLICT,
+  PROMOTION_DECISION_LOCKED: HttpStatus.CONFLICT,
   TIMETABLE_NOT_FOUND: HttpStatus.NOT_FOUND,
   TIMETABLE_NAME_DUPLICATE: HttpStatus.CONFLICT,
   TIMETABLE_INVALID_CONFIG: HttpStatus.BAD_REQUEST,

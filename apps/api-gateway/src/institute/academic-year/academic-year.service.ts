@@ -247,9 +247,6 @@ export class AcademicYearService {
    * CU-004: validate no overlapping date ranges, but only for institute types
    * that disallow overlap (SCHOOL, LIBRARY). Coaching institutes can run
    * multi-year programs that legitimately span overlapping academic years.
-   *
-   * `institutes` is a platform-level table, so the type lookup runs as the
-   * admin role in the repository — read-only, scoped to the current tenant id.
    */
   private async validateNoOverlap(
     startDate: string,
