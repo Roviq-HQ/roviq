@@ -57,6 +57,7 @@ interface CreateStaffCall {
     input: {
       firstName: Record<string, string>;
       lastName?: Record<string, string>;
+      roleId: string;
       gender?: string;
       dateOfBirth?: string;
       email?: string;
@@ -82,10 +83,25 @@ vi.mock('../use-staff', () => ({
   ],
 }));
 
+const assignable = vi.hoisted(() => ({
+  roles: [
+    { id: 'role-librarian', name: { en: 'librarian' }, isDefault: true },
+    { id: 'role-own', name: { en: 'Lab volunteer', hi: 'लैब वॉलंटियर' }, isDefault: false },
+  ],
+}));
+vi.mock('../use-staff-role', () => ({
+  useAssignableStaffRoles: () => ({ roles: assignable.roles, loading: false }),
+}));
+
 // Import AFTER mocks so they apply.
 import CreateStaffPage from '../new/page';
 
 const staffMessages = baseStaffMessages;
+
+async function pickRole(name = 'Librarian') {
+  await userEvent.click(screen.getByTestId('staff-new-role-select'));
+  await userEvent.click(await screen.findByRole('option', { name }));
+}
 
 function renderPage() {
   return renderWithProviders(<CreateStaffPage />);
@@ -121,6 +137,7 @@ describe('CreateStaffPage (component)', () => {
       'staff-new-last-name-en',
       'staff-new-last-name-hi',
       'staff-new-gender-select',
+      'staff-new-role-select',
       'staff-new-date-of-birth-input',
       'staff-new-social-category-select',
       'staff-new-email-input',
@@ -138,10 +155,62 @@ describe('CreateStaffPage (component)', () => {
     }
   });
 
+  it('offers the roles the server allows, default ones in words, and sends the chosen one', async () => {
+    renderPage();
+    await userEvent.type(screen.getByTestId('staff-new-first-name-en'), 'Kiran');
+    await pickRole('Lab volunteer');
+    await userEvent.click(screen.getByTestId('staff-new-submit-btn'));
+
+    await waitFor(() => expect(createStaffMock).toHaveBeenCalledTimes(1));
+    expect(createStaffMock.mock.calls[0][0].variables.input.roleId).toBe('role-own');
+  });
+
+  it('asks for a role before anything is sent', async () => {
+    renderPage();
+    await userEvent.type(screen.getByTestId('staff-new-first-name-en'), 'Kiran');
+    await userEvent.click(screen.getByTestId('staff-new-submit-btn'));
+
+    expect(await screen.findByText(staffMessages.new.errors.roleRequired)).toBeInTheDocument();
+    expect(createStaffMock).not.toHaveBeenCalled();
+  });
+
+  it('shows a refused role under the role field', async () => {
+    createStaffMock.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [{ message: 'raw server text', extensions: { code: 'ROLE_NOT_ASSIGNABLE' } }],
+      }),
+    );
+    renderPage();
+    await userEvent.type(screen.getByTestId('staff-new-first-name-en'), 'Kiran');
+    await pickRole();
+    await userEvent.click(screen.getByTestId('staff-new-submit-btn'));
+
+    expect(await screen.findByText(staffMessages.new.errors.roleNotAllowed)).toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('shows any other refusal above the submit button', async () => {
+    createStaffMock.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [{ message: 'raw server text', extensions: { code: 'INTERNAL_ERROR' } }],
+      }),
+    );
+    renderPage();
+    await userEvent.type(screen.getByTestId('staff-new-first-name-en'), 'Kiran');
+    await pickRole();
+    await userEvent.click(screen.getByTestId('staff-new-submit-btn'));
+
+    expect(await screen.findByText(staffMessages.new.errors.generic)).toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
+    expect(screen.queryByText('raw server text')).not.toBeInTheDocument();
+  });
+
   it('sends a typed employee ID', async () => {
     renderPage();
     await userEvent.type(screen.getByTestId('staff-new-first-name-en'), 'Kiran');
     await userEvent.type(screen.getByTestId('staff-new-employee-id-input'), 'T-101');
+    await pickRole();
     await userEvent.click(screen.getByTestId('staff-new-submit-btn'));
     await waitFor(() => expect(createStaffMock).toHaveBeenCalledTimes(1));
     expect(createStaffMock.mock.calls[0][0].variables.input.employeeId).toBe('T-101');
@@ -156,10 +225,11 @@ describe('CreateStaffPage (component)', () => {
     renderPage();
     await userEvent.type(screen.getByTestId('staff-new-first-name-en'), 'Kiran');
     await userEvent.type(screen.getByTestId('staff-new-employee-id-input'), 'T-101');
+    await pickRole();
     await userEvent.click(screen.getByTestId('staff-new-submit-btn'));
     const message = staffMessages.new.errors.employeeIdDuplicate;
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(toastError).toHaveBeenCalledWith(message);
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.queryByText('raw server text')).not.toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
   });
@@ -174,6 +244,7 @@ describe('CreateStaffPage (component)', () => {
     await userEvent.type(screen.getAllByRole('textbox')[0], 'Kiran');
     const email = screen.getByRole('textbox', { name: /^Email/ });
     await userEvent.type(email, 'kiran@example.com');
+    await pickRole();
     const submit = screen
       .getAllByRole('button')
       .find((b) => (b as HTMLButtonElement).type === 'submit');
@@ -182,7 +253,7 @@ describe('CreateStaffPage (component)', () => {
 
     expect(await screen.findByText(errorEn.EMAIL_TAKEN)).toBeInTheDocument();
     expect(email).toHaveAttribute('aria-invalid', 'true');
-    expect(toastError).toHaveBeenCalledWith(errorEn.EMAIL_TAKEN);
+    expect(toastError).not.toHaveBeenCalled();
     expect(screen.queryByText('raw server text')).not.toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
   });

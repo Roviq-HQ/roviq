@@ -9,6 +9,20 @@ registerEnumType(EmploymentType, {
   description: 'Staff employment arrangement with the institute.',
 });
 
+@ObjectType({ description: 'The role a staff member holds in the institute' })
+export class StaffRoleModel {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => I18nTextScalar, {
+    description: 'A default role carries its key (for example class_teacher) as the English name.',
+  })
+  name!: I18nContent;
+
+  @Field(() => Boolean)
+  isDefault!: boolean;
+}
+
 @ObjectType({ description: 'Staff member profile with employment details' })
 export class StaffModel {
   @Field(() => ID)
@@ -64,6 +78,9 @@ export class StaffModel {
 
   @Field(() => Boolean)
   isClassTeacher!: boolean;
+
+  @Field(() => StaffRoleModel, { nullable: true })
+  role?: StaffRoleModel | null;
 
   @Field(() => SocialCategory, { nullable: true })
   socialCategory?: SocialCategory | null;

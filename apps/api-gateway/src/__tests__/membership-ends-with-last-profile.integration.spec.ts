@@ -634,6 +634,7 @@ describe('ROV-382 a membership ends with the last profile', () => {
         userId: person.userId,
         roleId: person.roleId,
         actorId: institute.userId,
+        actorMembershipId: institute.membershipId,
         employeeId: null,
         tenantProfile: { firstName: { en: person.name } },
         staff: {

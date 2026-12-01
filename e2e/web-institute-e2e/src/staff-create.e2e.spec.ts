@@ -39,6 +39,9 @@ test.describe('Staff — create page', () => {
     await page.getByTestId('staff-new-employment-type-select').click();
     await page.getByRole('option').first().click();
 
+    await page.getByTestId('staff-new-role-select').click();
+    await page.getByRole('option', { name: 'Class teacher', exact: true }).click();
+
     await page.getByTestId('staff-new-submit-btn').click();
 
     await expect(page).toHaveURL(/\/(en|hi)\/people\/staff\/[0-9a-f-]{36}/);
@@ -79,6 +82,9 @@ test.describe('Staff — create page', () => {
     await page.getByTestId('staff-new-department-input').fill('Science');
     await page.getByTestId('staff-new-employment-type-select').click();
     await page.getByRole('option').first().click();
+
+    await page.getByTestId('staff-new-role-select').click();
+    await page.getByRole('option', { name: 'Class teacher', exact: true }).click();
 
     await page.getByTestId('staff-new-submit-btn').click();
     await expect(page).toHaveURL(/\/people\/staff\/[0-9a-f-]{36}/);
@@ -129,6 +135,7 @@ test.describe('Staff — create page', () => {
       'staff-new-last-name-en',
       'staff-new-last-name-hi',
       'staff-new-gender-select',
+      'staff-new-role-select',
       'staff-new-date-of-birth-input',
       'staff-new-social-category-select',
       'staff-new-email-input',

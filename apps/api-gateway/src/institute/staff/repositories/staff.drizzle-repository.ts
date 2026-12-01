@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DefaultRoles } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
+  membershipsLive,
   mkInstituteCtx,
   namedColumns,
   rolesLive,
@@ -22,6 +22,7 @@ import {
   insertOrRestoreMembership,
   restoreMembership,
 } from '../../../auth/membership-lifecycle';
+import { decideRoleAssignment } from '../../../auth/role-assignment';
 import {
   ensureTenantUserProfile,
   updateTenantUserProfile,
@@ -73,6 +74,7 @@ function staffSelectLive() {
     isClassTeacher: staffProfilesLive.isClassTeacher,
     socialCategory: staffProfilesLive.socialCategory,
     specialization: staffProfilesLive.specialization,
+    role: { id: rolesLive.id, name: rolesLive.name, isDefault: rolesLive.isDefault },
     version: staffProfilesLive.version,
     createdAt: staffProfilesLive.createdAt,
     updatedAt: staffProfilesLive.updatedAt,
@@ -97,6 +99,8 @@ export class StaffDrizzleRepository extends StaffRepository {
             eq(tenantUserProfilesLive.tenantId, staffProfilesLive.tenantId),
           ),
         )
+        .leftJoin(membershipsLive, eq(membershipsLive.id, staffProfilesLive.membershipId))
+        .leftJoin(rolesLive, eq(rolesLive.id, membershipsLive.roleId))
         .where(eq(staffProfilesLive.id, id))
         .limit(1);
       return withSignInStates(tx, tenantId, found);
@@ -127,65 +131,56 @@ export class StaffDrizzleRepository extends StaffRepository {
             eq(tenantUserProfilesLive.tenantId, staffProfilesLive.tenantId),
           ),
         )
+        .leftJoin(membershipsLive, eq(membershipsLive.id, staffProfilesLive.membershipId))
+        .leftJoin(rolesLive, eq(rolesLive.id, membershipsLive.roleId))
         .where(conditions.length > 0 ? and(...conditions) : undefined)
         .limit(query.limit);
       return withSignInStates(tx, tenantId, rows);
     });
   }
 
-  async findTeacherRoleId(tenantId: string): Promise<string | null> {
-    // `roles_live` skips soft-deleted role rows.
-    const staffRole = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      return tx
-        .select({ id: rolesLive.id })
-        .from(rolesLive)
-        .where(
-          and(
-            eq(rolesLive.tenantId, tenantId),
-            sql`${rolesLive.name}->>'en' = ${DefaultRoles.Teacher}`,
-          ),
-        )
-        .limit(1);
-    });
-    return staffRole[0]?.id ?? null;
-  }
-
   async create(data: CreateStaffData): Promise<CreateStaffResult> {
     const { tenantId, actorId } = data;
     try {
-      return await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-        const membershipId = await insertOrRestoreMembership(tx, {
-          userId: data.userId,
-          tenantId,
-          roleId: data.roleId,
-          abilities: [],
-          actorId,
-        });
-        await ensureTenantUserProfile(tx, {
-          tenantId,
-          userId: data.userId,
-          actorId,
-          ...data.tenantProfile,
-        });
+      return await withTenant<CreateStaffResult>(
+        this.db,
+        mkInstituteCtx(tenantId, ORIGIN),
+        async (tx) => {
+          const role = await decideRoleAssignment(tx, data);
+          if (role.kind !== 'ok') return { kind: role.kind };
+          const membershipId = await insertOrRestoreMembership(tx, {
+            userId: data.userId,
+            tenantId,
+            roleId: role.role.id,
+            abilities: [],
+            actorId,
+          });
+          await ensureTenantUserProfile(tx, {
+            tenantId,
+            userId: data.userId,
+            actorId,
+            ...data.tenantProfile,
+          });
 
-        const values = {
-          ...data.staff,
-          userId: data.userId,
-          membershipId,
-          tenantId,
-          createdBy: actorId,
-          updatedBy: actorId,
-        };
-        if (data.employeeId !== null) {
-          // A unique violation here rolls back the membership and profile copy with it.
-          const [row] = await tx
-            .insert(staffProfiles)
-            .values({ ...values, employeeId: data.employeeId })
-            .returning(namedColumns(staffProfiles, STAFF_PROFILE_COLUMNS));
-          return { kind: 'ok' as const, row };
-        }
-        return { kind: 'ok' as const, row: await insertWithSeriesId(tx, tenantId, values) };
-      });
+          const values = {
+            ...data.staff,
+            userId: data.userId,
+            membershipId,
+            tenantId,
+            createdBy: actorId,
+            updatedBy: actorId,
+          };
+          if (data.employeeId !== null) {
+            // A unique violation here rolls back the membership and profile copy with it.
+            const [row] = await tx
+              .insert(staffProfiles)
+              .values({ ...values, employeeId: data.employeeId })
+              .returning(namedColumns(staffProfiles, STAFF_PROFILE_COLUMNS));
+            return { kind: 'ok' as const, row };
+          }
+          return { kind: 'ok' as const, row: await insertWithSeriesId(tx, tenantId, values) };
+        },
+      );
     } catch (err) {
       if (uniqueViolationConstraint(err) === EMPLOYEE_ID_UNIQUE) {
         return { kind: 'employee_id_taken' };

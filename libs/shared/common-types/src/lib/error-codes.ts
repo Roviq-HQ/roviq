@@ -227,6 +227,16 @@ export const ErrorCode = {
   /** Removing or bringing back a member with full control needs a caller with full control */
   FULL_CONTROL_REQUIRED: 'FULL_CONTROL_REQUIRED',
 
+  // ── Roles of staff ─────────────────────────────────────
+  /** The caller's own role does not allow them to give this role */
+  ROLE_NOT_ASSIGNABLE: 'ROLE_NOT_ASSIGNABLE',
+  /** The caller's own role does not allow them to change this member's role */
+  MEMBER_ROLE_PROTECTED: 'MEMBER_ROLE_PROTECTED',
+  /** Nobody changes their own role */
+  CANNOT_CHANGE_OWN_ROLE: 'CANNOT_CHANGE_OWN_ROLE',
+  /** The person has, or had, another membership of the institute with this role */
+  MEMBER_ALREADY_HAS_ROLE: 'MEMBER_ALREADY_HAS_ROLE',
+
   // ── Timetable ──────────────────────────────────────────
   /** Timetable not found or soft-deleted */
   TIMETABLE_NOT_FOUND: 'TIMETABLE_NOT_FOUND',
@@ -625,6 +635,10 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   CANNOT_REMOVE_OWN_MEMBERSHIP: HttpStatus.UNPROCESSABLE_ENTITY,
   LAST_ADMIN_CANNOT_BE_REMOVED: HttpStatus.UNPROCESSABLE_ENTITY,
   FULL_CONTROL_REQUIRED: HttpStatus.FORBIDDEN,
+  ROLE_NOT_ASSIGNABLE: HttpStatus.FORBIDDEN,
+  MEMBER_ROLE_PROTECTED: HttpStatus.FORBIDDEN,
+  CANNOT_CHANGE_OWN_ROLE: HttpStatus.FORBIDDEN,
+  MEMBER_ALREADY_HAS_ROLE: HttpStatus.CONFLICT,
   STREAM_REQUIRED: HttpStatus.BAD_REQUEST,
   SECTION_CAPACITY_EXCEEDED: HttpStatus.UNPROCESSABLE_ENTITY,
   SECTION_HAS_STUDENTS: HttpStatus.CONFLICT,

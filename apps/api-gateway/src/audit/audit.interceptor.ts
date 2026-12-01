@@ -13,6 +13,7 @@ import {
   AuditEntity,
   type AuditEventPayload,
   AuditInstitute,
+  markedAuditChanges,
   markedAuditInstitute,
   NoAudit,
   redactAuditMasked,
@@ -126,7 +127,7 @@ export class AuditInterceptor implements NestInterceptor {
             entityId: entity
               ? readArgumentId(gqlContext.getArgs(), entity.idFrom)
               : (((result as Record<string, unknown>)?.id as string) ?? null),
-            changes: null,
+            changes: markedAuditChanges(req),
             metadata: { input: safeSerializeArgs(gqlContext.getArgs()) },
             correlationId,
             subjectTenantId: subjectOf(true),

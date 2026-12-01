@@ -308,3 +308,12 @@ export interface ImpersonationSessionFilter {
   activeOnly?: boolean;
   limit: number;
 }
+
+/** One member's role, changed by another member of the same institute. */
+export interface InstituteRoleChange {
+  tenantId: string;
+  membershipId: string;
+  roleId: string;
+  actorMembershipId: string;
+  actorUserId: string;
+}

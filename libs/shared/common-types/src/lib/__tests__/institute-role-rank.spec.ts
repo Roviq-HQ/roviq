@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type AssignableRole,
+  canAssignStaffRole,
   canImpersonateInstituteRole,
+  canReplaceStaffRole,
   DEFAULT_ROLE_ABILITIES,
   type DefaultRole,
   DefaultRoles,
@@ -102,5 +105,80 @@ describe('canImpersonateInstituteRole', () => {
 
     expect(canImpersonateInstituteRole(role('principal'), disguised)).toBe(false);
     expect(canImpersonateInstituteRole(role('institute_admin'), disguised)).toBe(false);
+  });
+});
+
+describe('canAssignStaffRole and canReplaceStaffRole', () => {
+  const role = (name: DefaultRole): AssignableRole => ({
+    name,
+    isDefault: true,
+    abilities: DEFAULT_ROLE_ABILITIES[name],
+  });
+  const custom = (name: string, abilities: AssignableRole['abilities'] = []): AssignableRole => ({
+    name,
+    isDefault: false,
+    abilities,
+  });
+  const FULL_CONTROL = [{ action: 'manage', subject: 'all' }];
+
+  it('should let a principal give the default roles below them and no other', () => {
+    const given = [...new Set(Object.values(DefaultRoles))].filter((name) =>
+      canAssignStaffRole(role('principal'), role(name)),
+    );
+
+    expect(given).not.toContain('institute_admin');
+    expect(given).not.toContain('principal');
+    expect(given).not.toContain('student');
+    expect(given).not.toContain('parent');
+    expect(given).toContain('vice_principal');
+    expect(given).toContain('accountant');
+    expect(given).toContain('support_staff');
+    expect(given).toHaveLength(18);
+  });
+
+  it('should let nobody give a role of their own rank', () => {
+    expect(canAssignStaffRole(role('institute_admin'), role('institute_admin'))).toBe(false);
+    expect(canAssignStaffRole(role('vice_principal'), role('vice_principal'))).toBe(false);
+    expect(canAssignStaffRole(role('class_teacher'), role('librarian'))).toBe(false);
+  });
+
+  it('should give student and parent to no staff member, whoever asks', () => {
+    for (const name of ['student', 'parent'] as const) {
+      expect(canAssignStaffRole(role('institute_admin'), role(name))).toBe(false);
+      expect(canReplaceStaffRole(role('institute_admin'), role(name))).toBe(false);
+    }
+  });
+
+  it('should let only full control give a custom role, whatever it is called', () => {
+    for (const name of ['lab_volunteer', 'support_staff', 'student']) {
+      expect(canAssignStaffRole(role('institute_admin'), custom(name))).toBe(true);
+      expect(canAssignStaffRole(custom('owner', FULL_CONTROL), custom(name))).toBe(true);
+      expect(canAssignStaffRole(role('principal'), custom(name))).toBe(false);
+    }
+  });
+
+  it('should rank a custom role by its abilities, not by the name it carries', () => {
+    expect(canAssignStaffRole(custom('institute_admin'), role('principal'))).toBe(false);
+    expect(canAssignStaffRole(custom('principal'), role('vice_principal'))).toBe(false);
+    expect(canAssignStaffRole(custom('owner', FULL_CONTROL), role('principal'))).toBe(true);
+  });
+
+  it('should refuse a default role this code does not know', () => {
+    const unknown = { name: 'toString', isDefault: true, abilities: [] };
+
+    expect(canAssignStaffRole(role('institute_admin'), unknown)).toBe(false);
+  });
+
+  it('should take a role away only from a member who ranks below', () => {
+    expect(canReplaceStaffRole(role('institute_admin'), role('principal'))).toBe(true);
+    expect(canReplaceStaffRole(role('principal'), role('librarian'))).toBe(true);
+    expect(canReplaceStaffRole(role('principal'), role('principal'))).toBe(false);
+    expect(canReplaceStaffRole(role('principal'), custom('lab_volunteer'))).toBe(false);
+    expect(canReplaceStaffRole(role('institute_admin'), custom('lab_volunteer'))).toBe(true);
+  });
+
+  it('should take full control away from nobody', () => {
+    expect(canReplaceStaffRole(role('institute_admin'), role('institute_admin'))).toBe(false);
+    expect(canReplaceStaffRole(role('institute_admin'), custom('owner', FULL_CONTROL))).toBe(false);
   });
 });

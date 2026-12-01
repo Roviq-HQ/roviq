@@ -1,4 +1,5 @@
 export { AuditModule } from './audit.module';
+export { markAuditChanges, markedAuditChanges } from './audit-changes';
 export { AuditEmitter, type AuditEventPayload } from './audit-emitter';
 export { AuditEntity, type AuditEntityOptions } from './decorators/audit-entity.decorator';
 export {

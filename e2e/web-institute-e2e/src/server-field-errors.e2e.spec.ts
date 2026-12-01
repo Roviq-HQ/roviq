@@ -22,6 +22,8 @@ test('institute: a taken staff email shows under the field, clears on edit, then
     await emailInput.fill(value);
     await page.getByTestId(ids.newEmploymentTypeSelect).click();
     await page.getByRole('option').first().click();
+    await page.getByTestId(ids.newRoleSelect).click();
+    await page.getByRole('option', { name: 'Class teacher', exact: true }).click();
   };
   const created = /people\/staff\/[0-9a-f-]{36}/;
 

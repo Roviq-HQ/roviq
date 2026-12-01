@@ -1,5 +1,10 @@
 import type { EmploymentType, SocialCategory } from '@roviq/common-types';
-import type { staffProfiles, staffProfilesLive, tenantUserProfilesLive } from '@roviq/database';
+import type {
+  I18nContent,
+  staffProfiles,
+  staffProfilesLive,
+  tenantUserProfilesLive,
+} from '@roviq/database';
 import type { DeleteProfileResult, RestoreProfileResult } from '../../../auth/membership-lifecycle';
 import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
 import type { SignInState } from '../../sign-in-details/sign-in-status';
@@ -29,7 +34,14 @@ export type StaffRecord = Pick<
   Pick<
     InstituteProfile,
     'firstName' | 'lastName' | 'gender' | 'dateOfBirth' | 'profileImageFileId'
-  >;
+  > & { role: StaffMemberRole | null };
+
+/** The role of the staff member's membership; null when the membership is gone. */
+export interface StaffMemberRole {
+  id: string;
+  name: I18nContent;
+  isDefault: boolean;
+}
 
 export type StaffWithSignIn = StaffRecord & SignInState;
 
@@ -50,6 +62,8 @@ export interface CreateStaffData {
   userId: string;
   roleId: string;
   actorId: string;
+  /** The caller's membership: its role decides which roles the caller may give. */
+  actorMembershipId: string;
   /** Null takes the next free value of the institute's series. */
   employeeId: string | null;
   /** The institute's own record of the person (name and demographics). */
@@ -67,7 +81,9 @@ export interface CreateStaffData {
 /** `employee_id_taken`: another current staff member of the institute has the typed ID. */
 export type CreateStaffResult =
   | { kind: 'ok'; row: StaffProfileRow }
-  | { kind: 'employee_id_taken' };
+  | { kind: 'employee_id_taken' }
+  | { kind: 'role_not_found' }
+  | { kind: 'role_not_assignable' };
 
 export type RestoreStaffResult = RestoreProfileResult | 'employee_id_taken';
 

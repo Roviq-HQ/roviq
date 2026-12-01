@@ -15,12 +15,11 @@ import type {
 export abstract class StaffRepository {
   abstract findById(tenantId: string, id: string): Promise<StaffWithSignIn | null>;
   abstract list(tenantId: string, query: StaffListQuery): Promise<StaffWithSignIn[]>;
-  /** The institute's Teacher role, matched on its English name. */
-  abstract findTeacherRoleId(tenantId: string): Promise<string | null>;
   /**
    * Membership, the institute's copy of the person's details and the staff profile, in one
    * transaction: nothing is written unless all of it is. A null employee ID takes the next free
-   * value of the series; `employee_id_taken` only for a typed ID.
+   * value of the series; `employee_id_taken` only for a typed ID. Whether the caller may give
+   * the role is decided in the same transaction.
    */
   abstract create(data: CreateStaffData): Promise<CreateStaffResult>;
   /** Whether a current staff member of the institute holds this employee ID. */

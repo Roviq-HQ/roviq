@@ -19,12 +19,15 @@ import {
   FieldLegend,
   FieldSet,
   I18nField,
+  setFormSubmitError,
   setServerFieldError,
   useAppForm,
   useBreadcrumbOverride,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { staffNewHelp } from '@web/help/staff/staff-new.help';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
+import { useRoleName } from '@web/hooks/use-role-name';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
@@ -32,14 +35,17 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { useFormDraft } from '../../../../../../../hooks/use-form-draft';
 import { useCreateStaffMember } from '../use-staff';
+import { useAssignableStaffRoles } from '../use-staff-role';
 
 const { instituteStaff } = testIds;
+
 // ─── Schema ───────────────────────────────────────────────────────────────
 
 function buildSchema(t: ReturnType<typeof useTranslations>, defaultLocale: string) {
   return z.object({
     firstName: buildI18nTextSchema(t('new.errors.firstNameRequired'), defaultLocale),
     lastName: buildI18nTextSchema(t('new.errors.lastNameRequired'), defaultLocale).optional(),
+    roleId: z.string().min(1, t('new.errors.roleRequired')),
     email: emptyStringToUndefined(z.string().email(t('new.errors.emailInvalid')).optional()),
     phone: emptyStringToUndefined(phoneSchema(t('new.errors.phoneInvalid')).optional()),
     gender: emptyStringToUndefined(z.enum(GENDER_VALUES).optional()),
@@ -60,6 +66,7 @@ type CreateStaffFormValues = z.input<CreateStaffSchema>;
 const EMPTY_DEFAULTS: CreateStaffFormValues = {
   firstName: { en: '' },
   lastName: undefined,
+  roleId: '',
   email: '',
   phone: '',
   gender: undefined,
@@ -73,11 +80,17 @@ const EMPTY_DEFAULTS: CreateStaffFormValues = {
   specialization: '',
 };
 
+function isRoleError(code: string | null): boolean {
+  return code === 'ROLE_NOT_ASSIGNABLE' || code === 'ROLE_NOT_FOUND';
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────
 
 export default function CreateStaffPage() {
   const t = useTranslations('staff');
   const errorCopy = useErrorCopy();
+  const roleName = useRoleName();
+  const { roles, loading: rolesLoading } = useAssignableStaffRoles();
   const router = useRouter();
   const [createStaffMember] = useCreateStaffMember();
 
@@ -97,6 +110,7 @@ export default function CreateStaffPage() {
             input: {
               firstName: parsed.firstName,
               lastName: parsed.lastName,
+              roleId: parsed.roleId,
               gender: parsed.gender,
               dateOfBirth: parsed.dateOfBirth,
               email: parsed.email,
@@ -118,13 +132,20 @@ export default function CreateStaffPage() {
       } catch (err) {
         if (extractGraphQLErrorCode(err) === 'EMPLOYEE_ID_DUPLICATE') {
           setServerFieldError(form, 'employeeId', t('new.errors.employeeIdDuplicate'));
-          toast.error(t('new.errors.employeeIdDuplicate'));
           return;
         }
         if (extractGraphQLErrorCode(err) === 'EMAIL_TAKEN') {
           setServerFieldError(form, 'email', errorCopy(err));
+          return;
         }
-        toast.error(errorCopy(err, t('new.errors.generic')));
+        if (isRoleError(extractGraphQLErrorCode(err))) {
+          setServerFieldError(form, 'roleId', t('new.errors.roleNotAllowed'));
+          return;
+        }
+        setFormSubmitError(form, {
+          title: t('new.errors.generic'),
+          description: errorCopy(err),
+        });
       }
     },
   });
@@ -265,6 +286,25 @@ export default function CreateStaffPage() {
               <FieldSet>
                 <FieldLegend>{t('new.sections.employment')}</FieldLegend>
                 <FieldGroup>
+                  <form.AppField name="roleId">
+                    {(field) => (
+                      <field.SelectField
+                        label={t('new.fields.role')}
+                        description={t('new.fieldDescriptions.role')}
+                        options={roles.map((role) => ({
+                          value: role.id,
+                          label: roleName(role.name),
+                        }))}
+                        placeholder={
+                          rolesLoading
+                            ? t('new.placeholders.roleLoading')
+                            : t('new.placeholders.role')
+                        }
+                        testId={instituteStaff.newRoleSelect}
+                        optional={false}
+                      />
+                    )}
+                  </form.AppField>
                   <form.AppField name="employeeId">
                     {(field) => (
                       <field.TextField
@@ -318,6 +358,9 @@ export default function CreateStaffPage() {
                 </FieldGroup>
               </FieldSet>
 
+              <form.AppForm>
+                <form.SubmitError />
+              </form.AppForm>
               <div className="flex items-center justify-end gap-2 print:hidden">
                 <Button
                   data-testid={instituteStaff.newCancelBtn}
@@ -347,5 +390,3 @@ export default function CreateStaffPage() {
     </Can>
   );
 }
-
-import { testIds } from '@roviq/ui/testing/testid-registry';

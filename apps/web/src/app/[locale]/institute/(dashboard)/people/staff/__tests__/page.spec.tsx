@@ -110,6 +110,7 @@ describe('StaffPage (component)', () => {
         dateOfLeaving: null,
         employmentType: 'REGULAR',
         isClassTeacher: false,
+        role: { id: 'r1', name: { en: 'librarian' }, isDefault: true },
         socialCategory: null,
         specialization: null,
         signInStatus: 'SIGNED_IN',
@@ -123,6 +124,14 @@ describe('StaffPage (component)', () => {
 
     afterEach(() => {
       listed.staff = [];
+    });
+
+    it('shows the role of a staff member in words, not as its key', () => {
+      listed.staff = [makeStaff()];
+      renderPage();
+
+      expect(screen.getAllByText('Librarian').length).toBeGreaterThan(0);
+      expect(screen.queryByText('librarian')).not.toBeInTheDocument();
     });
 
     it('shows one card per staff member, opening their detail', () => {

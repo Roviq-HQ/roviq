@@ -99,6 +99,7 @@ describe('gateway log lines hold listed fields only (ROV-390)', () => {
   let result: IntegrationAppResult;
   let institute: TestInstitute;
   let instituteToken: string;
+  let staffRoleId: string;
   const slugSuffix = randomUUID().slice(0, 8);
   const username = `test_admin_${slugSuffix}`;
   const lines: string[] = [];
@@ -123,19 +124,22 @@ describe('gateway log lines hold listed fields only (ROV-390)', () => {
     // As main.ts does: every `new Logger(...)` of the application writes through pino.
     result.app.useLogger(result.app.get(Logger));
     institute = await createTestInstitute(result.db, { slugSuffix, password: 'Right#Pass-1a' });
-    // A staff create looks the institute's teacher role up by name.
-    await withAdmin(result.db, mkAdminCtx('test:log-fields'), (tx) =>
-      tx.insert(roles).values({
-        name: { en: DefaultRoles.Teacher },
-        scope: 'institute',
-        tenantId: institute.tenantId,
-        abilities: [],
-        isDefault: false,
-        isSystem: false,
-        createdBy: SYSTEM_USER_ID,
-        updatedBy: SYSTEM_USER_ID,
-      }),
+    const [staffRole] = await withAdmin(result.db, mkAdminCtx('test:log-fields'), (tx) =>
+      tx
+        .insert(roles)
+        .values({
+          name: { en: DefaultRoles.Teacher },
+          scope: 'institute',
+          tenantId: institute.tenantId,
+          abilities: [],
+          isDefault: false,
+          isSystem: false,
+          createdBy: SYSTEM_USER_ID,
+          updatedBy: SYSTEM_USER_ID,
+        })
+        .returning({ id: roles.id }),
     );
+    staffRoleId = staffRole.id;
     instituteToken = createInstituteToken({
       sub: institute.userId,
       tenantId: institute.tenantId,
@@ -257,7 +261,7 @@ describe('gateway log lines hold listed fields only (ROV-390)', () => {
       // Unique in each run: an account's e-mail and phone are unique in the database.
       const email = `marker.person.${slugSuffix}@example.test`;
       const phone = `98765${String(Math.floor(Math.random() * 1e5)).padStart(5, '0')}`;
-      const input = { firstName: { en: MARKERS.name }, email, phone };
+      const input = { firstName: { en: MARKERS.name }, roleId: staffRoleId, email, phone };
       const created = await gqlRequest(result.httpServer, {
         query: CREATE_STAFF,
         variables: { input },

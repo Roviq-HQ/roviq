@@ -6,11 +6,12 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
-import { BusinessException, EmploymentType, ErrorCode } from '@roviq/common-types';
+import { type AppAbility, BusinessException, EmploymentType, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { IdentityService } from '../../auth/identity.service';
+import { IdentityService, roleRefusal } from '../../auth/identity.service';
+import type { StaffRole } from '../../auth/role-assignment';
 import { SignInDetailsService } from '../sign-in-details/sign-in-details.service';
 import { englishOrFirst } from '../sign-in-details/sign-in-target';
 import type { CreateStaffInput } from './dto/create-staff.input';
@@ -18,6 +19,12 @@ import type { ListStaffFilterInput } from './dto/list-staff-filter.input';
 import type { UpdateStaffInput } from './dto/update-staff.input';
 import { StaffRepository } from './repositories/staff.repository';
 import type { CreateStaffResult } from './repositories/staff.types';
+
+/** The signed-in member who gives a role. */
+export interface StaffRoleCaller {
+  userId: string;
+  membershipId: string;
+}
 
 @Injectable()
 export class StaffService {
@@ -58,7 +65,49 @@ export class StaffService {
     });
   }
 
-  async create(input: CreateStaffInput) {
+  /**
+   * The roles the caller may give when adding a staff member or, for one staff member, when
+   * changing their role: none when the caller may not change it. The screens ask this, so a
+   * picker and the server apply one rule.
+   */
+  async assignableRoles(
+    caller: StaffRoleCaller,
+    ability: AppAbility,
+    staffProfileId?: string,
+  ): Promise<StaffRole[]> {
+    const tenantId = this.tenantId;
+    if (staffProfileId !== undefined) {
+      const member = await this.findById(staffProfileId);
+      const mayChange =
+        ability.can('update', 'Staff') &&
+        (await this.identityService.mayChangeInstituteRole({
+          tenantId,
+          membershipId: member.membershipId,
+          actorMembershipId: caller.membershipId,
+          actorUserId: caller.userId,
+        }));
+      if (!mayChange) return [];
+    } else if (!ability.can('create', 'Staff')) {
+      return [];
+    }
+    return this.identityService.listAssignableRoles(tenantId, caller.membershipId);
+  }
+
+  /** Gives a staff member another role; it applies from their next token refresh. */
+  async changeRole(staffProfileId: string, roleId: string, caller: StaffRoleCaller) {
+    const tenantId = this.tenantId;
+    const member = await this.findById(staffProfileId);
+    const { previous, current } = await this.identityService.changeInstituteRole({
+      tenantId,
+      membershipId: member.membershipId,
+      roleId,
+      actorMembershipId: caller.membershipId,
+      actorUserId: caller.userId,
+    });
+    return { staff: await this.findById(staffProfileId), previous, current };
+  }
+
+  async create(input: CreateStaffInput, caller: StaffRoleCaller) {
     const tenantId = this.tenantId;
     const actorId = this.userId;
 
@@ -73,18 +122,16 @@ export class StaffService {
       }
     }
 
-    // Both checked before the account exists, so these refusals write nothing.
+    // Checked before the account exists, so these refusals write nothing.
     const typedEmployeeId = input.employeeId?.trim() || null;
     if (typedEmployeeId && (await this.repo.isEmployeeIdTaken(tenantId, typedEmployeeId))) {
       throw employeeIdDuplicate(typedEmployeeId);
     }
-    const staffRoleId = await this.repo.findTeacherRoleId(tenantId);
-    if (staffRoleId === null) {
-      throw new BusinessException(
-        ErrorCode.ROLE_NOT_FOUND,
-        'Teacher role not found for this institute',
-      );
-    }
+    await this.identityService.assertRoleAssignable({
+      tenantId,
+      actorMembershipId: caller.membershipId,
+      roleId: input.roleId,
+    });
 
     const suffix = crypto.randomUUID().slice(0, 12);
     const email = input.email ?? `staff-${suffix}@roviq.placeholder`;
@@ -110,8 +157,9 @@ export class StaffService {
       created = await this.repo.create({
         tenantId,
         userId: newUserId,
-        roleId: staffRoleId,
+        roleId: input.roleId,
         actorId,
+        actorMembershipId: caller.membershipId,
         employeeId: typedEmployeeId,
         tenantProfile: { ...name, gender: input.gender, dateOfBirth: input.dateOfBirth },
         staff: {
@@ -126,6 +174,10 @@ export class StaffService {
     } catch (error) {
       await this.discardAccount(newUserId);
       throw error;
+    }
+    if (created.kind === 'role_not_found' || created.kind === 'role_not_assignable') {
+      await this.discardAccount(newUserId);
+      throw roleRefusal(created.kind);
     }
     if (created.kind === 'employee_id_taken') {
       await this.discardAccount(newUserId);

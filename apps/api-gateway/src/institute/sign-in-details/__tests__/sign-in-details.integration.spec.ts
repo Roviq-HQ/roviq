@@ -92,6 +92,7 @@ interface WelcomeEvent {
 interface Institute {
   base: TestInstitute;
   token: string;
+  staffRoleId: string;
   standardId: string;
   academicYearId: string;
 }
@@ -119,17 +120,20 @@ async function setUpInstitute(db: DrizzleDB): Promise<Institute> {
     roleId: base.roleId,
   });
   return withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
-    for (const name of [DefaultRoles.Student, DefaultRoles.Parent, DefaultRoles.Teacher]) {
-      await tx.insert(roles).values({
-        name: { en: name },
-        scope: 'institute',
-        tenantId: base.tenantId,
-        abilities: [],
-        isDefault: false,
-        isSystem: false,
-        ...BY,
-      });
-    }
+    const [staffRole] = await tx
+      .insert(roles)
+      .values(
+        [DefaultRoles.Teacher, DefaultRoles.Student, DefaultRoles.Parent].map((name) => ({
+          name: { en: name },
+          scope: 'institute' as const,
+          tenantId: base.tenantId,
+          abilities: [],
+          isDefault: false,
+          isSystem: false,
+          ...BY,
+        })),
+      )
+      .returning({ id: roles.id });
     const [year] = await tx
       .insert(academicYears)
       .values({
@@ -161,7 +165,7 @@ async function setUpInstitute(db: DrizzleDB): Promise<Institute> {
       capacity: 40,
       ...BY,
     });
-    return { base, token, standardId: std.id, academicYearId: year.id };
+    return { base, token, staffRoleId: staffRole.id, standardId: std.id, academicYearId: year.id };
   });
 }
 
@@ -200,7 +204,14 @@ describe('Sign-in details for staff and guardians (integration)', () => {
   async function createStaff(inst: Institute, extra: Record<string, unknown>) {
     const res = await gql<{ createStaffMember: Person }>(
       CREATE_STAFF,
-      { input: { firstName: { en: 'Kiran' }, lastName: { en: 'Das' }, ...extra } },
+      {
+        input: {
+          firstName: { en: 'Kiran' },
+          lastName: { en: 'Das' },
+          roleId: inst.staffRoleId,
+          ...extra,
+        },
+      },
       inst.token,
     );
     expect(res.errors).toBeUndefined();

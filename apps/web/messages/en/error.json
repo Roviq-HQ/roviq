@@ -108,5 +108,9 @@
   "ERASURE_POLICY_INVALID": "The setup is incomplete. What is erased while enrolled must also be erased after leaving. Check it and save again.",
   "ERASURE_OWN_REQUEST": "You asked for this erasure, are the student, or are or were a guardian of the student. Ask another person who may approve to decide it.",
   "ERASURE_NOTHING_TO_ERASE": "The institute's setup erases nothing for this student now. Reject the request with a reason, or change the setup on the Privacy page.",
-  "GRIEVANCE_LIMIT_REACHED": "You have 5 concerns without an answer. You can raise another one when the institute answers one of them."
+  "GRIEVANCE_LIMIT_REACHED": "You have 5 concerns without an answer. You can raise another one when the institute answers one of them.",
+  "ROLE_NOT_ASSIGNABLE": "Your role does not let you give this role. Ask an institute admin to do it.",
+  "MEMBER_ROLE_PROTECTED": "You cannot change this person’s role, because their role is not below yours. Ask an institute admin to do it.",
+  "CANNOT_CHANGE_OWN_ROLE": "You cannot change your own role. Ask another admin to do it.",
+  "MEMBER_ALREADY_HAS_ROLE": "This person has an older record in this institute with the same role, so it cannot be given again here. Contact support."
 }

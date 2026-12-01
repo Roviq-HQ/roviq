@@ -546,49 +546,49 @@
     }
   },
   "staff.new.designation": {
-    "reviewedReason": "Initial lock: copy was written against these targets in ROV-345",
+    "reviewedReason": "create now decides the role first and list joins the role; this field's values, defaults and effects are unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/bseh-staff-statement.export.ts#buildBsehStaffStatement": "e15b08cbc3f69159",
       "apps/api-gateway/src/institute/staff/dto/create-staff.input.ts#CreateStaffInput.designation": "bd60592071f278a7",
-      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.list": "275a897c95017621",
+      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.list": "8ab938da2d80a863",
       "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx#buildSchema.designation": "fdac23bde0a2076e",
       "libs/database/src/schema/user-profiles/staff-profiles.ts#staffProfiles.designation": "de31c2c7f8ad135a"
     }
   },
   "staff.new.employeeId": {
-    "reviewedReason": "the staff insert now names the columns it returns; the same columns are stored and returned, so the help text still describes the field",
+    "reviewedReason": "create now decides the role first and list joins the role; this field's values, defaults and effects are unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/bseh-staff-statement.export.ts#buildBsehStaffStatement": "e15b08cbc3f69159",
       "apps/api-gateway/src/institute/certificate/exports/shala-darpan.export.ts#buildShalaDarpanExport": "af44050a2219aa66",
       "apps/api-gateway/src/institute/staff/dto/create-staff.input.ts#CreateStaffInput.employeeId": "641f121582967b66",
       "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.isEmployeeIdTaken": "bc568858ff5191e4",
       "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#insertWithSeriesId": "e1fcd80ba6c7f1dc",
-      "apps/api-gateway/src/institute/staff/staff.service.ts#StaffService.create": "b115c0a824d111f1",
+      "apps/api-gateway/src/institute/staff/staff.service.ts#StaffService.create": "85a91dd03a6796b9",
       "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx#buildSchema.employeeId": "f9e8a61520422893",
       "libs/database/migrations/20261125103827_staff-employee-id-unique/migration.sql": "39095d7d920e7ed1",
       "libs/database/src/schema/user-profiles/staff-profiles.ts#staffProfiles.employeeId": "e7eb23b0b39dcabe"
     }
   },
   "staff.new.employmentType": {
-    "reviewedReason": "create() only passes the institute as the new account's origin; this field is handled as before",
+    "reviewedReason": "create now decides the role first and list joins the role; this field's values, defaults and effects are unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/bseh-staff-statement.export.ts#buildBsehStaffStatement": "e15b08cbc3f69159",
       "apps/api-gateway/src/institute/certificate/exports/export-helpers.ts#employmentTypeLabel": "77f867f8fc3f9ec3",
       "apps/api-gateway/src/institute/certificate/exports/export-helpers.ts#natureOfAppointment": "258551f6a99f01be",
-      "apps/api-gateway/src/institute/staff/staff.service.ts#StaffService.create": "b115c0a824d111f1",
+      "apps/api-gateway/src/institute/staff/staff.service.ts#StaffService.create": "85a91dd03a6796b9",
       "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx#buildSchema.employmentType": "475b302d88f226a3",
       "libs/database/src/schema/user-profiles/staff-profiles.ts#staffProfiles.employmentType": "10cdeeee06753925",
       "libs/shared/common-types/src/lib/enums/user-profile.ts#EMPLOYMENT_TYPE_VALUES": "94efbeee1c41000e"
     }
   },
   "staff.new.socialCategory": {
-    "reviewedReason": "the staff insert now names the columns it returns; the same columns are stored and returned, so the help text still describes the field",
+    "reviewedReason": "create now decides the role first and list joins the role; this field's values, defaults and effects are unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/bseh-staff-statement.export.ts#buildBsehStaffStatement": "e15b08cbc3f69159",
       "apps/api-gateway/src/institute/certificate/exports/export-helpers.ts#socialCategoryLabel": "3bbe711f064dffa2",
       "apps/api-gateway/src/institute/certificate/exports/shala-darpan.export.ts#buildShalaDarpanExport": "af44050a2219aa66",
       "apps/api-gateway/src/institute/staff/dto/create-staff.input.ts#CreateStaffInput.socialCategory": "2b09f0b294718d21",
-      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.create": "39591e15a5390dde",
+      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.create": "283936c44fa11863",
       "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx#buildSchema.socialCategory": "dedf1ebf4ff4ed89",
       "libs/shared/common-types/src/lib/enums/user-profile.ts#SOCIAL_CATEGORY_VALUES": "bbeddad581aafbe2"
     }

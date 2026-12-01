@@ -27,9 +27,19 @@ import {
 } from '@roviq/database';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { insertOrRestoreMembership } from '../membership-lifecycle';
+import {
+  changeMemberRole,
+  decideRoleAssignment,
+  decideRoleReplacement,
+  isRoleAlreadyHeld,
+  listAssignableRoles,
+  type RoleChangeResult,
+  type StaffRole,
+} from '../role-assignment';
 import { ensureTenantUserProfile } from '../tenant-user-profile';
 import { IdentityRepository } from './identity.repository';
 import type {
+  InstituteRoleChange,
   NewInstituteMembership,
   NewPlatformMembership,
   NewResellerMembership,
@@ -299,6 +309,37 @@ export class IdentityDrizzleRepository extends IdentityRepository {
     return withTenant(this.db, mkInstituteCtx(input.tenantId, 'service:identity'), (tx) =>
       insertMembershipWithProfile(tx, input),
     );
+  }
+
+  async listAssignableRoles(tenantId: string, actorMembershipId: string): Promise<StaffRole[]> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, 'service:identity'), (tx) =>
+      listAssignableRoles(tx, { tenantId, actorMembershipId }),
+    );
+  }
+
+  async checkRoleAssignment(tenantId: string, actorMembershipId: string, roleId: string) {
+    return withTenant(this.db, mkInstituteCtx(tenantId, 'service:identity'), async (tx) => {
+      const decision = await decideRoleAssignment(tx, { tenantId, actorMembershipId, roleId });
+      return decision.kind;
+    });
+  }
+
+  async checkRoleReplacement(member: Omit<InstituteRoleChange, 'roleId'>) {
+    return withTenant(this.db, mkInstituteCtx(member.tenantId, 'service:identity'), async (tx) => {
+      const decision = await decideRoleReplacement(tx, member);
+      return decision.kind;
+    });
+  }
+
+  async changeInstituteRole(change: InstituteRoleChange): Promise<RoleChangeResult> {
+    try {
+      return await withTenant(this.db, mkInstituteCtx(change.tenantId, 'service:identity'), (tx) =>
+        changeMemberRole(tx, change),
+      );
+    } catch (error) {
+      if (isRoleAlreadyHeld(error)) return { kind: 'already_held' };
+      throw error;
+    }
   }
 
   async insertFirstAdminMembership(input: NewInstituteMembership): Promise<string | null> {

@@ -1,7 +1,7 @@
 /**
  * ROV-362: adding a staff member is one unit of work. A refused or failed create leaves no
  * account, membership or profile behind, blank employee IDs never answer EMPLOYEE_ID_DUPLICATE
- * (not even two at once), and a missing Teacher role is refused before anything is written.
+ * (not even two at once), and an unknown role is refused before anything is written.
  */
 import { randomUUID } from 'node:crypto';
 import { DefaultRoles, ErrorCode } from '@roviq/common-types';
@@ -44,6 +44,7 @@ interface Institute {
   tenantId: string;
   adminUserId: string;
   token: string;
+  roleId: string;
 }
 
 describe('createStaffMember: one unit of work (ROV-362)', () => {
@@ -52,11 +53,12 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>
     withAdmin(app.db, mkAdminCtx(ORIGIN), fn);
 
-  async function setUpInstitute(withTeacherRole: boolean): Promise<Institute> {
+  async function setUpInstitute(): Promise<Institute> {
     const base = await createTestInstitute(app.db);
-    if (withTeacherRole) {
-      await asAdmin((tx) =>
-        tx.insert(roles).values({
+    const [role] = await asAdmin((tx) =>
+      tx
+        .insert(roles)
+        .values({
           name: { en: DefaultRoles.Teacher },
           scope: 'institute',
           tenantId: base.tenantId,
@@ -64,22 +66,22 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
           isDefault: false,
           isSystem: false,
           ...BY,
-        }),
-      );
-    }
+        })
+        .returning({ id: roles.id }),
+    );
     const token = createInstituteToken({
       sub: base.userId,
       tenantId: base.tenantId,
       membershipId: base.membershipId,
       roleId: base.roleId,
     });
-    return { tenantId: base.tenantId, adminUserId: base.userId, token };
+    return { tenantId: base.tenantId, adminUserId: base.userId, token, roleId: role.id };
   }
 
   const create = (inst: Institute, input: Record<string, unknown>) =>
     gqlRequest<{ createStaffMember: { id: string; employeeId: string } }>(app.httpServer, {
       query: CREATE,
-      variables: { input: { firstName: { en: 'Kiran' }, ...input } },
+      variables: { input: { firstName: { en: 'Kiran' }, roleId: inst.roleId, ...input } },
       token: inst.token,
     });
 
@@ -182,7 +184,7 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
   });
 
   it('should refuse a typed ID that loses the race, leave nothing, and accept a retry with another ID', async () => {
-    const inst = await setUpInstitute(true);
+    const inst = await setUpInstitute();
     const holder = await create(inst, { employeeId: 'HOLD-1' });
     expect(holder.errors).toBeUndefined();
     const before = await written(inst);
@@ -206,7 +208,7 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
   });
 
   it('should give a blank-ID create the following series value when a typed ID takes the next one', async () => {
-    const inst = await setUpInstitute(true);
+    const inst = await setUpInstitute();
     const first = await create(inst, {});
     expect(first.data?.createStaffMember.employeeId).toBe('EMP-0001');
     const holder = await create(inst, { employeeId: 'HOLD-2' });
@@ -221,7 +223,7 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
   });
 
   it('should give two concurrent blank-ID creates distinct series values', async () => {
-    const inst = await setUpInstitute(true);
+    const inst = await setUpInstitute();
 
     const [a, b] = await Promise.all([create(inst, {}), create(inst, {})]);
 
@@ -233,7 +235,7 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
   });
 
   it('should discard the new account when the institute transaction fails for another reason', async () => {
-    const inst = await setUpInstitute(true);
+    const inst = await setUpInstitute();
     const before = await written(inst);
     const email = `fail_${randomUUID().slice(0, 8)}@test.local`;
 
@@ -250,12 +252,12 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
     expect(accounts).toEqual([]);
   });
 
-  it('should refuse a create when the institute has no Teacher role, writing nothing', async () => {
-    const inst = await setUpInstitute(false);
+  it('should refuse a create with an unknown role, writing nothing', async () => {
+    const inst = await setUpInstitute();
     const before = await written(inst);
     const email = `norole_${randomUUID().slice(0, 8)}@test.local`;
 
-    const res = await create(inst, { email, phone: '9876501234' });
+    const res = await create(inst, { email, phone: '9876501234', roleId: randomUUID() });
 
     expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ROLE_NOT_FOUND);
     expect(await written(inst)).toEqual(before);
