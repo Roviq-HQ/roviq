@@ -19,7 +19,7 @@
   "scopeUnknown": "Unknown",
   "language": {
     "title": "Language",
-    "description": "Save a language for this account across all Roviq portals. The topbar language selector changes only your current visit.",
+    "description": "Save a language for this account across all Roviq portals. The language menu at the top of the page saves it too.",
     "label": "Preferred language",
     "browser": "Use browser language",
     "saved": "Language preference saved",
