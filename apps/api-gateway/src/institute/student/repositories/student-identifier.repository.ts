@@ -14,8 +14,20 @@ export interface StudentIdentifierRecord {
 }
 
 export type StoredIdentifierValue =
-  | { valueEncrypted: Buffer; valueHash: string; valueMasked: string; valuePlain: null }
-  | { valueEncrypted: null; valueHash: null; valueMasked: null; valuePlain: string };
+  | {
+      valueEncrypted: Buffer;
+      keyVersion: number;
+      valueHash: string;
+      valueMasked: string;
+      valuePlain: null;
+    }
+  | {
+      valueEncrypted: null;
+      keyVersion: null;
+      valueHash: null;
+      valueMasked: null;
+      valuePlain: string;
+    };
 
 export interface SetIdentifierData {
   userId: string;
@@ -62,7 +74,7 @@ export abstract class StudentIdentifierRepository {
   abstract list(ctx: InstituteContext, userId: string): Promise<StudentIdentifierRecord[]>;
   /** Replaces the live number of that type, or stores the first one; it is then unverified. */
   abstract set(ctx: InstituteContext, data: SetIdentifierData): Promise<SetIdentifierResult>;
-  /** Whether there was a live number to remove. */
+  /** Clears the live number and keeps the row; whether there was one to remove. */
   abstract remove(
     ctx: InstituteContext,
     userId: string,

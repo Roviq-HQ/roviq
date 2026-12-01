@@ -14,7 +14,7 @@ import {
   type UserIdentifierType,
   validateIdentifier,
 } from '@roviq/common-types';
-import { IdentityCryptoService } from '@roviq/crypto';
+import { IDENTITY_KEY_VERSION, type IdentityBinding, IdentityCryptoService } from '@roviq/crypto';
 import type { SetStudentIdentifierInput } from './dto/set-student-identifier.input';
 import type { StudentIdentifierModel } from './models/student-identifier.model';
 import {
@@ -123,7 +123,7 @@ export class StudentIdentifierService {
     const result = await this.repository.set(access.user, {
       userId: student.row.userId,
       type,
-      value: this.stored(access.user.tenantId, type, normalized),
+      value: this.stored(student, type, normalized),
       refusedAadhaarHash: this.refusedAadhaarHash(access, student, type, normalized),
       refusedApaar: type === 'AADHAAR' ? normalized : null,
       issuingAuthority,
@@ -201,7 +201,7 @@ export class StudentIdentifierService {
    * Aadhaar: that caller gets the same answer by recording it, and nobody else learns of one.
    */
   private refusedAadhaarHash(
-    { ability, user }: InstituteReadAccess,
+    { ability }: InstituteReadAccess,
     student: IdentifierStudent,
     type: UserIdentifierType,
     normalized: string,
@@ -209,20 +209,28 @@ export class StudentIdentifierService {
     if (type !== 'APAAR' || validateIdentifier('AADHAAR', normalized) !== 'ok') return null;
     const fields = fieldsOf('AADHAAR');
     return allows(ability, 'read', student, fields) && allows(ability, 'update', student, fields)
-      ? this.crypto.fingerprint(scopeOf(user.tenantId), 'AADHAAR', normalized)
+      ? this.crypto.fingerprint(scopeOf(student.row.tenantId), 'AADHAAR', normalized)
       : null;
   }
 
   private stored(
-    tenantId: string,
+    { row: { tenantId, userId } }: IdentifierStudent,
     type: UserIdentifierType,
     normalized: string,
   ): StoredIdentifierValue {
     if (!isSensitiveIdentifierType(type)) {
-      return { valueEncrypted: null, valueHash: null, valueMasked: null, valuePlain: normalized };
+      return {
+        valueEncrypted: null,
+        keyVersion: null,
+        valueHash: null,
+        valueMasked: null,
+        valuePlain: normalized,
+      };
     }
+    const binding: IdentityBinding = { tenantId, userId, type, keyVersion: IDENTITY_KEY_VERSION };
     return {
-      valueEncrypted: this.crypto.encrypt(normalized),
+      valueEncrypted: this.crypto.encrypt(normalized, binding),
+      keyVersion: binding.keyVersion,
       valueHash: this.crypto.fingerprint(scopeOf(tenantId), type, normalized),
       valueMasked: maskIdentifier(type, normalized),
       valuePlain: null,

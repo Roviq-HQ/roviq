@@ -274,6 +274,34 @@ describe('documents and addresses: the institute role', () => {
     });
   });
 
+  it('should refuse moving a row to a person or an institute where the person is no member', async () => {
+    await inRolledBackTx(pool, async (client) => {
+      const own = await createInstitute(client);
+      const other = await createInstitute(client);
+      const params = [own.tenantId, own.first, SYSTEM];
+      for (const [table, insert] of [
+        ['user_documents', DOCUMENT],
+        ['user_addresses', ADDRESS],
+      ] as const) {
+        const { id } = (await client.query<{ id: string }>(insert, params)).rows[0];
+        const guard = new RegExp(`${table}_person_guard`);
+        await expectRefused(client, guard, `UPDATE ${table} SET user_id = $2 WHERE id = $1`, [
+          id,
+          other.first,
+        ]);
+        await expectRefused(client, guard, `UPDATE ${table} SET tenant_id = $2 WHERE id = $1`, [
+          id,
+          other.tenantId,
+        ]);
+        const moved = await client.query(`UPDATE ${table} SET user_id = $2 WHERE id = $1`, [
+          id,
+          own.second,
+        ]);
+        expect(moved.rowCount).toBe(1);
+      }
+    });
+  });
+
   it('should accept a person whose membership has ended', async () => {
     await inRolledBackTx(pool, async (client) => {
       await become(client, 'roviq_admin');

@@ -557,8 +557,15 @@ message, never from the report. Where the proxy can, also allow only the provide
 Losing the key loses every stored Aadhaar and PAN number. Changing it makes them unreadable and stops
 duplicates from being found.
 
-The migration that gives each number its institute stops when `user_identifiers` already holds rows:
-give each row its institute or remove it, then run the migrations again.
+Each encrypted number carries the version of the key that sealed it (`user_identifiers.key_version`).
+The gateway knows version 1 only and refuses another; key rotation is not built. An encrypted number
+opens with its own institute, person, type and key version only, so a row copied to another institute
+or person cannot be read.
+
+Nothing is in production yet, so a database whose `user_identifiers` rows stop a migration is reset.
+Stop the old API before the new one takes writes, and do not roll the API back behind this migration:
+an API from before it cannot add an Aadhaar or PAN number or remove any number, and one it replaces is
+stored without the binding and cannot be opened.
 
 ## Documents and addresses
 

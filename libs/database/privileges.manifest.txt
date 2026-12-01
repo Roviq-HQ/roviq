@@ -214,8 +214,8 @@ grant  | roviq_app | user_documents | INSERT | *
 grant  | roviq_app | user_documents | SELECT | *
 grant  | roviq_app | user_documents | UPDATE | deleted_at, deleted_by, description, expiry_date, is_verified, reference_number, rejection_reason, updated_at, updated_by, verified_at, verified_by, version
 grant  | roviq_app | user_identifiers | INSERT | *
-grant  | roviq_app | user_identifiers | SELECT | *
-grant  | roviq_app | user_identifiers | UPDATE | deleted_at, deleted_by, is_verified, issuing_authority, updated_at, updated_by, valid_from, valid_to, value_encrypted, value_hash, value_masked, value_plain, verified_at, verified_by, version
+grant  | roviq_app | user_identifiers | SELECT | created_at, created_by, deleted_at, deleted_by, id, is_verified, issuing_authority, key_version, tenant_id, type, updated_at, updated_by, user_id, valid_from, valid_to, value_hash, value_masked, value_plain, verified_at, verified_by, version
+grant  | roviq_app | user_identifiers | UPDATE | deleted_at, deleted_by, is_verified, issuing_authority, key_version, updated_at, updated_by, valid_from, valid_to, value_encrypted, value_hash, value_masked, value_plain, verified_at, verified_by, version
 grant  | roviq_app | user_profiles | SELECT | *
 grant  | roviq_app | users | SELECT | avatar_url, created_at, created_by, deleted_at, deleted_by, email, email_verified_at, id, must_change_password, password_changed_at, preferred_locale, status, updated_at, updated_by, username, version
 grant  | roviq_app | year_rollover_section_map | INSERT | *

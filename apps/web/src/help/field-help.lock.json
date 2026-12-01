@@ -594,10 +594,10 @@
     }
   },
   "students.identifier.number": {
-    "reviewedReason": "read: only wider spacing and more digit scripts are refused; the copy still holds",
+    "reviewedReason": "read every point: what is stored, shown and refused is unchanged; only the sealing of the value and the clearing on removal changed",
     "targets": {
       "apps/api-gateway/src/institute/student/student-identifier.resolver.ts": "67b2eb26926c8bcc",
-      "apps/api-gateway/src/institute/student/student-identifier.service.ts": "dd498f2edcef4abe",
+      "apps/api-gateway/src/institute/student/student-identifier.service.ts": "0d90b9904f8dd3cf",
       "libs/shared/common-types/src/lib/identity-numbers.ts": "a617718ac7cb9e46"
     }
   },

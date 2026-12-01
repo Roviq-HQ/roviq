@@ -184,19 +184,23 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     return fileId;
   };
 
+  const identifierValue = (type: UserIdentifierType) =>
+    type === 'AADHAAR' || type === 'PAN'
+      ? {
+          valueEncrypted: Buffer.from('cipher'),
+          keyVersion: 1,
+          valueHash: randomUUID().replaceAll('-', '').padEnd(64, '0'),
+          valueMasked: 'XXXX',
+        }
+      : { valuePlain: randomUUID().slice(0, 12) };
+
   const addIdentifier = (userId: string, type: UserIdentifierType, deletedAt: Date | null = null) =>
     fx.asAdmin((tx) =>
       tx.insert(userIdentifiers).values({
         tenantId: inst.tenantId,
         userId,
         type,
-        ...(type === 'AADHAAR' || type === 'PAN'
-          ? {
-              valueEncrypted: Buffer.from('cipher'),
-              valueHash: randomUUID().replaceAll('-', '').padEnd(64, '0'),
-              valueMasked: 'XXXX',
-            }
-          : { valuePlain: randomUUID().slice(0, 12) }),
+        ...(deletedAt ? {} : identifierValue(type)),
         deletedAt,
         ...BY,
       }),

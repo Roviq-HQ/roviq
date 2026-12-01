@@ -243,6 +243,7 @@ describe('student identity numbers (ROV-272)', () => {
           tenantId: userIdentifiers.tenantId,
           type: userIdentifiers.type,
           valueEncrypted: userIdentifiers.valueEncrypted,
+          keyVersion: userIdentifiers.keyVersion,
           valueHash: userIdentifiers.valueHash,
           valueMasked: userIdentifiers.valueMasked,
           valuePlain: userIdentifiers.valuePlain,
@@ -250,7 +251,11 @@ describe('student identity numbers (ROV-272)', () => {
           verifiedBy: userIdentifiers.verifiedBy,
           createdBy: userIdentifiers.createdBy,
           updatedBy: userIdentifiers.updatedBy,
+          issuingAuthority: userIdentifiers.issuingAuthority,
+          validFrom: userIdentifiers.validFrom,
+          validTo: userIdentifiers.validTo,
           deletedAt: userIdentifiers.deletedAt,
+          deletedBy: userIdentifiers.deletedBy,
           version: userIdentifiers.version,
         })
         .from(userIdentifiers)
@@ -301,9 +306,18 @@ describe('student identity numbers (ROV-272)', () => {
       expect(row.valueHash).not.toBe(createHash('sha256').update(AADHAAR).digest('hex'));
       if (!row.valueEncrypted) throw new Error('nothing encrypted');
       expect(row.valueEncrypted.toString('latin1')).not.toContain(AADHAAR);
-      expect(
-        result.app.get(IdentityCryptoService, { strict: false }).decrypt(row.valueEncrypted),
-      ).toBe(AADHAAR);
+      expect(row.keyVersion).toBe(1);
+      const crypto = result.app.get(IdentityCryptoService, { strict: false });
+      const binding = {
+        tenantId: a.tenantId,
+        userId: child.userId,
+        type: 'AADHAAR',
+        keyVersion: 1,
+      };
+      const sealed = row.valueEncrypted;
+      expect(crypto.decrypt(sealed, binding)).toBe(AADHAAR);
+      const elsewhere = { ...binding, userId: studentB.userId };
+      expect(() => crypto.decrypt(sealed, elsewhere)).toThrow();
 
       const read = await list(adminToken, child.id);
       expect(read.data?.listStudentIdentifiers.map(({ displayValue }) => displayValue)).toEqual([
@@ -368,6 +382,17 @@ describe('student identity numbers (ROV-272)', () => {
       const rows = await rowsOf(free.userId);
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ version: 2, isVerified: false, verifiedBy: null });
+      const sealed = rows[0].valueEncrypted;
+      if (!sealed) throw new Error('nothing encrypted');
+      const crypto = result.app.get(IdentityCryptoService, { strict: false });
+      const binding = {
+        tenantId: a.tenantId,
+        userId: free.userId,
+        type: 'PAN',
+        keyVersion: 1,
+      };
+      expect(crypto.decrypt(sealed, binding)).toBe('FGHIJ5678K');
+      expect(() => crypto.decrypt(sealed, { ...binding, type: 'AADHAAR' })).toThrow();
 
       // The verified one, replaced by the same number again.
       await set(adminToken, child.id, { identityNumber: AADHAAR_2 });
@@ -392,6 +417,85 @@ describe('student identity numbers (ROV-272)', () => {
       const rows = await rowsOf(child.userId);
       expect(rows).toHaveLength(2);
       expect(rows).toContainEqual(removed);
+    });
+
+    it.each([
+      ['AADHAAR', AADHAAR],
+      ['PAN', 'LMNOP1234Q'],
+      ['APAAR', '121212121212'],
+    ])('should clear a removed %s and keep the record of the removal', async (type, identityNumber) => {
+      const inst = await createTestInstitute(result.db);
+      const token = tokenOf(inst);
+      const child = await student(inst);
+      const second = await student(inst);
+      const input = {
+        type,
+        identityNumber,
+        issuingAuthority: 'Issuer',
+        validFrom: '2026-01-01',
+        validTo: '2026-12-31',
+      };
+      expect((await set(token, child.id, input)).errors).toBeUndefined();
+      const [before] = await rowsOf(child.userId);
+      const started = Date.now();
+      expect((await remove(token, child.id, type)).data?.removeStudentIdentifier).toBe(true);
+      const [after, ...more] = await rowsOf(child.userId);
+      expect(more).toEqual([]);
+      expect(after).toEqual({
+        ...before,
+        valueEncrypted: null,
+        keyVersion: null,
+        valueHash: null,
+        valueMasked: null,
+        valuePlain: null,
+        deletedAt: after.deletedAt,
+        deletedBy: inst.userId,
+        version: before.version + 1,
+      });
+      expect(after).toMatchObject({
+        type,
+        issuingAuthority: 'Issuer',
+        validFrom: '2026-01-01',
+        validTo: '2026-12-31',
+      });
+      expect(after.deletedAt?.getTime()).toBeGreaterThanOrEqual(started);
+
+      expect((await set(token, second.id, input)).errors).toBeUndefined();
+      // Recorded again for the first student as well, as a row of its own.
+      await remove(token, second.id, type);
+      expect((await set(token, child.id, input)).errors).toBeUndefined();
+      expect(await rowsOf(child.userId)).toContainEqual(after);
+    });
+
+    it('should leave no number in a removed row when removals and recordings cross', async () => {
+      const inst = await createTestInstitute(result.db);
+      const token = tokenOf(inst);
+      const child = await student(inst);
+      await set(token, child.id);
+      for (let round = 0; round < 5; round += 1) {
+        await Promise.all([
+          set(token, child.id),
+          remove(token, child.id),
+          set(token, child.id),
+          remove(token, child.id),
+        ]);
+      }
+      await set(token, child.id);
+      const rows = await rowsOf(child.userId);
+      const live = rows.filter(({ deletedAt }) => deletedAt === null);
+      expect(live).toHaveLength(1);
+      expect(live[0]).toMatchObject({ valueMasked: AADHAAR_MASK, keyVersion: 1 });
+      const gone = rows.filter(({ deletedAt }) => deletedAt !== null);
+      expect(gone.length).toBeGreaterThan(0);
+      for (const { valueEncrypted, keyVersion, valueHash, valueMasked, valuePlain } of gone) {
+        expect([valueEncrypted, keyVersion, valueHash, valueMasked, valuePlain]).toEqual([
+          null,
+          null,
+          null,
+          null,
+          null,
+        ]);
+      }
     });
 
     it('should remove a number and take it again for another student', async () => {
