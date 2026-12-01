@@ -1,12 +1,13 @@
 /**
- * ROV-293: createStudent refuses an academic year, class or section of another institute and
- * writes nothing in either institute.
+ * ROV-293: createStudent refuses an academic year, class, section or guardian of another institute
+ * and writes nothing in either institute.
  */
 import assert from 'node:assert/strict';
-import { DefaultRoles, ErrorCode } from '@roviq/common-types';
+import { DefaultRoles, ErrorCode, GuardianRelationship } from '@roviq/common-types';
 import {
   academicYears,
   type DrizzleDB,
+  guardianProfiles,
   memberships,
   mkAdminCtx,
   roles,
@@ -14,6 +15,7 @@ import {
   sections,
   standards,
   studentAcademics,
+  studentGuardianLinks,
   studentProfiles,
   tenantUserProfiles,
   users,
@@ -48,9 +50,15 @@ interface Placement {
   sectionId: string;
 }
 
-async function setUpInstitute(db: DrizzleDB): Promise<{ base: TestInstitute; place: Placement }> {
+interface Institute {
+  base: TestInstitute;
+  place: Placement;
+  guardianProfileId: string;
+}
+
+async function setUpInstitute(db: DrizzleDB): Promise<Institute> {
   const base = await createTestInstitute(db);
-  const place = await withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
+  const rows = await withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
     await tx.insert(roles).values({
       name: { en: DefaultRoles.Student },
       scope: 'institute',
@@ -95,15 +103,28 @@ async function setUpInstitute(db: DrizzleDB): Promise<{ base: TestInstitute; pla
         ...BY,
       })
       .returning({ id: sections.id });
-    return { academicYearId: year.id, standardId: standard.id, sectionId: section.id };
+    // Any member can stand for the guardian: only the profile row is read.
+    const [guardian] = await tx
+      .insert(guardianProfiles)
+      .values({
+        tenantId: base.tenantId,
+        userId: base.userId,
+        membershipId: base.membershipId,
+        ...BY,
+      })
+      .returning({ id: guardianProfiles.id });
+    return {
+      place: { academicYearId: year.id, standardId: standard.id, sectionId: section.id },
+      guardianProfileId: guardian.id,
+    };
   });
-  return { base, place };
+  return { base, ...rows };
 }
 
 describe('createStudent: ids of another institute (ROV-293)', () => {
   let result: IntegrationAppResult;
-  let a: { base: TestInstitute; place: Placement };
-  let b: { base: TestInstitute; place: Placement };
+  let a: Institute;
+  let b: Institute;
   let tokenA: string;
 
   const request = foreignIdRequests({
@@ -135,6 +156,14 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
         .select({ id: studentAcademics.id })
         .from(studentAcademics)
         .where(eq(studentAcademics.tenantId, inst.tenantId)),
+      guardians: await tx
+        .select({ id: guardianProfiles.id, updatedAt: guardianProfiles.updatedAt })
+        .from(guardianProfiles)
+        .where(eq(guardianProfiles.tenantId, inst.tenantId)),
+      links: await tx
+        .select({ id: studentGuardianLinks.id })
+        .from(studentGuardianLinks)
+        .where(eq(studentGuardianLinks.tenantId, inst.tenantId)),
     }));
 
   /** The other institute's year, class and section rows, and any record that points at them. */
@@ -158,10 +187,12 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
         ),
     }));
 
-  const create = (place: Placement) =>
+  const create = (place: Placement, guardian?: Record<string, unknown>) =>
     request<{ createStudent: { id: string } }>({
       query: CREATE_STUDENT,
-      variables: { input: { firstName: { en: 'Aarav' }, lastName: { en: 'Mehta' }, ...place } },
+      variables: {
+        input: { firstName: { en: 'Aarav' }, lastName: { en: 'Mehta' }, guardian, ...place },
+      },
       token: tokenA,
     });
 
@@ -215,5 +246,21 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
     expect(await foreignRows()).toEqual(foreignBefore);
     expect(await writtenIn(b.base)).toEqual(otherBefore);
     expect(await writtenIn(a.base)).toEqual(ownBefore);
+  });
+
+  it('should refuse a guardian of another institute and write nothing in either institute', async () => {
+    const link = { relationship: GuardianRelationship.FATHER };
+    const ownBefore = await writtenIn(a.base);
+    const otherBefore = await writtenIn(b.base);
+
+    const res = await create(a.place, { ...link, guardianProfileId: b.guardianProfileId });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.GUARDIAN_NOT_FOUND);
+    expect(res.data).toBeNull();
+    expect(await writtenIn(b.base)).toEqual(otherBefore);
+    expect(await writtenIn(a.base)).toEqual(ownBefore);
+
+    const own = await create(a.place, { ...link, guardianProfileId: a.guardianProfileId });
+    expect(own.errors).toBeUndefined();
   });
 });

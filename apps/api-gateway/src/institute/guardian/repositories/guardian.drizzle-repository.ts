@@ -1,15 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { DefaultRoles } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
-  GUARDIAN_PROFILE_COLUMNS,
   guardianProfiles,
   guardianProfilesLive,
   mkInstituteCtx,
-  namedColumns,
   phoneNumbersLive,
-  rolesLive,
   softDelete,
   studentGuardianLinks,
   studentGuardianLinksLive,
@@ -20,16 +16,13 @@ import {
 } from '@roviq/database';
 import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
-  type DeleteProfileResult,
   decideMembershipEnd,
   decideMembershipRestore,
   endMembership,
-  insertOrRestoreMembership,
   type RestoreProfileResult,
   restoreMembership,
 } from '../../../auth/membership-lifecycle';
 import {
-  ensureTenantUserProfile,
   type TenantUserProfileFields,
   updateTenantUserProfile,
 } from '../../../auth/tenant-user-profile';
@@ -37,12 +30,20 @@ import type { SignInTarget } from '../../sign-in-details/sign-in-details.service
 import { withSignInStates } from '../../sign-in-details/sign-in-status';
 import { readSignInTarget } from '../../sign-in-details/sign-in-target';
 import { GuardianRepository } from './guardian.repository';
+import {
+  findParentRoleId,
+  guardianLinkValues,
+  insertGuardianMembership,
+  insertGuardianProfile,
+  isOnlyGuardian,
+} from './guardian-rows';
 import type {
   CreateGuardianLinkData,
   CreateGuardianLinkResult,
   CreateGuardianMembershipData,
   CreateGuardianProfileData,
   DeletedGuardianRecord,
+  DeleteGuardianResult,
   GuardianProfilePatch,
   GuardianProfileRow,
   GuardianWithSignIn,
@@ -117,60 +118,22 @@ export class GuardianDrizzleRepository extends GuardianRepository {
     return rows[0] ?? null;
   }
 
-  async findParentRoleId(tenantId: string): Promise<string | null> {
-    const guardianRole = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      return tx
-        .select({ id: rolesLive.id })
-        .from(rolesLive)
-        .where(
-          and(
-            eq(rolesLive.tenantId, tenantId),
-            sql`${rolesLive.name}->>'en' = ${DefaultRoles.Parent}`,
-          ),
-        )
-        .limit(1);
-    });
-    return guardianRole[0]?.id ?? null;
+  findParentRoleId(tenantId: string): Promise<string | null> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), (tx) =>
+      findParentRoleId(tx, tenantId),
+    );
   }
 
-  async createMembership(data: CreateGuardianMembershipData): Promise<{ id: string }> {
-    const { tenantId, actorId } = data;
-    const inserted = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      const id = await insertOrRestoreMembership(tx, {
-        userId: data.userId,
-        tenantId,
-        roleId: data.roleId,
-        abilities: [],
-        actorId,
-      });
-      await ensureTenantUserProfile(tx, {
-        tenantId,
-        userId: data.userId,
-        actorId,
-        ...data.profile,
-      });
-      return { id };
-    });
-    return inserted;
+  createMembership(data: CreateGuardianMembershipData): Promise<{ id: string }> {
+    return withTenant(this.db, mkInstituteCtx(data.tenantId, ORIGIN), async (tx) => ({
+      id: await insertGuardianMembership(tx, data),
+    }));
   }
 
-  async createProfile(data: CreateGuardianProfileData): Promise<GuardianProfileRow> {
-    return withTenant(this.db, mkInstituteCtx(data.tenantId, ORIGIN), async (tx) => {
-      const rows = await tx
-        .insert(guardianProfiles)
-        .values({
-          userId: data.userId,
-          membershipId: data.membershipId,
-          tenantId: data.tenantId,
-          occupation: data.occupation,
-          organization: data.organization,
-          educationLevel: data.educationLevel,
-          createdBy: data.actorId,
-          updatedBy: data.actorId,
-        })
-        .returning(namedColumns(guardianProfiles, GUARDIAN_PROFILE_COLUMNS));
-      return rows[0];
-    });
+  createProfile(data: CreateGuardianProfileData): Promise<GuardianProfileRow> {
+    return withTenant(this.db, mkInstituteCtx(data.tenantId, ORIGIN), (tx) =>
+      insertGuardianProfile(tx, data),
+    );
   }
 
   async findSignInTarget(tenantId: string, id: string): Promise<SignInTarget | null> {
@@ -224,47 +187,8 @@ export class GuardianDrizzleRepository extends GuardianRepository {
     );
   }
 
-  async listLinkedStudentIds(tenantId: string, guardianProfileId: string): Promise<string[]> {
-    const links = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      return tx
-        .select({ studentProfileId: studentGuardianLinksLive.studentProfileId })
-        .from(studentGuardianLinksLive)
-        .where(eq(studentGuardianLinksLive.guardianProfileId, guardianProfileId));
-    });
-    return links.map((link) => link.studentProfileId);
-  }
-
-  async hasOtherGuardian(
-    tenantId: string,
-    studentProfileId: string,
-    guardianProfileId: string,
-  ): Promise<boolean> {
-    const otherGuardians = await withTenant(
-      this.db,
-      mkInstituteCtx(tenantId, ORIGIN),
-      async (tx) => {
-        // Links to already-deleted guardians do not count as another guardian.
-        return tx
-          .select({ id: studentGuardianLinksLive.id })
-          .from(studentGuardianLinksLive)
-          .innerJoin(
-            guardianProfilesLive,
-            eq(guardianProfilesLive.id, studentGuardianLinksLive.guardianProfileId),
-          )
-          .where(
-            and(
-              eq(studentGuardianLinksLive.studentProfileId, studentProfileId),
-              sql`${studentGuardianLinksLive.guardianProfileId} != ${guardianProfileId}`,
-            ),
-          )
-          .limit(1);
-      },
-    );
-    return otherGuardians.length > 0;
-  }
-
-  softDelete(tenantId: string, id: string, actorId: string): Promise<DeleteProfileResult> {
-    return withTenant<DeleteProfileResult>(
+  softDelete(tenantId: string, id: string, actorId: string): Promise<DeleteGuardianResult> {
+    return withTenant<DeleteGuardianResult>(
       this.db,
       mkInstituteCtx(tenantId, ORIGIN),
       async (tx) => {
@@ -274,6 +198,7 @@ export class GuardianDrizzleRepository extends GuardianRepository {
           .where(and(eq(guardianProfiles.id, id), isNull(guardianProfiles.deletedAt)))
           .for('update');
         if (!profile) return { kind: 'not_found' };
+        if (await isOnlyGuardian(tx, id)) return { kind: 'last_guardian' };
 
         const decision = await decideMembershipEnd(tx, {
           membershipId: profile.membershipId,
@@ -391,18 +316,7 @@ export class GuardianDrizzleRepository extends GuardianRepository {
       const link = await withTenant(this.db, mkInstituteCtx(data.tenantId, ORIGIN), async (tx) => {
         const rows = await tx
           .insert(studentGuardianLinks)
-          .values({
-            createdBy: data.actorId,
-            updatedBy: data.actorId,
-            tenantId: data.tenantId,
-            studentProfileId: data.studentProfileId,
-            guardianProfileId: data.guardianProfileId,
-            relationship: data.relationship,
-            isPrimaryContact: data.isPrimaryContact,
-            isEmergencyContact: data.isEmergencyContact,
-            canPickup: data.canPickup,
-            livesWith: data.livesWith,
-          })
+          .values(guardianLinkValues(data))
           .returning();
         return rows[0];
       });

@@ -35,13 +35,21 @@ interface TestValues extends Record<string, unknown> {
  * `renderHook` so we can drive the form via `setFieldValue` and observe
  * the draft side-effects.
  */
-function setupDraft({ enabled, debounceMs }: { enabled?: boolean; debounceMs?: number } = {}) {
+function setupDraft({
+  enabled,
+  debounceMs,
+  omit,
+}: {
+  enabled?: boolean;
+  debounceMs?: number;
+  omit?: readonly string[];
+} = {}) {
   return renderHook(() => {
     const form = useAppForm({
       defaultValues: { name: '', age: 0 } as TestValues,
       onSubmit: () => {},
     });
-    const draft = useFormDraft<TestValues>({ key: KEY, form, enabled, debounceMs });
+    const draft = useFormDraft<TestValues>({ key: KEY, form, enabled, debounceMs, omit });
     return { form, draft };
   });
 }
@@ -82,6 +90,67 @@ describe('useFormDraft — reading the stored draft', () => {
     window.localStorage.setItem(STORAGE_KEY, '{{not-json');
     const { result } = setupDraft();
     expect(result.current.draft.hasDraft).toBe(false);
+  });
+});
+
+describe('useFormDraft — after the draft is cleared', () => {
+  it.each([
+    'clearDraft',
+    'discardDraft',
+  ] as const)('%s cancels the save that was waiting', (end) => {
+    const { result } = setupDraft();
+    act(() => result.current.form.setFieldValue('name', 'Saved already'));
+    act(() => result.current.draft[end]());
+    act(() => vi.advanceTimersByTime(5000));
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('a form that only finished its submit writes no draft', async () => {
+    const { result } = setupDraft();
+    act(() => result.current.form.setFieldValue('name', 'Saved already'));
+    act(() => result.current.draft.clearDraft());
+    await act(() => result.current.form.handleSubmit());
+    act(() => vi.advanceTimersByTime(5000));
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('the next change is saved again', () => {
+    const { result } = setupDraft();
+    act(() => result.current.form.setFieldValue('name', 'One'));
+    act(() => result.current.draft.clearDraft());
+    act(() => result.current.form.setFieldValue('name', 'Two'));
+    act(() => vi.advanceTimersByTime(1500));
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toContain('Two');
+  });
+});
+
+describe('useFormDraft — omitted values', () => {
+  const OMIT = ['name'] as const;
+
+  it('never stores them', () => {
+    const { result } = setupDraft({ omit: OMIT });
+    act(() => {
+      result.current.form.setFieldValue('name', 'Secret');
+      result.current.form.setFieldValue('age', 7);
+    });
+    act(() => vi.advanceTimersByTime(1500));
+
+    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+    expect(stored.values).toEqual({ age: 7 });
+  });
+
+  it('ignores them in a draft stored earlier', () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ values: { name: 'Stale', age: 5 }, savedAt: Date.now() }),
+    );
+    const { result } = setupDraft({ omit: OMIT });
+    act(() => result.current.draft.restoreDraft());
+
+    expect(result.current.form.state.values).toEqual({ name: '', age: 5 });
   });
 });
 

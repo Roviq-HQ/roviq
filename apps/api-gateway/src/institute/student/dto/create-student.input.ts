@@ -1,7 +1,14 @@
-import { Field, ID, InputType } from '@nestjs/graphql';
-import { AdmissionType, Gender, MinorityType, SocialCategory } from '@roviq/common-types';
+import { Field, ID, InputType, PickType } from '@nestjs/graphql';
+import {
+  AdmissionType,
+  Gender,
+  GuardianRelationship,
+  MinorityType,
+  SocialCategory,
+} from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { I18nTextScalar } from '@roviq/nestjs-graphql';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsDateString,
@@ -11,7 +18,58 @@ import {
   IsString,
   IsUUID,
   Matches,
+  ValidateNested,
 } from 'class-validator';
+import { CreateGuardianInput } from '../../guardian/dto/create-guardian.input';
+
+@InputType({ description: 'A new guardian, saved together with the student.' })
+export class NewStudentGuardianInput extends PickType(CreateGuardianInput, [
+  'firstName',
+  'lastName',
+  'gender',
+  'phone',
+  'email',
+  'occupation',
+  'organization',
+  'educationLevel',
+] as const) {}
+
+@InputType({
+  description:
+    'The guardian a student is created with: exactly one of `guardianProfileId` and `newGuardian`.',
+})
+export class CreateStudentGuardianInput {
+  @Field(() => ID, {
+    nullable: true,
+    description: 'A guardian already in this institute, for example the parent of a sibling.',
+  })
+  @IsOptional()
+  @IsUUID()
+  guardianProfileId?: string;
+
+  @Field(() => NewStudentGuardianInput, {
+    nullable: true,
+    description:
+      'A new guardian. Their sign-in details are sent, as `createGuardian` does, to the email or phone given.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NewStudentGuardianInput)
+  newGuardian?: NewStudentGuardianInput;
+
+  @Field(() => GuardianRelationship)
+  @IsEnum(GuardianRelationship)
+  relationship!: GuardianRelationship;
+
+  @Field(() => Boolean, {
+    nullable: true,
+    defaultValue: true,
+    description: 'Whether this guardian is the student’s primary contact. Default true.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isPrimaryContact?: boolean;
+}
 
 @InputType({ description: 'Input for creating a new student (ROV-154)' })
 export class CreateStudentInput {
@@ -157,4 +215,15 @@ export class CreateStudentInput {
   @IsOptional()
   @IsDateString()
   incomingTcDate?: string;
+
+  // ── Guardian ───────────────────────────────────────────────
+  @Field(() => CreateStudentGuardianInput, {
+    nullable: true,
+    description:
+      'The student’s guardian, saved with the student or not at all. Needs `create Guardian`.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreateStudentGuardianInput)
+  guardian?: CreateStudentGuardianInput;
 }

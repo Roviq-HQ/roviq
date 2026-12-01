@@ -11,7 +11,12 @@
  * `preprocess` wrapper that coerces empty strings to `undefined` on blank
  * optional fields (the ROV-226 silent-failure bug on blank DOB).
  */
-import { screen } from '@testing-library/react';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { createMongoAbility } from '@casl/ability';
+import type { AppAbility } from '@roviq/common-types';
+import { AbilityContext } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
@@ -79,6 +84,7 @@ interface CreateStudentCall {
       sectionId: string;
       admissionDate?: string;
       admissionType?: string;
+      guardian?: Record<string, unknown>;
     };
   };
 }
@@ -135,6 +141,27 @@ vi.mock('../use-students', () => ({
     },
     loading: false,
   }),
+}));
+
+const GUARDIAN_ID = '00000000-0000-7000-a000-000000000804';
+vi.mock('../guardian-picker', () => ({
+  GuardianPicker: ({
+    value,
+    onChange,
+    testId,
+  }: {
+    value: { label: string } | null;
+    onChange: (guardian: { id: string; label: string }) => void;
+    testId: string;
+  }) => (
+    <button
+      type="button"
+      data-testid={testId}
+      onClick={() => onChange({ id: GUARDIAN_ID, label: 'Sunita Mehta' })}
+    >
+      {value?.label ?? 'none'}
+    </button>
+  ),
 }));
 
 // Import AFTER mocks so they apply.
@@ -396,5 +423,251 @@ describe('CreateStudentPage (component)', () => {
     renderPage();
     await userEvent.click(screen.getByTestId('students-new-back-btn'));
     expect(pushMock).toHaveBeenCalled();
+  });
+
+  describe('the guardian section (ROV-203)', () => {
+    const ids = testIds.instituteStudents;
+
+    const pick = async (testId: string, name: string) => {
+      await userEvent.click(screen.getByTestId(testId));
+      await userEvent.click(await screen.findByRole('option', { name }));
+    };
+
+    const fillStudent = async () => {
+      await userEvent.type(screen.getByTestId('students-new-first-name-en'), 'Aarav');
+      await pick('students-new-standard-select', 'Class 5');
+      await pick('students-new-section-select', 'Class 5-A');
+    };
+
+    const submit = () => userEvent.click(screen.getByTestId('students-new-submit-btn'));
+    const { guardianModes, errors } = studentsMessages.new;
+
+    it('sends no guardian when none is chosen', async () => {
+      renderPage();
+      await fillStudent();
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      expect(createStudentMock.mock.calls[0][0].variables.input.guardian).toBeUndefined();
+    });
+
+    it('asks for a new guardian’s name and relationship, also while the student is incomplete', async () => {
+      renderPage();
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+      await submit();
+
+      expect(await screen.findByText(errors.guardianFirstNameRequired)).toBeInTheDocument();
+      expect(screen.getByText(errors.guardianRelationshipRequired)).toBeInTheDocument();
+      expect(createStudentMock).not.toHaveBeenCalled();
+    });
+
+    it('sends a new guardian as primary contact, without the blank fields', async () => {
+      renderPage();
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+      await userEvent.type(screen.getByTestId(`${ids.newGuardianFirstName}-en`), 'Sunita');
+      await pick(ids.newGuardianRelationshipSelect, 'Mother');
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      expect(createStudentMock.mock.calls[0][0].variables.input.guardian).toEqual({
+        relationship: 'MOTHER',
+        isPrimaryContact: true,
+        newGuardian: {
+          firstName: { en: 'Sunita' },
+          lastName: undefined,
+          phone: undefined,
+          email: undefined,
+        },
+      });
+    });
+
+    it('asks which guardian, then sends only their id', async () => {
+      renderPage();
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes.EXISTING);
+      await pick(ids.newGuardianRelationshipSelect, 'Father');
+      await submit();
+      expect(await screen.findByTestId(ids.newGuardianPickerError)).toHaveTextContent(
+        errors.guardianRequired,
+      );
+
+      await userEvent.click(screen.getByTestId(ids.newGuardianPicker));
+      await userEvent.click(screen.getByTestId(ids.newGuardianPrimaryCheckbox));
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      expect(createStudentMock.mock.calls[0][0].variables.input.guardian).toEqual({
+        relationship: 'FATHER',
+        isPrimaryContact: false,
+        guardianProfileId: GUARDIAN_ID,
+      });
+    });
+
+    it.each([
+      ['EMAIL_TAKEN', 'NEW'],
+      ['GUARDIAN_NOT_FOUND', 'EXISTING'],
+    ] as const)('shows %s under its field and keeps the form', async (code, mode) => {
+      createStudentMock.mockRejectedValue(
+        new CombinedGraphQLErrors({
+          errors: [{ message: 'raw server text', extensions: { code } }],
+        }),
+      );
+      renderPage();
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes[mode]);
+      if (mode === 'NEW') {
+        await userEvent.type(screen.getByTestId(`${ids.newGuardianFirstName}-en`), 'Sunita');
+        await userEvent.type(screen.getByTestId(ids.newGuardianEmailInput), 's@example.test');
+      } else {
+        await userEvent.click(screen.getByTestId(ids.newGuardianPicker));
+      }
+      await pick(ids.newGuardianRelationshipSelect, 'Mother');
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      if (mode === 'NEW') {
+        await waitFor(() =>
+          expect(screen.getByTestId(ids.newGuardianEmailInput)).toHaveAttribute(
+            'aria-invalid',
+            'true',
+          ),
+        );
+      } else {
+        expect(await screen.findByText(errors.guardianGone)).toBeInTheDocument();
+      }
+      expect(screen.queryByText('raw server text')).not.toBeInTheDocument();
+      expect(toastError).not.toHaveBeenCalled();
+      expect(pushMock).not.toHaveBeenCalled();
+    });
+
+    it('a refused email does not block the form after another choice', async () => {
+      createStudentMock.mockRejectedValueOnce(
+        new CombinedGraphQLErrors({
+          errors: [{ message: 'x', extensions: { code: 'EMAIL_TAKEN' } }],
+        }),
+      );
+      renderPage();
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+      await userEvent.type(screen.getByTestId(`${ids.newGuardianFirstName}-en`), 'Sunita');
+      await userEvent.type(screen.getByTestId(ids.newGuardianEmailInput), 's@example.test');
+      await pick(ids.newGuardianRelationshipSelect, 'Mother');
+      await submit();
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+
+      await pick(ids.newGuardianModeSelect, guardianModes.EXISTING);
+      await userEvent.click(screen.getByTestId(ids.newGuardianPicker));
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(2));
+    });
+
+    it('a guardian left incomplete does not block the form once none is wanted', async () => {
+      renderPage();
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+      await submit();
+      expect(await screen.findByText(errors.guardianFirstNameRequired)).toBeInTheDocument();
+
+      await pick(ids.newGuardianModeSelect, guardianModes.NONE);
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+    });
+
+    it('shows any other refusal above the submit button', async () => {
+      createStudentMock.mockRejectedValue(
+        new CombinedGraphQLErrors({
+          errors: [{ message: 'raw server text', extensions: { code: 'SECTION_NOT_FOUND' } }],
+        }),
+      );
+      renderPage();
+      await fillStudent();
+      await submit();
+
+      expect(await screen.findByTestId('form-submit-error')).toHaveTextContent(errors.generic);
+      expect(toastError).not.toHaveBeenCalled();
+    });
+
+    const STUDENT_ONLY: Parameters<typeof renderWithProviders>[1] = {
+      abilityRules: [{ action: 'manage', subject: 'Student' }],
+    };
+
+    it('keeps the guardian out of the saved draft', async () => {
+      renderPage();
+      await userEvent.type(screen.getByTestId('students-new-first-name-en'), 'Aarav');
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+      await userEvent.type(screen.getByTestId(ids.newGuardianEmailInput), 'sunita@example.test');
+
+      const draft = () => window.localStorage.getItem('roviq:draft:students:new') ?? '';
+      await waitFor(() => expect(draft()).toContain('Aarav'), { timeout: 3000 });
+      expect(draft()).not.toContain('guardian');
+      expect(draft()).not.toContain('sunita');
+    });
+
+    it.each([
+      ['may add guardians', {}],
+      ['may not', STUDENT_ONLY],
+    ])('sends no guardian from an old draft restored by a person who %s', async (_name, options) => {
+      window.localStorage.setItem(
+        'roviq:draft:students:new',
+        JSON.stringify({
+          savedAt: Date.now() - 60_000,
+          values: {
+            firstName: { en: 'Aarav' },
+            academicYearId: ACTIVE_YEAR_ID,
+            standardId: STANDARD_ID,
+            sectionId: SECTION_ID,
+            guardian: {
+              mode: 'EXISTING',
+              existing: { id: GUARDIAN_ID, label: 'Sunita Mehta' },
+              relationship: 'MOTHER',
+              isPrimaryContact: true,
+            },
+          },
+        }),
+      );
+      renderWithProviders(<CreateStudentPage />, options);
+      await userEvent.click(screen.getByRole('button', { name: /^restore$/i }));
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      const { input } = createStudentMock.mock.calls[0][0].variables;
+      expect(input.firstName).toEqual({ en: 'Aarav' });
+      expect(input.guardian).toBeUndefined();
+    });
+
+    it('drops a guardian once the person may no longer add one', async () => {
+      const full = createMongoAbility<AppAbility>([{ action: 'manage', subject: 'all' }]);
+      const { rerender } = renderWithProviders(
+        <AbilityContext.Provider value={full}>
+          <CreateStudentPage />
+        </AbilityContext.Provider>,
+      );
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes.NEW);
+
+      const students = createMongoAbility<AppAbility>([{ action: 'manage', subject: 'Student' }]);
+      rerender(
+        <AbilityContext.Provider value={students}>
+          <CreateStudentPage />
+        </AbilityContext.Provider>,
+      );
+      expect(screen.queryByTestId(ids.newGuardianModeSelect)).not.toBeInTheDocument();
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      expect(createStudentMock.mock.calls[0][0].variables.input.guardian).toBeUndefined();
+    });
+
+    it('is hidden from a person who may not add guardians', () => {
+      renderWithProviders(<CreateStudentPage />, {
+        abilityRules: [{ action: 'manage', subject: 'Student' }],
+      });
+
+      expect(screen.getByTestId('students-new-submit-btn')).toBeInTheDocument();
+      expect(screen.queryByTestId(ids.newGuardianModeSelect)).not.toBeInTheDocument();
+    });
   });
 });

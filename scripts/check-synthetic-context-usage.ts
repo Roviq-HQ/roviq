@@ -107,6 +107,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/staff/__tests__/staff-employee-id.integration.spec.ts',
   'apps/api-gateway/src/institute/standard/__tests__/standard-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/student/__tests__/student-create-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/institute/student/__tests__/student-create-guardian.integration.spec.ts',
   // ROV-275: fixtures and row snapshots for the one-transaction student create and its cleanup.
   'apps/api-gateway/src/institute/student/__tests__/student-create-atomic.integration.spec.ts',
   'apps/api-gateway/src/institute/student/__tests__/student-bulk-import-atomic.integration.spec.ts',

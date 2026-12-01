@@ -1,6 +1,7 @@
 import type {
   AcademicStatus,
   FilePurpose,
+  GuardianRelationship,
   PromotionStatus,
   UserDocumentType,
 } from '@roviq/common-types';
@@ -10,7 +11,9 @@ import type {
   studentProfiles,
   userDocuments,
 } from '@roviq/database';
+import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
 import type { FileRecord } from '../../../files/repositories/types';
+import type { CreateGuardianProfileData } from '../../guardian/repositories/types';
 
 export type { SectionStrengthNorms };
 
@@ -228,3 +231,17 @@ export type PromotionDecisionResult =
   | { kind: 'ok'; updated: number };
 
 export type { FileRecord };
+
+/** The guardian a student is admitted with: one already in the institute, or a new person. */
+export type AdmittedGuardianData = {
+  relationship: GuardianRelationship;
+  isPrimaryContact: boolean;
+} & (
+  | { kind: 'existing'; guardianProfileId: string }
+  | ({
+      kind: 'new';
+      /** A new account, made just before; it has no membership yet. */
+      userId: string;
+      profile: TenantUserProfileFields;
+    } & Pick<CreateGuardianProfileData, 'occupation' | 'organization' | 'educationLevel'>)
+);

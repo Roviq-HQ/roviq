@@ -52,9 +52,12 @@ export class AbilityGuard implements CanActivate {
 /**
  * True when the caller holds the pair for every row: a rule without a condition allows it and
  * no rule with a condition takes rows away. Only then may an operation that does not apply row
- * conditions serve the caller.
+ * conditions serve the caller. For code that checks a second pair itself, beside the guard's.
  */
-function allowsEveryRow(ability: AppAbility, check: AbilityCheck): boolean {
+export function allowsEveryRow(
+  ability: AppAbility,
+  check: Pick<AbilityCheck, 'action' | 'subject'>,
+): boolean {
   const rules = ability.rulesFor(check.action, check.subject);
   const grantsAll = rules.some((rule) => !rule.inverted && !rule.conditions);
   const takesRows = rules.some((rule) => rule.inverted && rule.conditions);

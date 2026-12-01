@@ -6,6 +6,7 @@ import type {
   studentGuardianLinksLive,
   tenantUserProfilesLive,
 } from '@roviq/database';
+import type { DeleteProfileResult } from '../../../auth/membership-lifecycle';
 import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
 import type { SignInState } from '../../sign-in-details/sign-in-status';
 
@@ -67,6 +68,9 @@ export type UpdateGuardianResult =
   | { kind: 'not_found' }
   | { kind: 'version_mismatch' }
   | { kind: 'ok'; userId: string };
+
+/** `last_guardian`: a student would be left without a guardian. */
+export type DeleteGuardianResult = DeleteProfileResult | { kind: 'last_guardian' };
 
 export interface DeletedGuardianRecord {
   id: string;

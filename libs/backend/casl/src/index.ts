@@ -1,5 +1,5 @@
 export { AbilityFactory } from './ability.factory';
-export { AbilityGuard } from './ability.guard';
+export { AbilityGuard, allowsEveryRow } from './ability.guard';
 export { type CaslColumnMap, caslToSqlWhere } from './casl-to-sql';
 export { type AbilityCheck, CheckAbility } from './check-ability.decorator';
 export { CurrentAbility } from './current-ability.decorator';

@@ -56,6 +56,11 @@ export interface UseFormDraftOptions<TValues> {
    * keystrokes into a single write.
    */
   debounceMs?: number;
+  /**
+   * Values that are never stored, such as another person's contact details. Restoring a draft
+   * leaves them as they are in the form. Pass a constant: a new array re-subscribes the autosave.
+   */
+  omit?: readonly (keyof TValues & string)[];
   /** @internal — present for backwards compatibility with the typed generic; not consumed. */
   _values?: TValues;
 }
@@ -74,6 +79,8 @@ export interface UseFormDraftResult<TValues> {
   /** The currently-stored draft values, if any. */
   storedDraft: TValues | null;
 }
+
+const NOTHING_OMITTED: readonly never[] = [];
 
 interface StoredDraft<TValues> {
   values: TValues;
@@ -124,38 +131,54 @@ export function useFormDraft<TValues>({
   form,
   enabled = true,
   debounceMs = 1000,
+  omit = NOTHING_OMITTED,
 }: UseFormDraftOptions<TValues>): UseFormDraftResult<TValues> {
   const [storedDraft, setStoredDraft] = React.useState<StoredDraft<TValues> | null>(() =>
     readStoredDraft<TValues>(key),
   );
   const [bannerDismissed, setBannerDismissed] = React.useState(false);
+  const timer = React.useRef<number | undefined>(undefined);
+  // The values already saved or given up: a store change that leaves them alone (a submit that
+  // starts or ends) must not write them again.
+  const settledValues = React.useRef<unknown>(undefined);
+
+  const stopWaitingSave = React.useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    settledValues.current = form.state.values;
+  }, [form]);
 
   const saveDraft = React.useCallback(() => {
     if (!enabled) return;
-    const values = form.state.values as TValues;
-    writeStoredDraft<TValues>(key, values);
-  }, [enabled, form, key]);
+    const values: Partial<TValues> = { ...(form.state.values as TValues) };
+    for (const name of omit) delete values[name];
+    writeStoredDraft(key, values);
+  }, [enabled, form, key, omit]);
 
   const restoreDraft = React.useCallback(() => {
     if (!storedDraft) return;
     // `keepDefaultValues: true` works around tanstack/form#1798 — without it
     // the reset is reverted on the next render because the form reconciles
     // `defaultValues` and decides the reset was stale.
-    form.reset(storedDraft.values, { keepDefaultValues: true });
+    const restored: TValues = { ...storedDraft.values };
+    for (const name of omit) restored[name] = (form.state.values as TValues)[name];
+    form.reset(restored, { keepDefaultValues: true });
     setBannerDismissed(true);
-  }, [form, storedDraft]);
+  }, [form, omit, storedDraft]);
 
   const discardDraft = React.useCallback(() => {
+    stopWaitingSave();
     removeStoredDraft(key);
     setStoredDraft(null);
     setBannerDismissed(true);
-  }, [key]);
+  }, [key, stopWaitingSave]);
 
   const clearDraft = React.useCallback(() => {
+    stopWaitingSave();
     removeStoredDraft(key);
     setStoredDraft(null);
     setBannerDismissed(true);
-  }, [key]);
+  }, [key, stopWaitingSave]);
 
   // Subscribe to the form store and persist — debounced — on every
   // mutation. This is the external equivalent of TanStack Form's own
@@ -171,21 +194,22 @@ export function useFormDraft<TValues>({
   // restore banner on the next reload).
   React.useEffect(() => {
     if (!enabled) return;
-    let timeoutId: number | undefined;
     const flush = () => {
-      timeoutId = undefined;
+      timer.current = undefined;
+      settledValues.current = form.state.values;
       if (form.state.isDirty) saveDraft();
     };
     // `@tanstack/store@0.9` returns a `Subscription` object with an
     // `unsubscribe()` method rather than a bare teardown function.
     const subscription = form.store.subscribe(() => {
-      if (!form.state.isDirty) return;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      timeoutId = window.setTimeout(flush, debounceMs);
+      if (!form.state.isDirty || form.state.values === settledValues.current) return;
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(flush, debounceMs);
     });
     return () => {
       subscription.unsubscribe();
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.clearTimeout(timer.current);
+      timer.current = undefined;
     };
   }, [enabled, form, debounceMs, saveDraft]);
 

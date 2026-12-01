@@ -994,6 +994,7 @@ export const testIds = {
     detailLinkGuardianPrimaryWarning: 'student-detail-link-guardian-primary-warning',
     detailLinkGuardianRelationshipSelect: 'student-detail-link-guardian-relationship-select',
     detailLinkGuardianSubmit: 'student-detail-link-guardian-submit',
+    guardianPickerOption: (id: string) => `student-detail-link-guardian-option-${id}`,
     // Student attendance sub-tab
     attendanceStartDateInput: 'student-attendance-start-date-input',
     attendanceEndDateInput: 'student-attendance-end-date-input',
@@ -1002,6 +1003,15 @@ export const testIds = {
     attendanceViewFullLink: 'student-attendance-view-full-link',
     // New student page
     newTitle: 'students-new-title',
+    newGuardianModeSelect: 'students-new-guardian-mode-select',
+    newGuardianPicker: 'students-new-guardian-picker',
+    newGuardianPickerError: 'students-new-guardian-picker-error',
+    newGuardianFirstName: 'students-new-guardian-first-name',
+    newGuardianLastName: 'students-new-guardian-last-name',
+    newGuardianPhoneInput: 'students-new-guardian-phone-input',
+    newGuardianEmailInput: 'students-new-guardian-email-input',
+    newGuardianRelationshipSelect: 'students-new-guardian-relationship-select',
+    newGuardianPrimaryCheckbox: 'students-new-guardian-primary-checkbox',
     newBackBtn: 'students-new-back-btn',
     newCancelBtn: 'students-new-cancel-btn',
     // Year-end result bulk action
