@@ -27,7 +27,7 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
-import { decodeCursor } from '../../../common/pagination/relay-pagination.model';
+import { decodeIdCursor } from '../../../common/pagination/relay-pagination.model';
 import { InstituteGroupRepository } from './institute-group.repository';
 import type {
   CreateInstituteGroupData,
@@ -474,23 +474,24 @@ async function searchGroups(
     if (searchCondition) conditions.push(searchCondition);
   }
 
-  // Cursor pagination
-  if (after) {
-    const cursor = decodeCursor(after);
-    if (cursor.id) {
-      conditions.push(sql`${instituteGroupsLive.id} > ${cursor.id as string}`);
-    }
-  }
-
-  const where = conditions.length > 0 ? and(...conditions) : undefined;
+  const where = and(...conditions);
+  // The cursor names the last row by its id; a row the caller cannot see gives an empty page.
+  const last = after
+    ? tx
+        .select({ createdAt: instituteGroupsLive.createdAt, id: instituteGroupsLive.id })
+        .from(instituteGroupsLive)
+        .where(eq(instituteGroupsLive.id, decodeIdCursor(after)))
+    : undefined;
+  const afterLast =
+    last && sql`(${instituteGroupsLive.createdAt}, ${instituteGroupsLive.id}) > ${last}`;
 
   const [totalResult, records] = await Promise.all([
     tx.select({ value: count() }).from(instituteGroupsLive).where(where),
     tx
       .select(groupColumns)
       .from(instituteGroupsLive)
-      .where(where)
-      .orderBy(asc(instituteGroupsLive.createdAt))
+      .where(and(where, afterLast))
+      .orderBy(asc(instituteGroupsLive.createdAt), asc(instituteGroupsLive.id))
       .limit(first),
   ]);
 

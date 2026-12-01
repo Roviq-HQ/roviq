@@ -35,7 +35,7 @@ import {
 } from 'drizzle-orm';
 import type Redis from 'ioredis';
 import { recordInstituteAccess } from '../../../auth/institute-access-cache';
-import { decodeCursor } from '../../../common/pagination/relay-pagination.model';
+import { decodeIdCursor } from '../../../common/pagination/relay-pagination.model';
 import { InstituteRepository } from './institute.repository';
 import { instituteColumns, instituteLiveColumns } from './institute-columns';
 import type {
@@ -78,11 +78,17 @@ function buildSearchCondition(search: string | undefined): SQL | null {
   );
 }
 
-function buildCursorCondition(after: string | undefined): SQL | null {
-  if (!after) return null;
-  const cursor = decodeCursor(after);
-  if (!cursor.id) return null;
-  return sql`${institutesLive.id} > ${cursor.id as string}`;
+// The lists are sorted by creation time, then id; a cursor names the last row by its id. A row
+// the caller cannot see gives an empty page.
+const LIST_ORDER = [asc(institutesLive.createdAt), asc(institutesLive.id)];
+
+function afterCursor(tx: DrizzleDB, after: string | undefined): SQL | undefined {
+  if (!after) return undefined;
+  const last = tx
+    .select({ createdAt: institutesLive.createdAt, id: institutesLive.id })
+    .from(institutesLive)
+    .where(eq(institutesLive.id, decodeIdCursor(after)));
+  return sql`(${institutesLive.createdAt}, ${institutesLive.id}) > ${last}`;
 }
 
 // SECURITY: the platform's and the reseller's institute queries. Most run as admin (no RLS):
@@ -149,18 +155,15 @@ export class InstituteDrizzleRepository extends InstituteRepository {
       const searchCond = buildSearchCondition(search);
       if (searchCond) conditions.push(searchCond);
 
-      const cursorCond = buildCursorCondition(after);
-      if (cursorCond) conditions.push(cursorCond);
-
-      const where = conditions.length > 0 ? and(...conditions) : undefined;
+      const where = and(...conditions);
 
       const [totalResult, records] = await Promise.all([
         tx.select({ value: count() }).from(institutesLive).where(where),
         tx
           .select(instituteLiveColumns)
           .from(institutesLive)
-          .where(where)
-          .orderBy(asc(institutesLive.createdAt))
+          .where(and(where, afterCursor(tx, after)))
+          .orderBy(...LIST_ORDER)
           .limit(first),
       ]);
 
@@ -380,26 +383,16 @@ export class InstituteDrizzleRepository extends InstituteRepository {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:institute'), async (tx) => {
       const conditions: SQL[] = [];
 
-      if (params.search) {
-        const pattern = `%${params.search}%`;
-        const searchCondition = or(
-          sql`${institutesLive.name}->>'en' ILIKE ${pattern}`,
-          ilike(institutesLive.code, pattern),
-        );
-        if (searchCondition) conditions.push(searchCondition);
-      }
+      const searchCondition = buildSearchCondition(params.search);
+      if (searchCondition) conditions.push(searchCondition);
       if (params.status) {
         conditions.push(sql`${institutesLive.status} = ${params.status}`);
       }
       if (params.type) {
         conditions.push(sql`${institutesLive.type} = ${params.type}`);
       }
-      if (params.after) {
-        const cursor = decodeCursor(params.after);
-        if (cursor.id) conditions.push(sql`${institutesLive.id} > ${cursor.id as string}`);
-      }
 
-      const where = conditions.length > 0 ? and(...conditions) : undefined;
+      const where = and(...conditions);
       const limit = params.first ?? 20;
 
       const [totalResult, records] = await Promise.all([
@@ -407,8 +400,8 @@ export class InstituteDrizzleRepository extends InstituteRepository {
         tx
           .select(instituteLiveColumns)
           .from(institutesLive)
-          .where(where)
-          .orderBy(asc(institutesLive.createdAt))
+          .where(and(where, afterCursor(tx, params.after)))
+          .orderBy(...LIST_ORDER)
           .limit(limit),
       ]);
 
