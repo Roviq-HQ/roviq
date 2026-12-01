@@ -344,6 +344,19 @@ describe('AdminInstituteService', () => {
       await expect(service.reject(INSTITUTE_ID, 'incomplete docs')).rejects.toMatchObject({
         code: ErrorCode.SETUP_NOT_COMPLETE,
       });
+      expect(instituteRepo.reject).not.toHaveBeenCalled();
+    });
+
+    it('throws and emits nothing when the status changed meanwhile', async () => {
+      vi.mocked(instituteService.findById).mockResolvedValue(
+        makeInstituteRecord({ status: 'PENDING_APPROVAL' }),
+      );
+      vi.mocked(instituteRepo.reject).mockResolvedValue(null);
+
+      await expect(service.reject(INSTITUTE_ID, 'incomplete docs')).rejects.toMatchObject({
+        code: ErrorCode.SETUP_NOT_COMPLETE,
+      });
+      expect(eventBus.emit).not.toHaveBeenCalled();
     });
 
     it('rejects from PENDING_APPROVAL and emits rejected + status_changed', async () => {
@@ -351,11 +364,15 @@ describe('AdminInstituteService', () => {
         makeInstituteRecord({ status: 'PENDING_APPROVAL' }),
       );
       const updated = makeInstituteRecord({ status: 'REJECTED' });
-      vi.mocked(instituteRepo.updateStatus).mockResolvedValue(updated);
+      vi.mocked(instituteRepo.reject).mockResolvedValue(updated);
 
       await service.reject(INSTITUTE_ID, 'docs not valid');
 
-      expect(instituteRepo.updateStatus).toHaveBeenCalledWith(INSTITUTE_ID, 'REJECTED');
+      expect(instituteRepo.reject).toHaveBeenCalledWith(
+        INSTITUTE_ID,
+        'PENDING_APPROVAL',
+        'docs not valid',
+      );
       expect(eventBus.emit).toHaveBeenCalledWith(
         'INSTITUTE.rejected',
         expect.objectContaining({ reason: 'docs not valid' }),
@@ -373,13 +390,17 @@ describe('AdminInstituteService', () => {
       vi.mocked(instituteService.findById).mockResolvedValue(
         makeInstituteRecord({ status: 'PENDING' }),
       );
-      vi.mocked(instituteRepo.updateStatus).mockResolvedValue(
+      vi.mocked(instituteRepo.reject).mockResolvedValue(
         makeInstituteRecord({ status: 'REJECTED' }),
       );
 
       await service.reject(INSTITUTE_ID, 'wrong affiliation');
 
-      expect(instituteRepo.updateStatus).toHaveBeenCalledWith(INSTITUTE_ID, 'REJECTED');
+      expect(instituteRepo.reject).toHaveBeenCalledWith(
+        INSTITUTE_ID,
+        'PENDING',
+        'wrong affiliation',
+      );
       expect(eventBus.emit).toHaveBeenCalledWith(
         'INSTITUTE.status_changed',
         expect.objectContaining({ previousStatus: 'PENDING', newStatus: 'REJECTED' }),

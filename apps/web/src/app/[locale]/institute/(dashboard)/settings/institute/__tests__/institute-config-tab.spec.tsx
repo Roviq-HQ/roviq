@@ -21,6 +21,7 @@ import { InstituteConfigTab } from '../institute-config-tab';
 const INSTITUTE: MyInstituteData['myInstitute'] = {
   __typename: 'InstituteModel',
   group: null,
+  rejection: null,
   id: 'inst-1',
   name: { en: 'Test Institute' },
   slug: 'test-institute',

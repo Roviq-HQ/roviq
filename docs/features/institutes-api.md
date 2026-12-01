@@ -11,7 +11,7 @@ Every GraphQL operation, event and error code of the institute domain. The model
 | `adminCreateInstitute(input)` | `create:Institute` | `AdminCreateInstituteInput` | `InstituteModel` |
 | `adminApproveInstitute(id)` | `approve:Institute` | ID | `InstituteModel` |
 | `adminActivateInstitute(id)` | `activate:Institute` | ID | `InstituteModel` |
-| `adminRejectInstitute(id, reason)` | `reject:Institute` | ID + String | `InstituteModel` |
+| `adminRejectInstitute(id, reason)` | `reject:Institute` | ID + String (10 to 500 characters, kept as `InstituteModel.rejection`) | `InstituteModel` |
 | `adminDeactivateInstitute(id)` | `deactivate:Institute` | ID | `InstituteModel` |
 | `adminSuspendInstitute(id, reason?)` | `suspend:Institute` | ID + String? | `InstituteModel` |
 | `adminDeleteInstitute(id)` | `delete:Institute` | ID | `Boolean` |

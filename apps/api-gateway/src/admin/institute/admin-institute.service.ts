@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { BusinessException, ErrorCode, ResellerStatus } from '@roviq/common-types';
+import {
+  BusinessException,
+  ErrorCode,
+  INSTITUTE_STATE_MACHINE,
+  ResellerStatus,
+} from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
@@ -92,17 +97,16 @@ export class AdminInstituteService {
   }
 
   async reject(id: string, reason: string) {
-    const institute = await this.instituteService.findById(id);
-    if (!['PENDING_APPROVAL', 'PENDING'].includes(institute.status)) {
+    const { status: previousStatus } = await this.instituteService.findById(id);
+    const record = INSTITUTE_STATE_MACHINE.canTransition(previousStatus, 'REJECTED')
+      ? await this.instituteRepo.reject(id, previousStatus, reason)
+      : null;
+    if (!record) {
       throw new BusinessException(
         ErrorCode.SETUP_NOT_COMPLETE,
-        `Cannot reject: status is ${institute.status}, must be PENDING_APPROVAL or PENDING`,
+        `Cannot reject: status is ${previousStatus} or has just changed, must be PENDING_APPROVAL or PENDING`,
       );
     }
-
-    const previousStatus = institute.status;
-    const record = await this.instituteRepo.updateStatus(id, 'REJECTED');
-    // TODO: Store rejection reason — need repo method for settings update
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.rejected, {
       instituteId: record.id,

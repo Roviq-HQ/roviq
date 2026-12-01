@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { PlatformContext, ResellerContext } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
@@ -6,6 +7,7 @@ import {
   instituteBrandingLive,
   instituteConfigsLive,
   instituteIdentifiersLive,
+  institutesLive,
   mkAdminCtx,
   mkInstituteCtx,
   mkResellerCtx,
@@ -14,13 +16,14 @@ import {
   withTenant,
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { InstituteDetailsRepository } from './institute-details.repository';
 import type {
   InstituteAffiliationRecord,
   InstituteBrandingRecord,
   InstituteConfigRecord,
   InstituteIdentifierRecord,
+  InstituteRejectionRecord,
 } from './types';
 
 const ORIGIN = 'repository:institute-details';
@@ -122,4 +125,37 @@ export class InstituteDetailsDrizzleRepository extends InstituteDetailsRepositor
       [],
     );
   }
+
+  findRejectionsForReseller(
+    ctx: ResellerContext,
+    instituteIds: string[],
+  ): Promise<InstituteRejectionRecord[]> {
+    return withReseller(this.db, ctx, (tx) => readRejections(tx, instituteIds));
+  }
+
+  findRejectionsForPlatform(
+    ctx: PlatformContext,
+    instituteIds: string[],
+  ): Promise<InstituteRejectionRecord[]> {
+    return withAdmin(this.db, ctx, (tx) => readRejections(tx, instituteIds));
+  }
+}
+
+async function readRejections(
+  tx: DrizzleDB,
+  instituteIds: string[],
+): Promise<InstituteRejectionRecord[]> {
+  const rows = await tx
+    .select({
+      instituteId: institutesLive.id,
+      reason: institutesLive.rejectionReason,
+      rejectedAt: institutesLive.rejectedAt,
+    })
+    .from(institutesLive)
+    .where(
+      and(inArray(institutesLive.id, instituteIds), isNotNull(institutesLive.rejectionReason)),
+    );
+  return rows.flatMap(({ instituteId, reason, rejectedAt }) =>
+    reason && rejectedAt ? [{ instituteId, reason, rejectedAt }] : [],
+  );
 }

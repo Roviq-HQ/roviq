@@ -4444,6 +4444,11 @@ type InstituteModel {
   identifiers: [InstituteIdentifierModel!]
   isDemo: Boolean
   name: I18nText!
+
+  """
+  Why and when the platform rejected the request. For the platform and the reseller of the institute; null for anybody else and when it was not rejected.
+  """
+  rejection: InstituteRejectionObject
   resellerId: String
 
   """
@@ -4497,6 +4502,12 @@ type InstitutePhoneObject {
 type InstituteRef {
   id: ID!
   name: I18nText!
+}
+
+"""Why the platform rejected a requested institute."""
+type InstituteRejectionObject {
+  reason: String!
+  rejectedAt: DateTime!
 }
 
 """Aggregate institute statistics for dashboard charts"""
@@ -5036,7 +5047,18 @@ type Mutation {
   Registers the platform's WhatsApp sender, or an institute's own, with its access token. One live sender per institute (and one for the platform); a provider number is registered once.
   """
   adminRegisterMessagingSender(input: RegisterMessagingSenderInput!): AdminMessagingSender!
-  adminRejectInstitute(id: ID!, reason: String!): InstituteModel!
+
+  """
+  Reject a PENDING_APPROVAL or PENDING institute, for good. The reason is kept.
+  """
+  adminRejectInstitute(
+    id: ID!
+
+    """
+    Shown to the reseller that asked for the institute. 10 to 500 characters; spaces around it are dropped.
+    """
+    reason: String!
+  ): InstituteModel!
   adminRemoveInstituteFromGroup(instituteId: ID!): Boolean!
 
   """Remove an institute from its group (clears the group assignment)"""

@@ -40,6 +40,7 @@ const INSTITUTE_DETAIL_FIELDS = gql`
     structureFramework
     setupStatus
     firstAdmin { firstName lastName email phone detailsWithheld }
+    rejection { reason rejectedAt }
     contact { phones { countryCode number isPrimary isWhatsappEnabled label } emails { address isPrimary label } }
     address { line1 line2 line3 city district state postalCode country coordinates { lat lng } }
     timezone

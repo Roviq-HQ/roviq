@@ -295,18 +295,6 @@ export class InstituteService {
     return record;
   }
 
-  async reject(id: string): Promise<InstituteRecord> {
-    const institute = await this.requireInstitute(id);
-    INSTITUTE_STATE_MACHINE.assertTransition(institute.status, 'REJECTED');
-    const record = await this.instituteRepo.updateStatus(id, 'REJECTED');
-    this.emitEvent(EVENT_PATTERNS.INSTITUTE.rejected, {
-      instituteId: id,
-      tenantId: id,
-      previousStatus: institute.status,
-    });
-    return record;
-  }
-
   async delete(id: string): Promise<boolean> {
     await this.requireInstitute(id);
     await this.instituteRepo.softDelete(id);

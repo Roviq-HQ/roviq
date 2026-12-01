@@ -10,6 +10,7 @@ import { InstituteStatisticsModel } from '../../institute/management/models/inst
 import { AdminInstituteService } from './admin-institute.service';
 import { AdminCreateInstituteInput } from './dto/admin-create-institute.input';
 import { AdminListInstitutesFilterInput } from './dto/admin-list-institutes-filter.input';
+import { AdminRejectInstituteArgs } from './dto/admin-reject-institute.args';
 import { AcademicTreeModel } from './models/academic-tree.model';
 import { DeletedInstituteModel } from './models/deleted-institute.model';
 
@@ -59,12 +60,11 @@ export class AdminInstituteResolver {
   }
 
   @AuditInstitute('id')
-  @Mutation(() => InstituteModel)
+  @Mutation(() => InstituteModel, {
+    description: 'Reject a PENDING_APPROVAL or PENDING institute, for good. The reason is kept.',
+  })
   @CheckAbility({ action: 'reject', subject: 'Institute' })
-  async adminRejectInstitute(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('reason') reason: string,
-  ) {
+  async adminRejectInstitute(@Args() { id, reason }: AdminRejectInstituteArgs) {
     return this.adminService.reject(id, reason);
   }
 

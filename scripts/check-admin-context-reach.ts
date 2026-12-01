@@ -129,6 +129,8 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
     'Admin role only for a PlatformContext; the institute resolver passes its own InstituteContext from the token and runs under withTenant (cross-institute test in compliance-export.integration.spec.ts). Foreign-id test: compliance-export.integration.spec.ts.',
   'apps/api-gateway/src/institute/institute-group/repositories/institute-group.drizzle-repository.ts#InstituteGroupDrizzleRepository.create':
     'Reseller scope passes its own reseller id from the token as owner; no existing group is read or changed.',
+  'apps/api-gateway/src/institute/management/repositories/institute-details.drizzle-repository.ts#InstituteDetailsDrizzleRepository.findRejectionsForPlatform':
+    'only for a caller whose token is of the platform scope (the context type and InstituteRejectionFieldResolver); a reseller reads as its own role',
   'apps/api-gateway/src/institute/management/repositories/institute-details.drizzle-repository.ts#InstituteDetailsDrizzleRepository.asCaller':
     'Runs the query as the caller’s own role: withTenant for an institute, withReseller for a reseller. The admin branch is taken only when the request scope is platform. Foreign-id test: institute-details-scope.integration.spec.ts.',
   'apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts#InstituteDrizzleRepository.create':

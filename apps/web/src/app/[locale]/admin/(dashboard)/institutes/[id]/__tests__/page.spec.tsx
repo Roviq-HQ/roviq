@@ -1,12 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import type { InstituteStatus, SetupStatus } from '@roviq/common-types';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 const instituteState = vi.hoisted(() => ({
   status: 'PENDING' as string,
   setupStatus: 'COMPLETED' as string,
+  rejection: null as { reason: string; rejectedAt: string } | null,
 }));
 
 const mutation = vi.hoisted(() => [vi.fn(), { loading: false }] as const);
@@ -21,6 +22,7 @@ vi.mock('../../use-institutes', () => ({
         type: 'SCHOOL',
         status: instituteState.status,
         setupStatus: instituteState.setupStatus,
+        rejection: instituteState.rejection,
         structureFramework: 'TRADITIONAL',
         timezone: 'Asia/Kolkata',
         currency: 'INR',
@@ -160,5 +162,56 @@ describe('InstituteDetailPage — labels', () => {
     expect(screen.queryByText('TRADITIONAL')).not.toBeInTheDocument();
     expect(screen.getByText('Provisional')).toBeInTheDocument();
     expect(screen.queryByText('PROVISIONAL')).not.toBeInTheDocument();
+  });
+});
+
+describe('InstituteDetailPage — the reason of a rejection', () => {
+  const ids = testIds.adminInstituteDetail;
+  const reject = vi.mocked(mutation[0]);
+  const openDialog = () => {
+    reject.mockReset();
+    renderFor('PENDING_APPROVAL', 'PENDING');
+    fireEvent.click(screen.getByTestId(ids.actionReject));
+  };
+  const typeReason = (value: string) =>
+    fireEvent.change(screen.getByTestId(ids.rejectReasonInput), { target: { value } });
+
+  it('sends nothing without a reason or with one that is too short', () => {
+    openDialog();
+    const confirm = screen.getByTestId(ids.actionConfirm);
+    expect(confirm).toBeDisabled();
+
+    typeReason(' too short          ');
+    expect(confirm).toBeDisabled();
+    expect(screen.getByText('Reason must be at least 10 characters.')).toBeInTheDocument();
+    expect(reject).not.toHaveBeenCalled();
+  });
+
+  it('sends the typed reason', async () => {
+    openDialog();
+    typeReason('The certificate is not readable');
+    fireEvent.click(screen.getByTestId(ids.actionConfirm));
+    await waitFor(() =>
+      expect(reject).toHaveBeenCalledWith({
+        variables: { id: 'inst-1', reason: 'The certificate is not readable' },
+      }),
+    );
+  });
+
+  it('is shown on a rejected institute, with its date', () => {
+    instituteState.rejection = {
+      reason: 'The certificate is not readable',
+      rejectedAt: '2026-11-30T06:00:00.000Z',
+    };
+    renderFor('REJECTED', 'PENDING');
+    const notice = screen.getByTestId(ids.rejection);
+    expect(notice).toHaveTextContent('This request was rejected on 30/11/2026');
+    expect(notice).toHaveTextContent('Reason: The certificate is not readable');
+    instituteState.rejection = null;
+  });
+
+  it('is not shown on any other institute', () => {
+    renderFor('ACTIVE', 'COMPLETED');
+    expect(screen.queryByTestId(ids.rejection)).not.toBeInTheDocument();
   });
 });

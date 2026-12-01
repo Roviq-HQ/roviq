@@ -79,6 +79,8 @@ Use these links or the sidebar navigation to move around the portal.
 5. Click **Submit Request**.
 
 > **Note:** After submission, the institute will appear under the **Awaiting Approval** tab. The platform admin reviews and approves it. You will be notified when the institute is approved and ready to use.
+>
+> If the platform rejects the request, the institute's page shows the reason and the date. Fix what the reason names and send a new request with another code: the rejected institute keeps its code.
 
 ### Viewing Institute Details
 

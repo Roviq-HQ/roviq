@@ -1,6 +1,6 @@
 'use client';
 
-import { INSTITUTE_STATE_MACHINE } from '@roviq/common-types';
+import { INSTITUTE_REJECTION_REASON, INSTITUTE_STATE_MACHINE } from '@roviq/common-types';
 import { useI18nField } from '@roviq/i18n';
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
   Field,
+  FieldError,
   FieldLabel,
   Skeleton,
   Table,
@@ -40,6 +41,7 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FirstAdminCard } from '@web/components/institute/first-admin-card';
+import { RejectionNotice } from '@web/components/institute/rejection-notice';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { CheckCircle2, Pause, Play, ShieldOff, Trash2, Users, XCircle } from 'lucide-react';
 import { useParams } from 'next/navigation';
@@ -137,6 +139,7 @@ function ActionButtons({
           size="sm"
           title={ta('rejectDescription')}
           onClick={() => setActionDialog({ type: 'reject', needsReason: true })}
+          data-testid={testIds.adminInstituteDetail.actionReject}
         >
           <XCircle className="size-4" />
           {ta('reject')}
@@ -475,6 +478,7 @@ function ActionConfirmationDialog({
   setPickedResellerId,
   setPickedGroupId,
   executeAction,
+  t,
   ta,
 }: {
   actionDialog: ActionDialog;
@@ -486,9 +490,13 @@ function ActionConfirmationDialog({
   setPickedResellerId: (id: string | null) => void;
   setPickedGroupId: (id: string | null) => void;
   executeAction: () => void;
+  t: ReturnType<typeof useTranslations<'adminInstitutes'>>;
   ta: ReturnType<typeof useTranslations<'adminInstitutes.actions'>>;
 }) {
+  const isReject = actionDialog?.type === 'reject';
+  const isTooShort = actionReason.trim().length < INSTITUTE_REJECTION_REASON.min;
   const confirmDisabled =
+    (isReject && isTooShort) ||
     (actionDialog?.needsResellerPick && !pickedResellerId) ||
     (actionDialog?.needsGroupPick && !pickedGroupId);
 
@@ -503,15 +511,31 @@ function ActionConfirmationDialog({
         </AlertDialogHeader>
         {actionDialog?.needsReason && (
           <Field>
-            <FieldLabel>
-              {actionDialog.type === 'suspend' ? ta('suspendReason') : ta('rejectTitle')}
+            <FieldLabel htmlFor="institute-action-reason">
+              {isReject ? t('approval.rejectReason') : ta('suspendReason')}
             </FieldLabel>
             <Textarea
+              id="institute-action-reason"
               value={actionReason}
               onChange={(e) => setActionReason(e.target.value)}
-              placeholder={actionDialog.type === 'suspend' ? ta('suspendReasonPlaceholder') : ''}
+              placeholder={
+                isReject ? t('approval.rejectReasonPlaceholder') : ta('suspendReasonPlaceholder')
+              }
+              maxLength={isReject ? INSTITUTE_REJECTION_REASON.max : undefined}
               rows={3}
+              data-testid={testIds.adminInstituteDetail.rejectReasonInput}
             />
+            {isReject && actionReason.length > 0 && isTooShort && (
+              <FieldError
+                errors={[
+                  {
+                    message: t('approval.rejectMinLength', {
+                      min: INSTITUTE_REJECTION_REASON.min,
+                    }),
+                  },
+                ]}
+              />
+            )}
           </Field>
         )}
         {actionDialog?.needsResellerPick && (
@@ -537,7 +561,11 @@ function ActionConfirmationDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>{ta('cancel')}</AlertDialogCancel>
-          <AlertDialogAction onClick={executeAction} disabled={confirmDisabled}>
+          <AlertDialogAction
+            onClick={executeAction}
+            disabled={confirmDisabled}
+            data-testid={testIds.adminInstituteDetail.actionConfirm}
+          >
             {ta('confirm')}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -584,7 +612,7 @@ export default function InstituteDetailPage() {
     activate: (id) => activate({ variables: { id } }),
     deactivate: (id) => deactivate({ variables: { id } }),
     suspend: (id, reason) => suspend({ variables: { id, reason } }),
-    reject: (id, reason) => reject({ variables: { id, reason: reason || 'Rejected' } }),
+    reject: (id, reason) => reject({ variables: { id, reason: reason ?? '' } }),
     delete: (id) => deleteInst({ variables: { id } }),
     reassignReseller: (id) => {
       if (!pickedResellerId) return Promise.reject(new Error('No reseller selected'));
@@ -657,6 +685,14 @@ export default function InstituteDetailPage() {
           setActionDialog={setActionDialog}
         />
       </div>
+
+      {institute.rejection && (
+        <RejectionNotice
+          rejection={institute.rejection}
+          nextStep={td('rejectionNextStep')}
+          testId={testIds.adminInstituteDetail.rejection}
+        />
+      )}
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0">
@@ -761,6 +797,7 @@ export default function InstituteDetailPage() {
         setPickedResellerId={setPickedResellerId}
         setPickedGroupId={setPickedGroupId}
         executeAction={executeAction}
+        t={t}
         ta={ta}
       />
     </div>

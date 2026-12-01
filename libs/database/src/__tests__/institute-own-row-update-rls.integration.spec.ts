@@ -92,6 +92,9 @@ describe('institutes, as the institute role', () => {
   it.each([
     ['status', `'SUSPENDED'`],
     ['setup_status', `'COMPLETED'`],
+    ['rejection_reason', `'none'`],
+    ['rejected_at', 'now()'],
+    ['rejected_by', 'NULL'],
     ['reseller_id', 'NULL'],
     ['group_id', 'NULL'],
     ['slug', `'taken-over'`],

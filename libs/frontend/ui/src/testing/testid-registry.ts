@@ -262,6 +262,10 @@ export const testIds = {
     contactTitle: 'institute-detail-contact-title',
     addressCard: 'institute-detail-address-card',
     firstAdminCard: 'institute-detail-first-admin-card',
+    rejection: 'institute-detail-rejection',
+    rejectReasonInput: 'institute-detail-reject-reason',
+    actionConfirm: 'institute-detail-action-confirm',
+    actionReject: 'institute-detail-action-reject',
     addressTitle: 'institute-detail-address-title',
     tab: (
       name:
@@ -546,6 +550,8 @@ export const testIds = {
   // ── Reseller: institute detail ─────────────────────────────────────────
   resellerInstituteDetail: {
     firstAdminCard: 'reseller-institute-detail-first-admin-card',
+    rejection: 'reseller-institute-detail-rejection',
+    rejectionNewRequest: 'reseller-institute-detail-rejection-new-request',
     setupProgress: 'reseller-institute-detail-setup-progress',
     usersTab: 'reseller-institute-users-tab',
     usersLoading: 'reseller-institute-users-loading',

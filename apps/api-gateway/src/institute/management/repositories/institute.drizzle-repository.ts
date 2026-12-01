@@ -296,6 +296,29 @@ export class InstituteDrizzleRepository extends InstituteRepository {
     return record;
   }
 
+  async reject(id: string, from: InstituteStatus, reason: string): Promise<InstituteRecord | null> {
+    const { userId } = getRequestContext();
+
+    const record = await withAdmin(this.db, mkAdminCtx('repository:institute'), async (tx) => {
+      const [row] = await tx
+        .update(institutes)
+        .set({
+          status: 'REJECTED',
+          rejectionReason: reason,
+          rejectedAt: sql`now()`,
+          rejectedBy: userId,
+          updatedBy: userId,
+        })
+        .where(
+          and(eq(institutes.id, id), eq(institutes.status, from), isNull(institutes.deletedAt)),
+        )
+        .returning(instituteColumns);
+      return row ? (row as InstituteRecord) : null;
+    });
+    if (record) await recordInstituteAccess(this.redis, id, record.status);
+    return record;
+  }
+
   async updateOwnership(id: string, data: UpdateInstituteOwnershipData): Promise<InstituteRecord> {
     const { userId } = getRequestContext();
 
