@@ -432,36 +432,36 @@
     }
   },
   "resellerBilling.plan.amount": {
-    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
+    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75"
     }
   },
   "resellerBilling.plan.code": {
-    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
+    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75"
     }
   },
   "resellerBilling.plan.interval": {
-    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
+    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75"
     }
   },
   "resellerBilling.plan.limits": {
-    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
+    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
     "targets": {
       "apps/api-gateway/src/files/file.service.ts#FileService.assertWithinQuota": "ec4d098e8d518827",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75",
       "libs/backend/entitlements/src/entitlement.service.ts#EntitlementService.checkLimit": "eb6aa5ac8ea55e18"
     }
   },
   "resellerBilling.plan.trialDays": {
-    "reviewedReason": "Only test ids moved to the registry in this form; the copy still holds",
+    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "2cbbcc9b22c5b879",
-      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "e67656e80baebf05"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75",
+      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "8d8f10433aee3951"
     }
   },
   "resellerBilling.recordPayment.collectedById": {
@@ -503,10 +503,10 @@
     }
   },
   "resellerBilling.subscriptionActions.proration": {
-    "reviewedReason": "changePlan stores the delta in metadata; nothing invoices or credits it",
+    "reviewedReason": "the change keeps the plan left behind in metadata; the proration and that it is not invoiced are unchanged",
     "targets": {
       "apps/web/src/app/[locale]/reseller/(dashboard)/billing/subscriptions/change-plan-dialog.tsx": "dd934e13af5ef2b8",
-      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.changePlan": "c800f1e20ed2d609"
+      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.changePlan": "a16b1340c2b2e677"
     }
   },
   "resellerBilling.subscriptionActions.reason": {

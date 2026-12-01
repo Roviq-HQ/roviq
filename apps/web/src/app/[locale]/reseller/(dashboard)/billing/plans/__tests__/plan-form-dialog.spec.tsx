@@ -155,6 +155,20 @@ describe('PlanFormDialog', () => {
     expect(createPlanMock).not.toHaveBeenCalled();
   });
 
+  it('makes a code from the English name when the code is left blank', async () => {
+    createPlanMock.mockResolvedValue({ data: { createPlan: { id: 'p1' } } });
+    renderWithProviders(<PlanFormDialog open={true} onOpenChange={() => {}} plan={null} />, {
+      messages,
+    });
+
+    const [nameEn] = screen.getAllByPlaceholderText(/e\.g\. pro plan/i);
+    await userEvent.type(nameEn as HTMLElement, 'Pro plan 2026');
+    await userEvent.click(screen.getByTestId('billing-plan-submit-btn'));
+
+    await waitFor(() => expect(createPlanMock).toHaveBeenCalledTimes(1));
+    expect(createPlanMock.mock.calls[0][0].variables.input.code).toBe('PRO_PLAN_2026');
+  });
+
   describe('server rejection on create', () => {
     function rejection(code: string) {
       return new CombinedGraphQLErrors({

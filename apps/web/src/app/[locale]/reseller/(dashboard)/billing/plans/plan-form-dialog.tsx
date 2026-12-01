@@ -122,9 +122,8 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
         code: z
           .string()
           .trim()
-          .min(1, t('plans.form.codeRequired'))
           .max(50, t('plans.form.codeMaxLength'))
-          .regex(/^[A-Z0-9_-]+$/, t('plans.form.codeFormat'))
+          .regex(/^[A-Z0-9_-]*$/, t('plans.form.codeFormat'))
           .optional(),
         description: z.record(z.string().min(2).max(5), z.string().max(500)).optional(),
         amount: z
