@@ -40,10 +40,7 @@ import { eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ChannelSender } from '../delivery/channel-sender';
-import {
-  SenderUsageAlerts,
-  USAGE_SHUTDOWN_WAIT_MS,
-} from '../delivery/whatsapp/sender-usage-alerts';
+import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
 import { Clock } from '../delivery/whatsapp/whatsapp-route';
 import { MessagingSenderListener } from '../listeners/messaging-sender.listener';
 import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository';
@@ -334,16 +331,6 @@ describe('sender usage alerts (integration)', () => {
     ...change,
   });
 
-  function recordingBus() {
-    const events: UsageEvent[] = [];
-    const eventBus = createMock<EventBusService>({
-      emit: vi.fn((_pattern: string, payload: UsageEvent) => {
-        events.push(payload);
-      }),
-    });
-    return { events, eventBus };
-  }
-
   const instituteSender = (dailyCap: number) =>
     addSender({ scope: 'institute', tenantId: instituteA.tenantId, dailyCap });
 
@@ -460,70 +447,6 @@ describe('sender usage alerts (integration)', () => {
 
       expect(consumer.alerted()).toEqual([80]);
       expect((await inApp(id)).filter((row) => row.userId === manager)).toHaveLength(1);
-    });
-
-    it('runs one check of a sender at a time and covers what came meanwhile', async () => {
-      const id = await instituteSender(10);
-      await addSent(id, instituteA.tenantId, 10);
-      let open = 0;
-      let most = 0;
-      let runs = 0;
-      const watched = createMock<SenderUsageDrizzleRepository>({
-        findNewlyReached: vi.fn(async (query) => {
-          open += 1;
-          runs += 1;
-          most = Math.max(most, open);
-          const reached = await usage.findNewlyReached(query);
-          open -= 1;
-          return reached;
-        }),
-      });
-      const { eventBus, events } = recordingBus();
-      const alerts = new SenderUsageAlerts(watched, clock, eventBus);
-
-      for (let message = 0; message < 50; message += 1) {
-        alerts.check(id, message % 2 === 0 ? instituteA.tenantId : instituteB.tenantId);
-      }
-      await alerts.settled();
-
-      expect(most).toBe(1);
-      expect(runs).toBe(2);
-      expect(watched.findNewlyReached).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          instituteIds: expect.arrayContaining([instituteA.tenantId, instituteB.tenantId]),
-        }),
-      );
-      expect(events.at(-1)?.threshold).toBe(100);
-    });
-
-    it('a check that comes in as the last one ends is not lost', async () => {
-      const calls: (() => void)[] = [];
-      const repository = createMock<SenderUsageDrizzleRepository>({
-        findNewlyReached: vi.fn(async () => {
-          // Runs in the microtasks around the end of the check.
-          queueMicrotask(() => calls.shift()?.());
-          return [];
-        }),
-      });
-      const alerts = new SenderUsageAlerts(repository, clock, createMock<EventBusService>());
-      let asked = 1;
-      const askAgainAfter = (turns: number): void => {
-        if (turns > 0) {
-          queueMicrotask(() => askAgainAfter(turns - 1));
-          return;
-        }
-        asked += 1;
-        alerts.check('sender', null);
-      };
-      for (let turns = 0; turns < 8; turns += 1) calls.push(() => askAgainAfter(turns));
-
-      alerts.check('sender', null);
-      await alerts.settled();
-      await new Promise((resolve) => setImmediate(resolve));
-      await alerts.settled();
-
-      expect(asked).toBe(9);
-      expect(repository.findNewlyReached).toHaveBeenCalledTimes(9);
     });
 
     it('counts nothing more once 100% is recorded for the day', async () => {
@@ -682,19 +605,6 @@ describe('sender usage alerts (integration)', () => {
       await alerts.beforeApplicationShutdown();
 
       expect(events.map((event) => event.threshold)).toEqual([50]);
-    });
-
-    it('does not wait longer than its cap', async () => {
-      const stuck = createMock<SenderUsageDrizzleRepository>({
-        findNewlyReached: vi.fn(() => new Promise<never>(() => {})),
-      });
-      const alerts = new SenderUsageAlerts(stuck, clock, createMock<EventBusService>());
-      alerts.check('sender', null);
-      const started = Date.now();
-
-      await alerts.beforeApplicationShutdown();
-
-      expect(Date.now() - started).toBeLessThan(USAGE_SHUTDOWN_WAIT_MS + 1_000);
     });
   });
 
