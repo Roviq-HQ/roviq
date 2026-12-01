@@ -6,7 +6,7 @@ export {
   useQuery,
   useSubscription,
 } from '@apollo/client/react';
-export { type ApolloClientConfig, createApolloClient } from './lib/client';
+export { type ApolloClientConfig, createApolloCache, createApolloClient } from './lib/client';
 export {
   extractGraphQLError,
   extractGraphQLErrorCode,

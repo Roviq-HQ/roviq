@@ -3,11 +3,11 @@ import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AuditInstitute } from '@roviq/audit';
 import { GqlAuthGuard, ResellerScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { InstituteFilterInput } from '../../institute/management/dto/institute-filter.input';
 import { InstituteModel } from '../../institute/management/models/institute.model';
 import { InstituteConnection } from '../../institute/management/models/institute-connection.model';
 import { InstituteStatisticsModel } from '../../institute/management/models/institute-statistics.model';
 import { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input';
+import { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input';
 import { ResellerInstituteService } from './reseller-institute.service';
 
 // SECURITY: every id argument must pass through a *ByReseller lookup before any write (ROV-290).
@@ -22,9 +22,13 @@ export class ResellerInstituteResolver {
     return this.resellerInstituteService.createRequest(input);
   }
 
-  @Query(() => InstituteConnection)
+  @Query(() => InstituteConnection, {
+    description: "The reseller's own institutes, oldest first, matching every filter given.",
+  })
   @CheckAbility({ action: 'read', subject: 'Institute' })
-  async resellerListInstitutes(@Args('filter', { nullable: true }) filter?: InstituteFilterInput) {
+  async resellerListInstitutes(
+    @Args('filter', { nullable: true }) filter?: ResellerInstituteFilterInput,
+  ) {
     return this.resellerInstituteService.list(filter ?? {});
   }
 

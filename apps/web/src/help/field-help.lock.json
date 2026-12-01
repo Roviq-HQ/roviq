@@ -216,9 +216,9 @@
     }
   },
   "instituteSettings.branding.theme": {
-    "reviewedReason": "the own-institute reads and writes moved to another repository and unused imports were removed; this field is stored and shown as before",
+    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "533693f8de1c7b17",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/branding-display.tsx": "b95107c9e72b9df1"
     }
   },
@@ -236,9 +236,9 @@
     }
   },
   "instituteSettings.config.gradingSystem": {
-    "reviewedReason": "the own-institute reads and writes moved to another repository and unused imports were removed; this field is stored and shown as before",
+    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "533693f8de1c7b17"
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453"
     }
   },
   "instituteSettings.config.hardMax": {
@@ -261,9 +261,9 @@
     }
   },
   "instituteSettings.config.shifts": {
-    "reviewedReason": "the own-institute reads and writes moved to another repository and unused imports were removed; this field is stored and shown as before",
+    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "533693f8de1c7b17",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },
@@ -338,7 +338,7 @@
     }
   },
   "institutes.new.board": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/institute/certificate/certificate-pdf.service.ts": "2b888ab09d1c614d",
@@ -346,47 +346,47 @@
       "apps/api-gateway/src/institute/management/seed/institute-setup.service.ts#InstituteSetupService.seedAcademicStructure": "2e5846c3e3429e45",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f"
     }
   },
   "institutes.new.code": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
       "libs/database/src/schema/tenant/institutes.ts": "b77db775bd16fb13"
     }
   },
   "institutes.new.firstAdmin": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f"
     }
   },
   "institutes.new.structureFramework": {
-    "reviewedReason": "the file gained the status of a catalog subject; the institute types and frameworks are unchanged",
+    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged; the file gained the status of a catalog subject; the institute types and frameworks are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
       "libs/shared/common-types/src/lib/enums/institute.ts": "f7dc70f4c4fadbf5"
     }
   },
   "institutes.new.type": {
-    "reviewedReason": "the file gained the status of a catalog subject; the institute types and frameworks are unchanged",
+    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged; the file gained the status of a catalog subject; the institute types and frameworks are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts": "0f4990b980d1fccc",
       "apps/api-gateway/src/institute/management/seed/institute-setup.service.ts#InstituteSetupService.seedAcademicStructure": "2e5846c3e3429e45",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
       "libs/database/src/schema/tenant/institutes.ts": "b77db775bd16fb13",
       "libs/shared/common-types/src/lib/enums/institute.ts": "f7dc70f4c4fadbf5"
     }
@@ -518,10 +518,10 @@
     }
   },
   "resellerInstitutes.new.group": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged",
     "targets": {
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f"
     }
   },
   "resellerSettings.branding.customCss": {

@@ -43,7 +43,7 @@ query E2eResellerListUsers($filter: ResellerListUsersFilterInput) {
   }
 }
 
-query E2eResellerOwnInstituteIds($filter: InstituteFilterInput) {
+query E2eResellerOwnInstituteIds($filter: ResellerInstituteFilterInput) {
   resellerListInstitutes(filter: $filter) {
     edges {
       node {

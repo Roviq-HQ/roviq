@@ -109,6 +109,7 @@ Reseller institute group resolvers in `apps/api-gateway/src/reseller/institute-g
 |----------|-------------|---------------|
 | `resellerCreateInstituteGroup` | `create:InstituteGroup` | full_management |
 | `resellerListInstituteGroups` | `read:InstituteGroup` | all tiers |
+| `resellerGetInstituteGroup` | `read:InstituteGroup` | all tiers |
 
 ### Institute Scope (`@InstituteScope()`, `withTenant()`)
 
@@ -189,8 +190,9 @@ Academic events: `ACADEMIC_YEAR.created/activated/archived`, `STANDARD.created/u
 | `instituteBrandingUpdated` | Institute | tenantId from JWT |
 | `instituteConfigUpdated` | Institute | tenantId from JWT |
 | `instituteSetupProgress` | Institute | tenantId from JWT |
-| `resellerInstituteCreated` | Reseller | resellerId from JWT |
-| `resellerInstituteStatusChanged` | Reseller | resellerId from JWT |
+| `resellerInstituteCreated` | Reseller | `read:Institute`; resellerId from JWT |
+| `resellerInstituteStatusChanged` | Reseller | `read:Institute`; resellerId from JWT |
+| `resellerInstituteSetupProgress` | Reseller | `read:Institute`; the named institute, while it is the reseller's |
 | `adminInstituteApprovalRequested` | Platform | no filter |
 | `adminInstituteCreated` | Platform | no filter |
 

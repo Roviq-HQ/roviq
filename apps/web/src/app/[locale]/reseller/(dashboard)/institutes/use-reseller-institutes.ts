@@ -1,17 +1,23 @@
 import type { ApolloCache } from '@apollo/client';
-import { gql, useMutation, useQuery } from '@roviq/graphql';
+import { gql, useApolloClient, useMutation, useQuery } from '@roviq/graphql';
 import type {
   InstituteAffiliationModel,
   InstituteGroupConnection,
   InstituteGroupModel,
   InstituteIdentifierModel,
   InstituteModel,
+  ResellerInstituteFilterInput,
 } from '@roviq/graphql/generated';
+import { rereadPages } from './reread-pages';
+import type {
+  ResellerInstitutesQuery,
+  ResellerInstitutesQueryVariables,
+} from './use-reseller-institutes.generated';
 
 // ─── List (lightweight — only columns data) ──────────────────────────────
 
 const RESELLER_INSTITUTES_QUERY = gql`
-  query ResellerInstitutes($filter: InstituteFilterInput) {
+  query ResellerInstitutes($filter: ResellerInstituteFilterInput) {
     resellerListInstitutes(filter: $filter) {
       edges {
         cursor
@@ -23,6 +29,10 @@ const RESELLER_INSTITUTES_QUERY = gql`
           status
           setupStatus
           groupId
+          group {
+            id
+            name
+          }
           createdAt
         }
       }
@@ -35,15 +45,15 @@ const RESELLER_INSTITUTES_QUERY = gql`
   }
 `;
 
-export function useResellerInstitutes(filter?: Record<string, unknown>) {
-  const { data, loading, fetchMore, refetch } = useQuery<{
-    resellerListInstitutes: {
-      edges: Array<{ cursor: string; node: ResellerInstituteNode }>;
-      totalCount: number;
-      pageInfo: { hasNextPage: boolean; endCursor: string | null };
-    };
-  }>(RESELLER_INSTITUTES_QUERY, {
-    variables: { filter: { first: 20, ...filter } },
+const PAGE_SIZE = 20;
+
+export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
+  const client = useApolloClient();
+  const { data, loading, error, fetchMore, refetch } = useQuery<
+    ResellerInstitutesQuery,
+    ResellerInstitutesQueryVariables
+  >(RESELLER_INSTITUTES_QUERY, {
+    variables: { filter: { first: PAGE_SIZE, ...filter } },
     notifyOnNetworkStatusChange: true,
   });
 
@@ -51,17 +61,32 @@ export function useResellerInstitutes(filter?: Record<string, unknown>) {
     const endCursor = data?.resellerListInstitutes.pageInfo.endCursor;
     if (!endCursor) return;
     return fetchMore({
-      variables: { filter: { first: 20, ...filter, after: endCursor } },
+      variables: { filter: { first: PAGE_SIZE, ...filter, after: endCursor } },
     });
   };
+
+  const loaded = data?.resellerListInstitutes.edges.length ?? 0;
+  const refresh = () =>
+    rereadPages(Math.max(loaded, PAGE_SIZE), async (page) => {
+      const result = await client.query<ResellerInstitutesQuery, ResellerInstitutesQueryVariables>({
+        query: RESELLER_INSTITUTES_QUERY,
+        variables: { filter: { ...filter, ...page } },
+        fetchPolicy: 'network-only',
+        // A request already under way was read before the event.
+        context: { queryDeduplication: false },
+      });
+      return result.data?.resellerListInstitutes.pageInfo;
+    });
 
   return {
     institutes: data?.resellerListInstitutes.edges.map((e) => e.node) ?? [],
     totalCount: data?.resellerListInstitutes.totalCount ?? 0,
     hasNextPage: data?.resellerListInstitutes.pageInfo.hasNextPage ?? false,
     loading,
+    error,
     loadMore,
     refetch,
+    refresh,
   };
 }
 
@@ -77,6 +102,7 @@ const RESELLER_INSTITUTE_QUERY = gql`
       type
       structureFramework
       setupStatus
+      group { id name }
       firstAdmin { firstName lastName email phone detailsWithheld }
       identifiers { id type value issuingAuthority validFrom validTo }
       affiliations { id board affiliationStatus affiliationNumber grantedLevel validFrom validTo }
@@ -159,9 +185,10 @@ export function useResellerReactivateInstitute() {
 
 // ─── Institute Groups ────────────────────────────────────────────────────
 
+// `ownedOnly: false` filters nothing; it keeps this list apart from the paged one in the cache.
 const RESELLER_GROUPS_QUERY = gql`
   query ResellerInstituteGroups {
-    resellerListInstituteGroups {
+    resellerListInstituteGroups(filter: { first: 100, ownedOnly: false }) {
       edges {
         node {
           id
@@ -234,12 +261,11 @@ export function useResellerRemoveInstituteFromGroup() {
 
 // ─── Types (codegen-derived) ─────────────────────────────────────────────────
 
-/** Reseller-scoped institute node. groupName is an admin/reseller resolver field. */
-export type ResellerInstituteNode = InstituteModel & { groupName?: string | null };
+export type ResellerInstituteNode =
+  ResellerInstitutesQuery['resellerListInstitutes']['edges'][number]['node'];
 export type ResellerInstituteIdentifier = InstituteIdentifierModel;
 export type ResellerInstituteAffiliation = InstituteAffiliationModel;
 export type ResellerInstituteDetail = InstituteModel & {
-  groupName?: string | null;
   identifiers?: InstituteIdentifierModel[];
   affiliations?: InstituteAffiliationModel[];
 };

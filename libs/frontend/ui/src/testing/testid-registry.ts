@@ -382,6 +382,10 @@ export const testIds = {
   // ── Reseller: institute groups page (ROV-290) ─────────────────────────
   resellerGroups: {
     row: (id: string) => `reseller-group-row-${id}`,
+    link: (id: string) => `reseller-group-link-${id}`,
+    detailTitle: 'reseller-group-detail-title',
+    detailProblem: 'reseller-group-detail-problem',
+    detailRetryBtn: 'reseller-group-detail-retry-btn',
     addInstituteBtn: (id: string) => `reseller-group-add-institute-${id}`,
     addInstituteDialog: 'reseller-group-add-institute-dialog',
     addInstituteSelect: 'reseller-group-add-institute-select',
@@ -538,6 +542,7 @@ export const testIds = {
   // ── Reseller: institute detail ─────────────────────────────────────────
   resellerInstituteDetail: {
     firstAdminCard: 'reseller-institute-detail-first-admin-card',
+    setupProgress: 'reseller-institute-detail-setup-progress',
     usersTab: 'reseller-institute-users-tab',
     usersLoading: 'reseller-institute-users-loading',
     usersEmpty: 'reseller-institute-users-empty',
@@ -2149,11 +2154,32 @@ export const testIds = {
     title: 'reseller-institutes-title',
     table: 'reseller-institutes-table',
     card: (id: string) => `reseller-institute-card-${id}`,
+    nameCell: (id: string) => `institute-name-cell-${id}`,
+    loadError: 'reseller-institutes-load-error',
+    retryBtn: 'reseller-institutes-retry-btn',
+    filterSearch: 'reseller-institutes-filter-search',
+    filterGroup: 'reseller-institutes-filter-group',
+    filterState: 'reseller-institutes-filter-state',
+    filterDistrict: 'reseller-institutes-filter-district',
+    clearFiltersBtn: 'reseller-institutes-clear-filters-btn',
+    newGroup: 'reseller-institute-new-group',
+    viewBtn: (view: 'list' | 'grouped') => `reseller-institutes-view-${view}`,
+    groupedView: 'reseller-institutes-grouped',
+    groupToggle: (id: string) => `reseller-institutes-group-toggle-${id}`,
+    groupLink: (id: string) => `reseller-institutes-group-link-${id}`,
+    groupTable: (id: string) => `reseller-institutes-group-table-${id}`,
+    moreGroupsBtn: 'reseller-institutes-more-groups-btn',
     // Create form info popovers
     newFirstAdminFirstName: 'reseller-institute-new-first-admin-first-name',
     newFirstAdminLastName: 'reseller-institute-new-first-admin-last-name',
     newFirstAdminEmail: 'reseller-institute-new-first-admin-email',
     newFirstAdminPhone: 'reseller-institute-new-first-admin-phone',
+  },
+
+  // ── Shared: searchable single choice ───────────────────────────────────
+  searchCombobox: {
+    input: 'search-combobox-input',
+    option: (value: string) => `search-combobox-option-${value}`,
   },
 
   // ── Reseller: billing → plans ──────────────────────────────────────────

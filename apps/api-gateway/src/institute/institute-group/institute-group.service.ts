@@ -2,12 +2,16 @@ import { Injectable, Logger } from '@nestjs/common';
 import { BusinessException, ErrorCode, type SignedInUser } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { encodeCursor } from '../../common/pagination/relay-pagination.model';
+import { isUUID } from 'class-validator';
 import type { CreateInstituteGroupInput } from './dto/create-institute-group.input';
 import type { InstituteGroupFilterInput } from './dto/institute-group-filter.input';
 import type { UpdateInstituteGroupInput } from './dto/update-institute-group.input';
 import { InstituteGroupRepository } from './repositories/institute-group.repository';
-import type { GroupMembershipRecord, InstituteGroupRecord } from './repositories/types';
+import type {
+  GroupMembershipRecord,
+  InstituteGroupListRecord,
+  InstituteGroupRecord,
+} from './repositories/types';
 
 @Injectable()
 export class InstituteGroupService {
@@ -27,17 +31,38 @@ export class InstituteGroupService {
   }
 
   /** Groups the reseller owns or that contain its institutes, counting only its own institutes. */
-  async searchForReseller(resellerId: string, filter: InstituteGroupFilterInput) {
-    const { records, total } = await this.groupRepo.searchForReseller(
-      resellerId,
-      toSearchParams(filter),
-    );
+  async searchForReseller(
+    resellerId: string,
+    filter: InstituteGroupFilterInput & { ownedOnly?: boolean },
+  ) {
+    const { records, total } = await this.groupRepo.searchForReseller(resellerId, {
+      ...toSearchParams(filter),
+      ownerResellerId: filter.ownedOnly ? resellerId : undefined,
+    });
     const nodes = records.slice(0, pageSize(filter));
     const counts = await this.groupRepo.countInstitutesByGroupForReseller(
       resellerId,
       nodes.map((r) => r.id),
     );
     return toConnection(filter, records, total, counts);
+  }
+
+  /** The groups among these ids the reseller may read. */
+  async findByIdsForReseller(resellerId: string, ids: string[]): Promise<InstituteGroupRecord[]> {
+    return this.groupRepo.findByIdsForReseller(resellerId, ids);
+  }
+
+  /** A group the reseller may read, counting only its own institutes; else not found. */
+  async findForReseller(resellerId: string, id: string) {
+    const [group] = isUUID(id) ? await this.groupRepo.findByIdsForReseller(resellerId, [id]) : [];
+    if (!group) {
+      throw new BusinessException(
+        ErrorCode.INSTITUTE_GROUP_NOT_FOUND,
+        `Institute group ${id} not found`,
+      );
+    }
+    const counts = await this.groupRepo.countInstitutesByGroupForReseller(resellerId, [id]);
+    return { ...group, instituteCount: counts[id] ?? 0 };
   }
 
   async findById(id: string): Promise<InstituteGroupRecord> {
@@ -215,14 +240,14 @@ function toSearchParams(filter: InstituteGroupFilterInput) {
 
 function toConnection(
   filter: InstituteGroupFilterInput,
-  records: InstituteGroupRecord[],
+  records: InstituteGroupListRecord[],
   total: number,
   counts: Record<string, number>,
 ) {
   const limit = pageSize(filter);
   const edges = records.slice(0, limit).map((record) => ({
     node: { ...record, instituteCount: counts[record.id] ?? 0 },
-    cursor: encodeCursor({ id: record.id }),
+    cursor: record.cursor,
   }));
 
   return {

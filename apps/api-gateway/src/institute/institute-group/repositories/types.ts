@@ -39,10 +39,15 @@ export interface UpdateInstituteGroupData {
   version: number;
 }
 
+/** A row of a list, with the cursor the next page starts after. */
+export type InstituteGroupListRecord = InstituteGroupRecord & { cursor: string };
+
 export interface InstituteGroupSearchParams {
   search?: string;
   status?: string;
   type?: string;
+  /** Only groups this reseller owns. */
+  ownerResellerId?: string;
   first?: number;
   after?: string;
 }

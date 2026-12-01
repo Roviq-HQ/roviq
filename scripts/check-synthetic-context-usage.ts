@@ -123,6 +123,9 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/timetable/__tests__/timetable-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/__tests__/reseller-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-list.integration.spec.ts',
+  'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-pages.integration.spec.ts',
+  'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-subscriptions.integration.spec.ts',
   // ROV-205: isolated security-invariant fixtures and RLS-scoped predicate execution only.
   'apps/api-gateway/src/__tests__/user-groups-security-invariants.integration.spec.ts',
   'apps/api-gateway/src/files/repositories/file.drizzle-repository.ts',
@@ -142,6 +145,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   // ROV-300: isolated fixtures (institutes, files, link rows) for the sweeper tests only.
   'apps/api-gateway/src/files/__tests__/file-sweeper.integration.spec.ts',
   'apps/api-gateway/src/institute/academic-year/repositories/academic-year.drizzle-repository.ts',
+  'apps/api-gateway/src/admin/institute/__tests__/admin-institute-field.integration.spec.ts',
   'apps/api-gateway/src/admin/institute/admin-institute.loaders.ts',
   // ROV-184: integration fixtures (refresh tokens) for the tenant analytics query.
   'apps/api-gateway/src/admin/monitoring/tenant-analytics/__tests__/tenant-analytics.integration.spec.ts',

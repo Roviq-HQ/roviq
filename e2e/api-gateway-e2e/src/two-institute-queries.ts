@@ -66,6 +66,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'myInvoice.id': 'invoices',
   'reportCard.id': 'report_cards',
   'resellerGetInstitute.id': 'institutes',
+  'resellerGetInstituteGroup.id': 'institute_groups',
   'resellerGetTeamMember.membershipId': 'reseller_memberships',
   'section.id': 'sections',
   'standard.id': 'standards',
@@ -120,6 +121,7 @@ export const WITHOUT_DATA: Readonly<Record<string, string>> = {
   previewCertificate: 'the seed has no certificate template',
   reportCardInstance: 'the seeded report cards are drafts with no instance',
   reportCardPdf: 'the seeded report cards are drafts with no instance',
+  resellerGetInstituteGroup: 'the seed has no institute group',
 };
 
 /**

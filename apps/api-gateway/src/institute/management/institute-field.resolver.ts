@@ -5,9 +5,8 @@
  * institute. Reseller and platform parents come only from queries already
  * scoped to that caller; an institute caller may only resolve its own.
  */
-import { UseGuards } from '@nestjs/common';
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
-import { CurrentUser, GqlAuthGuard } from '@roviq/auth-backend';
+import { CurrentUser } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { InstituteService } from './institute.service';
@@ -17,7 +16,7 @@ import { InstituteBrandingModel } from './models/institute-branding.model';
 import { InstituteConfigModel } from './models/institute-config.model';
 import { InstituteIdentifierModel } from './models/institute-identifier.model';
 
-@UseGuards(GqlAuthGuard)
+// Guards do not run on field resolvers: each method checks the caller.
 @Resolver(() => InstituteModel)
 export class InstituteFieldResolver {
   constructor(private readonly instituteService: InstituteService) {}

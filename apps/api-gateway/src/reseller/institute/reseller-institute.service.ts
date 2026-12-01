@@ -3,11 +3,12 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { encodeCursor } from '../../common/pagination/relay-pagination.model';
+import { isUUID } from 'class-validator';
 import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
 import { InstituteService } from '../../institute/management/institute.service';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
 import type { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input';
+import type { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input';
 
 @Injectable()
 export class ResellerInstituteService {
@@ -52,29 +53,26 @@ export class ResellerInstituteService {
   }
 
   /** List institutes scoped to reseller via RLS */
-  async list(filter: {
-    search?: string;
-    status?: string;
-    type?: string;
-    first?: number;
-    after?: string;
-  }) {
+  async list(filter: ResellerInstituteFilterInput) {
     const resellerId = this.getResellerId();
+    if (filter.groupId && filter.ungrouped) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        'groupId and ungrouped cannot be used together',
+      );
+    }
     const limit = filter.first ?? 20;
 
     const { records, total } = await this.instituteRepo.searchByReseller(resellerId, {
-      search: filter.search,
-      status: filter.status,
-      type: filter.type,
+      ...filter,
       first: limit + 1,
-      after: filter.after,
     });
 
     const hasNextPage = records.length > limit;
     const nodes = hasNextPage ? records.slice(0, limit) : records;
     const edges = nodes.map((record) => ({
       node: record,
-      cursor: encodeCursor({ id: record.id }),
+      cursor: record.cursor,
     }));
 
     return {
@@ -97,6 +95,17 @@ export class ResellerInstituteService {
       throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, `Institute ${id} not found`);
     }
     return record;
+  }
+
+  /** Whether the institute is one of the reseller's, read under the reseller's own role. */
+  async isOwn(resellerId: string, id: string): Promise<boolean> {
+    return isUUID(id) && (await this.instituteRepo.findByReseller(resellerId, id)) !== null;
+  }
+
+  async assertOwn(resellerId: string, id: string): Promise<void> {
+    if (!(await this.isOwn(resellerId, id))) {
+      throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, `Institute ${id} not found`);
+    }
   }
 
   /** Suspend an active institute — full_management tier only */

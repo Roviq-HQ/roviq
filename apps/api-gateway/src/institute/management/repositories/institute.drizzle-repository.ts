@@ -35,15 +35,21 @@ import {
 } from 'drizzle-orm';
 import type Redis from 'ioredis';
 import { recordInstituteAccess } from '../../../auth/institute-access-cache';
-import { decodeCursor } from '../../../common/pagination/relay-pagination.model';
+import {
+  cursorTimestamp,
+  decodeCreatedAtCursor,
+  withCreatedAtCursor,
+} from '../../../common/pagination/relay-pagination.model';
 import { InstituteRepository } from './institute.repository';
 import { instituteColumns, instituteLiveColumns } from './institute-columns';
 import type {
   CreateInstituteData,
   DeletedInstituteRecord,
+  InstituteListRecord,
   InstituteRecord,
   InstituteSearchParams,
   InstituteStatistics,
+  ResellerInstituteSearchParams,
   UpdateInstituteOwnershipData,
 } from './types';
 
@@ -78,11 +84,21 @@ function buildSearchCondition(search: string | undefined): SQL | null {
   );
 }
 
-function buildCursorCondition(after: string | undefined): SQL | null {
-  if (!after) return null;
-  const cursor = decodeCursor(after);
-  if (!cursor.id) return null;
-  return sql`${institutesLive.id} > ${cursor.id as string}`;
+// The address holds a state as its key or as its English name ("Uttar Pradesh").
+const addressStateKey = sql`upper(replace(${institutesLive.address}->>'state', ' ', '_'))`;
+
+// The lists are sorted by creation time, then id. A cursor holds both, so it stays good when its
+// row is deleted or moves to another reseller.
+const LIST_ORDER = [asc(institutesLive.createdAt), asc(institutesLive.id)];
+const listColumns = {
+  ...instituteLiveColumns,
+  createdAtText: cursorTimestamp(institutesLive.createdAt),
+};
+
+function afterCursor(after: string | undefined): SQL | undefined {
+  if (!after) return undefined;
+  const { createdAt, id } = decodeCreatedAtCursor(after);
+  return sql`(${institutesLive.createdAt}, ${institutesLive.id}) > (${createdAt}::timestamptz, ${id}::uuid)`;
 }
 
 // SECURITY: the platform's and the reseller's institute queries. Most run as admin (no RLS):
@@ -99,7 +115,7 @@ export class InstituteDrizzleRepository extends InstituteRepository {
 
   async search(
     params: InstituteSearchParams,
-  ): Promise<{ records: InstituteRecord[]; total: number }> {
+  ): Promise<{ records: InstituteListRecord[]; total: number }> {
     const {
       search,
       status,
@@ -149,23 +165,20 @@ export class InstituteDrizzleRepository extends InstituteRepository {
       const searchCond = buildSearchCondition(search);
       if (searchCond) conditions.push(searchCond);
 
-      const cursorCond = buildCursorCondition(after);
-      if (cursorCond) conditions.push(cursorCond);
-
-      const where = conditions.length > 0 ? and(...conditions) : undefined;
+      const where = and(...conditions);
 
       const [totalResult, records] = await Promise.all([
         tx.select({ value: count() }).from(institutesLive).where(where),
         tx
-          .select(instituteLiveColumns)
+          .select(listColumns)
           .from(institutesLive)
-          .where(where)
-          .orderBy(asc(institutesLive.createdAt))
+          .where(and(where, afterCursor(after)))
+          .orderBy(...LIST_ORDER)
           .limit(first),
       ]);
 
       return {
-        records: records as InstituteRecord[],
+        records: records.map(withCreatedAtCursor) as InstituteListRecord[],
         total: totalResult[0]?.value ?? 0,
       };
     });
@@ -375,45 +388,42 @@ export class InstituteDrizzleRepository extends InstituteRepository {
 
   async searchByReseller(
     resellerId: string,
-    params: InstituteSearchParams,
-  ): Promise<{ records: InstituteRecord[]; total: number }> {
+    params: ResellerInstituteSearchParams,
+  ): Promise<{ records: InstituteListRecord[]; total: number }> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:institute'), async (tx) => {
       const conditions: SQL[] = [];
 
-      if (params.search) {
-        const pattern = `%${params.search}%`;
-        const searchCondition = or(
-          sql`${institutesLive.name}->>'en' ILIKE ${pattern}`,
-          ilike(institutesLive.code, pattern),
-        );
-        if (searchCondition) conditions.push(searchCondition);
-      }
+      const searchCondition = buildSearchCondition(params.search);
+      if (searchCondition) conditions.push(searchCondition);
       if (params.status) {
         conditions.push(sql`${institutesLive.status} = ${params.status}`);
       }
       if (params.type) {
         conditions.push(sql`${institutesLive.type} = ${params.type}`);
       }
-      if (params.after) {
-        const cursor = decodeCursor(params.after);
-        if (cursor.id) conditions.push(sql`${institutesLive.id} > ${cursor.id as string}`);
+      if (params.groupId) conditions.push(eq(institutesLive.groupId, params.groupId));
+      if (params.ungrouped) conditions.push(isNull(institutesLive.groupId));
+      if (params.state) conditions.push(sql`${addressStateKey} = ${params.state}`);
+      if (params.district?.trim()) {
+        const pattern = `%${escapeLikePattern(params.district.trim())}%`;
+        conditions.push(sql`${institutesLive.address}->>'district' ILIKE ${pattern}`);
       }
 
-      const where = conditions.length > 0 ? and(...conditions) : undefined;
+      const where = and(...conditions);
       const limit = params.first ?? 20;
 
       const [totalResult, records] = await Promise.all([
         tx.select({ value: count() }).from(institutesLive).where(where),
         tx
-          .select(instituteLiveColumns)
+          .select(listColumns)
           .from(institutesLive)
-          .where(where)
-          .orderBy(asc(institutesLive.createdAt))
+          .where(and(where, afterCursor(params.after)))
+          .orderBy(...LIST_ORDER)
           .limit(limit),
       ]);
 
       return {
-        records: records as InstituteRecord[],
+        records: records.map(withCreatedAtCursor) as InstituteListRecord[],
         total: totalResult[0]?.value ?? 0,
       };
     });

@@ -36,7 +36,10 @@
     "allStatuses": "All statuses",
     "allTypes": "All types",
     "allGroups": "All groups",
-    "groupPlaceholder": "Filter by group…"
+    "noGroup": "No group",
+    "state": "State",
+    "allStates": "All states",
+    "district": "District"
   },
   "empty": {
     "title": "No institutes found",
@@ -52,7 +55,6 @@
     "of": "of"
   },
   "pendingBanner": "Awaiting platform admin approval. You will be notified when approved.",
-  "setupBanner": "Institute setup is in progress.",
   "detail": {
     "title": "Institute Details",
     "tabs": {
@@ -144,8 +146,8 @@
       "SENIOR_SECONDARY": "Senior Secondary (Class 11–12)"
     },
     "group": "Institute Group",
-    "groupDescription": "Optional group (trust or chain) this institute belongs to.",
-    "groupPlaceholder": "Enter group name (optional)",
+    "groupDescription": "Optional. Lists the groups you manage; an institute can join one later too.",
+    "groupPlaceholder": "No group",
     "noGroup": "No group",
     "contact": "Contact Details",
     "address": "Address",
@@ -260,7 +262,29 @@
       "error": "Could not add the institute.",
       "notAllowed": "This institute already belongs to a group you do not manage."
     },
-    "managedByPlatform": "Managed by Roviq"
+    "managedByPlatform": "Managed by Roviq",
+    "loadFailed": "The groups could not be loaded",
+    "types": {
+      "TRUST": "Trust",
+      "SOCIETY": "Society",
+      "CHAIN": "Chain",
+      "FRANCHISE": "Franchise"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive",
+      "SUSPENDED": "Suspended"
+    },
+    "detail": {
+      "about": "About this group",
+      "institutes": "Your institutes in this group",
+      "managedBy": "Managed by",
+      "you": "Your reseller account",
+      "emptyHint": "Add institutes from the Institute Groups page.",
+      "notFound": "This group was not found",
+      "notFoundHint": "It may have been deleted, or none of your institutes is in it any more. Open Institute Groups to see the groups you have.",
+      "loadFailed": "The group could not be loaded"
+    }
   },
   "users": {
     "title": "Members",
@@ -280,5 +304,38 @@
       "SUSPENDED": "Suspended",
       "LOCKED": "Locked"
     }
+  },
+  "loadFailed": "The institutes could not be loaded",
+  "retry": "Try again",
+  "view": {
+    "label": "View",
+    "list": "List",
+    "grouped": "By group"
+  },
+  "grouped": {
+    "open": "Show the institutes of {group}",
+    "close": "Hide the institutes of {group}",
+    "openPage": "Open the page of {group}",
+    "count": "{count, plural, one {# institute} other {# institutes}}",
+    "empty": "No institutes in this group yet.",
+    "noMatch": "No institute here matches your filters.",
+    "moreGroups": "Show more groups"
+  },
+  "setup": {
+    "running": "Roviq is setting up this institute",
+    "waiting": "Setup starts by itself. This page shows each step as it happens; you can leave it and come back.",
+    "stepsDone": "{done} of {total} steps done",
+    "steps": {
+      "identity": "admin access",
+      "infrastructure": "services",
+      "configuration": "settings and the academic year",
+      "academic_structure": "classes, sections and subjects",
+      "demo_data": "demo data",
+      "complete": "last checks"
+    },
+    "completed": "Setup is complete",
+    "completedHint": "Roviq makes the institute active next. Until then its people cannot sign in.",
+    "failed": "Setup did not finish",
+    "failedHint": "The institute cannot be used yet. Tell Roviq support its name and code; they start the setup again."
   }
 }

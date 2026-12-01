@@ -2,6 +2,7 @@ import type { SignedInUser } from '@roviq/common-types';
 import type {
   CreateInstituteGroupData,
   GroupMembershipRecord,
+  InstituteGroupListRecord,
   InstituteGroupRecord,
   InstituteGroupSearchParams,
   UpdateInstituteGroupData,
@@ -13,7 +14,7 @@ export abstract class InstituteGroupRepository {
   abstract findForTenant(tenantId: string): Promise<InstituteGroupRecord | null>;
   abstract search(
     params: InstituteGroupSearchParams,
-  ): Promise<{ records: InstituteGroupRecord[]; total: number }>;
+  ): Promise<{ records: InstituteGroupListRecord[]; total: number }>;
   /** A group the reseller owns, or null — including when it exists but belongs to someone else. */
   abstract findOwnedByReseller(
     resellerId: string,
@@ -23,7 +24,12 @@ export abstract class InstituteGroupRepository {
   abstract searchForReseller(
     resellerId: string,
     params: InstituteGroupSearchParams,
-  ): Promise<{ records: InstituteGroupRecord[]; total: number }>;
+  ): Promise<{ records: InstituteGroupListRecord[]; total: number }>;
+  /** The groups among these ids the reseller may read, under reseller RLS. */
+  abstract findByIdsForReseller(
+    resellerId: string,
+    groupIds: string[],
+  ): Promise<InstituteGroupRecord[]>;
   abstract create(data: CreateInstituteGroupData): Promise<InstituteGroupRecord>;
   abstract update(id: string, data: UpdateInstituteGroupData): Promise<InstituteGroupRecord>;
   abstract updateStatus(id: string, status: string): Promise<InstituteGroupRecord>;

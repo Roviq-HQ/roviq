@@ -2,9 +2,11 @@ import type { InstituteStatus } from '@roviq/database';
 import type {
   CreateInstituteData,
   DeletedInstituteRecord,
+  InstituteListRecord,
   InstituteRecord,
   InstituteSearchParams,
   InstituteStatistics,
+  ResellerInstituteSearchParams,
   UpdateInstituteOwnershipData,
 } from './types';
 
@@ -14,7 +16,7 @@ export abstract class InstituteRepository {
   abstract findByIdIncludeDeleted(id: string): Promise<InstituteRecord | null>;
   abstract search(
     params: InstituteSearchParams,
-  ): Promise<{ records: InstituteRecord[]; total: number }>;
+  ): Promise<{ records: InstituteListRecord[]; total: number }>;
   abstract create(data: CreateInstituteData): Promise<InstituteRecord>;
   abstract updateStatus(id: string, status: InstituteStatus): Promise<InstituteRecord>;
   /** Platform-admin only: reassign reseller and/or institute group. `null` removes assignment. */
@@ -28,8 +30,8 @@ export abstract class InstituteRepository {
   abstract listDeleted(): Promise<DeletedInstituteRecord[]>;
   abstract searchByReseller(
     resellerId: string,
-    params: InstituteSearchParams,
-  ): Promise<{ records: InstituteRecord[]; total: number }>;
+    params: ResellerInstituteSearchParams,
+  ): Promise<{ records: InstituteListRecord[]; total: number }>;
   abstract findByReseller(resellerId: string, id: string): Promise<InstituteRecord | null>;
   abstract statisticsByReseller(
     resellerId: string,
