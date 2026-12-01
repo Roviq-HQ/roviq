@@ -166,6 +166,9 @@ an announced restriction (`RESTRICTION_ANNOUNCED`: nothing is blocked yet).
    and has room under its cap.
 2. Resolve the restriction in the provider's console with the institute, then activate the sender.
 3. `RESTRICTION_ANNOUNCED`: act before its date; the console names it.
+4. A restriction that does not say what it restricts is taken as one of sending, and blocks. When
+   the console shows that only something else is restricted (calls, adding numbers), activate the
+   senders at once.
 
 ## Sender flagged
 

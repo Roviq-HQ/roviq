@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import {
   ForbiddenException,
+  Logger,
   NotFoundException,
   type RawBodyRequest,
   UnauthorizedException,
@@ -10,6 +11,7 @@ import { createMock } from '@roviq/testing';
 import type { Request } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WhatsAppCloud } from '../../delivery/whatsapp/whatsapp-cloud';
+import { Clock } from '../../delivery/whatsapp/whatsapp-route';
 import { MessagingAccountEvents } from '../../services/messaging-account-events.service';
 import { WhatsAppWebhookService } from '../../services/whatsapp-webhook.service';
 import { NotificationMetrics } from '../../telemetry/notification-metrics';
@@ -67,7 +69,7 @@ describe('WhatsAppWebhookController', () => {
   let accounts: ReturnType<typeof createMock<MessagingAccountEvents>>;
   let metrics: ReturnType<typeof createMock<NotificationMetrics>>;
   const newController = (provider: 'cloud' | 'log') =>
-    new WhatsAppWebhookController(cloud(provider), service, accounts, metrics);
+    new WhatsAppWebhookController(cloud(provider), service, accounts, metrics, new Clock());
 
   beforeEach(() => {
     service = createMock<WhatsAppWebhookService>({
@@ -175,6 +177,35 @@ describe('WhatsAppWebhookController', () => {
         expect.objectContaining({ providerNumberId: NUMBER_ID }),
       ]);
       expect(accounts.handle).toHaveBeenCalledWith([]);
+    });
+
+    it('should handle every field when one fails, and then answer 500', async () => {
+      accounts.handle.mockRejectedValue(new Error('database down'));
+      service.handle.mockRejectedValue(new AggregateError([new Error('a'), new Error('b')]));
+
+      await expect(controller.receive(request(BODY), sign(BODY))).rejects.toMatchObject({
+        errors: [{ message: 'database down' }, { message: 'a' }, { message: 'b' }],
+      });
+
+      expect(service.handle).toHaveBeenCalled();
+      expect(service.handleTemplateEvents).toHaveBeenCalled();
+      expect(service.handlePreferences).toHaveBeenCalled();
+    });
+
+    it('should count a handled field it cannot read, and log its name only', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+      await expect(
+        signed([
+          { field: 'security', value: { note: 'a private note' } },
+          { field: 'user_preferences', value: 'a private note' },
+        ]),
+      ).resolves.toBe('ok');
+
+      expect(metrics.webhookIgnored.mock.calls).toEqual([['unparsed'], ['unparsed']]);
+      expect(warn.mock.calls.flat().join(' ')).toMatch(/security.*user_preferences/);
+      expect(warn.mock.calls.flat().join(' ')).not.toContain('private');
+      warn.mockRestore();
     });
 
     it('should not exist when the provider is not configured', async () => {

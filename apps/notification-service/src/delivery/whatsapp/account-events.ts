@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { MessagingAccountAlert } from '@roviq/common-types';
 import { z } from 'zod';
-import type { WebhookChange } from './webhook-changes';
+import { notAfter, type WebhookChange } from './webhook-changes';
 
 /** The webhook fields about accounts and their numbers (ROV-334). */
 export const ACCOUNT_FIELDS = [
@@ -36,13 +36,17 @@ interface Outcome {
   dailyLimit?: number | null;
   /** Only the listed, non-personal keys of the field. */
   detail: Detail;
+  /** A limit was given that cannot be read: nothing is written for it. */
+  unreadableLimit?: boolean;
 }
 
 export interface AccountEvent extends Outcome {
   providerAccountId: string;
   field: AccountField;
   eventKey: string;
+  /** When the provider says it happened, never after it arrived; null when it gave no time. */
   occurredAt: Date | null;
+  receivedAt: Date;
 }
 
 const UNKNOWN = 'UNKNOWN';
@@ -65,20 +69,32 @@ const detailOf = (entries: Record<string, string | number | string[] | null | un
 
 const digitsOf = (raw: string | undefined) => raw?.replace(/\D/g, '') || null;
 
-/** `TIER_2K` → 2000, unlimited → null; undefined when it says nothing about the limit. */
-export function dailyLimitOf(raw: unknown): number | null | undefined {
-  if (typeof raw === 'number') return raw > 0 ? Math.floor(raw) : null;
-  const word = codeOf(raw);
-  if (word === null) return undefined;
-  if (word === 'TIER_UNLIMITED') return null;
-  const match = /^(?:TIER_)?(\d{1,7})(K?)$/.exec(word);
-  if (!match) return undefined;
-  const limit = Number(match[1]) * (match[2] === 'K' ? 1000 : 1);
-  return limit > 0 ? limit : null;
+/** The largest value of a PostgreSQL integer column. */
+const MAX_LIMIT = 2_147_483_647;
+
+/**
+ * `TIER_2K` → 2000, unlimited (the word, or the number -1) → null, undefined when nothing is said,
+ * `unreadable` for anything else.
+ */
+export function dailyLimitOf(raw: unknown): number | null | undefined | 'unreadable' {
+  if (raw === undefined || raw === null || raw === 'TIER_NOT_SET') return undefined;
+  if (raw === -1 || raw === 'TIER_UNLIMITED') return null;
+  const match = /^(?:TIER_)?(\d{1,10})(K?)$/.exec(String(codeOf(raw) ?? ''));
+  const value =
+    typeof raw === 'number' ? raw : Number(match?.[1]) * (match?.[2] === 'K' ? 1000 : 1);
+  return Number.isInteger(value) && value >= 1 && value <= MAX_LIMIT ? value : 'unreadable';
+}
+
+/** The first of the given fields that says anything about the limit. */
+function readLimit(...given: unknown[]): Pick<Outcome, 'dailyLimit' | 'unreadableLimit'> {
+  const said = given.map(dailyLimitOf).find((limit) => limit !== undefined);
+  if (said === undefined) return {};
+  return said === 'unreadable' ? { unreadableLimit: true } : { dailyLimit: said };
 }
 
 const text = z.string().nullish().catch(undefined);
-const limit = z.union([z.string(), z.number()]).nullish().catch(undefined);
+/** Read by `dailyLimitOf`, which tells an absent limit from an unreadable one. */
+const limit = z.unknown().optional();
 
 const LOW_QUALITY: ReadonlySet<string> = new Set(['LOW', 'RED']);
 
@@ -94,12 +110,7 @@ const qualitySchema = z.looseObject({
 function qualityUpdate(v: z.infer<typeof qualitySchema>): Outcome {
   const kind = kindOf(v.event);
   // On a throughput change the old field names the throughput, not a messaging limit.
-  const ofBusiness = dailyLimitOf(v.max_daily_conversations_per_business);
-  // On a throughput change the old field names the throughput, not a messaging limit.
-  const dailyLimit =
-    ofBusiness === undefined && !kind.startsWith('THROUGHPUT')
-      ? dailyLimitOf(v.current_limit)
-      : ofBusiness;
+  const oldField = kind.startsWith('THROUGHPUT') ? undefined : v.current_limit;
   const rating = codeOf(v.quality_rating) ?? codeOf(v.new_quality_score);
   const quality =
     kind === 'FLAGGED' ? 'FLAGGED' : (rating ?? (kind === 'UNFLAGGED' ? null : undefined));
@@ -115,7 +126,7 @@ function qualityUpdate(v: z.infer<typeof qualitySchema>): Outcome {
             ? MessagingAccountAlert.LIMIT_LOWERED
             : null,
     ...(quality === undefined ? {} : { quality }),
-    ...(dailyLimit === undefined ? {} : { dailyLimit }),
+    ...readLimit(v.max_daily_conversations_per_business, oldField),
     detail: detailOf({
       limit: codeOf(v.max_daily_conversations_per_business) ?? codeOf(v.current_limit),
       quality: rating,
@@ -258,18 +269,18 @@ const capabilitySchema = z.looseObject({
 });
 
 function businessCapability(v: z.infer<typeof capabilitySchema>): Outcome {
-  const perBusiness = dailyLimitOf(v.max_daily_conversations_per_business);
-  const daily =
-    perBusiness === undefined ? dailyLimitOf(v.max_daily_conversation_per_phone) : perBusiness;
+  const daily = readLimit(
+    v.max_daily_conversations_per_business,
+    v.max_daily_conversation_per_phone,
+  );
+  const numbers = readLimit(v.max_phone_numbers_per_waba, v.max_phone_numbers_per_business);
   return {
     kind: 'CAPABILITY',
     alert: null,
-    ...(daily === undefined ? {} : { dailyLimit: daily }),
+    ...daily,
     detail: detailOf({
-      limit: daily === null ? 'UNLIMITED' : daily,
-      numbers:
-        dailyLimitOf(v.max_phone_numbers_per_waba) ??
-        dailyLimitOf(v.max_phone_numbers_per_business),
+      limit: daily.dailyLimit === null ? 'UNLIMITED' : daily.dailyLimit,
+      numbers: numbers.dailyLimit,
     }),
   };
 }
@@ -320,15 +331,46 @@ export const ACCOUNT_HANDLERS: Record<AccountField, (value: unknown) => Outcome 
   security: handler(securitySchema, security),
 };
 
-/** Anything not understood is dropped, never thrown on. */
-export function parseAccountEvents(changes: readonly WebhookChange[]): AccountEvent[] {
-  return changes.flatMap(({ accountId, time, field, value }) => {
-    if (accountId === null || !isAccountField(field)) return [];
-    const outcome = ACCOUNT_HANDLERS[field](value);
-    if (outcome === null) return [];
-    const eventKey = createHash('sha256')
-      .update(JSON.stringify([accountId, field, time?.getTime() ?? null, value]))
-      .digest('hex');
-    return [{ ...outcome, providerAccountId: accountId, field, eventKey, occurredAt: time }];
-  });
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * What makes two events the same one. Without a time it is the hour they arrived in: the provider
+ * repeats a failed call soonest, so repeats still collapse, while a second restriction that looks
+ * like the first is missed for an hour at most, not a day. A later repeat acts again, which can
+ * only block a sender, never activate one.
+ */
+function eventKeyOf({ accountId, field, time, receivedAt, value }: WebhookChange): string {
+  const when =
+    time === null ? `hour ${Math.floor(receivedAt.getTime() / HOUR_MS)}` : time.getTime();
+  return createHash('sha256')
+    .update(JSON.stringify([accountId, field, when, value]))
+    .digest('hex');
+}
+
+/** Never throws. `unparsed`: the field of each change, or limit, that could not be read. */
+export function parseAccountEvents(changes: readonly WebhookChange[]): {
+  events: AccountEvent[];
+  unparsed: AccountField[];
+} {
+  const events: AccountEvent[] = [];
+  const unparsed: AccountField[] = [];
+  for (const change of changes) {
+    const { accountId, time, receivedAt, field, value } = change;
+    if (!isAccountField(field)) continue;
+    const outcome = accountId === null ? null : ACCOUNT_HANDLERS[field](value);
+    if (accountId === null || outcome === null) {
+      unparsed.push(field);
+      continue;
+    }
+    if (outcome.unreadableLimit) unparsed.push(field);
+    events.push({
+      ...outcome,
+      providerAccountId: accountId,
+      field,
+      eventKey: eventKeyOf(change),
+      occurredAt: time === null ? null : notAfter(time, receivedAt),
+      receivedAt,
+    });
+  }
+  return { events, unparsed };
 }

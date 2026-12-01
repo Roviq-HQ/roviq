@@ -9,7 +9,7 @@ import {
   SYSTEM_USER_ID,
   withAdmin,
 } from '@roviq/database';
-import { and, asc, count, eq, gt, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { AccountEvent } from '../delivery/whatsapp/account-events';
 import {
   type AccountAlertCount,
@@ -36,8 +36,7 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
       if (senders.length === 0) return { kind: 'unknown_account' };
       const { alert, blockIds } = decide(senders);
       const concerned = senders.filter((sender) => sender.concerned);
-      // Kept with the event, so a late older event about the same number is recognised.
-      const aboutSender = event.number != null ? (concerned[0]?.id ?? null) : null;
+      const aboutSender = event.number === undefined ? undefined : concerned[0]?.id;
       const stored = await tx
         .insert(messagingAccountEvents)
         .values({
@@ -46,16 +45,28 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
           kind: event.kind,
           eventKey: event.eventKey,
           alert,
-          detail: { ...event.detail, ...(aboutSender === null ? {} : { senderId: aboutSender }) },
+          // `senderId` and `reads` tell a late event what a newer one wrote, and for whom.
+          detail: {
+            ...event.detail,
+            ...(aboutSender === undefined ? {} : { senderId: aboutSender }),
+            ...(concerned.length === 0 ? {} : readsOf(event)),
+          },
           occurredAt: event.occurredAt,
+          receivedAt: event.receivedAt,
         })
         .onConflictDoNothing()
         .returning({ id: messagingAccountEvents.id });
-      if (stored.length === 0) return { kind: 'duplicate' };
+      if (stored.length === 0) {
+        const blocked = event.blocks
+          ? senders.filter(({ status }) => status === MessagingSenderStatus.BLOCKED)
+          : [];
+        return {
+          kind: 'duplicate',
+          blocked: blocked.map(({ id, provider }) => ({ id, provider })),
+        };
+      }
 
-      const limitChanged = (await this.isOutdated(tx, event, aboutSender))
-        ? []
-        : await this.applyReadings(tx, event, concerned);
+      const limitChanged = await this.applyReadings(tx, event, concerned);
       if (blockIds.length > 0) {
         await tx
           .update(messagingSenders)
@@ -91,7 +102,7 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
     );
   }
 
-  /** The account's live senders in id order, locked until the commit. */
+  /** The account's live senders in id order, locked until the commit; a send may still refer to them. */
   private async lockSenders(tx: DrizzleDB, event: AccountEvent): Promise<AccountSenderState[]> {
     const rows = await tx
       .select({
@@ -111,34 +122,37 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
         ),
       )
       .orderBy(asc(messagingSenders.id))
-      .for('update');
+      .for('no key update');
+    const limit = await this.newerReadings(tx, event, 'limit');
+    const quality = await this.newerReadings(tx, event, 'quality');
     return rows.map(({ displayNumber, ...sender }) => ({
       ...sender,
       concerned: event.number === undefined || displayNumber.replace(/\D/g, '') === event.number,
+      limitOutdated: limit.has(null) || limit.has(sender.id),
+      qualityOutdated: quality.has(null) || quality.has(sender.id),
     }));
   }
 
-  /** The provider repeats events for days: a newer one of the same kind wins. */
-  private async isOutdated(
+  /** The senders a newer event wrote `reading` of; null stands for the whole account. */
+  private async newerReadings(
     tx: DrizzleDB,
     event: AccountEvent,
-    senderId: string | null,
-  ): Promise<boolean> {
-    if (event.occurredAt === null) return false;
+    reading: Reading,
+  ): Promise<Set<string | null>> {
+    if (!readsOf(event).reads?.includes(reading)) return new Set();
     const e = messagingAccountEvents;
-    const [newer] = await tx
-      .select({ id: e.id })
+    const at = event.occurredAt ?? event.receivedAt;
+    const rows = await tx
+      .select({ senderId: sql<string | null>`${e.detail} ->> 'senderId'` })
       .from(e)
       .where(
         and(
           eq(e.providerAccountId, event.providerAccountId),
-          eq(e.field, event.field),
-          gt(e.occurredAt, event.occurredAt),
-          senderId === null ? undefined : sql`${e.detail} ->> 'senderId' = ${senderId}`,
+          sql`COALESCE(${e.occurredAt}, ${e.receivedAt}) > ${at.toISOString()}::timestamptz`,
+          sql`${e.detail} @> ${JSON.stringify({ reads: [reading] })}::jsonb`,
         ),
-      )
-      .limit(1);
-    return newer !== undefined;
+      );
+    return new Set(rows.map(({ senderId }) => senderId));
   }
 
   private async applyReadings(
@@ -147,23 +161,32 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
     concerned: readonly AccountSenderState[],
   ): Promise<string[]> {
     const { quality, dailyLimit } = event;
-    if (concerned.length === 0 || (quality === undefined && dailyLimit === undefined)) return [];
-    await tx
-      .update(messagingSenders)
-      .set({
-        ...(quality === undefined ? {} : { qualityRating: quality }),
-        ...(dailyLimit === undefined ? {} : { providerDailyLimit: dailyLimit }),
-        updatedBy: SYSTEM_USER_ID,
-        version: sql`${messagingSenders.version} + 1`,
-      })
-      .where(
-        inArray(
-          messagingSenders.id,
-          concerned.map(({ id }) => id),
-        ),
-      );
-    return dailyLimit === undefined
-      ? []
-      : concerned.filter((s) => s.providerDailyLimit !== dailyLimit).map(({ id }) => id);
+    const limitChanged: string[] = [];
+    for (const sender of concerned) {
+      const writesLimit = dailyLimit !== undefined && !sender.limitOutdated;
+      const writesQuality = quality !== undefined && !sender.qualityOutdated;
+      if (!writesLimit && !writesQuality) continue;
+      await tx
+        .update(messagingSenders)
+        .set({
+          ...(writesQuality ? { qualityRating: quality } : {}),
+          ...(writesLimit ? { providerDailyLimit: dailyLimit } : {}),
+          updatedBy: SYSTEM_USER_ID,
+          version: sql`${messagingSenders.version} + 1`,
+        })
+        .where(eq(messagingSenders.id, sender.id));
+      if (writesLimit && sender.providerDailyLimit !== dailyLimit) limitChanged.push(sender.id);
+    }
+    return limitChanged;
   }
+}
+
+type Reading = 'limit' | 'quality';
+
+/** The readings an event carries, as its row keeps them. */
+function readsOf(event: AccountEvent): { reads?: Reading[] } {
+  const reads: Reading[] = [];
+  if (event.dailyLimit !== undefined) reads.push('limit');
+  if (event.quality !== undefined) reads.push('quality');
+  return reads.length > 0 ? { reads } : {};
 }

@@ -43,6 +43,8 @@ export const UNUSED_WEBHOOK_FIELDS = [
 ] as const;
 
 const OTHER = 'other';
+/** The metric label of a handled field whose value could not be read. */
+export const UNPARSED_LABEL = 'unparsed';
 
 /** The metric label of each change nothing handles; its value is not read. */
 export function ignoredFieldLabels(changes: readonly WebhookChange[]): string[] {

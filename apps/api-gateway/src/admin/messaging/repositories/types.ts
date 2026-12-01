@@ -63,9 +63,9 @@ export interface SmsUsageRecord {
   sentCount: number;
 }
 
-/** The newest event of a provider account. */
+/** The event to show for a sender. */
 export interface MessagingAccountEventRecord {
-  providerAccountId: string;
+  senderId: string;
   field: string;
   kind: string;
   alert: MessagingAccountAlert | null;

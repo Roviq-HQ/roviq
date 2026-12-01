@@ -75,11 +75,13 @@ const APP_SECRET = 'spec-app-secret';
 const NOON = new Date('2026-11-23T06:30:00.000Z');
 const T0 = 1_763_000_000;
 
-class NoonClock extends Clock {
+class SetClock extends Clock {
+  at = NOON;
   override now(): Date {
-    return NOON;
+    return this.at;
   }
 }
+const minutesLater = (minutes: number) => new Date(NOON.getTime() + minutes * 60_000);
 
 const randomDigits = () =>
   `9${Math.floor(Math.random() * 1e9)
@@ -104,6 +106,7 @@ describe('provider account and number events (integration)', () => {
   let controller: WhatsAppWebhookController;
   let breaker: ProviderBreaker;
   let cloud: WhatsAppCloud;
+  const clock = new SetClock();
   const metrics = new NotificationMetrics();
   const usage = createMock<SenderUsageAlerts>({ check: vi.fn() });
   const phone = randomDigits();
@@ -186,14 +189,14 @@ describe('provider account and number events (integration)', () => {
     const signature = `sha256=${createHmac('sha256', secret).update(rawBody).digest('hex')}`;
     return controller.receive(createMock<RawBodyRequest<Request>>({ rawBody }), signature);
   }
-  const entry = (account: string, field: string, value: unknown, time = T0) => ({
+  const entry = (account: string, field: string, value: unknown, time: number | null = T0) => ({
     entry: [{ id: account, time, changes: [{ field, value }] }],
   });
   const quality = (
     account: string,
     display: string,
     value: Record<string, unknown>,
-    time?: number,
+    time?: number | null,
   ) =>
     entry(
       account,
@@ -201,14 +204,14 @@ describe('provider account and number events (integration)', () => {
       { display_phone_number: display.replace('+', ''), ...value },
       time,
     );
-  const ban = (account: string, banState: string, time?: number) =>
+  const ban = (account: string, banState: string, time?: number | null) =>
     entry(
       account,
       'account_update',
       { event: 'DISABLED_UPDATE', ban_info: { waba_ban_state: banState } },
       time,
     );
-  const preference = (numberId: string, value: 'stop' | 'resume', timestamp: number) => ({
+  const preference = (numberId: string, value: 'stop' | 'resume', timestamp: unknown) => ({
     entry: [
       {
         id: ACCOUNT_A,
@@ -337,7 +340,6 @@ describe('provider account and number events (integration)', () => {
       }),
     );
     breaker = new ProviderBreaker(redis);
-    const clock = new NoonClock();
     const senders = new MessagingSenderDrizzleRepository(db);
     const templates = new MessagingTemplateDrizzleRepository(db);
     const sendability = new TemplateSendability(templates);
@@ -373,12 +375,14 @@ describe('provider account and number events (integration)', () => {
         metrics,
       ),
       metrics,
+      clock,
     );
   }, PLATFORM_SENDER_LOCK_WAIT_MS);
 
   beforeEach(async () => {
     await removeSenders();
     sentFrom.length = 0;
+    clock.at = NOON;
     vi.mocked(usage.check).mockClear();
   });
 
@@ -501,6 +505,157 @@ describe('provider account and number events (integration)', () => {
     });
   });
 
+  describe('readings in another order than they happened', () => {
+    const capability = (limit: number, time: number | null) =>
+      entry(
+        ACCOUNT_A,
+        'business_capability_update',
+        { max_daily_conversations_per_business: limit },
+        time,
+      );
+    const own = () => addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
+
+    it('keeps the newer limit whichever field it came under, and raises no alert for the older', async () => {
+      const { id, display } = await own();
+
+      await post(
+        quality(ACCOUNT_A, display, { event: 'UPGRADE', current_limit: 'TIER_10K' }, T0 + 60),
+      );
+      await post(capability(250, T0));
+      expect((await state(id)).limit).toBe(10_000);
+
+      await post(capability(2000, T0 + 120));
+      await post(
+        quality(ACCOUNT_A, display, { event: 'DOWNGRADE', current_limit: 'TIER_250' }, T0 + 90),
+      );
+      expect((await state(id)).limit).toBe(2000);
+      expect((await events()).map((e) => e.alert)).toEqual([null, null, 'LIMIT_LOWERED', null]);
+    });
+
+    it('applies an older limit when the newer event gave none, and an older flag not', async () => {
+      const { id, display } = await own();
+
+      await post(quality(ACCOUNT_A, display, { event: 'UNFLAGGED' }, T0 + 60));
+      await post(quality(ACCOUNT_A, display, { event: 'FLAGGED', current_limit: 'TIER_250' }, T0));
+
+      expect(await state(id)).toMatchObject({ limit: 250, quality: null });
+      expect((await events()).map((e) => e.alert)).toEqual([null, 'LIMIT_LOWERED']);
+    });
+
+    it("does not let one number's newer limit hide another's", async () => {
+      const first = await own();
+      const second = await addSender({ account: ACCOUNT_A, tenantId: instituteB.tenantId });
+
+      await post(quality(ACCOUNT_A, first.display, { current_limit: 'TIER_2K' }, T0 + 60));
+      await post(quality(ACCOUNT_A, second.display, { current_limit: 'TIER_250' }, T0));
+
+      expect([(await state(first.id)).limit, (await state(second.id)).limit]).toEqual([2000, 250]);
+    });
+
+    it('places an event without a time at its arrival, and one from the future too', async () => {
+      const { id } = await own();
+
+      await post(capability(250, 4_000_000_000));
+      clock.at = minutesLater(1);
+      await post(capability(2000, null));
+
+      expect((await state(id)).limit).toBe(2000);
+    });
+
+    it('still blocks for a restriction older than the report of its end', async () => {
+      const { id } = await own();
+
+      await post(ban(ACCOUNT_A, 'REINSTATE', T0 + 60));
+      await post(ban(ACCOUNT_A, 'DISABLE', T0));
+
+      expect((await state(id)).status).toBe('BLOCKED');
+    });
+  });
+
+  describe('a limit the column cannot hold', () => {
+    it.each([
+      0.5, 0, 2_147_483_648, 1e300,
+    ])('%s writes none, and the report after it in the same call is read', async (limit) => {
+      const { id, numberId } = await addSender({
+        account: ACCOUNT_A,
+        tenantId: instituteA.tenantId,
+      });
+      expect(await send()).toBe('SENT');
+      const { rows } = await superPool.query<{ message_id: string }>(
+        `SELECT provider_message_id AS message_id FROM notification_deliveries WHERE sender_id = $1`,
+        [id],
+      );
+      const ignored = vi.spyOn(metrics, 'webhookIgnored');
+
+      await expect(
+        post({
+          entry: [
+            {
+              id: ACCOUNT_A,
+              time: T0,
+              changes: [
+                {
+                  field: 'business_capability_update',
+                  value: { max_daily_conversations_per_business: limit },
+                },
+                {
+                  field: 'messages',
+                  value: {
+                    metadata: { phone_number_id: numberId },
+                    statuses: [{ id: rows[0]?.message_id, status: 'delivered' }],
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      ).resolves.toBe('ok');
+
+      expect((await state(id)).limit).toBeNull();
+      expect(ignored.mock.calls).toEqual([['unparsed']]);
+      ignored.mockRestore();
+      const delivered = await superPool.query(
+        `SELECT 1 FROM notification_deliveries WHERE sender_id = $1 AND status = 'DELIVERED'`,
+        [id],
+      );
+      expect(delivered.rowCount).toBe(1);
+    });
+  });
+
+  it('handles the rest of a call when one change fails in the database, and repeats safely', async () => {
+    const own = await addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
+    const other = await addSender({ account: ACCOUNT_P });
+    const call = {
+      entry: [
+        { id: ACCOUNT_A, time: T0, changes: ban(ACCOUNT_A, 'DISABLE').entry[0]?.changes },
+        { id: ACCOUNT_P, time: T0, changes: ban(ACCOUNT_P, 'DISABLE').entry[0]?.changes },
+        ...preference(own.numberId, 'stop', T0).entry,
+      ],
+    };
+    // The first event's row cannot be written: every other change is in a transaction of its own.
+    const failing = vi
+      .spyOn(MessagingAccountDrizzleRepository.prototype, 'record')
+      .mockRejectedValueOnce(new Error('database down'));
+
+    await expect(post(call)).rejects.toThrow('database down');
+    failing.mockRestore();
+
+    expect((await state(own.id)).status).toBe('ACTIVE');
+    expect((await state(other.id)).status).toBe('BLOCKED');
+    const optOuts = async () =>
+      (await superPool.query('SELECT 1 FROM messaging_opt_outs WHERE sender_id = $1', [own.id]))
+        .rowCount;
+    expect(await optOuts()).toBe(1);
+    const otherAfter = await state(other.id);
+
+    await expect(post(call)).resolves.toBe('ok');
+
+    expect((await state(own.id)).status).toBe('BLOCKED');
+    expect(await state(other.id)).toEqual(otherAfter);
+    expect(await optOuts()).toBe(1);
+    expect(await events()).toHaveLength(2);
+  });
+
   describe('a restricted account', () => {
     it("blocks every sender of it, and the institute's next message goes through the platform's", async () => {
       const own = await addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
@@ -562,6 +717,37 @@ describe('provider account and number events (integration)', () => {
 
       expect(await state(own.id)).toEqual({ ...after, status: 'ACTIVE' });
       expect(await events()).toHaveLength(1);
+    });
+
+    it('opens the breaker again when a repeat finds the sender still blocked', async () => {
+      const own = await addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
+      await post(ban(ACCOUNT_A, 'DISABLE'));
+      await redis.del(...senderResetKeys(own.id));
+      expect((await breaker.allow(`sender:${own.id}`)).ok).toBe(true);
+
+      await post(ban(ACCOUNT_A, 'DISABLE'));
+
+      expect((await breaker.allow(`sender:${own.id}`)).ok).toBe(false);
+      expect(await events()).toHaveLength(1);
+    });
+
+    it('is blocked again by a second restriction that carries no time, and not by a repeat', async () => {
+      const own = await addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
+      const activate = () =>
+        superPool.query(`UPDATE messaging_senders SET status = 'ACTIVE' WHERE id = $1`, [own.id]);
+      await post(ban(ACCOUNT_A, 'DISABLE', null));
+      expect((await state(own.id)).status).toBe('BLOCKED');
+      await activate();
+
+      clock.at = minutesLater(10);
+      await post(ban(ACCOUNT_A, 'DISABLE', null));
+      expect((await state(own.id)).status).toBe('ACTIVE');
+
+      await post(ban(ACCOUNT_A, 'REINSTATE', null));
+      clock.at = minutesLater(120);
+      await post(ban(ACCOUNT_A, 'DISABLE', null));
+      expect((await state(own.id)).status).toBe('BLOCKED');
+      expect((await events()).map((e) => e.alert)).toEqual(['RESTRICTED', 'LIFTED', 'RESTRICTED']);
     });
 
     it('is blocked again by a new restriction', async () => {
@@ -705,6 +891,39 @@ describe('provider account and number events (integration)', () => {
         { action: 'STOP', scope: 'MARKETING' },
         { action: 'START', scope: 'MARKETING' },
       ]);
+    });
+
+    it('reads a choice without a usable time as made now, however often it changes', async () => {
+      const own = await addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
+      const actions = async () =>
+        (
+          await superPool.query<{ action: string }>(
+            'SELECT action FROM messaging_opt_outs WHERE sender_id = $1 ORDER BY id',
+            [own.id],
+          )
+        ).rows.map(({ action }) => action);
+
+      for (const [value, timestamp] of [
+        ['stop', undefined],
+        ['stop', 'soon'],
+        ['resume', undefined],
+        ['stop', undefined],
+      ] as const) {
+        await post(preference(own.numberId, value, timestamp));
+      }
+
+      expect(await actions()).toEqual(['STOP', 'START', 'STOP']);
+      expect(await send(instituteA, 'MARKETING')).toBe('opted_out');
+    });
+
+    it('does not let a choice dated in the future outlast a later one', async () => {
+      const own = await addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
+
+      await post(preference(own.numberId, 'resume', 4_000_000_000));
+      clock.at = minutesLater(5);
+      await post(preference(own.numberId, 'stop', NOON.getTime() + 60_000));
+
+      expect(await send(instituteA, 'MARKETING')).toBe('opted_out');
     });
 
     it("keeps the choice to that number: another sender's marketing still reaches them", async () => {

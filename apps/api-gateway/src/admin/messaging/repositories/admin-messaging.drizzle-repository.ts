@@ -327,22 +327,31 @@ export class AdminMessagingDrizzleRepository extends AdminMessagingRepository {
 
   async latestAccountEvents(
     ctx: PlatformContext,
-    providerAccountIds: readonly string[],
+    senderIds: readonly string[],
   ): Promise<MessagingAccountEventRecord[]> {
-    if (providerAccountIds.length === 0) return [];
+    if (senderIds.length === 0) return [];
     const e = messagingAccountEvents;
+    const s = messagingSendersLive;
+    const aboutSender = sql`${e.detail} ->> 'senderId'`;
     return withAdmin(this.db, ctx, (tx) =>
       tx
-        .selectDistinctOn([e.providerAccountId], {
-          providerAccountId: e.providerAccountId,
+        .selectDistinctOn([s.id], {
+          senderId: s.id,
           field: e.field,
           kind: e.kind,
           alert: e.alert,
           receivedAt: e.receivedAt,
         })
-        .from(e)
-        .where(inArray(e.providerAccountId, [...providerAccountIds]))
-        .orderBy(e.providerAccountId, desc(e.receivedAt), desc(e.id)),
+        .from(s)
+        .innerJoin(
+          e,
+          and(
+            eq(e.providerAccountId, s.providerAccountId),
+            sql`(${aboutSender} IS NULL OR ${aboutSender} = ${s.id}::text)`,
+          ),
+        )
+        .where(inArray(s.id, [...senderIds]))
+        .orderBy(s.id, sql`(${e.alert} IS NULL)`, desc(e.receivedAt), desc(e.id)),
     );
   }
 

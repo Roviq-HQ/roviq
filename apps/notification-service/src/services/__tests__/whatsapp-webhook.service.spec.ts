@@ -115,6 +115,51 @@ describe('WhatsAppWebhookService', () => {
     );
   });
 
+  describe('one item that fails', () => {
+    const receipt = (messageId: string) => ({
+      messageId,
+      status: 'delivered' as const,
+      recipientPhone: PHONE,
+      providerUserId: null,
+      providerErrorCode: null,
+    });
+
+    it('should not keep the reports after it, nor the next number, from being handled', async () => {
+      inbound.recordReceipt.mockRejectedValueOnce(new Error('database down'));
+      const batch = { providerNumberId: NUMBER_ID, messages: [] };
+
+      await expect(
+        service.handle([
+          { ...batch, receipts: [receipt('m1'), receipt('m2')] },
+          { ...batch, receipts: [receipt('m3')] },
+        ]),
+      ).rejects.toThrow('database down');
+
+      expect(inbound.recordReceipt.mock.calls.map(([r]) => r.providerMessageId)).toEqual([
+        'm1',
+        'm2',
+        'm3',
+      ]);
+    });
+
+    it('should not keep a template event or a resync from being handled', async () => {
+      const event: TemplateEvent = {
+        providerAccountId: 'acct-1',
+        name: 'attendance_absent_v1',
+        language: 'en',
+        field: 'message_template_status_update',
+        change: { status: 'APPROVED' },
+        resync: true,
+      };
+      templates.applyEvent.mockRejectedValueOnce(new Error('database down'));
+
+      await expect(service.handleTemplateEvents([event, event])).rejects.toThrow('database down');
+
+      expect(templates.applyEvent).toHaveBeenCalledTimes(2);
+      expect(starter.start).toHaveBeenCalledWith('acct-1');
+    });
+  });
+
   describe('marketing preferences', () => {
     const preference = (over: Partial<MarketingPreference> = {}): MarketingPreference => ({
       providerNumberId: NUMBER_ID,
@@ -127,7 +172,8 @@ describe('WhatsAppWebhookService', () => {
     });
 
     it('should store the choice for the sender of the number, with the time the person chose', async () => {
-      await service.handlePreferences([preference(), preference({ eventId: 'event-2', at: null })]);
+      const arrival = new Date('2026-11-23T10:00:00.000Z');
+      await service.handlePreferences([preference(), preference({ eventId: null, at: arrival })]);
 
       expect(inbound.recordMarketingPreference).toHaveBeenNthCalledWith(1, 'sender-1', 'event-1', {
         person: { phone: PHONE, providerUserId: null },
@@ -137,8 +183,8 @@ describe('WhatsAppWebhookService', () => {
       expect(inbound.recordMarketingPreference).toHaveBeenNthCalledWith(
         2,
         'sender-1',
-        'event-2',
-        expect.objectContaining({ at: clock.now() }),
+        null,
+        expect.objectContaining({ at: arrival }),
       );
       expect(sendText).not.toHaveBeenCalled();
     });

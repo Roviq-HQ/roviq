@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   DRIZZLE_DB,
@@ -118,7 +119,7 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
 
   async recordMarketingPreference(
     senderId: string,
-    eventId: string,
+    eventId: string | null,
     preference: { person: InboundPerson; action: 'STOP' | 'START'; at: Date },
   ): Promise<void> {
     const { person, action, at } = preference;
@@ -126,7 +127,13 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
       const phone = person.phone ?? (await this.phoneOf(tx, senderId, person.providerUserId));
       const known: InboundPerson = { phone, providerUserId: person.providerUserId };
       const kind = action === 'STOP' ? 'marketing_opt_out' : 'marketing_opt_in';
-      if (!(await this.insertEvent(tx, senderId, eventId, kind, known))) return;
+      if (
+        eventId === null &&
+        (await this.latestAction(tx, senderId, known, 'MARKETING')) === action
+      )
+        return;
+      const fresh = await this.insertEvent(tx, senderId, eventId ?? randomUUID(), kind, known);
+      if (!fresh) return;
       await tx.insert(messagingOptOuts).values({
         senderId,
         channel: 'WHATSAPP',
@@ -190,26 +197,35 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
     senderId: string,
     person: InboundPerson,
   ): Promise<boolean> {
+    return (await this.latestAction(tx, senderId, person, 'ALL')) === 'STOP';
+  }
+
+  private async latestAction(
+    tx: DrizzleDB,
+    senderId: string,
+    person: InboundPerson,
+    scope: 'ALL' | 'MARKETING',
+  ): Promise<string | null> {
     const who = or(
       person.phone === null ? undefined : eq(messagingOptOuts.recipientPhone, person.phone),
       person.providerUserId === null
         ? undefined
         : eq(messagingOptOuts.providerUserId, person.providerUserId),
     );
-    if (who === undefined) return false;
+    if (who === undefined) return null;
     const [latest] = await tx
       .select({ action: messagingOptOuts.action })
       .from(messagingOptOuts)
       .where(
         and(
           inArray(messagingOptOuts.senderId, sameNumberSenderIds(tx, senderId)),
-          eq(messagingOptOuts.scope, 'ALL'),
+          eq(messagingOptOuts.scope, scope),
           who,
         ),
       )
       .orderBy(desc(messagingOptOuts.createdAt), desc(messagingOptOuts.id))
       .limit(1);
-    return latest?.action === 'STOP';
+    return latest?.action ?? null;
   }
 
   /** The number an earlier event of this sender tied to the provider's user id. */

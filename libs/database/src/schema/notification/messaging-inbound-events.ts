@@ -26,7 +26,10 @@ export const messagingInboundEvents = pgTable(
       .references(() => messagingSenders.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
     /** The provider's id of the event; for a delivery report, the message id and the status. */
     providerEventId: text('provider_event_id').notNull(),
-    /** `receipt` (a delivery report), `opt_out` (a stop request) or `message` (anything else). */
+    /**
+     * `receipt` (a delivery report), `opt_out` / `opt_in` (STOP and START), `marketing_opt_out` /
+     * `marketing_opt_in` (a choice about marketing messages) or `message` (anything else).
+     */
     kind: text().notNull(),
     recipientPhone: text('recipient_phone'),
     providerUserId: text('provider_user_id'),

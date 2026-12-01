@@ -273,7 +273,7 @@ describe('WhatsApp template sync (integration)', () => {
       buttonPath: 'x',
     };
     const apply = async (body: unknown) => {
-      for (const e of parseTemplateEvents(webhookChanges(body))) {
+      for (const e of parseTemplateEvents(webhookChanges(body, new Date()))) {
         await templates.applyEvent(e.providerAccountId, e.name, e.language, e.change);
       }
     };
@@ -297,19 +297,26 @@ describe('WhatsApp template sync (integration)', () => {
       ['template_category_update', { new_category: 'MARKETING' }],
     ] as const) {
       for (const e of parseTemplateEvents(
-        webhookChanges({
-          entry: [
-            {
-              id: account,
-              changes: [
-                {
-                  field,
-                  value: { message_template_name: name, message_template_language: 'hi', ...value },
-                },
-              ],
-            },
-          ],
-        }),
+        webhookChanges(
+          {
+            entry: [
+              {
+                id: account,
+                changes: [
+                  {
+                    field,
+                    value: {
+                      message_template_name: name,
+                      message_template_language: 'hi',
+                      ...value,
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+          new Date(),
+        ),
       )) {
         await templates.applyEvent(e.providerAccountId, e.name, e.language, e.change);
       }

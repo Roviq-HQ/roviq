@@ -146,7 +146,7 @@ export class NotificationMetrics {
     this.deferrals.add(1, { [L.CHANNEL]: channel, [L.REASON]: reasonLabel(reason) });
   }
 
-  /** `field` is a name from the code's list or `other`, never the provider's own text. */
+  /** `field` is a name from the code's list, `other` or `unparsed`, never the provider's own text. */
   webhookIgnored(field: string): void {
     this.ignored.add(1, { [L.FIELD]: field });
   }

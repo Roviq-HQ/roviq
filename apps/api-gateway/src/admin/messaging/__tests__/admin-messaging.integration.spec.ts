@@ -1254,6 +1254,54 @@ describe('admin messaging senders (integration)', () => {
             receivedAt: expect.any(String),
           },
         });
+        for (const token of [instituteToken, resellerToken]) {
+          expect(await read(token)).toEqual({ row: undefined, code: 'FORBIDDEN' });
+        }
+      } finally {
+        await superPool.query(
+          'DELETE FROM messaging_account_events WHERE provider_account_id = $1',
+          [account],
+        );
+      }
+    });
+
+    it('should leave out an event about another number of the account, and prefer one that alerts', async () => {
+      const account = `8${Date.now()}`;
+      const add = (tenantId: string, displayNumber: string) =>
+        registerOk({
+          tenantId,
+          providerNumberId: providerNumber(),
+          displayNumber,
+          accessToken: newToken(),
+          dailyCap: 1000,
+          providerAccountId: account,
+        });
+      const first = await add(instA.tenantId, '+919800000046');
+      const second = await add(instB.tenantId, '+919800000047');
+      const addEvent = (kind: string, alert: string | null, minutesAgo: number, about?: string) =>
+        superPool.query(
+          `INSERT INTO messaging_account_events
+             (provider_account_id, field, kind, event_key, alert, detail, received_at)
+           VALUES ($1, 'account_update', $2, $2, $3, $4, now() - make_interval(mins => $5))`,
+          [account, kind, alert, JSON.stringify(about ? { senderId: about } : {}), minutesAgo],
+        );
+      const shown = async () => {
+        const res = await gql<{
+          adminMessagingSenders: Array<{ id: string; latestAccountEvent: { kind: string } | null }>;
+        }>('query { adminMessagingSenders { id latestAccountEvent { kind } } }', adminToken);
+        const rows = res.data?.adminMessagingSenders ?? [];
+        return [first, second].map(
+          ({ id }) => rows.find((row) => row.id === id)?.latestAccountEvent?.kind,
+        );
+      };
+      try {
+        await addEvent('HISTORY_OLD', null, 60);
+        expect(await shown()).toEqual(['HISTORY_OLD', 'HISTORY_OLD']);
+        await addEvent('RESTRICTED_ACCOUNT', 'RESTRICTED', 30);
+        await addEvent('HISTORY_NEW', null, 10);
+        expect(await shown()).toEqual(['RESTRICTED_ACCOUNT', 'RESTRICTED_ACCOUNT']);
+        await addEvent('FLAGGED_FIRST', 'FLAGGED', 5, first.id);
+        expect(await shown()).toEqual(['FLAGGED_FIRST', 'RESTRICTED_ACCOUNT']);
       } finally {
         await superPool.query(
           'DELETE FROM messaging_account_events WHERE provider_account_id = $1',

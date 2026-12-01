@@ -24,11 +24,12 @@ export abstract class MessagingInboundRepository {
 
   /**
    * Appends the person's choice about marketing messages; a repeated event does nothing. `at` is
-   * when they chose, so a late older choice does not undo a newer one.
+   * when they chose, so a late older choice does not undo a newer one. Without an event id (the
+   * choice carried no usable time) it is appended when it differs from their newest choice.
    */
   abstract recordMarketingPreference(
     senderId: string,
-    eventId: string,
+    eventId: string | null,
     preference: { person: InboundPerson; action: 'STOP' | 'START'; at: Date },
   ): Promise<void>;
 

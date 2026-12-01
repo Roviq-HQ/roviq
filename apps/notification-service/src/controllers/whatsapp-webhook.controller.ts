@@ -4,6 +4,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  Logger,
   NotFoundException,
   Post,
   Query,
@@ -13,13 +14,18 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { parseAccountEvents } from '../delivery/whatsapp/account-events';
-import { parseMarketingPreferences } from '../delivery/whatsapp/marketing-preferences';
+import {
+  PREFERENCES_FIELD,
+  parseMarketingPreferences,
+} from '../delivery/whatsapp/marketing-preferences';
 import { parseTemplateEvents } from '../delivery/whatsapp/template-events';
 import { webhookChanges } from '../delivery/whatsapp/webhook-changes';
-import { ignoredFieldLabels } from '../delivery/whatsapp/webhook-fields';
+import { ignoredFieldLabels, UNPARSED_LABEL } from '../delivery/whatsapp/webhook-fields';
 import { parseMessageBatches } from '../delivery/whatsapp/webhook-payload';
 import { isSignedByProvider } from '../delivery/whatsapp/webhook-signature';
 import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud';
+import { Clock } from '../delivery/whatsapp/whatsapp-route';
+import { eachSettled } from '../services/each-settled';
 import { MessagingAccountEvents } from '../services/messaging-account-events.service';
 import { WhatsAppWebhookService } from '../services/whatsapp-webhook.service';
 import { NotificationMetrics } from '../telemetry/notification-metrics';
@@ -31,11 +37,14 @@ import { NotificationMetrics } from '../telemetry/notification-metrics';
  */
 @Controller('webhooks/whatsapp')
 export class WhatsAppWebhookController {
+  private readonly logger = new Logger(WhatsAppWebhookController.name);
+
   constructor(
     private readonly cloud: WhatsAppCloud,
     private readonly webhook: WhatsAppWebhookService,
     private readonly accounts: MessagingAccountEvents,
     private readonly metrics: NotificationMetrics,
+    private readonly clock: Clock,
   ) {}
 
   /** The provider's one-time check when the address is registered: echo its challenge. */
@@ -68,14 +77,36 @@ export class WhatsAppWebhookController {
     } catch {
       return 'ignored';
     }
-    // A database error propagates as 500, so the provider sends the events again.
-    const changes = webhookChanges(body);
+    const changes = webhookChanges(body, this.clock.now());
     for (const field of ignoredFieldLabels(changes)) this.metrics.webhookIgnored(field);
-    // A restriction first: what follows must not go out through a blocked sender.
-    await this.accounts.handle(parseAccountEvents(changes));
-    await this.webhook.handle(parseMessageBatches(changes));
-    await this.webhook.handleTemplateEvents(parseTemplateEvents(changes));
-    await this.webhook.handlePreferences(parseMarketingPreferences(changes));
+    const account = parseAccountEvents(changes);
+    const marketing = parseMarketingPreferences(changes);
+    for (const field of account.unparsed) this.unparsed(field);
+    for (let n = 0; n < marketing.unparsed; n += 1) this.unparsed(PREFERENCES_FIELD);
+    try {
+      await eachSettled(
+        [
+          // A restriction first: what follows must not go out through a blocked sender.
+          () => this.accounts.handle(account.events),
+          () => this.webhook.handle(parseMessageBatches(changes)),
+          () => this.webhook.handleTemplateEvents(parseTemplateEvents(changes)),
+          () => this.webhook.handlePreferences(marketing.preferences),
+        ],
+        (step) => step(),
+      );
+    } catch (err) {
+      if (err instanceof AggregateError) {
+        for (const each of err.errors) this.logger.error({ err: each }, 'A webhook change failed');
+      }
+      // Answers 500, so the provider sends the call again; what was handled is not handled twice.
+      throw err;
+    }
     return 'ok';
+  }
+
+  /** A field that is handled, in a form that is not: its name only, its value may be about a person. */
+  private unparsed(field: string): void {
+    this.metrics.webhookIgnored(UNPARSED_LABEL);
+    this.logger.warn(`Webhook field ${field} came in a form that could not be read`);
   }
 }

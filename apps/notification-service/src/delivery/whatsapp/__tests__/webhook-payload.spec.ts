@@ -24,7 +24,8 @@ function body(...changes: unknown[]) {
 
 const CONTACT = { wa_id: '919000000001', user_id: 'fake-user-1', profile: { name: PROFILE_NAME } };
 
-const parseWebhookPayload = (input: unknown) => parseMessageBatches(webhookChanges(input));
+const parseWebhookPayload = (input: unknown) =>
+  parseMessageBatches(webhookChanges(input, new Date()));
 
 describe('parseMessageBatches', () => {
   it.each(['sent', 'delivered', 'read'] as const)('should read a %s status', (status) => {

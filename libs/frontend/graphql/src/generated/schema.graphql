@@ -438,7 +438,7 @@ type AdminMessagingSender {
   instituteDailyCap: Int
 
   """
-  The newest event of the sender's provider account; null when there is none.
+  The newest event that alerts, else the newest, of the sender's provider account; one about another sender's number is left out. Null when there is none.
   """
   latestAccountEvent: AdminMessagingAccountEvent
 

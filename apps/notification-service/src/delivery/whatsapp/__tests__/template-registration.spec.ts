@@ -172,7 +172,7 @@ describe('WhatsAppTemplateClient errors', () => {
   });
 });
 
-const parseTemplateEvents = (input: unknown) => templateEventsOf(webhookChanges(input));
+const parseTemplateEvents = (input: unknown) => templateEventsOf(webhookChanges(input, new Date()));
 
 describe('parseTemplateEvents', () => {
   const body = (field: string, value: Record<string, unknown>) => ({

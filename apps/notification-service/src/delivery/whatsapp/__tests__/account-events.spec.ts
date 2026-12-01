@@ -10,13 +10,24 @@ import { webhookChanges } from '../webhook-changes';
 
 const TIME = 1_748_454_394;
 
-function parse(field: string, value: unknown, entry: Record<string, unknown> = {}): AccountEvent[] {
+const NOW = new Date((TIME + 600) * 1000);
+
+function parseAll(
+  field: string,
+  value: unknown,
+  entry: Record<string, unknown> = {},
+  receivedAt = NOW,
+) {
   return parseAccountEvents(
-    webhookChanges({
-      entry: [{ id: 'acct-1', time: TIME, ...entry, changes: [{ field, value }] }],
-    }),
+    webhookChanges(
+      {
+        entry: [{ id: 'acct-1', time: TIME, ...entry, changes: [{ field, value }] }],
+      },
+      receivedAt,
+    ),
   );
 }
+const parse = (...args: Parameters<typeof parseAll>): AccountEvent[] => parseAll(...args).events;
 const one = (field: string, value: unknown) => {
   const [event, ...rest] = parse(field, value);
   expect(rest).toEqual([]);
@@ -28,7 +39,9 @@ describe('account events: the fields', () => {
   it('should have a schema and a handler for every field, each refusing what is not an object', () => {
     expect(Object.keys(ACCOUNT_HANDLERS).sort()).toEqual([...ACCOUNT_FIELDS].sort());
     for (const field of ACCOUNT_FIELDS) {
-      for (const value of [null, 'text', 5, []]) expect(parse(field, value)).toEqual([]);
+      for (const value of [null, 'text', 5, []]) {
+        expect(parseAll(field, value)).toEqual({ events: [], unparsed: [field] });
+      }
     }
   });
 
@@ -49,6 +62,23 @@ describe('account events: the fields', () => {
 
     expect(again?.eventKey).toBe(first?.eventKey);
     expect(new Set([first?.eventKey, later?.eventKey, elsewhere?.eventKey]).size).toBe(3);
+  });
+
+  it('should collapse repeats of an event without a time within its hour, and not after', () => {
+    const keyAt = (received: string, entry: Record<string, unknown> = { time: undefined }) =>
+      parse('account_update', { event: 'ACCOUNT_DELETED' }, entry, new Date(received))[0]?.eventKey;
+    const first = keyAt('2026-11-23T06:05:00.000Z');
+
+    expect(keyAt('2026-11-23T06:55:00.000Z')).toBe(first);
+    expect(keyAt('2026-11-23T07:05:00.000Z')).not.toBe(first);
+    // A time that cannot be read is no time.
+    expect(keyAt('2026-11-23T06:55:00.000Z', { time: 'soon' })).toBe(first);
+  });
+
+  it('should not place an event after it arrived', () => {
+    const [future] = parse('account_update', { event: 'ACCOUNT_DELETED' }, { time: 4_000_000_000 });
+
+    expect(future?.occurredAt).toEqual(NOW);
   });
 });
 
@@ -232,6 +262,23 @@ describe('the other fields', () => {
   });
 });
 
+describe('a limit that cannot be read', () => {
+  it.each([
+    'phone_number_quality_update',
+    'business_capability_update',
+  ])('%s should be kept without one, and counted', (field) => {
+    const { events, unparsed } = parseAll(field, {
+      display_phone_number: '15550783881',
+      event: 'UPGRADE',
+      max_daily_conversations_per_business: 0.5,
+    });
+
+    expect(unparsed).toEqual([field]);
+    expect(events).toHaveLength(1);
+    expect(events[0]).not.toHaveProperty('dailyLimit');
+  });
+});
+
 describe('dailyLimitOf', () => {
   it.each([
     ['TIER_50', 50],
@@ -239,11 +286,24 @@ describe('dailyLimitOf', () => {
     ['TIER_100K', 100_000],
     ['TIER_UNLIMITED', null],
     ['TIER_NOT_SET', undefined],
-    ['TIER_SOMETHING', undefined],
+    ['TIER_SOMETHING', 'unreadable'],
     ['250', 250],
     [2000, 2000],
     [-1, null],
     [undefined, undefined],
+    [null, undefined],
+    ['TIER_2K', 2000],
+    [2_147_483_647, 2_147_483_647],
+    [2_147_483_648, 'unreadable'],
+    ['TIER_9999999K', 'unreadable'],
+    [0.5, 'unreadable'],
+    [250.5, 'unreadable'],
+    [0, 'unreadable'],
+    ['TIER_0', 'unreadable'],
+    [-2, 'unreadable'],
+    [Number.POSITIVE_INFINITY, 'unreadable'],
+    [Number.NaN, 'unreadable'],
+    [{}, 'unreadable'],
   ])('%s', (raw, expected) => {
     expect(dailyLimitOf(raw)).toBe(expected);
   });

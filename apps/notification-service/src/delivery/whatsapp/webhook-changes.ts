@@ -4,8 +4,9 @@ import { z } from 'zod';
 export interface WebhookChange {
   /** The entry's id: the provider account, when it is one. */
   accountId: string | null;
-  /** When the provider says the call was triggered. */
+  /** When the provider says the call was triggered; null when it gave no usable time. */
   time: Date | null;
+  receivedAt: Date;
   field: string | null;
   value: unknown;
 }
@@ -24,18 +25,22 @@ const changeSchema = z.looseObject({
   value: z.unknown().optional(),
 });
 
-/** Seconds, as the provider writes them, or milliseconds. */
-function toDate(time: number | undefined): Date | null {
+/** Seconds, as the provider writes them, or milliseconds; null when it is no usable time. */
+export function toDate(time: number | undefined): Date | null {
   if (time === undefined || !Number.isFinite(time) || time <= 0) return null;
   const at = new Date(time > 1e12 ? time : time * 1000);
   return Number.isNaN(at.getTime()) ? null : at;
 }
 
+/** A time after the call arrived is the arrival: it must not outrank what comes later. */
+export const notAfter = (time: Date, receivedAt: Date): Date =>
+  time > receivedAt ? receivedAt : time;
+
 /**
  * Splits a webhook body into its changes. A part that is not understood is dropped, never thrown
  * on, and never takes another part with it: the provider adds fields without notice.
  */
-export function webhookChanges(body: unknown): WebhookChange[] {
+export function webhookChanges(body: unknown, receivedAt: Date): WebhookChange[] {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return [];
   return parsed.data.entry.flatMap((raw) => {
@@ -49,6 +54,7 @@ export function webhookChanges(body: unknown): WebhookChange[] {
         {
           accountId: id === undefined ? null : String(id),
           time: toDate(time),
+          receivedAt,
           field: change.data.field ?? null,
           value: change.data.value,
         },

@@ -17,6 +17,7 @@ const event = (over: Partial<AccountEvent> = {}): AccountEvent => ({
   kind: 'ACCOUNT_DELETED',
   eventKey: 'k',
   occurredAt: null,
+  receivedAt: new Date('2026-11-23T06:30:00.000Z'),
   alert: 'RESTRICTED',
   blocks: true,
   detail: {},
@@ -30,6 +31,8 @@ const sender = (over: Partial<AccountSenderState> = {}): AccountSenderState => (
   dailyCap: 1000,
   providerDailyLimit: null,
   concerned: true,
+  limitOutdated: false,
+  qualityOutdated: false,
   ...over,
 });
 
@@ -74,6 +77,37 @@ describe('decideAccountEvent', () => {
   });
 });
 
+describe('a reading that is not applied', () => {
+  const late = { limitOutdated: true, qualityOutdated: true };
+
+  it.each([
+    ['a flag', { alert: 'FLAGGED', quality: 'FLAGGED' }],
+    ['a low quality', { alert: 'QUALITY_LOW', quality: 'RED' }],
+    ['a lowered limit', { alert: 'LIMIT_LOWERED', dailyLimit: 5 }],
+    ['a limit under the known one', { alert: null, dailyLimit: 5 }],
+  ] as const)('%s does not alert', (_case, over) => {
+    const reading = event({ blocks: undefined, ...over });
+
+    expect(decideAccountEvent(reading, [sender(late)]).alert).toBeNull();
+    expect(decideAccountEvent(reading, [sender(late), sender({ id: 's2' })]).alert).not.toBeNull();
+  });
+
+  it('still blocks and alerts when the late event is a restriction', () => {
+    expect(decideAccountEvent(event(), [sender(late)])).toEqual({
+      blockIds: ['s1'],
+      alert: 'RESTRICTED',
+    });
+  });
+
+  it('alerts about the lowered limit when only the quality is outdated', () => {
+    const both = event({ blocks: undefined, alert: 'QUALITY_LOW', quality: 'RED', dailyLimit: 5 });
+
+    expect(decideAccountEvent(both, [sender({ qualityOutdated: true })]).alert).toBe(
+      'LIMIT_LOWERED',
+    );
+  });
+});
+
 describe('MessagingAccountEvents', () => {
   function setup(result: AccountEventResult) {
     const accounts = createMock<MessagingAccountRepository>({
@@ -83,7 +117,7 @@ describe('MessagingAccountEvents', () => {
     const usage = createMock<SenderUsageAlerts>({ check: vi.fn() });
     const metrics = createMock<NotificationMetrics>();
     const service = new MessagingAccountEvents(accounts, breaker, usage, metrics);
-    return { service, breaker, usage, metrics };
+    return { service, accounts, breaker, usage, metrics };
   }
   const recorded = (over: Partial<Extract<AccountEventResult, { kind: 'recorded' }>> = {}) => ({
     kind: 'recorded' as const,
@@ -125,8 +159,31 @@ describe('MessagingAccountEvents', () => {
     expect(usage.check).toHaveBeenCalledWith('s1', null);
   });
 
+  it('should open the breaker again when a repeat finds the sender still blocked', async () => {
+    const { service, breaker, usage } = setup({
+      kind: 'duplicate',
+      blocked: [{ id: 's1', provider: 'whatsapp_cloud' }],
+    });
+
+    await service.handle([event()]);
+
+    expect(breaker.trip).toHaveBeenCalledWith('sender:s1');
+    expect(usage.check).not.toHaveBeenCalled();
+  });
+
+  it('should handle the events after one that failed, and then fail', async () => {
+    const { service, accounts } = setup(recorded());
+    vi.mocked(accounts.record).mockRejectedValueOnce(new Error('database down'));
+
+    await expect(service.handle([event(), event({ eventKey: 'k2' })])).rejects.toThrow(
+      'database down',
+    );
+
+    expect(accounts.record).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
-    { kind: 'duplicate' as const },
+    { kind: 'duplicate' as const, blocked: [] },
     { kind: 'unknown_account' as const },
   ])('should do nothing more for $kind', async (result) => {
     const { service, breaker, usage } = setup(result);

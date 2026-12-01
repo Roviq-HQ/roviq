@@ -11,6 +11,9 @@ export interface AccountSenderState {
   providerDailyLimit: number | null;
   /** The event is about this number, or about the whole account. */
   concerned: boolean;
+  /** A newer event already wrote this reading of the sender: the event's own is not applied. */
+  limitOutdated: boolean;
+  qualityOutdated: boolean;
 }
 
 /** What an event changes; decided by the caller from the senders it read. */
@@ -19,14 +22,20 @@ export interface AccountEventDecision {
   blockIds: string[];
 }
 
+export interface BlockedSender {
+  id: string;
+  provider: string;
+}
+
 export type AccountEventResult =
   /** No live sender belongs to the account: nothing is stored. */
   | { kind: 'unknown_account' }
-  | { kind: 'duplicate' }
+  /** `blocked`: senders a repeated restriction finds still BLOCKED. */
+  | { kind: 'duplicate'; blocked: BlockedSender[] }
   | {
       kind: 'recorded';
       alert: MessagingAccountAlert | null;
-      blocked: Array<{ id: string; provider: string }>;
+      blocked: BlockedSender[];
       /** Senders whose provider limit is another one now. */
       limitChanged: string[];
     };
@@ -39,8 +48,9 @@ export interface AccountAlertCount {
 export abstract class MessagingAccountRepository {
   /**
    * Stores the event once and applies it in the same transaction, with the account's senders
-   * locked: quality and limit of the senders it concerns (unless a newer event of the field about
-   * the same number is stored already), and BLOCKED, as the system, for the decided ones.
+   * locked: quality and limit of the senders it concerns (each unless a newer event, of whichever
+   * field, wrote it already), and BLOCKED, as the system, for the decided ones. A late restriction
+   * still blocks: an unneeded block is undone by an admin, an unwanted send is not.
    */
   abstract record(
     event: AccountEvent,

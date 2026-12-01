@@ -417,6 +417,7 @@ describe('WhatsApp delivery and webhook (integration)', () => {
       ),
       accountEvents,
       new NotificationMetrics(),
+      clock,
     );
   }, PLATFORM_SENDER_LOCK_WAIT_MS);
 
@@ -734,6 +735,7 @@ describe('WhatsApp delivery and webhook (integration)', () => {
         createMock<WhatsAppWebhookService>(),
         createMock<MessagingAccountEvents>(),
         new NotificationMetrics(),
+        clock,
       );
       await expect(
         off.receive(createMock<RawBodyRequest<Request>>({ rawBody: Buffer.from('{}') }), 'x'),

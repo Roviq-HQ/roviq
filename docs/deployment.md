@@ -468,7 +468,8 @@ exactly these fields:
 
 Leave every other field unsubscribed: several carry people's messages and call records, which the
 service has no use for. A change of a field without a handler is answered 200 and counted in
-`notification_webhook_ignored` (label `field`); its value is not read, stored or logged. Every
+`notification_webhook_ignored` (label `field`); its value is not read, stored or logged. A handled
+field in a form that cannot be read is counted there as `unparsed`, and its name logged. Every
 call is checked against `WHATSAPP_APP_SECRET` over the raw body before it is parsed; a call that
 fails the check gets 401 and changes nothing. The proxy must pass the body through unchanged.
 
@@ -479,7 +480,9 @@ at `notification_webhook_ignored`: a field counted there is subscribed and shoul
 
 **Accounts and numbers.** What the provider reports about an account with a live sender, or about
 one of its numbers, is kept in `messaging_account_events` (append-only; code words and numbers
-only) and acted on once, however often it is repeated:
+only) and acted on once, however often it is repeated (an event that carries no time: once in the
+hour it arrives in). When one change of a call fails, the others are still handled and the call is
+answered 500, so the provider sends it again:
 
 - A restriction of sending, a ban, a deleted or rejected account or a disabled business sets every
   sender of the account `BLOCKED` and opens their breakers. An institute's messages then go through

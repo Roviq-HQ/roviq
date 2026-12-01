@@ -20,6 +20,7 @@ import { MessagingSenderRepository } from '../repositories/messaging-sender.repo
 import { MessagingTemplateRepository } from '../repositories/messaging-template.repository';
 import type { MessagingSenderRecord } from '../repositories/types';
 import { NotificationMetrics } from '../telemetry/notification-metrics';
+import { eachSettled } from './each-settled';
 import { FlowArrivals } from './flow-arrivals.service';
 import { TemplateSyncStarter } from './template-sync-starter.service';
 
@@ -70,7 +71,7 @@ export class WhatsAppWebhookService {
   async handleTemplateEvents(events: readonly TemplateEvent[]): Promise<void> {
     const names = new Set(registeredTemplates().map((t) => t.name));
     const resync = new Set<string>();
-    for (const event of events) {
+    const apply = async (event: TemplateEvent) => {
       const changes = Object.keys(event.change).length > 0;
       const applied =
         changes &&
@@ -89,43 +90,55 @@ export class WhatsAppWebhookService {
         this.logger.warn(
           `Template event ${event.field} for a template not registered here; ignored`,
         );
-    }
+    };
     // A failure here answers 500, so the provider sends the events again.
-    for (const account of resync) await this.starter.start(account);
+    await eachSettled(
+      [
+        () => eachSettled(events, apply),
+        () => eachSettled(resync, (account) => this.starter.start(account)),
+      ],
+      (step) => step(),
+    );
   }
 
   async handle(batches: readonly InboundBatch[]): Promise<void> {
-    for (const batch of batches) {
+    await eachSettled(batches, async (batch) => {
       const sender = await this.senders.findByProviderNumber(
         WHATSAPP_CLOUD_PROVIDER,
         batch.providerNumberId,
       );
       if (!sender) {
         this.logger.warn('Webhook event for a number that is no sender here; ignored');
-        continue;
+        return;
       }
-      for (const receipt of batch.receipts) await this.onReceipt(sender, receipt);
-      for (const message of batch.messages) await this.onMessage(sender, message);
-    }
+      await eachSettled(
+        [
+          ...batch.receipts.map((receipt) => () => this.onReceipt(sender, receipt)),
+          ...batch.messages.map((message) => () => this.onMessage(sender, message)),
+        ],
+        (step) => step(),
+      );
+    });
   }
 
   /** A person's choice about marketing messages from one number; alerts are not affected. */
   async handlePreferences(preferences: readonly MarketingPreference[]): Promise<void> {
-    for (const { providerNumberId, eventId, phone, providerUserId, action, at } of preferences) {
+    await eachSettled(preferences, async (preference) => {
+      const { providerNumberId, eventId, phone, providerUserId, action, at } = preference;
       const sender = await this.senders.findByProviderNumber(
         WHATSAPP_CLOUD_PROVIDER,
         providerNumberId,
       );
       if (!sender) {
         this.logger.warn('Marketing preference for a number that is no sender here; ignored');
-        continue;
+        return;
       }
       await this.inbound.recordMarketingPreference(sender.id, eventId, {
         person: { phone, providerUserId },
         action,
-        at: at ?? this.clock.now(),
+        at,
       });
-    }
+    });
   }
 
   private async onReceipt(sender: MessagingSenderRecord, receipt: InboundReceipt): Promise<void> {

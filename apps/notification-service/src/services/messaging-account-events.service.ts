@@ -15,6 +15,7 @@ import {
   MessagingAccountRepository,
 } from '../repositories/messaging-account.repository';
 import { NotificationMetrics } from '../telemetry/notification-metrics';
+import { eachSettled } from './each-settled';
 
 /** What an event does to the account's senders, and whether the platform is alerted. */
 export function decideAccountEvent(
@@ -38,11 +39,27 @@ function alertOf(
   if (event.blocks && senders.some(({ scope }) => scope === 'platform')) {
     return MessagingAccountAlert.PLATFORM_RESTRICTED;
   }
-  if (event.alert !== null) return event.alert;
+  const concerned = senders.filter((sender) => sender.concerned);
+  // No alert for a reading that is not applied. Of a number that is no sender here, none is.
+  const outdated = (reading: 'limitOutdated' | 'qualityOutdated') =>
+    concerned.length > 0 && concerned.every((sender) => sender[reading]);
+  switch (event.alert) {
+    case null:
+      break;
+    case MessagingAccountAlert.FLAGGED:
+    case MessagingAccountAlert.QUALITY_LOW:
+      if (!outdated('qualityOutdated')) return event.alert;
+      break;
+    case MessagingAccountAlert.LIMIT_LOWERED:
+      if (!outdated('limitOutdated')) return event.alert;
+      break;
+    default:
+      return event.alert;
+  }
   const { dailyLimit } = event;
   const lowered =
     typeof dailyLimit === 'number' &&
-    senders.some((s) => s.concerned && dailyLimit < (s.providerDailyLimit ?? s.dailyCap));
+    concerned.some((s) => !s.limitOutdated && dailyLimit < (s.providerDailyLimit ?? s.dailyCap));
   return lowered ? MessagingAccountAlert.LIMIT_LOWERED : null;
 }
 
@@ -62,7 +79,7 @@ export class MessagingAccountEvents {
   ) {}
 
   async handle(events: readonly AccountEvent[]): Promise<void> {
-    for (const event of events) await this.apply(event);
+    await eachSettled(events, (event) => this.apply(event));
   }
 
   private async apply(event: AccountEvent): Promise<void> {
@@ -72,11 +89,14 @@ export class MessagingAccountEvents {
     if (result.kind === 'unknown_account') {
       this.logger.warn(`Event ${event.field} for an account without a sender here; ignored`);
     }
+    // Also on a repeat: the first time may have ended between the commit and the breaker.
+    if (result.kind !== 'unknown_account') {
+      for (const { id, provider } of result.blocked) await this.openBreaker(id, provider);
+    }
     if (result.kind !== 'recorded') return;
     this.logger.log(
       `Account event ${event.field} ${event.kind}: ${result.alert ?? 'kept'}, ${result.blocked.length} sender(s) blocked`,
     );
-    for (const { id, provider } of result.blocked) await this.openBreaker(id, provider);
     // A lower limit moves the share of it that is used.
     for (const id of result.limitChanged) this.usage.check(id, null);
   }
