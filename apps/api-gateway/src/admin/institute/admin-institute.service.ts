@@ -96,15 +96,8 @@ export class AdminInstituteService {
 
   async reject(id: string, reason: string) {
     const { status: previousStatus } = await this.instituteService.findById(id);
-    const record = INSTITUTE_STATE_MACHINE.canTransition(previousStatus, 'REJECTED')
-      ? await this.instituteRepo.reject(id, previousStatus, reason)
-      : null;
-    if (!record) {
-      throw new BusinessException(
-        ErrorCode.SETUP_NOT_COMPLETE,
-        `Cannot reject: status is ${previousStatus} or has just changed, must be PENDING_APPROVAL or PENDING`,
-      );
-    }
+    INSTITUTE_STATE_MACHINE.assertTransition(previousStatus, 'REJECTED');
+    const record = assertStatusChanged(await this.instituteRepo.reject(id, previousStatus, reason));
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.rejected, {
       instituteId: record.id,

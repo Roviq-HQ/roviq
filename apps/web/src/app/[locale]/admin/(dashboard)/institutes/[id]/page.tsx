@@ -523,7 +523,7 @@ function ActionConfirmationDialog({
               }
               maxLength={isReject ? INSTITUTE_REJECTION_REASON.max : undefined}
               rows={3}
-              data-testid={testIds.adminInstituteDetail.rejectReasonInput}
+              data-testid={testIds.adminInstituteDetail.actionReasonInput}
             />
             {isReject && actionReason.length > 0 && isTooShort && (
               <FieldError

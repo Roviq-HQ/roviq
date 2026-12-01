@@ -231,7 +231,7 @@ Defined in `@roviq/common-types` `ErrorCode`:
 | `INSTITUTE_NOT_FOUND` | 404 | |
 | `INSTITUTE_CODE_DUPLICATE` | 409 | |
 | `SETUP_NOT_COMPLETE` | 422 | Cannot activate before setup |
-| `CONCURRENT_MODIFICATION` | 409 | Version mismatch |
+| `CONCURRENT_MODIFICATION` | 409 | Version mismatch, or a status that changed meanwhile |
 | `ACADEMIC_YEAR_OVERLAP` | 400 | |
 | `INVALID_DATE_RANGE` | 400 | start >= end |
 | `YEAR_ALREADY_ACTIVE` | 409 | |

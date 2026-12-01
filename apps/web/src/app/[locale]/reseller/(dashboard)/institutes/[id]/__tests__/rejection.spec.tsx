@@ -65,18 +65,18 @@ beforeEach(() => {
   };
 });
 
-describe('a rejected request of a reseller (ROV-199)', () => {
+describe('a rejected institute of a reseller (ROV-199)', () => {
   it('says when and why, and where to send a new one', () => {
     renderWithProviders(<ResellerInstituteDetailPage />);
     const notice = screen.getByTestId(ids.rejection);
-    expect(notice).toHaveTextContent('This request was rejected on 30/11/2026');
+    expect(notice).toHaveTextContent('This institute was rejected on 30/11/2026');
     expect(notice).toHaveTextContent('Reason: The certificate is not readable');
     expect(screen.getByTestId(ids.rejectionNewRequest)).toHaveAttribute('href', '/institutes/new');
   });
 
   it('says it in Hindi', () => {
     renderWithProviders(<ResellerInstituteDetailPage />, { locale: 'hi' });
-    expect(screen.getByTestId(ids.rejection)).toHaveTextContent('यह रिक्वेस्ट 30/11/2026 को रिजेक्ट हुई');
+    expect(screen.getByTestId(ids.rejection)).toHaveTextContent('यह संस्थान 30/11/2026 को रिजेक्ट हुआ');
   });
 
   it('offers no new request to a role that cannot send one', () => {
@@ -85,7 +85,7 @@ describe('a rejected request of a reseller (ROV-199)', () => {
     expect(screen.queryByTestId(ids.rejectionNewRequest)).not.toBeInTheDocument();
   });
 
-  it('shows nothing for a request that was not rejected', () => {
+  it('shows nothing for an institute that was not rejected', () => {
     state.status = 'PENDING_APPROVAL';
     state.rejection = null;
     renderWithProviders(<ResellerInstituteDetailPage />);

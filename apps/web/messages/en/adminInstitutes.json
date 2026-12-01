@@ -172,7 +172,7 @@
     "approveConfirm": "Yes, Approve",
     "approveSuccess": "Institute approved. Setup in progress.",
     "rejectTitle": "Reject Institute",
-    "rejectDescription": "Give the reason. The reseller who asked for the institute will see it.",
+    "rejectDescription": "Give the reason. The reseller of this institute can read it.",
     "rejectReason": "Reason for rejection",
     "rejectReasonPlaceholder": "Explain why this institute is being rejected (min. 10 characters)…",
     "rejectConfirm": "Reject Institute",
@@ -254,7 +254,7 @@
       "none": "Not recorded",
       "withheld": "This is an existing Roviq account, so its name and mobile number are not shown here."
     },
-    "rejectionNextStep": "Nobody can sign in to this institute, and it cannot be approved any more. The reseller sees this reason and can send a new request."
+    "rejectionNextStep": "Nobody can sign in to this institute, and it cannot be approved any more. Its reseller can read this reason. If it is still needed, it has to be added again with another institute code."
   },
   "actions": {
     "approve": "Approve",

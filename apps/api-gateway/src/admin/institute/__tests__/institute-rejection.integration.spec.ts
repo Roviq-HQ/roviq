@@ -19,6 +19,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
 import { AppModule } from '../../../app/app.module';
+import { InstituteAccessGuard } from '../../../auth/middleware/institute-access.guard';
 import { InstituteRepository } from '../../../institute/management/repositories/institute.repository';
 import { InstituteDetailsRepository } from '../../../institute/management/repositories/institute-details.repository';
 
@@ -88,6 +89,14 @@ describe('institute rejection (integration)', () => {
     createResellerToken({
       sub: of.userId,
       resellerId: of.resellerId,
+      membershipId: of.membershipId,
+      roleId: of.roleId,
+    });
+
+  const instituteToken = (of: TestInstitute) =>
+    createInstituteToken({
+      sub: of.userId,
+      tenantId: of.tenantId,
       membershipId: of.membershipId,
       roleId: of.roleId,
     });
@@ -164,13 +173,13 @@ describe('institute rejection (integration)', () => {
   it('refuses an active institute and one rejected before', async () => {
     await setStatus('ACTIVE');
     const active = await reject(REASON);
-    expect(active.errors?.[0]?.extensions?.code).toBe('SETUP_NOT_COMPLETE');
+    expect(active.errors?.[0]?.extensions?.code).toBe('INVALID_STATE_TRANSITION');
     expect(await stored()).toMatchObject({ status: 'ACTIVE', reason: null });
 
     await setStatus('PENDING');
     await reject(REASON);
     const again = await reject('A different reason this time');
-    expect(again.errors?.[0]?.extensions?.code).toBe('SETUP_NOT_COMPLETE');
+    expect(again.errors?.[0]?.extensions?.code).toBe('INVALID_STATE_TRANSITION');
     expect(await stored()).toMatchObject({ reason: REASON });
   });
 
@@ -184,7 +193,7 @@ describe('institute rejection (integration)', () => {
       return repo.reject(id, from, reason);
     });
     const res = await reject(REASON);
-    expect(res.errors?.[0]?.extensions?.code).toBe('SETUP_NOT_COMPLETE');
+    expect(res.errors?.[0]?.extensions?.code).toBe('CONCURRENT_MODIFICATION');
     expect(write).toHaveBeenCalledTimes(2);
     expect(await stored()).toEqual({ status: 'ACTIVE', reason: null, at: null, by: null });
   });
@@ -204,16 +213,11 @@ describe('institute rejection (integration)', () => {
     const tokens = [
       platformToken(SEED_IDS.ROLE_PLATFORM_SUPPORT),
       resellerToken(reseller),
-      createInstituteToken({
-        sub: institute.userId,
-        tenantId: institute.tenantId,
-        membershipId: institute.membershipId,
-        roleId: institute.roleId,
-      }),
+      instituteToken(await createTestInstitute(app.db, { resellerId: reseller.resellerId })),
     ];
     for (const token of tokens) {
       const res = await reject(REASON, token);
-      expect(res.errors?.length).toBeGreaterThan(0);
+      expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
     }
     expect((await stored()).status).toBe('PENDING_APPROVAL');
   });
@@ -272,6 +276,28 @@ describe('institute rejection (integration)', () => {
     );
     expect((await readAs(reseller)).errors?.[0]?.extensions?.code).toBe('INSTITUTE_NOT_FOUND');
     expect((await readAs(otherReseller)).data?.resellerGetInstitute.rejection?.reason).toBe(REASON);
+  });
+
+  it('is null for the institute itself', async () => {
+    await withAdmin(app.db, mkAdminCtx(ORIGIN), (tx) =>
+      tx
+        .update(institutes)
+        .set({
+          status: 'REJECTED',
+          rejectionReason: REASON,
+          rejectedAt: new Date(),
+          rejectedBy: SEED_IDS.USER_ADMIN,
+        })
+        .where(eq(institutes.id, institute.tenantId)),
+    );
+    // A rejected institute has no session: one is let in to reach the field.
+    vi.spyOn(InstituteAccessGuard.prototype, 'canActivate').mockResolvedValue(true);
+    const res = await gqlRequest<{ myInstitute: Rejection }>(app.httpServer, {
+      query: `query { myInstitute { id status rejection { reason } } }`,
+      token: instituteToken(institute),
+    });
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.myInstitute).toMatchObject({ status: 'REJECTED', rejection: null });
   });
 
   it('is null for an institute that was not rejected', async () => {

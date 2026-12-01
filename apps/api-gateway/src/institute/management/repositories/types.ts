@@ -211,7 +211,7 @@ export type InstituteAffiliationRecord = Pick<
   | 'nocDate'
 >;
 
-/** Why the platform rejected a requested institute. */
+/** Why the platform rejected the institute. */
 export interface InstituteRejectionRecord {
   instituteId: string;
   reason: string;

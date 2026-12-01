@@ -10,7 +10,7 @@ export class AdminRejectInstituteArgs {
   id!: string;
 
   @Field({
-    description: `Shown to the reseller that asked for the institute. ${INSTITUTE_REJECTION_REASON.min} to ${INSTITUTE_REJECTION_REASON.max} characters; spaces around it are dropped.`,
+    description: `Shown to the reseller of the institute. ${INSTITUTE_REJECTION_REASON.min} to ${INSTITUTE_REJECTION_REASON.max} characters; spaces around it are dropped.`,
   })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()

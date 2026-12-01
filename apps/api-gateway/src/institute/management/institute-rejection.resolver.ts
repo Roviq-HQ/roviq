@@ -12,7 +12,7 @@ export class InstituteRejectionFieldResolver {
   @ResolveField(() => InstituteRejectionObject, {
     nullable: true,
     description:
-      'Why and when the platform rejected the request. For the platform and the reseller of the institute; null for anybody else and when it was not rejected.',
+      'Why and when the platform rejected the institute. For the platform and the reseller of the institute; null for anybody else and when it was not rejected.',
   })
   async rejection(
     @Parent() institute: { id: string; status?: string },

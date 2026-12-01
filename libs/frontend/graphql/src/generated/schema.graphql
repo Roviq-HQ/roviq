@@ -4446,7 +4446,7 @@ type InstituteModel {
   name: I18nText!
 
   """
-  Why and when the platform rejected the request. For the platform and the reseller of the institute; null for anybody else and when it was not rejected.
+  Why and when the platform rejected the institute. For the platform and the reseller of the institute; null for anybody else and when it was not rejected.
   """
   rejection: InstituteRejectionObject
   resellerId: String
@@ -4504,7 +4504,7 @@ type InstituteRef {
   name: I18nText!
 }
 
-"""Why the platform rejected a requested institute."""
+"""Why the platform rejected the institute."""
 type InstituteRejectionObject {
   reason: String!
   rejectedAt: DateTime!
@@ -5055,7 +5055,7 @@ type Mutation {
     id: ID!
 
     """
-    Shown to the reseller that asked for the institute. 10 to 500 characters; spaces around it are dropped.
+    Shown to the reseller of the institute. 10 to 500 characters; spaces around it are dropped.
     """
     reason: String!
   ): InstituteModel!

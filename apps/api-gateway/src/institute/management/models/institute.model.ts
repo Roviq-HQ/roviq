@@ -123,7 +123,7 @@ export class InstituteFirstAdminObject {
   detailsWithheld!: boolean;
 }
 
-@ObjectType({ description: 'Why the platform rejected a requested institute.' })
+@ObjectType({ description: 'Why the platform rejected the institute.' })
 export class InstituteRejectionObject {
   @Field()
   reason!: string;

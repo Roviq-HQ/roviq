@@ -5,7 +5,7 @@ import { XCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type * as React from 'react';
 
-/** Why and when the platform rejected the request for an institute. */
+/** Why and when the platform rejected the institute. */
 export function RejectionNotice({
   rejection,
   nextStep,

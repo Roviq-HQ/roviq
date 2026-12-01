@@ -96,7 +96,7 @@ export const institutes = pgTable(
     /** Education levels offered by this institute (e.g., primary + secondary) */
     departments: educationLevel().array().notNull().default(sql`'{}'::\"EducationLevel\"[]`),
     status: instituteStatus().default('ACTIVE').notNull(),
-    /** Why the platform rejected the request, when and by whom. Set with the status REJECTED only. */
+    /** Why the platform rejected the institute, when and by whom. Set with the status REJECTED only. */
     rejectionReason: text('rejection_reason'),
     rejectedAt: timestamp('rejected_at', { withTimezone: true }),
     rejectedBy: uuid('rejected_by').references(() => users.id, {

@@ -154,7 +154,7 @@ Every id these mutations take is read under the caller's institute in the write 
 | `INSTITUTE.created` | `{ instituteId, type }` | adminCreateInstitute |
 | `INSTITUTE.approval_requested` | `{ instituteId, resellerId, requestedBy }` | resellerCreateInstituteRequest |
 | `INSTITUTE.approved` | `{ instituteId, resellerId }` | adminApproveInstitute |
-| `INSTITUTE.rejected` | `{ instituteId, resellerId, reason }` | adminRejectInstitute |
+| `INSTITUTE.rejected` | `{ instituteId, tenantId, previousStatus, reason, scope: 'platform' }` | adminRejectInstitute |
 | `INSTITUTE.activated` | `{ instituteId, previousStatus }` | activate |
 | `INSTITUTE.suspended` | `{ instituteId, reason, scope }` | suspend |
 | `INSTITUTE.deactivated` | `{ instituteId, previousStatus }` | deactivate |
@@ -194,7 +194,7 @@ Every id these mutations take is read under the caller's institute in the write 
 | `SETUP_NOT_COMPLETE` | 422 | Cannot activate before setup_status=completed |
 | `RESELLER_INVALID` | 422 | Reseller not found or inactive |
 | `SYSTEM_RESELLER_PROTECTED` | 422 | Cannot modify "Roviq Direct" |
-| `CONCURRENT_MODIFICATION` | 409 | Version mismatch on update |
+| `CONCURRENT_MODIFICATION` | 409 | Version mismatch on update, or a status that changed meanwhile |
 | `ACADEMIC_YEAR_OVERLAP` | 400 | Date range shares a day with another year (`SCHOOL` and `LIBRARY` institutes only) |
 | `INVALID_DATE_RANGE` | 400 | Start date >= end date |
 | `LAST_ACADEMIC_YEAR` | 422 | Cannot delete last year |

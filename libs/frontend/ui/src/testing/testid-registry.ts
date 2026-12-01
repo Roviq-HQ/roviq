@@ -263,7 +263,7 @@ export const testIds = {
     addressCard: 'institute-detail-address-card',
     firstAdminCard: 'institute-detail-first-admin-card',
     rejection: 'institute-detail-rejection',
-    rejectReasonInput: 'institute-detail-reject-reason',
+    actionReasonInput: 'institute-detail-action-reason',
     actionConfirm: 'institute-detail-action-confirm',
     actionReject: 'institute-detail-action-reject',
     addressTitle: 'institute-detail-address-title',

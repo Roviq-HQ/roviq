@@ -355,13 +355,13 @@ describe('AdminInstituteService', () => {
   // ── reject ──────────────────────────────────────────────────────────────────
 
   describe('reject', () => {
-    it('throws SETUP_NOT_COMPLETE when status is ACTIVE', async () => {
+    it('throws INVALID_STATE_TRANSITION when status is ACTIVE', async () => {
       vi.mocked(instituteService.findById).mockResolvedValue(
         makeInstituteRecord({ status: 'ACTIVE' }),
       );
 
       await expect(service.reject(INSTITUTE_ID, 'incomplete docs')).rejects.toMatchObject({
-        code: ErrorCode.SETUP_NOT_COMPLETE,
+        code: ErrorCode.INVALID_STATE_TRANSITION,
       });
       expect(instituteRepo.reject).not.toHaveBeenCalled();
     });
@@ -373,7 +373,7 @@ describe('AdminInstituteService', () => {
       vi.mocked(instituteRepo.reject).mockResolvedValue(null);
 
       await expect(service.reject(INSTITUTE_ID, 'incomplete docs')).rejects.toMatchObject({
-        code: ErrorCode.SETUP_NOT_COMPLETE,
+        code: ErrorCode.CONCURRENT_MODIFICATION,
       });
       expect(eventBus.emit).not.toHaveBeenCalled();
     });

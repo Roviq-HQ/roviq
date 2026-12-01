@@ -107,7 +107,7 @@
       "none": "Not recorded",
       "withheld": "This is an existing Roviq account, so its name and mobile number are not shown here."
     },
-    "rejectionNextStep": "Nobody can sign in to this institute. Fix what the reason names and send a new request with another institute code; this code stays taken."
+    "rejectionNextStep": "Nobody can sign in to this institute. If you still need it, fix what the reason names and send a request with another institute code; this code stays taken."
   },
   "actions": {
     "suspend": "Suspend",

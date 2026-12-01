@@ -174,7 +174,7 @@ describe('InstituteDetailPage — the reason of a rejection', () => {
     fireEvent.click(screen.getByTestId(ids.actionReject));
   };
   const typeReason = (value: string) =>
-    fireEvent.change(screen.getByTestId(ids.rejectReasonInput), { target: { value } });
+    fireEvent.change(screen.getByTestId(ids.actionReasonInput), { target: { value } });
 
   it('sends nothing without a reason or with one that is too short', () => {
     openDialog();
@@ -205,7 +205,7 @@ describe('InstituteDetailPage — the reason of a rejection', () => {
     };
     renderFor('REJECTED', 'PENDING');
     const notice = screen.getByTestId(ids.rejection);
-    expect(notice).toHaveTextContent('This request was rejected on 30/11/2026');
+    expect(notice).toHaveTextContent('This institute was rejected on 30/11/2026');
     expect(notice).toHaveTextContent('Reason: The certificate is not readable');
     instituteState.rejection = null;
   });
