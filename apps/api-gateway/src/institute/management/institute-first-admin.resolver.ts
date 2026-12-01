@@ -1,6 +1,5 @@
-import { UseGuards } from '@nestjs/common';
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
-import { CurrentUser, GqlAuthGuard } from '@roviq/auth-backend';
+import { CurrentUser } from '@roviq/auth-backend';
 import { type AuthUser, BusinessException, ErrorCode } from '@roviq/common-types';
 import { IdentityService } from '../../auth/identity.service';
 import { InstituteFirstAdminObject, InstituteModel } from './models/institute.model';
@@ -16,7 +15,7 @@ function formatPhone(phone: { countryCode: string; number: string }): string {
  * teacher, student, guardian) gets FORBIDDEN, whatever query returned the institute. A
  * reseller gets the name and phone only for an account its own staff created.
  */
-@UseGuards(GqlAuthGuard)
+// Guards do not run on field resolvers: the method checks the caller.
 @Resolver(() => InstituteModel)
 export class InstituteFirstAdminFieldResolver {
   constructor(private readonly identity: IdentityService) {}

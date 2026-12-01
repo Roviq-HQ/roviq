@@ -4407,7 +4407,7 @@ type InstituteModel {
   groupId: String
 
   """
-  Institute group display name — joined on institute_groups.name (English key of i18nText). Platform-admin scope only; batched via DataLoader.
+  Institute group display name — joined on institute_groups.name; batched via DataLoader. Platform only; null for anybody else.
   """
   groupName: String
   id: ID!
@@ -4417,7 +4417,7 @@ type InstituteModel {
   resellerId: String
 
   """
-  Reseller display name — joined on resellers.name. Platform-admin scope only; batched via DataLoader.
+  Reseller display name — joined on resellers.name; batched via DataLoader. Platform only; null for anybody else.
   """
   resellerName: String
   settings: JSON!

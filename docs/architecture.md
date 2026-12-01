@@ -254,12 +254,14 @@ Every GraphQL error reaches the client as `{ message, extensions: { code, status
 
 ### Field Resolver Pattern: scope-specific joins without duplicating ObjectTypes
 
-When a query in one scope (e.g., admin) needs extra joined fields on a shared `@ObjectType` (e.g., `InstituteModel`), use a scope-specific `@ResolveField` resolver class instead of creating a parallel `AdminInstituteModel`. This avoids duplicating the full ObjectType while keeping cross-scope contamination impossible.
+When a query in one scope (e.g., admin) needs extra joined fields on a shared `@ObjectType` (e.g., `InstituteModel`), use a scope-specific `@ResolveField` resolver class instead of creating a parallel `AdminInstituteModel`. This avoids duplicating the full ObjectType.
 
-**Two resolver layers on `InstituteModel`:**
+Guards do not run on field resolvers (`fieldResolverEnhancers` is not set), so a field that not every caller of the type may read checks `@CurrentUser()` in its method.
 
-- **`InstituteFieldResolver`** — `@UseGuards(GqlAuthGuard)`, all authenticated scopes. Exposes lazy join fields: `branding`, `config`, `identifiers`, `affiliations`.
-- **`AdminInstituteFieldResolver`** — `@UseGuards(GqlAuthGuard, PlatformScopeGuard)`, platform admin only. Exposes `resellerName` and `groupName`, batched via DataLoader to eliminate N+1.
+**Two of the resolver layers on `InstituteModel`:**
+
+- **`InstituteFieldResolver`** — all scopes; an institute caller only for its own institute. Exposes lazy join fields: `branding`, `config`, `identifiers`, `affiliations`.
+- **`AdminInstituteFieldResolver`** — null for everybody but the platform. Exposes `resellerName` and `groupName`, batched via DataLoader to eliminate N+1.
 
 **N+1 protection via request-scoped DataLoader:**
 
@@ -272,7 +274,7 @@ AdminInstituteFieldResolver
        └─ groupName   DataLoader → SELECT id, name FROM institute_groups WHERE id = ANY($1)
 ```
 
-**Rule:** Field-only resolver classes (no `@Query`/`@Mutation`/`@Subscription`) are exempt from the scope-guard meta-test — they inherit auth from the parent query. The meta-test uses `declaresRootOperations()` to distinguish them from root resolvers.
+**Rule:** Field-only resolver classes (no `@Query`/`@Mutation`/`@Subscription`) carry no guard: it would never be called. The scope-guard meta-test (`scope-guard-meta.spec.ts`) uses `declaresRootOperations()` to tell them from root resolvers and refuses a guard on them.
 
 ### Per-role primary nav
 

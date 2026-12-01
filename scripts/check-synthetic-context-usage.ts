@@ -144,6 +144,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   // ROV-300: isolated fixtures (institutes, files, link rows) for the sweeper tests only.
   'apps/api-gateway/src/files/__tests__/file-sweeper.integration.spec.ts',
   'apps/api-gateway/src/institute/academic-year/repositories/academic-year.drizzle-repository.ts',
+  'apps/api-gateway/src/admin/institute/__tests__/admin-institute-field.integration.spec.ts',
   'apps/api-gateway/src/admin/institute/admin-institute.loaders.ts',
   // ROV-184: integration fixtures (refresh tokens) for the tenant analytics query.
   'apps/api-gateway/src/admin/monitoring/tenant-analytics/__tests__/tenant-analytics.integration.spec.ts',
