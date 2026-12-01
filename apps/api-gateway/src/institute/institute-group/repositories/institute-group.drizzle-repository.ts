@@ -8,6 +8,7 @@ import {
 import {
   DRIZZLE_DB,
   type DrizzleDB,
+  escapeLikePattern,
   groupMemberships,
   groupMembershipsLive,
   instituteGroups,
@@ -145,6 +146,23 @@ export class InstituteGroupDrizzleRepository extends InstituteGroupRepository {
         .where(eq(instituteGroupsLive.id, id));
       return (rows[0] as InstituteGroupRecord | undefined) ?? null;
     });
+  }
+
+  async findByIdsForReseller(
+    resellerId: string,
+    groupIds: string[],
+  ): Promise<InstituteGroupRecord[]> {
+    return withReseller(
+      this.db,
+      mkResellerCtx(resellerId, 'repository:institute-group'),
+      async (tx) => {
+        const rows = await tx
+          .select(groupColumns)
+          .from(instituteGroupsLive)
+          .where(inArray(instituteGroupsLive.id, groupIds));
+        return rows as InstituteGroupRecord[];
+      },
+    );
   }
 
   async findForTenant(tenantId: string): Promise<InstituteGroupRecord | null> {
@@ -459,14 +477,15 @@ async function searchGroups(
   tx: DrizzleDB,
   params: InstituteGroupSearchParams,
 ): Promise<{ records: InstituteGroupRecord[]; total: number }> {
-  const { search, status, type, first = 20, after } = params;
+  const { search, status, type, ownerResellerId, first = 20, after } = params;
   const conditions: SQL[] = [];
 
   if (status)
     conditions.push(eq(instituteGroupsLive.status, status as 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'));
   if (type) conditions.push(eq(instituteGroupsLive.type, type as GroupType));
+  if (ownerResellerId) conditions.push(eq(instituteGroupsLive.resellerId, ownerResellerId));
   if (search) {
-    const pattern = `%${search}%`;
+    const pattern = `%${escapeLikePattern(search.trim())}%`;
     const searchCondition = or(
       ilike(instituteGroupsLive.name, pattern),
       ilike(instituteGroupsLive.code, pattern),

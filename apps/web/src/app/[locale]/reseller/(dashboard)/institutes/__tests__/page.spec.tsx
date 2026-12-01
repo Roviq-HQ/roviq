@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from '../../../../../../../messages/en/resellerInstitutes.json';
 import { renderWithProviders } from '../../../../../../__test-utils__/render-with-providers';
 
@@ -11,36 +12,62 @@ vi.mock('next/navigation', async (importOriginal) => {
   return { ...actual, useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }) };
 });
 
-vi.mock('../use-reseller-institutes', () => ({
-  useResellerInstitutes: () => ({
-    institutes: [
-      {
-        id: 'i1',
-        name: { en: 'Saraswati Vidya Mandir' },
-        code: 'SVM-1',
-        type: 'SCHOOL',
-        status: 'ACTIVE',
-        groupName: null,
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-    totalCount: 1,
-    hasNextPage: false,
+const list = vi.hoisted(() => ({ use: vi.fn() }));
+vi.mock('../use-reseller-institutes', () => ({ useResellerInstitutes: list.use }));
+vi.mock('../use-reseller-groups', () => ({
+  useResellerGroupOptions: () => ({
+    options: [{ value: 'g1', label: 'Sunrise Trust' }],
     loading: false,
-    loadMore: vi.fn(),
   }),
+  useResellerGroupName: () => null,
 }));
 
 import ResellerInstitutesPage from '../page';
 
+const ids = testIds.resellerInstitutes;
+const combobox = testIds.searchCombobox;
+
+const INSTITUTE = {
+  id: 'i1',
+  name: { en: 'Saraswati Vidya Mandir' },
+  code: 'SVM-1',
+  type: 'SCHOOL',
+  status: 'ACTIVE',
+  group: { id: 'g1', name: 'Sunrise Trust' },
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const page = (result: Record<string, unknown> = {}) => ({
+  institutes: [INSTITUTE],
+  totalCount: 1,
+  hasNextPage: false,
+  loading: false,
+  loadMore: vi.fn(),
+  refetch: vi.fn(),
+  ...result,
+});
+
+function setup(searchParams = '') {
+  const onUrlUpdate = vi.fn();
+  renderWithProviders(
+    <NuqsTestingAdapter searchParams={searchParams} onUrlUpdate={onUrlUpdate} hasMemory>
+      <ResellerInstitutesPage />
+    </NuqsTestingAdapter>,
+  );
+  return onUrlUpdate;
+}
+
+const lastFilter = () => list.use.mock.lastCall?.[0];
+
+beforeEach(() => {
+  list.use.mockReset();
+  list.use.mockReturnValue(page());
+});
+
 describe('ResellerInstitutesPage cards on a phone (ROV-236)', () => {
   it('shows name, code and status, and opens the detail', () => {
-    renderWithProviders(
-      <NuqsTestingAdapter>
-        <ResellerInstitutesPage />
-      </NuqsTestingAdapter>,
-    );
-    const card = within(screen.getByTestId(testIds.resellerInstitutes.card('i1')));
+    setup();
+    const card = within(screen.getByTestId(ids.card('i1')));
     expect(card.getByRole('link', { name: 'Saraswati Vidya Mandir' })).toHaveAttribute(
       'href',
       '/en/institutes/i1',
@@ -50,13 +77,86 @@ describe('ResellerInstitutesPage cards on a phone (ROV-236)', () => {
   });
 
   it('names the status and type filters', () => {
-    renderWithProviders(
-      <NuqsTestingAdapter>
-        <ResellerInstitutesPage />
-      </NuqsTestingAdapter>,
-    );
+    setup();
     for (const name of [messages.filters.allStatuses, messages.filters.allTypes]) {
       expect(screen.getByRole('combobox', { name })).toBeInTheDocument();
     }
+  });
+});
+
+describe('ResellerInstitutesPage filters (ROV-191)', () => {
+  it('shows the group of each institute', () => {
+    setup();
+    expect(screen.getByRole('cell', { name: 'Sunrise Trust' })).toBeInTheDocument();
+  });
+
+  it('picks a group by name', async () => {
+    setup();
+    await userEvent.click(screen.getByTestId(ids.filterGroup));
+    await userEvent.click(screen.getByTestId(combobox.option('g1')));
+
+    await waitFor(() => expect(lastFilter()).toEqual({ groupId: 'g1' }));
+  });
+
+  it('picks the institutes that are in no group', async () => {
+    setup();
+    await userEvent.click(screen.getByTestId(ids.filterGroup));
+    await userEvent.click(screen.getByRole('option', { name: messages.filters.noGroup }));
+
+    await waitFor(() => expect(lastFilter()).toEqual({ ungrouped: true }));
+  });
+
+  it('picks a state and types a district', async () => {
+    setup();
+    await userEvent.click(screen.getByTestId(ids.filterState));
+    await userEvent.click(screen.getByTestId(combobox.option('RAJASTHAN')));
+    await userEvent.type(screen.getByTestId(ids.filterDistrict), 'Jaip');
+
+    await waitFor(() => expect(lastFilter()).toEqual({ state: 'RAJASTHAN', district: 'Jaip' }));
+  });
+
+  it('reads the filters from the link and drops a value it does not know', () => {
+    setup('?group=g1&state=RAJASTHAN&status=GONE');
+
+    expect(lastFilter()).toEqual({ groupId: 'g1', state: 'RAJASTHAN' });
+    expect(screen.getByRole('combobox', { name: 'Group: Sunrise Trust' })).toBeInTheDocument();
+  });
+
+  it('clears every filter, the typed ones too', async () => {
+    setup('?search=sun&district=Jaipur&group=g1');
+    await userEvent.click(screen.getByTestId(ids.clearFiltersBtn));
+
+    await waitFor(() => expect(lastFilter()).toEqual({}));
+    expect(screen.getByTestId(ids.filterSearch)).toHaveValue('');
+    expect(screen.getByTestId(ids.filterDistrict)).toHaveValue('');
+  });
+
+  it('asks for the waiting requests on their tab, whatever the filters', () => {
+    setup('?tab=pending&state=RAJASTHAN');
+
+    expect(lastFilter()).toEqual({ status: 'PENDING_APPROVAL' });
+  });
+});
+
+describe('ResellerInstitutesPage states', () => {
+  it('says that the list did not load, and loads it again', async () => {
+    const refetch = vi.fn();
+    list.use.mockReturnValue(page({ institutes: [], error: new Error('x'), refetch }));
+    setup();
+
+    expect(screen.getByTestId(ids.loadError)).toHaveTextContent(messages.loadFailed);
+    await userEvent.click(screen.getByTestId(ids.retryBtn));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no institute at all', '', messages.empty.noData],
+    ['no match', '?state=KERALA', messages.empty.title],
+    ['no waiting request', '?tab=pending', messages.empty.noPending],
+  ])('tells %s', (_name, search, title) => {
+    list.use.mockReturnValue(page({ institutes: [], totalCount: 0 }));
+    setup(search);
+
+    expect(screen.getByText(title)).toBeInTheDocument();
   });
 });

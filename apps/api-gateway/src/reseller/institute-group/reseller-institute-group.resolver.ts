@@ -11,6 +11,7 @@ import type { AuthUser } from '@roviq/common-types';
 import { CreateInstituteGroupInput } from '../../institute/institute-group/dto/create-institute-group.input';
 import { InstituteGroupModel } from '../../institute/institute-group/models/institute-group.model';
 import { InstituteGroupConnection } from '../../institute/institute-group/models/institute-group-connection.model';
+import { ResellerInstituteGroupFilterInput } from './dto/reseller-institute-group-filter.input';
 import { ResellerInstituteGroupService } from './reseller-institute-group.service';
 
 // SECURITY: the reseller id always comes from the token, never from an argument (ROV-290).
@@ -36,9 +37,25 @@ export class ResellerInstituteGroupResolver {
       'Groups the reseller owns or that contain its institutes; counts cover only its own institutes.',
   })
   @CheckAbility({ action: 'read', subject: 'InstituteGroup' })
-  async resellerListInstituteGroups(@CurrentUser() user: AuthUser) {
+  async resellerListInstituteGroups(
+    @CurrentUser() user: AuthUser,
+    @Args('filter', { nullable: true }) filter?: ResellerInstituteGroupFilterInput,
+  ) {
     assertResellerContext(user);
-    return this.groupService.list(user.resellerId);
+    return this.groupService.list(user.resellerId, filter ?? {});
+  }
+
+  @Query(() => InstituteGroupModel, {
+    description:
+      'One group the reseller owns or that contains its institutes; the count covers only its own institutes.',
+  })
+  @CheckAbility({ action: 'read', subject: 'InstituteGroup' })
+  async resellerGetInstituteGroup(
+    @CurrentUser() user: AuthUser,
+    @Args('id', { type: () => ID }) id: string,
+  ) {
+    assertResellerContext(user);
+    return this.groupService.findById(user.resellerId, id);
   }
 
   @Mutation(() => Boolean, {

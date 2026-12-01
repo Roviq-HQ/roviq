@@ -8,6 +8,7 @@ import { InstituteGroupService } from '../../institute/institute-group/institute
 import { InstituteService } from '../../institute/management/institute.service';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
 import type { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input';
+import type { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input';
 
 @Injectable()
 export class ResellerInstituteService {
@@ -52,22 +53,13 @@ export class ResellerInstituteService {
   }
 
   /** List institutes scoped to reseller via RLS */
-  async list(filter: {
-    search?: string;
-    status?: string;
-    type?: string;
-    first?: number;
-    after?: string;
-  }) {
+  async list(filter: ResellerInstituteFilterInput) {
     const resellerId = this.getResellerId();
     const limit = filter.first ?? 20;
 
     const { records, total } = await this.instituteRepo.searchByReseller(resellerId, {
-      search: filter.search,
-      status: filter.status,
-      type: filter.type,
+      ...filter,
       first: limit + 1,
-      after: filter.after,
     });
 
     const hasNextPage = records.length > limit;

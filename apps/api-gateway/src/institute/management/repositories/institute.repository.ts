@@ -5,6 +5,7 @@ import type {
   InstituteRecord,
   InstituteSearchParams,
   InstituteStatistics,
+  ResellerInstituteSearchParams,
   UpdateInstituteOwnershipData,
 } from './types';
 
@@ -28,7 +29,7 @@ export abstract class InstituteRepository {
   abstract listDeleted(): Promise<DeletedInstituteRecord[]>;
   abstract searchByReseller(
     resellerId: string,
-    params: InstituteSearchParams,
+    params: ResellerInstituteSearchParams,
   ): Promise<{ records: InstituteRecord[]; total: number }>;
   abstract findByReseller(resellerId: string, id: string): Promise<InstituteRecord | null>;
   abstract statisticsByReseller(

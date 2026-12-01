@@ -6,12 +6,17 @@ import type {
   InstituteGroupModel,
   InstituteIdentifierModel,
   InstituteModel,
+  ResellerInstituteFilterInput,
 } from '@roviq/graphql/generated';
+import type {
+  ResellerInstitutesQuery,
+  ResellerInstitutesQueryVariables,
+} from './use-reseller-institutes.generated';
 
 // ─── List (lightweight — only columns data) ──────────────────────────────
 
 const RESELLER_INSTITUTES_QUERY = gql`
-  query ResellerInstitutes($filter: InstituteFilterInput) {
+  query ResellerInstitutes($filter: ResellerInstituteFilterInput) {
     resellerListInstitutes(filter: $filter) {
       edges {
         cursor
@@ -23,6 +28,10 @@ const RESELLER_INSTITUTES_QUERY = gql`
           status
           setupStatus
           groupId
+          group {
+            id
+            name
+          }
           createdAt
         }
       }
@@ -35,14 +44,11 @@ const RESELLER_INSTITUTES_QUERY = gql`
   }
 `;
 
-export function useResellerInstitutes(filter?: Record<string, unknown>) {
-  const { data, loading, fetchMore, refetch } = useQuery<{
-    resellerListInstitutes: {
-      edges: Array<{ cursor: string; node: ResellerInstituteNode }>;
-      totalCount: number;
-      pageInfo: { hasNextPage: boolean; endCursor: string | null };
-    };
-  }>(RESELLER_INSTITUTES_QUERY, {
+export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
+  const { data, loading, error, fetchMore, refetch } = useQuery<
+    ResellerInstitutesQuery,
+    ResellerInstitutesQueryVariables
+  >(RESELLER_INSTITUTES_QUERY, {
     variables: { filter: { first: 20, ...filter } },
     notifyOnNetworkStatusChange: true,
   });
@@ -60,6 +66,7 @@ export function useResellerInstitutes(filter?: Record<string, unknown>) {
     totalCount: data?.resellerListInstitutes.totalCount ?? 0,
     hasNextPage: data?.resellerListInstitutes.pageInfo.hasNextPage ?? false,
     loading,
+    error,
     loadMore,
     refetch,
   };
@@ -77,6 +84,7 @@ const RESELLER_INSTITUTE_QUERY = gql`
       type
       structureFramework
       setupStatus
+      group { id name }
       firstAdmin { firstName lastName email phone detailsWithheld }
       identifiers { id type value issuingAuthority validFrom validTo }
       affiliations { id board affiliationStatus affiliationNumber grantedLevel validFrom validTo }
@@ -234,12 +242,11 @@ export function useResellerRemoveInstituteFromGroup() {
 
 // ─── Types (codegen-derived) ─────────────────────────────────────────────────
 
-/** Reseller-scoped institute node. groupName is an admin/reseller resolver field. */
-export type ResellerInstituteNode = InstituteModel & { groupName?: string | null };
+export type ResellerInstituteNode =
+  ResellerInstitutesQuery['resellerListInstitutes']['edges'][number]['node'];
 export type ResellerInstituteIdentifier = InstituteIdentifierModel;
 export type ResellerInstituteAffiliation = InstituteAffiliationModel;
 export type ResellerInstituteDetail = InstituteModel & {
-  groupName?: string | null;
   identifiers?: InstituteIdentifierModel[];
   affiliations?: InstituteAffiliationModel[];
 };

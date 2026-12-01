@@ -4279,24 +4279,6 @@ type InstituteEmailObject {
   label: String!
 }
 
-"""Filter and pagination input for listing institutes within a reseller."""
-input InstituteFilterInput {
-  """Relay-style cursor for forward pagination."""
-  after: String
-
-  """Number of records to return (1–100)."""
-  first: Int = 20
-
-  """Full-text search over institute name and code."""
-  search: String
-
-  """Filter by institute lifecycle status."""
-  status: InstituteStatus
-
-  """Filter by institution type (school, coaching, library)."""
-  type: InstituteType
-}
-
 """
 The person who becomes the institute admin. Matched to a Roviq account by email when the institute is requested or created (an existing account is reused unchanged, otherwise one is created); setup gives that account access and, if it has never logged in, sends its login details by email/SMS. INSTITUTE_ADMIN_UNAVAILABLE when the email cannot identify one live account.
 """
@@ -4417,6 +4399,11 @@ type InstituteModel {
   The user named to become the institute admin when setup runs, as their account shows them now. Platform and the owning reseller only; null when none was named.
   """
   firstAdmin: InstituteFirstAdminObject
+
+  """
+  The group of the institute, for a reseller who may read groups; null for anybody else.
+  """
+  group: InstituteGroupModel
   groupId: String
 
   """
@@ -6903,6 +6890,11 @@ type Query {
   resellerBillingDashboard: BillingDashboardModel!
   resellerGetInstitute(id: ID!): InstituteModel!
 
+  """
+  One group the reseller owns or that contains its institutes; the count covers only its own institutes.
+  """
+  resellerGetInstituteGroup(id: ID!): InstituteGroupModel!
+
   """One team member with their live sessions"""
   resellerGetTeamMember(membershipId: ID!): ResellerTeamMemberDetailModel!
   resellerImpersonationSessions(activeOnly: Boolean, first: Int = 50, sessionId: String): [ImpersonationSessionModel!]!
@@ -6911,8 +6903,12 @@ type Query {
   """
   Groups the reseller owns or that contain its institutes; counts cover only its own institutes.
   """
-  resellerListInstituteGroups: InstituteGroupConnection!
-  resellerListInstitutes(filter: InstituteFilterInput): InstituteConnection!
+  resellerListInstituteGroups(filter: ResellerInstituteGroupFilterInput): InstituteGroupConnection!
+
+  """
+  The reseller's own institutes, oldest first, matching every filter given.
+  """
+  resellerListInstitutes(filter: ResellerInstituteFilterInput): InstituteConnection!
 
   """
   The reseller's own staff, active and deactivated, oldest membership first
@@ -7343,6 +7339,56 @@ input ResellerCreateInstituteRequestInput {
 type ResellerInstituteCount {
   count: Int!
   resellerId: String!
+}
+
+"""Filter and pagination input for listing the reseller's institutes."""
+input ResellerInstituteFilterInput {
+  """Relay-style cursor for forward pagination."""
+  after: String
+
+  """
+  District of the institute address, any part of its name in any letter case.
+  """
+  district: String
+
+  """Number of records to return (1–100)."""
+  first: Int = 20
+
+  """
+  Institutes in this group. A group with none of the reseller’s institutes lists nothing.
+  """
+  groupId: ID
+
+  """Full-text search over institute name and code."""
+  search: String
+
+  """State of the institute address."""
+  state: IndianState
+
+  """Filter by institute lifecycle status."""
+  status: InstituteStatus
+
+  """Filter by institution type (school, coaching, library)."""
+  type: InstituteType
+
+  """
+  True: only institutes that are in no group. Not together with `groupId`.
+  """
+  ungrouped: Boolean
+}
+
+"""Filters for listing the institute groups a reseller can see."""
+input ResellerInstituteGroupFilterInput {
+  after: String
+  first: Int = 20
+
+  """
+  True: only groups the reseller owns, the ones its institutes can be put into. Default: also platform groups that hold one of its institutes.
+  """
+  ownedOnly: Boolean
+  search: String
+  status: GroupStatus
+  type: GroupType
 }
 
 """Add a person to the reseller team by email"""

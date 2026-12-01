@@ -44,6 +44,7 @@ import type {
   InstituteRecord,
   InstituteSearchParams,
   InstituteStatistics,
+  ResellerInstituteSearchParams,
   UpdateInstituteOwnershipData,
 } from './types';
 
@@ -77,6 +78,9 @@ function buildSearchCondition(search: string | undefined): SQL | null {
     ) ?? null
   );
 }
+
+// The address holds a state as its key or as its English name ("Uttar Pradesh").
+const addressStateKey = sql`upper(replace(${institutesLive.address}->>'state', ' ', '_'))`;
 
 // The lists are sorted by creation time, then id; a cursor names the last row by its id. A row
 // the caller cannot see gives an empty page.
@@ -378,7 +382,7 @@ export class InstituteDrizzleRepository extends InstituteRepository {
 
   async searchByReseller(
     resellerId: string,
-    params: InstituteSearchParams,
+    params: ResellerInstituteSearchParams,
   ): Promise<{ records: InstituteRecord[]; total: number }> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:institute'), async (tx) => {
       const conditions: SQL[] = [];
@@ -390,6 +394,13 @@ export class InstituteDrizzleRepository extends InstituteRepository {
       }
       if (params.type) {
         conditions.push(sql`${institutesLive.type} = ${params.type}`);
+      }
+      if (params.groupId) conditions.push(eq(institutesLive.groupId, params.groupId));
+      if (params.ungrouped) conditions.push(isNull(institutesLive.groupId));
+      if (params.state) conditions.push(sql`${addressStateKey} = ${params.state}`);
+      if (params.district?.trim()) {
+        const pattern = `%${escapeLikePattern(params.district.trim())}%`;
+        conditions.push(sql`${institutesLive.address}->>'district' ILIKE ${pattern}`);
       }
 
       const where = and(...conditions);

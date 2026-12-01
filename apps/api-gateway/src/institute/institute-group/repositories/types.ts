@@ -43,6 +43,8 @@ export interface InstituteGroupSearchParams {
   search?: string;
   status?: string;
   type?: string;
+  /** Only groups this reseller owns. */
+  ownerResellerId?: string;
   first?: number;
   after?: string;
 }

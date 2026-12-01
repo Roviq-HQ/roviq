@@ -2149,11 +2149,26 @@ export const testIds = {
     title: 'reseller-institutes-title',
     table: 'reseller-institutes-table',
     card: (id: string) => `reseller-institute-card-${id}`,
+    nameCell: (id: string) => `institute-name-cell-${id}`,
+    loadError: 'reseller-institutes-load-error',
+    retryBtn: 'reseller-institutes-retry-btn',
+    filterSearch: 'reseller-institutes-filter-search',
+    filterGroup: 'reseller-institutes-filter-group',
+    filterState: 'reseller-institutes-filter-state',
+    filterDistrict: 'reseller-institutes-filter-district',
+    clearFiltersBtn: 'reseller-institutes-clear-filters-btn',
+    newGroup: 'reseller-institute-new-group',
     // Create form info popovers
     newFirstAdminFirstName: 'reseller-institute-new-first-admin-first-name',
     newFirstAdminLastName: 'reseller-institute-new-first-admin-last-name',
     newFirstAdminEmail: 'reseller-institute-new-first-admin-email',
     newFirstAdminPhone: 'reseller-institute-new-first-admin-phone',
+  },
+
+  // ── Shared: searchable single choice ───────────────────────────────────
+  searchCombobox: {
+    input: 'search-combobox-input',
+    option: (value: string) => `search-combobox-option-${value}`,
   },
 
   // ── Reseller: billing → plans ──────────────────────────────────────────

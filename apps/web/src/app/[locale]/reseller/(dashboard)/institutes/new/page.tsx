@@ -19,10 +19,14 @@ import {
   CardTitle,
   Checkbox,
   Field,
+  FieldDescription,
+  FieldError,
   FieldGroup,
   FieldHelpButton,
   FieldLabel,
+  FieldLabelWithInfo,
   FieldSeparator,
+  fieldErrorMessages,
   I18nField,
   setServerFieldError,
   useAppForm,
@@ -36,6 +40,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { ResellerGroupCombobox } from '../_components/reseller-group-combobox';
 import { useResellerCreateInstituteRequest } from '../use-reseller-institutes';
 
 const { resellerInstitutes } = testIds;
@@ -108,6 +113,8 @@ function fieldErrorFor(code: string | null) {
     case ErrorCode.INSTITUTE_CODE_DUPLICATE:
     case ErrorCode.SLUG_DUPLICATE:
       return { field: 'code', messageKey: 'codeDuplicate' } as const;
+    case ErrorCode.INSTITUTE_GROUP_NOT_FOUND:
+      return { field: 'group', messageKey: 'errors.groupNotFound' } as const;
     case ErrorCode.INSTITUTE_ADMIN_UNAVAILABLE:
       // One message for every reason; the server never says which detail is the problem.
       return { field: 'firstAdmin.email', messageKey: 'firstAdmin.unavailable' } as const;
@@ -180,6 +187,7 @@ export default function ResellerCreateInstitutePage() {
               departments: isSchoolType ? parsed.departments : undefined,
               contact,
               address,
+              groupId: parsed.group,
               firstAdmin: parsed.firstAdmin,
             },
           },
@@ -210,7 +218,6 @@ export default function ResellerCreateInstitutePage() {
 
   function errorDescription(code: string | null): string | undefined {
     if (code === ErrorCode.BAD_REQUEST) return t('errors.invalidInput');
-    if (code === ErrorCode.INSTITUTE_GROUP_NOT_FOUND) return t('errors.groupNotFound');
     if (code === ErrorCode.FORBIDDEN) return t('errors.forbidden');
     return undefined;
   }
@@ -346,12 +353,25 @@ export default function ResellerCreateInstitutePage() {
 
               <form.AppField name="group">
                 {(field) => (
-                  <field.TextField
-                    label={t('group')}
-                    description={t('groupDescription')}
-                    placeholder={t('groupPlaceholder')}
-                    help={resellerInstituteNewHelp.group}
-                  />
+                  <Field>
+                    <FieldLabelWithInfo
+                      htmlFor="institute-group"
+                      help={resellerInstituteNewHelp.group}
+                    >
+                      {t('group')}
+                    </FieldLabelWithInfo>
+                    <ResellerGroupCombobox
+                      id="institute-group"
+                      value={field.state.value || null}
+                      onChange={(group) => field.handleChange(group ?? '')}
+                      label={t('group')}
+                      emptyLabel={t('groupPlaceholder')}
+                      ownedOnly
+                      data-testid={resellerInstitutes.newGroup}
+                    />
+                    <FieldDescription>{t('groupDescription')}</FieldDescription>
+                    <FieldError errors={fieldErrorMessages(field)} />
+                  </Field>
                 )}
               </form.AppField>
 

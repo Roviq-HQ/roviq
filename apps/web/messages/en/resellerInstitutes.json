@@ -36,7 +36,10 @@
     "allStatuses": "All statuses",
     "allTypes": "All types",
     "allGroups": "All groups",
-    "groupPlaceholder": "Filter by group…"
+    "noGroup": "No group",
+    "state": "State",
+    "allStates": "All states",
+    "district": "District"
   },
   "empty": {
     "title": "No institutes found",
@@ -144,8 +147,8 @@
       "SENIOR_SECONDARY": "Senior Secondary (Class 11–12)"
     },
     "group": "Institute Group",
-    "groupDescription": "Optional group (trust or chain) this institute belongs to.",
-    "groupPlaceholder": "Enter group name (optional)",
+    "groupDescription": "Optional. Lists the groups you manage; an institute can join one later too.",
+    "groupPlaceholder": "No group",
     "noGroup": "No group",
     "contact": "Contact Details",
     "address": "Address",
@@ -260,7 +263,8 @@
       "error": "Could not add the institute.",
       "notAllowed": "This institute already belongs to a group you do not manage."
     },
-    "managedByPlatform": "Managed by Roviq"
+    "managedByPlatform": "Managed by Roviq",
+    "loadFailed": "The groups could not be loaded"
   },
   "users": {
     "title": "Members",
@@ -280,5 +284,7 @@
       "SUSPENDED": "Suspended",
       "LOCKED": "Locked"
     }
-  }
+  },
+  "loadFailed": "The institutes could not be loaded",
+  "retry": "Try again"
 }

@@ -215,7 +215,7 @@ export default function ResellerInstituteDetailPage() {
                 </div>
                 <div>
                   <dt className="text-muted-foreground">{td('groupInfo')}</dt>
-                  <dd>{institute.groupName ?? td('noGroup')}</dd>
+                  <dd>{institute.group?.name ?? td('noGroup')}</dd>
                 </div>
               </dl>
             </CardContent>

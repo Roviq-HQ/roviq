@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import assert from 'node:assert';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
@@ -11,6 +12,14 @@ const createRequestMock = vi.fn();
 
 vi.mock('../../use-reseller-institutes', () => ({
   useResellerCreateInstituteRequest: () => [createRequestMock, { loading: false }],
+}));
+
+vi.mock('../../use-reseller-groups', () => ({
+  useResellerGroupOptions: () => ({
+    options: [{ value: 'g1', label: 'Sunrise Trust' }],
+    loading: false,
+  }),
+  useResellerGroupName: () => null,
 }));
 
 const pushMock = vi.fn();
@@ -31,7 +40,7 @@ import ResellerCreateInstitutePage from '../page';
 
 const copy = messagesEn.create;
 
-async function fillAndSubmit() {
+async function fillAndSubmit(more?: () => Promise<void>) {
   renderWithProviders(<ResellerCreateInstitutePage />);
   const name = screen
     .getAllByRole('textbox')
@@ -44,6 +53,7 @@ async function fillAndSubmit() {
   await userEvent.type(screen.getByLabelText(copy.firstAdmin.firstName), 'Meera');
   await userEvent.type(screen.getByLabelText(copy.firstAdmin.email), 'meera@sunrise.example');
   await userEvent.type(screen.getByLabelText(copy.firstAdmin.phone), '9812345678');
+  await more?.();
   await userEvent.click(screen.getByRole('button', { name: copy.submit }));
 }
 
@@ -91,6 +101,18 @@ describe('ResellerCreateInstitutePage', () => {
       emails: [],
     });
     expect(pushMock).toHaveBeenCalledWith('/institutes');
+  });
+
+  it('sends the chosen group, and shows a refused one under the field', async () => {
+    createRequestMock.mockRejectedValue(graphQLError('INSTITUTE_GROUP_NOT_FOUND'));
+    await fillAndSubmit(async () => {
+      await userEvent.click(screen.getByTestId(testIds.resellerInstitutes.newGroup));
+      await userEvent.click(screen.getByTestId(testIds.searchCombobox.option('g1')));
+    });
+
+    await waitFor(() => expect(createRequestMock).toHaveBeenCalledTimes(1));
+    expect(createRequestMock.mock.calls[0]?.[0]?.variables?.input.groupId).toBe('g1');
+    expect(await screen.findAllByText(copy.errors.groupNotFound)).not.toHaveLength(0);
   });
 
   it('shows translated copy for a rejected request, never the server message', async () => {

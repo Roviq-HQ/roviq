@@ -24,6 +24,11 @@ export abstract class InstituteGroupRepository {
     resellerId: string,
     params: InstituteGroupSearchParams,
   ): Promise<{ records: InstituteGroupRecord[]; total: number }>;
+  /** The groups among these ids the reseller may read, under reseller RLS. */
+  abstract findByIdsForReseller(
+    resellerId: string,
+    groupIds: string[],
+  ): Promise<InstituteGroupRecord[]>;
   abstract create(data: CreateInstituteGroupData): Promise<InstituteGroupRecord>;
   abstract update(id: string, data: UpdateInstituteGroupData): Promise<InstituteGroupRecord>;
   abstract updateStatus(id: string, status: string): Promise<InstituteGroupRecord>;

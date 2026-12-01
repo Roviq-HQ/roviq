@@ -1,4 +1,4 @@
-import type { BoardType } from '@roviq/common-types';
+import type { BoardType, IndianState } from '@roviq/common-types';
 import type {
   I18nContent,
   InstituteAddress,
@@ -80,6 +80,21 @@ export interface InstituteSearchParams {
   createdAfter?: Date;
   /** Institutes created on or before this date. */
   createdBefore?: Date;
+  first?: number;
+  after?: string;
+}
+
+/** Filters of the reseller's own list. */
+export interface ResellerInstituteSearchParams {
+  search?: string;
+  status?: string;
+  type?: string;
+  groupId?: string;
+  /** Only institutes that are in no group. */
+  ungrouped?: boolean;
+  state?: IndianState;
+  /** Part of the district name, any letter case. */
+  district?: string;
   first?: number;
   after?: string;
 }
