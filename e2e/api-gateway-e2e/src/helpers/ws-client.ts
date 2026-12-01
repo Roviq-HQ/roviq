@@ -152,7 +152,11 @@ export async function subscribeUntil<T>(
  * subscriber must receive and wait for it with `until`; then send a second one and wait again, so
  * an event that was still under way behind the first marker has arrived too. Read `received()`.
  */
-export function collectEvents<T>(query: string, token: string) {
+export function collectEvents<T>(
+  query: string,
+  token: string,
+  variables: Record<string, unknown> = {},
+) {
   const events: T[] = [];
   let close: () => void = () => {};
   let wake: () => void = () => {};
@@ -166,7 +170,7 @@ export function collectEvents<T>(query: string, token: string) {
       retryAttempts: 0,
     });
     const unsubscribe = client.subscribe(
-      { query },
+      { query, variables },
       {
         next: (message) => {
           if (message.errors?.length) failure = new Error(JSON.stringify(message.errors));

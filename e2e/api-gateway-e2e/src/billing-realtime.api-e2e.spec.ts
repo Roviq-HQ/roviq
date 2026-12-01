@@ -418,6 +418,31 @@ describe('Billing realtime E2E', () => {
       expect(new Set(tenants)).toEqual(new Set([instituteId]));
       for (const feed of [invoiceFeed, paymentFeed, subscriptionFeed]) feed.close();
     });
+
+    it('its invoice does not reach the first reseller', async () => {
+      const { accessToken: reseller2Token } = await loginAsReseller(E2E_USERS.RESELLER_2);
+      const { instituteId } = SEED.RESELLER_2;
+      const subscription = `subscription { resellerInvoiceGenerated { ${INVOICE_EVENT} } }`;
+      type Generated = { resellerInvoiceGenerated: InvoiceEvent };
+      const firstFeed = collectEvents<Generated>(subscription, resellerToken);
+      const secondFeed = collectEvents<Generated>(subscription, reseller2Token);
+      await Promise.all([firstFeed.ready, secondFeed.ready]);
+      await warmUp();
+      const isOf = (id: string) => (e: Generated) => e.resellerInvoiceGenerated.invoiceId === id;
+
+      // The first reseller's feed is open before the other reseller bills, and open until two more
+      // of its own invoices have arrived behind that one.
+      await firstFeed.until(isOf((await newInvoice()).id));
+      await secondFeed.until(isOf((await newInvoice(instituteId, reseller2Token)).id));
+      for (let round = 0; round < 2; round++) await firstFeed.until(isOf((await newInvoice()).id));
+      firstFeed.close();
+      secondFeed.close();
+
+      const tenantsOf = (feed: { received: () => Generated[] }) =>
+        new Set(feed.received().map((e) => e.resellerInvoiceGenerated.tenantId));
+      expect(tenantsOf(firstFeed)).toEqual(new Set([tenant1]));
+      expect(tenantsOf(secondFeed)).toEqual(new Set([instituteId]));
+    });
   });
 
   describe('scope', () => {

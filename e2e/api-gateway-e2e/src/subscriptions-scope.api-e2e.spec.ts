@@ -14,6 +14,7 @@
  *   Reseller scope
  *     - resellerInstituteCreated          (INSTITUTE.created, resellerId filter)
  *     - resellerInstituteStatusChanged    (INSTITUTE.status_changed, resellerId filter)
+ *     - resellerInstituteSetupProgress    (INSTITUTE.setup_progress, the reseller's own institute)
  *
  *   Platform scope
  *     - adminInstituteApprovalRequested   (INSTITUTE.approval_requested, unfiltered)
@@ -23,9 +24,12 @@
  * fetches one via `/api/auth/ws-ticket` before opening the socket, so a
  * passing test across all three scopes is also a ws-ticket ack test.
  *
+ * Two resellers
+ *     - each receives the events of its own institutes only; the platform receives both
+ *       (billing events: billing-realtime.api-e2e.spec.ts)
+ *
  * Scope exclusions (tracked elsewhere, not covered here):
  *   - instituteSetupProgress — not covered yet (its worker runs in e2e since ROV-232)
- *   - Scope-filter isolation (reseller A vs B, institute A vs B) — ROV-229
  *   - Factory isolation (drop SEED-mutation pattern) — ROV-230
  */
 import assert from 'node:assert';
@@ -33,11 +37,11 @@ import { randomUUID } from 'node:crypto';
 import { SocialCategory } from '@roviq/common-types';
 import type { Mutation } from '@roviq/graphql/generated';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED } from '../../shared/seed-fixtures';
+import { E2E_USERS, SEED } from '../../shared/seed-fixtures';
 import { loginAsInstituteAdmin, loginAsPlatformAdmin, loginAsReseller } from './helpers/auth';
 import { firstAdminInput } from './helpers/first-admin';
 import { gql } from './helpers/gql-client';
-import { subscribeOnce } from './helpers/ws-client';
+import { collectEvents, subscribeOnce } from './helpers/ws-client';
 
 type Envelope<K extends string, V> = { [key in K]: V };
 
@@ -407,6 +411,149 @@ describe('Subscriptions — Phase E (all 3 scopes)', () => {
         { id: created.id },
         adminToken,
       );
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  // Two resellers
+  // ─────────────────────────────────────────────────────────────
+  describe('Two resellers', () => {
+    type CreatedEvent = { resellerInstituteCreated: { id: string } };
+    type ProgressEvent = { resellerInstituteSetupProgress: { instituteId: string; step: string } };
+
+    const CREATED = `subscription { resellerInstituteCreated { id } }`;
+    const PROGRESS = `subscription ($instituteId: ID!) {
+      resellerInstituteSetupProgress(instituteId: $instituteId) { instituteId step }
+    }`;
+
+    let adminToken: string;
+    let firstToken: string;
+    let secondToken: string;
+    const created: string[] = [];
+
+    beforeAll(async () => {
+      adminToken = (await loginAsPlatformAdmin()).accessToken;
+      firstToken = (await loginAsReseller()).accessToken;
+      secondToken = (await loginAsReseller(E2E_USERS.RESELLER_2)).accessToken;
+    });
+
+    afterAll(async () => {
+      for (const id of created) {
+        await gql(`mutation ($id: ID!) { adminDeleteInstitute(id: $id) }`, { id }, adminToken);
+      }
+    });
+
+    async function createInstitute(resellerId: string): Promise<string> {
+      const res = await gql<Pick<Mutation, 'adminCreateInstitute'>>(
+        `mutation ($input: AdminCreateInstituteInput!) { adminCreateInstitute(input: $input) { id } }`,
+        {
+          input: {
+            firstAdmin: firstAdminInput(),
+            name: { en: 'Two resellers' },
+            slug: `e2e-two-${randomUUID().slice(0, 8)}`,
+            resellerId,
+          },
+        },
+        adminToken,
+      );
+      expect(res.errors).toBeUndefined();
+      const id = res.data?.adminCreateInstitute.id;
+      assert(id);
+      created.push(id);
+      return id;
+    }
+
+    it('each reseller receives its own new institutes and none of the other', async () => {
+      const firstFeed = collectEvents<CreatedEvent>(CREATED, firstToken);
+      const secondFeed = collectEvents<CreatedEvent>(CREATED, secondToken);
+      await Promise.all([firstFeed.ready, secondFeed.ready]);
+      await wait(WS_REGISTRATION_DELAY_MS);
+
+      // The first round shows that both feeds are open. An event of a later round that went to the
+      // wrong feed has arrived there by the end of the last round.
+      const ofFirst: string[] = [];
+      const ofSecond: string[] = [];
+      for (let round = 0; round < 3; round++) {
+        const first = await createInstitute(SEED.RESELLER.id);
+        const second = await createInstitute(SEED.RESELLER_2.id);
+        ofFirst.push(first);
+        ofSecond.push(second);
+        await Promise.all([
+          firstFeed.until((e) => e.resellerInstituteCreated.id === first),
+          secondFeed.until((e) => e.resellerInstituteCreated.id === second),
+        ]);
+      }
+      firstFeed.close();
+      secondFeed.close();
+
+      const idsOf = (feed: { received: () => CreatedEvent[] }) =>
+        feed.received().map((e) => e.resellerInstituteCreated.id);
+      expect(idsOf(firstFeed)).toEqual(ofFirst);
+      expect(idsOf(secondFeed)).toEqual(ofSecond);
+    });
+
+    it('the platform and the reseller both receive one new institute', async () => {
+      const platformFeed = collectEvents<{ adminInstituteCreated: { id: string } }>(
+        `subscription { adminInstituteCreated { id } }`,
+        adminToken,
+      );
+      const resellerFeed = collectEvents<CreatedEvent>(CREATED, secondToken);
+      await Promise.all([platformFeed.ready, resellerFeed.ready]);
+      await wait(WS_REGISTRATION_DELAY_MS);
+
+      const id = await createInstitute(SEED.RESELLER_2.id);
+
+      await Promise.all([
+        platformFeed.until((e) => e.adminInstituteCreated.id === id),
+        resellerFeed.until((e) => e.resellerInstituteCreated.id === id),
+      ]);
+      platformFeed.close();
+      resellerFeed.close();
+    });
+
+    it('only the reseller of an institute follows its setup', async () => {
+      const request = await gql<Pick<Mutation, 'resellerCreateInstituteRequest'>>(
+        `mutation ($input: ResellerCreateInstituteRequestInput!) {
+          resellerCreateInstituteRequest(input: $input) { id }
+        }`,
+        {
+          input: {
+            firstAdmin: firstAdminInput(),
+            name: { en: 'Two resellers — setup' },
+            slug: `e2e-two-${randomUUID().slice(0, 8)}`,
+          },
+        },
+        secondToken,
+      );
+      expect(request.errors).toBeUndefined();
+      const instituteId = request.data?.resellerCreateInstituteRequest.id;
+      assert(instituteId);
+      created.push(instituteId);
+
+      // The owner's feed is open first, so the refusals below are not a feed that never works.
+      const ownFeed = collectEvents<ProgressEvent>(PROGRESS, secondToken, { instituteId });
+      await ownFeed.ready;
+      await wait(WS_REGISTRATION_DELAY_MS);
+
+      const notFound = [{ extensions: { code: 'INSTITUTE_NOT_FOUND' } }];
+      for (const id of [instituteId, randomUUID()]) {
+        await expect(
+          subscribeOnce<ProgressEvent>(PROGRESS, { instituteId: id }, firstToken),
+        ).rejects.toMatchObject(notFound);
+      }
+
+      const approved = await gql(
+        `mutation ($id: ID!) { adminApproveInstitute(id: $id) { id } }`,
+        { id: instituteId },
+        adminToken,
+      );
+      expect(approved.errors).toBeUndefined();
+      await ownFeed.until((e) => e.resellerInstituteSetupProgress.step === 'complete', 20_000);
+      ownFeed.close();
+
+      expect(
+        new Set(ownFeed.received().map((e) => e.resellerInstituteSetupProgress.instituteId)),
+      ).toEqual(new Set([instituteId]));
     });
   });
 });
