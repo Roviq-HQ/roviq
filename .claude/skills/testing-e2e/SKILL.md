@@ -107,7 +107,7 @@ import { SEED, SEED_IDS } from '../../shared/seed-fixtures';
 - `GUARDIAN_USER` — `{ id, username, membershipId }` (membership is required by consent + guardian-scoped resolvers)
 - `STUDENT_PROFILE_1`, `GUARDIAN_PROFILE_1` — `{ id }`
 - `ACADEMIC_YEAR_INST1`, `ACADEMIC_YEAR_INST2` — `{ id }`
-- `RESELLER` — `{ id, name }`
+- `RESELLER`, `RESELLER_2` — `{ id, name }`; `RESELLER_2` also has `instituteId` and shares no account with `RESELLER`
 
 Never hardcode UUIDs or names in a test. A new seeded entity is added to `e2e/shared/seed-fixtures.ts` and the seed script in the same change.
 
@@ -121,11 +121,12 @@ Rules:
 2. **Wait ~200ms after subscribing** before triggering the mutation. This lets `connection_init` round-trip and the subscription register server-side. This is the **only** fixed delay sanctioned in E2E specs.
 3. **Select `__typename` when the emitter payload lacks model fields.** Some subscriptions declare `@Subscription(() => InstituteModel)` but the pubSub payload is `{ instituteId, changedFields }` — no `id`. Selecting `__typename` is safe because it resolves to the static type name without running field resolvers. Selecting `id` in that case will throw a null-field error at delivery time and the test will fail.
 4. **Negative path = short timeout.** Cross-tenant / cross-scope isolation tests pass a shorter timeout (e.g. `2_500`) and `await expect(eventPromise).rejects.toThrow(/Subscription timeout/)`.
+5. **Two owners: prove delivery too.** A timeout alone also passes when the feed never opened. With an event of the subscriber's own at hand, use `collectEvents`: wait for an own event, send the other owner's, then wait for two more own events and compare everything received (`subscriptions-scope.api-e2e.spec.ts` → "Two resellers"). The seed's second reseller is `E2E_USERS.RESELLER_2` / `SEED.RESELLER_2`.
 
 Real subscription names (spot-checked against `@Subscription(` in `apps/` and `ee/`):
 
 - Institute scope: `instituteConfigUpdated`, `instituteBrandingUpdated`, `instituteUpdated`, `instituteSetupProgress`, `enquiryCreated`, `applicationStatusChanged`, `studentUpdated`, `studentsInTenantUpdated`, `groupMembershipResolved`
-- Reseller scope: `resellerInstituteCreated`, `resellerInstituteStatusChanged`
+- Reseller scope: `resellerInstituteCreated`, `resellerInstituteStatusChanged`, `resellerInstituteSetupProgress`
 - Platform scope: `adminInstituteApprovalRequested`, `adminInstituteCreated`
 - Billing (institute): `mySubscriptionStatusChanged`, `myInvoiceGenerated`, `myPaymentStatusChanged`
 - Billing (reseller): `resellerInvoiceGenerated`, `resellerPaymentReceived`, `resellerPaymentStatusChanged`, `resellerSubscriptionChanged` (payload is ids only, e.g. `{ invoiceId tenantId }`; see `billing-realtime.api-e2e.spec.ts`)
