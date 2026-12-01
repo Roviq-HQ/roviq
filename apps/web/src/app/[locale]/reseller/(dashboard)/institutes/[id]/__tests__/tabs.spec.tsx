@@ -85,6 +85,7 @@ const treeResult = (standards: unknown[]) => ({
       __typename: 'AcademicTreeModel' as const,
       instituteId: ID,
       academicYearId: 'year',
+      academicYearLabel: '2026-27',
       standards,
     },
   },
@@ -127,6 +128,26 @@ describe('academic structure of a reseller’s institute (ROV-192)', () => {
     expect(screen.getByText('Section A')).toBeInTheDocument();
     expect(screen.getByText('Maths (041)')).toBeInTheDocument();
     expect(screen.getByText('Drawing')).toBeInTheDocument();
+  });
+
+  it('names the year, and shows a department the institute typed itself as it is', async () => {
+    open('academic', {
+      mocks: [
+        {
+          request: treeRequest,
+          result: treeResult([
+            standard('s1', 'Class 1', 'PRIMARY'),
+            standard('s11', 'Class 11', 'Science'),
+          ]),
+        },
+      ],
+    });
+
+    expect(await screen.findByTestId(ids.academicYear)).toHaveTextContent('Academic year 2026-27');
+    expect(screen.getByRole('heading', { name: 'Science' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: texts.academicTab.departments.PRIMARY }),
+    ).toBeInTheDocument();
   });
 
   it('says when nothing has been set up', async () => {

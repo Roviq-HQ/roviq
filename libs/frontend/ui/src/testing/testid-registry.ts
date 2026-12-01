@@ -563,6 +563,7 @@ export const testIds = {
     academicTab: 'reseller-institute-academic-tab',
     academicLoading: 'reseller-institute-academic-loading',
     academicEmpty: 'reseller-institute-academic-empty',
+    academicYear: 'reseller-institute-academic-year',
     academicStandard: (id: string) => `reseller-institute-academic-standard-${id}`,
     complianceTab: 'reseller-institute-compliance-tab',
     complianceEmpty: 'reseller-institute-compliance-empty',

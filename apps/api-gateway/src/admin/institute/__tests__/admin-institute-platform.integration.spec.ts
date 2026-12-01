@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
+import { academicYears, mkAdminCtx, withAdmin } from '@roviq/database';
 import { withTestContext } from '@roviq/request-context';
 import {
   cleanupTestInstitute,
@@ -26,6 +27,7 @@ const TREE = `query ($id: ID!) {
   adminGetInstituteAcademicTree(instituteId: $id) {
     instituteId
     academicYearId
+    academicYearLabel
     standards { id name sections { id name } subjects { id name } }
   }
 }`;
@@ -47,6 +49,7 @@ const ASSIGN_GROUP = `mutation ($id: ID!, $groupId: ID!) {
 interface Tree {
   instituteId: string;
   academicYearId: string | null;
+  academicYearLabel: string | null;
   standards: {
     id: string;
     name: Record<string, string>;
@@ -116,10 +119,35 @@ describe('Admin institute platform operations (integration)', () => {
     }
   });
 
+  it('should return the active year, not a later one that is being planned', async () => {
+    const planned = await createTestInstitute(result.db);
+    const year = (label: string, start: number, isActive: boolean) => ({
+      tenantId: planned.tenantId,
+      label,
+      startDate: `${start}-04-01`,
+      endDate: `${start + 1}-03-31`,
+      isActive,
+      createdBy: planned.userId,
+      updatedBy: planned.userId,
+    });
+    const years = await withAdmin(result.db, mkAdminCtx('test:admin-institute-platform'), (tx) =>
+      tx
+        .insert(academicYears)
+        .values([year('2031-32', 2031, true), year('2032-33', 2032, false)])
+        .returning({ id: academicYears.id, label: academicYears.label }),
+    );
+
+    expect(await tree(planned.tenantId)).toMatchObject({
+      academicYearId: years.find((y) => y.label === '2031-32')?.id,
+      academicYearLabel: '2031-32',
+    });
+  });
+
   it('should return an empty tree for an institute with no academic year', async () => {
     expect(await tree(bare.tenantId)).toEqual({
       instituteId: bare.tenantId,
       academicYearId: null,
+      academicYearLabel: null,
       standards: [],
     });
   });

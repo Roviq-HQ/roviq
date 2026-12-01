@@ -22,7 +22,7 @@ export class AuditLogFilterInput {
   @Field(() => ID, {
     nullable: true,
     description:
-      'Filter by institute (tenant): its own entries and the platform and reseller actions about it. Ignored in institute scope, where the caller’s own institute is always the filter.',
+      'Filter by institute (tenant). Platform scope: its own entries and the platform and reseller actions about it. Reseller scope: its own entries while it belongs to the caller’s reseller, and that reseller’s own actions about it. Ignored in institute scope, where the caller’s own institute is always the filter.',
   })
   @IsOptional()
   @IsUUID()

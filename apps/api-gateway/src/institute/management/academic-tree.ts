@@ -10,7 +10,7 @@ import {
   type subjects,
   subjectsLive,
 } from '@roviq/database';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { AcademicTreeModel } from './models/academic-tree.model';
 
 type StandardRow = Pick<
@@ -28,6 +28,7 @@ export type AcademicTreeRows =
   | { academicYearId: null }
   | {
       academicYearId: string;
+      academicYearLabel: string;
       standards: StandardRow[];
       sections: SectionRow[];
       standardSubjects: Pick<typeof standardSubjects.$inferSelect, 'subjectId' | 'standardId'>[];
@@ -44,7 +45,7 @@ export async function readAcademicTreeRows(
   instituteId: string,
 ): Promise<AcademicTreeRows> {
   const [year] = await tx
-    .select({ id: academicYearsLive.id })
+    .select({ id: academicYearsLive.id, label: academicYearsLive.label })
     .from(academicYearsLive)
     .where(eq(academicYearsLive.tenantId, instituteId))
     .orderBy(desc(academicYearsLive.isActive), desc(academicYearsLive.startDate))
@@ -79,13 +80,22 @@ export async function readAcademicTreeRows(
       and(eq(sectionsLive.tenantId, instituteId), eq(sectionsLive.academicYearId, academicYearId)),
     )
     .orderBy(asc(sectionsLive.displayOrder), asc(sectionsLive.name), asc(sectionsLive.id));
-  const standardSubjectRows = await tx
-    .select({
-      subjectId: standardSubjectsLive.subjectId,
-      standardId: standardSubjectsLive.standardId,
-    })
-    .from(standardSubjectsLive)
-    .where(eq(standardSubjectsLive.tenantId, instituteId));
+  const standardIds = standardRows.map((standard) => standard.id);
+  const standardSubjectRows =
+    standardIds.length === 0
+      ? []
+      : await tx
+          .select({
+            subjectId: standardSubjectsLive.subjectId,
+            standardId: standardSubjectsLive.standardId,
+          })
+          .from(standardSubjectsLive)
+          .where(
+            and(
+              eq(standardSubjectsLive.tenantId, instituteId),
+              inArray(standardSubjectsLive.standardId, standardIds),
+            ),
+          );
   const subjectRows = await tx
     .select({
       id: subjectsLive.id,
@@ -100,6 +110,7 @@ export async function readAcademicTreeRows(
 
   return {
     academicYearId,
+    academicYearLabel: year.label,
     standards: standardRows,
     sections: sectionRows,
     standardSubjects: standardSubjectRows,
@@ -109,13 +120,16 @@ export async function readAcademicTreeRows(
 
 /** Standards with their sections and subjects; a link to a subject that is gone is left out. */
 export function buildAcademicTree(instituteId: string, rows: AcademicTreeRows): AcademicTreeModel {
-  if (rows.academicYearId === null) return { instituteId, academicYearId: null, standards: [] };
+  if (rows.academicYearId === null) {
+    return { instituteId, academicYearId: null, academicYearLabel: null, standards: [] };
+  }
 
   const linked = new Set(rows.standardSubjects.map((l) => `${l.standardId}:${l.subjectId}`));
 
   return {
     instituteId,
     academicYearId: rows.academicYearId,
+    academicYearLabel: rows.academicYearLabel,
     standards: rows.standards.map((standard) => ({
       id: standard.id,
       name: standard.name,

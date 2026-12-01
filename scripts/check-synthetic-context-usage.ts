@@ -151,6 +151,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/admin/institute/__tests__/institute-rejection.integration.spec.ts',
   'apps/api-gateway/src/admin/institute/__tests__/institute-status-change.integration.spec.ts',
   'apps/api-gateway/src/admin/institute/admin-institute.loaders.ts',
+  'apps/api-gateway/src/admin/institute/__tests__/admin-institute-platform.integration.spec.ts',
   // ROV-184: integration fixtures (refresh tokens) for the tenant analytics query.
   'apps/api-gateway/src/admin/monitoring/tenant-analytics/__tests__/tenant-analytics.integration.spec.ts',
   'apps/api-gateway/src/admin/reseller/__tests__/reseller-suspension.integration.spec.ts',

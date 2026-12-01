@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import type { ResellerInstituteDetail } from '../use-reseller-institutes';
 
 interface Row {
+  key: string;
   label: string;
   value: string | null | undefined;
 }
@@ -39,11 +40,12 @@ export function ResellerInstituteComplianceTab({
     value ? format(new Date(value), 'dd/MM/yyyy') : null;
   const affiliationRows = (affiliation: (typeof affiliations)[number] | undefined): Row[] => [
     {
+      key: 'status',
       label: t('status'),
       value: affiliation && tCommon(`affiliationStatuses.${affiliation.affiliationStatus}`),
     },
-    { label: t('level'), value: affiliation?.grantedLevel },
-    { label: t('validUntil'), value: day(affiliation?.validTo) },
+    { key: 'level', label: t('level'), value: affiliation?.grantedLevel },
+    { key: 'valid-until', label: t('validUntil'), value: day(affiliation?.validTo) },
   ];
   const cbse = affiliations.find((affiliation) => affiliation.board === 'CBSE');
 
@@ -67,24 +69,37 @@ export function ResellerInstituteComplianceTab({
     {
       key: 'udise',
       title: t('udise'),
-      rows: [{ label: t('identifiers.UDISE_PLUS'), value: codeOf('UDISE_PLUS') }],
+      rows: [
+        { key: 'UDISE_PLUS', label: t('identifiers.UDISE_PLUS'), value: codeOf('UDISE_PLUS') },
+      ],
     },
     {
       key: 'cbse',
       title: t('cbse'),
       rows: [
         {
+          key: 'CBSE_AFFILIATION',
           label: t('identifiers.CBSE_AFFILIATION'),
           value: codeOf('CBSE_AFFILIATION') ?? cbse?.affiliationNumber,
         },
-        { label: t('identifiers.CBSE_SCHOOL_CODE'), value: codeOf('CBSE_SCHOOL_CODE') },
+        {
+          key: 'CBSE_SCHOOL_CODE',
+          label: t('identifiers.CBSE_SCHOOL_CODE'),
+          value: codeOf('CBSE_SCHOOL_CODE'),
+        },
         ...affiliationRows(cbse),
       ],
     },
     {
       key: 'shala-darpan',
       title: t('shalaDarpan'),
-      rows: [{ label: t('identifiers.SHALA_DARPAN_ID'), value: codeOf('SHALA_DARPAN_ID') }],
+      rows: [
+        {
+          key: 'SHALA_DARPAN_ID',
+          label: t('identifiers.SHALA_DARPAN_ID'),
+          value: codeOf('SHALA_DARPAN_ID'),
+        },
+      ],
     },
     ...affiliations
       .filter((affiliation) => affiliation.board !== 'CBSE')
@@ -92,7 +107,7 @@ export function ResellerInstituteComplianceTab({
         key: `board-${affiliation.id}`,
         title: t('board', { board: affiliation.board }),
         rows: [
-          { label: t('affiliationNumber'), value: affiliation.affiliationNumber },
+          { key: 'number', label: t('affiliationNumber'), value: affiliation.affiliationNumber },
           ...affiliationRows(affiliation),
         ],
       })),
@@ -102,7 +117,11 @@ export function ResellerInstituteComplianceTab({
     groups.push({
       key: 'other',
       title: t('other'),
-      rows: others.map(({ type, value }) => ({ label: t(`identifiers.${type}`), value })),
+      rows: others.map(({ id, type, value }) => ({
+        key: id,
+        label: t(`identifiers.${type}`),
+        value,
+      })),
     });
   }
 
@@ -122,7 +141,7 @@ export function ResellerInstituteComplianceTab({
             <h3 className="text-sm font-semibold text-muted-foreground">{group.title}</h3>
             <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {group.rows.map((row) => (
-                <div key={row.label}>
+                <div key={row.key}>
                   <dt className="text-muted-foreground">{row.label}</dt>
                   <dd className="break-words font-medium">{row.value || t('notRecorded')}</dd>
                 </div>

@@ -27,6 +27,7 @@ export const RESELLER_INSTITUTE_ACADEMIC_TREE = gql`
     resellerInstituteAcademicTree(instituteId: $instituteId) {
       instituteId
       academicYearId
+      academicYearLabel
       standards {
         id
         name
@@ -63,14 +64,27 @@ export function ResellerInstituteAcademicTab({ instituteId }: { instituteId: str
     return <Skeleton className="h-64 w-full" data-testid={ids.academicLoading} />;
   if (error && !data) return <TabProblem text={t('loadFailed')} onRetry={() => void refetch()} />;
 
-  const standards = data?.resellerInstituteAcademicTree.standards ?? [];
+  const tree = data?.resellerInstituteAcademicTree;
+  const standards = tree?.standards ?? [];
   const departments = [...new Set(standards.map((standard) => standard.department ?? null))];
+
+  // A department is free text: the institute may have typed its own.
+  const departmentName = (department: string | null) => {
+    if (!department) return t('noDepartment');
+    const key = `departments.${department}`;
+    return t.has(key) ? t(key) : department;
+  };
 
   return (
     <Card data-testid={ids.academicTab}>
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
+        {tree?.academicYearLabel && (
+          <p className="text-sm font-medium" data-testid={ids.academicYear}>
+            {t('year', { label: tree.academicYearLabel })}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         {standards.length === 0 && (
@@ -82,7 +96,7 @@ export function ResellerInstituteAcademicTab({ instituteId }: { instituteId: str
           <section key={department ?? 'none'} className="space-y-2">
             {(department || departments.length > 1) && (
               <h3 className="text-sm font-semibold text-muted-foreground">
-                {department ? t(`departments.${department}`) : t('noDepartment')}
+                {departmentName(department)}
               </h3>
             )}
             {standards

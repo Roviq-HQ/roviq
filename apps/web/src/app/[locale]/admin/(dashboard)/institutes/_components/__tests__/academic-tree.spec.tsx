@@ -15,7 +15,7 @@ const standard = (id: string, department: string) => ({
 });
 
 describe('AcademicTreeTab', () => {
-  it('should show a department the institute typed itself as it is', async () => {
+  it('should name the year, and show a department the institute typed itself as it is', async () => {
     renderWithProviders(<AcademicTreeTab instituteId="i1" />, {
       apolloMocks: [
         {
@@ -26,6 +26,7 @@ describe('AcademicTreeTab', () => {
                 __typename: 'AcademicTreeModel',
                 instituteId: 'i1',
                 academicYearId: 'y1',
+                academicYearLabel: '2026-27',
                 standards: [standard('s1', 'PRIMARY'), standard('s2', 'Science')],
               },
             },
@@ -35,6 +36,7 @@ describe('AcademicTreeTab', () => {
     });
 
     expect(await screen.findByRole('heading', { name: 'Science' })).toBeInTheDocument();
+    expect(screen.getByText('Academic year 2026-27')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: en.academic.departments.PRIMARY }),
     ).toBeInTheDocument();

@@ -78,6 +78,9 @@ export class AcademicTreeModel {
   })
   academicYearId?: string | null;
 
+  @Field(() => String, { nullable: true, description: 'Label of that year, e.g. "2026-27".' })
+  academicYearLabel?: string | null;
+
   @Field(() => [AcademicTreeStandardNode])
   standards!: AcademicTreeStandardNode[];
 }

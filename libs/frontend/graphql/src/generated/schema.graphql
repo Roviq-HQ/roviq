@@ -62,6 +62,9 @@ type AcademicTreeModel {
   The academic year the tree was read for: the active one, else the most recent; null when the institute has none.
   """
   academicYearId: String
+
+  """Label of that year, e.g. "2026-27"."""
+  academicYearLabel: String
   instituteId: ID!
   standards: [AcademicTreeStandardNode!]!
 }
@@ -1267,7 +1270,7 @@ input AuditLogFilterInput {
   syntheticOrigin: String
 
   """
-  Filter by institute (tenant): its own entries and the platform and reseller actions about it. Ignored in institute scope, where the caller’s own institute is always the filter.
+  Filter by institute (tenant). Platform scope: its own entries and the platform and reseller actions about it. Reseller scope: its own entries while it belongs to the caller’s reseller, and that reseller’s own actions about it. Ignored in institute scope, where the caller’s own institute is always the filter.
   """
   tenantId: ID
 

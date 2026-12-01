@@ -85,6 +85,7 @@
   "academic": {
     "title": "Academic Structure",
     "description": "Read-only view of grades, sections and subjects. Institute admins manage content.",
+    "year": "Academic year {label}",
     "empty": "No academic structure has been configured yet.",
     "noDepartment": "Ungrouped",
     "sections": "Sections",

@@ -105,7 +105,8 @@
     "retry": "Try again",
     "academicTab": {
       "title": "Academic Structure",
-      "description": "Classes, sections and subjects of the current year. Only the institute can change them.",
+      "description": "Classes, sections and subjects. Only the institute can change them.",
+      "year": "Academic year {label}",
       "empty": "No academic structure has been set up yet.",
       "noDepartment": "Other",
       "sections": "Sections",

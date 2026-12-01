@@ -40,6 +40,7 @@ const TREE = /* GraphQL */ `
     resellerInstituteAcademicTree(instituteId: $id) {
       instituteId
       academicYearId
+      academicYearLabel
       standards {
         id
         name
@@ -54,6 +55,7 @@ const TREE = /* GraphQL */ `
 interface Tree {
   instituteId: string;
   academicYearId: string | null;
+  academicYearLabel: string | null;
   standards: {
     id: string;
     department: string | null;
@@ -135,12 +137,21 @@ describe('the academic structure of a reseller’s institute (ROV-192)', () => {
     assert(got);
     expect(got).toMatchObject({ instituteId: institute.tenantId, academicYearId: yearId });
     expect(got.standards).toHaveLength(standardCount);
+    const subjectRows = await asAdmin((tx) =>
+      tx
+        .select({ id: subjectsLive.id })
+        .from(subjectsLive)
+        .where(eq(subjectsLive.tenantId, institute.tenantId))
+        .orderBy(subjectsLive.name, subjectsLive.id),
+    );
+    const byName = subjectRows.map((row) => row.id);
     for (const standard of got.standards) {
       expect(standard.department).toBe('PRIMARY');
       expect(standard.sections.map((s) => s.name.en)).toEqual(['A', 'B', 'C', 'D']);
       expect(standard.subjects.length).toBeGreaterThan(0);
-      const names = standard.subjects.map((s) => s.name);
-      expect(names).toEqual([...names].sort());
+      // The order is the database's: its collation is not JavaScript's.
+      const shown = new Set(standard.subjects.map((s) => s.id));
+      expect(standard.subjects.map((s) => s.id)).toEqual(byName.filter((id) => shown.has(id)));
     }
   });
 
@@ -168,12 +179,38 @@ describe('the academic structure of a reseller’s institute (ROV-192)', () => {
     expect(res.data?.resellerInstituteAcademicTree.academicYearId).toBe(yearId);
   });
 
+  it('shows the most recent year, with its label, when none is active', async () => {
+    const inst = await createTestInstitute(app.db, { resellerId: own.resellerId });
+    const year = (label: string, start: number) => ({
+      tenantId: inst.tenantId,
+      label,
+      startDate: `${start}-04-01`,
+      endDate: `${start + 1}-03-31`,
+      createdBy: inst.userId,
+      updatedBy: inst.userId,
+    });
+    const years = await asAdmin((tx) =>
+      tx
+        .insert(academicYears)
+        .values([year('2031-32', 2031), year('2033-34', 2033), year('2032-33', 2032)])
+        .returning({ id: academicYears.id, label: academicYears.label }),
+    );
+
+    const res = await tree(inst.tenantId);
+
+    expect(res.data?.resellerInstituteAcademicTree).toMatchObject({
+      academicYearId: years.find((y) => y.label === '2033-34')?.id,
+      academicYearLabel: '2033-34',
+    });
+  });
+
   it('is empty for an institute without an academic year', async () => {
     const res = await tree(bare.tenantId);
 
     expect(res.data?.resellerInstituteAcademicTree).toEqual({
       instituteId: bare.tenantId,
       academicYearId: null,
+      academicYearLabel: null,
       standards: [],
     });
   });
