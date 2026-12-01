@@ -551,12 +551,14 @@ A person with two roles in one institute has two memberships; each ends with its
 `createStaffMember` takes the new member's role and `changeStaffRole` changes it. The rules are
 pure functions in `@roviq/common-types` (`canAssignStaffRole`, `canReplaceStaffRole`), applied by
 `auth/role-assignment.ts` inside the institute transaction that writes. The caller's role is the
-one of their live, active membership at that moment, not the one their token names.
+one of their live, active membership at that moment, not the one their token names. A write locks
+both memberships and both roles until it commits, so a role lowered, edited or deleted at the same
+moment is seen as it is then.
 
 | Rule | Refusal |
 | -- | -- |
 | The caller holds `create Staff` (adding) or `update Staff` (changing) | `FORBIDDEN` |
-| The role is a live role of the caller's institute | `ROLE_NOT_FOUND` |
+| The role is a live role of the caller's institute, and not the one its bots hold (`is_system`) | `ROLE_NOT_FOUND` |
 | A default role ranks strictly below the caller's own (`INSTITUTE_ROLE_RANK`), and is never `student` or `parent`. A custom role is given only by a caller with full control, and is ranked by its abilities, never by the name it carries | `ROLE_NOT_ASSIGNABLE` |
 | When changing, the member's role now follows the same rule, and a role with full control is never taken away | `MEMBER_ROLE_PROTECTED` |
 | Nobody changes their own role | `CANNOT_CHANGE_OWN_ROLE` |
@@ -564,7 +566,7 @@ one of their live, active membership at that moment, not the one their token nam
 
 `assignableStaffRoles` answers with the roles the caller may give, and with a `staffProfileId` none
 when the caller may not change that member; the screens show only what it returns. A changed role
-applies at the member's next token refresh, because the access token carries `roleId`. The audit
+applies at the member's next token refresh (an access token lasts 15 minutes), because the access token carries `roleId`. The audit
 row holds the old and the new role (`markAuditChanges`).
 
 PostgreSQL holds two of the rules on every path: `memberships_keep_full_control_role` (the last

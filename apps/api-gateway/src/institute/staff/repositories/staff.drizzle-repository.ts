@@ -146,7 +146,7 @@ export class StaffDrizzleRepository extends StaffRepository {
         this.db,
         mkInstituteCtx(tenantId, ORIGIN),
         async (tx) => {
-          const role = await decideRoleAssignment(tx, data);
+          const role = await decideRoleAssignment(tx, data, 'write');
           if (role.kind !== 'ok') return { kind: role.kind };
           const membershipId = await insertOrRestoreMembership(tx, {
             userId: data.userId,

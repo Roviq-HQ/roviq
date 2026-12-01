@@ -319,14 +319,18 @@ export class IdentityDrizzleRepository extends IdentityRepository {
 
   async checkRoleAssignment(tenantId: string, actorMembershipId: string, roleId: string) {
     return withTenant(this.db, mkInstituteCtx(tenantId, 'service:identity'), async (tx) => {
-      const decision = await decideRoleAssignment(tx, { tenantId, actorMembershipId, roleId });
+      const decision = await decideRoleAssignment(
+        tx,
+        { tenantId, actorMembershipId, roleId },
+        'read',
+      );
       return decision.kind;
     });
   }
 
   async checkRoleReplacement(member: Omit<InstituteRoleChange, 'roleId'>) {
     return withTenant(this.db, mkInstituteCtx(member.tenantId, 'service:identity'), async (tx) => {
-      const decision = await decideRoleReplacement(tx, member);
+      const decision = await decideRoleReplacement(tx, member, 'read');
       return decision.kind;
     });
   }

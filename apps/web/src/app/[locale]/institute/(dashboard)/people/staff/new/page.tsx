@@ -90,7 +90,14 @@ export default function CreateStaffPage() {
   const t = useTranslations('staff');
   const errorCopy = useErrorCopy();
   const roleName = useRoleName();
-  const { roles, loading: rolesLoading } = useAssignableStaffRoles();
+  const {
+    roles,
+    loading: rolesLoading,
+    error: rolesError,
+    refetch: refetchRoles,
+  } = useAssignableStaffRoles();
+  const rolesMissing = roles.length === 0 && !rolesLoading;
+  const rolePlaceholder = rolesMissing ? 'roleNone' : roles.length === 0 ? 'roleLoading' : 'role';
   const router = useRouter();
   const [createStaffMember] = useCreateStaffMember();
 
@@ -295,16 +302,33 @@ export default function CreateStaffPage() {
                           value: role.id,
                           label: roleName(role.name),
                         }))}
-                        placeholder={
-                          rolesLoading
-                            ? t('new.placeholders.roleLoading')
-                            : t('new.placeholders.role')
-                        }
+                        placeholder={t(`new.placeholders.${rolePlaceholder}`)}
                         testId={instituteStaff.newRoleSelect}
                         optional={false}
                       />
                     )}
                   </form.AppField>
+                  {rolesMissing && (
+                    <div
+                      role="alert"
+                      className="space-y-2 text-sm text-destructive"
+                      data-testid={instituteStaff.newRolesProblem}
+                    >
+                      <p>{t(rolesError ? 'new.errors.rolesFailed' : 'new.errors.rolesNone')}</p>
+                      {rolesError && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          title={t('new.errors.rolesRetry')}
+                          onClick={() => void refetchRoles()}
+                          data-testid={instituteStaff.newRolesRetryBtn}
+                        >
+                          {t('new.errors.rolesRetry')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                   <form.AppField name="employeeId">
                     {(field) => (
                       <field.TextField

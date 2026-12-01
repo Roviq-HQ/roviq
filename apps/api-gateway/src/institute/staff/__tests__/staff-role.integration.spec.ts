@@ -4,6 +4,8 @@
  */
 import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
+import { hash } from '@node-rs/argon2';
 import { AuditEmitter } from '@roviq/audit';
 import { AbilityFactory } from '@roviq/casl';
 import {
@@ -11,6 +13,7 @@ import {
   DEFAULT_ROLE_ABILITIES,
   type DefaultRole,
   DefaultRoles,
+  EmploymentType,
   ErrorCode,
 } from '@roviq/common-types';
 import {
@@ -31,6 +34,7 @@ import {
   createInstituteToken,
   createIntegrationApp,
   createTestInstitute,
+  gqlRequest,
   type IntegrationAppResult,
   type TestInstitute,
 } from '@roviq/testing/integration';
@@ -38,6 +42,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
 import { AppModule } from '../../../app/app.module';
+import { StaffRepository } from '../repositories/staff.repository';
 
 const ORIGIN = 'test:staff-role';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -66,6 +71,14 @@ const CHANGE = /* GraphQL */ `
       }
     }
   }
+`;
+const LOGIN = /* GraphQL */ `
+  mutation ($u: String!, $p: String!) {
+    instituteLogin(username: $u, password: $p) { accessToken refreshToken }
+  }
+`;
+const REFRESH = /* GraphQL */ `
+  mutation ($t: String!) { refreshToken(token: $t) { accessToken } }
 `;
 const ASSIGNABLE = /* GraphQL */ `
   query ($staffProfileId: ID) {
@@ -113,6 +126,7 @@ describe('the role of a staff member (ROV-341)', () => {
     name: string,
     isDefault: boolean,
     abilities: AbilityRule[],
+    isSystem = false,
   ) => {
     const [role] = await asAdmin((tx) =>
       tx
@@ -123,7 +137,7 @@ describe('the role of a staff member (ROV-341)', () => {
           tenantId,
           abilities,
           isDefault,
-          isSystem: false,
+          isSystem,
           ...BY,
         })
         .returning({ id: roles.id }),
@@ -199,6 +213,18 @@ describe('the role of a staff member (ROV-341)', () => {
         }),
       };
     });
+
+  const giveSignIn = async (person: Person) => {
+    const password = 'Staff-Role-Pass-9';
+    const [user] = await asAdmin(async (tx) =>
+      tx
+        .update(users)
+        .set({ passwordHash: await hash(password) })
+        .where(eq(users.id, person.userId))
+        .returning({ username: users.username }),
+    );
+    return { username: user.username, password };
+  };
 
   const roleOf = async (membershipId: string) => {
     const [row] = await asAdmin((tx) =>
@@ -341,16 +367,72 @@ describe('the role of a staff member (ROV-341)', () => {
         ErrorCode.ROLE_NOT_ASSIGNABLE,
       );
     });
+
+    it('the role bots hold is not offered and is not found', async () => {
+      const botRoleId = await addRole(a.base.tenantId, 'Bot', false, [], true);
+
+      expect(await assignable(a.adminToken)).not.toContain(botRoleId);
+      await refused(CREATE, newStaff(botRoleId), a.adminToken, ErrorCode.ROLE_NOT_FOUND);
+    });
+
+    it.each([
+      ['suspended', { status: 'SUSPENDED' as const }],
+      ['ended', { deletedAt: new Date(), deletedBy: SYSTEM_USER_ID }],
+    ])('a caller whose membership is %s is refused', async (_name, change) => {
+      const deputy = await addPerson(a, a.roleIds.vice_principal);
+      await asAdmin((tx) =>
+        tx.update(memberships).set(change).where(eq(memberships.id, deputy.membershipId)),
+      );
+
+      await refused(CREATE, newStaff(a.roleIds.librarian), deputy.token, ErrorCode.FORBIDDEN);
+    });
+
+    // The service checks the same rule first; a role that changes in between meets this one.
+    it.each([
+      ['role_not_assignable', () => a.roleIds.principal],
+      ['role_not_found', () => b.roleIds.librarian],
+    ])('the write itself answers %s and leaves no row', async (kind, roleId) => {
+      const person = await addPerson(a, a.roleIds.librarian);
+      const before = await snapshot();
+
+      const created = await app.app.get(StaffRepository).create({
+        tenantId: a.base.tenantId,
+        userId: person.userId,
+        roleId: roleId(),
+        actorId: principal.userId,
+        actorMembershipId: principal.membershipId,
+        employeeId: null,
+        tenantProfile: { firstName: { en: 'Meera' } },
+        staff: {
+          designation: null,
+          department: null,
+          dateOfJoining: '2026-06-01',
+          employmentType: EmploymentType.REGULAR,
+          specialization: null,
+          socialCategory: null,
+        },
+      });
+
+      expect(created).toEqual({ kind });
+      expect(await snapshot()).toEqual(before);
+    });
   });
 
   describe('changing', () => {
     let librarian: Person;
+    let doomedRoleId: string;
 
     beforeEach(async () => {
       librarian = await addPerson(a, a.roleIds.librarian);
     });
 
-    it('a principal makes a librarian an accountant; the next refresh would carry the new role', async () => {
+    it('a principal makes a librarian an accountant; the next refresh carries the new role', async () => {
+      const { username, password } = await giveSignIn(librarian);
+      const signedIn = await gqlRequest<{ instituteLogin: { refreshToken: string } }>(
+        app.httpServer,
+        { query: LOGIN, variables: { u: username, p: password } },
+      );
+      assert(signedIn.data);
       const res = await send(
         CHANGE,
         { staffProfileId: librarian.staffProfileId, roleId: a.roleIds.accountant },
@@ -361,13 +443,26 @@ describe('the role of a staff member (ROV-341)', () => {
         changeStaffRole: { id: librarian.staffProfileId, role: { id: a.roleIds.accountant } },
       });
       expect(await roleOf(librarian.membershipId)).toBe(a.roleIds.accountant);
-      const ability = await app.app.get(AbilityFactory).createForUser({
-        userId: librarian.userId,
-        scope: 'institute',
-        tenantId: a.base.tenantId,
+      const refreshed = await gqlRequest<{ refreshToken: { accessToken: string } }>(
+        app.httpServer,
+        { query: REFRESH, variables: { t: signedIn.data.instituteLogin.refreshToken } },
+      );
+      assert(refreshed.data);
+      const claims = JSON.parse(
+        Buffer.from(refreshed.data.refreshToken.accessToken.split('.')[1], 'base64url').toString(),
+      );
+      expect(claims).toMatchObject({
         membershipId: librarian.membershipId,
         roleId: a.roleIds.accountant,
       });
+      const ability = await app.app.get(AbilityFactory).createForUser({
+        userId: claims.sub,
+        scope: claims.scope,
+        tenantId: claims.tenantId,
+        membershipId: claims.membershipId,
+        roleId: claims.roleId,
+      });
+      expect(ability.can('manage', 'Fee')).toBe(true);
       expect(ability.can('manage', 'LibraryTransaction')).toBe(false);
     });
 
@@ -440,6 +535,60 @@ describe('the role of a staff member (ROV-341)', () => {
         a.adminToken,
         ErrorCode.MEMBER_ROLE_PROTECTED,
       );
+    });
+
+    it('an institute admin changes a holder of a custom role', async () => {
+      const person = await addPerson(a, a.customRoleId);
+
+      const res = await send(
+        CHANGE,
+        { staffProfileId: person.staffProfileId, roleId: a.roleIds.nurse },
+        a.adminToken,
+      );
+
+      expect(res.errors).toBeUndefined();
+      expect(await roleOf(person.membershipId)).toBe(a.roleIds.nurse);
+    });
+
+    it.each([
+      [
+        'the caller is being lowered',
+        (deputy: Person) => (tx: DrizzleDB) =>
+          tx
+            .update(memberships)
+            .set({ roleId: a.roleIds.support_staff })
+            .where(eq(memberships.id, deputy.membershipId)),
+        ErrorCode.MEMBER_ROLE_PROTECTED,
+      ],
+      [
+        'the new role is being deleted',
+        () => (tx: DrizzleDB) =>
+          tx
+            .update(roles)
+            .set({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID })
+            .where(eq(roles.id, doomedRoleId)),
+        ErrorCode.ROLE_NOT_FOUND,
+      ],
+    ])('waits while %s, then decides on the new state', async (_name, change, code) => {
+      doomedRoleId = await addRole(a.base.tenantId, `Doomed ${randomUUID()}`, false, []);
+      const deputy = await addPerson(a, a.roleIds.vice_principal);
+      const token = code === ErrorCode.ROLE_NOT_FOUND ? a.adminToken : deputy.token;
+      const roleId = code === ErrorCode.ROLE_NOT_FOUND ? doomedRoleId : a.roleIds.nurse;
+      let answer: ReturnType<typeof send> | undefined;
+      let settled = false;
+
+      await asAdmin(async (tx) => {
+        await change(deputy)(tx);
+        answer = send(CHANGE, { staffProfileId: librarian.staffProfileId, roleId }, token);
+        void answer.finally(() => {
+          settled = true;
+        });
+        await setTimeout(1_500);
+        expect(settled).toBe(false);
+      });
+
+      expect((await answer)?.errors?.[0]?.extensions?.code).toBe(code);
+      expect(await roleOf(librarian.membershipId)).toBe(a.roleIds.librarian);
     });
 
     it('nobody changes their own role', async () => {

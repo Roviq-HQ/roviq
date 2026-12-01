@@ -25,8 +25,10 @@ import {
   SelectValue,
   useDebounce,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DeletedRecordsButton } from '@web/components/people/deleted-records';
+import { useRoleName } from '@web/hooks/use-role-name';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
 import {
   Briefcase,
@@ -650,6 +652,3 @@ function EmploymentTypeBadge({ type }: { type: StaffListNode['employmentType'] }
     </Badge>
   );
 }
-
-import { testIds } from '@roviq/ui/testing/testid-registry';
-import { useRoleName } from '@web/hooks/use-role-name';

@@ -582,13 +582,13 @@
     }
   },
   "staff.new.socialCategory": {
-    "reviewedReason": "create now decides the role first and list joins the role; this field's values, defaults and effects are unchanged",
+    "reviewedReason": "create now locks the rows its role decision reads; the stored social category is unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/bseh-staff-statement.export.ts#buildBsehStaffStatement": "e15b08cbc3f69159",
       "apps/api-gateway/src/institute/certificate/exports/export-helpers.ts#socialCategoryLabel": "3bbe711f064dffa2",
       "apps/api-gateway/src/institute/certificate/exports/shala-darpan.export.ts#buildShalaDarpanExport": "af44050a2219aa66",
       "apps/api-gateway/src/institute/staff/dto/create-staff.input.ts#CreateStaffInput.socialCategory": "2b09f0b294718d21",
-      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.create": "283936c44fa11863",
+      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.create": "f2f9a6aafe5ff9f7",
       "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx#buildSchema.socialCategory": "dedf1ebf4ff4ed89",
       "libs/shared/common-types/src/lib/enums/user-profile.ts#SOCIAL_CATEGORY_VALUES": "bbeddad581aafbe2"
     }

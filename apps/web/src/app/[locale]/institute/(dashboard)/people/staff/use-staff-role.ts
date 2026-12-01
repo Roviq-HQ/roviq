@@ -21,7 +21,7 @@ const ASSIGNABLE_STAFF_ROLES_QUERY = gql`
  * an empty list means they may not change that member's role.
  */
 export function useAssignableStaffRoles(staffProfileId?: string, options?: { skip?: boolean }) {
-  const { data, loading, error } = useQuery<
+  const { data, loading, error, refetch } = useQuery<
     AssignableStaffRolesQuery,
     AssignableStaffRolesQueryVariables
   >(ASSIGNABLE_STAFF_ROLES_QUERY, {
@@ -30,7 +30,7 @@ export function useAssignableStaffRoles(staffProfileId?: string, options?: { ski
     fetchPolicy: 'cache-and-network',
     skip: options?.skip,
   });
-  return { roles: data?.assignableStaffRoles ?? [], loading, error };
+  return { roles: data?.assignableStaffRoles ?? [], loading, error, refetch };
 }
 
 const CHANGE_STAFF_ROLE = gql`

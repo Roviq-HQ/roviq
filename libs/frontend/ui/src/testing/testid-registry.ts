@@ -1563,6 +1563,8 @@ export const testIds = {
     newFirstName: (locale: string) => `staff-new-first-name-${locale}`,
     newGenderSelect: 'staff-new-gender-select',
     newRoleSelect: 'staff-new-role-select',
+    newRolesProblem: 'staff-new-roles-problem',
+    newRolesRetryBtn: 'staff-new-roles-retry-btn',
     detailRole: 'staff-detail-role',
     changeRoleBtn: 'staff-change-role-btn',
     changeRoleDialog: 'staff-change-role-dialog',

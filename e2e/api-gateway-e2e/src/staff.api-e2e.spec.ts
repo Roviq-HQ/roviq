@@ -14,11 +14,12 @@
  * stack (validator, resolver, withTenant, RLS, sequence allocator).
  */
 import assert from 'node:assert';
-import { EmploymentType, Gender } from '@roviq/common-types';
+import { DefaultRoles, EmploymentType, Gender } from '@roviq/common-types';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { loginAsInstituteAdmin } from './helpers/auth';
 import { gql } from './helpers/gql-client';
+import { assignableRoleId } from './helpers/staff-role';
 
 interface StaffNode {
   id: string;
@@ -51,6 +52,7 @@ describe('Staff E2E', () => {
         }`,
         {
           input: {
+            roleId: await assignableRoleId(accessToken, DefaultRoles.Teacher),
             firstName: { en: 'Rajesh' },
             lastName: { en: 'Sharma' },
             gender: Gender.MALE,

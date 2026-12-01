@@ -50,7 +50,8 @@
       "department": "e.g. Science",
       "employmentType": "Select employment type",
       "role": "Select role",
-      "roleLoading": "Loading roles…"
+      "roleLoading": "Loading roles…",
+      "roleNone": "No role to give"
     },
     "fieldDescriptions": {
       "dateFormat": "DD/MM/YYYY",
@@ -85,7 +86,10 @@
       "generic": "Could not create staff member",
       "employeeIdDuplicate": "Another current staff member already has this employee ID. Enter a different one, or leave it blank to get the next number.",
       "roleRequired": "Please select a role",
-      "roleNotAllowed": "You can no longer give this role. Choose another one, or ask an institute admin to add this person."
+      "rolesFailed": "The roles could not be loaded, so this person cannot be added yet. Check your connection and try again.",
+      "rolesNone": "Your role cannot give any role, so you cannot add staff. Ask someone with a higher role to add this person.",
+      "rolesRetry": "Try again",
+      "roleNotAllowed": "You can no longer give this role. Choose another one, or ask someone with a higher role to add this person."
     }
   },
   "filters": {
@@ -321,7 +325,7 @@
   "role": {
     "change": "Change role",
     "changeFor": "Change role of {name}",
-    "dialogDescription": "Role now: {role}. The new role applies when this person’s session next refreshes, or when they sign in again.",
+    "dialogDescription": "Role now: {role}. The new role applies within 15 minutes, or as soon as they sign in again.",
     "newRole": "New role",
     "placeholder": "Select role",
     "required": "Please select a role",

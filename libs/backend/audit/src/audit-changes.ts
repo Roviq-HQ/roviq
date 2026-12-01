@@ -12,6 +12,9 @@ export function markAuditChanges(req: object, changes: AuditChanges): void {
   marked.set(req, { ...marked.get(req), ...changes });
 }
 
-export function markedAuditChanges(req: object): AuditChanges | null {
-  return marked.get(req) ?? null;
+/** Reads and clears the mark, so the next mutation of the same request starts without one. */
+export function takeAuditChanges(req: object): AuditChanges | null {
+  const changes = marked.get(req) ?? null;
+  marked.delete(req);
+  return changes;
 }

@@ -70,7 +70,7 @@ describe('ChangeStaffRoleButton (ROV-341)', () => {
     await userEvent.click(screen.getByTestId(ids.changeRoleBtn));
 
     expect(screen.getByTestId(ids.changeRoleDialog)).toHaveTextContent('Role now: Librarian');
-    expect(screen.getByTestId(ids.changeRoleDialog)).toHaveTextContent('next refreshes');
+    expect(screen.getByTestId(ids.changeRoleDialog)).toHaveTextContent('within 15 minutes');
     await userEvent.click(screen.getByTestId(ids.changeRoleSelect));
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
       'Accountant',

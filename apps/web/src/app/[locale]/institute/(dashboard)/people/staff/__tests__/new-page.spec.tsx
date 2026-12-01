@@ -83,15 +83,12 @@ vi.mock('../use-staff', () => ({
   ],
 }));
 
-const assignable = vi.hoisted(() => ({
-  roles: [
-    { id: 'role-librarian', name: { en: 'librarian' }, isDefault: true },
-    { id: 'role-own', name: { en: 'Lab volunteer', hi: 'लैब वॉलंटियर' }, isDefault: false },
-  ],
-}));
-vi.mock('../use-staff-role', () => ({
-  useAssignableStaffRoles: () => ({ roles: assignable.roles, loading: false }),
-}));
+const ROLES = [
+  { id: 'role-librarian', name: { en: 'librarian' }, isDefault: true },
+  { id: 'role-own', name: { en: 'Lab volunteer', hi: 'लैब वॉलंटियर' }, isDefault: false },
+];
+const assignableRoles = vi.fn();
+vi.mock('../use-staff-role', () => ({ useAssignableStaffRoles: () => assignableRoles() }));
 
 // Import AFTER mocks so they apply.
 import CreateStaffPage from '../new/page';
@@ -109,6 +106,7 @@ function renderPage() {
 
 describe('CreateStaffPage (component)', () => {
   beforeEach(() => {
+    assignableRoles.mockReturnValue({ roles: ROLES, loading: false });
     createStaffMock.mockReset();
     createStaffMock.mockResolvedValue({
       data: { createStaffMember: { id: '019d7096-f400-77f8-9722-af44389012b9' } },
@@ -163,6 +161,35 @@ describe('CreateStaffPage (component)', () => {
 
     await waitFor(() => expect(createStaffMock).toHaveBeenCalledTimes(1));
     expect(createStaffMock.mock.calls[0][0].variables.input.roleId).toBe('role-own');
+  });
+
+  it('says why no role can be chosen when the roles did not load, and loads them again', async () => {
+    const refetch = vi.fn();
+    assignableRoles.mockReturnValue({ roles: [], loading: false, error: new Error('x'), refetch });
+    renderPage();
+
+    expect(screen.getByTestId('staff-new-roles-problem')).toHaveTextContent(
+      staffMessages.new.errors.rolesFailed,
+    );
+    await userEvent.click(screen.getByTestId('staff-new-roles-retry-btn'));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the signed-in member may give no role', () => {
+    assignableRoles.mockReturnValue({ roles: [], loading: false });
+    renderPage();
+
+    expect(screen.getByTestId('staff-new-roles-problem')).toHaveTextContent(
+      staffMessages.new.errors.rolesNone,
+    );
+    expect(screen.queryByTestId('staff-new-roles-retry-btn')).not.toBeInTheDocument();
+  });
+
+  it('shows no problem while the roles load', () => {
+    assignableRoles.mockReturnValue({ roles: [], loading: true });
+    renderPage();
+
+    expect(screen.queryByTestId('staff-new-roles-problem')).not.toBeInTheDocument();
   });
 
   it('asks for a role before anything is sent', async () => {

@@ -5,11 +5,12 @@
  * sign-in-details.integration.spec.ts.
  */
 import assert from 'node:assert';
-import { EmploymentType, Gender } from '@roviq/common-types';
+import { DefaultRoles, EmploymentType, Gender } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
 import { loginAsInstituteAdmin } from './helpers/auth';
 import { gql } from './helpers/gql-client';
 import { waitForEmail } from './helpers/mailpit';
+import { assignableRoleId } from './helpers/staff-role';
 
 const NEW_PASSWORD = 'Staff-Own-Pass-9';
 
@@ -35,6 +36,7 @@ describe('Staff sign-in details E2E', () => {
       `mutation ($input: CreateStaffInput!) { createStaffMember(input: $input) { id } }`,
       {
         input: {
+          roleId: await assignableRoleId(admin.accessToken, DefaultRoles.Teacher),
           firstName: { en: 'Kiran' },
           lastName: { en: 'Das' },
           gender: Gender.FEMALE,
