@@ -46,6 +46,8 @@ interface Placement {
   studentAcademicId: string;
   sectionId: string;
   otherSectionId: string;
+  /** A section of another class of the same year. */
+  otherClassSectionId: string;
 }
 
 /** An active year with one class of two sections, and one student placed in the first. */
@@ -73,6 +75,28 @@ function addPlacedStudent(db: DrizzleDB, tenantId: string): Promise<Placement> {
         level: 'PRIMARY' as const,
       })
       .returning({ id: standards.id });
+    const [otherStandard] = await tx
+      .insert(standards)
+      .values({
+        ...audit(tenantId),
+        academicYearId: year.id,
+        name: { en: 'Class 4' },
+        numericOrder: 4,
+        level: 'PRIMARY' as const,
+      })
+      .returning({ id: standards.id });
+    const [otherClassSection] = await tx
+      .insert(sections)
+      .values({
+        ...audit(tenantId),
+        standardId: otherStandard.id,
+        academicYearId: year.id,
+        name: { en: 'A' },
+        displayLabel: 'A',
+        displayOrder: 1,
+        capacity: 40,
+      })
+      .returning({ id: sections.id });
     const [first, second] = await tx
       .insert(sections)
       .values(
@@ -147,6 +171,7 @@ function addPlacedStudent(db: DrizzleDB, tenantId: string): Promise<Placement> {
       studentAcademicId: academic.id,
       sectionId: first.id,
       otherSectionId: second.id,
+      otherClassSectionId: otherClassSection.id,
     };
   });
 }
@@ -219,6 +244,25 @@ describe('updateStudentSection (integration)', () => {
 
     expect(res.errors?.[0]?.extensions?.code).toBe('SECTION_NOT_FOUND');
     expect(await sectionOf(result.db, placedA.studentAcademicId)).toBe(placedA.sectionId);
+  });
+
+  it('should refuse a section of another class of the same year and emit nothing', async () => {
+    const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+    const res = await gqlRequest<{ updateStudentSection: string }>(result.httpServer, {
+      query: MOVE,
+      variables: {
+        input: {
+          studentAcademicId: placedA.studentAcademicId,
+          newSectionId: placedA.otherClassSectionId,
+        },
+      },
+      token: tokenA,
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe('SECTION_NOT_FOUND');
+    expect(await sectionOf(result.db, placedA.studentAcademicId)).toBe(placedA.sectionId);
+    expect(emit).not.toHaveBeenCalled();
+    emit.mockRestore();
   });
 
   it('should move the student to the other section and emit STUDENT.section_changed', async () => {

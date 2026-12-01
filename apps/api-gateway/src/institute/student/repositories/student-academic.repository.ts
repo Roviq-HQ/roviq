@@ -1,16 +1,17 @@
 import type {
   ChangeClassData,
   ChangeClassResult,
+  ChangeSectionData,
+  ChangeSectionResult,
   ClassChangeRules,
   EnrolTargetData,
   EnrolTargetResult,
   PlacementResult,
   PromotionDecisionData,
+  PromotionDecisionResult,
   RemoveFromYearResult,
   SectionCapacityRecord,
-  SectionStrengthChange,
   StudentAcademicHistoryRecord,
-  StudentAcademicPlacementRecord,
 } from './types';
 
 export abstract class StudentAcademicRepository {
@@ -36,17 +37,12 @@ export abstract class StudentAcademicRepository {
     tenantId: string,
     data: EnrolTargetData & { actorId: string },
   ): Promise<PlacementResult | null>;
-  abstract findPlacement(
+  /** Moves the year record to another section of its own class, in one transaction. */
+  abstract changeSection(
     tenantId: string,
-    studentAcademicId: string,
-  ): Promise<StudentAcademicPlacementRecord | null>;
-  /** The new section's strength change under its lock; null when that section is gone. */
-  abstract setSection(
-    tenantId: string,
-    studentAcademicId: string,
-    sectionId: string,
-    actorId: string,
-  ): Promise<SectionStrengthChange | null>;
+    data: ChangeSectionData,
+    rules: Pick<ClassChangeRules, 'assertCapacity'>,
+  ): Promise<ChangeSectionResult>;
   /** Moves the year record and rewrites last year's result in one transaction. */
   abstract changeClass(
     tenantId: string,
@@ -59,13 +55,9 @@ export abstract class StudentAcademicRepository {
     studentAcademicId: string,
     actorId: string,
   ): Promise<RemoveFromYearResult>;
-  /**
-   * Sets the result on every id in one transaction. `assertAllUpdated` runs before commit with the
-   * number of rows changed, so a throw there writes nothing.
-   */
+  /** Sets the result on every id in one transaction, or on none of them. */
   abstract setPromotionDecisions(
     tenantId: string,
     data: PromotionDecisionData,
-    assertAllUpdated: (updated: number) => void,
-  ): Promise<number>;
+  ): Promise<PromotionDecisionResult>;
 }

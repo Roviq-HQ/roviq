@@ -102,12 +102,19 @@ describe('YearEndResultDialog', () => {
     });
   });
 
-  it('should show the translated error for the error code and stay open', async () => {
+  it.each([
+    [
+      'STUDENT_ACADEMIC_NOT_FOUND',
+      'One or more of the selected students has no record in this academic year. Refresh the list and try again.',
+    ],
+    [
+      'PROMOTION_DECISION_LOCKED',
+      'One or more of the selected students left with a transfer certificate (TC), so nothing was saved. Take them out of the selection and apply again.',
+    ],
+  ])('should show the translated error for %s and stay open', async (code, copy) => {
     setDecisionsMock.mockRejectedValue(
       new CombinedGraphQLErrors({
-        errors: [
-          { message: 'raw server text', extensions: { code: 'STUDENT_ACADEMIC_NOT_FOUND' } },
-        ],
+        errors: [{ message: 'raw server text', extensions: { code } }],
       }),
     );
     const { onOpenChange, onSuccess } = renderDialog([student('s1', 'sa-1')]);
@@ -115,9 +122,7 @@ describe('YearEndResultDialog', () => {
     await userEvent.click(screen.getByTestId(ids.yearEndOption(PromotionStatus.PROMOTED)));
     await userEvent.click(screen.getByTestId(ids.yearEndApplyBtn));
 
-    expect(toast.error).toHaveBeenCalledWith(
-      'One or more of the selected students has no record in this academic year. Refresh the list and try again.',
-    );
+    expect(toast.error).toHaveBeenCalledWith(copy);
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
   });

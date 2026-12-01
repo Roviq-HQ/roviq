@@ -9,7 +9,11 @@ import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudentAcademicRepository } from '../repositories/student-academic.repository';
-import type { SectionCapacityRecord, SectionStrengthChange } from '../repositories/types';
+import type {
+  ChangeSectionResult,
+  SectionCapacityRecord,
+  SectionStrengthChange,
+} from '../repositories/types';
 import { StudentAcademicService } from '../student-academic.service';
 
 vi.mock('@roviq/request-context', () => ({
@@ -29,6 +33,20 @@ function capacity(currentStrength: number, cap: number): SectionCapacityRecord {
 /** What the repository read under the section lock around its own write. */
 function change(before: number, after: number): SectionStrengthChange {
   return { sectionId: 'sec-1', before, after, norms: NORMS };
+}
+
+function sectionChanged(from: string, strength: SectionStrengthChange): ChangeSectionResult {
+  return {
+    kind: 'ok',
+    row: {
+      id: 'sa-1',
+      studentProfileId: 'student-1',
+      academicYearId: 'ay-1',
+      standardId: 'std-1',
+      sectionId: from,
+    },
+    strength,
+  };
 }
 
 const ENROL_INPUT = {
@@ -134,12 +152,7 @@ describe('StudentAcademicService (unit)', () => {
     });
 
     it('warns when a section change takes the new section to its optimal strength', async () => {
-      repository.findPlacement.mockResolvedValue({
-        id: 'sa-1',
-        sectionId: 'sec-old',
-        studentProfileId: 'student-1',
-      });
-      repository.setSection.mockResolvedValue(change(39, 40));
+      repository.changeSection.mockResolvedValue(sectionChanged('sec-old', change(39, 40)));
       await service.changeSection({ studentAcademicId: 'sa-1', newSectionId: 'sec-1' });
       expect(eventBus.emit).toHaveBeenCalledWith('NOTIFICATION.section.capacity_warning', WARNING);
     });
@@ -179,12 +192,7 @@ describe('StudentAcademicService (unit)', () => {
     });
 
     it('does not warn when the student stays in the same section', async () => {
-      repository.findPlacement.mockResolvedValue({
-        id: 'sa-1',
-        sectionId: 'sec-1',
-        studentProfileId: 'student-1',
-      });
-      repository.setSection.mockResolvedValue(change(39, 39));
+      repository.changeSection.mockResolvedValue(sectionChanged('sec-1', change(39, 39)));
       await service.changeSection({ studentAcademicId: 'sa-1', newSectionId: 'sec-1' });
       expect(eventBus.emit).not.toHaveBeenCalledWith(
         'NOTIFICATION.section.capacity_warning',
@@ -195,26 +203,33 @@ describe('StudentAcademicService (unit)', () => {
 
   describe('changeSection', () => {
     it('throws SECTION_CAPACITY_EXCEEDED when the target section is full', async () => {
-      repository.findPlacement.mockResolvedValue({
-        id: 'sa-1',
-        sectionId: 'sec-old',
-        studentProfileId: 'student-1',
+      repository.changeSection.mockImplementation(async (_tenantId, _data, rules) => {
+        rules.assertCapacity(capacity(45, 45));
+        return sectionChanged('sec-old', change(45, 46));
       });
-      repository.findSectionCapacity.mockResolvedValue(capacity(45, 45));
 
       await expect(
         service.changeSection({ studentAcademicId: 'sa-1', newSectionId: 'sec-new' }),
       ).rejects.toMatchObject({ code: ErrorCode.SECTION_CAPACITY_EXCEEDED });
-      expect(repository.findSectionCapacity).toHaveBeenCalledWith('tenant-1', 'sec-new');
-      expect(repository.setSection).not.toHaveBeenCalled();
+      expect(repository.changeSection).toHaveBeenCalledWith(
+        'tenant-1',
+        { studentAcademicId: 'sa-1', sectionId: 'sec-new', actorId: 'user-1' },
+        expect.anything(),
+      );
+      expect(eventBus.emit).not.toHaveBeenCalled();
     });
 
-    it('rejects when the enrollment does not exist', async () => {
-      repository.findPlacement.mockResolvedValue(null);
+    it.each([
+      ['academic_not_found', ErrorCode.STUDENT_ACADEMIC_NOT_FOUND],
+      ['standard_not_found', ErrorCode.STANDARD_NOT_FOUND],
+      ['section_not_found', ErrorCode.SECTION_NOT_FOUND],
+    ] as const)('answers %s with %s and emits nothing', async (kind, code) => {
+      repository.changeSection.mockResolvedValue({ kind });
 
       await expect(
-        service.changeSection({ studentAcademicId: 'missing', newSectionId: 'sec-new' }),
-      ).rejects.toMatchObject({ code: ErrorCode.STUDENT_ACADEMIC_NOT_FOUND });
+        service.changeSection({ studentAcademicId: 'sa-1', newSectionId: 'sec-new' }),
+      ).rejects.toMatchObject({ code });
+      expect(eventBus.emit).not.toHaveBeenCalled();
     });
   });
 });

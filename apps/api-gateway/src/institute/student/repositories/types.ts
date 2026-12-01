@@ -147,12 +147,6 @@ export interface PlacementResult {
   strength: SectionStrengthChange | null;
 }
 
-export interface StudentAcademicPlacementRecord {
-  id: string;
-  sectionId: string;
-  studentProfileId: string;
-}
-
 export interface ClassChangeRecord {
   id: string;
   studentProfileId: string;
@@ -195,6 +189,17 @@ export type ChangeClassResult =
   | ClassLookupFailure
   | { kind: 'ok'; row: ClassChangeRecord; strength: SectionStrengthChange };
 
+export interface ChangeSectionData {
+  studentAcademicId: string;
+  sectionId: string;
+  actorId: string;
+}
+
+export type ChangeSectionResult =
+  | { kind: 'academic_not_found' }
+  | ClassLookupFailure
+  | { kind: 'ok'; row: ClassChangeRecord; strength: SectionStrengthChange };
+
 export interface RemovedPlacementRecord {
   id: string;
   studentProfileId: string;
@@ -215,5 +220,11 @@ export interface PromotionDecisionData {
   clearPromotedTo: boolean;
   actorId: string;
 }
+
+/** `locked`: a selected record is TRANSFERRED, a result only the transfer certificate sets. */
+export type PromotionDecisionResult =
+  | { kind: 'not_found' }
+  | { kind: 'locked' }
+  | { kind: 'ok'; updated: number };
 
 export type { FileRecord };

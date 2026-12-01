@@ -870,6 +870,38 @@ describe('Year-end promotion (integration)', () => {
       expect(await decisionRows([own])).toEqual(before);
     });
 
+    it.each([
+      ['alone', ['transferred']],
+      ['with undecided records', ['undecided', 'transferred', 'detained']],
+    ] as const)('should refuse a TRANSFERRED record %s with PROMOTION_DECISION_LOCKED and write nothing', async (_case, keys) => {
+      const ids = keys.map((key) => academic(school, key));
+      const before = await decisionRows(ids);
+
+      for (const status of ['PROMOTED', 'PENDING']) {
+        const response = await gql<{ setPromotionDecisions: number }>(
+          SET,
+          { input: { studentAcademicIds: ids, status } },
+          schoolToken,
+        );
+        expect(response.data).toBeNull();
+        expect(response.errors?.[0]?.extensions?.code).toBe('PROMOTION_DECISION_LOCKED');
+      }
+      expect(await decisionRows(ids)).toEqual(before);
+    });
+
+    it('should answer not found before locked when an id is of another institute', async () => {
+      const ids = [academic(school, 'transferred'), academic(other, 'undecided')];
+      const before = await decisionRows(ids);
+
+      const response = await gql<{ setPromotionDecisions: number }>(
+        SET,
+        { input: { studentAcademicIds: ids, status: 'DETAINED' } },
+        schoolToken,
+      );
+      expect(response.errors?.[0]?.extensions?.code).toBe('STUDENT_ACADEMIC_NOT_FOUND');
+      expect(await decisionRows(ids)).toEqual(before);
+    });
+
     it('should refuse an empty list and more than 500 ids', async () => {
       for (const ids of [[], Array.from({ length: 501 }, () => randomUUID())]) {
         const response = await gql<{ setPromotionDecisions: number }>(

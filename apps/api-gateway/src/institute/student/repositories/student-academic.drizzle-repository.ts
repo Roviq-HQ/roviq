@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PromotionStatus } from '@roviq/common-types';
 import {
   academicYearsLive,
   attendanceEntriesLive,
@@ -21,23 +22,25 @@ import {
   studentProfilesLive,
   withTenant,
 } from '@roviq/database';
-import { and, desc, eq, exists, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { findClassInYear } from './class-lookup';
 import { lockSectionForPlacement, strengthChange } from './section-strength';
 import { StudentAcademicRepository } from './student-academic.repository';
 import type {
   ChangeClassData,
   ChangeClassResult,
+  ChangeSectionData,
+  ChangeSectionResult,
+  ClassChangeRecord,
   ClassChangeRules,
   EnrolTargetData,
   EnrolTargetResult,
   PlacementResult,
   PromotionDecisionData,
+  PromotionDecisionResult,
   RemoveFromYearResult,
   SectionCapacityRecord,
-  SectionStrengthChange,
   StudentAcademicHistoryRecord,
-  StudentAcademicPlacementRecord,
 } from './types';
 
 const ORIGIN = 'service:student-academic';
@@ -138,44 +141,33 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
     return result;
   }
 
-  async findPlacement(
+  changeSection(
     tenantId: string,
-    studentAcademicId: string,
-  ): Promise<StudentAcademicPlacementRecord | null> {
-    const current = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      return tx
-        .select({
-          id: studentAcademicsLive.id,
-          sectionId: studentAcademicsLive.sectionId,
-          studentProfileId: studentAcademicsLive.studentProfileId,
-        })
-        .from(studentAcademicsLive)
-        .where(eq(studentAcademicsLive.id, studentAcademicId))
-        .limit(1);
-    });
-    return current[0] ?? null;
-  }
-
-  setSection(
-    tenantId: string,
-    studentAcademicId: string,
-    sectionId: string,
-    actorId: string,
-  ): Promise<SectionStrengthChange | null> {
+    data: ChangeSectionData,
+    rules: Pick<ClassChangeRules, 'assertCapacity'>,
+  ): Promise<ChangeSectionResult> {
     return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
       // The placement row first, then the sections: the same order as every other placement write.
-      const [current] = await tx
-        .select({ sectionId: studentAcademicsLive.sectionId })
-        .from(studentAcademicsLive)
-        .where(eq(studentAcademicsLive.id, studentAcademicId))
-        .limit(1)
-        .for('no key update');
-      const locked = await lockSectionForPlacement(tx, sectionId, [current?.sectionId ?? null]);
+      const row = await this.lockPlacement(tx, data.studentAcademicId);
+      if (!row) return { kind: 'academic_not_found' };
+
+      const placement = await findClassInYear(
+        tx,
+        row.academicYearId,
+        row.standardId,
+        data.sectionId,
+      );
+      if (placement.kind !== 'ok') return placement;
+
+      const locked = await lockSectionForPlacement(tx, data.sectionId, [row.sectionId]);
+      if (!locked) return { kind: 'section_not_found' };
+      rules.assertCapacity(locked);
+
       await tx
         .update(studentAcademics)
-        .set({ sectionId, updatedBy: actorId })
-        .where(eq(studentAcademics.id, studentAcademicId));
-      return locked && strengthChange(tx, locked);
+        .set({ sectionId: data.sectionId, updatedBy: data.actorId })
+        .where(eq(studentAcademics.id, row.id));
+      return { kind: 'ok', row, strength: await strengthChange(tx, locked) };
     });
   }
 
@@ -185,18 +177,7 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
     rules: ClassChangeRules,
   ): Promise<ChangeClassResult> {
     return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      const [row] = await tx
-        .select({
-          id: studentAcademicsLive.id,
-          studentProfileId: studentAcademicsLive.studentProfileId,
-          academicYearId: studentAcademicsLive.academicYearId,
-          standardId: studentAcademicsLive.standardId,
-          sectionId: studentAcademicsLive.sectionId,
-        })
-        .from(studentAcademicsLive)
-        .where(eq(studentAcademicsLive.id, data.studentAcademicId))
-        .limit(1)
-        .for('no key update');
+      const row = await this.lockPlacement(tx, data.studentAcademicId);
       if (!row) return { kind: 'academic_not_found' };
 
       const placement = await findClassInYear(
@@ -233,6 +214,25 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
       );
       return { kind: 'ok', row, strength: await strengthChange(tx, locked) };
     });
+  }
+
+  private async lockPlacement(
+    tx: DrizzleDB,
+    studentAcademicId: string,
+  ): Promise<ClassChangeRecord | null> {
+    const [row] = await tx
+      .select({
+        id: studentAcademicsLive.id,
+        studentProfileId: studentAcademicsLive.studentProfileId,
+        academicYearId: studentAcademicsLive.academicYearId,
+        standardId: studentAcademicsLive.standardId,
+        sectionId: studentAcademicsLive.sectionId,
+      })
+      .from(studentAcademicsLive)
+      .where(eq(studentAcademicsLive.id, studentAcademicId))
+      .limit(1)
+      .for('no key update');
+    return row ?? null;
   }
 
   private async alignPreviousYearResult(
@@ -409,10 +409,21 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
   setPromotionDecisions(
     tenantId: string,
     data: PromotionDecisionData,
-    assertAllUpdated: (updated: number) => void,
-  ): Promise<number> {
+  ): Promise<PromotionDecisionResult> {
     return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      const updated = await tx
+      // Locked, so a transfer certificate cannot mark a record between the check and the write.
+      const rows = await tx
+        .select({ promotionStatus: studentAcademicsLive.promotionStatus })
+        .from(studentAcademicsLive)
+        .where(inArray(studentAcademicsLive.id, data.ids))
+        .orderBy(asc(studentAcademicsLive.id))
+        .for('no key update');
+      if (rows.length !== data.ids.length) return { kind: 'not_found' };
+      if (rows.some((row) => row.promotionStatus === PromotionStatus.TRANSFERRED)) {
+        return { kind: 'locked' };
+      }
+
+      await tx
         .update(studentAcademics)
         .set({
           promotionStatus: data.status,
@@ -421,11 +432,8 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
           updatedAt: new Date(),
           version: sql`${studentAcademics.version} + 1`,
         })
-        .where(and(inArray(studentAcademics.id, data.ids), isNull(studentAcademics.deletedAt)))
-        .returning({ id: studentAcademics.id });
-
-      assertAllUpdated(updated.length);
-      return updated.length;
+        .where(inArray(studentAcademics.id, data.ids));
+      return { kind: 'ok', updated: rows.length };
     });
   }
 

@@ -115,45 +115,30 @@ export class StudentAcademicService {
     const tenantId = this.getTenantId();
     const actorId = this.getUserId();
 
-    // Get current enrollment
-    const current = await this.repository.findPlacement(tenantId, input.studentAcademicId);
-    if (!current) {
-      throw new BusinessException(
-        ErrorCode.STUDENT_ACADEMIC_NOT_FOUND,
-        'Student academic record not found',
-      );
-    }
-
-    const oldSectionId = current.sectionId;
-
-    // Capacity check on target section
-    const { section: targetSection, norms } = await this.getSectionWithNorms(
+    const result = await this.repository.changeSection(
       tenantId,
-      input.newSectionId,
+      { studentAcademicId: input.studentAcademicId, sectionId: input.newSectionId, actorId },
+      {
+        assertCapacity: (capacity) => this.assertCapacity(capacity, input.overrideReason),
+      },
     );
-    this.checkCapacity(targetSection.currentStrength, norms, input.overrideReason);
+    if (result.kind === 'academic_not_found') this.throwAcademicNotFound();
+    if (result.kind !== 'ok') this.throwClassLookupFailure(result);
+    const moved = result.row;
 
-    // The trigger adjusts both sections' strengths.
-    const strength = await this.repository.setSection(
-      tenantId,
-      input.studentAcademicId,
-      input.newSectionId,
-      actorId,
-    );
-    this.warnIfOptimalReached(tenantId, strength);
-
+    this.warnIfOptimalReached(tenantId, result.strength);
     this.eventBus.emit(EVENT_PATTERNS.STUDENT.section_changed, {
-      studentProfileId: current.studentProfileId,
-      oldSectionId,
+      studentProfileId: moved.studentProfileId,
+      oldSectionId: moved.sectionId,
       newSectionId: input.newSectionId,
       tenantId,
     });
 
     this.logger.log(
-      `Student section changed: ${current.studentProfileId} from ${oldSectionId} to ${input.newSectionId}`,
+      `Student section changed: ${moved.studentProfileId} from ${moved.sectionId} to ${input.newSectionId}`,
     );
 
-    return { id: current.id };
+    return { id: moved.id };
   }
 
   // ── CLASS CHANGE (ROV-322) ────────────────────────────────
@@ -183,20 +168,12 @@ export class StudentAcademicService {
             );
           }
         },
-        assertCapacity: (capacity) => {
-          const { section, norms } = this.withDefaultNorms(capacity);
-          this.checkCapacity(section.currentStrength, norms, input.overrideReason);
-        },
+        assertCapacity: (capacity) => this.assertCapacity(capacity, input.overrideReason),
         previousYearResult: (previous, newStandard) =>
           this.alignedPreviousYearResult(previous, newStandard),
       },
     );
-    if (result.kind === 'academic_not_found') {
-      throw new BusinessException(
-        ErrorCode.STUDENT_ACADEMIC_NOT_FOUND,
-        'Student academic record not found',
-      );
-    }
+    if (result.kind === 'academic_not_found') this.throwAcademicNotFound();
     if (result.kind !== 'ok') this.throwClassLookupFailure(result);
     const moved = result.row;
 
@@ -276,32 +253,39 @@ export class StudentAcademicService {
 
   // ── YEAR-END RESULT ───────────────────────────────────────
 
-  /** All-or-nothing: one unknown id writes nothing. The rollover reads the result later. */
+  /** All-or-nothing: one unknown id or TRANSFERRED record writes nothing. Read by the rollover. */
   async setPromotionDecisions(input: SetPromotionDecisionsInput): Promise<number> {
     const tenantId = this.getTenantId();
     const actorId = this.getUserId();
     const ids = [...new Set(input.studentAcademicIds)];
 
-    return this.repository.setPromotionDecisions(
-      tenantId,
-      {
-        ids,
-        status: input.status,
-        clearPromotedTo: input.status !== PromotionStatus.PROMOTED,
-        actorId,
-      },
-      (updated) => {
-        if (updated !== ids.length) {
-          throw new BusinessException(
-            ErrorCode.STUDENT_ACADEMIC_NOT_FOUND,
-            'Student academic record not found',
-          );
-        }
-      },
-    );
+    const result = await this.repository.setPromotionDecisions(tenantId, {
+      ids,
+      status: input.status,
+      clearPromotedTo: input.status !== PromotionStatus.PROMOTED,
+      actorId,
+    });
+    switch (result.kind) {
+      case 'not_found':
+        return this.throwAcademicNotFound();
+      case 'locked':
+        throw new BusinessException(
+          ErrorCode.PROMOTION_DECISION_LOCKED,
+          'A selected student has a transfer certificate: that result cannot be changed',
+        );
+      case 'ok':
+        return result.updated;
+    }
   }
 
   // ── PRIVATE HELPERS ───────────────────────────────────────
+
+  private throwAcademicNotFound(): never {
+    throw new BusinessException(
+      ErrorCode.STUDENT_ACADEMIC_NOT_FOUND,
+      'Student academic record not found',
+    );
+  }
 
   private throwClassLookupFailure(failure: ClassLookupFailure): never {
     if (failure.kind === 'standard_not_found') {
@@ -341,6 +325,11 @@ export class StudentAcademicService {
     norms: SectionStrengthNorms;
   } {
     return { section: capacity.section, norms: capacity.norms ?? DEFAULT_SECTION_NORMS };
+  }
+
+  private assertCapacity(capacity: SectionCapacityRecord, overrideReason?: string): void {
+    const { section, norms } = this.withDefaultNorms(capacity);
+    this.checkCapacity(section.currentStrength, norms, overrideReason);
   }
 
   private checkCapacity(
