@@ -5,11 +5,17 @@
  * one sheet per class (CBSE circular CBSE/LOC/X-XII/2026-2027, 17.09.2026: "Submission of
  * List of Candidates (LOC) for Class X and Class XII"). The Registration No. is the one CBSE
  * issued at Class IX/XI registration (e.g. A119/03001/0057), read from the student's
- * `CBSE_REGISTRATION` identifier. Subject codes are not held, so those cells stay empty.
+ * `CBSE_REGISTRATION` identifier. Subject codes are those of `subjectsTaken`; a row with more
+ * codes than cells has none.
  */
 import type { DrizzleDB } from '@roviq/database';
 import * as XLSX from 'xlsx';
-import { type CbseCandidateData, cbseCandidates, fetchCbseCandidates } from './cbse-candidates';
+import {
+  type CbseCandidateData,
+  cbseCandidates,
+  fetchCbseCandidates,
+  subjectCodeCells,
+} from './cbse-candidates';
 import type { ComplianceExportOutput } from './types';
 
 export const LOC_HEADERS = [
@@ -62,12 +68,7 @@ export function buildCbseLoc(data: CbseCandidateData): ComplianceExportOutput {
         'Date of Birth': c.dateOfBirth,
         Gender: c.gender,
         'APAAR ID': c.apaarId,
-        'Subject Code 1': '',
-        'Subject Code 2': '',
-        'Subject Code 3': '',
-        'Subject Code 4': '',
-        'Subject Code 5': '',
-        'Subject Code 6': '',
+        ...subjectCodeCells(c.subjects, 6),
         'CWSN Status': c.cwsnStatus,
       }));
     rowCount += rows.length;

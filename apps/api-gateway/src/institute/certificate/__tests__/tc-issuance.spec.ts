@@ -198,6 +198,20 @@ vi.mock('drizzle-orm', () => ({
   sql: Object.assign(vi.fn(), { raw: vi.fn() }),
 }));
 
+const record = vi.hoisted(() => ({
+  classSubjects: vi.fn(),
+  lastPublishedExam: vi.fn(),
+  attendanceDays: vi.fn(),
+}));
+vi.mock('../repositories/class-subjects', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../repositories/class-subjects')>()),
+  classSubjects: record.classSubjects,
+}));
+vi.mock('../repositories/student-academic-record', () => ({
+  lastPublishedExam: record.lastPublishedExam,
+  attendanceDays: record.attendanceDays,
+}));
+
 describe('TC Data Snapshot — All 20 CBSE Fields', () => {
   let activities: Awaited<
     ReturnType<typeof import('../workflows/tc-issuance.activities').createTCIssuanceActivities>
@@ -206,6 +220,9 @@ describe('TC Data Snapshot — All 20 CBSE Fields', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     resetQueue();
+    record.classSubjects.mockResolvedValue({ standard: [], section: [] });
+    record.lastPublishedExam.mockResolvedValue(null);
+    record.attendanceDays.mockResolvedValue({ working: 0, present: 0 });
 
     const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities');
     activities = createTCIssuanceActivities(createMock<DrizzleDB>());
@@ -294,11 +311,11 @@ describe('TC Data Snapshot — All 20 CBSE Fields', () => {
     // 7. Whether failed
     expect(tc.whetherFailed).toBe('No');
     // 8. Subjects studied
-    expect(tc.subjectsStudied).toBeTruthy();
+    expect(tc.subjectsStudied).toBe('As per institute records');
     // 9. Class last studied: the latest year's standard, by its English name
     expect(tc.classLastStudied).toBe('Class 6');
     // 10. Last exam result
-    expect(tc.lastExamResult).toBeTruthy();
+    expect(tc.lastExamResult).toBe('As per institute records');
     // 11. Qualified for promotion
     expect(tc.qualifiedForPromotion).toBe('Yes');
     // 12. Fees paid
@@ -312,9 +329,9 @@ describe('TC Data Snapshot — All 20 CBSE Fields', () => {
     // 16. Reason
     expect(tc.reasonForLeaving).toBe('Transfer to another city');
     // 17a. Working days
-    expect(tc.totalWorkingDays).toBeTruthy();
+    expect(tc.totalWorkingDays).toBe('As per institute records');
     // 17b. Present days
-    expect(tc.totalPresentDays).toBeTruthy();
+    expect(tc.totalPresentDays).toBe('As per institute records');
     // 18. General conduct
     expect(tc.generalConduct).toBeTruthy();
     // 19. Remarks

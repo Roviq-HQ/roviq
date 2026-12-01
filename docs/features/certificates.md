@@ -43,6 +43,22 @@ Resolvers live under [apps/api-gateway/src/institute/certificate/](<../../apps/a
 
 All tables spread `tenantColumns` and use `tenantPolicies()` for RLS.
 
+## Where the academic values come from
+
+The transfer certificate snapshot (`populateTcData` in [tc-issuance.activities.ts](<../../apps/api-gateway/src/institute/certificate/workflows/tc-issuance.activities.ts>)) and the board exports ([exports/](<../../apps/api-gateway/src/institute/certificate/exports/>)) read the same records, as the institute. A value the institute's data does not decide is never guessed: the certificate prints "As per institute records", an export leaves the cell empty.
+
+| Value | Source |
+|-------|--------|
+| Subjects of a student | `subjectsTaken` ([class-subjects.ts](<../../apps/api-gateway/src/institute/certificate/repositories/class-subjects.ts>)). No table holds one student's choice. A subject given to single sections counts only there; any other non-elective subject of the class counts for everyone, except in Class 11 and 12, where only a mandatory one does. An elective counts when it is the only one of its group given to the section. The certificate lists the subjects only when every subject of the class is decided |
+| CBSE subject codes | The three-digit board codes of those subjects, lowest first, in the registration (7 cells) and the LOC (6 cells). A subject of type `INTERNAL_ASSESSMENT` has none. A student with more codes than cells has all cells empty |
+| Last examination with result | The latest examination in `RESULTS_PUBLISHED` the student sat, of type mid-term, half-yearly, final term, annual or board, graded by the rules of [Examinations](examinations.md). No result is stated when a paper has no mark or no grade band covers a percentage |
+| Working days and days present | The student's attendance entries in their latest academic year, one per date. `PRESENT` and `LATE` are present. A whole-day session decides its date; otherwise being present in one period does |
+| Previous year's status (UDISE+) | The promotion status of the student's record in the institute's preceding academic year: Promoted, Detained or Graduated |
+| Mobile and e-mail (CBSE registration) | The student's own, else the father's, the mother's, then another guardian's. A placeholder e-mail is not written |
+| Annual income (CBSE registration) | `guardian_profiles.annual_income` of the first of those guardians who has one, in rupees |
+
+Aadhaar is in no export.
+
 ## PDFs and public verification (ROV-211)
 
 - PDFs are rendered with Typst inside the api-gateway ([certificate-pdf.service.ts](<../../apps/api-gateway/src/institute/certificate/certificate-pdf.service.ts>)); no browser is involved. The result is stored through the file storage core and returned as a `FileRef`.

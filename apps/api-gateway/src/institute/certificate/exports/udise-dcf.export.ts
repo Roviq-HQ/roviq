@@ -7,7 +7,8 @@
  *
  * Formats follow the UDISE+ Data Capture Format for Academic Year 2025-26 (Ministry of
  * Education): names in capital letters (4.1.1, 3.3.1), dates DD/MM/YYYY (4.1.3, 3.3.3),
- * minority "Not Applicable" when none (4.1.14). Aadhaar is never exported.
+ * minority "Not Applicable" when none (4.1.14). Aadhaar is never exported. The previous year's
+ * status is the one this institute recorded; a student it did not hold then has none.
  * Every query runs as the institute (`withTenant`); no other institute's rows are read.
  */
 import { QualificationType, UserIdentifierType } from '@roviq/common-types';
@@ -22,6 +23,7 @@ import {
   identifierMap,
   minorityLabel,
   natureOfAppointment,
+  previousYearLabel,
   resolveI18n,
   socialCategoryLabel,
   yesNo,
@@ -38,8 +40,10 @@ import {
   type GuardianNameRow,
   guardianNames,
   type PersonIdentifierRow,
+  type PreviousYearStatus,
   parentsOf,
   personIdentifiers,
+  previousYearStatuses,
   type StudentYearRow,
   studentsInYear,
 } from './students-for-year';
@@ -51,6 +55,8 @@ export interface UdiseDcfData {
   students: readonly StudentYearRow[];
   guardians: readonly GuardianNameRow[];
   identifiers: readonly PersonIdentifierRow[];
+  /** Promotion status in the year before, by student profile id. */
+  previousYear: ReadonlyMap<string, PreviousYearStatus>;
   staff: readonly StaffYearRow[];
   qualifications: readonly StaffQualificationRow[];
 }
@@ -72,6 +78,7 @@ export async function generateUdiseDcfExport(
           UserIdentifierType.APAAR,
           UserIdentifierType.PEN,
         ]),
+        previousYear: await previousYearStatuses(tx, year.startDate),
         staff: await staffEmployedDuring(tx, year),
         qualifications: await staffQualifications(tx),
       };
@@ -106,7 +113,7 @@ export function buildUdiseDcf(data: UdiseDcfData): ComplianceExportOutput {
       'Admission Number': student.admissionNumber,
       Stream: student.stream ?? '',
       'Medium of Instruction': student.mediumOfInstruction ?? '',
-      'Previous Year Status': '',
+      'Previous Year Status': previousYearLabel(data.previousYear.get(student.id)),
       'APAAR ID': apaarIds.get(student.userId) ?? '',
       PEN: pens.get(student.userId) ?? '',
     };

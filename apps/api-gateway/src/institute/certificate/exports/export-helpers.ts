@@ -2,6 +2,7 @@ import type {
   EmploymentType,
   Gender,
   MinorityType,
+  PromotionStatus,
   SocialCategory,
   UserIdentifierType,
 } from '@roviq/common-types';
@@ -92,6 +93,24 @@ export function formatDateDmyOf(value: Date | string | null | undefined): string
     return formatDateDmy(ist);
   }
   return formatDateDmy(value);
+}
+
+const PREVIOUS_YEAR_LABEL: { readonly [P in PromotionStatus]?: string } = {
+  PROMOTED: 'Promoted',
+  DETAINED: 'Detained',
+  GRADUATED: 'Graduated',
+};
+
+/** The outcome of the year before; empty when the institute recorded none. */
+export function previousYearLabel(status: PromotionStatus | null | undefined): string {
+  return (status && PREVIOUS_YEAR_LABEL[status]) ?? '';
+}
+
+/** Paise → rupees, with paise only when there are any. */
+export function rupees(paise: bigint | undefined): string {
+  if (paise === undefined) return '';
+  const rest = paise % 100n;
+  return `${paise / 100n}${rest === 0n ? '' : `.${String(rest).padStart(2, '0')}`}`;
 }
 
 export function yesNo(value: boolean): 'Yes' | 'No' {
