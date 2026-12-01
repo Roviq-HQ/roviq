@@ -38,6 +38,11 @@ const STAFF_LIST_FIELDS = `
   dateOfLeaving
   employmentType
   isClassTeacher
+  role {
+    id
+    name
+    isDefault
+  }
   socialCategory
   specialization
   createdAt

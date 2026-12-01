@@ -35,7 +35,8 @@
       "designation": "Designation",
       "department": "Department",
       "employmentType": "Employment type",
-      "dateOfJoining": "Date of joining"
+      "dateOfJoining": "Date of joining",
+      "role": "Role"
     },
     "placeholders": {
       "firstName": "e.g. Anita",
@@ -47,11 +48,15 @@
       "employeeId": "e.g. EMP-1001",
       "designation": "e.g. PGT Physics",
       "department": "e.g. Science",
-      "employmentType": "Select employment type"
+      "employmentType": "Select employment type",
+      "role": "Select role",
+      "roleLoading": "Loading roles…",
+      "roleNone": "No role to give"
     },
     "fieldDescriptions": {
       "dateFormat": "DD/MM/YYYY",
-      "phoneFormat": "10-digit Indian mobile, stored without country code"
+      "phoneFormat": "10-digit Indian mobile, stored without country code",
+      "role": "What this person can see and do in Roviq. You can give roles below your own."
     },
     "genders": {
       "MALE": "Male",
@@ -79,7 +84,12 @@
       "phoneInvalid": "Enter a valid 10-digit Indian mobile number",
       "dateInvalid": "Use the DD/MM/YYYY date format",
       "generic": "Could not create staff member",
-      "employeeIdDuplicate": "Another current staff member already has this employee ID. Enter a different one, or leave it blank to get the next number."
+      "employeeIdDuplicate": "Another current staff member already has this employee ID. Enter a different one, or leave it blank to get the next number.",
+      "roleRequired": "Please select a role",
+      "rolesFailed": "The roles could not be loaded, so this person cannot be added yet. Check your connection and try again.",
+      "rolesNone": "Your role cannot give any role, so you cannot add staff. Ask someone with a higher role to add this person.",
+      "rolesRetry": "Try again",
+      "roleNotAllowed": "You can no longer give this role. Choose another one, or ask someone with a higher role to add this person."
     }
   },
   "filters": {
@@ -104,7 +114,8 @@
     "employmentType": "Employment type",
     "isClassTeacher": "Class teacher",
     "actions": "Actions",
-    "notSet": "—"
+    "notSet": "—",
+    "role": "Role"
   },
   "employmentTypes": {
     "REGULAR": "Regular",
@@ -157,7 +168,8 @@
       "employmentType": "Employment type",
       "joined": "Joined",
       "classTeacher": "Class teacher",
-      "notSet": "Not set"
+      "notSet": "Not set",
+      "role": "Role"
     },
     "profile": {
       "title": "Profile",
@@ -309,5 +321,18 @@
     "loadFailed": "Could not load staff data",
     "emailInvalid": "Enter a valid email address",
     "phoneInvalid": "Enter a valid 10-digit Indian mobile number"
+  },
+  "role": {
+    "change": "Change role",
+    "changeFor": "Change role of {name}",
+    "dialogDescription": "Role now: {role}. The new role applies within 15 minutes, or as soon as they sign in again.",
+    "newRole": "New role",
+    "placeholder": "Select role",
+    "required": "Please select a role",
+    "none": "no role",
+    "cancel": "Cancel",
+    "saving": "Changing…",
+    "changed": "{name} is now {role}",
+    "failed": "The role was not changed"
   }
 }

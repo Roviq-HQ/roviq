@@ -16,6 +16,7 @@ import {
   markedAuditInstitute,
   NoAudit,
   redactAuditMasked,
+  takeAuditChanges,
 } from '@roviq/audit';
 import { type AuthUser, isSyntheticContext } from '@roviq/common-types';
 import { withoutQueryValues } from '@roviq/telemetry';
@@ -126,7 +127,7 @@ export class AuditInterceptor implements NestInterceptor {
             entityId: entity
               ? readArgumentId(gqlContext.getArgs(), entity.idFrom)
               : (((result as Record<string, unknown>)?.id as string) ?? null),
-            changes: null,
+            changes: takeAuditChanges(req),
             metadata: { input: safeSerializeArgs(gqlContext.getArgs()) },
             correlationId,
             subjectTenantId: subjectOf(true),
@@ -152,6 +153,7 @@ export class AuditInterceptor implements NestInterceptor {
         },
       }),
       catchError((err) => {
+        takeAuditChanges(req);
         const payload = this.buildPayload(user, req, {
           action: info.fieldName,
           actionType,

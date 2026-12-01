@@ -1,10 +1,10 @@
 import { type CallHandler, type ExecutionContext, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AuditEmitter } from '@roviq/audit';
-import { AuditMask } from '@roviq/audit';
+import { AuditMask, markAuditChanges } from '@roviq/audit';
 import { createMock } from '@roviq/testing';
 import type { Observable } from 'rxjs';
-import { of, throwError } from 'rxjs';
+import { lastValueFrom, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   computeDiff,
@@ -30,6 +30,10 @@ vi.mock('@roviq/audit', async () => ({
   // The real redaction: the interceptor's output is asserted against it.
   ...(await vi.importActual<typeof import('@roviq/audit')>(
     '../../../../../libs/backend/audit/src/decorators/audit-mask.decorator',
+  )),
+  // The real marker: a mark must not outlive the mutation that made it.
+  ...(await vi.importActual<typeof import('@roviq/audit')>(
+    '../../../../../libs/backend/audit/src/audit-changes',
   )),
   AuditEmitter: vi.fn(),
   AuditModule: vi.fn(),
@@ -112,7 +116,7 @@ function createMockGqlContext(
     getArgs: () => args,
   };
 
-  return { context, gqlContext };
+  return { context, gqlContext, req };
 }
 
 function createMockCallHandler(result: unknown = { id: 'entity-1' }): CallHandler {
@@ -540,6 +544,35 @@ describe('AuditInterceptor', () => {
       const payload = mockEmit.mock.calls[0][0];
       expect(payload.scope).toBe('institute');
       expect(payload.subjectTenantId).toBeUndefined();
+    });
+  });
+
+  it('records the changes a resolver named, and only on that mutation', async () => {
+    const { context, gqlContext, req } = createMockGqlContext({ fieldName: 'changeStaffRole' });
+    mockGqlCreate(gqlContext);
+    const changes = { role: { old: 'teacher', new: 'librarian' } };
+    markAuditChanges(req, changes);
+
+    await subscribeAndExpect(interceptor.intercept(context, createMockCallHandler()), () => {
+      expect(mockEmit.mock.calls[0][0].changes).toEqual(changes);
+    });
+    await subscribeAndExpect(interceptor.intercept(context, createMockCallHandler()), () => {
+      expect(mockEmit.mock.calls[1][0].changes).toBeNull();
+    });
+  });
+
+  it('drops the changes of a mutation that failed', async () => {
+    const { context, gqlContext, req } = createMockGqlContext({ fieldName: 'changeStaffRole' });
+    mockGqlCreate(gqlContext);
+    markAuditChanges(req, { role: { old: 'teacher', new: 'librarian' } });
+
+    const failing = interceptor.intercept(context, {
+      handle: () => throwError(() => new Error('refused')),
+    });
+    await expect(lastValueFrom(failing)).rejects.toThrow('refused');
+    expect(mockEmit.mock.calls[0][0].changes).toBeNull();
+    await subscribeAndExpect(interceptor.intercept(context, createMockCallHandler()), () => {
+      expect(mockEmit.mock.calls[1][0].changes).toBeNull();
     });
   });
 

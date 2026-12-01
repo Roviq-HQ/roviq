@@ -66,6 +66,7 @@ import { ViewAsButton } from '@web/components/impersonation/view-as-button';
 import { DeletePersonButton } from '@web/components/people/deleted-records';
 import { ProfilePhotoButton } from '@web/components/people/profile-photo-button';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
+import { useRoleName } from '@web/hooks/use-role-name';
 import { parseISO } from 'date-fns';
 import {
   AlertTriangle,
@@ -90,6 +91,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { useFormDraft } from '../../../../../../../hooks/use-form-draft';
 import { ResendSignInDetailsButton, SignInStatusBadge } from '../../sign-in-details';
+import { ChangeStaffRoleButton } from '../change-staff-role';
 import {
   type StaffDetailNode,
   type StaffQualificationNode,
@@ -245,6 +247,7 @@ export default function StaffDetailPage() {
  */
 function StaffSidebar({ staff }: { staff: StaffDetailNode }) {
   const t = useTranslations('staff');
+  const roleName = useRoleName();
   const { format } = useFormatDate();
   const resolveI18n = useI18nField();
   const firstName = resolveI18n(staff.firstName);
@@ -303,6 +306,14 @@ function StaffSidebar({ staff }: { staff: StaffDetailNode }) {
         <Separator />
 
         <div className="space-y-3 text-sm">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              {t('detail.sidebar.role')}
+            </p>
+            <p className="font-medium" data-testid={instituteStaff.detailRole}>
+              {staff.role ? roleName(staff.role.name) : t('detail.sidebar.notSet')}
+            </p>
+          </div>
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
               {t('detail.sidebar.designation')}
@@ -388,6 +399,7 @@ function StaffHeader({ staff, onBack }: { staff: StaffDetailNode; onBack: () => 
               status={staff.signInStatus}
               name={fullName}
             />
+            <ChangeStaffRoleButton staff={staff} name={fullName} />
           </div>
         </div>
         <Can I="read" a="Timetable">

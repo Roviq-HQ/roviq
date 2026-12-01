@@ -1,4 +1,4 @@
-import { Field, InputType } from '@nestjs/graphql';
+import { Field, ID, InputType } from '@nestjs/graphql';
 import { EmploymentType, Gender, SocialCategory } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { I18nTextScalar } from '@roviq/nestjs-graphql';
@@ -9,6 +9,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
 } from 'class-validator';
@@ -31,6 +32,12 @@ export class CreateStaffInput {
   @IsOptional()
   @IsObject()
   lastName?: I18nContent;
+
+  @Field(() => ID, {
+    description: 'The role of the new member: one of `assignableStaffRoles`.',
+  })
+  @IsUUID()
+  roleId!: string;
 
   @Field(() => Gender, { nullable: true })
   @IsOptional()

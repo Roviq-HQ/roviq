@@ -25,8 +25,10 @@ import {
   SelectValue,
   useDebounce,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DeletedRecordsButton } from '@web/components/people/deleted-records';
+import { useRoleName } from '@web/hooks/use-role-name';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
 import {
   Briefcase,
@@ -72,6 +74,7 @@ const filterParsers = {
 
 export default function StaffPage() {
   const t = useTranslations('staff');
+  const roleName = useRoleName();
   const tSignIn = useTranslations('signInDetails');
   const resolveI18n = useI18nField();
   const router = useRouter();
@@ -199,6 +202,16 @@ export default function StaffPage() {
         cell: ({ row }) => <span className="font-medium">{fullName(row.original)}</span>,
       },
       {
+        id: 'role',
+        header: t('columns.role'),
+        cell: ({ row }) =>
+          row.original.role ? (
+            <span className="text-sm">{roleName(row.original.role.name)}</span>
+          ) : (
+            <span className="text-sm text-muted-foreground">{t('columns.notSet')}</span>
+          ),
+      },
+      {
         accessorKey: 'designation',
         header: t('columns.designation'),
         cell: ({ row }) => (
@@ -259,7 +272,7 @@ export default function StaffPage() {
           ),
       },
     ],
-    [t, tSignIn, fullName, allOnPageSelected, togglePage, toggleRow, selectedIds],
+    [t, tSignIn, fullName, roleName, allOnPageSelected, togglePage, toggleRow, selectedIds],
   );
 
   const hasFilters =
@@ -487,6 +500,10 @@ export default function StaffPage() {
                   badge={<EmploymentTypeBadge type={member.employmentType} />}
                   fields={[
                     {
+                      label: t('columns.role'),
+                      value: member.role ? roleName(member.role.name) : t('columns.notSet'),
+                    },
+                    {
                       label: t('columns.designation'),
                       value: member.designation ?? t('columns.notSet'),
                     },
@@ -635,5 +652,3 @@ function EmploymentTypeBadge({ type }: { type: StaffListNode['employmentType'] }
     </Badge>
   );
 }
-
-import { testIds } from '@roviq/ui/testing/testid-registry';

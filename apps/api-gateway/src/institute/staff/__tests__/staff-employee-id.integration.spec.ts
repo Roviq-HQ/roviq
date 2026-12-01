@@ -50,6 +50,7 @@ const RESTORE = /* GraphQL */ `
 interface Institute {
   tenantId: string;
   token: string;
+  roleId: string;
 }
 interface StaffNode {
   id: string;
@@ -59,16 +60,19 @@ interface StaffNode {
 
 async function setUpInstitute(db: DrizzleDB): Promise<Institute> {
   const base = await createTestInstitute(db);
-  await withAdmin(db, mkAdminCtx(ORIGIN), (tx) =>
-    tx.insert(roles).values({
-      name: { en: DefaultRoles.Teacher },
-      scope: 'institute',
-      tenantId: base.tenantId,
-      abilities: [],
-      isDefault: false,
-      isSystem: false,
-      ...BY,
-    }),
+  const [role] = await withAdmin(db, mkAdminCtx(ORIGIN), (tx) =>
+    tx
+      .insert(roles)
+      .values({
+        name: { en: DefaultRoles.Teacher },
+        scope: 'institute',
+        tenantId: base.tenantId,
+        abilities: [],
+        isDefault: false,
+        isSystem: false,
+        ...BY,
+      })
+      .returning({ id: roles.id }),
   );
   const token = createInstituteToken({
     sub: base.userId,
@@ -76,7 +80,7 @@ async function setUpInstitute(db: DrizzleDB): Promise<Institute> {
     membershipId: base.membershipId,
     roleId: base.roleId,
   });
-  return { tenantId: base.tenantId, token };
+  return { tenantId: base.tenantId, token, roleId: role.id };
 }
 
 describe('staff employee ID and social category (ROV-349)', () => {
@@ -87,7 +91,7 @@ describe('staff employee ID and social category (ROV-349)', () => {
   const create = (inst: Institute, input: Record<string, unknown>) =>
     gqlRequest<{ createStaffMember: StaffNode }>(app.httpServer, {
       query: CREATE,
-      variables: { input: { firstName: { en: 'Kiran' }, ...input } },
+      variables: { input: { firstName: { en: 'Kiran' }, roleId: inst.roleId, ...input } },
       token: inst.token,
     });
 

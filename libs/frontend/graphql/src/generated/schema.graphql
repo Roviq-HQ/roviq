@@ -2232,6 +2232,9 @@ input CreateStaffInput {
   """10-digit Indian mobile number"""
   phone: String
 
+  """The role of the new member: one of `assignableStaffRoles`."""
+  roleId: ID!
+
   """Social category, printed in UDISE+ and board staff reports"""
   socialCategory: SocialCategory
 
@@ -5039,6 +5042,11 @@ type Mutation {
   changePlan(input: ChangePlanInput!): SubscriptionModel!
 
   """
+  Give a staff member another role. It applies when the member's session next refreshes. Fails with CANNOT_CHANGE_OWN_ROLE, MEMBER_ROLE_PROTECTED (their role does not rank below the caller's), ROLE_NOT_FOUND, ROLE_NOT_ASSIGNABLE or MEMBER_ALREADY_HAS_ROLE.
+  """
+  changeStaffRole(roleId: ID!, staffProfileId: ID!): StaffModel!
+
+  """
   Moves a student to another class of the same year, with capacity check; aligns last year's result.
   """
   changeStudentClass(input: ChangeStudentClassInput!): ID!
@@ -5077,7 +5085,7 @@ type Mutation {
   createSection(input: CreateSectionInput!): SectionModel!
 
   """
-  Create a new staff member. Fails with EMPLOYEE_ID_DUPLICATE when a typed employee ID is already used by a current staff member.
+  Create a new staff member with a role the caller may give (assignableStaffRoles); ROLE_NOT_ASSIGNABLE otherwise. Fails with EMPLOYEE_ID_DUPLICATE when a typed employee ID is already used by a current staff member.
   """
   createStaffMember(input: CreateStaffInput!): StaffModel!
 
@@ -6400,6 +6408,11 @@ type Query {
 
   """Admission funnel statistics"""
   admissionStatistics(filter: AdmissionStatisticsFilterInput): AdmissionStatisticsModel!
+
+  """
+  The roles the caller may give a staff member: default staff roles that rank below the caller's own, and custom roles for a caller with full control. With `staffProfileId`, empty when the caller may not change that member's role.
+  """
+  assignableStaffRoles(staffProfileId: ID): [StaffRoleModel!]!
 
   """
   Per-student absentee report aggregated across sessions. Pass sectionId for one section, standardId for one standard, or neither for all of the caller's authorized sections.
@@ -7918,6 +7931,7 @@ type StaffModel {
   Profile picture. Ask for `url(variant: SM)` in lists and `MD` in headers.
   """
   profileImage: FileRef
+  role: StaffRoleModel
 
   """
   When the latest sign-in details reached the email or SMS provider; null if never.
@@ -7951,6 +7965,17 @@ type StaffQualificationModel {
   staffProfileId: ID!
   type: QualificationType!
   yearOfPassing: Int
+}
+
+"""The role a staff member holds in the institute"""
+type StaffRoleModel {
+  id: ID!
+  isDefault: Boolean!
+
+  """
+  A default role carries its key (for example class_teacher) as the English name.
+  """
+  name: I18nText!
 }
 
 """Staff statistics by department"""

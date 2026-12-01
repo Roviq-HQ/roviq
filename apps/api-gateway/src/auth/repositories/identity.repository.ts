@@ -1,4 +1,6 @@
+import type { RoleChangeResult, StaffRole } from '../role-assignment';
 import type {
+  InstituteRoleChange,
   NewInstituteMembership,
   NewPlatformMembership,
   NewResellerMembership,
@@ -53,6 +55,20 @@ export abstract class IdentityRepository {
    * user. Null when it is not.
    */
   abstract insertFirstAdminMembership(membership: NewInstituteMembership): Promise<string | null>;
+  /** The roles the caller may give a staff member of the institute. */
+  abstract listAssignableRoles(tenantId: string, actorMembershipId: string): Promise<StaffRole[]>;
+  /** Whether the caller may give the role; nothing is written. */
+  abstract checkRoleAssignment(
+    tenantId: string,
+    actorMembershipId: string,
+    roleId: string,
+  ): Promise<'ok' | 'role_not_found' | 'role_not_assignable'>;
+  /** Whether the caller may change this member's role; nothing is written. */
+  abstract checkRoleReplacement(
+    member: Omit<InstituteRoleChange, 'roleId'>,
+  ): Promise<'ok' | 'member_not_found' | 'own_role' | 'member_protected'>;
+  /** The rules and the write in one institute transaction, with the member's row locked. */
+  abstract changeInstituteRole(change: InstituteRoleChange): Promise<RoleChangeResult>;
   abstract insertResellerMembership(membership: NewResellerMembership): Promise<string>;
   abstract insertPlatformMembership(membership: NewPlatformMembership): Promise<string>;
 }

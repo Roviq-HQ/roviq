@@ -1,12 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { hash } from '@node-rs/argon2';
-import type { AbilityRule, AuthScope } from '@roviq/common-types';
+import {
+  type AbilityRule,
+  type AuthScope,
+  BusinessException,
+  ErrorCode,
+} from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
 import type Redis from 'ioredis';
 import { IdentityRepository } from './repositories/identity.repository';
+import type { InstituteRoleChange } from './repositories/types';
+import type { RoleChangeRefusal, StaffRole } from './role-assignment';
 import { recordTokenVersion } from './token-version-cache';
 
 export interface CreateUserInput {
@@ -109,6 +116,28 @@ export type EmailUserResolution =
        */
       reason: 'ambiguous' | 'deleted' | 'username_taken' | 'phone_taken' | 'email_unverified';
     };
+
+const ROLE_REFUSAL: Record<RoleChangeRefusal, [code: ErrorCode, message: string]> = {
+  member_not_found: [ErrorCode.MEMBERSHIP_NOT_FOUND, 'Membership not found'],
+  own_role: [ErrorCode.CANNOT_CHANGE_OWN_ROLE, 'You cannot change your own role'],
+  member_protected: [
+    ErrorCode.MEMBER_ROLE_PROTECTED,
+    "Your role does not allow you to change this member's role",
+  ],
+  role_not_found: [ErrorCode.ROLE_NOT_FOUND, 'Role not found'],
+  role_not_assignable: [
+    ErrorCode.ROLE_NOT_ASSIGNABLE,
+    'Your role does not allow you to give this role',
+  ],
+  already_held: [
+    ErrorCode.MEMBER_ALREADY_HAS_ROLE,
+    'This person has another membership with this role',
+  ],
+};
+
+export function roleRefusal(refusal: RoleChangeRefusal): BusinessException {
+  return new BusinessException(...ROLE_REFUSAL[refusal]);
+}
 
 @Injectable()
 export class IdentityService {
@@ -335,6 +364,42 @@ export class IdentityService {
   }): Promise<{ membershipId: string } | null> {
     const membershipId = await this.repo.insertFirstAdminMembership({ ...input, abilities: [] });
     return membershipId !== null ? { membershipId } : null;
+  }
+
+  /** The roles the caller may give a staff member, by the rules of `canAssignStaffRole`. */
+  async listAssignableRoles(tenantId: string, actorMembershipId: string): Promise<StaffRole[]> {
+    return this.repo.listAssignableRoles(tenantId, actorMembershipId);
+  }
+
+  /** Throws unless the caller may give this role to a staff member of their institute. */
+  async assertRoleAssignable(input: {
+    tenantId: string;
+    actorMembershipId: string;
+    roleId: string;
+  }): Promise<void> {
+    const decision = await this.repo.checkRoleAssignment(
+      input.tenantId,
+      input.actorMembershipId,
+      input.roleId,
+    );
+    if (decision !== 'ok') throw roleRefusal(decision);
+  }
+
+  /** Whether the caller may change this member's role at all. */
+  async mayChangeInstituteRole(member: Omit<InstituteRoleChange, 'roleId'>): Promise<boolean> {
+    return (await this.repo.checkRoleReplacement(member)) === 'ok';
+  }
+
+  /**
+   * Gives a member of the institute another role. Both member and role are read under the
+   * institute's own context. It applies from the member's next token refresh.
+   */
+  async changeInstituteRole(
+    change: InstituteRoleChange,
+  ): Promise<{ previous: StaffRole; current: StaffRole }> {
+    const result = await this.repo.changeInstituteRole(change);
+    if (result.kind !== 'ok') throw roleRefusal(result.kind);
+    return { previous: result.previous, current: result.current };
   }
 
   async createUserWithMembership(

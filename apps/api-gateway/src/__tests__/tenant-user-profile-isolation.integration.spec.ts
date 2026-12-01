@@ -114,6 +114,7 @@ interface Institute {
   sectionId: string;
   studentRoleId: string;
   parentRoleId: string;
+  staffRoleId: string;
 }
 
 let phoneCounter = 0;
@@ -188,7 +189,8 @@ async function setUpInstitute(db: DrizzleDB): Promise<Institute> {
       .returning({ id: sections.id });
     const studentRoleId = roleIds[DefaultRoles.Student];
     const parentRoleId = roleIds[DefaultRoles.Parent];
-    assert(studentRoleId && parentRoleId);
+    const staffRoleId = roleIds[DefaultRoles.Teacher];
+    assert(studentRoleId && parentRoleId && staffRoleId);
     return {
       base,
       token,
@@ -197,6 +199,7 @@ async function setUpInstitute(db: DrizzleDB): Promise<Institute> {
       sectionId: sec.id,
       studentRoleId,
       parentRoleId,
+      staffRoleId,
     };
   });
 }
@@ -240,7 +243,14 @@ describe('Per-institute profiles and phone numbers (integration)', () => {
   async function createStaff(inst: Institute, extra: Record<string, unknown> = {}) {
     return gql<{ createStaffMember: StaffNode }>(
       CREATE_STAFF,
-      { input: { firstName: { en: 'Kiran' }, lastName: { en: 'Das' }, ...extra } },
+      {
+        input: {
+          firstName: { en: 'Kiran' },
+          lastName: { en: 'Das' },
+          roleId: inst.staffRoleId,
+          ...extra,
+        },
+      },
       inst,
     );
   }

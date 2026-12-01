@@ -17,7 +17,6 @@
   "apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/[id]/guardian-detail-view.tsx": 2,
   "apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/new/page.tsx": 1,
   "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/[id]/page.tsx": 3,
-  "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx": 2,
   "apps/web/src/app/[locale]/institute/(dashboard)/people/students/[id]/student-detail-view.tsx": 3,
   "apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx": 1,
   "apps/web/src/app/[locale]/institute/(dashboard)/profile/page.tsx": 1,

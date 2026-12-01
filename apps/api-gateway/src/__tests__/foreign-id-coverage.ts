@@ -514,6 +514,15 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
     spec: 'apps/api-gateway/src/institute/section/__tests__/section-foreign-id.integration.spec.ts',
   },
   // apps/api-gateway/src/institute/staff
+  assignableStaffRoles: {
+    spec: 'apps/api-gateway/src/institute/staff/__tests__/staff-role.integration.spec.ts',
+  },
+  changeStaffRole: {
+    spec: 'apps/api-gateway/src/institute/staff/__tests__/staff-role.integration.spec.ts',
+  },
+  createStaffMember: {
+    spec: 'apps/api-gateway/src/institute/staff/__tests__/staff-role.integration.spec.ts',
+  },
   createStaffQualification: {
     spec: 'apps/api-gateway/src/institute/staff/__tests__/staff-foreign-id.integration.spec.ts',
   },

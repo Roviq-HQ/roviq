@@ -302,6 +302,37 @@ const OPEN_IMPERSONATION_TARGETS: ReadonlySet<string> = new Set<DefaultRole>([
   'parent',
 ]);
 
+/** An institute role as the assignment rules see it. */
+export interface AssignableRole extends RankedRole {
+  /** A default role is ranked by its name. A custom role may carry any name, so its name says nothing. */
+  isDefault: boolean;
+}
+
+/** Roles that come with a student or guardian record, never with a staff record. */
+const NON_STAFF_ROLES: ReadonlySet<string> = new Set<DefaultRole>(['student', 'parent']);
+
+const assignmentRank = (role: AssignableRole) =>
+  instituteRoleRank(role.isDefault ? role.name : '', role.abilities);
+
+/**
+ * Whether a member holding `actor` may give a staff member the role `target`. A default role
+ * must rank strictly below the actor's own. A custom role can hold anything, so only a role
+ * with full control gives one. `student` and `parent` are never staff roles.
+ */
+export function canAssignStaffRole(actor: AssignableRole, target: AssignableRole): boolean {
+  if (!target.isDefault) return assignmentRank(actor) === FULL_CONTROL_RANK;
+  if (!isDefaultRole(target.name) || NON_STAFF_ROLES.has(target.name)) return false;
+  return assignmentRank(target) < assignmentRank(actor);
+}
+
+/**
+ * Whether a member holding `actor` may take the role `current` away from a staff member: the
+ * same rule, and a role with full control is never taken away, whatever it is called.
+ */
+export function canReplaceStaffRole(actor: AssignableRole, current: AssignableRole): boolean {
+  return assignmentRank(current) < FULL_CONTROL_RANK && canAssignStaffRole(actor, current);
+}
+
 interface RankedRole {
   name: string;
   abilities: readonly { action: unknown; subject: unknown }[];

@@ -22,6 +22,8 @@ The staff and guardians module (Linear issue **ROV-169**) provides the institute
 | `listStaff` | Query | `StaffConnection` | `read Staff` |
 | `getStaffMember` | Query | `Staff` | `read Staff` |
 | `createStaffMember` | Mutation | `Staff` | `create Staff` |
+| `assignableStaffRoles` | Query | `[StaffRoleModel!]!` | `read Staff` |
+| `changeStaffRole` | Mutation | `Staff` | `update Staff` |
 | `updateStaffMember` | Mutation | `Staff` | `update Staff` |
 | `deleteStaffMember` | Mutation | `Boolean` | `delete Staff` |
 | `listStaffQualifications` | Query | `[StaffQualification!]!` | `read Staff` |
@@ -53,7 +55,9 @@ profile), then the membership, the institute's profile copy and the staff profil
 transaction. Refusals in this order:
 
 1. A typed `employeeId` a current staff member of the institute holds: `EMPLOYEE_ID_DUPLICATE`.
-2. No Teacher role in the institute: `ROLE_NOT_FOUND`.
+2. A `roleId` that is not a live role of the institute (`ROLE_NOT_FOUND`), or one the caller may not
+   give (`ROLE_NOT_ASSIGNABLE`; rules: `docs/auth.md` → "Roles of staff"). Decided again in the
+   institute transaction.
 3. An email that is already an account's: `EMAIL_TAKEN`.
 
 The first two are checked before anything is written. `EMAIL_TAKEN` comes from the account
