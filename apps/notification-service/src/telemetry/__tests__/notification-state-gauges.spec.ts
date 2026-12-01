@@ -1,11 +1,13 @@
 import { metrics } from '@opentelemetry/api';
 import { MeterProvider, MetricReader } from '@opentelemetry/sdk-metrics';
+import { MESSAGING_ACCOUNT_ALERT_VALUES } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChannelAdapter } from '../../delivery/adapters/channel-adapter';
 import { ChannelAdapters } from '../../delivery/adapters/channel-adapters';
 import type { ProviderBreaker } from '../../delivery/rate/provider-breaker';
 import type { DeliveryStatsRepository } from '../../repositories/delivery-stats.repository';
+import type { MessagingAccountRepository } from '../../repositories/messaging-account.repository';
 import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository';
 import type { MessagingTemplateRepository } from '../../repositories/messaging-template.repository';
 import type { SenderStateRecord } from '../../repositories/types';
@@ -93,6 +95,7 @@ describe('NotificationStateGauges', () => {
   const senders = createMock<MessagingSenderRepository>();
   const stats = createMock<DeliveryStatsRepository>();
   const templates = createMock<MessagingTemplateRepository>();
+  const accounts = createMock<MessagingAccountRepository>();
 
   beforeEach(() => {
     reader = new TestReader();
@@ -114,6 +117,7 @@ describe('NotificationStateGauges', () => {
     stats.countSkippedSince.mockResolvedValue([
       { channel: 'WHATSAPP', reason: 'no_template', count: 1 },
     ]);
+    accounts.countAlertsSince.mockResolvedValue([{ alert: 'PLATFORM_RESTRICTED', count: 2 }]);
   });
 
   afterEach(() => {
@@ -143,6 +147,7 @@ describe('NotificationStateGauges', () => {
       senders,
       stats,
       templates,
+      accounts,
     );
     gauges.onModuleInit();
     return gauges;
@@ -177,6 +182,13 @@ describe('NotificationStateGauges', () => {
       { labels: { reason: 'OUT_OF_STEP' }, value: 0 },
       { labels: { reason: 'PENDING_LONG' }, value: 2 },
     ]);
+    // Every alert is there, so a rule on it clears once its events leave the window.
+    expect(got.get('notification.account.events.recent')).toEqual(
+      MESSAGING_ACCOUNT_ALERT_VALUES.map((alert) => ({
+        labels: { reason: alert },
+        value: alert === 'PLATFORM_RESTRICTED' ? 2 : 0,
+      })),
+    );
     expect(breaker.openAmong).toHaveBeenCalledWith([
       'adapter:SMS:http',
       'adapter:EMAIL:smtp',

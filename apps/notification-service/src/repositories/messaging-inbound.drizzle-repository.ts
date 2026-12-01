@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   DRIZZLE_DB,
@@ -16,6 +17,23 @@ import type { InboundPerson, ReceiptInput, ReceiptResult, WrittenDelivery } from
 
 const ORIGIN = 'repository:messaging-inbound';
 
+/** What a report's row copies from the message's SENT row. */
+const sentColumns = {
+  scope: notificationDeliveries.scope,
+  tenantId: notificationDeliveries.tenantId,
+  resellerId: notificationDeliveries.resellerId,
+  notificationId: notificationDeliveries.notificationId,
+  recipientUserId: notificationDeliveries.recipientUserId,
+  type: notificationDeliveries.type,
+  channel: notificationDeliveries.channel,
+  provider: notificationDeliveries.provider,
+  attempt: notificationDeliveries.attempt,
+  senderId: notificationDeliveries.senderId,
+  templateCategory: notificationDeliveries.templateCategory,
+  providerMessageId: notificationDeliveries.providerMessageId,
+  flowId: notificationDeliveries.flowId,
+};
+
 @Injectable()
 export class MessagingInboundDrizzleRepository extends MessagingInboundRepository {
   constructor(@Inject(DRIZZLE_DB) private readonly db: DrizzleDB) {
@@ -31,7 +49,7 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
         eq(notificationDeliveries.providerMessageId, input.providerMessageId),
       );
       const [sent] = await tx
-        .select()
+        .select(sentColumns)
         .from(notificationDeliveries)
         .where(and(ofMessage, eq(notificationDeliveries.status, 'SENT')))
         .limit(1);
@@ -116,6 +134,35 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
     });
   }
 
+  async recordMarketingPreference(
+    senderId: string,
+    eventId: string | null,
+    preference: { person: InboundPerson; action: 'STOP' | 'START'; at: Date },
+  ): Promise<void> {
+    const { person, action, at } = preference;
+    await withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      const phone = person.phone ?? (await this.phoneOf(tx, senderId, person.providerUserId));
+      const known: InboundPerson = { phone, providerUserId: person.providerUserId };
+      const kind = action === 'STOP' ? 'marketing_opt_out' : 'marketing_opt_in';
+      if (
+        eventId === null &&
+        (await this.latestAction(tx, senderId, known, 'MARKETING')) === action
+      )
+        return;
+      const fresh = await this.insertEvent(tx, senderId, eventId ?? randomUUID(), kind, known);
+      if (!fresh) return;
+      await tx.insert(messagingOptOuts).values({
+        senderId,
+        channel: 'WHATSAPP',
+        action,
+        scope: 'MARKETING',
+        recipientPhone: phone,
+        providerUserId: person.providerUserId,
+        createdAt: at,
+      });
+    });
+  }
+
   async recordMessage(
     senderId: string,
     eventId: string,
@@ -139,7 +186,7 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
     tx: DrizzleDB,
     senderId: string,
     providerEventId: string,
-    kind: 'receipt' | 'opt_out' | 'opt_in' | 'message',
+    kind: 'receipt' | 'opt_out' | 'opt_in' | 'marketing_opt_out' | 'marketing_opt_in' | 'message',
     person: InboundPerson,
     autoReplyDay: string | null = null,
   ): Promise<boolean> {
@@ -167,20 +214,35 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
     senderId: string,
     person: InboundPerson,
   ): Promise<boolean> {
+    return (await this.latestAction(tx, senderId, person, 'ALL')) === 'STOP';
+  }
+
+  private async latestAction(
+    tx: DrizzleDB,
+    senderId: string,
+    person: InboundPerson,
+    scope: 'ALL' | 'MARKETING',
+  ): Promise<string | null> {
     const who = or(
       person.phone === null ? undefined : eq(messagingOptOuts.recipientPhone, person.phone),
       person.providerUserId === null
         ? undefined
         : eq(messagingOptOuts.providerUserId, person.providerUserId),
     );
-    if (who === undefined) return false;
+    if (who === undefined) return null;
     const [latest] = await tx
       .select({ action: messagingOptOuts.action })
       .from(messagingOptOuts)
-      .where(and(inArray(messagingOptOuts.senderId, sameNumberSenderIds(tx, senderId)), who))
+      .where(
+        and(
+          inArray(messagingOptOuts.senderId, sameNumberSenderIds(tx, senderId)),
+          eq(messagingOptOuts.scope, scope),
+          who,
+        ),
+      )
       .orderBy(desc(messagingOptOuts.createdAt), desc(messagingOptOuts.id))
       .limit(1);
-    return latest?.action === 'STOP';
+    return latest?.action ?? null;
   }
 
   /** The number an earlier event of this sender tied to the provider's user id. */

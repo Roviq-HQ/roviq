@@ -2,6 +2,7 @@ import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import {
   MessageTemplateCategory,
   MessageTemplateStatus,
+  MessagingAccountAlert,
   MessagingSenderStatus,
 } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
@@ -18,6 +19,28 @@ registerEnumType(MessageTemplateCategory, {
   name: 'MessageTemplateCategory',
   description: "The provider's price class of a message template.",
 });
+
+registerEnumType(MessagingAccountAlert, {
+  name: 'MessagingAccountAlert',
+  description: 'Why an event of a provider account alerted the platform.',
+});
+
+@ObjectType({
+  description: 'Something the provider reported about an account or one of its numbers (ROV-334).',
+})
+export class AdminMessagingAccountEvent {
+  @Field({ description: 'The webhook field it came under.' })
+  field!: string;
+
+  @Field({ description: "The provider's code word for what happened." })
+  kind!: string;
+
+  @Field(() => MessagingAccountAlert, { nullable: true, description: 'Null when only kept.' })
+  alert!: MessagingAccountAlert | null;
+
+  @Field(() => DateTimeScalar)
+  receivedAt!: Date;
+}
 
 @ObjectType({
   description:
@@ -61,6 +84,20 @@ export class AdminMessagingSender {
       "On the platform's sender: what one institute may use of dailyCap. Null means no share limit; always null on an institute's sender.",
   })
   instituteDailyCap!: number | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "What the provider last reported about the number's quality, in its own words; null when it reported nothing or a low quality ended.",
+  })
+  qualityRating!: string | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Messages the provider allows in 24 hours; null when unlimited or not reported. The sender sends up to the lower of this and dailyCap.',
+  })
+  providerDailyLimit!: number | null;
 
   @Field(() => Int, {
     description:

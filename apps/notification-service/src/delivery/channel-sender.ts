@@ -193,7 +193,11 @@ export class ChannelSender {
       optedOut: anyRouted
         ? async ([phone]) => {
             const sender = firstSender();
-            return sender !== null && phone !== undefined && this.whatsapp.optedOut(sender, phone);
+            return (
+              sender !== null &&
+              phone !== undefined &&
+              this.whatsapp.optedOut(sender, phone, found.template)
+            );
           }
         : undefined,
       quietUntil: anyRouted
@@ -286,13 +290,13 @@ export class ChannelSender {
   ): Promise<Tried | null> {
     if (routed === null) return null;
     const { sender, template, phone } = routed;
-    if (!gated && !(await this.senderUsable(sender, phone, a, true))) return null;
+    if (!gated && !(await this.senderUsable(sender, routed, a, true))) return null;
     const tried = await this.sendViaSender(adapter, message, a, sender, template, phone);
     const fallBack = 'hold' in tried ? tried.hold.reason === 'provider_paused' : tried.unavailable;
     if (!fallBack) return tried;
     // One official provider: the platform's number is the failover for an institute's own.
     const platform = await this.whatsapp.fallbackFor(sender);
-    if (platform === null || !(await this.senderUsable(platform, phone, a, false))) return tried;
+    if (platform === null || !(await this.senderUsable(platform, routed, a, false))) return tried;
     // The platform's account approves its own copy of the template.
     const approved = await this.whatsapp.approvedTemplate(platform, template);
     if (approved === null) return tried;
@@ -302,12 +306,12 @@ export class ChannelSender {
   /** A sender reached by failover passes the same per-sender rules the gate applies. */
   private async senderUsable(
     sender: MessagingSenderRecord,
-    phone: string,
+    { phone, template }: Pick<Routed, 'phone' | 'template'>,
     a: ChannelAttempt,
     quietHours: boolean,
   ): Promise<boolean> {
     const tenantId = a.audience.tenantId;
-    if (await this.whatsapp.optedOut(sender, phone)) return false;
+    if (await this.whatsapp.optedOut(sender, phone, template)) return false;
     if (quietHours && (await this.whatsapp.quietUntil(tenantId, a.critical)) !== null) return false;
     return (await this.capacityOf(sender, a)) === 'ok';
   }

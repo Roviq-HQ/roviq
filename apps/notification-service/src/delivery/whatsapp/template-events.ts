@@ -1,6 +1,7 @@
 import type { MessageTemplateStatus } from '@roviq/common-types';
 import { z } from 'zod';
 import type { TemplateEventChange } from '../../repositories/messaging-template.repository';
+import type { WebhookChange } from './webhook-changes';
 import { templateCategoryOf } from './whatsapp-template.client';
 
 /** One provider event about one template of one account, reduced to the change it makes. */
@@ -55,7 +56,7 @@ export const TEMPLATE_FIELDS = [
 ] as const;
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];
 
-const isTemplateField = (f: string | undefined): f is TemplateField =>
+const isTemplateField = (f: string | null): f is TemplateField =>
   TEMPLATE_FIELDS.some((t) => t === f);
 
 const valueSchema = z.looseObject({
@@ -68,19 +69,6 @@ const valueSchema = z.looseObject({
   new_category: z.string().optional(),
   correct_category: z.string().optional(),
   new_quality_score: z.string().optional(),
-});
-
-const payloadSchema = z.looseObject({
-  entry: z
-    .array(
-      z.looseObject({
-        id: z.string().min(1),
-        changes: z
-          .array(z.looseObject({ field: z.string().optional(), value: z.unknown() }))
-          .optional(),
-      }),
-    )
-    .optional(),
 });
 
 function changeOf(field: TemplateField, v: z.infer<typeof valueSchema>): TemplateEventChange {
@@ -112,27 +100,23 @@ function changeOf(field: TemplateField, v: z.infer<typeof valueSchema>): Templat
 }
 
 /**
- * The template events of a webhook body. The account is the entry's id. Anything not understood
- * is dropped, never thrown on: the provider adds fields without notice.
+ * The template events among a webhook call's changes. The account is the entry's id. Anything not
+ * understood is dropped, never thrown on: the provider adds fields without notice.
  */
-export function parseTemplateEvents(body: unknown): TemplateEvent[] {
-  const payload = payloadSchema.safeParse(body);
-  if (!payload.success) return [];
-  const events: TemplateEvent[] = [];
-  for (const entry of payload.data.entry ?? []) {
-    for (const { field, value } of entry.changes ?? []) {
-      if (!isTemplateField(field)) continue;
-      const v = valueSchema.safeParse(value);
-      if (!v.success) continue;
-      events.push({
-        providerAccountId: entry.id,
+export function parseTemplateEvents(changes: readonly WebhookChange[]): TemplateEvent[] {
+  return changes.flatMap(({ accountId, field, value }) => {
+    if (accountId === null || !isTemplateField(field)) return [];
+    const v = valueSchema.safeParse(value);
+    if (!v.success) return [];
+    return [
+      {
+        providerAccountId: accountId,
         name: v.data.message_template_name,
         language: v.data.message_template_language,
         field,
         change: changeOf(field, v.data),
         resync: field === 'message_template_status_update' && eventStatusOf(v.data.event) === 'ASK',
-      });
-    }
-  }
-  return events;
+      },
+    ];
+  });
 }

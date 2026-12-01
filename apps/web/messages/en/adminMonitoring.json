@@ -187,6 +187,39 @@
         "impact": "The API was about to answer an institute or reseller with a row that belongs to someone else, or with a result too large to check, and stopped. The caller saw an error; a fault in the code let the row get that far.",
         "step1": "Open the logs and search the api-gateway for \"the caller's scope\" to find the operation and the reason.",
         "step2": "Follow the runbook: record it as a security finding and fix the operation."
+      },
+      "notification_platform_account_restricted": {
+        "title": "The platform's WhatsApp account is restricted",
+        "impact": "The provider restricted the account of the platform's own number. Every institute without a WhatsApp number of its own gets no WhatsApp messages; their alerts still go by push, email and in the app.",
+        "step1": "Open \"WhatsApp senders\" below: the platform's row shows what the provider reported and when.",
+        "step2": "Resolve the restriction in the provider's console.",
+        "step3": "When the provider ends it, activate the sender again. It does not start by itself."
+      },
+      "notification_account_restricted": {
+        "title": "An institute's WhatsApp account is restricted",
+        "impact": "The provider restricted an institute's account, or announced that it will. Its blocked numbers send nothing; the institute's messages go through the platform's number when that one is active.",
+        "step1": "Open \"WhatsApp senders\" below to see which number and what was reported.",
+        "step2": "Resolve it in the provider's console together with the institute.",
+        "step3": "When the provider ends it, activate the sender again."
+      },
+      "notification_sender_flagged": {
+        "title": "WhatsApp number flagged for quality",
+        "impact": "People block or report messages of a number. It still sends, but the provider lowers its limit or blocks it when that goes on.",
+        "step1": "Open \"WhatsApp senders\" below to see which number is flagged.",
+        "step2": "Find the messages that cause it and stop them first; pause the sender if you cannot.",
+        "step3": "The flag ends by itself when the quality recovers."
+      },
+      "notification_account_security": {
+        "title": "WhatsApp security setting changed",
+        "impact": "Somebody changed or removed a number's two-step PIN at the provider, or the business was reported compromised. Nobody does this through Roviq.",
+        "step1": "Open \"WhatsApp senders\" below to see which account.",
+        "step2": "Ask who did it. If nobody knows, secure the provider's console, set the PIN again and replace the sender's access token."
+      },
+      "notification_account_notice": {
+        "title": "WhatsApp provider notice",
+        "impact": "The provider lowered a limit, reported low quality, ended a restriction or warned about an account. A sender over a lowered limit skips ordinary messages and holds critical ones.",
+        "step1": "Open \"WhatsApp senders\" below: each row shows the provider's limit beside ours, the quality and the last report.",
+        "step2": "A restriction that ended: activate the sender. A lowered limit: lower our limit too, or improve the quality."
       }
     }
   },
@@ -309,6 +342,34 @@
         "MESSAGING_SENDER_NOT_FOUND": "This sender no longer exists. Refresh the page.",
         "FORBIDDEN": "You are not allowed to change senders.",
         "other": "The sync could not be started. Try again."
+      }
+    },
+    "senderReports": {
+      "cap": "Our limit: {cap} messages in 24 hours",
+      "limit": "provider's limit: {limit}",
+      "limitLower": "provider's limit: {limit}, so it sends only that many",
+      "limitNone": "the provider reported no limit",
+      "quality": "Quality: {quality}",
+      "qualityValue": {
+        "FLAGGED": "flagged by the provider",
+        "GREEN": "good",
+        "YELLOW": "medium",
+        "RED": "low",
+        "HIGH": "good",
+        "MEDIUM": "medium",
+        "LOW": "low"
+      },
+      "event": {
+        "KEPT": "Last report:",
+        "RESTRICTED": "Account restricted:",
+        "PLATFORM_RESTRICTED": "Platform account restricted:",
+        "RESTRICTION_ANNOUNCED": "Restriction announced:",
+        "FLAGGED": "Number flagged:",
+        "SECURITY": "Security change:",
+        "QUALITY_LOW": "Low quality:",
+        "LIMIT_LOWERED": "Limit lowered:",
+        "LIFTED": "Restriction ended; activate the sender to use it again:",
+        "WARNING": "Warning:"
       }
     }
   }

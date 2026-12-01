@@ -267,6 +267,7 @@ function SenderRow({
         )}
         {t(`senderStatus.${sender.status}`)}
       </Badge>
+      <SenderReports sender={sender} />
       {sender.status === 'ACTIVE' ? null : (
         <p className="basis-full text-xs text-muted-foreground">
           {t(`senderStatusHint.${sender.status}`)}
@@ -288,5 +289,59 @@ function SenderRow({
         </div>
       ) : null}
     </li>
+  );
+}
+
+const LOW_QUALITY: ReadonlySet<string> = new Set(['FLAGGED', 'LOW', 'RED']);
+const KNOWN_QUALITY = ['FLAGGED', 'GREEN', 'YELLOW', 'RED', 'HIGH', 'MEDIUM', 'LOW'] as const;
+
+/** What the provider reports: the limit beside the configured cap, the quality, the last event. */
+function SenderReports({ sender }: { sender: Sender }) {
+  const t = useTranslations('adminMonitoring.notifications.senderReports');
+  const { format } = useFormatNumber();
+  const { formatDistance } = useFormatDate();
+  const { dailyCap, providerDailyLimit: limit, qualityRating, latestAccountEvent: event } = sender;
+  const lowered = limit !== null && limit !== undefined && limit < dailyCap;
+  const quality = KNOWN_QUALITY.find((known) => known === qualityRating);
+
+  return (
+    <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <span
+        className={cn('flex items-center gap-1', lowered && 'font-semibold text-destructive')}
+        data-testid={ids.notificationsSenderLimits(sender.id)}
+      >
+        {lowered ? <AlertTriangle className="size-3.5" aria-hidden="true" /> : null}
+        {t('cap', { cap: format(dailyCap) })}
+        {' · '}
+        {limit == null
+          ? t('limitNone')
+          : t(lowered ? 'limitLower' : 'limit', { limit: format(limit) })}
+      </span>
+      {qualityRating ? (
+        <span
+          className={cn(
+            'flex items-center gap-1',
+            LOW_QUALITY.has(qualityRating) && 'font-semibold text-destructive',
+          )}
+          data-testid={ids.notificationsSenderQuality(sender.id)}
+        >
+          {LOW_QUALITY.has(qualityRating) ? (
+            <AlertTriangle className="size-3.5" aria-hidden="true" />
+          ) : null}
+          {t('quality', { quality: quality ? t(`qualityValue.${quality}`) : qualityRating })}
+        </span>
+      ) : null}
+      {event ? (
+        <span
+          className={cn(event.alert && event.alert !== 'LIFTED' && 'text-foreground')}
+          data-testid={ids.notificationsSenderEvent(sender.id)}
+        >
+          {t(`event.${event.alert ?? 'KEPT'}`)} <span className="font-mono">{event.kind}</span>{' '}
+          <time dateTime={event.receivedAt}>
+            {formatDistance(new Date(event.receivedAt), new Date())}
+          </time>
+        </span>
+      ) : null}
+    </div>
   );
 }

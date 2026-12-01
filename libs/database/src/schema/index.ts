@@ -22,6 +22,7 @@ export * from './groups';
 export * from './live-views';
 // Notification
 export * from './notification/device-tokens';
+export * from './notification/messaging-account-events';
 export * from './notification/messaging-inbound-events';
 export * from './notification/messaging-opt-outs';
 export * from './notification/messaging-sender-secrets';

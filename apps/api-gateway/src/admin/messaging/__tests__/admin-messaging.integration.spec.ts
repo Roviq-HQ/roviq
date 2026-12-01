@@ -1206,6 +1206,110 @@ describe('admin messaging senders (integration)', () => {
       }
     });
 
+    it("should show what the provider reports about the sender, with its account's newest event", async () => {
+      const account = `9${Date.now()}`;
+      const sender = await registerOk({
+        tenantId: instB.tenantId,
+        providerNumberId: providerNumber(),
+        displayNumber: '+919800000045',
+        accessToken: newToken(),
+        dailyCap: 1000,
+        providerAccountId: account,
+      });
+      const REPORTS = `query { adminMessagingSenders { id qualityRating providerDailyLimit
+        latestAccountEvent { field kind alert receivedAt } } }`;
+      const read = async (token: string) => {
+        const res = await gql<{ adminMessagingSenders: Array<{ id: string }> }>(REPORTS, token);
+        return {
+          row: res.data?.adminMessagingSenders.find(({ id }) => id === sender.id),
+          code: res.errors?.[0]?.extensions?.code,
+        };
+      };
+      expect((await read(adminToken)).row).toEqual({
+        id: sender.id,
+        qualityRating: null,
+        providerDailyLimit: null,
+        latestAccountEvent: null,
+      });
+      await superPool.query(
+        `UPDATE messaging_senders SET quality_rating = 'RED', provider_daily_limit = 250 WHERE id = $1`,
+        [sender.id],
+      );
+      await superPool.query(
+        `INSERT INTO messaging_account_events
+           (provider_account_id, field, kind, event_key, alert, received_at)
+         VALUES ($1, 'account_update', 'ACCOUNT_VIOLATION', 'k1', 'WARNING', now() - interval '1 hour'),
+                ($1, 'security', 'PIN_CHANGED', 'k2', 'SECURITY', now())`,
+        [account],
+      );
+      try {
+        expect((await read(adminToken)).row).toEqual({
+          id: sender.id,
+          qualityRating: 'RED',
+          providerDailyLimit: 250,
+          latestAccountEvent: {
+            field: 'security',
+            kind: 'PIN_CHANGED',
+            alert: 'SECURITY',
+            receivedAt: expect.any(String),
+          },
+        });
+        for (const token of [instituteToken, resellerToken]) {
+          expect(await read(token)).toEqual({ row: undefined, code: 'FORBIDDEN' });
+        }
+      } finally {
+        await superPool.query(
+          'DELETE FROM messaging_account_events WHERE provider_account_id = $1',
+          [account],
+        );
+      }
+    });
+
+    it('should leave out an event about another number of the account, and prefer one that alerts', async () => {
+      const account = `8${Date.now()}`;
+      const add = (tenantId: string, displayNumber: string) =>
+        registerOk({
+          tenantId,
+          providerNumberId: providerNumber(),
+          displayNumber,
+          accessToken: newToken(),
+          dailyCap: 1000,
+          providerAccountId: account,
+        });
+      const first = await add(instA.tenantId, '+919800000046');
+      const second = await add(instB.tenantId, '+919800000047');
+      const addEvent = (kind: string, alert: string | null, minutesAgo: number, about?: string) =>
+        superPool.query(
+          `INSERT INTO messaging_account_events
+             (provider_account_id, field, kind, event_key, alert, about_number, sender_id, received_at)
+           VALUES ($1, 'account_update', $2, $2, $3, $4, $5, now() - make_interval(mins => $6))`,
+          [account, kind, alert, about !== undefined, about ?? null, minutesAgo],
+        );
+      const shown = async () => {
+        const res = await gql<{
+          adminMessagingSenders: Array<{ id: string; latestAccountEvent: { kind: string } | null }>;
+        }>('query { adminMessagingSenders { id latestAccountEvent { kind } } }', adminToken);
+        const rows = res.data?.adminMessagingSenders ?? [];
+        return [first, second].map(
+          ({ id }) => rows.find((row) => row.id === id)?.latestAccountEvent?.kind,
+        );
+      };
+      try {
+        await addEvent('HISTORY_OLD', null, 60);
+        expect(await shown()).toEqual(['HISTORY_OLD', 'HISTORY_OLD']);
+        await addEvent('RESTRICTED_ACCOUNT', 'RESTRICTED', 30);
+        await addEvent('HISTORY_NEW', null, 10);
+        expect(await shown()).toEqual(['RESTRICTED_ACCOUNT', 'RESTRICTED_ACCOUNT']);
+        await addEvent('FLAGGED_FIRST', 'FLAGGED', 5, first.id);
+        expect(await shown()).toEqual(['FLAGGED_FIRST', 'RESTRICTED_ACCOUNT']);
+      } finally {
+        await superPool.query(
+          'DELETE FROM messaging_account_events WHERE provider_account_id = $1',
+          [account],
+        );
+      }
+    });
+
     it('should ask for a sync on request, and refuse a role that may only read senders', async () => {
       const sender = await registerOk({
         tenantId: instA.tenantId,

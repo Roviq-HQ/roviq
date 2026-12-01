@@ -141,6 +141,8 @@ export interface MessagingSenderRecord {
   providerAccountId: string | null;
   dailyCap: number;
   instituteDailyCap: number | null;
+  /** What the provider allows in 24 hours; null when it said unlimited or nothing (ROV-334). */
+  providerDailyLimit: number | null;
   /** Messages the sender may hand the provider per second, over every instance. */
   messagesPerSecond: number;
   accessTokenEncrypted: Buffer;

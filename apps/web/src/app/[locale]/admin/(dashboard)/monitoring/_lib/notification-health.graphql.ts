@@ -28,7 +28,16 @@ export const ADMIN_MONITORING_SENDERS = gql`
       displayNumber
       status
       messagesPerSecond
+      dailyCap
+      providerDailyLimit
+      qualityRating
       providerAccountId
+      latestAccountEvent {
+        field
+        kind
+        alert
+        receivedAt
+      }
     }
   }
 `;

@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { MESSAGING_SENDER_STATE_MACHINE, MessagingSenderStatus } from '@roviq/common-types';
+import {
+  MESSAGING_SENDER_STATE_MACHINE,
+  MessageTemplateCategory,
+  MessagingSenderStatus,
+} from '@roviq/common-types';
 import { MessagingSenderRepository } from '../../repositories/messaging-sender.repository';
 import { RecipientReadRepository } from '../../repositories/recipient-read.repository';
 import type { MessagingSenderRecord } from '../../repositories/types';
 import type { SenderCapacity } from '../channel-gate';
+import { effectiveDailyCap } from './effective-cap';
 import { quietHoursEnd } from './quiet-hours';
 import { TemplateSendability } from './template-sendability';
 import { WHATSAPP_CLOUD_PROVIDER } from './whatsapp-cloud.client';
@@ -81,8 +86,15 @@ export class WhatsAppRoute {
     return this.senders.setStatusFrom(sender.id, from, to);
   }
 
-  optedOut(sender: MessagingSenderRecord, phone: string): Promise<boolean> {
-    return this.senders.isOptedOut(sender.id, phone);
+  /** STOP refuses everything; a choice about marketing refuses only a marketing template. */
+  optedOut(
+    sender: MessagingSenderRecord,
+    phone: string,
+    template: TemplateSend | null,
+  ): Promise<boolean> {
+    return this.senders.isOptedOut(sender.id, phone, {
+      marketing: template?.category === MessageTemplateCategory.MARKETING,
+    });
   }
 
   /** Critical messages ignore quiet hours. Others wait until they end in the institute's timezone. */
@@ -101,7 +113,7 @@ export class WhatsAppRoute {
   }
 
   /**
-   * Over the sender's cap, or over the institute's share of the platform's sender: a critical
+   * Over the sender's cap (or the provider's lower limit), or over the institute's share of the platform's sender: a critical
    * message waits, any other is skipped. Counted over the last 24 hours, like the provider's limit.
    */
   async capacity(
@@ -120,7 +132,7 @@ export class WhatsAppRoute {
       tenantId !== null &&
       sender.instituteDailyCap !== null &&
       sent.forTenant >= sender.instituteDailyCap;
-    if (sent.total < sender.dailyCap && !overShare) return 'ok';
+    if (sent.total < effectiveDailyCap(sender) && !overShare) return 'ok';
     return critical ? { deferUntil: new Date(now.getTime() + CAP_RETRY_MS) } : 'over';
   }
 }

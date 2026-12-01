@@ -74,6 +74,16 @@ const PLATFORM_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][numb
   providerAccountId: 'acct-1',
   status: 'ACTIVE',
   messagesPerSecond: 10,
+  dailyCap: 1000,
+  providerDailyLimit: 250,
+  qualityRating: 'FLAGGED',
+  latestAccountEvent: {
+    __typename: 'AdminMessagingAccountEvent',
+    field: 'phone_number_quality_update',
+    kind: 'FLAGGED',
+    alert: 'FLAGGED',
+    receivedAt: CHECKED_AT,
+  },
 };
 const BLOCKED_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][number] = {
   __typename: 'AdminMessagingSender',
@@ -84,6 +94,10 @@ const BLOCKED_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][numbe
   providerAccountId: null,
   status: 'BLOCKED',
   messagesPerSecond: 1,
+  dailyCap: 100,
+  providerDailyLimit: null,
+  qualityRating: null,
+  latestAccountEvent: null,
 };
 
 describe('NotificationsPanel', () => {
@@ -121,6 +135,57 @@ describe('NotificationsPanel', () => {
     );
     expect(screen.getByTestId(ids.notificationsSenderRate('sender-institute'))).toHaveTextContent(
       '1 message a second',
+    );
+  });
+
+  it('should show what the provider reports beside our own limit', async () => {
+    renderWithProviders(<NotificationsPanel />, {
+      apolloMocks: [health({}), senders([PLATFORM_SENDER, BLOCKED_SENDER])],
+    });
+
+    expect(
+      await screen.findByTestId(ids.notificationsSenderLimits('sender-platform')),
+    ).toHaveTextContent(
+      "Our limit: 1,000 messages in 24 hours · provider's limit: 250, so it sends only that many",
+    );
+    expect(screen.getByTestId(ids.notificationsSenderQuality('sender-platform'))).toHaveTextContent(
+      'Quality: flagged by the provider',
+    );
+    expect(screen.getByTestId(ids.notificationsSenderEvent('sender-platform'))).toHaveTextContent(
+      /^Number flagged: FLAGGED .* ago$/,
+    );
+    expect(screen.getByTestId(ids.notificationsSenderLimits('sender-institute'))).toHaveTextContent(
+      'the provider reported no limit',
+    );
+    expect(
+      screen.queryByTestId(ids.notificationsSenderQuality('sender-institute')),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(ids.notificationsSenderEvent('sender-institute')),
+    ).not.toBeInTheDocument();
+  });
+
+  it("should not warn about a provider's limit above our own, and show an unknown quality as it is", async () => {
+    renderWithProviders(<NotificationsPanel />, {
+      apolloMocks: [
+        health({}),
+        senders([
+          {
+            ...PLATFORM_SENDER,
+            providerDailyLimit: 10_000,
+            qualityRating: 'SOMETHING',
+            latestAccountEvent: null,
+          },
+        ]),
+      ],
+      locale: 'hi',
+    });
+
+    const limits = await screen.findByTestId(ids.notificationsSenderLimits('sender-platform'));
+    expect(limits).toHaveTextContent(/प्रोवाइडर की लिमिट: 10,000$/);
+    expect(limits).not.toHaveClass('text-destructive');
+    expect(screen.getByTestId(ids.notificationsSenderQuality('sender-platform'))).toHaveTextContent(
+      'क्वालिटी: SOMETHING',
     );
   });
 
@@ -166,7 +231,7 @@ describe('NotificationsPanel', () => {
       locale: 'hi',
     });
 
-    expect(await screen.findByText('नोटिफ़िकेशन वितरण')).toBeInTheDocument();
+    expect(await screen.findByText('नोटिफ़िकेशन डिलीवरी')).toBeInTheDocument();
     expect(await screen.findAllByText('नहीं भेजा गया')).toHaveLength(4);
   });
 

@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import {
   ForbiddenException,
+  Logger,
   NotFoundException,
   type RawBodyRequest,
   UnauthorizedException,
@@ -10,7 +11,10 @@ import { createMock } from '@roviq/testing';
 import type { Request } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WhatsAppCloud } from '../../delivery/whatsapp/whatsapp-cloud';
+import { Clock } from '../../delivery/whatsapp/whatsapp-route';
+import { MessagingAccountEvents } from '../../services/messaging-account-events.service';
 import { WhatsAppWebhookService } from '../../services/whatsapp-webhook.service';
+import { NotificationMetrics } from '../../telemetry/notification-metrics';
 import { WhatsAppWebhookController } from '../whatsapp-webhook.controller';
 
 const APP_SECRET = 'fake-app-secret';
@@ -62,13 +66,22 @@ function cloud(provider: 'cloud' | 'log') {
 describe('WhatsAppWebhookController', () => {
   let service: ReturnType<typeof createMock<WhatsAppWebhookService>>;
   let controller: WhatsAppWebhookController;
+  let accounts: ReturnType<typeof createMock<MessagingAccountEvents>>;
+  let metrics: ReturnType<typeof createMock<NotificationMetrics>>;
+  const newController = (provider: 'cloud' | 'log') =>
+    new WhatsAppWebhookController(cloud(provider), service, accounts, metrics, new Clock());
 
   beforeEach(() => {
     service = createMock<WhatsAppWebhookService>({
       handle: vi.fn().mockResolvedValue(undefined),
       handleTemplateEvents: vi.fn().mockResolvedValue(undefined),
+      handlePreferences: vi.fn().mockResolvedValue(undefined),
     });
-    controller = new WhatsAppWebhookController(cloud('cloud'), service);
+    accounts = createMock<MessagingAccountEvents>({
+      handle: vi.fn().mockResolvedValue(undefined),
+    });
+    metrics = createMock<NotificationMetrics>();
+    controller = newController('cloud');
   });
 
   describe('verify', () => {
@@ -79,7 +92,7 @@ describe('WhatsAppWebhookController', () => {
     });
 
     it('should not exist when the provider is not configured', () => {
-      controller = new WhatsAppWebhookController(cloud('log'), service);
+      controller = newController('log');
 
       expect(() => controller.verify('subscribe', VERIFY_TOKEN, 'fake-challenge-123')).toThrow(
         NotFoundException,
@@ -119,8 +132,84 @@ describe('WhatsAppWebhookController', () => {
       ]);
     });
 
+    const signed = (changes: unknown[]) => {
+      const body = Buffer.from(
+        JSON.stringify({ entry: [{ id: 'fake-account-1', time: 1_748_454_394, changes }] }),
+      );
+      return controller.receive(request(body), sign(body));
+    };
+
+    it('should route each change by its field', async () => {
+      await signed([
+        { field: 'account_update', value: { event: 'ACCOUNT_DELETED' } },
+        {
+          field: 'user_preferences',
+          value: {
+            metadata: { phone_number_id: NUMBER_ID },
+            user_preferences: [
+              { wa_id: '919000000001', category: 'marketing_messages', value: 'stop' },
+            ],
+          },
+        },
+      ]);
+
+      expect(accounts.handle).toHaveBeenCalledWith([
+        expect.objectContaining({ providerAccountId: 'fake-account-1', kind: 'ACCOUNT_DELETED' }),
+      ]);
+      expect(service.handlePreferences).toHaveBeenCalledWith([
+        expect.objectContaining({ providerNumberId: NUMBER_ID, action: 'STOP' }),
+      ]);
+      expect(metrics.webhookIgnored).not.toHaveBeenCalled();
+    });
+
+    it('should answer 200 to a field nothing handles, count it by a known name, and still handle the rest', async () => {
+      const deliveryReport = JSON.parse(BODY.toString('utf8')).entry[0].changes[0];
+      await expect(
+        signed([
+          { field: 'calls', value: 'a private call record' },
+          { field: 'a_field_added_last_week', value: { secret: 'text' } },
+          deliveryReport,
+        ]),
+      ).resolves.toBe('ok');
+
+      expect(metrics.webhookIgnored.mock.calls).toEqual([['calls'], ['other']]);
+      expect(service.handle).toHaveBeenCalledWith([
+        expect.objectContaining({ providerNumberId: NUMBER_ID }),
+      ]);
+      expect(accounts.handle).toHaveBeenCalledWith([]);
+    });
+
+    it('should handle every field when one fails, and then answer 500', async () => {
+      accounts.handle.mockRejectedValue(new Error('database down'));
+      service.handle.mockRejectedValue(new AggregateError([new Error('a'), new Error('b')]));
+
+      await expect(controller.receive(request(BODY), sign(BODY))).rejects.toMatchObject({
+        errors: [{ message: 'database down' }, { message: 'a' }, { message: 'b' }],
+      });
+
+      expect(service.handle).toHaveBeenCalled();
+      expect(service.handleTemplateEvents).toHaveBeenCalled();
+      expect(service.handlePreferences).toHaveBeenCalled();
+    });
+
+    it('should count a handled field it cannot read, and log its name only', async () => {
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+      await expect(
+        signed([
+          { field: 'security', value: { note: 'a private note' } },
+          { field: 'user_preferences', value: 'a private note' },
+        ]),
+      ).resolves.toBe('ok');
+
+      expect(metrics.webhookIgnored.mock.calls).toEqual([['unparsed'], ['unparsed']]);
+      expect(warn.mock.calls.flat().join(' ')).toMatch(/security.*user_preferences/);
+      expect(warn.mock.calls.flat().join(' ')).not.toContain('private');
+      warn.mockRestore();
+    });
+
     it('should not exist when the provider is not configured', async () => {
-      controller = new WhatsAppWebhookController(cloud('log'), service);
+      controller = newController('log');
 
       await expect(controller.receive(request(BODY), sign(BODY))).rejects.toThrow(
         NotFoundException,

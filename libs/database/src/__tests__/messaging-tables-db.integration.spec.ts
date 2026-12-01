@@ -71,6 +71,7 @@ describe('messaging tables: row-level security is forced', () => {
     'messaging_opt_outs',
     'messaging_inbound_events',
     'messaging_sender_usage_alerts',
+    'messaging_account_events',
   ])('%s has RLS enabled and forced', async (table) => {
     await inTx(async (client) => {
       const { rows } = await client.query<{ enabled: boolean; forced: boolean }>(

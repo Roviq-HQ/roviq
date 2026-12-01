@@ -23,6 +23,7 @@ const PLATFORM_SENDER: MessagingSenderRecord = {
   providerAccountId: 'acct-1',
   dailyCap: 100,
   instituteDailyCap: 10,
+  providerDailyLimit: null,
   messagesPerSecond: 10,
   accessTokenEncrypted: Buffer.from('fake-encrypted-token'),
 };
@@ -120,12 +121,26 @@ describe('WhatsAppRoute', () => {
   });
 
   describe('optedOut', () => {
-    it('should ask by the sender id and the phone', async () => {
+    const template = (category: 'UTILITY' | 'MARKETING') => ({
+      name: 'attendance_absent_v1',
+      languageCode: 'en' as const,
+      category,
+      bodyVariables: [],
+      buttonPath: 'x',
+    });
+
+    it.each([
+      ['a utility template', template('UTILITY'), false],
+      ['a marketing template', template('MARKETING'), true],
+      ['no template', null, false],
+    ])('should ask by the sender id and the phone, for %s', async (_case, sent, marketing) => {
       senders.isOptedOut.mockResolvedValue(true);
 
-      await expect(route.optedOut(INSTITUTE_SENDER, '+919000000001')).resolves.toBe(true);
+      await expect(route.optedOut(INSTITUTE_SENDER, '+919000000001', sent)).resolves.toBe(true);
 
-      expect(senders.isOptedOut).toHaveBeenCalledWith('sender-institute', '+919000000001');
+      expect(senders.isOptedOut).toHaveBeenCalledWith('sender-institute', '+919000000001', {
+        marketing,
+      });
     });
   });
 
@@ -173,6 +188,21 @@ describe('WhatsAppRoute', () => {
       recipients.findInstituteTimezone.mockResolvedValue('Mars/Olympus_Mons');
 
       await expect(route.quietUntil(TENANT, false)).resolves.toEqual(IST_QUIET_END);
+    });
+  });
+
+  describe("capacity under the provider's limit", () => {
+    it.each([
+      ['a lower one counts', 100, 40, 40, 'over'],
+      ['one message under it', 100, 40, 39, 'ok'],
+      ['a higher one does not raise the cap', 100, 1000, 100, 'over'],
+      ['none, or unlimited', 100, null, 99, 'ok'],
+    ])('%s', async (_case, dailyCap, providerDailyLimit, total, expected) => {
+      senders.countSentSince.mockResolvedValue({ total, forTenant: 0 });
+
+      await expect(
+        route.capacity({ ...INSTITUTE_SENDER, dailyCap, providerDailyLimit }, TENANT, false),
+      ).resolves.toBe(expected);
     });
   });
 

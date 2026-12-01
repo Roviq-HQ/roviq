@@ -41,6 +41,7 @@ import { NotificationServiceRepositoryModule } from '../repositories/notificatio
 import { NotificationWriteRepository } from '../repositories/notification-write.repository';
 import { DeliveryCanary } from '../services/delivery-canary.service';
 import { FlowArrivals } from '../services/flow-arrivals.service';
+import { MessagingAccountEvents } from '../services/messaging-account-events.service';
 import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service';
 import { RecipientResolver } from '../services/recipient-resolver.service';
 import { SmsWebhookService } from '../services/sms-webhook.service';
@@ -169,6 +170,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker';
     Portals,
     RecipientResolver,
     WhatsAppWebhookService,
+    MessagingAccountEvents,
     SmsWebhookService,
     NotificationWorkerService,
     NotificationWorkerHealthIndicator,

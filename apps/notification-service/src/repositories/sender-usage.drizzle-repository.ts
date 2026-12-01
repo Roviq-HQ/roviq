@@ -15,6 +15,7 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, asc, count, eq, gte, inArray, isNull, max, sql } from 'drizzle-orm';
+import { effectiveDailyCap } from '../delivery/whatsapp/effective-cap';
 import { HIGHEST_LEVEL, levelsUpTo, reachedLevels } from '../delivery/whatsapp/usage-levels';
 import { SenderUsageRepository } from './sender-usage.repository';
 import type {
@@ -43,6 +44,7 @@ export class SenderUsageDrizzleRepository extends SenderUsageRepository {
         .select({
           scope: messagingSendersLive.scope,
           dailyCap: messagingSendersLive.dailyCap,
+          providerDailyLimit: messagingSendersLive.providerDailyLimit,
           instituteDailyCap: messagingSendersLive.instituteDailyCap,
         })
         .from(messagingSendersLive)
@@ -77,7 +79,7 @@ export class SenderUsageDrizzleRepository extends SenderUsageRepository {
 
       if (isOpen(null)) {
         const [row] = await tx.select({ sent: count() }).from(d).where(sentInWindow);
-        add(null, row?.sent ?? 0, sender.dailyCap);
+        add(null, row?.sent ?? 0, effectiveDailyCap(sender));
       }
       const share = sender.scope === 'platform' ? sender.instituteDailyCap : null;
       const instituteIds = share === null ? [] : query.instituteIds.filter(isOpen);

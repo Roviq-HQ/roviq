@@ -405,6 +405,21 @@ input AdminListUsersFilterInput {
 }
 
 """
+Something the provider reported about an account or one of its numbers (ROV-334).
+"""
+type AdminMessagingAccountEvent {
+  """Null when only kept."""
+  alert: MessagingAccountAlert
+
+  """The webhook field it came under."""
+  field: String!
+
+  """The provider's code word for what happened."""
+  kind: String!
+  receivedAt: DateTime!
+}
+
+"""
 A WhatsApp number messages are sent from: the platform's, or one institute's own. Its access token is never returned.
 """
 type AdminMessagingSender {
@@ -423,6 +438,11 @@ type AdminMessagingSender {
   instituteDailyCap: Int
 
   """
+  The newest event that alerts, else the newest, of the sender's provider account; one about another sender's number is left out. Null when there is none.
+  """
+  latestAccountEvent: AdminMessagingAccountEvent
+
+  """
   Messages the sender hands the provider per second, over every notification service instance (1 to 1000).
   """
   messagesPerSecond: Int!
@@ -432,8 +452,18 @@ type AdminMessagingSender {
   """
   providerAccountId: String
 
+  """
+  Messages the provider allows in 24 hours; null when unlimited or not reported. The sender sends up to the lower of this and dailyCap.
+  """
+  providerDailyLimit: Int
+
   """The provider's id of the number; inbound webhooks are matched by it."""
   providerNumberId: String!
+
+  """
+  What the provider last reported about the number's quality, in its own words; null when it reported nothing or a low quality ended.
+  """
+  qualityRating: String
 
   """'platform' or 'institute'."""
   scope: String!
@@ -4878,6 +4908,19 @@ enum MessageTemplateStatus {
   PAUSED
   PENDING
   REJECTED
+}
+
+"""Why an event of a provider account alerted the platform."""
+enum MessagingAccountAlert {
+  FLAGGED
+  LIFTED
+  LIMIT_LOWERED
+  PLATFORM_RESTRICTED
+  QUALITY_LOW
+  RESTRICTED
+  RESTRICTION_ANNOUNCED
+  SECURITY
+  WARNING
 }
 
 """State of a WhatsApp sender. Only an ACTIVE sender sends."""

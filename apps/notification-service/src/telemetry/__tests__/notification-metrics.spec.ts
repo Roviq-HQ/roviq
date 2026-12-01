@@ -8,7 +8,7 @@ import {
 } from '../notification-metrics';
 
 /** The only label names a notification metric may carry; none can hold a person or an institute. */
-const ALLOWED_LABELS = ['channel', 'status', 'provider', 'reason', 'stream', 'consumer'];
+const ALLOWED_LABELS = ['channel', 'status', 'provider', 'reason', 'stream', 'consumer', 'field'];
 
 describe('notification metric labels', () => {
   it('should keep the label constant to the allowlist', () => {
@@ -29,6 +29,8 @@ describe('notification metric labels', () => {
       'notification.sender.blocked': ['channel'],
       'notification.skipped.recent': ['channel', 'reason'],
       'notification.template.problems': ['reason'],
+      'notification.account.events.recent': ['reason'],
+      'notification.webhook.ignored': ['field'],
       'notification.event.lag': ['stream', 'consumer'],
       'notification.canary.last_success': ['channel'],
       'notification.worker.running': [],

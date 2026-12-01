@@ -31,6 +31,7 @@ const PLATFORM_SENDER: MessagingSenderRecord = {
   providerAccountId: 'acct-1',
   dailyCap: 1000,
   instituteDailyCap: 100,
+  providerDailyLimit: null,
   messagesPerSecond: 10,
   accessTokenEncrypted: Buffer.from('fake-encrypted-platform-token'),
 };
@@ -44,6 +45,7 @@ const SENDER: MessagingSenderRecord = {
   providerAccountId: 'acct-1',
   dailyCap: 1000,
   instituteDailyCap: null,
+  providerDailyLimit: null,
   messagesPerSecond: 10,
   accessTokenEncrypted: Buffer.from('fake-encrypted-token'),
 };
@@ -446,7 +448,11 @@ describe('ChannelSender', () => {
       const outcome = await sender.attempt(whatsappAttempt());
 
       expect(outcome).toEqual({ status: 'SKIPPED', provider: null, skipReason: 'opted_out' });
-      expect(route.optedOut).toHaveBeenCalledWith(SENDER, '+919000000001');
+      expect(route.optedOut).toHaveBeenCalledWith(
+        SENDER,
+        '+919000000001',
+        expect.objectContaining({ category: 'UTILITY' }),
+      );
       expect(whatsappSend).not.toHaveBeenCalled();
       expect(writes.recordDelivery).toHaveBeenCalledTimes(1);
     });
@@ -904,7 +910,11 @@ describe('ChannelSender', () => {
         'sender-platform',
       ]);
       expect(route.fallbackFor).toHaveBeenCalledWith(SENDER);
-      expect(route.optedOut).toHaveBeenLastCalledWith(PLATFORM_SENDER, '+919000000001');
+      expect(route.optedOut).toHaveBeenLastCalledWith(
+        PLATFORM_SENDER,
+        '+919000000001',
+        expect.objectContaining({ category: 'UTILITY' }),
+      );
       expect(route.capacity).toHaveBeenLastCalledWith(PLATFORM_SENDER, INSTITUTE.tenantId, false);
       expect(writes.recordDelivery).toHaveBeenCalledTimes(1);
       expect(writes.recordDelivery.mock.calls[0]?.[0].outcome).toEqual(expected);

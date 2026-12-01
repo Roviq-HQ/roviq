@@ -1,7 +1,7 @@
 # Notification delivery alerts
 
 The notification service measures its own delivery and sends a test message (the canary) every
-15 minutes (`docs/architecture.md` → "Notifications"). Ten OpenObserve alerts in
+15 minutes (`docs/architecture.md` → "Notifications"). Fifteen OpenObserve alerts in
 `docker/openobserve/alerts/notification_*.json` watch it; the metrics they read are listed in
 `docs/infrastructure.md` → "Observability". Each section below is what to check first when one
 fires. `page` alerts mean messages are not reaching people now; `ticket` alerts can wait for
@@ -50,7 +50,8 @@ with at least 20 attempts.
 ## Sender blocked
 
 `notification_sender_blocked` (page): a WhatsApp sender's status is `BLOCKED` (label `channel`):
-the provider refused a send with `WA_SENDER_BLOCKED`. It lasts until the sender is active again.
+the provider refused a send with `WA_SENDER_BLOCKED`, restricted its account (see "Account
+restricted"), or a platform admin blocked it. It lasts until the sender is active again.
 
 1. WhatsApp: the service has already marked the sender `BLOCKED` and opened its breaker, so an
    institute's messages go through the platform's sender. Resolve the restriction in the
@@ -141,6 +142,64 @@ category than the one declared (`CATEGORY_CHANGED`), or its text was edited at t
    account, their request). Reword it under a new name and sync.
 3. `OUT_OF_STEP`: someone edited it in the provider's console. Bring the code's definition and
    the provider's copy back together under a new name.
+
+## Platform account restricted
+
+`notification_platform_account_restricted` (page): the provider restricted, disabled or deleted
+the account of the platform's own sender (event of the last 15 minutes, `PLATFORM_RESTRICTED`).
+Every sender of the account is `BLOCKED`. **Every institute without a sender of its own gets no
+WhatsApp messages**; their alerts still go by push, email and in the app.
+
+1. The Monitoring page's "WhatsApp senders": the platform's row shows the event and its time; the
+   rows of `messaging_account_events` hold the whole history (`kind`, `detail`).
+2. The provider's console says what is restricted and how to appeal. Follow it there.
+3. When the provider ends it ("Account notice", `LIFTED`), activate the sender with
+   `adminActivateMessagingSender` in the admin API. Nothing activates it by itself.
+4. An institute that cannot wait can be given a sender of its own, on another account.
+
+## Account restricted
+
+`notification_account_restricted` (page): the same for an institute's account (`RESTRICTED`), or
+an announced restriction (`RESTRICTION_ANNOUNCED`: nothing is blocked yet).
+
+1. The institute's messages go through the platform's sender meanwhile: check that it is active
+   and has room under its cap.
+2. Resolve the restriction in the provider's console with the institute, then activate the sender.
+3. `RESTRICTION_ANNOUNCED`: act before its date; the console names it.
+4. A restriction that does not say what it restricts is taken as one of sending, and blocks. When
+   the console shows that only something else is restricted (calls, adding numbers), activate the
+   senders at once.
+
+## Sender flagged
+
+`notification_sender_flagged` (page): the provider flagged a number because people block or report
+its messages. It keeps sending until the provider lowers its limit or blocks it.
+
+1. The Monitoring page names the number. `adminWhatsAppUsage` shows which institute and category
+   send most through it.
+2. Pause the sender (`adminPauseMessagingSender`) when one kind of message is the cause, and stop
+   that message first.
+3. The flag ends by itself when the quality recovers; the row then shows no quality.
+
+## Account security
+
+`notification_account_security` (page): a number's two-step PIN was changed or removed in the
+provider's console, somebody asked for it, or the business was reported compromised (`SECURITY`).
+
+1. Ask who did it. Nobody changes a PIN through the product.
+2. Not known: sign everybody out of the provider's console, change its passwords, set the PIN
+   again, and replace the sender's token (`adminRotateMessagingSenderToken`).
+
+## Account notice
+
+`notification_account_notice` (ticket), label `reason`:
+
+1. `LIMIT_LOWERED`: the sender already sends up to the lower of its cap and the provider's limit;
+   the Monitoring page shows both. Lower `dailyCap`, or raise the quality so the limit returns.
+2. `QUALITY_LOW`: as "Sender flagged", with time to act.
+3. `LIFTED`: a restriction ended or an account was approved. Activate the senders that should send.
+4. `WARNING`: a policy violation, a refused limit increase, a restriction of something other than
+   sending, or an event this version does not know. The row's `kind` is the provider's word for it.
 
 ## Checking that an alert fires
 

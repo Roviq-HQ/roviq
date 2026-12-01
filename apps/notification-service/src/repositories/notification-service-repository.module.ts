@@ -14,6 +14,8 @@ import { DeliveryStatsDrizzleRepository } from './delivery-stats.drizzle-reposit
 import { DeliveryStatsRepository } from './delivery-stats.repository';
 import { FlowArrivalDrizzleRepository } from './flow-arrival.drizzle-repository';
 import { FlowArrivalRepository } from './flow-arrival.repository';
+import { MessagingAccountDrizzleRepository } from './messaging-account.drizzle-repository';
+import { MessagingAccountRepository } from './messaging-account.repository';
 import { MessagingInboundDrizzleRepository } from './messaging-inbound.drizzle-repository';
 import { MessagingInboundRepository } from './messaging-inbound.repository';
 import { MessagingSenderDrizzleRepository } from './messaging-sender.drizzle-repository';
@@ -39,6 +41,7 @@ const REPOSITORIES = [
   { provide: DeliveryReceiptRepository, useClass: DeliveryReceiptDrizzleRepository },
   { provide: DeliveryStatsRepository, useClass: DeliveryStatsDrizzleRepository },
   { provide: FlowArrivalRepository, useClass: FlowArrivalDrizzleRepository },
+  { provide: MessagingAccountRepository, useClass: MessagingAccountDrizzleRepository },
   { provide: MessagingInboundRepository, useClass: MessagingInboundDrizzleRepository },
   { provide: MessagingSenderRepository, useClass: MessagingSenderDrizzleRepository },
   { provide: MessagingTemplateRepository, useClass: MessagingTemplateDrizzleRepository },

@@ -161,7 +161,7 @@ describe('AlertsPanel', () => {
     const item = screen.getByTestId(ids.alertItem('notification_canary_missing'));
     expect(item).toHaveTextContent('टेस्ट मैसेज नहीं पहुँचा');
     expect(item).toHaveTextContent('रनबुक');
-    expect(item).toHaveTextContent('नोटिफ़िकेशन वितरण खोलें');
+    expect(item).toHaveTextContent('नोटिफ़िकेशन डिलीवरी खोलें');
   });
 
   it('should render in Hindi', () => {

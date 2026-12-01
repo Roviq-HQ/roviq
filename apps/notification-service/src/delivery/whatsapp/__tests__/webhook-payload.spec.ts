@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseWebhookPayload } from '../webhook-payload';
+import { webhookChanges } from '../webhook-changes';
+import { parseMessageBatches } from '../webhook-payload';
 
 const NUMBER_ID = 'fake-number-id-1';
 const PROFILE_NAME = 'Sunita Guardian';
@@ -23,7 +24,10 @@ function body(...changes: unknown[]) {
 
 const CONTACT = { wa_id: '919000000001', user_id: 'fake-user-1', profile: { name: PROFILE_NAME } };
 
-describe('parseWebhookPayload', () => {
+const parseWebhookPayload = (input: unknown) =>
+  parseMessageBatches(webhookChanges(input, new Date()));
+
+describe('parseMessageBatches', () => {
   it.each(['sent', 'delivered', 'read'] as const)('should read a %s status', (status) => {
     const parsed = parseWebhookPayload(
       body(
