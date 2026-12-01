@@ -462,7 +462,7 @@ describe('AdminInstituteService', () => {
 
   describe('list', () => {
     it('returns relay-style connection with hasNextPage=false when fewer than first+1 rows', async () => {
-      const records = [makeInstituteRecord()];
+      const records = [{ ...makeInstituteRecord(), cursor: 'cursor-1' }];
       vi.mocked(instituteRepo.search).mockResolvedValue({ records, total: 1 });
 
       const result = await service.list({ first: 20 });
@@ -473,15 +473,17 @@ describe('AdminInstituteService', () => {
     });
 
     it('signals hasNextPage=true and slices to first when repo returns first+1 rows', async () => {
-      const records = Array.from({ length: 21 }, (_, i) =>
-        makeInstituteRecord({ id: `${`${i}`.padStart(8, '0')}-0000-4000-a000-000000000000` }),
-      );
+      const records = Array.from({ length: 21 }, (_, i) => ({
+        ...makeInstituteRecord({ id: `${`${i}`.padStart(8, '0')}-0000-4000-a000-000000000000` }),
+        cursor: `cursor-${i}`,
+      }));
       vi.mocked(instituteRepo.search).mockResolvedValue({ records, total: 100 });
 
       const result = await service.list({ first: 20 });
 
       expect(result.edges).toHaveLength(20);
       expect(result.pageInfo.hasNextPage).toBe(true);
+      expect(result.pageInfo.endCursor).toBe('cursor-19');
     });
 
     it('passes filter fields through to repository search', async () => {

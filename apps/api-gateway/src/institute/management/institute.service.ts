@@ -10,7 +10,6 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { IdentityService } from '../../auth/identity.service';
-import { encodeCursor } from '../../common/pagination/relay-pagination.model';
 import { FileService } from '../../files/file.service';
 import { BRANDING_IMAGES } from './branding-images';
 import type { CreateInstituteInput, InstituteFirstAdminInput } from './dto/create-institute.input';
@@ -67,7 +66,7 @@ export class InstituteService {
 
     const edges = nodes.map((record) => ({
       node: record,
-      cursor: encodeCursor({ id: record.id }),
+      cursor: record.cursor,
     }));
 
     return {

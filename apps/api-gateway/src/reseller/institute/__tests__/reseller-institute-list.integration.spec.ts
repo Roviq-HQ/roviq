@@ -1,6 +1,6 @@
 /**
- * ROV-191: the reseller's institute list. Pages follow the order of the list, and every filter
- * stays inside the reseller's own institutes.
+ * ROV-191: the filters of the reseller's institute list stay inside the reseller's own institutes.
+ * The pages are in reseller-institute-pages.integration.spec.ts.
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -146,48 +146,6 @@ describe('resellerListInstitutes (integration)', () => {
     await app?.close();
   });
 
-  describe('pages', () => {
-    let oldestLast: string[];
-
-    beforeAll(async () => {
-      const created = [];
-      for (let index = 0; index < 3; index += 1) {
-        created.push(await createTestInstitute(app.db, { resellerId: reseller.resellerId }));
-      }
-      await createTestInstitute(app.db, { resellerId: other.resellerId });
-      // The id order and the creation order disagree, as for an imported row.
-      const dates = ['2020-03-01', '2020-02-01', '2020-01-01'];
-      for (const [index, { tenantId }] of created.entries()) {
-        await set(tenantId, { createdAt: new Date(dates[index] ?? '') });
-      }
-      oldestLast = created.map(({ tenantId }) => tenantId).reverse();
-    });
-
-    it('follow the creation order, repeat no row and keep the total', async () => {
-      const first = await list({ first: 2 });
-      const second = await list({ first: 2, after: first.pageInfo.endCursor });
-
-      expect([...ids(first), ...ids(second)]).toEqual(oldestLast);
-      expect([first.totalCount, second.totalCount]).toEqual([3, 3]);
-      expect([first.pageInfo.hasNextPage, second.pageInfo.hasNextPage]).toEqual([true, false]);
-    });
-
-    it("a cursor of another reseller's institute, or of none, gives an empty page", async () => {
-      const foreign = await createTestInstitute(app.db, { resellerId: other.resellerId });
-
-      for (const id of [foreign.tenantId, randomUUID()]) {
-        const after = Buffer.from(JSON.stringify({ id })).toString('base64url');
-        expect(ids(await list({ first: 2, after }))).toEqual([]);
-      }
-    });
-
-    it('a cursor that is none is refused', async () => {
-      const res = await send({ after: 'not-a-cursor' });
-
-      expect(res.errors?.[0]?.extensions?.code).toBe('VALIDATION_FAILED');
-    });
-  });
-
   describe('filters', () => {
     let filtered: TestReseller;
     let jaipur: TestInstitute;
@@ -257,6 +215,13 @@ describe('resellerListInstitutes (integration)', () => {
 
     it('no group', async () => {
       expect(ids(await list({ ungrouped: true }))).toEqual([plain.tenantId]);
+    });
+
+    it('a group together with no group is refused', async () => {
+      const res = await send({ groupId: ownGroup, ungrouped: true });
+
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.VALIDATION_FAILED);
+      expect(ids(await list({ groupId: ownGroup, ungrouped: false }))).toEqual([jaipur.tenantId]);
     });
 
     it('a state, stored as its key or as its name', async () => {

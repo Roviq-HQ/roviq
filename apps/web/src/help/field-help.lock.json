@@ -216,9 +216,9 @@
     }
   },
   "instituteSettings.branding.theme": {
-    "reviewedReason": "only the list queries (paging, reseller filters) of the repository changed; branding and config reads and writes are untouched",
+    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "fca489a5d5a7add4",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/branding-display.tsx": "b95107c9e72b9df1"
     }
   },
@@ -236,9 +236,9 @@
     }
   },
   "instituteSettings.config.gradingSystem": {
-    "reviewedReason": "only the list queries (paging, reseller filters) of the repository changed; branding and config reads and writes are untouched",
+    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "fca489a5d5a7add4"
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453"
     }
   },
   "instituteSettings.config.hardMax": {
@@ -261,9 +261,9 @@
     }
   },
   "instituteSettings.config.shifts": {
-    "reviewedReason": "only the list queries (paging, reseller filters) of the repository changed; branding and config reads and writes are untouched",
+    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "fca489a5d5a7add4",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },

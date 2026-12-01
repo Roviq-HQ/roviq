@@ -4,7 +4,6 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { isUUID } from 'class-validator';
-import { encodeCursor } from '../../common/pagination/relay-pagination.model';
 import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
 import { InstituteService } from '../../institute/management/institute.service';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
@@ -56,6 +55,12 @@ export class ResellerInstituteService {
   /** List institutes scoped to reseller via RLS */
   async list(filter: ResellerInstituteFilterInput) {
     const resellerId = this.getResellerId();
+    if (filter.groupId && filter.ungrouped) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        'groupId and ungrouped cannot be used together',
+      );
+    }
     const limit = filter.first ?? 20;
 
     const { records, total } = await this.instituteRepo.searchByReseller(resellerId, {
@@ -67,7 +72,7 @@ export class ResellerInstituteService {
     const nodes = hasNextPage ? records.slice(0, limit) : records;
     const edges = nodes.map((record) => ({
       node: record,
-      cursor: encodeCursor({ id: record.id }),
+      cursor: record.cursor,
     }));
 
     return {

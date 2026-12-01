@@ -3,12 +3,15 @@ import { BusinessException, ErrorCode, type SignedInUser } from '@roviq/common-t
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { isUUID } from 'class-validator';
-import { encodeCursor } from '../../common/pagination/relay-pagination.model';
 import type { CreateInstituteGroupInput } from './dto/create-institute-group.input';
 import type { InstituteGroupFilterInput } from './dto/institute-group-filter.input';
 import type { UpdateInstituteGroupInput } from './dto/update-institute-group.input';
 import { InstituteGroupRepository } from './repositories/institute-group.repository';
-import type { GroupMembershipRecord, InstituteGroupRecord } from './repositories/types';
+import type {
+  GroupMembershipRecord,
+  InstituteGroupListRecord,
+  InstituteGroupRecord,
+} from './repositories/types';
 
 @Injectable()
 export class InstituteGroupService {
@@ -237,14 +240,14 @@ function toSearchParams(filter: InstituteGroupFilterInput) {
 
 function toConnection(
   filter: InstituteGroupFilterInput,
-  records: InstituteGroupRecord[],
+  records: InstituteGroupListRecord[],
   total: number,
   counts: Record<string, number>,
 ) {
   const limit = pageSize(filter);
   const edges = records.slice(0, limit).map((record) => ({
     node: { ...record, instituteCount: counts[record.id] ?? 0 },
-    cursor: encodeCursor({ id: record.id }),
+    cursor: record.cursor,
   }));
 
   return {

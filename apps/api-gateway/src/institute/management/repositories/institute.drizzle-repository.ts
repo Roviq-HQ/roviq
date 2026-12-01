@@ -35,12 +35,17 @@ import {
 } from 'drizzle-orm';
 import type Redis from 'ioredis';
 import { recordInstituteAccess } from '../../../auth/institute-access-cache';
-import { decodeIdCursor } from '../../../common/pagination/relay-pagination.model';
+import {
+  cursorTimestamp,
+  decodeCreatedAtCursor,
+  withCreatedAtCursor,
+} from '../../../common/pagination/relay-pagination.model';
 import { InstituteRepository } from './institute.repository';
 import { instituteColumns, instituteLiveColumns } from './institute-columns';
 import type {
   CreateInstituteData,
   DeletedInstituteRecord,
+  InstituteListRecord,
   InstituteRecord,
   InstituteSearchParams,
   InstituteStatistics,
@@ -82,17 +87,18 @@ function buildSearchCondition(search: string | undefined): SQL | null {
 // The address holds a state as its key or as its English name ("Uttar Pradesh").
 const addressStateKey = sql`upper(replace(${institutesLive.address}->>'state', ' ', '_'))`;
 
-// The lists are sorted by creation time, then id; a cursor names the last row by its id. A row
-// the caller cannot see gives an empty page.
+// The lists are sorted by creation time, then id. A cursor holds both, so it stays good when its
+// row is deleted or moves to another reseller.
 const LIST_ORDER = [asc(institutesLive.createdAt), asc(institutesLive.id)];
+const listColumns = {
+  ...instituteLiveColumns,
+  createdAtText: cursorTimestamp(institutesLive.createdAt),
+};
 
-function afterCursor(tx: DrizzleDB, after: string | undefined): SQL | undefined {
+function afterCursor(after: string | undefined): SQL | undefined {
   if (!after) return undefined;
-  const last = tx
-    .select({ createdAt: institutesLive.createdAt, id: institutesLive.id })
-    .from(institutesLive)
-    .where(eq(institutesLive.id, decodeIdCursor(after)));
-  return sql`(${institutesLive.createdAt}, ${institutesLive.id}) > ${last}`;
+  const { createdAt, id } = decodeCreatedAtCursor(after);
+  return sql`(${institutesLive.createdAt}, ${institutesLive.id}) > (${createdAt}::timestamptz, ${id}::uuid)`;
 }
 
 // SECURITY: the platform's and the reseller's institute queries. Most run as admin (no RLS):
@@ -109,7 +115,7 @@ export class InstituteDrizzleRepository extends InstituteRepository {
 
   async search(
     params: InstituteSearchParams,
-  ): Promise<{ records: InstituteRecord[]; total: number }> {
+  ): Promise<{ records: InstituteListRecord[]; total: number }> {
     const {
       search,
       status,
@@ -164,15 +170,15 @@ export class InstituteDrizzleRepository extends InstituteRepository {
       const [totalResult, records] = await Promise.all([
         tx.select({ value: count() }).from(institutesLive).where(where),
         tx
-          .select(instituteLiveColumns)
+          .select(listColumns)
           .from(institutesLive)
-          .where(and(where, afterCursor(tx, after)))
+          .where(and(where, afterCursor(after)))
           .orderBy(...LIST_ORDER)
           .limit(first),
       ]);
 
       return {
-        records: records as InstituteRecord[],
+        records: records.map(withCreatedAtCursor) as InstituteListRecord[],
         total: totalResult[0]?.value ?? 0,
       };
     });
@@ -383,7 +389,7 @@ export class InstituteDrizzleRepository extends InstituteRepository {
   async searchByReseller(
     resellerId: string,
     params: ResellerInstituteSearchParams,
-  ): Promise<{ records: InstituteRecord[]; total: number }> {
+  ): Promise<{ records: InstituteListRecord[]; total: number }> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:institute'), async (tx) => {
       const conditions: SQL[] = [];
 
@@ -409,15 +415,15 @@ export class InstituteDrizzleRepository extends InstituteRepository {
       const [totalResult, records] = await Promise.all([
         tx.select({ value: count() }).from(institutesLive).where(where),
         tx
-          .select(instituteLiveColumns)
+          .select(listColumns)
           .from(institutesLive)
-          .where(and(where, afterCursor(tx, params.after)))
+          .where(and(where, afterCursor(params.after)))
           .orderBy(...LIST_ORDER)
           .limit(limit),
       ]);
 
       return {
-        records: records as InstituteRecord[],
+        records: records.map(withCreatedAtCursor) as InstituteListRecord[],
         total: totalResult[0]?.value ?? 0,
       };
     });

@@ -124,6 +124,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/reseller/__tests__/reseller-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-list.integration.spec.ts',
+  'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-pages.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-subscriptions.integration.spec.ts',
   // ROV-205: isolated security-invariant fixtures and RLS-scoped predicate execution only.
   'apps/api-gateway/src/__tests__/user-groups-security-invariants.integration.spec.ts',

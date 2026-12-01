@@ -60,6 +60,9 @@ export interface CreateInstituteData {
   board?: BoardType;
 }
 
+/** A row of a list, with the cursor the next page starts after. */
+export type InstituteListRecord = InstituteRecord & { cursor: string };
+
 export interface InstituteSearchParams {
   search?: string;
   status?: string;

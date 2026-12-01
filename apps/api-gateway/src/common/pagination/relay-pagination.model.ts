@@ -3,6 +3,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { PageInfo } from '@roviq/nestjs-graphql';
 import { isUUID } from 'class-validator';
+import { type AnyColumn, type SQL, sql } from 'drizzle-orm';
 
 /**
  * Creates a Relay-style Connection type for the given node type.
@@ -51,4 +52,40 @@ export function decodeIdCursor(cursor: string): string {
     throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor');
   }
   return id;
+}
+
+/**
+ * A timestamp column as the text of a cursor. It keeps the microseconds that a `Date` drops, so
+ * rows created in the same millisecond are neither skipped nor repeated.
+ */
+export function cursorTimestamp(column: AnyColumn): SQL<string> {
+  return sql<string>`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+}
+
+/** Replaces the row's `createdAtText` (`cursorTimestamp`) with the cursor of the row. */
+export function withCreatedAtCursor<T extends { id: string; createdAtText: string }>({
+  createdAtText,
+  ...row
+}: T): Omit<T, 'createdAtText'> & { cursor: string } {
+  return { ...row, cursor: encodeCursor({ createdAt: createdAtText, id: row.id }) };
+}
+
+const CREATED_AT_CURSOR =
+  /^\{"createdAt":"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)","id":"([0-9a-f-]{36})"\}$/;
+
+/** Reverses `encodeCursor({ createdAt, id })`; anything a database would refuse is refused here. */
+export function decodeCreatedAtCursor(cursor: string): { createdAt: string; id: string } {
+  const [, createdAt, id] =
+    CREATED_AT_CURSOR.exec(Buffer.from(cursor, 'base64url').toString()) ?? [];
+  if (!createdAt || !id || !isUUID(id) || !isRealTimestamp(createdAt)) {
+    throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor');
+  }
+  return { createdAt, id };
+}
+
+/** `Date` moves 30 February to March and knows a year 0; PostgreSQL refuses both. */
+function isRealTimestamp(text: string): boolean {
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime()) || text.startsWith('0000')) return false;
+  return date.toISOString().slice(0, 19) === text.slice(0, 19);
 }

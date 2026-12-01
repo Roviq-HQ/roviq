@@ -28,11 +28,16 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
-import { decodeIdCursor } from '../../../common/pagination/relay-pagination.model';
+import {
+  cursorTimestamp,
+  decodeCreatedAtCursor,
+  withCreatedAtCursor,
+} from '../../../common/pagination/relay-pagination.model';
 import { InstituteGroupRepository } from './institute-group.repository';
 import type {
   CreateInstituteGroupData,
   GroupMembershipRecord,
+  InstituteGroupListRecord,
   InstituteGroupRecord,
   InstituteGroupSearchParams,
   UpdateInstituteGroupData,
@@ -101,7 +106,7 @@ export class InstituteGroupDrizzleRepository extends InstituteGroupRepository {
 
   async search(
     params: InstituteGroupSearchParams,
-  ): Promise<{ records: InstituteGroupRecord[]; total: number }> {
+  ): Promise<{ records: InstituteGroupListRecord[]; total: number }> {
     return withAdmin(this.db, mkAdminCtx('repository:institute-group'), (tx) =>
       searchGroups(tx, params),
     );
@@ -132,7 +137,7 @@ export class InstituteGroupDrizzleRepository extends InstituteGroupRepository {
   async searchForReseller(
     resellerId: string,
     params: InstituteGroupSearchParams,
-  ): Promise<{ records: InstituteGroupRecord[]; total: number }> {
+  ): Promise<{ records: InstituteGroupListRecord[]; total: number }> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:institute-group'), (tx) =>
       searchGroups(tx, params),
     );
@@ -476,7 +481,7 @@ export class InstituteGroupDrizzleRepository extends InstituteGroupRepository {
 async function searchGroups(
   tx: DrizzleDB,
   params: InstituteGroupSearchParams,
-): Promise<{ records: InstituteGroupRecord[]; total: number }> {
+): Promise<{ records: InstituteGroupListRecord[]; total: number }> {
   const { search, status, type, ownerResellerId, first = 20, after } = params;
   const conditions: SQL[] = [];
 
@@ -494,20 +499,16 @@ async function searchGroups(
   }
 
   const where = and(...conditions);
-  // The cursor names the last row by its id; a row the caller cannot see gives an empty page.
-  const last = after
-    ? tx
-        .select({ createdAt: instituteGroupsLive.createdAt, id: instituteGroupsLive.id })
-        .from(instituteGroupsLive)
-        .where(eq(instituteGroupsLive.id, decodeIdCursor(after)))
-    : undefined;
+  // The cursor holds the sort key, so it stays good when its row is deleted.
+  const cursor = after ? decodeCreatedAtCursor(after) : undefined;
   const afterLast =
-    last && sql`(${instituteGroupsLive.createdAt}, ${instituteGroupsLive.id}) > ${last}`;
+    cursor &&
+    sql`(${instituteGroupsLive.createdAt}, ${instituteGroupsLive.id}) > (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`;
 
   const [totalResult, records] = await Promise.all([
     tx.select({ value: count() }).from(instituteGroupsLive).where(where),
     tx
-      .select(groupColumns)
+      .select({ ...groupColumns, createdAtText: cursorTimestamp(instituteGroupsLive.createdAt) })
       .from(instituteGroupsLive)
       .where(and(where, afterLast))
       .orderBy(asc(instituteGroupsLive.createdAt), asc(instituteGroupsLive.id))
@@ -515,7 +516,7 @@ async function searchGroups(
   ]);
 
   return {
-    records: records as InstituteGroupRecord[],
+    records: records.map(withCreatedAtCursor) as InstituteGroupListRecord[],
     total: totalResult[0]?.value ?? 0,
   };
 }

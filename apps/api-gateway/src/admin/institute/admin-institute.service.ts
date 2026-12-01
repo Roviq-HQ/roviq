@@ -5,7 +5,6 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { Client, Connection } from '@temporalio/client';
-import { encodeCursor } from '../../common/pagination/relay-pagination.model';
 import { InstituteService } from '../../institute/management/institute.service';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
 import type { InstituteRecord } from '../../institute/management/repositories/types';
@@ -47,7 +46,7 @@ export class AdminInstituteService {
 
     const edges = nodes.map((record) => ({
       node: record,
-      cursor: encodeCursor({ id: record.id }),
+      cursor: record.cursor,
     }));
 
     return {
