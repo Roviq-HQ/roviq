@@ -1,4 +1,4 @@
-import { NOTIFICATION_TYPE_VALUES } from '@roviq/common-types';
+import { NOTIFICATION_MODULE_OF, NOTIFICATION_TYPE_VALUES } from '@roviq/common-types';
 import type {
   NotificationChannel,
   NotificationDeliveryLogFilterInput,
@@ -32,8 +32,10 @@ export const DELIVERY_CHANNELS = [
   'EMAIL',
 ] as const satisfies readonly NotificationChannel[];
 
-/** The platform's delivery canary never reaches an institute's log, so it is not offered. */
-export const DELIVERY_TYPES = NOTIFICATION_TYPE_VALUES.filter((type) => type !== 'DELIVERY_CANARY');
+/** The platform's own types never reach an institute's log, so they are not offered. */
+export const DELIVERY_TYPES = NOTIFICATION_TYPE_VALUES.filter(
+  (type) => NOTIFICATION_MODULE_OF[type] !== 'PLATFORM',
+);
 
 export const DELIVERY_STATES = [
   'READ',

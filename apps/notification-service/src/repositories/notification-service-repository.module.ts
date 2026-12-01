@@ -26,6 +26,8 @@ import { NotificationWriteDrizzleRepository } from './notification-write.drizzle
 import { NotificationWriteRepository } from './notification-write.repository';
 import { RecipientReadDrizzleRepository } from './recipient-read.drizzle-repository';
 import { RecipientReadRepository } from './recipient-read.repository';
+import { SenderUsageDrizzleRepository } from './sender-usage.drizzle-repository';
+import { SenderUsageRepository } from './sender-usage.repository';
 
 const REPOSITORIES = [
   { provide: NotificationConfigReadRepository, useClass: NotificationConfigReadDrizzleRepository },
@@ -41,6 +43,7 @@ const REPOSITORIES = [
   { provide: MessagingSenderRepository, useClass: MessagingSenderDrizzleRepository },
   { provide: MessagingTemplateRepository, useClass: MessagingTemplateDrizzleRepository },
   { provide: NotificationWriteRepository, useClass: NotificationWriteDrizzleRepository },
+  { provide: SenderUsageRepository, useClass: SenderUsageDrizzleRepository },
 ];
 
 @Module({

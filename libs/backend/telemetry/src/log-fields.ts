@@ -64,6 +64,7 @@ export const LOG_FIELDS: ReadonlySet<string> = new Set([
   'channel',
   'type',
   'recipientUserId',
+  'senderId',
   'studentMembershipId',
   'passkeyId',
 ]);

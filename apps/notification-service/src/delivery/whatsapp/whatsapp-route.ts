@@ -9,7 +9,7 @@ import { TemplateSendability } from './template-sendability';
 import { WHATSAPP_CLOUD_PROVIDER } from './whatsapp-cloud.client';
 import type { TemplateSend } from './whatsapp-template';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long a critical message waits before the cap is looked at again. */
 export const CAP_RETRY_MS = 60 * 60 * 1000;
 const DEFAULT_TIMEZONE = 'Asia/Kolkata';

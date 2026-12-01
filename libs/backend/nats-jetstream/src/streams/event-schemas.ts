@@ -413,6 +413,17 @@ const NOTIFICATION_SCHEMAS = {
     requestedAt: z.iso.datetime(),
     tenantId: z.null(),
   }),
+  // Ids and numbers only: the consumer reads the sender and the names itself.
+  'NOTIFICATION.messaging_sender.usage_reached': z.object({
+    senderId: uuid,
+    // The institute whose share of the platform's sender was reached; null for the sender itself.
+    instituteId: uuid.nullable(),
+    day: calendarDate,
+    threshold: z.number().int(),
+    sent: z.number().int(),
+    cap: z.number().int(),
+    tenantId: z.null(),
+  }),
   'NOTIFICATION.whatsapp_templates.sync_requested': z.object({
     providerAccountId: z.string().min(1),
     tenantId: z.null(),

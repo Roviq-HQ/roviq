@@ -9,6 +9,7 @@ import { ChannelSender } from '../delivery/channel-sender';
 import { ConsentGate } from '../delivery/consent-gate';
 import { ProviderBreaker } from '../delivery/rate/provider-breaker';
 import { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter';
+import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
 import { TemplateSync } from '../delivery/whatsapp/template-sync';
 import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud';
@@ -48,6 +49,7 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
     private readonly templates: TemplateSendability,
     private readonly cloud: WhatsAppCloud,
     private readonly templateSyncStarter: TemplateSyncStarter,
+    private readonly usage: SenderUsageAlerts,
   ) {
     super(config, {
       flag: 'NOTIFICATION_WORKER_ENABLED',
@@ -71,6 +73,7 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
       this.metrics,
       this.rate,
       this.breaker,
+      this.usage,
     );
     return {
       ...createNotificationActivities({ sender, recipients, writes }),

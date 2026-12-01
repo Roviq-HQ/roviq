@@ -54,7 +54,8 @@
     "SECTION_CAPACITY_WARNING": "सेक्शन अपनी सामान्य क्षमता तक भरा",
     "BILLING_EVENT": "बिलिंग की जानकारी",
     "unknown": "अन्य नोटिफ़िकेशन",
-    "DELIVERY_CANARY": "वितरण जाँच (प्लेटफ़ॉर्म)"
+    "DELIVERY_CANARY": "वितरण जाँच (प्लेटफ़ॉर्म)",
+    "MESSAGING_SENDER_USAGE": "सेंडर की रोज़ की लिमिट पूरी होने वाली है (प्लेटफ़ॉर्म)"
   },
   "reasons": {
     "channel_disabled": "नोटिफ़िकेशन सेटिंग में बंद है",

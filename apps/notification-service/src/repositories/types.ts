@@ -81,6 +81,37 @@ export interface InAppRow {
   flowId: string | null;
 }
 
+export interface SenderUsageQuery {
+  senderId: string;
+  /** Institutes whose messages were sent or refused since the last check. */
+  instituteIds: string[];
+  since: Date;
+  /** The calendar day in India, `YYYY-MM-DD`. */
+  day: string;
+}
+
+export interface ReachedUsageLevel {
+  /** The institute whose share was reached; null for the sender's own limit. */
+  instituteId: string | null;
+  threshold: number;
+  sent: number;
+  cap: number;
+}
+
+export interface UsageLevelRef {
+  senderId: string;
+  instituteId: string | null;
+  day: string;
+  threshold: number;
+}
+
+export interface SenderUsageDetails {
+  displayNumber: string;
+  /** The institute the sender belongs to; null for the platform's. */
+  owner: Record<string, string> | null;
+  shareOf: Record<string, string> | null;
+}
+
 /** The sender and template a WhatsApp attempt went through; stored on its delivery row. */
 export interface DeliveryRoute {
   senderId: string;
