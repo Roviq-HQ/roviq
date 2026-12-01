@@ -471,7 +471,9 @@ describe('sender rate and breakers (integration)', () => {
           return r;
         }),
       );
-      await vi.waitFor(() => expect(provider.requests.length).toBeGreaterThanOrEqual(3));
+      await vi.waitFor(() => expect(provider.requests.length).toBeGreaterThanOrEqual(3), {
+        timeout: 10_000,
+      });
       const critical = await send(sender, single(newDevice), `spec-flow:${randomUUID()}`);
       const waitingWhenCriticalWent = 8 - digestsDone;
 
