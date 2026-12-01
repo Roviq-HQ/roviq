@@ -145,11 +145,6 @@ export class BillingService {
     return restored;
   }
 
-  async deletePlan(id: string) {
-    await this.repo.softDeletePlan(id);
-    this.emitEvent(EVENT_PATTERNS.BILLING.plan.deleted, { id });
-  }
-
   async findAllPlans(ability?: AppAbility) {
     return this.repo.findAllPlans(ability);
   }

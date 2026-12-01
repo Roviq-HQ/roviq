@@ -6,7 +6,6 @@ import {
   institutesLive,
   mkAdminCtx,
   namedColumns,
-  softDelete,
   withAdmin,
 } from '@roviq/database';
 import {
@@ -90,10 +89,6 @@ export class BillingRepository {
         .returning();
       return plan;
     });
-  }
-
-  async softDeletePlan(id: string): Promise<void> {
-    await softDelete(this.db, plans, id);
   }
 
   async findPlanWithSubscriptionCount(id: string) {

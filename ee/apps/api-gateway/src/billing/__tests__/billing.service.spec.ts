@@ -311,18 +311,6 @@ describe('BillingService', () => {
       }));
   });
 
-  describe('deletePlan', () => {
-    it('should soft-delete the plan and emit BILLING.plan.deleted', () =>
-      requestContext.run(TEST_CTX, async () => {
-        repo.softDeletePlan.mockResolvedValue(undefined);
-
-        await service.deletePlan('plan-1');
-
-        expect(repo.softDeletePlan).toHaveBeenCalledWith('plan-1');
-        expect(eventBus.emit).toHaveBeenCalledWith('BILLING.plan.deleted', { id: 'plan-1' });
-      }));
-  });
-
   // ---------------------------------------------------------------------------
   // findAllPlans
   // ---------------------------------------------------------------------------
