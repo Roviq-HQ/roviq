@@ -23,6 +23,9 @@ const catalogSubjectSchema = z.strictObject({
   electiveGroup: z.string().min(1).nullable().default(null),
 });
 
+/** A name without the differences that do not make another subject: case and spaces. */
+export const normalizedName = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
+
 const noRepeats = <T>(items: readonly T[], keyOf: (item: T) => unknown) =>
   new Set(items.map(keyOf)).size === items.length;
 
@@ -36,7 +39,10 @@ const catalogSchema = z.strictObject({
         numericOrder: z.int(),
         subjects: z
           .array(catalogSubjectSchema)
-          .refine((subjects) => noRepeats(subjects, (subject) => subject.name), 'repeated name'),
+          .refine(
+            (subjects) => noRepeats(subjects, (subject) => normalizedName(subject.name)),
+            'repeated name',
+          ),
       }),
     )
     .refine((classes) => noRepeats(classes, (entry) => entry.numericOrder), 'repeated class'),
@@ -71,6 +77,16 @@ export function parseBoardCatalog(json: string): BoardCatalog {
 /** The boards that have a catalog. */
 export function catalogBoards(): BoardType[] {
   return [...catalogs().keys()];
+}
+
+/** The normalized names of every subject in a board's catalog, at any level. */
+export function catalogNames(board: BoardType): ReadonlySet<string> {
+  return new Set(
+    catalogs()
+      .get(board)
+      ?.standards.flatMap((standard) => standard.subjects)
+      .map((subject) => normalizedName(subject.name)),
+  );
 }
 
 /** What the catalogs of these boards hold for a class level, board by board. */

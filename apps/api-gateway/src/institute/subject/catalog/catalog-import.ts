@@ -1,5 +1,5 @@
 import { CatalogSubjectStatus } from '@roviq/common-types';
-import type { CatalogSubject } from './board-catalog';
+import { type CatalogSubject, catalogNames, normalizedName } from './board-catalog';
 
 /** A subject of the institute, as far as it decides what an import does. */
 export interface InstituteSubject {
@@ -19,19 +19,22 @@ export type CatalogImportPlan =
       alreadyInClass: number;
     };
 
-const normalized = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
-
 /**
- * The institute's subject that a catalog entry stands for: the same name, or the same board code.
- * Of several, one the class has, then the closest, then the oldest.
+ * The institute's subject that a catalog entry stands for: the same name, or the same board code
+ * under a name of the institute's own. A board gives one code to different subjects (CBSE 041), so
+ * a subject named like another entry of the catalog is that entry's, whatever its code. Of several, one the class has, then the closest, then the oldest.
  */
 export function existingSubject<T extends InstituteSubject>(
-  entry: Pick<CatalogSubject, 'name' | 'boardCode'>,
+  entry: Pick<CatalogSubject, 'board' | 'name' | 'boardCode'>,
   subjects: readonly T[],
 ): T | null {
+  const entryName = normalizedName(entry.name);
+  const otherNames = catalogNames(entry.board);
   const closeness = (subject: T) => {
-    const sameName = normalized(subject.name) === normalized(entry.name);
+    const name = normalizedName(subject.name);
+    const sameName = name === entryName;
     const sameCode = entry.boardCode !== null && subject.boardCode?.trim() === entry.boardCode;
+    if (!sameName && otherNames.has(name)) return 0;
     return (sameName ? 2 : 0) + (sameCode ? 1 : 0);
   };
   const [best] = subjects

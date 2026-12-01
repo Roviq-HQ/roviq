@@ -1155,6 +1155,7 @@ export const testIds = {
     catalogSelectAll: 'academics-catalog-select-all',
     catalogRow: (key: string) => `academics-catalog-row-${key}`,
     catalogCheckbox: (key: string) => `academics-catalog-checkbox-${key}`,
+    catalogDiffers: (key: string) => `academics-catalog-differs-${key}`,
     catalogRequired: 'academics-catalog-required',
     catalogCancelBtn: 'academics-catalog-cancel-btn',
     catalogSubmitBtn: 'academics-catalog-submit-btn',

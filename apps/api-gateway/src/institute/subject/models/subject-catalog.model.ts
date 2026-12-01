@@ -14,6 +14,27 @@ registerEnumType(CatalogSubjectStatus, {
   },
 });
 
+@ObjectType({ description: 'The institute’s own subject behind a catalog subject.' })
+export class CatalogExistingSubjectModel {
+  @Field()
+  name!: string;
+
+  @Field(() => SubjectType)
+  type!: SubjectType;
+
+  @Field()
+  isMandatory!: boolean;
+
+  @Field(() => Int, { nullable: true })
+  theoryMarks!: number | null;
+
+  @Field(() => Int, { nullable: true })
+  practicalMarks!: number | null;
+
+  @Field(() => Int, { nullable: true })
+  internalMarks!: number | null;
+}
+
 @ObjectType({ description: 'A subject of a board’s catalog for one class level.' })
 export class CatalogSubjectModel {
   @Field({ description: 'What `importCatalogSubjects` takes; unique within the class.' })
@@ -58,11 +79,12 @@ export class CatalogSubjectModel {
   @Field(() => CatalogSubjectStatus)
   status!: CatalogSubjectStatus;
 
-  @Field(() => String, {
+  @Field(() => CatalogExistingSubjectModel, {
     nullable: true,
-    description: 'The name of the institute’s subject it stands for; null when it is `NEW`.',
+    description:
+      'The institute’s subject it stands for, as the class has or gets it; null when it is `NEW`.',
   })
-  existingName!: string | null;
+  existing!: CatalogExistingSubjectModel | null;
 }
 
 @ObjectType({ description: 'What the catalogs of the institute’s boards hold for one class.' })

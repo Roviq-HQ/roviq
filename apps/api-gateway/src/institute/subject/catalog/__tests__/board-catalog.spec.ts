@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogBoards, catalogSubjects, parseBoardCatalog } from '../board-catalog';
+import { catalogBoards, catalogNames, catalogSubjects, parseBoardCatalog } from '../board-catalog';
 
 const subject = {
   name: 'Physics',
@@ -41,6 +41,12 @@ describe('board catalogs', () => {
     });
   });
 
+  it('knows every name of a board, at any level', () => {
+    expect(catalogNames('CBSE').has('mathematics standard')).toBe(true);
+    expect(catalogNames('CBSE').has('mathematics')).toBe(true);
+    expect(catalogNames('ICSE').size).toBe(0);
+  });
+
   it('holds nothing for a level or a board without a catalog', () => {
     expect(catalogSubjects(['CBSE'], 5)).toEqual([]);
     expect(catalogSubjects(['ICSE'], 10)).toEqual([]);
@@ -50,6 +56,7 @@ describe('board catalogs', () => {
   it.each([
     ['a board that does not exist', file([subject], { board: 'XYZ' })],
     ['a repeated subject', file([subject, { ...subject, boardCode: '043' }])],
+    ['a name repeated but for case and spaces', file([subject, { ...subject, name: 'PHYSICS ' }])],
     ['an unknown type', file([{ ...subject, type: 'OTHER' }])],
     [
       'a short name longer than a subject may have',

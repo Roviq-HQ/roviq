@@ -46,7 +46,12 @@ const CATALOG = /* GraphQL */ `
         boardCode
         theoryMarks
         status
-        existingName
+        existing {
+          name
+          type
+          isMandatory
+          theoryMarks
+        }
       }
     }
   }
@@ -75,7 +80,7 @@ const IMPORT = /* GraphQL */ `
 interface Catalog {
   boards: string[];
   catalogBoards: string[];
-  subjects: { key: string; name: string; status: string; existingName: string | null }[];
+  subjects: { key: string; name: string; status: string; existing: object | null }[];
 }
 interface Imported {
   created: { id: string; name: string }[];
@@ -282,13 +287,13 @@ describe('subject catalog (integration)', () => {
         boardCode: '042',
         theoryMarks: 70,
         status: 'IN_INSTITUTE',
-        existingName: 'Bhautiki',
+        existing: { name: 'Bhautiki', type: 'ACADEMIC', isMandatory: false, theoryMarks: 55 },
       });
       expect(byKey['CBSE:Chemistry']).toMatchObject({
         status: 'IN_CLASS',
-        existingName: 'chemistry',
+        existing: { name: 'chemistry', type: 'ACADEMIC', isMandatory: false, theoryMarks: 55 },
       });
-      expect(byKey['CBSE:Biology']).toMatchObject({ status: 'NEW', existingName: null });
+      expect(byKey['CBSE:Biology']).toMatchObject({ status: 'NEW', existing: null });
       expect(list.some((subject) => subject.name === 'Social Science')).toBe(false);
     });
 
@@ -345,7 +350,7 @@ describe('subject catalog (integration)', () => {
           internalMarks: 20,
           isElective: false,
         }),
-        expect.objectContaining({ isElective: true, electiveGroup: 'math_level' }),
+        expect.objectContaining({ isElective: true, electiveGroup: 'Mathematics level' }),
       ]);
       expect(result).toMatchObject({ linked: [], alreadyInClass: 0 });
       const ids = result.created.map((subject) => subject.id);
@@ -397,18 +402,23 @@ describe('subject catalog (integration)', () => {
       emit.mockRestore();
     });
 
-    it('is audited on the class', async () => {
+    it('is audited on the class, with the subjects created and linked', async () => {
       await affiliate('CBSE');
       const classId = await addClass(11);
+      const chemistry = await addSubject('Chemistry', '043');
       const emit = vi.spyOn(app.app.get(AuditEmitter), 'emit');
 
-      await imported(classId, ['CBSE:Physics']);
+      const { created } = await imported(classId, ['CBSE:Physics', 'CBSE:Chemistry']);
 
       expect(emit).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'importCatalogSubjects',
           entityType: 'Standard',
           entityId: classId,
+          changes: {
+            subjectsCreated: { old: null, new: [{ id: created[0].id, name: 'Physics' }] },
+            subjectsLinked: { old: null, new: [{ id: chemistry, name: 'Chemistry' }] },
+          },
         }),
       );
       emit.mockRestore();
@@ -488,6 +498,47 @@ describe('subject catalog (integration)', () => {
       expect(now.links).toHaveLength(4);
       expect(results.flatMap((result) => result.created)).toHaveLength(2);
       expect(results.flatMap((result) => result.linked)).toHaveLength(2);
+    });
+
+    it('gives Class 11 its own Mathematics after Class 10, though both have code 041', async () => {
+      await affiliate('CBSE');
+      await imported(await addClass(10), ['CBSE:Mathematics Standard']);
+
+      const result = await imported(await addClass(11), ['CBSE:Mathematics']);
+
+      expect(result.created).toEqual([
+        expect.objectContaining({ name: 'Mathematics', boardCode: '041' }),
+      ]);
+      expect((await stored()).subjects.map((subject) => subject.name).sort()).toEqual([
+        'Mathematics',
+        'Mathematics Standard',
+      ]);
+    });
+
+    it('never links a subject that is being deleted', async () => {
+      await affiliate('CBSE');
+      const classId = await addClass(11);
+      const doomed = await addSubject('Physics', '042');
+      let settled = false;
+      let pending: ReturnType<typeof importInto> | undefined;
+      await asAdmin(async (tx) => {
+        await tx
+          .update(subjects)
+          .set({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID })
+          .where(eq(subjects.id, doomed));
+        pending = importInto(classId, ['CBSE:Physics']);
+        void pending.finally(() => {
+          settled = true;
+        });
+        await setTimeout(800);
+        expect(settled).toBe(false);
+      });
+
+      const result = (await pending)?.data?.importCatalogSubjects;
+      expect(result).toMatchObject({ linked: [], alreadyInClass: 0 });
+      expect((await stored()).links).toEqual([
+        { subjectId: result?.created[0].id, standardId: classId },
+      ]);
     });
 
     it('waits for the import of the same institute that is running', async () => {

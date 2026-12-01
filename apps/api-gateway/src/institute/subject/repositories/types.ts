@@ -63,13 +63,17 @@ export interface UpdateSubjectData {
   electiveGroup?: string;
 }
 
+/** A subject of the institute as the catalog dialog shows it. */
+export type CatalogInstituteSubject = InstituteSubject &
+  Pick<SubjectRecord, 'type' | 'isMandatory' | 'theoryMarks' | 'practicalMarks' | 'internalMarks'>;
+
 /** What decides an import from the board catalog, read under the institute's own context. */
 export interface CatalogContext {
   /** The class level (`standards.numeric_order`). */
   level: number;
   /** The boards of the institute's affiliations, revoked ones left out. */
   boards: BoardType[];
-  subjects: InstituteSubject[];
+  subjects: CatalogInstituteSubject[];
 }
 
 export type CatalogContextResult =

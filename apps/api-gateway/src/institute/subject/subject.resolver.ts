@@ -1,6 +1,6 @@
 import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { AuditEntity } from '@roviq/audit';
+import { Args, Context, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { AuditEntity, markAuditChanges } from '@roviq/audit';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { CreateSubjectInput } from './dto/create-subject.input';
@@ -12,6 +12,8 @@ import { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalo
 import { SubjectOptionModel } from './models/subject-option.model';
 import type { SectionSubjectLink, SubjectNameOption, SubjectRecord } from './repositories/types';
 import { SubjectService } from './subject.service';
+
+const auditSubject = ({ id, name }: SubjectModel) => ({ id, name });
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => SubjectModel)
@@ -91,8 +93,17 @@ export class SubjectResolver {
   @AuditEntity({ entityType: 'Standard', idFrom: 'input.standardId', actionType: 'UPDATE' })
   async importCatalogSubjects(
     @Args('input') input: ImportCatalogSubjectsInput,
+    @Context() ctx: { req: object },
   ): Promise<CatalogImportModel> {
-    return this.subjectService.importFromCatalog(input);
+    const result = await this.subjectService.importFromCatalog(input);
+    const { created, linked } = result;
+    markAuditChanges(ctx.req, {
+      ...(created.length > 0 && {
+        subjectsCreated: { old: null, new: created.map(auditSubject) },
+      }),
+      ...(linked.length > 0 && { subjectsLinked: { old: null, new: linked.map(auditSubject) } }),
+    });
+    return result;
   }
 
   @Mutation(() => SubjectModel, { description: 'Update an existing subject by id.' })

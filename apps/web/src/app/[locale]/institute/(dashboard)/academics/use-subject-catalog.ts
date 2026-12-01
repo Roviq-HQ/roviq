@@ -22,7 +22,14 @@ const SUBJECT_CATALOG = gql`
         practicalMarks
         internalMarks
         status
-        existingName
+        existing {
+          name
+          type
+          isMandatory
+          theoryMarks
+          practicalMarks
+          internalMarks
+        }
       }
     }
   }

@@ -352,10 +352,18 @@ export class SubjectDrizzleRepository extends SubjectRepository {
     const tenantId = this.getTenantId();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:subject'), async (tx) => {
       // Names are not unique: imports of one institute run one after another, so that two at once,
-      // for two classes too, do not each create the same subject.
+      // for two classes too, do not each create the same subject. Holds for imports only: a subject
+      // created by hand meanwhile is not waited for.
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`subject-import:${tenantId}`}, 0))`,
       );
+      // A subject being deleted is waited for, and no other can be until the links are written.
+      await tx
+        .select({ id: subjects.id })
+        .from(subjects)
+        .where(isNull(subjects.deletedAt))
+        .orderBy(asc(subjects.id))
+        .for('no key update');
       const context = await this.readCatalogContext(tx, standardId);
       if (context.kind !== 'ok') return context;
       const planned = plan(context);
@@ -416,6 +424,11 @@ export class SubjectDrizzleRepository extends SubjectRepository {
         id: subjectsLive.id,
         name: subjectsLive.name,
         boardCode: subjectsLive.boardCode,
+        type: subjectsLive.type,
+        isMandatory: subjectsLive.isMandatory,
+        theoryMarks: subjectsLive.theoryMarks,
+        practicalMarks: subjectsLive.practicalMarks,
+        internalMarks: subjectsLive.internalMarks,
         linkId: standardSubjectsLive.id,
       })
       .from(subjectsLive)

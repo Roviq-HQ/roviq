@@ -216,7 +216,7 @@ JSON files in `apps/api-gateway/src/assets/board-catalogs/`, checked when they a
 
 Each covers Classes 9–12 with subject names (English only), types, mark splits. ICSE has no catalog.
 
-A person who may create subjects imports from them on a class's Subjects tab (`subjectCatalog`, `importCatalogSubjects`). The boards are those of the institute's affiliations, revoked ones left out, and the class is matched by its class level (`numeric_order`). Importing a subject the institute has already, by name (case and spaces aside) or by board code, adds that subject to the class and changes nothing on it; anything else is created with the catalog's marks. All chosen subjects are added or none, and the imports of one institute run one after another.
+A person who may create subjects imports from them on a class's Subjects tab (`subjectCatalog`, `importCatalogSubjects`). The boards are those of the institute's affiliations, revoked ones left out, and the class is matched by its class level (`numeric_order`). Importing a subject the institute has already, by name (case and spaces aside) or by board code, adds that subject to the class and changes nothing on it; anything else is created with the catalog's marks. A code alone does not match a subject named like another entry of the board's catalog: CBSE gives 041 to both Mathematics Standard (Class 9 and 10) and Mathematics (Class 11 and 12). All chosen subjects are added or none, and the imports of one institute run one after another.
 
 ## Error Codes
 

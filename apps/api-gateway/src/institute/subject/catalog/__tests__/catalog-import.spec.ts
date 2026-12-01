@@ -38,6 +38,13 @@ describe('existingSubject', () => {
     expect(existingSubject(entry('Social  Science'), [own('1', 'Social Science')])?.id).toBe('1');
   });
 
+  it.each([
+    ['Mathematics', 'Mathematics Standard'],
+    ['Mathematics Standard', ' mathematics '],
+  ])('does not take %s for another subject of the board with its code, %s', (name, ownName) => {
+    expect(existingSubject(entry(name, '041'), [own('1', ownName, '041', true)])).toBeNull();
+  });
+
   it('does not take two missing codes for the same code', () => {
     expect(existingSubject(entry('Hindi'), [own('1', 'English')])).toBeNull();
     expect(existingSubject(physics, [own('1', 'Chemistry', '043')])).toBeNull();

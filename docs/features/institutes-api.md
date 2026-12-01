@@ -175,7 +175,7 @@ Every id these mutations take is read under the caller's institute in the write 
 | `SECTION.teacher_assigned` | `{ sectionId, tenantId, classTeacherId }` | assignClassTeacher |
 | `SUBJECT.created` | `{ subjectId, tenantId, name }` | createSubject, importCatalogSubjects |
 | `SUBJECT.deleted` | `{ subjectId }` | deleteSubject |
-| `SUBJECT.assigned_to_standard` | `{ subjectId, standardId }` | assignSubjectToStandard |
+| `SUBJECT.assigned_to_standard` | `{ subjectId, standardId }` | assignSubjectToStandard, importCatalogSubjects |
 | `SUBJECT.assigned_to_section` | `{ subjectId, sectionId }` | assignSubjectToSection |
 | `SUBJECT.removed_from_standard` | `{ subjectId, standardId }` | removeSubjectFromStandard |
 | `SUBJECT.removed_from_section` | `{ subjectId, sectionId }` | removeSubjectFromSection |

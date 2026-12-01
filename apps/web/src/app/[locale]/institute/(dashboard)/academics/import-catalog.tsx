@@ -16,7 +16,6 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-  FieldDescription,
   FieldError,
   FieldLabel,
   FieldLegend,
@@ -70,6 +69,7 @@ export function ImportCatalogButton({ standardId }: { standardId: string }) {
 
 function ImportCatalogDialog({ standardId, onClose }: { standardId: string; onClose: () => void }) {
   const t = useTranslations('academics.catalog');
+  const errorCopy = useErrorCopy('academics.errors');
   const { catalog, loading, error, refetch } = useSubjectCatalog(standardId);
 
   return (
@@ -95,7 +95,9 @@ function ImportCatalogDialog({ standardId, onClose }: { standardId: string; onCl
         )}
         {!loading && error && (
           <div role="alert" className="space-y-3" data-testid={instituteAcademics.catalogLoadError}>
-            <p className="text-sm text-destructive">{t('loadFailed')}</p>
+            <p className="text-sm text-destructive">
+              {t('loadFailed')} {errorCopy(error)}
+            </p>
             <Button
               type="button"
               variant="outline"
@@ -135,7 +137,7 @@ function NoCatalog({ catalog }: { catalog: SubjectCatalog }) {
 
 function matches(subject: CatalogSubject, search: string): boolean {
   const text = search.trim().toLowerCase();
-  return [subject.name, subject.boardCode, subject.existingName].some((value) =>
+  return [subject.name, subject.boardCode, subject.existing?.name].some((value) =>
     value?.toLowerCase().includes(text),
   );
 }
@@ -176,7 +178,9 @@ function CatalogForm({
           variables: { input: { standardId, keys: value.keys } },
         });
         const result = data?.importCatalogSubjects;
-        toast.success(t('added', { total: value.keys.length - (result?.alreadyInClass ?? 0) }));
+        toast.success(
+          t('added', { total: (result?.created.length ?? 0) + (result?.linked.length ?? 0) }),
+        );
         onClose();
       } catch (err) {
         setFormSubmitError(form, { title: t('failed'), description: errorCopy(err) });
@@ -311,10 +315,15 @@ function CatalogRow({
 }) {
   const t = useTranslations('academics.catalog');
   const tAcademics = useTranslations('academics');
-  const id = `catalog-${subject.key}`;
+  const id = React.useId();
   const isInClass = subject.status === CatalogSubjectStatus.IN_CLASS;
-  const marks = [subject.theoryMarks, subject.practicalMarks, subject.internalMarks].join('/');
-  const named = { name: subject.existingName ?? '' };
+  const shown = subject.existing ?? subject;
+  const marks = marksText(shown);
+  const named = { name: subject.existing?.name ?? '' };
+  const differs =
+    shown.type !== subject.type ||
+    shown.isMandatory !== subject.isMandatory ||
+    marks !== marksText(subject);
   return (
     <div
       className="flex min-h-11 items-start gap-3 py-1.5"
@@ -325,6 +334,7 @@ function CatalogRow({
         className="mt-0.5"
         checked={isInClass || isChosen}
         disabled={isInClass}
+        aria-describedby={`${id}-description`}
         onCheckedChange={(checked) => onChange(checked === true)}
         data-testid={instituteAcademics.catalogCheckbox(subject.key)}
       />
@@ -335,20 +345,35 @@ function CatalogRow({
             <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{subject.boardCode}</code>
           )}
           <Badge variant="secondary" className="text-[10px]">
-            {tAcademics(`subjectTypes.${subject.type}`)}
+            {tAcademics(`subjectTypes.${shown.type}`)}
           </Badge>
-          {subject.isMandatory && (
+          {shown.isMandatory && (
             <Badge variant="outline" className="text-[10px]">
               {tAcademics('isMandatory')}
             </Badge>
           )}
         </FieldLabel>
-        <FieldDescription className="text-xs">
-          {subject.status === CatalogSubjectStatus.NEW && t('marks', { marks })}
-          {subject.status === CatalogSubjectStatus.IN_INSTITUTE && t('inInstitute', named)}
-          {isInClass && t('inClass', named)}
-        </FieldDescription>
+        <div id={`${id}-description`} className="space-y-0.5 text-xs text-muted-foreground">
+          <p>{t('marks', { marks })}</p>
+          {subject.status === CatalogSubjectStatus.IN_INSTITUTE && <p>{t('inInstitute', named)}</p>}
+          {isInClass && <p>{t('inClass', named)}</p>}
+          {differs && (
+            <p data-testid={instituteAcademics.catalogDiffers(subject.key)}>
+              {t('differs', {
+                type: tAcademics(`subjectTypes.${subject.type}`),
+                isMandatory: String(subject.isMandatory),
+                marks: marksText(subject),
+              })}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
+}
+
+function marksText(subject: NonNullable<CatalogSubject['existing']> | CatalogSubject): string {
+  return [subject.theoryMarks, subject.practicalMarks, subject.internalMarks]
+    .map((marks) => marks ?? 0)
+    .join('/');
 }

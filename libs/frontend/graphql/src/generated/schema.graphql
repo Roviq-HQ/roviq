@@ -1494,6 +1494,16 @@ input CancelSubscriptionInput {
   subscriptionId: ID!
 }
 
+"""The institute’s own subject behind a catalog subject."""
+type CatalogExistingSubjectModel {
+  internalMarks: Int
+  isMandatory: Boolean!
+  name: String!
+  practicalMarks: Int
+  theoryMarks: Int
+  type: SubjectType!
+}
+
 """What an import did."""
 type CatalogImportModel {
   """Chosen subjects the class had already."""
@@ -1513,9 +1523,9 @@ type CatalogSubjectModel {
   electiveGroup: String
 
   """
-  The name of the institute’s subject it stands for; null when it is `NEW`.
+  The institute’s subject it stands for, as the class has or gets it; null when it is `NEW`.
   """
-  existingName: String
+  existing: CatalogExistingSubjectModel
   hasPractical: Boolean!
   internalMarks: Int!
   isElective: Boolean!

@@ -98,7 +98,7 @@ export class SubjectService {
           practicalMarks: practicalMax,
           internalMarks: internalMax,
           status: catalogStatus(existing),
-          existingName: existing?.name ?? null,
+          existing,
         };
       }),
     };
