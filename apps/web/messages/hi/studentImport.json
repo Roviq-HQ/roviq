@@ -30,10 +30,10 @@
     "active": "ऐक्टिव",
     "standard": "क्लास स्तर",
     "standardPlaceholder": "क्लास स्तर चुनें",
-    "section": "वर्ग",
-    "sectionPlaceholder": "वर्ग चुनें",
+    "section": "सेक्शन",
+    "sectionPlaceholder": "सेक्शन चुनें",
     "noStandards": "इस एकेडमिक ईयर में अभी कोई क्लास स्तर नहीं है।",
-    "noSections": "इस क्लास स्तर में अभी कोई वर्ग नहीं है।"
+    "noSections": "इस क्लास स्तर में अभी कोई सेक्शन नहीं है।"
   },
   "columns": {
     "heading": "कॉलम मिलाएँ",
@@ -58,7 +58,7 @@
       "admission_type": "एडमिशन टाइप (NEW, LATERAL_ENTRY, RE_ADMISSION, TRANSFER)",
       "admission_number": "एडमिशन नंबर",
       "standard_id": "क्लास स्तर ID (क्लास बदलता है)",
-      "section_id": "वर्ग ID (क्लास बदलता है)",
+      "section_id": "सेक्शन ID (क्लास बदलता है)",
       "religion": "धर्म",
       "blood_group": "रक्त ग्रुप",
       "previous_school_name": "पिछला संस्थान"
