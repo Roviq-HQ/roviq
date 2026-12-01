@@ -95,6 +95,7 @@ Every operation here acts on the caller's own institute (the tenant in the token
 | `deleteSection(id)` | `delete:Section` | `Boolean` |
 | `assignClassTeacher(sectionId, classTeacherId)` | `update:Section` | `SectionModel` |
 | `createSubject(input)` | `create:Subject` | `SubjectModel` |
+| `importCatalogSubjects(input)` | `create:Subject` | `CatalogImportModel`: subjects created, linked, and already in the class |
 | `updateSubject(id, input)` | `update:Subject` | `SubjectModel` |
 | `deleteSubject(id)` | `delete:Subject` | `Boolean` |
 | `assignSubjectToStandard(subjectId, standardId)` | `update:Subject` | `Boolean` |
@@ -111,6 +112,7 @@ Every id these mutations take is read under the caller's institute in the write 
 - A class teacher who is deleted stays on the section as its `classTeacherId`, with no name shown; restoring the staff record makes them its class teacher again.
 - Students and guardians hold `read:Section`, so they see a class teacher's name. `classTeacher` has the name and the membership id and nothing else of the person.
 - `createSubject`: each standard and section it names (`STANDARD_NOT_FOUND`, `SECTION_NOT_FOUND`); a section must be of one of the standards.
+- `importCatalogSubjects`: the standard (`STANDARD_NOT_FOUND`), then every key against the catalog of the institute's own boards for that class (`CATALOG_SUBJECT_NOT_FOUND`).
 - The four subject link mutations: the subject (`SUBJECT_NOT_FOUND`), then the standard or section. `assignSubjectToSection` also refuses a section whose standard does not teach the subject (`SECTION_NOT_FOUND`). `removeSubjectFromStandard` also removes the subject from that standard's sections.
 
 ### Queries
@@ -130,6 +132,7 @@ Every id these mutations take is read under the caller's institute in the write 
 | `subject(id)` | `read:Subject` | `SubjectModel` |
 | `subjectsByStandard(standardId)` | `read:Subject` | `[SubjectModel]` |
 | `sectionSubjectLinks(standardId)` | `read:Subject` | `[SectionSubjectLinkModel]`: which of the standard's sections each subject the standard teaches is taught in |
+| `subjectCatalog(standardId)` | `create:Subject` | `SubjectCatalogModel`: the catalog of the institute's boards for the class, and what each subject stands for |
 
 ### Subscriptions
 
@@ -170,7 +173,7 @@ Every id these mutations take is read under the caller's institute in the write 
 | `SECTION.updated` | `{ sectionId, tenantId }` | updateSection |
 | `SECTION.deleted` | `{ sectionId }` | deleteSection |
 | `SECTION.teacher_assigned` | `{ sectionId, tenantId, classTeacherId }` | assignClassTeacher |
-| `SUBJECT.created` | `{ subjectId, tenantId, name }` | createSubject |
+| `SUBJECT.created` | `{ subjectId, tenantId, name }` | createSubject, importCatalogSubjects |
 | `SUBJECT.deleted` | `{ subjectId }` | deleteSubject |
 | `SUBJECT.assigned_to_standard` | `{ subjectId, standardId }` | assignSubjectToStandard |
 | `SUBJECT.assigned_to_section` | `{ subjectId, sectionId }` | assignSubjectToSection |

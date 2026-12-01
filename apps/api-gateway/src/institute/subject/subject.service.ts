@@ -4,8 +4,12 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository';
+import { catalogBoards, catalogSubjects } from './catalog/board-catalog';
+import { catalogStatus, existingSubject, planCatalogImport } from './catalog/catalog-import';
 import type { CreateSubjectInput } from './dto/create-subject.input';
+import type { ImportCatalogSubjectsInput } from './dto/import-catalog-subjects.input';
 import type { UpdateSubjectInput } from './dto/update-subject.input';
+import type { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalog.model';
 import { SubjectRepository } from './repositories/subject.repository';
 import type {
   SectionSubjectLink,
@@ -75,6 +79,56 @@ export class SubjectService {
       name: record.name,
     });
     return record;
+  }
+
+  async findCatalog(standardId: string): Promise<SubjectCatalogModel> {
+    const context = await this.repo.findCatalogContext(standardId);
+    if (context.kind !== 'ok') throw linkError(context);
+    const withCatalog = catalogBoards();
+    const boards = context.boards.filter((board) => withCatalog.includes(board));
+    return {
+      boards: context.boards,
+      catalogBoards: boards,
+      subjects: catalogSubjects(boards, context.level).map((entry) => {
+        const existing = existingSubject(entry, context.subjects);
+        const { theoryMax, practicalMax, internalMax, ...subject } = entry;
+        return {
+          ...subject,
+          theoryMarks: theoryMax,
+          practicalMarks: practicalMax,
+          internalMarks: internalMax,
+          status: catalogStatus(existing),
+          existingName: existing?.name ?? null,
+        };
+      }),
+    };
+  }
+
+  /** Every chosen subject or none of them; what the institute already has is linked, not copied. */
+  async importFromCatalog(input: ImportCatalogSubjectsInput): Promise<CatalogImportModel> {
+    const { standardId, keys } = input;
+    const result = await this.repo.importFromCatalog(standardId, ({ boards, level, subjects }) =>
+      planCatalogImport(keys, catalogSubjects(boards, level), subjects),
+    );
+    if (result.kind === 'unknown_key') {
+      throw new BusinessException(
+        ErrorCode.CATALOG_SUBJECT_NOT_FOUND,
+        'A chosen subject is not in the catalog of this class',
+      );
+    }
+    if (result.kind !== 'ok') throw linkError(result);
+    const { created, linked, alreadyInClass } = result;
+    for (const { id: subjectId, tenantId, name } of created) {
+      this.eventBus.emit(EVENT_PATTERNS.SUBJECT.created, { subjectId, tenantId, name });
+    }
+    for (const { id: subjectId, tenantId } of linked) {
+      this.eventBus.emit(EVENT_PATTERNS.SUBJECT.assigned_to_standard, {
+        subjectId,
+        standardId,
+        tenantId,
+      });
+    }
+    return { created, linked, alreadyInClass };
   }
 
   async update(id: string, input: UpdateSubjectInput): Promise<SubjectRecord> {

@@ -1,4 +1,6 @@
+import type { BoardType } from '@roviq/common-types';
 import type { SubjectType } from '@roviq/database';
+import type { InstituteSubject } from '../catalog/catalog-import';
 
 /** A subject linked to a standard, reduced to label/dropdown identity. */
 export interface SubjectNameOption {
@@ -60,6 +62,24 @@ export interface UpdateSubjectData {
   isElective?: boolean;
   electiveGroup?: string;
 }
+
+/** What decides an import from the board catalog, read under the institute's own context. */
+export interface CatalogContext {
+  /** The class level (`standards.numeric_order`). */
+  level: number;
+  /** The boards of the institute's affiliations, revoked ones left out. */
+  boards: BoardType[];
+  subjects: InstituteSubject[];
+}
+
+export type CatalogContextResult =
+  | { kind: 'standard_not_found' }
+  | ({ kind: 'ok' } & CatalogContext);
+
+export type CatalogImportResult =
+  | { kind: 'standard_not_found' }
+  | { kind: 'unknown_key' }
+  | { kind: 'ok'; created: SubjectRecord[]; linked: SubjectRecord[]; alreadyInClass: number };
 
 export type SubjectLinkFailure =
   | { kind: 'subject_not_found' }

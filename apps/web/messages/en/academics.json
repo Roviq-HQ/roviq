@@ -152,5 +152,37 @@
     "saveFailed": "Not all changes were saved.",
     "loadFailed": "The sections of this subject could not be loaded.",
     "retry": "Try again"
+  },
+  "catalog": {
+    "buttonTitle": "Add subjects of your board to this class",
+    "title": "Import from the board catalog",
+    "description": "The subjects your board lists for this class. Subject names are in English, as in the catalog.",
+    "loadFailed": "The catalog could not be loaded, so nothing can be added yet. Check your connection and try again.",
+    "retry": "Try again",
+    "search": "Search by name or code",
+    "count": "{count} of {total} selected",
+    "selectAll": "Select all",
+    "clear": "Clear",
+    "noMatch": "No subject matches. Try another word.",
+    "marks": "Marks (theory/practical/internal): {marks}",
+    "inInstitute": "Already in your institute as “{name}”: that subject is added to this class, unchanged.",
+    "inClass": "Already in this class as “{name}”.",
+    "required": "Select at least one subject.",
+    "add": "{count, plural, =0 {Add subjects} one {Add # subject} other {Add # subjects}}",
+    "adding": "Adding…",
+    "added": "{total, plural, one {# subject added to this class} other {# subjects added to this class}}",
+    "failed": "No subject was added",
+    "noBoard": {
+      "title": "Your institute has no board yet",
+      "description": "The catalog follows the institute’s affiliation, and none is recorded. Contact support to add the board, or create the subjects one by one."
+    },
+    "noCatalog": {
+      "title": "No catalog for {boards}",
+      "description": "Roviq has no subject list for this board. Create the subjects one by one."
+    },
+    "noClass": {
+      "title": "No catalog for this class",
+      "description": "Your board’s catalog does not cover this class. Create the subjects one by one. If it should be covered, check the class level on the class list."
+    }
   }
 }

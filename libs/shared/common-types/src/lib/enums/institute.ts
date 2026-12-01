@@ -290,3 +290,19 @@ export type SubjectType = (typeof SUBJECT_TYPE_VALUES)[number];
 export const SubjectType = Object.fromEntries(SUBJECT_TYPE_VALUES.map((v) => [v, v])) as {
   readonly [K in SubjectType]: K;
 };
+
+// ─── CatalogSubjectStatus ───────────────────────────────────────────────────
+
+export const CATALOG_SUBJECT_STATUS_VALUES = [
+  // The institute has no subject like it: importing creates one and links it to the class
+  'NEW',
+  // The institute has it, by name or board code: importing links that subject to the class
+  'IN_INSTITUTE',
+  // The class already has it: importing changes nothing
+  'IN_CLASS',
+] as const;
+
+export type CatalogSubjectStatus = (typeof CATALOG_SUBJECT_STATUS_VALUES)[number];
+export const CatalogSubjectStatus = Object.fromEntries(
+  CATALOG_SUBJECT_STATUS_VALUES.map((v) => [v, v]),
+) as { readonly [K in CatalogSubjectStatus]: K };

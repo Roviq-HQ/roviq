@@ -1,11 +1,13 @@
-import { UseGuards } from '@nestjs/common';
+import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { CreateSubjectInput } from './dto/create-subject.input';
+import { ImportCatalogSubjectsInput } from './dto/import-catalog-subjects.input';
 import { UpdateSubjectInput } from './dto/update-subject.input';
 import { SectionSubjectLinkModel } from './models/section-subject-link.model';
 import { SubjectModel } from './models/subject.model';
+import { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalog.model';
 import { SubjectOptionModel } from './models/subject-option.model';
 import type { SectionSubjectLink, SubjectNameOption, SubjectRecord } from './repositories/types';
 import { SubjectService } from './subject.service';
@@ -67,6 +69,28 @@ export class SubjectResolver {
   @CheckAbility({ action: 'create', subject: 'Subject' })
   async createSubject(@Args('input') input: CreateSubjectInput): Promise<SubjectRecord> {
     return this.subjectService.create(input);
+  }
+
+  @Query(() => SubjectCatalogModel, {
+    description:
+      'What the catalogs of the institute’s own boards hold for a class, with what the institute and the class have already.',
+  })
+  @CheckAbility({ action: 'create', subject: 'Subject' })
+  async subjectCatalog(
+    @Args('standardId', { type: () => ID }, ParseUUIDPipe) standardId: string,
+  ): Promise<SubjectCatalogModel> {
+    return this.subjectService.findCatalog(standardId);
+  }
+
+  @Mutation(() => CatalogImportModel, {
+    description:
+      'Give a class subjects of the board catalog: all of them or none. A subject the institute has already, by name or board code, is linked to the class instead of created again.',
+  })
+  @CheckAbility({ action: 'create', subject: 'Subject' })
+  async importCatalogSubjects(
+    @Args('input') input: ImportCatalogSubjectsInput,
+  ): Promise<CatalogImportModel> {
+    return this.subjectService.importFromCatalog(input);
   }
 
   @Mutation(() => SubjectModel, { description: 'Update an existing subject by id.' })

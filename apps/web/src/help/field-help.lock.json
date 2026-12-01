@@ -369,17 +369,17 @@
     }
   },
   "institutes.new.structureFramework": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "the file gained the status of a catalog subject; the institute types and frameworks are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4",
-      "libs/shared/common-types/src/lib/enums/institute.ts": "38613559a9bfc4a5"
+      "libs/shared/common-types/src/lib/enums/institute.ts": "f7dc70f4c4fadbf5"
     }
   },
   "institutes.new.type": {
-    "reviewedReason": "Only the links of the page changed (portal prefix removed); fields, defaults and rules are the same",
+    "reviewedReason": "the file gained the status of a catalog subject; the institute types and frameworks are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts": "0f4990b980d1fccc",
@@ -388,7 +388,7 @@
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "045c9774180240f4",
       "libs/database/src/schema/tenant/institutes.ts": "b77db775bd16fb13",
-      "libs/shared/common-types/src/lib/enums/institute.ts": "38613559a9bfc4a5"
+      "libs/shared/common-types/src/lib/enums/institute.ts": "f7dc70f4c4fadbf5"
     }
   },
   "resellerBilling.gateway.defaultGateway": {

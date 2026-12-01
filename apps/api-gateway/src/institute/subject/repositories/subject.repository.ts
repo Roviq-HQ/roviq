@@ -1,4 +1,8 @@
+import type { CatalogImportPlan } from '../catalog/catalog-import';
 import type {
+  CatalogContext,
+  CatalogContextResult,
+  CatalogImportResult,
   CreateSubjectData,
   CreateSubjectResult,
   SectionSubjectLink,
@@ -20,6 +24,15 @@ export abstract class SubjectRepository {
    * section must be of one of the standards.
    */
   abstract create(data: CreateSubjectData): Promise<CreateSubjectResult>;
+  abstract findCatalogContext(standardId: string): Promise<CatalogContextResult>;
+  /**
+   * Writes what `plan` decides, in one transaction; `plan` sees the state it writes on, because
+   * the imports of one institute run one after another.
+   */
+  abstract importFromCatalog(
+    standardId: string,
+    plan: (context: CatalogContext) => CatalogImportPlan,
+  ): Promise<CatalogImportResult>;
   abstract update(id: string, data: UpdateSubjectData): Promise<SubjectRecord>;
   abstract softDelete(id: string): Promise<void>;
   /** The four link methods read both ids under the caller's institute before writing. */

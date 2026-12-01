@@ -208,13 +208,15 @@ Timeout: 10 minutes. All activities idempotent. Progress via NATS → `institute
 
 ## Board Catalogs
 
-JSON seed files in `libs/database/seed/board-catalogs/`:
+JSON files in `apps/api-gateway/src/assets/board-catalogs/`, checked when they are first read (`apps/api-gateway/src/institute/subject/catalog/board-catalog.ts`):
 
 - `cbse.json` — CBSE subjects with official board codes (041 Math, 042 Physics, etc.)
 - `bseh.json` — BSEH subjects
 - `rbse.json` — RBSE subjects
 
-Each covers Classes 9–12 with subject names, types, mark splits.
+Each covers Classes 9–12 with subject names (English only), types, mark splits. ICSE has no catalog.
+
+A person who may create subjects imports from them on a class's Subjects tab (`subjectCatalog`, `importCatalogSubjects`). The boards are those of the institute's affiliations, revoked ones left out, and the class is matched by its class level (`numeric_order`). Importing a subject the institute has already, by name (case and spaces aside) or by board code, adds that subject to the class and changes nothing on it; anything else is created with the catalog's marks. All chosen subjects are added or none, and the imports of one institute run one after another.
 
 ## Error Codes
 

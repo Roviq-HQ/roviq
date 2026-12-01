@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { BusinessException, ErrorCode } from '@roviq/common-types';
+import { AffiliationStatus, BusinessException, ErrorCode } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
+  instituteAffiliationsLive,
   mkInstituteCtx,
   sectionSubjects,
   sectionSubjectsLive,
@@ -16,9 +17,13 @@ import {
   withTenant,
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import type { CatalogImportPlan } from '../catalog/catalog-import';
 import { SubjectRepository } from './subject.repository';
 import type {
+  CatalogContext,
+  CatalogContextResult,
+  CatalogImportResult,
   CreateSubjectData,
   CreateSubjectResult,
   SectionSubjectLink,
@@ -188,40 +193,9 @@ export class SubjectDrizzleRepository extends SubjectRepository {
         if (found.length !== sectionIds.length) return { kind: 'section_not_found' };
       }
 
-      const rows = await tx
-        .insert(subjects)
-        .values({
-          tenantId,
-          name: data.name,
-          shortName: data.shortName,
-          boardCode: data.boardCode,
-          type: (data.type as SubjectTypeEnum) ?? 'ACADEMIC',
-          isMandatory: data.isMandatory,
-          hasPractical: data.hasPractical,
-          theoryMarks: data.theoryMarks,
-          practicalMarks: data.practicalMarks,
-          internalMarks: data.internalMarks,
-          isElective: data.isElective,
-          electiveGroup: data.electiveGroup,
-          createdBy: userId,
-          updatedBy: userId,
-        })
-        .returning(writeReturning);
+      const subject = await this.insertSubject(tx, data);
 
-      const subject = rows[0] as SubjectRecord;
-
-      // Link to standards if provided
-      if (standardIds.length > 0) {
-        await tx.insert(standardSubjects).values(
-          standardIds.map((standardId) => ({
-            tenantId,
-            subjectId: subject.id,
-            standardId,
-            createdBy: userId,
-            updatedBy: userId,
-          })),
-        );
-      }
+      for (const standardId of standardIds) await this.linkToStandard(tx, [subject.id], standardId);
 
       // Link to sections if provided
       if (sectionIds.length > 0) {
@@ -362,6 +336,148 @@ export class SubjectDrizzleRepository extends SubjectRepository {
         );
       return { kind: 'ok' };
     });
+  }
+
+  async findCatalogContext(standardId: string): Promise<CatalogContextResult> {
+    const tenantId = this.getTenantId();
+    return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:subject'), (tx) =>
+      this.readCatalogContext(tx, standardId),
+    );
+  }
+
+  async importFromCatalog(
+    standardId: string,
+    plan: (context: CatalogContext) => CatalogImportPlan,
+  ): Promise<CatalogImportResult> {
+    const tenantId = this.getTenantId();
+    return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:subject'), async (tx) => {
+      // Names are not unique: imports of one institute run one after another, so that two at once,
+      // for two classes too, do not each create the same subject.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`subject-import:${tenantId}`}, 0))`,
+      );
+      const context = await this.readCatalogContext(tx, standardId);
+      if (context.kind !== 'ok') return context;
+      const planned = plan(context);
+      if (planned.kind !== 'ok') return planned;
+
+      const created: SubjectRecord[] = [];
+      for (const entry of planned.create) {
+        created.push(
+          await this.insertSubject(tx, {
+            name: entry.name,
+            shortName: entry.shortName,
+            boardCode: entry.boardCode ?? undefined,
+            type: entry.type,
+            isMandatory: entry.isMandatory,
+            hasPractical: entry.hasPractical,
+            theoryMarks: entry.theoryMax,
+            practicalMarks: entry.practicalMax,
+            internalMarks: entry.internalMax,
+            isElective: entry.isElective,
+            electiveGroup: entry.electiveGroup ?? undefined,
+          }),
+        );
+      }
+      await this.linkToStandard(
+        tx,
+        [...created.map((subject) => subject.id), ...planned.linkIds],
+        standardId,
+      );
+      const linked =
+        planned.linkIds.length === 0
+          ? []
+          : ((await tx
+              .select(liveColumns)
+              .from(subjectsLive)
+              .where(inArray(subjectsLive.id, planned.linkIds))
+              .orderBy(asc(subjectsLive.name))) as SubjectRecord[]);
+      return { kind: 'ok', created, linked, alreadyInClass: planned.alreadyInClass };
+    });
+  }
+
+  private async readCatalogContext(
+    tx: DrizzleDB,
+    standardId: string,
+  ): Promise<CatalogContextResult> {
+    const [standard] = await tx
+      .select({ level: standardsLive.numericOrder })
+      .from(standardsLive)
+      .where(eq(standardsLive.id, standardId))
+      .limit(1);
+    if (!standard) return { kind: 'standard_not_found' };
+    const affiliations = await tx
+      .select({ board: instituteAffiliationsLive.board })
+      .from(instituteAffiliationsLive)
+      .where(ne(instituteAffiliationsLive.affiliationStatus, AffiliationStatus.REVOKED))
+      .orderBy(asc(instituteAffiliationsLive.board));
+    const found = await tx
+      .select({
+        id: subjectsLive.id,
+        name: subjectsLive.name,
+        boardCode: subjectsLive.boardCode,
+        linkId: standardSubjectsLive.id,
+      })
+      .from(subjectsLive)
+      .leftJoin(
+        standardSubjectsLive,
+        and(
+          eq(standardSubjectsLive.subjectId, subjectsLive.id),
+          eq(standardSubjectsLive.standardId, standardId),
+        ),
+      );
+    return {
+      kind: 'ok',
+      level: standard.level,
+      boards: affiliations.map(({ board }) => board),
+      subjects: found.map(({ linkId, ...subject }) => ({ ...subject, isInClass: linkId !== null })),
+    };
+  }
+
+  private async insertSubject(tx: DrizzleDB, data: CreateSubjectData): Promise<SubjectRecord> {
+    const { userId } = getRequestContext();
+    const rows = await tx
+      .insert(subjects)
+      .values({
+        tenantId: this.getTenantId(),
+        name: data.name,
+        shortName: data.shortName,
+        boardCode: data.boardCode,
+        type: (data.type as SubjectTypeEnum) ?? 'ACADEMIC',
+        isMandatory: data.isMandatory,
+        hasPractical: data.hasPractical,
+        theoryMarks: data.theoryMarks,
+        practicalMarks: data.practicalMarks,
+        internalMarks: data.internalMarks,
+        isElective: data.isElective,
+        electiveGroup: data.electiveGroup,
+        createdBy: userId,
+        updatedBy: userId,
+      })
+      .returning(writeReturning);
+    return rows[0] as SubjectRecord;
+  }
+
+  /** The subjects and the standard have been read under the institute's own context. */
+  private async linkToStandard(
+    tx: DrizzleDB,
+    subjectIds: string[],
+    standardId: string,
+  ): Promise<void> {
+    if (subjectIds.length === 0) return;
+    const { userId } = getRequestContext();
+    await tx
+      .insert(standardSubjects)
+      .values(
+        subjectIds.map((subjectId) => ({
+          tenantId: this.getTenantId(),
+          subjectId,
+          standardId,
+          createdBy: userId,
+          updatedBy: userId,
+        })),
+      )
+      .onConflictDoNothing();
   }
 
   // Foreign keys accept any institute's row; these reads under RLS do not.

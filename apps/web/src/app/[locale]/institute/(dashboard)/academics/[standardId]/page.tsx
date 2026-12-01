@@ -45,7 +45,6 @@ import {
   BookOpen,
   CalendarClock,
   Check,
-  Download,
   Layers,
   Plus,
   Trash2,
@@ -60,6 +59,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { ClassTeacherCell } from '../class-teacher-cell';
 import { ElectiveSections, ElectiveSectionsSheet } from '../elective-sections';
+import { ImportCatalogButton } from '../import-catalog';
 import {
   type Section,
   type Standard,
@@ -545,7 +545,10 @@ function SubjectsTab({
           <EmptyDescription>{t('noSubjectsDescription')}</EmptyDescription>
         </EmptyHeader>
         <Can I="create" a="Subject">
-          <CreateSubjectDialog standardId={standardId} />
+          <div className="flex flex-wrap justify-center gap-2">
+            <ImportCatalogButton standardId={standardId} />
+            <CreateSubjectDialog standardId={standardId} />
+          </div>
         </Can>
       </Empty>
     );
@@ -555,16 +558,7 @@ function SubjectsTab({
     <div className="space-y-4">
       <div className="flex justify-end gap-2">
         <Can I="create" a="Subject">
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            onClick={() => toast.info(t('importFromCatalog'))}
-            data-testid={instituteAcademics.subjectImportBtn}
-          >
-            <Download className="size-4" />
-            {t('importFromCatalog')}
-          </Button>
+          <ImportCatalogButton standardId={standardId} />
           <CreateSubjectDialog standardId={standardId} />
         </Can>
       </div>

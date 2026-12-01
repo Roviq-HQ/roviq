@@ -381,6 +381,8 @@ export const ErrorCode = {
   STUDENT_NOT_FOUND: 'STUDENT_NOT_FOUND',
   /** Subject not found */
   SUBJECT_NOT_FOUND: 'SUBJECT_NOT_FOUND',
+  /** A chosen subject is not in the catalog of the institute's boards for this class */
+  CATALOG_SUBJECT_NOT_FOUND: 'CATALOG_SUBJECT_NOT_FOUND',
   /** Subscription not found */
   SUBSCRIPTION_NOT_FOUND: 'SUBSCRIPTION_NOT_FOUND',
   /** Subscription plan not found */
@@ -720,6 +722,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   STUDENT_ACADEMIC_NOT_FOUND: HttpStatus.NOT_FOUND,
   STUDENT_NOT_FOUND: HttpStatus.NOT_FOUND,
   SUBJECT_NOT_FOUND: HttpStatus.NOT_FOUND,
+  CATALOG_SUBJECT_NOT_FOUND: HttpStatus.NOT_FOUND,
   SUBSCRIPTION_NOT_FOUND: HttpStatus.NOT_FOUND,
   SUBSCRIPTION_PLAN_NOT_FOUND: HttpStatus.NOT_FOUND,
   TC_NOT_FOUND: HttpStatus.NOT_FOUND,
