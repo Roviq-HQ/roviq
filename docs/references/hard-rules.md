@@ -47,7 +47,8 @@ Keep Linear in sync — update issues/documents/prd/projects when scope changes.
 
 Every security vulnerability found, by any means (code review, audit, test, automated review, report), gets an entry in the Linear document **Security Findings Log** (team Roviq). The log is the history that makes security review possible: what went wrong before, which classes of bug recur, and which fixes must be re-checked.
 
-- Append an `SF-NNN` entry using the template at the top of the document: found (date, how), severity, affected, impact, root cause, fix and the layer it lives in (database, application, both), the test that proves it, issue and PR, status.
+- The log has parts, because a Linear document has a size limit. New entries go to the newest part (now **Security Findings Log, part 2**), numbered on from the one before. "The log" means every part.
+- Append an `SF-NNN` entry using the template at the top of the first part: found (date, how), severity, affected, impact, root cause, fix and the layer it lives in (database, application, both), the test that proves it, issue and PR, status.
 - **Append only.** Never edit or delete an entry. A status change (fixed, merged, reopened, found to be wrong) is a new entry that names the original one.
 - The work on a finding is tracked by an issue written as the next rule says. The entry names the issue; the issue never names the entry.
 - Read the log before a security review and before changing code that an entry names.

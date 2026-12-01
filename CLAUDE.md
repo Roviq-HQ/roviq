@@ -65,7 +65,7 @@ Full text of a rule: `sed -n '/\[TAGID\]/,/^---$/p' docs/references/hard-rules.m
 - [NACPR] [BFCMT] Test fully (automated and in the browser), then commit. See "Finishing a change".
 - [LNFST] Linear first. See "What to work on".
 - [PXERR] A pre-existing bug is fixed now, in its own commit; a bigger one is raised with the user.
-- [SECLG] Every security finding is appended to the Linear document "Security Findings Log" as an `SF-NNN` entry. Append only; a status change is a new entry. Read it before a security review.
+- [SECLG] Every security finding is appended as an `SF-NNN` entry to the newest part of the Linear document "Security Findings Log" (now "Security Findings Log, part 2"). Append only; a status change is a new entry. Read every part before a security review.
 - [SECPV] A security finding is written only in Linear documents. Issue, commit, branch, migration and pull request names are neutral and carry no `SF-NNN`.
 - [RSBFC] Stuck on a library or an error? Look it up (web search and Context7, both) before wrapping it in try-catch.
 - [NTESC] No `any`, `as unknown`, `as never`.
