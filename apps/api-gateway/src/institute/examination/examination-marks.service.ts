@@ -1,5 +1,12 @@
+import { subject } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
-import { BusinessException, ErrorCode, type ResultStatus } from '@roviq/common-types';
+import {
+  type AppAbility,
+  BusinessException,
+  ErrorCode,
+  type ResultStatus,
+  sectionSubjectKey,
+} from '@roviq/common-types';
 import {
   type ComponentMark,
   ExaminationGradingService,
@@ -107,7 +114,11 @@ export class ExaminationMarksService {
    * Bulk-enter marks for an exam. Only allowed while the exam is in MARKS_ENTRY;
    * every mark is validated against its schedule's max (and non-negative).
    */
-  async enterMarks(examId: string, marks: UpsertExamMarkData[]): Promise<ExamMarkRecord[]> {
+  async enterMarks(
+    examId: string,
+    marks: UpsertExamMarkData[],
+    ability: AppAbility,
+  ): Promise<ExamMarkRecord[]> {
     const exam = await this.requireExam(examId);
     if (exam.status !== 'MARKS_ENTRY') {
       throw new BusinessException(
@@ -116,15 +127,17 @@ export class ExaminationMarksService {
       );
     }
     const schedules = await this.repo.findSchedulesByExam(examId);
-    const maxById = new Map(schedules.map((s) => [s.id, Number(s.maxMarks)]));
+    const scheduleById = new Map(schedules.map((s) => [s.id, s]));
     for (const m of marks) {
-      const max = maxById.get(m.examScheduleId);
-      if (max === undefined) {
+      const schedule = scheduleById.get(m.examScheduleId);
+      if (!schedule) {
         throw new BusinessException(
           ErrorCode.EXAM_INVALID_CONFIG,
           'Schedule does not belong to this exam',
         );
       }
+      this.assertMayEnterMarks(ability, schedule);
+      const max = Number(schedule.maxMarks);
       if (m.obtainedMarks != null && (m.obtainedMarks < 0 || m.obtainedMarks > max)) {
         throw new BusinessException(
           ErrorCode.EXAM_MARKS_OUT_OF_RANGE,
@@ -134,15 +147,30 @@ export class ExaminationMarksService {
     }
     // Every row before the first write: a mark for a student outside the paper's section, or
     // of another institute, must not be stored and must not let earlier rows through.
-    const sectionBySchedule = new Map(schedules.map((s) => [s.id, s.sectionId]));
     await this.assertStudentsOnRoster(
       exam.academicYearId,
       marks.map((m) => ({
-        sectionId: sectionBySchedule.get(m.examScheduleId),
+        sectionId: scheduleById.get(m.examScheduleId)?.sectionId,
         studentId: m.studentId,
       })),
     );
     return this.repo.upsertMarks(marks);
+  }
+
+  /** Refuses a paper of a subject the caller does not teach in its section (ROV-339). */
+  private assertMayEnterMarks(
+    ability: AppAbility,
+    paper: Pick<ExamScheduleRecord, 'sectionId' | 'subjectId'> | null,
+  ): void {
+    const record = subject('Exam', {
+      sectionSubject: paper && sectionSubjectKey(paper.sectionId, paper.subjectId),
+    });
+    if (!ability.can('enter_marks', record)) {
+      throw new BusinessException(
+        ErrorCode.FORBIDDEN,
+        'Not authorized to enter marks for this subject in this section',
+      );
+    }
   }
 
   /** Each student must be enrolled in the section their row is for, in the exam's year. */
@@ -259,6 +287,7 @@ export class ExaminationMarksService {
   /** Bulk-enter NEP topic-wise competency assessments. */
   async upsertTopicAssessments(
     data: UpsertTopicAssessmentData[],
+    ability: AppAbility,
   ): Promise<ExamTopicAssessmentRecord[]> {
     await assertExamRefs(this.repo, {
       scheduleIds: data.map((row) => row.examScheduleId),
@@ -272,6 +301,7 @@ export class ExaminationMarksService {
       if (!schedule || !exam) {
         throw new BusinessException(ErrorCode.EXAM_SCHEDULE_NOT_FOUND, 'Datesheet row not found');
       }
+      this.assertMayEnterMarks(ability, schedule);
       yearBySchedule.set(scheduleId, {
         sectionId: schedule.sectionId,
         academicYearId: exam.academicYearId,
@@ -294,7 +324,10 @@ export class ExaminationMarksService {
   /** Bulk-enter co-scholastic grades for a term. */
   async upsertCoScholasticAssessments(
     data: UpsertCoScholasticAssessmentData[],
+    ability: AppAbility,
   ): Promise<CoScholasticAssessmentRecord[]> {
+    // A grade of no subject: a rule on (section, subject) pairs admits none of them.
+    this.assertMayEnterMarks(ability, null);
     await assertExamRefs(this.repo, {
       coScholasticAreaIds: data.map((row) => row.coScholasticAreaId),
       examTermIds: data.map((row) => row.examTermId),

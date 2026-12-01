@@ -5158,12 +5158,20 @@ type Mutation {
 
   """Enroll a student in a section with capacity check"""
   enrollStudent(input: EnrollStudentInput!): ID!
+
+  """
+  Bulk-enter co-scholastic grades. A grade has no subject, so a subject teacher enters none.
+  """
   enterCoScholasticAssessments(input: EnterCoScholasticInput!): Int!
 
-  """Bulk-enter marks; returns the count saved."""
+  """
+  Bulk-enter marks; returns the count saved. A subject teacher enters marks only for the subjects of their active timetable, in those sections.
+  """
   enterExamMarks(input: EnterMarksInput!): Int!
 
-  """Bulk-enter NEP topic competency assessments."""
+  """
+  Bulk-enter NEP topic competency assessments. A subject teacher enters them only for the subjects of their active timetable, in those sections.
+  """
   enterTopicAssessments(input: EnterTopicAssessmentsInput!): Int!
   exchangeImpersonationCode(code: String!): ImpersonationAuthPayload!
 

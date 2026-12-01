@@ -43,6 +43,8 @@ export const AppAction = {
   Replay: 'replay',
   /** Withdraw (cancel) an application, e.g. a leave. Applicants hold it for their own pending ones. */
   Withdraw: 'withdraw',
+  /** Enter marks and assessments of an exam, apart from running it (create, schedule, lock, publish) */
+  EnterMarks: 'enter_marks',
 } as const;
 
 export type AppAction = (typeof AppAction)[keyof typeof AppAction];
@@ -167,6 +169,11 @@ export type AppSubject = (typeof AppSubject)[keyof typeof AppSubject];
 
 // The ability type used across backend and frontend
 export type AppAbility = MongoAbility<[AppAction, AppSubject | ForcedSubject<AppSubject>]>;
+
+/** The value of the `sectionSubject` condition field: one subject taught in one section. */
+export function sectionSubjectKey(sectionId: string, subjectId: string): string {
+  return `${sectionId}:${subjectId}`;
+}
 
 // Raw rule shape stored in DB and sent to frontend
 export type AbilityRule = RawRuleOf<AppAbility>;
@@ -655,7 +662,14 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
       subject: 'Student',
       conditions: { sectionId: { $in: '$user.assignedSections' } },
     },
-    { action: 'manage', subject: 'Exam' },
+    { action: 'read', subject: 'Exam' },
+    // Marks of the (section, subject) pairs the teacher has in an active timetable. Running an
+    // exam belongs to the roles with `manage Exam` (ROV-339).
+    {
+      action: 'enter_marks',
+      subject: 'Exam',
+      conditions: { sectionSubject: { $in: '$user.assignedSectionSubjects' } },
+    },
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Standard' },
     { action: 'read', subject: 'Subject' },

@@ -53,13 +53,14 @@ export class AbilityFactory {
       const conditions = JSON.stringify(rule.conditions ?? {});
       return (
         conditions.includes('$user.assignedSections') ||
+        conditions.includes('$user.assignedSectionSubjects') ||
         conditions.includes('$user.linkedStudentIds')
       );
     });
     const assignments =
       user.scope === 'institute' && user.tenantId && needsAssignments
         ? await this.membershipAbilityRepo.findReadAssignments(user.membershipId, user.tenantId)
-        : { assignedSections: [], linkedStudentIds: [] };
+        : { assignedSections: [], assignedSectionSubjects: [], linkedStudentIds: [] };
 
     // Assignments come from current database state, not token or client claims.
     const context: UserContext = {
@@ -67,6 +68,7 @@ export class AbilityFactory {
       membershipId: user.membershipId,
       tenantId: user.tenantId,
       assignedSections: assignments.assignedSections,
+      assignedSectionSubjects: assignments.assignedSectionSubjects,
       linkedStudentIds: assignments.linkedStudentIds,
       assignedSubjects: user.assignedSubjects,
       assignedDepartments: user.assignedDepartments,

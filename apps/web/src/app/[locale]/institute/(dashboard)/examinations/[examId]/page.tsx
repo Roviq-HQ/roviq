@@ -1,5 +1,7 @@
 'use client';
 
+import { subject } from '@casl/ability';
+import { sectionSubjectKey } from '@roviq/common-types';
 import { Link, useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   AlertDialog,
@@ -616,7 +618,7 @@ function DatesheetList({
                     <TableCell className="tabular-nums">{row.maxMarks}</TableCell>
                     <TableCell className="text-end">
                       {examStatus === 'MARKS_ENTRY' && (
-                        <Can I="update" a="Exam">
+                        <Can I="enter_marks" this={marksSubject(row)}>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -677,6 +679,11 @@ function DatesheetList({
       </Can>
     </div>
   );
+}
+
+// What the server checks for a paper's marks: the caller teaches its subject in its section.
+function marksSubject(row: ExamSchedule) {
+  return subject('Exam', { sectionSubject: sectionSubjectKey(row.sectionId, row.subjectId) });
 }
 
 // A teacher reads the datesheet as a poster: rows = sections (grouped by class),

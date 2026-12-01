@@ -1,3 +1,4 @@
+import { subject } from '@casl/ability';
 import { DEFAULT_ROLE_ABILITIES } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import type Redis from 'ioredis';
@@ -166,6 +167,7 @@ describe('AbilityFactory', () => {
       mockMembershipAbilityRepo.findAbilities.mockResolvedValue({ abilities: [] });
       mockMembershipAbilityRepo.findReadAssignments.mockResolvedValue({
         assignedSections: ['assigned-section'],
+        assignedSectionSubjects: [],
         linkedStudentIds: [],
       });
       const ability = await factory.createForUser({
@@ -185,6 +187,42 @@ describe('AbilityFactory', () => {
         'tenant-1',
       );
       expect(ability.rules[0].conditions).toEqual({ sectionId: { $in: ['assigned-section'] } });
+    });
+
+    it('resolves the taught (section, subject) pairs from the database', async () => {
+      mockRedis.get.mockResolvedValue(
+        JSON.stringify([
+          {
+            action: 'enter_marks',
+            subject: 'Exam',
+            conditions: { sectionSubject: { $in: '$user.assignedSectionSubjects' } },
+          },
+        ]),
+      );
+      mockMembershipAbilityRepo.findAbilities.mockResolvedValue({ abilities: [] });
+      mockMembershipAbilityRepo.findReadAssignments.mockResolvedValue({
+        assignedSections: ['section-1'],
+        assignedSectionSubjects: ['section-1:subject-1'],
+        linkedStudentIds: [],
+      });
+
+      const ability = await factory.createForUser({
+        userId: 'user-1',
+        scope: 'institute',
+        tenantId: 'tenant-1',
+        membershipId: 'membership-1',
+        roleId: 'role-1',
+      });
+
+      expect(
+        ability.can('enter_marks', subject('Exam', { sectionSubject: 'section-1:subject-1' })),
+      ).toBe(true);
+      expect(
+        ability.can('enter_marks', subject('Exam', { sectionSubject: 'section-1:subject-2' })),
+      ).toBe(false);
+      expect(
+        ability.can('enter_marks', subject('Exam', { sectionSubject: 'section-2:subject-1' })),
+      ).toBe(false);
     });
 
     it('should combine role abilities and user abilities', async () => {

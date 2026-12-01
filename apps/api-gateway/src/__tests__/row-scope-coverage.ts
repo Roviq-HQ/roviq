@@ -150,6 +150,18 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     spec: 'apps/api-gateway/src/institute/data-erasure/__tests__/data-erasure-requests.integration.spec.ts',
   },
   // apps/api-gateway/src/institute/examination
+  enterCoScholasticAssessments: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/examination/__tests__/exam-marks-authorization.integration.spec.ts',
+  },
+  enterExamMarks: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/examination/__tests__/exam-marks-authorization.integration.spec.ts',
+  },
+  enterTopicAssessments: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/examination/__tests__/exam-marks-authorization.integration.spec.ts',
+  },
   myReportCards: {
     how: 'token',
     spec: 'apps/api-gateway/src/institute/examination/__tests__/report-card-own-access.integration.spec.ts',

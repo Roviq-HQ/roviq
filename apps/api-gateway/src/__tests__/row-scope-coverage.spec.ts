@@ -113,6 +113,9 @@ const USER = {
   assignedSubjects: ['00000000-0000-7000-8000-000000000005'],
   assignedDepartments: ['00000000-0000-7000-8000-000000000006'],
   linkedStudentIds: ['00000000-0000-7000-8000-000000000007'],
+  assignedSectionSubjects: [
+    '00000000-0000-7000-8000-000000000004:00000000-0000-7000-8000-000000000005',
+  ],
 };
 
 const dialect = new PgDialect();
@@ -147,6 +150,8 @@ const EVALUATORS: Readonly<
   DataErasureRequest: { predicate: (ability, action) => erasureRequestInScope(ability, action) },
   // `ConsentService.consentStatusForStudent` checks `subject('Consent', { studentProfileId })`.
   Consent: { fields: ['studentProfileId'] },
+  // `ExaminationMarksService.assertMayEnterMarks` checks `subject('Exam', { sectionSubject })`.
+  Exam: { fields: ['sectionSubject'] },
 };
 
 /** Subjects whose conditional rules no institute operation is guarded by; see the test below. */
