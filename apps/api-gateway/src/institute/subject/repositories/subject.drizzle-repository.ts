@@ -360,7 +360,7 @@ export class SubjectDrizzleRepository extends SubjectRepository {
       // A subject being deleted is waited for, and no other can be until the links are written.
       await tx
         .select({ id: subjects.id })
-        .from(subjects)
+        .from(subjects) // allow-base-read: the rows are locked; the filter is the view's
         .where(isNull(subjects.deletedAt))
         .orderBy(asc(subjects.id))
         .for('no key update');
