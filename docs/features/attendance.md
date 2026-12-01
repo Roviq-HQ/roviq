@@ -124,7 +124,7 @@ Defaults come from `DEFAULT_ROLE_ABILITIES` in `libs/shared/common-types/src/lib
 | `principal` | `manage` | `manage` | `manage` |
 | `vice_principal` | `manage` | `manage` | `manage` |
 | `class_teacher` | `manage` where `sectionId ∈ user.assignedSections` | `read` | `read` |
-| `subject_teacher` | `manage` where `sectionId ∈ user.assignedSections` (same condition as class_teacher) | `read` | `read` |
+| `subject_teacher` | — | `create`, `read` and (while pending) `withdraw`, own leaves only | `read` |
 | `admin_clerk` | — | `create`, `read` | `read` |
 | `student` | `read` where `studentId = ${user.id}` | `create`, `read` where `userId = $user.sub` | `read` |
 | `parent` | `read` | `read` | `read` |
