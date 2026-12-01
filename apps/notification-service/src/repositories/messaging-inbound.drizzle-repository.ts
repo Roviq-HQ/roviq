@@ -17,6 +17,23 @@ import type { InboundPerson, ReceiptInput, ReceiptResult, WrittenDelivery } from
 
 const ORIGIN = 'repository:messaging-inbound';
 
+/** What a report's row copies from the message's SENT row. */
+const sentColumns = {
+  scope: notificationDeliveries.scope,
+  tenantId: notificationDeliveries.tenantId,
+  resellerId: notificationDeliveries.resellerId,
+  notificationId: notificationDeliveries.notificationId,
+  recipientUserId: notificationDeliveries.recipientUserId,
+  type: notificationDeliveries.type,
+  channel: notificationDeliveries.channel,
+  provider: notificationDeliveries.provider,
+  attempt: notificationDeliveries.attempt,
+  senderId: notificationDeliveries.senderId,
+  templateCategory: notificationDeliveries.templateCategory,
+  providerMessageId: notificationDeliveries.providerMessageId,
+  flowId: notificationDeliveries.flowId,
+};
+
 @Injectable()
 export class MessagingInboundDrizzleRepository extends MessagingInboundRepository {
   constructor(@Inject(DRIZZLE_DB) private readonly db: DrizzleDB) {
@@ -32,7 +49,7 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
         eq(notificationDeliveries.providerMessageId, input.providerMessageId),
       );
       const [sent] = await tx
-        .select()
+        .select(sentColumns)
         .from(notificationDeliveries)
         .where(and(ofMessage, eq(notificationDeliveries.status, 'SENT')))
         .limit(1);
