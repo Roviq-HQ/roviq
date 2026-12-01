@@ -7,7 +7,7 @@ import { messagingSenders } from './messaging-senders';
 /**
  * A person asked a sender to stop, or to start again. Append-only and platform role only: no
  * role updates or deletes a row, and request roles hold no right on the table. The latest row
- * of a person decides; no row means messages may be sent. The inbound event can arrive without
+ * of a person and scope decides; no row means messages may be sent. The inbound event can arrive without
  * a phone number, so the provider's user id is kept beside it.
  */
 export const messagingOptOuts = pgTable(
@@ -20,6 +20,11 @@ export const messagingOptOuts = pgTable(
     channel: notificationChannel().notNull(),
     /** `STOP`: send nothing more. `START`: the person asked to get messages again. */
     action: text().default('STOP').notNull(),
+    /**
+     * `ALL`: every message, as STOP and START ask. `MARKETING`: only marketing-category templates,
+     * as the person chose in the app (ROV-334). The latest row of each scope decides on its own.
+     */
+    scope: text().default('ALL').notNull(),
     /** With country code, e.g. '+919876543210'. */
     recipientPhone: text('recipient_phone'),
     providerUserId: text('provider_user_id'),
@@ -27,6 +32,7 @@ export const messagingOptOuts = pgTable(
   },
   (table) => [
     check('chk_messaging_opt_outs_action', sql`"action" IN ('STOP', 'START')`),
+    check('chk_messaging_opt_outs_scope', sql`"scope" IN ('ALL', 'MARKETING')`),
     check(
       'chk_messaging_opt_outs_recipient',
       sql`"recipient_phone" IS NOT NULL OR "provider_user_id" IS NOT NULL`,

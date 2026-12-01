@@ -124,6 +124,7 @@ grant  | roviq_app | leaves | UPDATE | *
 grant  | roviq_app | memberships | INSERT | *
 grant  | roviq_app | memberships | SELECT | *
 grant  | roviq_app | memberships | UPDATE | *
+grant  | roviq_app | messaging_account_events | SELECT | *
 grant  | roviq_app | messaging_senders | SELECT | *
 grant  | roviq_app | messaging_templates | SELECT | *
 grant  | roviq_app | notification_deliveries | SELECT | *
@@ -596,6 +597,10 @@ policy | memberships | memberships_app_insert | roviq_app | INSERT | using:  | c
 policy | memberships | memberships_app_select | roviq_app | SELECT | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: 
 policy | memberships | memberships_app_update | roviq_app | UPDATE | using: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid) | check: (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)
 policy | memberships | memberships_reseller_read | roviq_reseller | SELECT | using: (tenant_id IN ( SELECT institutes.id FROM institutes WHERE (institutes.reseller_id = (current_setting('app.current_reseller_id'::text, true))::uuid))) | check: 
+policy | messaging_account_events | messaging_account_events_admin_insert | roviq_admin | INSERT | using:  | check: true
+policy | messaging_account_events | messaging_account_events_admin_select | roviq_admin | SELECT | using: true | check: 
+policy | messaging_account_events | messaging_account_events_app_select | roviq_app | SELECT | using: (provider_account_id IN ( SELECT s.provider_account_id FROM messaging_senders s WHERE (((s.scope)::text = 'institute'::text) AND (s.deleted_at IS NULL) AND (s.tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)))) | check: 
+policy | messaging_account_events | messaging_account_events_reseller_none | roviq_reseller | SELECT | using: false | check: 
 policy | messaging_inbound_events | messaging_inbound_events_admin_insert | roviq_admin | INSERT | using:  | check: true
 policy | messaging_inbound_events | messaging_inbound_events_admin_select | roviq_admin | SELECT | using: true | check: 
 policy | messaging_opt_outs | messaging_opt_outs_admin_insert | roviq_admin | INSERT | using:  | check: true

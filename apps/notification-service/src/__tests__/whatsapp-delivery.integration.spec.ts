@@ -54,6 +54,7 @@ import { NotificationWriteDrizzleRepository } from '../repositories/notification
 import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
 import type { Audience } from '../repositories/types';
 import { FlowArrivals } from '../services/flow-arrivals.service';
+import type { MessagingAccountEvents } from '../services/messaging-account-events.service';
 import type { TemplateSyncStarter } from '../services/template-sync-starter.service';
 import {
   AUTO_REPLY,
@@ -398,6 +399,9 @@ describe('WhatsApp delivery and webhook (integration)', () => {
       new NotificationMetrics(),
       ...noDeliveryLimits(),
     );
+    const accountEvents = createMock<MessagingAccountEvents>({
+      handle: vi.fn().mockResolvedValue(undefined),
+    });
     controller = new WhatsAppWebhookController(
       cloud,
       new WhatsAppWebhookService(
@@ -411,6 +415,8 @@ describe('WhatsApp delivery and webhook (integration)', () => {
         new TemplateSendability(templateRows),
         createMock<TemplateSyncStarter>(),
       ),
+      accountEvents,
+      new NotificationMetrics(),
     );
   }, PLATFORM_SENDER_LOCK_WAIT_MS);
 
@@ -726,6 +732,8 @@ describe('WhatsApp delivery and webhook (integration)', () => {
       const off = new WhatsAppWebhookController(
         new WhatsAppCloud(new ConfigService({ NOTIFICATION_WHATSAPP_PROVIDER: 'log' })),
         createMock<WhatsAppWebhookService>(),
+        createMock<MessagingAccountEvents>(),
+        new NotificationMetrics(),
       );
       await expect(
         off.receive(createMock<RawBodyRequest<Request>>({ rawBody: Buffer.from('{}') }), 'x'),

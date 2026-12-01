@@ -1206,6 +1206,62 @@ describe('admin messaging senders (integration)', () => {
       }
     });
 
+    it("should show what the provider reports about the sender, with its account's newest event", async () => {
+      const account = `9${Date.now()}`;
+      const sender = await registerOk({
+        tenantId: instB.tenantId,
+        providerNumberId: providerNumber(),
+        displayNumber: '+919800000045',
+        accessToken: newToken(),
+        dailyCap: 1000,
+        providerAccountId: account,
+      });
+      const REPORTS = `query { adminMessagingSenders { id qualityRating providerDailyLimit
+        latestAccountEvent { field kind alert receivedAt } } }`;
+      const read = async (token: string) => {
+        const res = await gql<{ adminMessagingSenders: Array<{ id: string }> }>(REPORTS, token);
+        return {
+          row: res.data?.adminMessagingSenders.find(({ id }) => id === sender.id),
+          code: res.errors?.[0]?.extensions?.code,
+        };
+      };
+      expect((await read(adminToken)).row).toEqual({
+        id: sender.id,
+        qualityRating: null,
+        providerDailyLimit: null,
+        latestAccountEvent: null,
+      });
+      await superPool.query(
+        `UPDATE messaging_senders SET quality_rating = 'RED', provider_daily_limit = 250 WHERE id = $1`,
+        [sender.id],
+      );
+      await superPool.query(
+        `INSERT INTO messaging_account_events
+           (provider_account_id, field, kind, event_key, alert, received_at)
+         VALUES ($1, 'account_update', 'ACCOUNT_VIOLATION', 'k1', 'WARNING', now() - interval '1 hour'),
+                ($1, 'security', 'PIN_CHANGED', 'k2', 'SECURITY', now())`,
+        [account],
+      );
+      try {
+        expect((await read(adminToken)).row).toEqual({
+          id: sender.id,
+          qualityRating: 'RED',
+          providerDailyLimit: 250,
+          latestAccountEvent: {
+            field: 'security',
+            kind: 'PIN_CHANGED',
+            alert: 'SECURITY',
+            receivedAt: expect.any(String),
+          },
+        });
+      } finally {
+        await superPool.query(
+          'DELETE FROM messaging_account_events WHERE provider_account_id = $1',
+          [account],
+        );
+      }
+    });
+
     it('should ask for a sync on request, and refuse a role that may only read senders', async () => {
       const sender = await registerOk({
         tenantId: instA.tenantId,

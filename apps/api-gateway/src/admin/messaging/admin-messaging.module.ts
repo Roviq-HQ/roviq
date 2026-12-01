@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MessagingTokenCipher } from '@roviq/crypto';
+import { AccountEventLoaders } from './account-event.loaders';
 import { AdminMessagingResolver } from './admin-messaging.resolver';
 import { AdminMessagingService } from './admin-messaging.service';
+import { AdminMessagingSenderFieldResolver } from './admin-messaging-sender-field.resolver';
 import { AdminMessagingRepositoryModule } from './repositories/admin-messaging-repository.module';
 import { WhatsAppAccountCheck } from './whatsapp-account-check';
 
@@ -22,6 +24,8 @@ import { WhatsAppAccountCheck } from './whatsapp-account-check';
     },
     AdminMessagingService,
     AdminMessagingResolver,
+    AdminMessagingSenderFieldResolver,
+    AccountEventLoaders,
   ],
 })
 export class AdminMessagingModule {}

@@ -1,5 +1,6 @@
 import type { MessagingSenderStatus, PlatformContext } from '@roviq/common-types';
 import type {
+  MessagingAccountEventRecord,
   MessagingSenderRecord,
   MessagingTemplateRecord,
   RegisterMessagingSenderData,
@@ -52,6 +53,12 @@ export abstract class AdminMessagingRepository {
 
   /** The sender's stored token, encrypted; null when the sender is gone. Never returned by the API. */
   abstract findTokenEncrypted(ctx: PlatformContext, id: string): Promise<Buffer | null>;
+
+  /** The newest event of each of the accounts that has one (ROV-334). */
+  abstract latestAccountEvents(
+    ctx: PlatformContext,
+    providerAccountIds: readonly string[],
+  ): Promise<MessagingAccountEventRecord[]>;
 
   /** The template rows of one provider account (ROV-333), by name then language. */
   abstract listTemplates(

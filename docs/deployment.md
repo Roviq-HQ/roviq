@@ -392,10 +392,11 @@ enforced yet.
 
 Every 15 minutes the notification service sends a test message (the canary, type
 `DELIVERY_CANARY`) on each channel listed, through the same providers as every message
-(ROV-329). The ten `notification_*` alerts in `docker/openobserve/alerts/` page when the
+(ROV-329). The fifteen `notification_*` alerts in `docker/openobserve/alerts/` page when the
 canary stops reaching the provider, the failure rate rises, a sender is blocked, a circuit
-breaker opens, events wait or the service stops, and raise a ticket for dead letters, skipped
-messages and a WhatsApp template the provider refused or changed;
+breaker opens, events wait, the service stops, or the provider restricts an account, flags a
+number or reports a changed PIN, and raise a ticket for dead letters, skipped messages, a WhatsApp
+template the provider refused or changed and the provider's other notices;
 [Notification delivery alerts](runbooks/notification-delivery.md) says what to check for each.
 
 | Variable | Value |
@@ -449,12 +450,47 @@ sender exists.
 | `MESSAGING_ENCRYPTION_KEY` | notification-service and api-gateway | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key |
 
 **Webhook.** Route `GET` and `POST /webhooks/whatsapp` of a public host to the notification
-service, and nothing else of that service. Register the address with the provider for the
-`messages` field and the template fields `message_template_status_update`,
-`template_category_update`, `message_template_quality_update`,
-`message_template_components_update` and `template_correct_category_detection`. Every call is checked against `WHATSAPP_APP_SECRET` over the raw body before
-it is parsed; a call that fails the check gets 401 and changes nothing. The proxy must pass the
-body through unchanged.
+service, and nothing else of that service. Register the address with the provider and subscribe
+exactly these fields:
+
+<!-- webhook-fields:start -->
+- `messages`: delivery reports, STOP and START
+- `message_template_status_update`, `template_category_update`,
+  `message_template_quality_update`, `message_template_components_update`,
+  `template_correct_category_detection`: the templates
+- `phone_number_quality_update`: a number's quality and messaging limit
+- `account_update`, `account_alerts`, `account_review_update`, `business_status_update`,
+  `business_capability_update`: restrictions, warnings and limits of the account and the business
+- `phone_number_name_update`: a display name was approved or rejected
+- `security`: a number's two-step PIN was changed or removed
+- `user_preferences`: a person stopped or resumed marketing messages
+<!-- webhook-fields:end -->
+
+Leave every other field unsubscribed: several carry people's messages and call records, which the
+service has no use for. A change of a field without a handler is answered 200 and counted in
+`notification_webhook_ignored` (label `field`); its value is not read, stored or logged. Every
+call is checked against `WHATSAPP_APP_SECRET` over the raw body before it is parsed; a call that
+fails the check gets 401 and changes nothing. The proxy must pass the body through unchanged.
+
+**Check the subscription** after registering the address and after any change in the provider's
+console, by hand: the provider lists the subscribed fields per app in its developer dashboard
+(the service has no app token to read the list with). Compare them with the list above, and look
+at `notification_webhook_ignored`: a field counted there is subscribed and should not be.
+
+**Accounts and numbers.** What the provider reports about an account with a live sender, or about
+one of its numbers, is kept in `messaging_account_events` (append-only; code words and numbers
+only) and acted on once, however often it is repeated:
+
+- A restriction of sending, a ban, a deleted or rejected account or a disabled business sets every
+  sender of the account `BLOCKED` and opens their breakers. An institute's messages then go through
+  the platform's sender. When the end is reported the senders stay `BLOCKED`: a platform admin
+  activates them. A restriction that leaves sending alone (calls, adding numbers) is kept and
+  raises a ticket.
+- A number's quality and the provider's daily limit are stored on the sender. It sends up to the
+  lower of `dailyCap` and the provider's limit; a higher limit never raises `dailyCap`.
+- A changed or removed PIN raises an alert: nobody changes it through the product.
+- A person who stops marketing messages from a number gets no template approved as marketing from
+  it; every other message still reaches them.
 
 **Templates.** A business may start a conversation only with a template approved in advance,
 on the provider account of the number that sends it. The notification service registers them
@@ -491,11 +527,12 @@ messages each institute sent in a month by template category.
 1. No active sender: skipped (`no_provider`). No approved template: skipped (`no_template`).
 2. The person's latest request to that number was STOP (or a Hindi equivalent): skipped
    (`opted_out`). This stops every WhatsApp message, security alerts included; those still go
-   by email, push and in the app. Sending START lifts it. A request belongs to the number, so
+   by email, push and in the app. Sending START lifts it. A person who stopped marketing messages
+   is refused a marketing template the same way, and nothing else. A request belongs to the number, so
    it survives the sender being removed and registered again.
 3. Quiet hours, 21:00 to 07:00 in the institute's timezone: a non-critical message waits until
    07:00. Critical messages (security alerts) are sent at once.
-4. The sender reached its daily cap in the last 24 hours, or the institute reached its share of
+4. The sender reached its daily cap (or the provider's lower limit) in the last 24 hours, or the institute reached its share of
    the platform's sender: a non-critical message is skipped (`sender_cap`), a critical one waits
    and tries again every hour. Platform users who may manage senders are told by email and in
    the app at 50, 60, 70, 80, 90 and 100% of either limit, each once a day (ROV-331).

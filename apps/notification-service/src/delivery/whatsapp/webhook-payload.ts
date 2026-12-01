@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { type InboundIntent, intentOf } from './stop-words';
+import type { WebhookChange } from './webhook-changes';
 
 /** A delivery report for a message this service sent. */
 export interface InboundReceipt {
@@ -46,35 +47,13 @@ const messageSchema = z.looseObject({
   button: z.looseObject({ text: z.string().optional() }).optional(),
 });
 
-const payloadSchema = z.looseObject({
-  entry: z
-    .array(
-      z.looseObject({
-        changes: z
-          .array(
-            z.looseObject({
-              field: z.string().optional(),
-              value: z
-                .looseObject({
-                  metadata: z.looseObject({ phone_number_id: z.string().min(1) }).optional(),
-                  contacts: z
-                    .array(
-                      z.looseObject({
-                        wa_id: z.string().optional(),
-                        user_id: z.string().optional(),
-                      }),
-                    )
-                    .optional(),
-                  statuses: z.array(z.unknown()).optional(),
-                  messages: z.array(z.unknown()).optional(),
-                })
-                .optional(),
-            }),
-          )
-          .optional(),
-      }),
-    )
+const valueSchema = z.looseObject({
+  metadata: z.looseObject({ phone_number_id: z.string().min(1) }),
+  contacts: z
+    .array(z.looseObject({ wa_id: z.string().optional(), user_id: z.string().optional() }))
     .optional(),
+  statuses: z.array(z.unknown()).optional(),
+  messages: z.array(z.unknown()).optional(),
 });
 
 const RECEIPT_STATUSES = ['sent', 'delivered', 'read', 'failed'] as const;
@@ -82,7 +61,7 @@ const isReceiptStatus = (s: string): s is InboundReceipt['status'] =>
   (RECEIPT_STATUSES as readonly string[]).includes(s);
 
 /** The provider writes a number as digits with country code; ours carry a plus sign. */
-const toPhone = (digits: string | undefined): string | null =>
+export const toPhone = (digits: string | undefined): string | null =>
   digits && /^\d{6,15}$/.test(digits) ? `+${digits}` : null;
 
 function toReceipt(raw: unknown): InboundReceipt | null {
@@ -117,23 +96,20 @@ function toMessage(raw: unknown, contact: Contact | undefined): InboundMessage |
 const present = <T>(value: T | null): value is T => value !== null;
 
 /**
- * Reduces a webhook body to what is acted on. Anything not understood is dropped, never
- * thrown on: the provider adds fields and event kinds without notice. A tenant id is never
- * read from the body.
+ * The messages and delivery reports among a webhook call's changes. Anything not understood is
+ * dropped, never thrown on: the provider adds fields and event kinds without notice. A tenant id
+ * is never read from the body.
  */
-export function parseWebhookPayload(body: unknown): InboundBatch[] {
-  const payload = payloadSchema.safeParse(body);
-  if (!payload.success) return [];
-  const batches: InboundBatch[] = [];
-  const changes = (payload.data.entry ?? []).flatMap((entry) => entry.changes ?? []);
-  for (const { field, value } of changes) {
-    if (field !== 'messages' || !value?.metadata) continue;
-    const contact = value.contacts?.[0];
-    const receipts = (value.statuses ?? []).map(toReceipt).filter(present);
-    const messages = (value.messages ?? []).map((raw) => toMessage(raw, contact)).filter(present);
-    if (receipts.length > 0 || messages.length > 0) {
-      batches.push({ providerNumberId: value.metadata.phone_number_id, receipts, messages });
-    }
-  }
-  return batches;
+export function parseMessageBatches(changes: readonly WebhookChange[]): InboundBatch[] {
+  return changes.flatMap(({ field, value: raw }) => {
+    if (field !== 'messages') return [];
+    const parsed = valueSchema.safeParse(raw);
+    if (!parsed.success) return [];
+    const { metadata, contacts, statuses = [], messages: inbound = [] } = parsed.data;
+    const contact = contacts?.[0];
+    const receipts = statuses.map(toReceipt).filter(present);
+    const messages = inbound.map((message) => toMessage(message, contact)).filter(present);
+    if (receipts.length === 0 && messages.length === 0) return [];
+    return [{ providerNumberId: metadata.phone_number_id, receipts, messages }];
+  });
 }

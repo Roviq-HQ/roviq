@@ -6,6 +6,8 @@ import {
   type ObservableResult,
 } from '@opentelemetry/api';
 import {
+  MESSAGING_ACCOUNT_ALERT_VALUES,
+  type MessagingAccountAlert,
   MessagingSenderStatus,
   NOTIFICATION_CHANNEL_VALUES,
   type NotificationChannel,
@@ -17,6 +19,10 @@ import {
   DeliveryStatsRepository,
   type SkippedCount,
 } from '../repositories/delivery-stats.repository';
+import {
+  type AccountAlertCount,
+  MessagingAccountRepository,
+} from '../repositories/messaging-account.repository';
 import { MessagingSenderRepository } from '../repositories/messaging-sender.repository';
 import {
   type AccountTemplateProblems,
@@ -33,6 +39,9 @@ import {
 
 /** The span `notification.skipped.recent` counts over. */
 export const SKIPPED_RECENT_WINDOW_MS = 15 * 60_000;
+
+/** The span `notification.account.events.recent` counts over. */
+export const ACCOUNT_EVENTS_RECENT_WINDOW_MS = 15 * 60_000;
 
 /** One breaker and the labels it is counted under. */
 export interface BreakerTarget {
@@ -132,10 +141,20 @@ export function templateProblemReadings(
   }));
 }
 
+/** Every alert is reported, 0 included, so a rule on it clears once its events leave the window. */
+export function accountEventReadings(
+  counts: readonly AccountAlertCount[],
+): Array<{ alert: MessagingAccountAlert; count: number }> {
+  return MESSAGING_ACCOUNT_ALERT_VALUES.map((alert) => ({
+    alert,
+    count: counts.reduce((sum, row) => (row.alert === alert ? sum + row.count : sum), 0),
+  }));
+}
+
 /**
  * Read on each metric export from Redis and the database, so a restart loses nothing:
  * `notification.breaker.open` and `notification.sender.blocked` (conditions that last) and
- * `notification.skipped.recent` (skips in the last 15 minutes). Every instance reports the same
+ * `notification.skipped.recent` and `notification.account.events.recent` (the last 15 minutes). Every instance reports the same
  * shared state, so a rule takes the `max` over instances. With telemetry off nothing is read.
  */
 @Injectable()
@@ -160,24 +179,34 @@ export class NotificationStateGauges implements OnModuleInit, OnModuleDestroy {
     { description: 'WhatsApp templates that cannot be sent as defined, per reason (ROV-333)' },
   );
 
+  private readonly accountEvents: ObservableGauge = this.meter.createObservableGauge(
+    NOTIFICATION_INSTRUMENTS.accountEventsRecent.name,
+    {
+      description: 'Provider account and number events of the last 15 minutes that alert (ROV-334)',
+    },
+  );
+
   constructor(
     private readonly adapters: ChannelAdapters,
     private readonly breaker: ProviderBreaker,
     private readonly senders: MessagingSenderRepository,
     private readonly stats: DeliveryStatsRepository,
     private readonly templates: MessagingTemplateRepository,
+    private readonly accounts: MessagingAccountRepository,
   ) {}
 
   onModuleInit(): void {
     this.meter.addBatchObservableCallback(this.observe, [this.breakerOpen, this.senderBlocked]);
     this.skippedRecent.addCallback(this.observeSkipped);
     this.templateProblems.addCallback(this.observeTemplates);
+    this.accountEvents.addCallback(this.observeAccountEvents);
   }
 
   onModuleDestroy(): void {
     this.meter.removeBatchObservableCallback(this.observe, [this.breakerOpen, this.senderBlocked]);
     this.skippedRecent.removeCallback(this.observeSkipped);
     this.templateProblems.removeCallback(this.observeTemplates);
+    this.accountEvents.removeCallback(this.observeAccountEvents);
   }
 
   private readonly observeTemplates = async (result: ObservableResult): Promise<void> => {
@@ -190,6 +219,21 @@ export class NotificationStateGauges implements OnModuleInit, OnModuleDestroy {
     }
     for (const { problem, count } of templateProblemReadings(accounts)) {
       result.observe(count, { [L.REASON]: problem });
+    }
+  };
+
+  private readonly observeAccountEvents = async (result: ObservableResult): Promise<void> => {
+    let counts: AccountAlertCount[];
+    try {
+      counts = await this.accounts.countAlertsSince(
+        new Date(Date.now() - ACCOUNT_EVENTS_RECENT_WINDOW_MS),
+      );
+    } catch (err) {
+      this.logger.warn({ err }, 'Could not count provider account events');
+      return;
+    }
+    for (const { alert, count } of accountEventReadings(counts)) {
+      result.observe(count, { [L.REASON]: alert });
     }
   };
 

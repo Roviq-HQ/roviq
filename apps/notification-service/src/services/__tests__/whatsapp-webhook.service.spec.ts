@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { ChannelAdapterError } from '../../delivery/adapters/channel-adapter';
+import type { MarketingPreference } from '../../delivery/whatsapp/marketing-preferences';
 import type { TemplateEvent } from '../../delivery/whatsapp/template-events';
 import { TemplateSendability } from '../../delivery/whatsapp/template-sendability';
 import type { InboundBatch } from '../../delivery/whatsapp/webhook-payload';
@@ -79,6 +80,7 @@ describe('WhatsAppWebhookService', () => {
       providerNumberId: NUMBER_ID,
       dailyCap: 1000,
       instituteDailyCap: null,
+      providerDailyLimit: null,
       messagesPerSecond: 10,
       accessTokenEncrypted: cloud.cipher.encrypt(TOKEN),
     };
@@ -89,6 +91,7 @@ describe('WhatsAppWebhookService', () => {
       recordReceipt: vi.fn().mockResolvedValue({ kind: 'recorded', arrival: null, written: [] }),
       recordPreference: vi.fn().mockResolvedValue({ changed: true, phone: PHONE }),
       recordMessage: vi.fn().mockResolvedValue({ reply: true }),
+      recordMarketingPreference: vi.fn().mockResolvedValue(undefined),
     });
     clock = new Clock();
     vi.spyOn(clock, 'now').mockReturnValue(new Date('2026-11-23T10:00:00.000Z'));
@@ -110,6 +113,43 @@ describe('WhatsAppWebhookService', () => {
       sendability,
       starter,
     );
+  });
+
+  describe('marketing preferences', () => {
+    const preference = (over: Partial<MarketingPreference> = {}): MarketingPreference => ({
+      providerNumberId: NUMBER_ID,
+      eventId: 'event-1',
+      phone: PHONE,
+      providerUserId: null,
+      action: 'STOP',
+      at: new Date('2026-11-23T09:00:00.000Z'),
+      ...over,
+    });
+
+    it('should store the choice for the sender of the number, with the time the person chose', async () => {
+      await service.handlePreferences([preference(), preference({ eventId: 'event-2', at: null })]);
+
+      expect(inbound.recordMarketingPreference).toHaveBeenNthCalledWith(1, 'sender-1', 'event-1', {
+        person: { phone: PHONE, providerUserId: null },
+        action: 'STOP',
+        at: new Date('2026-11-23T09:00:00.000Z'),
+      });
+      expect(inbound.recordMarketingPreference).toHaveBeenNthCalledWith(
+        2,
+        'sender-1',
+        'event-2',
+        expect.objectContaining({ at: clock.now() }),
+      );
+      expect(sendText).not.toHaveBeenCalled();
+    });
+
+    it('should ignore a number that is no sender here', async () => {
+      senders.findByProviderNumber.mockResolvedValue(null);
+
+      await service.handlePreferences([preference()]);
+
+      expect(inbound.recordMarketingPreference).not.toHaveBeenCalled();
+    });
   });
 
   describe('template events', () => {

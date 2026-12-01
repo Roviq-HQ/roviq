@@ -55,14 +55,19 @@ function anchorsOf(markdown: string): Set<string> {
 }
 
 describe('notification alert files', () => {
-  it('should hold the ten notification alerts', () => {
+  it('should hold the fifteen notification alerts', () => {
     expect(files.sort()).toEqual([
+      'notification_account_notice.json',
+      'notification_account_restricted.json',
+      'notification_account_security.json',
       'notification_breaker_opened.json',
       'notification_canary_missing.json',
       'notification_dead_letters.json',
       'notification_events_stuck.json',
       'notification_failure_rate.json',
+      'notification_platform_account_restricted.json',
       'notification_sender_blocked.json',
+      'notification_sender_flagged.json',
       'notification_service_down.json',
       'notification_skips_rising.json',
       'notification_template_changed.json',
@@ -100,9 +105,14 @@ describe('notification alert files', () => {
 
   it('should have rules that fire on one event', () => {
     expect(singleEvent.sort()).toEqual([
+      'notification_account_notice.json',
+      'notification_account_restricted.json',
+      'notification_account_security.json',
       'notification_breaker_opened.json',
       'notification_dead_letters.json',
+      'notification_platform_account_restricted.json',
       'notification_sender_blocked.json',
+      'notification_sender_flagged.json',
       'notification_skips_rising.json',
       'notification_template_changed.json',
       'notification_template_rejected.json',

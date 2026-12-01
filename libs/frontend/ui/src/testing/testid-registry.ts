@@ -520,6 +520,10 @@ export const testIds = {
     notificationsSendersEmpty: 'admin-monitoring-notifications-senders-empty',
     notificationsSender: (id: string) => `admin-monitoring-notifications-sender-${id}`,
     notificationsSenderRate: (id: string) => `admin-monitoring-notifications-sender-rate-${id}`,
+    notificationsSenderLimits: (id: string) => `admin-monitoring-notifications-sender-limits-${id}`,
+    notificationsSenderQuality: (id: string) =>
+      `admin-monitoring-notifications-sender-quality-${id}`,
+    notificationsSenderEvent: (id: string) => `admin-monitoring-notifications-sender-event-${id}`,
     notificationsSenderRateEdit: (id: string) =>
       `admin-monitoring-notifications-sender-rate-edit-${id}`,
     senderRateDialog: 'admin-monitoring-sender-rate-dialog',

@@ -21,6 +21,7 @@ import { parseTemplateEvents } from '../delivery/whatsapp/template-events';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
 import { registrySubmissions } from '../delivery/whatsapp/template-submission';
 import { TemplateSync } from '../delivery/whatsapp/template-sync';
+import { webhookChanges } from '../delivery/whatsapp/webhook-changes';
 import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route';
 import { WhatsAppTemplateClient } from '../delivery/whatsapp/whatsapp-template.client';
 import { MessagingSenderDrizzleRepository } from '../repositories/messaging-sender.drizzle-repository';
@@ -272,7 +273,7 @@ describe('WhatsApp template sync (integration)', () => {
       buttonPath: 'x',
     };
     const apply = async (body: unknown) => {
-      for (const e of parseTemplateEvents(body)) {
+      for (const e of parseTemplateEvents(webhookChanges(body))) {
         await templates.applyEvent(e.providerAccountId, e.name, e.language, e.change);
       }
     };
@@ -295,19 +296,21 @@ describe('WhatsApp template sync (integration)', () => {
       ['message_template_status_update', { event: 'APPROVED' }],
       ['template_category_update', { new_category: 'MARKETING' }],
     ] as const) {
-      for (const e of parseTemplateEvents({
-        entry: [
-          {
-            id: account,
-            changes: [
-              {
-                field,
-                value: { message_template_name: name, message_template_language: 'hi', ...value },
-              },
-            ],
-          },
-        ],
-      })) {
+      for (const e of parseTemplateEvents(
+        webhookChanges({
+          entry: [
+            {
+              id: account,
+              changes: [
+                {
+                  field,
+                  value: { message_template_name: name, message_template_language: 'hi', ...value },
+                },
+              ],
+            },
+          ],
+        }),
+      )) {
         await templates.applyEvent(e.providerAccountId, e.name, e.language, e.change);
       }
     }

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ChannelAdapterError } from '../delivery/adapters/channel-adapter';
+import type { MarketingPreference } from '../delivery/whatsapp/marketing-preferences';
 import type { TemplateEvent } from '../delivery/whatsapp/template-events';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
 import { registeredTemplates } from '../delivery/whatsapp/template-submission';
@@ -105,6 +106,25 @@ export class WhatsAppWebhookService {
       }
       for (const receipt of batch.receipts) await this.onReceipt(sender, receipt);
       for (const message of batch.messages) await this.onMessage(sender, message);
+    }
+  }
+
+  /** A person's choice about marketing messages from one number; alerts are not affected. */
+  async handlePreferences(preferences: readonly MarketingPreference[]): Promise<void> {
+    for (const { providerNumberId, eventId, phone, providerUserId, action, at } of preferences) {
+      const sender = await this.senders.findByProviderNumber(
+        WHATSAPP_CLOUD_PROVIDER,
+        providerNumberId,
+      );
+      if (!sender) {
+        this.logger.warn('Marketing preference for a number that is no sender here; ignored');
+        continue;
+      }
+      await this.inbound.recordMarketingPreference(sender.id, eventId, {
+        person: { phone, providerUserId },
+        action,
+        at: at ?? this.clock.now(),
+      });
     }
   }
 

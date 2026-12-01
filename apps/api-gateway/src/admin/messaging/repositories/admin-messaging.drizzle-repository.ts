@@ -12,6 +12,7 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   institutesLive,
+  messagingAccountEvents,
   messagingSenderSecrets,
   messagingSenders,
   messagingSendersLive,
@@ -21,7 +22,7 @@ import {
   uniqueViolationConstraint,
   withAdmin,
 } from '@roviq/database';
-import { and, asc, count, eq, gte, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import {
   MESSAGING_SENDER_CHANNEL,
   USAGE_TIMEZONE,
@@ -29,6 +30,7 @@ import {
 } from '../messaging.constants';
 import { AdminMessagingRepository } from './admin-messaging.repository';
 import type {
+  MessagingAccountEventRecord,
   MessagingSenderRecord,
   MessagingTemplateRecord,
   RegisterMessagingSenderData,
@@ -55,6 +57,8 @@ const senderColumns = {
   status: messagingSenders.status,
   dailyCap: messagingSenders.dailyCap,
   instituteDailyCap: messagingSenders.instituteDailyCap,
+  qualityRating: messagingSenders.qualityRating,
+  providerDailyLimit: messagingSenders.providerDailyLimit,
   messagesPerSecond: messagingSenders.messagesPerSecond,
   createdAt: messagingSenders.createdAt,
   updatedAt: messagingSenders.updatedAt,
@@ -70,6 +74,8 @@ const liveColumns = {
   status: messagingSendersLive.status,
   dailyCap: messagingSendersLive.dailyCap,
   instituteDailyCap: messagingSendersLive.instituteDailyCap,
+  qualityRating: messagingSendersLive.qualityRating,
+  providerDailyLimit: messagingSendersLive.providerDailyLimit,
   messagesPerSecond: messagingSendersLive.messagesPerSecond,
   createdAt: messagingSendersLive.createdAt,
   updatedAt: messagingSendersLive.updatedAt,
@@ -317,6 +323,27 @@ export class AdminMessagingDrizzleRepository extends AdminMessagingRepository {
         .where(eq(messagingSenderSecrets.senderId, id)),
     );
     return row?.token ?? null;
+  }
+
+  async latestAccountEvents(
+    ctx: PlatformContext,
+    providerAccountIds: readonly string[],
+  ): Promise<MessagingAccountEventRecord[]> {
+    if (providerAccountIds.length === 0) return [];
+    const e = messagingAccountEvents;
+    return withAdmin(this.db, ctx, (tx) =>
+      tx
+        .selectDistinctOn([e.providerAccountId], {
+          providerAccountId: e.providerAccountId,
+          field: e.field,
+          kind: e.kind,
+          alert: e.alert,
+          receivedAt: e.receivedAt,
+        })
+        .from(e)
+        .where(inArray(e.providerAccountId, [...providerAccountIds]))
+        .orderBy(e.providerAccountId, desc(e.receivedAt), desc(e.id)),
+    );
   }
 
   async listTemplates(

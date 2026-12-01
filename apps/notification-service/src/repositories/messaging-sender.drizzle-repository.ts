@@ -29,6 +29,7 @@ const senderColumns = {
   providerAccountId: messagingSendersLive.providerAccountId,
   dailyCap: messagingSendersLive.dailyCap,
   instituteDailyCap: messagingSendersLive.instituteDailyCap,
+  providerDailyLimit: messagingSendersLive.providerDailyLimit,
   messagesPerSecond: messagingSendersLive.messagesPerSecond,
   accessTokenEncrypted: messagingSenderSecrets.accessTokenEncrypted,
 };
@@ -119,10 +120,15 @@ export class MessagingSenderDrizzleRepository extends MessagingSenderRepository 
     });
   }
 
-  async isOptedOut(senderId: string, phone: string): Promise<boolean> {
+  async isOptedOut(
+    senderId: string,
+    phone: string,
+    options: { marketing: boolean },
+  ): Promise<boolean> {
     return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
-      // The latest request decides: a later START lifts a STOP. A stop request can arrive with the provider's user id and no phone. It still counts
-      // once any event of this number has tied that user id to the phone.
+      // The latest request of a scope decides: a later START lifts a STOP. A stop request can
+      // arrive with the provider's user id and no phone. It still counts once any event of this
+      // number has tied that user id to the phone.
       const userIdsOfPhone = tx
         .select({ providerUserId: messagingInboundEvents.providerUserId })
         .from(messagingInboundEvents)
@@ -133,21 +139,25 @@ export class MessagingSenderDrizzleRepository extends MessagingSenderRepository 
             isNotNull(messagingInboundEvents.providerUserId),
           ),
         );
-      const [latest] = await tx
-        .select({ action: messagingOptOuts.action })
+      const latest = await tx
+        .selectDistinctOn([messagingOptOuts.scope], { action: messagingOptOuts.action })
         .from(messagingOptOuts)
         .where(
           and(
             inArray(messagingOptOuts.senderId, sameNumberSenderIds(tx, senderId)),
+            inArray(messagingOptOuts.scope, options.marketing ? ['ALL', 'MARKETING'] : ['ALL']),
             or(
               eq(messagingOptOuts.recipientPhone, phone),
               inArray(messagingOptOuts.providerUserId, userIdsOfPhone),
             ),
           ),
         )
-        .orderBy(desc(messagingOptOuts.createdAt), desc(messagingOptOuts.id))
-        .limit(1);
-      return latest?.action === 'STOP';
+        .orderBy(
+          messagingOptOuts.scope,
+          desc(messagingOptOuts.createdAt),
+          desc(messagingOptOuts.id),
+        );
+      return latest.some(({ action }) => action === 'STOP');
     });
   }
 

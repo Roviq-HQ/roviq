@@ -116,6 +116,29 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
     });
   }
 
+  async recordMarketingPreference(
+    senderId: string,
+    eventId: string,
+    preference: { person: InboundPerson; action: 'STOP' | 'START'; at: Date },
+  ): Promise<void> {
+    const { person, action, at } = preference;
+    await withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      const phone = person.phone ?? (await this.phoneOf(tx, senderId, person.providerUserId));
+      const known: InboundPerson = { phone, providerUserId: person.providerUserId };
+      const kind = action === 'STOP' ? 'marketing_opt_out' : 'marketing_opt_in';
+      if (!(await this.insertEvent(tx, senderId, eventId, kind, known))) return;
+      await tx.insert(messagingOptOuts).values({
+        senderId,
+        channel: 'WHATSAPP',
+        action,
+        scope: 'MARKETING',
+        recipientPhone: phone,
+        providerUserId: person.providerUserId,
+        createdAt: at,
+      });
+    });
+  }
+
   async recordMessage(
     senderId: string,
     eventId: string,
@@ -139,7 +162,7 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
     tx: DrizzleDB,
     senderId: string,
     providerEventId: string,
-    kind: 'receipt' | 'opt_out' | 'opt_in' | 'message',
+    kind: 'receipt' | 'opt_out' | 'opt_in' | 'marketing_opt_out' | 'marketing_opt_in' | 'message',
     person: InboundPerson,
     autoReplyDay: string | null = null,
   ): Promise<boolean> {
@@ -177,7 +200,13 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
     const [latest] = await tx
       .select({ action: messagingOptOuts.action })
       .from(messagingOptOuts)
-      .where(and(inArray(messagingOptOuts.senderId, sameNumberSenderIds(tx, senderId)), who))
+      .where(
+        and(
+          inArray(messagingOptOuts.senderId, sameNumberSenderIds(tx, senderId)),
+          eq(messagingOptOuts.scope, 'ALL'),
+          who,
+        ),
+      )
       .orderBy(desc(messagingOptOuts.createdAt), desc(messagingOptOuts.id))
       .limit(1);
     return latest?.action === 'STOP';

@@ -1,6 +1,7 @@
 import type {
   MessageTemplateCategory,
   MessageTemplateStatus,
+  MessagingAccountAlert,
   MessagingSenderStatus,
 } from '@roviq/common-types';
 
@@ -16,6 +17,9 @@ export interface MessagingSenderRecord {
   status: MessagingSenderStatus;
   dailyCap: number;
   instituteDailyCap: number | null;
+  qualityRating: string | null;
+  /** What the provider allows in 24 hours; null when unlimited or not reported. */
+  providerDailyLimit: number | null;
   messagesPerSecond: number;
   createdAt: Date;
   updatedAt: Date;
@@ -57,6 +61,15 @@ export interface SmsUsageRecord {
   /** The notification type key. */
   type: string;
   sentCount: number;
+}
+
+/** The newest event of a provider account. */
+export interface MessagingAccountEventRecord {
+  providerAccountId: string;
+  field: string;
+  kind: string;
+  alert: MessagingAccountAlert | null;
+  receivedAt: Date;
 }
 
 /** One registered WhatsApp template of a sender's provider account, as the platform sees it. */

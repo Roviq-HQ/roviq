@@ -46,6 +46,16 @@ export const messagingSenders = pgTable(
     dailyCap: integer('daily_cap').notNull(),
     /** On the platform's sender: what one institute may use of `daily_cap`. NULL means no share limit. */
     instituteDailyCap: integer('institute_daily_cap'),
+    /**
+     * What the provider last reported about the number's quality, in its own words (ROV-334);
+     * NULL when it reported nothing, or that a low quality ended.
+     */
+    qualityRating: text('quality_rating'),
+    /**
+     * Messages the provider allows in any 24 hours; NULL when it reported none or said unlimited.
+     * The sender sends up to the lower of this and `daily_cap`.
+     */
+    providerDailyLimit: integer('provider_daily_limit'),
     /** The most messages the sender hands the provider in one second, over every instance (ROV-330). */
     messagesPerSecond: integer('messages_per_second').default(10).notNull(),
     ...entityColumns,
@@ -62,6 +72,10 @@ export const messagingSenders = pgTable(
     check(
       'chk_messaging_senders_caps',
       sql`"daily_cap" > 0 AND ("institute_daily_cap" IS NULL OR "institute_daily_cap" > 0)`,
+    ),
+    check(
+      'chk_messaging_senders_provider_limit',
+      sql`"provider_daily_limit" IS NULL OR "provider_daily_limit" > 0`,
     ),
     check('chk_messaging_senders_rate', sql`"messages_per_second" BETWEEN 1 AND 1000`),
     uniqueIndex('messaging_senders_provider_number_key')

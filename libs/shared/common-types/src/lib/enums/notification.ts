@@ -264,6 +264,36 @@ export const MessageTemplateCategory = Object.fromEntries(
   MESSAGE_TEMPLATE_CATEGORY_VALUES.map((v) => [v, v]),
 ) as { readonly [K in MessageTemplateCategory]: K };
 
+// ─── MessagingAccountAlert ──────────────────────────────────────────────────
+
+/** Why an event of a provider account alerts the platform (ROV-334). */
+export const MESSAGING_ACCOUNT_ALERT_VALUES = [
+  // An institute's account was restricted, disabled or deleted: its senders are blocked
+  'RESTRICTED',
+  // The same for the account of the platform's own sender: every institute without a sender of its own stops too
+  'PLATFORM_RESTRICTED',
+  // The provider announced a restriction that has not started
+  'RESTRICTION_ANNOUNCED',
+  // The provider flagged a number for its quality
+  'FLAGGED',
+  // Somebody changed or removed a number's two-step PIN, or the business was reported compromised
+  'SECURITY',
+  // A number's quality is low
+  'QUALITY_LOW',
+  // The provider allows fewer messages than before
+  'LIMIT_LOWERED',
+  // A restriction ended; the senders stay blocked until a platform admin activates them
+  'LIFTED',
+  // Anything else the provider warns about
+  'WARNING',
+] as const;
+
+export type MessagingAccountAlert = (typeof MESSAGING_ACCOUNT_ALERT_VALUES)[number];
+
+export const MessagingAccountAlert = Object.fromEntries(
+  MESSAGING_ACCOUNT_ALERT_VALUES.map((v) => [v, v]),
+) as { readonly [K in MessagingAccountAlert]: K };
+
 // ─── MessageTemplateStatus ──────────────────────────────────────────────────
 
 /** Where a WhatsApp template stands at the provider, per account, name and language (ROV-333). */

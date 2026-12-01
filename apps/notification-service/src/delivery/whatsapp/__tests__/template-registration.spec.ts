@@ -12,7 +12,7 @@ import type { MessagingSenderRecord } from '../../../repositories/types';
 import { LOCALES } from '../../../types/notification-type';
 import { ChannelAdapterError } from '../../adapters/channel-adapter';
 import type { ProviderBreaker } from '../../rate/provider-breaker';
-import { eventStatusOf, parseTemplateEvents } from '../template-events';
+import { eventStatusOf, parseTemplateEvents as templateEventsOf } from '../template-events';
 import { TemplateSendability } from '../template-sendability';
 import {
   contentHashOf,
@@ -22,6 +22,7 @@ import {
   TemplatePortalUrlError,
 } from '../template-submission';
 import { TemplateSync, TemplateSyncPausedError } from '../template-sync';
+import { webhookChanges } from '../webhook-changes';
 import { placeholdersOf } from '../whatsapp-template';
 import { templateStatusOf, WhatsAppTemplateClient } from '../whatsapp-template.client';
 
@@ -171,6 +172,8 @@ describe('WhatsAppTemplateClient errors', () => {
   });
 });
 
+const parseTemplateEvents = (input: unknown) => templateEventsOf(webhookChanges(input));
+
 describe('parseTemplateEvents', () => {
   const body = (field: string, value: Record<string, unknown>) => ({
     object: 'whatsapp_business_account',
@@ -293,6 +296,7 @@ describe('TemplateSync', () => {
     providerAccountId: 'acct-1',
     dailyCap: 1000,
     instituteDailyCap: null,
+    providerDailyLimit: null,
     messagesPerSecond: 10,
     accessTokenEncrypted: Buffer.from('x'),
   };

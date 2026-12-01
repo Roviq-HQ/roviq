@@ -19,6 +19,7 @@ export const NOTIFICATION_METRIC_LABELS = {
   REASON: 'reason',
   STREAM: 'stream',
   CONSUMER: 'consumer',
+  FIELD: 'field',
 } as const;
 
 type LabelName = (typeof NOTIFICATION_METRIC_LABELS)[keyof typeof NOTIFICATION_METRIC_LABELS];
@@ -37,6 +38,8 @@ export const NOTIFICATION_INSTRUMENTS = {
   senderBlocked: { name: 'notification.sender.blocked', labels: [L.CHANNEL] },
   skippedRecent: { name: 'notification.skipped.recent', labels: [L.CHANNEL, L.REASON] },
   templateProblems: { name: 'notification.template.problems', labels: [L.REASON] },
+  accountEventsRecent: { name: 'notification.account.events.recent', labels: [L.REASON] },
+  webhookIgnored: { name: 'notification.webhook.ignored', labels: [L.FIELD] },
   eventLag: { name: 'notification.event.lag', labels: [L.STREAM, L.CONSUMER] },
   canaryLastSuccess: { name: 'notification.canary.last_success', labels: [L.CHANNEL] },
   workerRunning: { name: 'notification.worker.running', labels: [] },
@@ -102,6 +105,13 @@ export class NotificationMetrics {
       description: 'A provider or sender breaker opened: sending through it pauses',
     },
   );
+  private readonly ignored = this.meter.createCounter(
+    NOTIFICATION_INSTRUMENTS.webhookIgnored.name,
+    {
+      description:
+        'Changes of a provider webhook field nothing handles; subscribe only to those used',
+    },
+  );
   private readonly canaryGauge = this.meter.createObservableGauge(
     NOTIFICATION_INSTRUMENTS.canaryLastSuccess.name,
     { description: 'Unix seconds of the last canary the provider accepted', unit: 's' },
@@ -134,6 +144,11 @@ export class NotificationMetrics {
 
   deferred(channel: NotificationChannel, reason: string): void {
     this.deferrals.add(1, { [L.CHANNEL]: channel, [L.REASON]: reasonLabel(reason) });
+  }
+
+  /** `field` is a name from the code's list or `other`, never the provider's own text. */
+  webhookIgnored(field: string): void {
+    this.ignored.add(1, { [L.FIELD]: field });
   }
 
   /** No sender id: the label set stays bounded. `reason` is the failure code that opened it. */

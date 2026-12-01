@@ -299,6 +299,10 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/notification-service/src/repositories/messaging-inbound.drizzle-repository.ts',
   // ROV-331: reached levels and their readers are platform-role tables; no JWT in a worker
   'apps/notification-service/src/repositories/sender-usage.drizzle-repository.ts',
+  // ROV-334: provider events arrive unauthenticated by a user; platform-role tables only
+  'apps/notification-service/src/repositories/messaging-account.drizzle-repository.ts',
+  // ROV-334: senders, accounts and deliveries of its own run
+  'apps/notification-service/src/__tests__/account-events.integration.spec.ts',
   'apps/notification-service/src/__tests__/sender-usage.integration.spec.ts',
   // ROV-333: template rows are written by the sync and the provider's events; no caller context
   'apps/notification-service/src/repositories/messaging-template.drizzle-repository.ts',
