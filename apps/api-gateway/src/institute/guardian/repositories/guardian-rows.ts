@@ -3,10 +3,13 @@ import {
   type DrizzleDB,
   GUARDIAN_PROFILE_COLUMNS,
   guardianProfiles,
+  guardianProfilesLive,
   namedColumns,
   rolesLive,
+  studentGuardianLinks,
+  studentGuardianLinksLive,
 } from '@roviq/database';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle';
 import { ensureTenantUserProfile } from '../../../auth/tenant-user-profile';
 import type {
@@ -94,4 +97,52 @@ export async function lockGuardian(tx: DrizzleDB, guardianProfileId: string): Pr
     .where(and(eq(guardianProfiles.id, guardianProfileId), isNull(guardianProfiles.deletedAt)))
     .for('share');
   return rows.length > 0;
+}
+
+/**
+ * Whether a student linked to the guardian has no other live guardian. Locks every live link of
+ * those students first, so two guardians of one student cannot be deleted at the same moment;
+ * what the other one did is read in a later statement, which sees it committed.
+ */
+export async function isOnlyGuardian(tx: DrizzleDB, guardianProfileId: string): Promise<boolean> {
+  const linked = await tx
+    .select({ studentProfileId: studentGuardianLinksLive.studentProfileId })
+    .from(studentGuardianLinksLive)
+    .where(eq(studentGuardianLinksLive.guardianProfileId, guardianProfileId));
+  if (linked.length === 0) return false;
+  const studentIds = linked.map((link) => link.studentProfileId);
+
+  await tx
+    .select({ id: studentGuardianLinks.id })
+    .from(studentGuardianLinks) // allow-base-read: a row lock needs the table, not the view
+    .where(
+      and(
+        inArray(studentGuardianLinks.studentProfileId, studentIds),
+        isNull(studentGuardianLinks.deletedAt),
+      ),
+    )
+    .orderBy(asc(studentGuardianLinks.id))
+    .for('update');
+
+  const links = await tx
+    .select({
+      studentProfileId: studentGuardianLinksLive.studentProfileId,
+      guardianProfileId: studentGuardianLinksLive.guardianProfileId,
+    })
+    .from(studentGuardianLinksLive)
+    // A link to a deleted guardian is not a guardian the student still has.
+    .innerJoin(
+      guardianProfilesLive,
+      eq(guardianProfilesLive.id, studentGuardianLinksLive.guardianProfileId),
+    )
+    .where(inArray(studentGuardianLinksLive.studentProfileId, studentIds));
+  const own = links.filter((link) => link.guardianProfileId === guardianProfileId);
+  return own.some(
+    ({ studentProfileId }) =>
+      !links.some(
+        (link) =>
+          link.studentProfileId === studentProfileId &&
+          link.guardianProfileId !== guardianProfileId,
+      ),
+  );
 }

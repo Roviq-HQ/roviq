@@ -16,7 +16,6 @@ import {
 } from '@roviq/database';
 import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
-  type DeleteProfileResult,
   decideMembershipEnd,
   decideMembershipRestore,
   endMembership,
@@ -36,6 +35,7 @@ import {
   guardianLinkValues,
   insertGuardianMembership,
   insertGuardianProfile,
+  isOnlyGuardian,
 } from './guardian-rows';
 import type {
   CreateGuardianLinkData,
@@ -43,6 +43,7 @@ import type {
   CreateGuardianMembershipData,
   CreateGuardianProfileData,
   DeletedGuardianRecord,
+  DeleteGuardianResult,
   GuardianProfilePatch,
   GuardianProfileRow,
   GuardianWithSignIn,
@@ -186,47 +187,8 @@ export class GuardianDrizzleRepository extends GuardianRepository {
     );
   }
 
-  async listLinkedStudentIds(tenantId: string, guardianProfileId: string): Promise<string[]> {
-    const links = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      return tx
-        .select({ studentProfileId: studentGuardianLinksLive.studentProfileId })
-        .from(studentGuardianLinksLive)
-        .where(eq(studentGuardianLinksLive.guardianProfileId, guardianProfileId));
-    });
-    return links.map((link) => link.studentProfileId);
-  }
-
-  async hasOtherGuardian(
-    tenantId: string,
-    studentProfileId: string,
-    guardianProfileId: string,
-  ): Promise<boolean> {
-    const otherGuardians = await withTenant(
-      this.db,
-      mkInstituteCtx(tenantId, ORIGIN),
-      async (tx) => {
-        // Links to already-deleted guardians do not count as another guardian.
-        return tx
-          .select({ id: studentGuardianLinksLive.id })
-          .from(studentGuardianLinksLive)
-          .innerJoin(
-            guardianProfilesLive,
-            eq(guardianProfilesLive.id, studentGuardianLinksLive.guardianProfileId),
-          )
-          .where(
-            and(
-              eq(studentGuardianLinksLive.studentProfileId, studentProfileId),
-              sql`${studentGuardianLinksLive.guardianProfileId} != ${guardianProfileId}`,
-            ),
-          )
-          .limit(1);
-      },
-    );
-    return otherGuardians.length > 0;
-  }
-
-  softDelete(tenantId: string, id: string, actorId: string): Promise<DeleteProfileResult> {
-    return withTenant<DeleteProfileResult>(
+  softDelete(tenantId: string, id: string, actorId: string): Promise<DeleteGuardianResult> {
+    return withTenant<DeleteGuardianResult>(
       this.db,
       mkInstituteCtx(tenantId, ORIGIN),
       async (tx) => {
@@ -236,6 +198,7 @@ export class GuardianDrizzleRepository extends GuardianRepository {
           .where(and(eq(guardianProfiles.id, id), isNull(guardianProfiles.deletedAt)))
           .for('update');
         if (!profile) return { kind: 'not_found' };
+        if (await isOnlyGuardian(tx, id)) return { kind: 'last_guardian' };
 
         const decision = await decideMembershipEnd(tx, {
           membershipId: profile.membershipId,

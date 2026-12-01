@@ -1,4 +1,4 @@
-import type { DeleteProfileResult, RestoreProfileResult } from '../../../auth/membership-lifecycle';
+import type { RestoreProfileResult } from '../../../auth/membership-lifecycle';
 import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
 import type { SignInTarget } from '../../sign-in-details/sign-in-details.service';
 import type {
@@ -7,6 +7,7 @@ import type {
   CreateGuardianMembershipData,
   CreateGuardianProfileData,
   DeletedGuardianRecord,
+  DeleteGuardianResult,
   GuardianProfilePatch,
   GuardianProfileRow,
   GuardianWithSignIn,
@@ -40,17 +41,11 @@ export abstract class GuardianRepository {
     actorId: string,
     changes: Partial<TenantUserProfileFields>,
   ): Promise<void>;
-  /** Students the guardian has a live link to. */
-  abstract listLinkedStudentIds(tenantId: string, guardianProfileId: string): Promise<string[]>;
-  /** Whether the student has a live link to a live guardian other than this one. */
-  abstract hasOtherGuardian(
-    tenantId: string,
-    studentProfileId: string,
-    guardianProfileId: string,
-  ): Promise<boolean>;
-  /** False when no live guardian matched. */
-  /** Deletes the guardian and, when it was their last profile, ends their membership. */
-  abstract softDelete(tenantId: string, id: string, actorId: string): Promise<DeleteProfileResult>;
+  /**
+   * Deletes the guardian and, when it was their last profile, ends their membership. Refused, in
+   * the same transaction, when a student has no other guardian.
+   */
+  abstract softDelete(tenantId: string, id: string, actorId: string): Promise<DeleteGuardianResult>;
   abstract listDeleted(tenantId: string): Promise<DeletedGuardianRecord[]>;
   /** False when no deleted guardian matched. */
   abstract restore(tenantId: string, id: string, actorId: string): Promise<RestoreProfileResult>;

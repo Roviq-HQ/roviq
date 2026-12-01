@@ -234,12 +234,10 @@ describe('Guardian — Delete Validation', () => {
   });
 
   it('delete blocks if guardian is only guardian for a student', async () => {
-    vi.mocked(ctx.repo.listLinkedStudentIds).mockResolvedValue(['s1']); // guardian's links
-    vi.mocked(ctx.repo.hasOtherGuardian).mockResolvedValue(false); // no other guardians for s1
+    vi.mocked(ctx.repo.softDelete).mockResolvedValue({ kind: 'last_guardian' });
 
     await expect(ctx.service.delete('g1')).rejects.toMatchObject({
       code: ErrorCode.LAST_GUARDIAN_CANNOT_BE_DELETED,
     });
-    expect(ctx.repo.softDelete).not.toHaveBeenCalled();
   });
 });

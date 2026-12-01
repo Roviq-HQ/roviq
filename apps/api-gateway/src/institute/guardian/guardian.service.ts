@@ -225,22 +225,15 @@ export class GuardianService {
     const tenantId = this.tenantId;
     const actorId = this.userId;
 
-    // Check: guardian is not the only guardian for any student
-    const studentProfileIds = await this.repo.listLinkedStudentIds(tenantId, id);
-
-    for (const studentProfileId of studentProfileIds) {
-      const hasOther = await this.repo.hasOtherGuardian(tenantId, studentProfileId, id);
-      if (!hasOther) {
-        throw new BusinessException(
-          ErrorCode.LAST_GUARDIAN_CANNOT_BE_DELETED,
-          'Cannot delete guardian who is the only guardian for a student. Unlink or assign another guardian first.',
-        );
-      }
-    }
-
     const deleted = await this.repo.softDelete(tenantId, id, actorId);
     if (deleted.kind === 'not_found')
       throw new BusinessException(ErrorCode.GUARDIAN_NOT_FOUND, `Guardian ${id} not found`);
+    if (deleted.kind === 'last_guardian') {
+      throw new BusinessException(
+        ErrorCode.LAST_GUARDIAN_CANNOT_BE_DELETED,
+        'Cannot delete guardian who is the only guardian for a student. Unlink or assign another guardian first.',
+      );
+    }
     if (deleted.kind === 'own_membership') {
       throw new BusinessException(
         ErrorCode.CANNOT_REMOVE_OWN_MEMBERSHIP,

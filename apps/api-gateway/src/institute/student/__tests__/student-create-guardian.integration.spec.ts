@@ -4,11 +4,15 @@
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { setTimeout } from 'node:timers/promises';
 import {
   type AbilityRule,
+  AcademicStatus,
+  AdmissionType,
   DefaultRoles,
   ErrorCode,
   GuardianRelationship,
+  SocialCategory,
 } from '@roviq/common-types';
 import {
   academicYears,
@@ -16,6 +20,7 @@ import {
   guardianProfiles,
   memberships,
   mkAdminCtx,
+  mkInstituteCtx,
   roles,
   SYSTEM_USER_ID,
   sections,
@@ -25,6 +30,7 @@ import {
   tenantUserProfiles,
   users,
   withAdmin,
+  withTenant,
 } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
@@ -40,10 +46,34 @@ import {
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../../app/app.module';
+import { IdentityService } from '../../../auth/identity.service';
+import { lockGuardian } from '../../guardian/repositories/guardian-rows';
+import { admitWithGuardian } from '../repositories/admit-with-guardian';
 import { StudentRepository } from '../repositories/student.repository';
 
 const ORIGIN = 'test:student-create-guardian';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
+
+const NEW_PROFILE = {
+  admissionDate: '2026-11-26',
+  admissionClass: null,
+  admissionType: AdmissionType.NEW,
+  academicStatus: AcademicStatus.ENROLLED,
+  socialCategory: SocialCategory.GENERAL,
+  caste: null,
+  isMinority: false,
+  minorityType: null,
+  isBpl: false,
+  isCwsn: false,
+  cwsnType: null,
+  isRteAdmitted: false,
+  rteCertificate: null,
+  previousSchoolName: null,
+  previousSchoolBoard: null,
+  previousSchoolUdise: null,
+  incomingTcNumber: null,
+  incomingTcDate: null,
+};
 
 const CREATE_STUDENT = /* GraphQL */ `
   mutation CreateStudent($input: CreateStudentInput!) {
@@ -466,5 +496,109 @@ describe('createStudent with a guardian (ROV-203)', () => {
     );
 
     expect((await create(undefined, clerkToken)).errors).toBeUndefined();
+  });
+
+  describe('deleting a guardian at the same moment', () => {
+    const remove = (id: string) => {
+      const state = { settled: false };
+      const answer = gqlRequest(result.httpServer, {
+        query: 'mutation ($id: ID!) { deleteGuardian(id: $id) }',
+        variables: { id },
+        token,
+      }).finally(() => {
+        state.settled = true;
+      });
+      return { answer, state };
+    };
+    const asInstitute = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>
+      withTenant(result.db, mkInstituteCtx(inst.tenantId, ORIGIN), fn);
+    const isLive = async (id: string) => {
+      const [row] = await asAdmin((tx) =>
+        tx
+          .select({ deletedAt: guardianProfiles.deletedAt })
+          .from(guardianProfiles)
+          .where(eq(guardianProfiles.id, id)),
+      );
+      return row.deletedAt === null;
+    };
+
+    it('waits for an admission with that guardian, then keeps the student’s only guardian', async () => {
+      const guardian = await addGuardian();
+      const { userId } = await result.app.get(IdentityService).createUser({
+        email: `rov203-${randomUUID()}@test.local`,
+        username: `rov203-${randomUUID()}`,
+        actorId: inst.userId,
+        originTenantId: inst.tenantId,
+      });
+
+      const pending = await asInstitute(async (tx) => {
+        expect(await lockGuardian(tx, guardian.id)).toBe(true);
+        const removal = remove(guardian.id);
+        await setTimeout(1_500);
+        expect(removal.state.settled).toBe(false);
+        const admitted = await admitWithGuardian(
+          tx,
+          {
+            tenantId: inst.tenantId,
+            userId,
+            actorId: inst.userId,
+            ...place,
+            tenantProfile: { firstName: { en: 'Zoya' } },
+            profile: NEW_PROFILE,
+          },
+          {
+            kind: 'existing',
+            guardianProfileId: guardian.id,
+            relationship: GuardianRelationship.FATHER,
+            isPrimaryContact: true,
+          },
+        );
+        expect(admitted.kind).toBe('ok');
+        return removal;
+      });
+
+      const res = await pending.answer;
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.LAST_GUARDIAN_CANNOT_BE_DELETED);
+      expect(await isLive(guardian.id)).toBe(true);
+    });
+
+    it('two guardians of one student: one of them stays', async () => {
+      const [first, second] = [await addGuardian(), await addGuardian()];
+      const created = await create({
+        guardianProfileId: first.id,
+        relationship: GuardianRelationship.FATHER,
+      });
+      assert(created.data);
+      const studentProfileId = created.data.createStudent.id;
+      await asAdmin((tx) =>
+        tx.insert(studentGuardianLinks).values({
+          tenantId: inst.tenantId,
+          studentProfileId,
+          guardianProfileId: second.id,
+          relationship: GuardianRelationship.MOTHER,
+          ...BY,
+        }),
+      );
+
+      // Both deletes are past their first reads before either can decide.
+      const removals = await asInstitute(async (tx) => {
+        await tx
+          .select({ id: studentGuardianLinks.id })
+          .from(studentGuardianLinks)
+          .where(eq(studentGuardianLinks.studentProfileId, studentProfileId))
+          .for('update');
+        const both = [remove(first.id), remove(second.id)];
+        await setTimeout(1_500);
+        expect(both.map(({ state }) => state.settled)).toEqual([false, false]);
+        return both;
+      });
+
+      const answers = await Promise.all(removals.map(({ answer }) => answer));
+      expect(answers.map((res) => res.errors?.[0]?.extensions?.code ?? 'deleted').sort()).toEqual([
+        ErrorCode.LAST_GUARDIAN_CANNOT_BE_DELETED,
+        'deleted',
+      ]);
+      expect([await isLive(first.id), await isLive(second.id)].filter(Boolean)).toHaveLength(1);
+    });
   });
 });
