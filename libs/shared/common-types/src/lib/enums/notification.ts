@@ -45,6 +45,8 @@ export const NOTIFICATION_TYPE_VALUES = [
   'SECTION_CAPACITY_WARNING',
   // A subscription or payment of an institute changed
   'BILLING_EVENT',
+  // The reseller that managed the institute was deleted, and Roviq manages it directly; goes to the institute's admins
+  'RESELLER_DELETED',
   // A scheduled test message the platform sends itself to prove delivery works; never an institute's
   'DELIVERY_CANARY',
   // A messaging sender, or one institute's share of it, reached a level of its daily limit; goes to platform admins
@@ -77,6 +79,8 @@ export const NOTIFICATION_MODULE_VALUES = [
   'ACADEMICS',
   // Subscription and payment changes of the institute
   'BILLING',
+  // The institute itself: who manages it on Roviq
+  'INSTITUTE',
   // The platform's own delivery checks and limits; never shown to an institute
   'PLATFORM',
 ] as const;
@@ -105,6 +109,7 @@ export const NOTIFICATION_MODULE_OF: Record<NotificationTypeKey, NotificationMod
   USER_WELCOME: 'ACCOUNT',
   SECTION_CAPACITY_WARNING: 'ACADEMICS',
   BILLING_EVENT: 'BILLING',
+  RESELLER_DELETED: 'INSTITUTE',
   DELIVERY_CANARY: 'PLATFORM',
   MESSAGING_SENDER_USAGE: 'PLATFORM',
 };

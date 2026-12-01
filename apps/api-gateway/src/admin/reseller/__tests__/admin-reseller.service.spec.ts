@@ -83,6 +83,7 @@ interface Stages {
   staffUserIds?: string[];
   endedSessionIds?: string[];
   affectedInstituteIds?: string[];
+  instituteAdmins?: { instituteId: string; membershipIds: string[] }[];
   slugTaken?: boolean;
   /** Row the create insert returns. */
   created?: ResellerRecord;
@@ -186,6 +187,7 @@ function createRepo(stages: Stages, writes: Writes): AdminResellerRepository {
             kind: 'ok',
             record: { ...row, status: ResellerStatus.DELETED, deletedAt: new Date() },
             affectedInstituteIds: stages.affectedInstituteIds ?? [],
+            instituteAdmins: stages.instituteAdmins ?? [],
           };
         },
       ),
@@ -492,6 +494,50 @@ describe('AdminResellerService', () => {
           affectedInstituteIds: ['inst-1', 'inst-2'],
         }),
       );
+    });
+
+    const deletable = () =>
+      buildReseller({
+        status: ResellerStatus.SUSPENDED,
+        suspendedAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000),
+      });
+    const notices = () =>
+      vi
+        .mocked(eventBus.emit)
+        .mock.calls.filter(([pattern]) => pattern === 'NOTIFICATION.reseller.deleted')
+        .map(([, payload]) => payload);
+
+    it('tells the admins of each institute in an event of its own, even if the counts fail', async () => {
+      const reseller = deletable();
+      stage({
+        reseller,
+        affectedInstituteIds: ['inst-1', 'inst-2', 'inst-3'],
+        instituteAdmins: [
+          { instituteId: 'inst-1', membershipIds: ['m-1', 'm-2'] },
+          { instituteId: 'inst-2', membershipIds: ['m-3'] },
+        ],
+      });
+      vi.mocked(repo.counts).mockRejectedValue(new Error('db down'));
+
+      await expect(service.deleteReseller(NORMAL_RESELLER_ID, ACTOR_ID)).rejects.toThrow('db down');
+
+      const common = {
+        resellerId: NORMAL_RESELLER_ID,
+        resellerName: reseller.name,
+        deletedAt: expect.stringMatching(/Z$/),
+      };
+      expect(notices()).toEqual([
+        { ...common, tenantId: 'inst-1', adminMembershipIds: ['m-1', 'm-2'] },
+        { ...common, tenantId: 'inst-2', adminMembershipIds: ['m-3'] },
+      ]);
+    });
+
+    it('tells nobody when the reseller had no institute', async () => {
+      stage({ reseller: deletable() });
+
+      await service.deleteReseller(NORMAL_RESELLER_ID, ACTOR_ID);
+
+      expect(notices()).toEqual([]);
     });
   });
 

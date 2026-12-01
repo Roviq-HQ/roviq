@@ -8,9 +8,10 @@
  * path + state guards.
  */
 import assert from 'node:assert';
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED } from '../../shared/seed-fixtures';
+import { E2E_USERS, SEED, SEED_IDS } from '../../shared/seed-fixtures';
 import {
   E2eAdminChangeResellerTierDocument,
   E2eAdminCreateResellerDocument,
@@ -22,8 +23,9 @@ import {
   E2eAdminSuspendResellerDocument,
   E2eAdminUnsuspendResellerDocument,
   E2eAdminUpdateResellerDocument,
+  E2eMyNotificationsDocument,
 } from './__generated__/graphql';
-import { loginAsPlatformAdmin } from './helpers/auth';
+import { loginAsPlatformAdmin, loginSingleInstitute } from './helpers/auth';
 import { gql } from './helpers/gql-client';
 
 async function currentVersion(token: string, id: string): Promise<number> {
@@ -136,6 +138,80 @@ async function deleteTestReseller(pool: pg.Pool, id: string): Promise<void> {
   await pool.query('DELETE FROM resellers WHERE id = $1', [id]);
 }
 
+interface MovedInstitute {
+  id: string;
+  adminUsername: string;
+  teacherUsername: string;
+}
+
+/** An institute of the reseller with an admin and a teacher who have the seeded password. */
+async function insertInstituteWithMembers(
+  pool: pg.Pool,
+  resellerId: string,
+): Promise<MovedInstitute> {
+  const id = randomUUID();
+  const tag = id.slice(0, 8);
+  const system = '00000000-0000-0000-0000-000000000000';
+  await pool.query(
+    `INSERT INTO institutes (id, reseller_id, name, slug, status, setup_status, created_by, updated_by)
+     VALUES ($1, $2, $3, $4, 'ACTIVE', 'COMPLETED', $5, $5)`,
+    [id, resellerId, { en: `Moved Institute ${tag}` }, `e2e-moved-${tag}`, system],
+  );
+  const member = async (username: string, roleName: string) => {
+    const userId = randomUUID();
+    await pool.query(
+      `INSERT INTO users (id, username, email, password_hash, email_verified_at, created_by, updated_by)
+       SELECT $1, $2, $2 || '@moved.test', password_hash, now(), $3, $3 FROM users WHERE id = $4`,
+      [userId, username, system, SEED_IDS.USER_ADMIN_INST3],
+    );
+    const roleId = randomUUID();
+    await pool.query(
+      `INSERT INTO roles (id, scope, tenant_id, name, is_default, created_by, updated_by)
+       VALUES ($1, 'institute', $2, $3, true, $4, $4)`,
+      [roleId, id, { en: roleName }, system],
+    );
+    await pool.query(
+      `INSERT INTO memberships (user_id, tenant_id, role_id, created_by, updated_by)
+       VALUES ($1, $2, $3, $4, $4)`,
+      [userId, id, roleId, system],
+    );
+  };
+  const adminUsername = `e2e-moved-admin-${tag}`;
+  const teacherUsername = `e2e-moved-teacher-${tag}`;
+  await member(adminUsername, 'institute_admin');
+  await member(teacherUsername, 'class_teacher');
+  return { id, adminUsername, teacherUsername };
+}
+
+async function removeInstitute(pool: pg.Pool, id: string): Promise<void> {
+  for (const table of ['memberships', 'roles']) {
+    await pool.query(
+      `UPDATE ${table} SET deleted_at = now(), deleted_by = created_by WHERE tenant_id = $1`,
+      [id],
+    );
+  }
+  await pool.query(
+    'UPDATE institutes SET deleted_at = now(), deleted_by = created_by WHERE id = $1',
+    [id],
+  );
+}
+
+/** Notices of a moved institute in the person's own inbox. */
+async function movedNotices(username: string): Promise<number> {
+  const { accessToken } = await loginSingleInstitute(
+    { username, password: E2E_USERS.INSTITUTE_3_ADMIN.password },
+    'moved institute',
+  );
+  return (await inboxTypes(accessToken)).filter((type) => type === 'RESELLER_DELETED').length;
+}
+
+async function inboxTypes(token: string): Promise<string[]> {
+  const res = await gql(E2eMyNotificationsDocument, { first: 50 }, token);
+  expect(res.errors).toBeUndefined();
+  assert(res.data);
+  return res.data.myNotifications.edges.map(({ node }) => node.type);
+}
+
 async function getResellerRoles(
   pool: pg.Pool,
   resellerId: string,
@@ -177,6 +253,7 @@ async function getResellerStatus(
 describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
   let pool: pg.Pool;
   let adminToken: string;
+  let moved: MovedInstitute;
 
   beforeAll(async () => {
     pool = new pg.Pool({ connectionString: SUPERUSER_URL, max: 3 });
@@ -191,9 +268,11 @@ describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
       { suspendedDaysAgo: 40 },
     );
     await insertBillingRows(pool, TEST_RESELLER_ID_FOR_DELETE);
+    moved = await insertInstituteWithMembers(pool, TEST_RESELLER_ID_FOR_DELETE);
   });
 
   afterAll(async () => {
+    if (moved) await removeInstitute(pool, moved.id);
     await deleteTestReseller(pool, TEST_RESELLER_ID);
     await deleteTestReseller(pool, TEST_RESELLER_ID_FOR_DELETE);
     await pool.end();
@@ -332,6 +411,19 @@ describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
     await expect
       .poll(() => billingStatuses(pool), { timeout: 30_000, interval: 500 })
       .toEqual({ plan: 'INACTIVE', config: 'INACTIVE', subscriptionReseller: ROVIQ_DIRECT_ID });
+  });
+
+  it('tells the admin of the institute that moved, and not its teacher', async () => {
+    const { accessToken } = await loginSingleInstitute(
+      { username: moved.adminUsername, password: E2E_USERS.INSTITUTE_3_ADMIN.password },
+      'moved institute admin',
+    );
+    await expect
+      .poll(() => inboxTypes(accessToken), { timeout: 20_000, interval: 500 })
+      .toContain('RESELLER_DELETED');
+
+    expect(await movedNotices(moved.adminUsername)).toBe(1);
+    expect(await movedNotices(moved.teacherUsername)).toBe(0);
   });
 
   // ── ROV-234: adminListResellers ─────────────────────────────

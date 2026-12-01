@@ -35,6 +35,8 @@ function isCommentLine(line: string): boolean {
 
 function scan(dir: string, violations: { file: string; line: number; text: string }[]) {
   for (const entry of readdirSync(dir)) {
+    // Not only excluded but not walked: an installed package may hold a dangling link.
+    if (entry === 'node_modules') continue;
     const full = join(dir, entry);
     const stat = statSync(full);
     if (stat.isDirectory()) {

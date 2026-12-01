@@ -22,6 +22,7 @@ export const DELIVERY_MODULES = [
   'ACCOUNT',
   'ACADEMICS',
   'BILLING',
+  'INSTITUTE',
 ] as const satisfies readonly NotificationModule[];
 
 /** Column order: the app first, then the paid channels, then email. */

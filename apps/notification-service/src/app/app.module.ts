@@ -31,6 +31,7 @@ import { CanaryListener } from '../listeners/canary.listener';
 import { FeeListener } from '../listeners/fee.listener';
 import { LeaveListener } from '../listeners/leave.listener';
 import { MessagingSenderListener } from '../listeners/messaging-sender.listener';
+import { ResellerListener } from '../listeners/reseller.listener';
 import { SectionListener } from '../listeners/section.listener';
 import { TemplateSyncListener } from '../listeners/template-sync.listener';
 import { UserListener } from '../listeners/user.listener';
@@ -76,6 +77,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker';
     FeeListener,
     LeaveListener,
     MessagingSenderListener,
+    ResellerListener,
     SectionListener,
     UserListener,
     TemplateSyncListener,
