@@ -21,6 +21,9 @@ const isAccountField = (field: string | null): field is AccountField =>
 
 type Detail = Record<string, string | number | string[]>;
 
+/** A number by its digits or by the provider's id of it; null when neither can be read. */
+export type NumberRef = { digits: string } | { providerNumberId: string } | null;
+
 /** What one event makes the system do. */
 interface Outcome {
   /** The provider's word for what happened. */
@@ -28,8 +31,8 @@ interface Outcome {
   alert: MessagingAccountAlert | null;
   /** The account may not send: every sender of it is blocked. */
   blocks?: boolean;
-  /** Digits of the one number the event is about; absent for the whole account. */
-  number?: string | null;
+  /** The one number the event is about; absent for the whole account. */
+  about?: NumberRef;
   /** The number's quality now; null when a low quality ended, absent when not said. */
   quality?: string | null;
   /** Messages allowed in 24 hours; null for no limit, absent when not said. */
@@ -67,7 +70,10 @@ const detailOf = (entries: Record<string, string | number | string[] | null | un
     ),
   );
 
-const digitsOf = (raw: string | undefined) => raw?.replace(/\D/g, '') || null;
+function numberOf(raw: string): NumberRef {
+  const digits = raw.replace(/\D/g, '');
+  return digits === '' ? null : { digits };
+}
 
 /** The largest value of a PostgreSQL integer column. */
 const MAX_LIMIT = 2_147_483_647;
@@ -116,7 +122,7 @@ function qualityUpdate(v: z.infer<typeof qualitySchema>): Outcome {
     kind === 'FLAGGED' ? 'FLAGGED' : (rating ?? (kind === 'UNFLAGGED' ? null : undefined));
   return {
     kind,
-    number: digitsOf(v.display_phone_number),
+    about: numberOf(v.display_phone_number),
     alert:
       kind === 'FLAGGED'
         ? MessagingAccountAlert.FLAGGED
@@ -168,6 +174,8 @@ const HISTORY_ONLY: ReadonlySet<string> = new Set([
 
 const accountSchema = z.looseObject({
   event: text,
+  /** Only on an event about one number. */
+  phone_number: text,
   ban_info: z.looseObject({ waba_ban_state: text }).nullish().catch(undefined),
   violation_info: z.looseObject({ violation_type: text }).nullish().catch(undefined),
   restriction_info: z
@@ -177,6 +185,11 @@ const accountSchema = z.looseObject({
 });
 
 function accountUpdate(v: z.infer<typeof accountSchema>): Outcome {
+  const outcome = accountOutcome(v);
+  return v.phone_number == null ? outcome : { ...outcome, about: numberOf(v.phone_number) };
+}
+
+function accountOutcome(v: z.infer<typeof accountSchema>): Outcome {
   const kind = kindOf(v.event);
   switch (kind) {
     case 'ACCOUNT_DELETED':
@@ -212,18 +225,30 @@ function accountUpdate(v: z.infer<typeof accountSchema>): Outcome {
 
 const alertsSchema = z.looseObject({
   entity_type: text,
+  entity_id: z.union([z.string(), z.number()]).nullish().catch(undefined),
   alert_info: z.looseObject({ alert_severity: text, alert_status: text, alert_type: text }),
 });
 
-function accountAlerts({ entity_type, alert_info }: z.infer<typeof alertsSchema>): Outcome {
+/** An alert about anything else is about one number: only these speak of the whole account. */
+const WHOLE_ACCOUNT: ReadonlySet<string> = new Set(['BUSINESS', 'WABA']);
+
+function accountAlerts({
+  entity_type,
+  entity_id,
+  alert_info,
+}: z.infer<typeof alertsSchema>): Outcome {
+  const entity = codeOf(entity_type);
   const severity = codeOf(alert_info.alert_severity);
   return {
     kind: kindOf(alert_info.alert_type),
+    ...(entity !== null && WHOLE_ACCOUNT.has(entity)
+      ? {}
+      : { about: entity_id == null ? null : { providerNumberId: String(entity_id) } }),
     alert: severity === 'INFORMATIONAL' ? null : MessagingAccountAlert.WARNING,
     detail: detailOf({
       severity,
       status: codeOf(alert_info.alert_status),
-      entity: codeOf(entity_type),
+      entity,
     }),
   };
 }
@@ -294,7 +319,7 @@ const nameSchema = z.looseObject({
 function nameUpdate(v: z.infer<typeof nameSchema>): Outcome {
   return {
     kind: kindOf(v.decision),
-    number: digitsOf(v.display_phone_number),
+    about: numberOf(v.display_phone_number),
     alert: null,
     detail: detailOf({ reason: codeOf(v.rejection_reason) }),
   };
@@ -306,7 +331,7 @@ const securitySchema = z.looseObject({ display_phone_number: z.string(), event: 
 function security(v: z.infer<typeof securitySchema>): Outcome {
   return {
     kind: kindOf(v.event),
-    number: digitsOf(v.display_phone_number),
+    about: numberOf(v.display_phone_number),
     alert: MessagingAccountAlert.SECURITY,
     detail: {},
   };

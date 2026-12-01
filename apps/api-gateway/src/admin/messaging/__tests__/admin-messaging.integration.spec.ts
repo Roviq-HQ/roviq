@@ -1281,9 +1281,9 @@ describe('admin messaging senders (integration)', () => {
       const addEvent = (kind: string, alert: string | null, minutesAgo: number, about?: string) =>
         superPool.query(
           `INSERT INTO messaging_account_events
-             (provider_account_id, field, kind, event_key, alert, detail, received_at)
-           VALUES ($1, 'account_update', $2, $2, $3, $4, now() - make_interval(mins => $5))`,
-          [account, kind, alert, JSON.stringify(about ? { senderId: about } : {}), minutesAgo],
+             (provider_account_id, field, kind, event_key, alert, about_number, sender_id, received_at)
+           VALUES ($1, 'account_update', $2, $2, $3, $4, $5, now() - make_interval(mins => $6))`,
+          [account, kind, alert, about !== undefined, about ?? null, minutesAgo],
         );
       const shown = async () => {
         const res = await gql<{

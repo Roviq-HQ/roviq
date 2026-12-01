@@ -36,21 +36,19 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
       if (senders.length === 0) return { kind: 'unknown_account' };
       const { alert, blockIds } = decide(senders);
       const concerned = senders.filter((sender) => sender.concerned);
-      const aboutSender = event.number === undefined ? undefined : concerned[0]?.id;
+      const aboutNumber = event.about !== undefined;
       const stored = await tx
         .insert(messagingAccountEvents)
         .values({
           providerAccountId: event.providerAccountId,
+          aboutNumber,
+          senderId: aboutNumber ? (concerned[0]?.id ?? null) : null,
           field: event.field,
           kind: event.kind,
           eventKey: event.eventKey,
           alert,
-          // `senderId` and `reads` tell a late event what a newer one wrote, and for whom.
-          detail: {
-            ...event.detail,
-            ...(aboutSender === undefined ? {} : { senderId: aboutSender }),
-            ...(concerned.length === 0 ? {} : readsOf(event)),
-          },
+          // `reads` tells a late event what a newer one wrote.
+          detail: { ...event.detail, ...(concerned.length === 0 ? {} : readsOf(event)) },
           occurredAt: event.occurredAt,
           receivedAt: event.receivedAt,
         })
@@ -111,6 +109,7 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
         status: messagingSenders.status,
         provider: messagingSenders.provider,
         displayNumber: messagingSenders.displayNumber,
+        providerNumberId: messagingSenders.providerNumberId,
         dailyCap: messagingSenders.dailyCap,
         providerDailyLimit: messagingSenders.providerDailyLimit,
       })
@@ -125,9 +124,9 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
       .for('no key update');
     const limit = await this.newerReadings(tx, event, 'limit');
     const quality = await this.newerReadings(tx, event, 'quality');
-    return rows.map(({ displayNumber, ...sender }) => ({
+    return rows.map(({ displayNumber, providerNumberId, ...sender }) => ({
       ...sender,
-      concerned: event.number === undefined || displayNumber.replace(/\D/g, '') === event.number,
+      concerned: isAbout(event.about, displayNumber, providerNumberId),
       limitOutdated: limit.has(null) || limit.has(sender.id),
       qualityOutdated: quality.has(null) || quality.has(sender.id),
     }));
@@ -143,7 +142,7 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
     const e = messagingAccountEvents;
     const at = event.occurredAt ?? event.receivedAt;
     const rows = await tx
-      .select({ senderId: sql<string | null>`${e.detail} ->> 'senderId'` })
+      .select({ senderId: e.senderId })
       .from(e)
       .where(
         and(
@@ -179,6 +178,18 @@ export class MessagingAccountDrizzleRepository extends MessagingAccountRepositor
     }
     return limitChanged;
   }
+}
+
+function isAbout(
+  about: AccountEvent['about'],
+  displayNumber: string,
+  providerNumberId: string,
+): boolean {
+  if (about === undefined) return true;
+  if (about === null) return false;
+  return 'digits' in about
+    ? displayNumber.replace(/\D/g, '') === about.digits
+    : providerNumberId === about.providerNumberId;
 }
 
 type Reading = 'limit' | 'quality';

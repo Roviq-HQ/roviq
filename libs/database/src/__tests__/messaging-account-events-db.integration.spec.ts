@@ -27,8 +27,10 @@ async function insertSender(client: pg.PoolClient, tenantId: string, account: st
   return rows[0].id;
 }
 
-const INSERT = `INSERT INTO messaging_account_events (provider_account_id, field, kind, event_key)
-  VALUES ($1, 'account_update', 'ACCOUNT_DELETED', $2)`;
+/** An event about the account as a whole. */
+const INSERT = `INSERT INTO messaging_account_events
+    (provider_account_id, field, kind, event_key, about_number)
+  VALUES ($1, 'account_update', 'ACCOUNT_DELETED', $2, false)`;
 
 const visible = async (client: pg.PoolClient, accounts: string[]) =>
   (
@@ -70,6 +72,63 @@ describe('messaging_account_events (ROV-334)', () => {
       );
       await asInstitute(client, SEED_IDS.INSTITUTE_2);
       expect(await visible(client, accounts)).toEqual([]);
+    });
+  });
+
+  it('lets two institutes on one account each read their own number and the account, both ways', async () => {
+    await inTx(async (client) => {
+      const account = `acct-s-${randomUUID().slice(0, 8)}`;
+      const ofOne = await insertSender(client, SEED_IDS.INSTITUTE_1, account);
+      const ofTwo = await insertSender(client, SEED_IDS.INSTITUTE_2, account);
+      const add = (kind: string, aboutNumber: boolean, senderId: string | null) =>
+        client.query(
+          `INSERT INTO messaging_account_events
+             (provider_account_id, field, kind, event_key, about_number, sender_id)
+           VALUES ($1, 'security', $2, $2, $3, $4)`,
+          [account, kind, aboutNumber, senderId],
+        );
+      await become(client, 'roviq_admin');
+      await add('WHOLE', false, null);
+      await add('ONE', true, ofOne);
+      await add('TWO', true, ofTwo);
+      await add('NO_SENDER_HERE', true, null);
+      // A row that does not say whom it is about is read by no institute.
+      await client.query(
+        `INSERT INTO messaging_account_events (provider_account_id, field, kind, event_key)
+         VALUES ($1, 'security', 'UNSAID', 'UNSAID')`,
+        [account],
+      );
+      const kinds = async () =>
+        (
+          await client.query<{ kind: string }>(
+            'SELECT kind FROM messaging_account_events WHERE provider_account_id = $1 ORDER BY kind',
+            [account],
+          )
+        ).rows.map(({ kind }) => kind);
+
+      expect(await kinds()).toEqual(['NO_SENDER_HERE', 'ONE', 'TWO', 'UNSAID', 'WHOLE']);
+      await asInstitute(client, SEED_IDS.INSTITUTE_1);
+      expect(await kinds()).toEqual(['ONE', 'WHOLE']);
+      await asInstitute(client, SEED_IDS.INSTITUTE_2);
+      expect(await kinds()).toEqual(['TWO', 'WHOLE']);
+      await asReseller(client, SEED_IDS.RESELLER_DIRECT);
+      await expectRefused(client, DENIED, 'SELECT id FROM messaging_account_events');
+    });
+  });
+
+  it('names a sender only on an event about a number', async () => {
+    await inTx(async (client) => {
+      const account = `acct-n-${randomUUID().slice(0, 8)}`;
+      const sender = await insertSender(client, SEED_IDS.INSTITUTE_1, account);
+      await become(client, 'roviq_admin');
+      await expectRefused(
+        client,
+        /chk_messaging_account_events_sender/,
+        `INSERT INTO messaging_account_events
+           (provider_account_id, field, kind, event_key, about_number, sender_id)
+         VALUES ($1, 'security', 'x', 'x', false, $2)`,
+        [account, sender],
+      );
     });
   });
 

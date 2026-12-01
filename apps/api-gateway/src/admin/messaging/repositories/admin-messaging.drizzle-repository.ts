@@ -22,7 +22,7 @@ import {
   uniqueViolationConstraint,
   withAdmin,
 } from '@roviq/database';
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import {
   MESSAGING_SENDER_CHANNEL,
   USAGE_TIMEZONE,
@@ -332,7 +332,6 @@ export class AdminMessagingDrizzleRepository extends AdminMessagingRepository {
     if (senderIds.length === 0) return [];
     const e = messagingAccountEvents;
     const s = messagingSendersLive;
-    const aboutSender = sql`${e.detail} ->> 'senderId'`;
     return withAdmin(this.db, ctx, (tx) =>
       tx
         .selectDistinctOn([s.id], {
@@ -347,7 +346,7 @@ export class AdminMessagingDrizzleRepository extends AdminMessagingRepository {
           e,
           and(
             eq(e.providerAccountId, s.providerAccountId),
-            sql`(${aboutSender} IS NULL OR ${aboutSender} = ${s.id}::text)`,
+            or(isNull(e.senderId), eq(e.senderId, s.id)),
           ),
         )
         .where(inArray(s.id, [...senderIds]))

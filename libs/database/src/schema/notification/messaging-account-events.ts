@@ -1,6 +1,7 @@
 import { MESSAGING_ACCOUNT_ALERT_VALUES } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   jsonb,
@@ -12,13 +13,15 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
+import { messagingSenders } from './messaging-senders';
 
 /**
  * What the provider reported about an account a live sender belongs to, or about one of its
  * numbers (ROV-334): the history behind a blocked sender or a lowered limit. Append-only for
  * every role. `detail` holds only the keys the code lists per field: never a person, a name, a
- * phone number or free text. An institute may read the rows of its own sender's account; a
- * reseller reads none.
+ * phone number or free text. An institute may read the rows about its own sender and about that
+ * sender's account as a whole, not those about another number of the account; a reseller reads
+ * none.
  */
 export const messagingAccountEvents = pgTable(
   'messaging_account_events',
@@ -26,6 +29,13 @@ export const messagingAccountEvents = pgTable(
     id: uuid().default(sql`uuidv7()`).primaryKey(),
     /** The provider account (`messaging_senders.provider_account_id`). */
     providerAccountId: text('provider_account_id').notNull(),
+    /** The event is about one number, not the account as a whole. */
+    aboutNumber: boolean('about_number').default(true).notNull(),
+    /** The sender of that number; NULL when it is no sender here. */
+    senderId: uuid('sender_id').references(() => messagingSenders.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
     /** The webhook field the event came under. */
     field: text().notNull(),
     /** The provider's word for what happened, upper case; `UNKNOWN` when it gave none. */
@@ -46,6 +56,11 @@ export const messagingAccountEvents = pgTable(
         MESSAGING_ACCOUNT_ALERT_VALUES.map((v) => `'${v}'`).join(', '),
       )})`,
     ),
+    check('chk_messaging_account_events_sender', sql`"sender_id" IS NULL OR "about_number"`),
+    index('messaging_account_events_sender_id_idx').using(
+      'btree',
+      table.senderId.asc().nullsLast(),
+    ),
     uniqueIndex('messaging_account_events_event_key').using(
       'btree',
       table.providerAccountId.asc().nullsLast(),
@@ -60,15 +75,17 @@ export const messagingAccountEvents = pgTable(
       .using('btree', table.receivedAt.desc().nullsLast())
       .where(sql`alert IS NOT NULL`),
 
-    // The rows of the account of the institute's own live sender.
+    // The account of the institute's own live sender as a whole, and that sender's own number.
     pgPolicy('messaging_account_events_app_select', {
       for: 'select',
       to: roviqApp,
-      using: sql`provider_account_id IN (
-        SELECT s.provider_account_id FROM messaging_senders s
+      using: sql`EXISTS (
+        SELECT 1 FROM messaging_senders s
          WHERE s.scope = 'institute'
            AND s.deleted_at IS NULL
            AND s.tenant_id = current_setting('app.current_tenant_id', true)::uuid
+           AND s.provider_account_id = messaging_account_events.provider_account_id
+           AND (NOT messaging_account_events.about_number OR s.id = messaging_account_events.sender_id)
       )`,
     }),
     // Stated, not implied: a reseller reads no row (it has no grant either).

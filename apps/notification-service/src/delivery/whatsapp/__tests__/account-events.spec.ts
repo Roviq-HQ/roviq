@@ -184,7 +184,7 @@ describe('phone_number_quality_update', () => {
       { dailyLimit: null },
     ],
   ])('%s', (_case, value, expected) => {
-    expect(quality(value)).toMatchObject({ number: '919000000001', ...expected });
+    expect(quality(value)).toMatchObject({ about: { digits: '919000000001' }, ...expected });
   });
 
   it('should not read a throughput level as a messaging limit', () => {
@@ -255,7 +255,7 @@ describe('the other fields', () => {
     [
       'security',
       { display_phone_number: '15550783881', event: 'PIN_CHANGED', requester: '61555822107539' },
-      { kind: 'PIN_CHANGED', alert: 'SECURITY', number: '15550783881', detail: {} },
+      { kind: 'PIN_CHANGED', alert: 'SECURITY', about: { digits: '15550783881' }, detail: {} },
     ],
   ])('%s %j', (field, value, expected) => {
     expect(one(field, value)).toMatchObject(expected);
@@ -276,6 +276,38 @@ describe('a limit that cannot be read', () => {
     expect(unparsed).toEqual([field]);
     expect(events).toHaveLength(1);
     expect(events[0]).not.toHaveProperty('dailyLimit');
+  });
+});
+
+describe('whom an event is about', () => {
+  const alert = (entity: Record<string, unknown>) =>
+    one('account_alerts', { ...entity, alert_info: { alert_type: 'PROFILE_PICTURE_LOST' } });
+
+  it.each([
+    { entity_type: 'BUSINESS', entity_id: '5' },
+    { entity_type: 'WABA' },
+  ])('%j should be the whole account', (entity) => {
+    expect(alert(entity)).not.toHaveProperty('about');
+  });
+
+  it.each([
+    [{ entity_type: 'PHONE_NUMBER', entity_id: 'number-1' }, { providerNumberId: 'number-1' }],
+    [{ entity_type: 'PHONE_NUMBER', entity_id: 5 }, { providerNumberId: '5' }],
+    [{ entity_type: 'PHONE_NUMBER' }, null],
+    [{ entity_type: 'SOMETHING_NEW', entity_id: '5' }, { providerNumberId: '5' }],
+    [{}, null],
+  ])('%j should be one number', (entity, about) => {
+    expect(alert(entity)).toMatchObject({ about });
+  });
+
+  it('should be the number an account event names, else the whole account', () => {
+    const event = { event: 'ACCOUNT_VIOLATION' };
+
+    expect(one('account_update', event)).not.toHaveProperty('about');
+    expect(one('account_update', { ...event, phone_number: '+91 90000-00001' })).toMatchObject({
+      about: { digits: '919000000001' },
+    });
+    expect(one('account_update', { ...event, phone_number: '-' })).toMatchObject({ about: null });
   });
 });
 

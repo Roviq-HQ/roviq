@@ -177,6 +177,8 @@ describe('provider account and number events (integration)', () => {
           field: messagingAccountEvents.field,
           kind: messagingAccountEvents.kind,
           alert: messagingAccountEvents.alert,
+          aboutNumber: messagingAccountEvents.aboutNumber,
+          senderId: messagingAccountEvents.senderId,
           detail: messagingAccountEvents.detail,
         })
         .from(messagingAccountEvents)
@@ -271,11 +273,11 @@ describe('provider account and number events (integration)', () => {
     ]) {
       await superPool.query(`DELETE FROM ${table} WHERE sender_id = ANY($1)`, [senderIds]);
     }
-    await superPool.query('DELETE FROM messaging_senders WHERE id = ANY($1)', [senderIds]);
     await superPool.query(
       'DELETE FROM messaging_account_events WHERE provider_account_id = ANY($1)',
       [[ACCOUNT_A, ACCOUNT_P]],
     );
+    await superPool.query('DELETE FROM messaging_senders WHERE id = ANY($1)', [senderIds]);
     for (const id of senderIds) await redis.del(...senderResetKeys(id));
     senderIds.length = 0;
   }
@@ -791,14 +793,18 @@ describe('provider account and number events (integration)', () => {
           field: 'security',
           kind: 'PIN_RESET_REQUEST',
           alert: 'SECURITY',
-          detail: { senderId: own.id },
+          aboutNumber: true,
+          senderId: own.id,
+          detail: {},
         },
         {
           account: ACCOUNT_A,
           field: 'phone_number_name_update',
           kind: 'REJECTED',
           alert: null,
-          detail: { reason: 'NAME_EMPLOYEE_ISSUE', senderId: own.id },
+          aboutNumber: true,
+          senderId: own.id,
+          detail: { reason: 'NAME_EMPLOYEE_ISSUE' },
         },
       ]);
       expect(JSON.stringify(rows)).not.toMatch(/61555822107539|Saraswati/);
@@ -964,6 +970,54 @@ describe('provider account and number events (integration)', () => {
       expect(await send(instituteA, 'UTILITY')).toBe('SENT');
       expect(await send(instituteA, 'MARKETING')).toBe('opted_out');
     });
+  });
+
+  it('an institute on a shared account reads what is about its own number or the whole account', async () => {
+    const ofA = await addSender({ account: ACCOUNT_A, tenantId: instituteA.tenantId });
+    const ofB = await addSender({ account: ACCOUNT_A, tenantId: instituteB.tenantId });
+    const alert = (kind: string, entity: Record<string, string>) =>
+      entry(ACCOUNT_A, 'account_alerts', { ...entity, alert_info: { alert_type: kind } });
+    const violation = (kind: string, phoneNumber?: string) =>
+      entry(ACCOUNT_A, 'account_update', {
+        event: kind,
+        ...(phoneNumber ? { phone_number: phoneNumber } : {}),
+      });
+    const readAs = async (institute: TestInstitute) => {
+      const rows = await withTenant(db, mkInstituteCtx(institute.tenantId, CTX), (tx) =>
+        tx
+          .select({ kind: messagingAccountEvents.kind })
+          .from(messagingAccountEvents)
+          .orderBy(messagingAccountEvents.kind),
+      );
+      return rows.map(({ kind }) => kind);
+    };
+
+    await post(violation('WHOLE_ACCOUNT'));
+    await post(alert('WHOLE_BUSINESS', { entity_type: 'BUSINESS', entity_id: '1' }));
+    await post(violation('UPDATE_A', ofA.display));
+    await post(violation('UPDATE_B', ofB.display));
+    await post(violation('UPDATE_ELSEWHERE', '+15550000000'));
+    await post(alert('ALERT_A', { entity_type: 'PHONE_NUMBER', entity_id: ofA.numberId }));
+    await post(alert('ALERT_B', { entity_type: 'PHONE_NUMBER', entity_id: ofB.numberId }));
+    await post(alert('ALERT_ELSEWHERE', { entity_type: 'PHONE_NUMBER', entity_id: 'elsewhere' }));
+    await post(quality(ACCOUNT_A, ofA.display, { event: 'QUALITY_A' }));
+    await post(quality(ACCOUNT_A, ofB.display, { event: 'QUALITY_B' }));
+
+    expect(await events()).toHaveLength(10);
+    expect(await readAs(instituteA)).toEqual([
+      'ALERT_A',
+      'QUALITY_A',
+      'UPDATE_A',
+      'WHOLE_ACCOUNT',
+      'WHOLE_BUSINESS',
+    ]);
+    expect(await readAs(instituteB)).toEqual([
+      'ALERT_B',
+      'QUALITY_B',
+      'UPDATE_B',
+      'WHOLE_ACCOUNT',
+      'WHOLE_BUSINESS',
+    ]);
   });
 
   it("an institute reads its own sender's account events and not another's", async () => {
