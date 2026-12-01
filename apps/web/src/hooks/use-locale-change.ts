@@ -1,27 +1,34 @@
 'use client';
 
 import { useAuth } from '@roviq/auth';
-import { usePathname, useRouter } from '@roviq/i18n';
+import { type Locale, localeOfPath, locales } from '@roviq/i18n';
+import { switchLocale } from '@web/i18n/switch-locale';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-/** Topbar language switch: saves the account preference first so reloads and new logins keep it. */
+/** Topbar language switch: changes the texts in place, then saves the account's language. */
 export function useLocaleChange() {
   const { user, isImpersonated, savePreferredLocale } = useAuth();
   const t = useTranslations('account.language');
-  const router = useRouter();
-  const pathname = usePathname();
 
-  return async function changeLocale(locale: string) {
-    // An impersonator must not change the impersonated user's saved language.
-    if (user && !isImpersonated) {
-      try {
-        await savePreferredLocale(locale);
-      } catch {
-        toast.error(t('saveFailed'));
-        return;
-      }
+  return async function changeLocale(value: string) {
+    const locale = locales.find((candidate): candidate is Locale => candidate === value);
+    if (!locale) return;
+    let switched: Awaited<ReturnType<typeof switchLocale>>;
+    try {
+      switched = await switchLocale(locale);
+    } catch {
+      toast.error(t('switchFailed'));
+      return;
     }
-    router.replace(`${pathname}${window.location.search}${window.location.hash}`, { locale });
+    // An impersonator must not change the impersonated user's saved language.
+    if (!user || isImpersonated) return;
+    try {
+      await savePreferredLocale(locale);
+    } catch {
+      // A later pick replaced this one, and its own save counts.
+      if (localeOfPath(window.location.pathname) !== locale) return;
+      toast.error(switched('switchedNotSaved'));
+    }
   };
 }

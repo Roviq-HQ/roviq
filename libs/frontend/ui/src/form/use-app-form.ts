@@ -1,6 +1,7 @@
 'use client';
 
 import { createFormHook, createFormHookContexts } from '@tanstack/react-form';
+import { useEffect, useRef } from 'react';
 import { CheckboxField } from './fields/checkbox-field';
 import { DateField } from './fields/date-field';
 import { I18nField } from './fields/i18n-field';
@@ -12,6 +13,7 @@ import { SwitchField } from './fields/switch-field';
 import { TextField } from './fields/text-field';
 import { TextareaField } from './fields/textarea-field';
 import { FORM_ID_ATTRIBUTE, SubmitButton, SubmitError } from './form-components';
+import { useFormLocale } from './form-locale';
 
 export const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
@@ -78,8 +80,8 @@ function focusFirstInvalidField(formId: string, fieldNames: string[]): void {
   });
 }
 
-export const useAppForm: typeof useBaseAppForm = (options) =>
-  useBaseAppForm({
+export const useAppForm: typeof useBaseAppForm = (options) => {
+  const form = useBaseAppForm({
     ...options,
     onSubmitInvalid: (props) => {
       options.onSubmitInvalid?.(props);
@@ -93,5 +95,19 @@ export const useAppForm: typeof useBaseAppForm = (options) =>
       );
     },
   });
+
+  // An error is stored as text: after a language switch the validators write it again.
+  const locale = useFormLocale();
+  const shownIn = useRef(locale);
+  useEffect(() => {
+    if (shownIn.current === locale) return;
+    shownIn.current = locale;
+    const { isTouched, submissionAttempts } = form.state;
+    if (submissionAttempts > 0) void form.validate('submit');
+    else if (isTouched) void form.validate('change');
+  }, [locale, form]);
+
+  return form;
+};
 
 export { withForm };

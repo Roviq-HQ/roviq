@@ -16,6 +16,8 @@ export {
   i18nTextSchema,
 } from './lib/i18n-text-schema';
 export { InstituteLocalesProvider, useInstituteLocales } from './lib/institute-locales';
+export { localeOfPath, localePath } from './lib/locale-path';
+export { mergeMessages } from './lib/merge-messages';
 // NOTE: `intlMiddleware` / `intlMatcherConfig` intentionally NOT re-exported from
 // this barrel. They pull in `next-intl/middleware` → `next/server`, which is a
 // server-only runtime and breaks both happy-dom unit tests and client bundles.
@@ -23,5 +25,5 @@ export { InstituteLocalesProvider, useInstituteLocales } from './lib/institute-l
 // (or split into a dedicated '@roviq/i18n/server' entry point if that grows).
 export { getPathname, Link, redirect, usePathname, useRouter } from './lib/navigation';
 export { createRequestConfig } from './lib/request';
-export { routing } from './lib/routing';
+export { localeCookie, routing } from './lib/routing';
 export { useI18nField } from './lib/use-i18n-field';

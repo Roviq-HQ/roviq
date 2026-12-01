@@ -120,8 +120,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { useState } from 'react';
@@ -2376,8 +2376,7 @@ interface StudentAttendanceRow extends StudentHistoryItem {
 function StudentAttendanceTab({ membershipId }: { membershipId: string }) {
   const t = useTranslations('students');
   const { format } = useFormatDate();
-  const params = useParams<{ locale: string }>();
-  const locale = params.locale;
+  const locale = useLocale();
 
   // In the popup the range stays local: writing it to the URL would change the host page.
   const { embedded } = usePersonDetailContext();

@@ -35,7 +35,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { ArrowLeft, CalendarClock, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { mapError, TimeInput } from '../timetable-shared';
@@ -64,7 +64,7 @@ const { instituteTimetable } = testIds;
 
 export default function TimetableEditorPage() {
   const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
   const timetableId = params.timetableId as string;
   const t = useTranslations('timetable');
   const resolveI18n = useI18nField();

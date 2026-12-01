@@ -32,8 +32,7 @@ import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -64,8 +63,7 @@ function isHolidayType(value: string | null): value is HolidayType {
 
 export default function HolidaysPage() {
   const t = useTranslations('holiday');
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
 
   const [type, setType] = useQueryState('type', parseAsString);
   const [startDate, setStartDate] = useQueryState('startDate', parseAsString);
@@ -248,8 +246,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
   const errorCopy = useErrorCopy('holiday.errors');
   const { format } = useFormatDate();
   const resolveI18n = useI18nField();
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
   const { mutate: deleteHoliday, loading: deleting } = useDeleteHoliday();
 
   const [pendingDelete, setPendingDelete] = React.useState<HolidayRecord | null>(null);

@@ -4,8 +4,7 @@ import { useFormatDate, useI18nField } from '@roviq/i18n';
 import { Button, Popover, PopoverContent, PopoverTrigger, Skeleton } from '@roviq/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { type HolidayRecord, type HolidayType, useHolidays } from './use-holiday';
@@ -136,8 +135,7 @@ export function HolidayCalendar() {
   const t = useTranslations('holiday');
   const { format } = useFormatDate();
   const resolveI18n = useI18nField();
-  const params = useParams();
-  const locale = params.locale as string;
+  const locale = useLocale();
 
   const currentMonthParam = React.useMemo(() => {
     const now = new Date();

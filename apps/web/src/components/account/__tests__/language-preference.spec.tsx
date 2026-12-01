@@ -3,19 +3,16 @@ import { createMock } from '@roviq/testing';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { loadMessages } from '@web/i18n/client-messages';
 import { NextIntlClientProvider } from 'next-intl';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import account from '../../../../messages/en/account.json';
+import accountHi from '../../../../messages/hi/account.json';
 import { LanguagePreference } from '../language-preference';
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('@roviq/auth', () => ({ useAuth: vi.fn() }));
-vi.mock('@roviq/i18n', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@roviq/i18n')>()),
-  useRouter: () => ({ replace }),
-  usePathname: () => '/account',
-}));
+vi.mock('@web/i18n/client-messages', { spy: true });
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function setup(overrides: Partial<ReturnType<typeof useAuth>> = {}) {
@@ -37,17 +34,22 @@ function setup(overrides: Partial<ReturnType<typeof useAuth>> = {}) {
   return auth;
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.history.replaceState(null, '', '/en/account?tab=profile#language');
+});
 
 describe('LanguagePreference', () => {
-  it('should save Hindi and change the current route locale after success', async () => {
+  it('should save Hindi and then switch the page in place, saying so in Hindi', async () => {
     const auth = setup();
     const user = userEvent.setup();
     await user.click(screen.getByTestId(testIds.accountLocale.select));
     await user.click(screen.getByTestId(testIds.accountLocale.option('hi')));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(account.language.saved));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(accountHi.language.saved));
     expect(auth.savePreferredLocale).toHaveBeenCalledWith('hi');
-    expect(replace).toHaveBeenCalledWith('/account', { locale: 'hi' });
+    expect(`${location.pathname}${location.search}${location.hash}`).toBe(
+      '/hi/account?tab=profile#language',
+    );
   });
 
   it('should keep the route and saved value when a save fails', async () => {
@@ -56,8 +58,18 @@ describe('LanguagePreference', () => {
     await user.click(screen.getByTestId(testIds.accountLocale.select));
     await user.click(screen.getByTestId(testIds.accountLocale.option('hi')));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(account.language.saveFailed));
-    expect(replace).not.toHaveBeenCalled();
+    expect(location.pathname).toBe('/en/account');
     expect(screen.getByTestId(testIds.accountLocale.select)).toHaveTextContent('English');
+  });
+
+  it('should say that the page did not switch when the texts cannot be loaded', async () => {
+    vi.mocked(loadMessages).mockRejectedValueOnce(new Error('offline'));
+    setup();
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId(testIds.accountLocale.select));
+    await user.click(screen.getByTestId(testIds.accountLocale.option('hi')));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(account.language.switchFailed));
+    expect(location.pathname).toBe('/en/account');
   });
 
   it('should expose a retry when loading fails', async () => {
