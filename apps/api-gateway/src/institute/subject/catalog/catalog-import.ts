@@ -22,7 +22,8 @@ export type CatalogImportPlan =
 /**
  * The institute's subject that a catalog entry stands for: the same name, or the same board code
  * under a name of the institute's own. A board gives one code to different subjects (CBSE 041), so
- * a subject named like another entry of the catalog is that entry's, whatever its code. Of several, one the class has, then the closest, then the oldest.
+ * a subject named like another entry of the catalog is that entry's, whatever its code. Of
+ * several, one the class has, then the closest, then the oldest.
  */
 export function existingSubject<T extends InstituteSubject>(
   entry: Pick<CatalogSubject, 'board' | 'name' | 'boardCode'>,
