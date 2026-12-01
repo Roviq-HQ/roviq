@@ -460,7 +460,7 @@ describe('Billing E2E', () => {
         resellerToken,
       );
       expect(assignAttempt.errors).toBeDefined();
-      // Service throws billingError('PLAN_NOT_FOUND', 'Plan is not active')
+      // Service throws billingError('PLAN_NOT_ACTIVE', 'Plan is not active')
       // — see ee/apps/api-gateway/src/billing/reseller/subscription.service.ts.
       expect(assignAttempt.errors?.[0].message).toMatch(/not active|inactive|archived/i);
 
