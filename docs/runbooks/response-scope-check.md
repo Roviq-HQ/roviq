@@ -39,7 +39,7 @@ relation loaded for every row.
    the `field` whose value failed (`Type.field`), the caller's `scope`, the `reason`, and for a
    foreign id its `kind` with the `expected` and `found` ids. It holds no row data.
 2. Read that field's resolver, service and repository. Decide which case it is.
-3. **A fault:** record it in the private document "Security Findings Log" before anything else,
+3. **A fault:** record it in the private document "Security Findings Log" (its newest part) before anything else,
    then fix the operation with a test that sends another institute's id. A refused mutation has
    already written, and its audit entry says it succeeded: check what it wrote. With `report`
    mode, earlier responses were sent: check the audit log for the same operation and caller.
