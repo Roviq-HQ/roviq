@@ -193,7 +193,11 @@ test('a guardian reads the reason of a refusal on a phone', async ({ page, brows
       await guardian.getByTestId(ids.sendBtn).click();
       await guardian.getByTestId(ids.confirmBtn).click();
     };
+    const sent = guardian.waitForResponse(
+      (res) => res.request().postDataJSON()?.operationName === 'RequestDataErasure',
+    );
     await ask();
+    const { data } = await (await sent).json();
     await expect(takeBack).toHaveCount(1);
     await ask();
     await expect(guardian.getByTestId(ids.form).getByRole('alert')).toContainText(
@@ -201,10 +205,8 @@ test('a guardian reads the reason of a refusal on a phone', async ({ page, brows
     );
 
     await page.goto('/en/settings/privacy?erasure=PENDING');
-    await page
-      .locator(`[data-testid^="${ids.openBtn('')}"]`)
-      .first()
-      .click();
+    // Its own request: the other test of this file has open ones at the same moment.
+    await page.getByTestId(ids.openBtn(data.requestDataErasure.id)).click();
     await page.getByTestId(ids.rejectBtn).click();
     await page.getByTestId(ids.rejectReason).fill('The register must be kept for now.');
     await page.getByTestId(ids.rejectConfirmBtn).click();
