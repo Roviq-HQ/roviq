@@ -35,6 +35,7 @@
   "STANDARD_NOT_FOUND": "That class was not found in this academic year. Refresh and try again.",
   "SECTION_NOT_FOUND": "That section was not found in the chosen class. Refresh and try again.",
   "SUBJECT_NOT_FOUND": "That subject was not found in this institute. Refresh and try again.",
+  "CATALOG_SUBJECT_NOT_FOUND": "A chosen subject is not in the board catalog of this class, so nothing was added. Open the list again and choose once more.",
   "MEMBERSHIP_NOT_FOUND": "That person is not a member of this institute. Refresh and try again.",
   "MESSAGING_SENDER_NOT_FOUND": "That messaging sender was not found. Refresh and try again.",
   "MESSAGING_SENDER_EXISTS": "A sender is already registered for this institute, or this number is already in use.",

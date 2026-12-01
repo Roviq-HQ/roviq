@@ -118,6 +118,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   // ROV-362: reads the stored account and phone after IdentityService.createUser.
   'apps/api-gateway/src/auth/__tests__/create-user.integration.spec.ts',
   'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/institute/subject/__tests__/subject-catalog.integration.spec.ts',
   'apps/api-gateway/src/institute/subject/__tests__/subject-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/timetable/__tests__/timetable-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/__tests__/reseller-foreign-id.integration.spec.ts',

@@ -640,6 +640,12 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   deleteSubject: {
     spec: 'apps/api-gateway/src/institute/subject/__tests__/subject-foreign-id.integration.spec.ts',
   },
+  importCatalogSubjects: {
+    spec: 'apps/api-gateway/src/institute/subject/__tests__/subject-catalog.integration.spec.ts',
+  },
+  subjectCatalog: {
+    spec: 'apps/api-gateway/src/institute/subject/__tests__/subject-catalog.integration.spec.ts',
+  },
   removeSubjectFromSection: {
     spec: 'apps/api-gateway/src/institute/subject/__tests__/subject-foreign-id.integration.spec.ts',
   },

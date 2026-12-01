@@ -1,14 +1,19 @@
-import { UseGuards } from '@nestjs/common';
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
+import { Args, Context, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { AuditEntity, markAuditChanges } from '@roviq/audit';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { CreateSubjectInput } from './dto/create-subject.input';
+import { ImportCatalogSubjectsInput } from './dto/import-catalog-subjects.input';
 import { UpdateSubjectInput } from './dto/update-subject.input';
 import { SectionSubjectLinkModel } from './models/section-subject-link.model';
 import { SubjectModel } from './models/subject.model';
+import { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalog.model';
 import { SubjectOptionModel } from './models/subject-option.model';
 import type { SectionSubjectLink, SubjectNameOption, SubjectRecord } from './repositories/types';
 import { SubjectService } from './subject.service';
+
+const auditSubject = ({ id, name }: SubjectModel) => ({ id, name });
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => SubjectModel)
@@ -67,6 +72,38 @@ export class SubjectResolver {
   @CheckAbility({ action: 'create', subject: 'Subject' })
   async createSubject(@Args('input') input: CreateSubjectInput): Promise<SubjectRecord> {
     return this.subjectService.create(input);
+  }
+
+  @Query(() => SubjectCatalogModel, {
+    description:
+      'What the catalogs of the institute’s own boards hold for a class, with what the institute and the class have already.',
+  })
+  @CheckAbility({ action: 'create', subject: 'Subject' })
+  async subjectCatalog(
+    @Args('standardId', { type: () => ID }, ParseUUIDPipe) standardId: string,
+  ): Promise<SubjectCatalogModel> {
+    return this.subjectService.findCatalog(standardId);
+  }
+
+  @Mutation(() => CatalogImportModel, {
+    description:
+      'Give a class subjects of the board catalog: all of them or none. A subject the institute has already, by name or board code, is linked to the class instead of created again.',
+  })
+  @CheckAbility({ action: 'create', subject: 'Subject' })
+  @AuditEntity({ entityType: 'Standard', idFrom: 'input.standardId', actionType: 'UPDATE' })
+  async importCatalogSubjects(
+    @Args('input') input: ImportCatalogSubjectsInput,
+    @Context() ctx: { req: object },
+  ): Promise<CatalogImportModel> {
+    const result = await this.subjectService.importFromCatalog(input);
+    const { created, linked } = result;
+    markAuditChanges(ctx.req, {
+      ...(created.length > 0 && {
+        subjectsCreated: { old: null, new: created.map(auditSubject) },
+      }),
+      ...(linked.length > 0 && { subjectsLinked: { old: null, new: linked.map(auditSubject) } }),
+    });
+    return result;
   }
 
   @Mutation(() => SubjectModel, { description: 'Update an existing subject by id.' })

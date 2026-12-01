@@ -1494,6 +1494,67 @@ input CancelSubscriptionInput {
   subscriptionId: ID!
 }
 
+"""The institute’s own subject behind a catalog subject."""
+type CatalogExistingSubjectModel {
+  internalMarks: Int
+  isMandatory: Boolean!
+  name: String!
+  practicalMarks: Int
+  theoryMarks: Int
+  type: SubjectType!
+}
+
+"""What an import did."""
+type CatalogImportModel {
+  """Chosen subjects the class had already."""
+  alreadyInClass: Int!
+
+  """New subjects of the institute, in the class."""
+  created: [SubjectModel!]!
+
+  """Subjects the institute had already, now in the class too; not changed."""
+  linked: [SubjectModel!]!
+}
+
+"""A subject of a board’s catalog for one class level."""
+type CatalogSubjectModel {
+  board: BoardType!
+  boardCode: String
+  electiveGroup: String
+
+  """
+  The institute’s subject it stands for, as the class has or gets it; null when it is `NEW`.
+  """
+  existing: CatalogExistingSubjectModel
+  hasPractical: Boolean!
+  internalMarks: Int!
+  isElective: Boolean!
+  isMandatory: Boolean!
+
+  """What `importCatalogSubjects` takes; unique within the class."""
+  key: String!
+
+  """The name in the catalog. Catalogs hold one name, in English."""
+  name: String!
+  practicalMarks: Int!
+  shortName: String
+  status: CatalogSubjectStatus!
+  theoryMarks: Int!
+  type: SubjectType!
+}
+
+"""What importing a catalog subject into a class does."""
+enum CatalogSubjectStatus {
+  """Changes nothing: the class already has it."""
+  IN_CLASS
+
+  """Links the subject the institute already has, by name or board code."""
+  IN_INSTITUTE
+
+  """Creates the subject and links it to the class."""
+  NEW
+}
+
 type CategoryCount {
   category: String!
   count: Int!
@@ -4026,6 +4087,13 @@ type ImpersonationUserInfo {
   username: String!
 }
 
+"""Subjects of the board catalog to give a class."""
+input ImportCatalogSubjectsInput {
+  """Keys of `subjectCatalog`, 1 to 100."""
+  keys: [String!]!
+  standardId: ID!
+}
+
 """Indian state or union territory."""
 enum IndianState {
   ANDAMAN_AND_NICOBAR_ISLANDS
@@ -5258,6 +5326,11 @@ type Mutation {
   """Grant parental consent for a data processing purpose (DPDP Act 2023)"""
   grantConsent(input: GrantConsentInput!): ConsentRecordModel!
   impersonateUser(reason: String!, targetUserId: String!): StartImpersonationResult!
+
+  """
+  Give a class subjects of the board catalog: all of them or none. A subject the institute has already, by name or board code, is linked to the class instead of created again.
+  """
+  importCatalogSubjects(input: ImportCatalogSubjectsInput!): CatalogImportModel!
   initiatePayment(invoiceId: ID!): InitiatePaymentResult!
   instituteLogin(password: String!, username: String!): InstituteLoginResult!
 
@@ -6905,6 +6978,11 @@ type Query {
   """Fetch a subject by id."""
   subject(id: ID!): SubjectModel!
 
+  """
+  What the catalogs of the institute’s own boards hold for a class, with what the institute and the class have already.
+  """
+  subjectCatalog(standardId: ID!): SubjectCatalogModel!
+
   """NEP topics for a subject."""
   subjectTopics(standardId: ID, subjectId: ID!): [SubjectTopicModel!]!
 
@@ -8408,6 +8486,20 @@ type StudentStatisticsModel {
   byStandard: [StandardCount!]!
   byStatus: [StatusCount!]!
   total: Int!
+}
+
+"""What the catalogs of the institute’s boards hold for one class."""
+type SubjectCatalogModel {
+  """
+  The boards the institute is affiliated to; a revoked affiliation is left out.
+  """
+  boards: [BoardType!]!
+
+  """Those of `boards` that have a catalog."""
+  catalogBoards: [BoardType!]!
+
+  """Empty when no catalog covers the level of this class."""
+  subjects: [CatalogSubjectModel!]!
 }
 
 type SubjectModel {
