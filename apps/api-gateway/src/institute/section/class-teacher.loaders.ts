@@ -4,6 +4,7 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   membershipsLive,
+  staffProfilesLive,
   tenantUserProfilesLive,
   withTenant,
 } from '@roviq/database';
@@ -11,7 +12,7 @@ import DataLoader from 'dataloader';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { ClassTeacherModel } from './models/class-teacher.model';
 
-/** Class teachers' names by membership id: one query per batch, under the caller's own tenant. */
+/** Class teachers' names by membership id, staff members only: one query per batch, under the caller's own tenant. */
 @Injectable({ scope: Scope.REQUEST })
 export class ClassTeacherLoaders {
   private loader: DataLoader<string, ClassTeacherModel | null> | null = null;
@@ -29,6 +30,7 @@ export class ClassTeacherLoaders {
               lastName: tenantUserProfilesLive.lastName,
             })
             .from(membershipsLive)
+            .innerJoin(staffProfilesLive, eq(staffProfilesLive.membershipId, membershipsLive.id))
             .innerJoin(
               tenantUserProfilesLive,
               and(

@@ -3,7 +3,7 @@
  * and whose name the section shows.
  */
 import { randomUUID } from 'node:crypto';
-import { ErrorCode } from '@roviq/common-types';
+import { type AbilityRule, DEFAULT_ROLE_ABILITIES, ErrorCode } from '@roviq/common-types';
 import {
   academicYears,
   type DrizzleDB,
@@ -85,6 +85,11 @@ const CREATE = /* GraphQL */ `
   }
 `;
 
+const READS_SECTIONS: AbilityRule[] = [
+  { action: 'read', subject: 'Section' },
+  { action: 'read', subject: 'Standard' },
+];
+
 interface Person {
   userId: string;
   membershipId: string;
@@ -114,7 +119,11 @@ describe('class teacher of a section (integration)', () => {
   async function createPerson(
     tenantId: string,
     name: string,
-    options: { staff?: 'current' | 'deleted'; status?: 'ACTIVE' | 'SUSPENDED' } = {},
+    options: {
+      staff?: 'current' | 'deleted';
+      status?: 'ACTIVE' | 'SUSPENDED';
+      abilities?: AbilityRule[];
+    } = {},
   ): Promise<Person> {
     const suffix = randomUUID().slice(0, 8);
     return asAdmin(async (tx) => {
@@ -136,10 +145,7 @@ describe('class teacher of a section (integration)', () => {
         lastName: { en: 'Rao' },
         ...BY,
       });
-      const abilities = [
-        { action: 'read' as const, subject: 'Section' as const },
-        { action: 'read' as const, subject: 'Standard' as const },
-      ];
+      const abilities = options.abilities ?? READS_SECTIONS;
       const [role] = await tx
         .insert(roles)
         .values({
@@ -392,6 +398,82 @@ describe('class teacher of a section (integration)', () => {
     ]);
   });
 
+  it('shows no name for a stored id that is not a staff membership', async () => {
+    await setClassTeacher(nonStaff.membershipId);
+
+    const res = await send<{ sections: unknown[] }>(SECTIONS, { standardId });
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.sections).toEqual([
+      { id: sectionId, classTeacherId: nonStaff.membershipId, classTeacher: null },
+    ]);
+  });
+
+  it('shows a student the name of the class teacher, and nothing more of the person', async () => {
+    await setClassTeacher(teacher.membershipId);
+    const student = await createPerson(institute.tenantId, 'Tara', {
+      abilities: DEFAULT_ROLE_ABILITIES.student,
+    });
+    const token = tokenOf(student);
+
+    const res = await send<{ sections: unknown[] }>(SECTIONS, { standardId }, token);
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.sections).toEqual([
+      {
+        id: sectionId,
+        classTeacherId: teacher.membershipId,
+        classTeacher: {
+          membershipId: teacher.membershipId,
+          firstName: teacher.firstName,
+          lastName: { en: 'Rao' },
+        },
+      },
+    ]);
+
+    // The three fields above are all the type has, so no query can ask for more.
+    const type = await send<{ __type: { fields: { name: string }[] } }>(
+      '{ __type(name: "ClassTeacherModel") { fields { name } } }',
+      {},
+      token,
+    );
+    expect(type.data?.__type.fields.map((field) => field.name).sort()).toEqual([
+      'firstName',
+      'lastName',
+      'membershipId',
+    ]);
+    expect((await send(OPTIONS, {}, token)).errors?.[0]?.extensions?.code).toBe(
+      ErrorCode.FORBIDDEN,
+    );
+  });
+
+  it('keeps the section for a class teacher who is deleted, and gives the name back on restore', async () => {
+    const leaver = await createPerson(institute.tenantId, 'Omar', { staff: 'current' });
+    await setClassTeacher(leaver.membershipId);
+    const [profile] = await asAdmin((tx) =>
+      tx
+        .select({ id: staffProfiles.id })
+        .from(staffProfiles)
+        .where(eq(staffProfiles.membershipId, leaver.membershipId)),
+    );
+    const shown = async () =>
+      (
+        await send<{
+          sections: { classTeacherId: string; classTeacher: { membershipId: string } | null }[];
+        }>(SECTIONS, { standardId })
+      ).data?.sections[0];
+    const change = (operation: string) =>
+      send(`mutation($id: ID!) { ${operation}(id: $id) }`, { id: profile.id });
+
+    expect((await change('deleteStaffMember')).errors).toBeUndefined();
+    expect(await shown()).toEqual({
+      id: sectionId,
+      classTeacherId: leaver.membershipId,
+      classTeacher: null,
+    });
+
+    expect((await change('restoreStaffMember')).errors).toBeUndefined();
+    expect((await shown())?.classTeacher?.membershipId).toBe(leaver.membershipId);
+  });
+
   it('lists sections of equal display order in the same order after one is changed', async () => {
     const [second] = await asAdmin((tx) =>
       tx
@@ -411,9 +493,17 @@ describe('class teacher of a section (integration)', () => {
       (await send<{ sections: { id: string }[] }>(SECTIONS, { standardId })).data?.sections.map(
         (section) => section.id,
       );
+    const listedByYear = async () =>
+      (
+        await send<{ sectionsByAcademicYear: { id: string }[] }>(
+          'query($yearId: ID) { sectionsByAcademicYear(academicYearId: $yearId) { id } }',
+          { yearId },
+        )
+      ).data?.sectionsByAcademicYear.map((section) => section.id);
     expect(await listed()).toEqual([sectionId, second.id]);
 
     await setClassTeacher(teacher.membershipId);
     expect(await listed()).toEqual([sectionId, second.id]);
+    expect(await listedByYear()).toEqual([sectionId, second.id]);
   });
 });

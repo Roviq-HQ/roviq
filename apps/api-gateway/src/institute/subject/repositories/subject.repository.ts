@@ -12,7 +12,7 @@ export abstract class SubjectRepository {
   abstract findById(id: string): Promise<SubjectRecord | null>;
   abstract findAll(): Promise<SubjectRecord[]>;
   abstract findByStandard(standardId: string): Promise<SubjectRecord[]>;
-  /** The live links of the standard's live sections to live subjects. */
+  /** The live links of the standard's live sections to live subjects the standard teaches. */
   abstract findSectionLinks(standardId: string): Promise<SectionSubjectLink[]>;
   abstract findByAcademicYear(academicYearId: string): Promise<SubjectNameOption[]>;
   /**
@@ -24,6 +24,7 @@ export abstract class SubjectRepository {
   abstract softDelete(id: string): Promise<void>;
   /** The four link methods read both ids under the caller's institute before writing. */
   abstract assignToStandard(subjectId: string, standardId: string): Promise<SubjectLinkResult>;
+  /** Also removes the subject from the standard's sections, in the same transaction. */
   abstract removeFromStandard(subjectId: string, standardId: string): Promise<SubjectLinkResult>;
   /** The section's standard must teach the subject. */
   abstract assignToSection(subjectId: string, sectionId: string): Promise<SubjectLinkResult>;

@@ -41,6 +41,7 @@ describe('Subject links (integration)', () => {
   let sectionId: string;
   /** A section of another class, which does not teach the subject. */
   let otherClassSectionId: string;
+  let otherStandardId: string;
 
   const admin = <T>(fn: Parameters<typeof withAdmin<T>>[2]) =>
     withAdmin(result.db, mkAdminCtx('test:subject-links'), fn);
@@ -136,6 +137,7 @@ describe('Subject links (integration)', () => {
         })
         .returning({ id: sections.id });
       otherClassSectionId = otherSection.id;
+      otherStandardId = otherStandard.id;
       standardId = standard.id;
       sectionId = section.id;
       subjectId = subject.id;
@@ -287,6 +289,27 @@ describe('Subject links (integration)', () => {
     });
   });
 
+  it('removeSubjectFromStandard also removes the subject from that class, and only there', async () => {
+    const liveSections = () =>
+      admin((tx) =>
+        tx
+          .select({ sectionId: sectionSubjectsLive.sectionId })
+          .from(sectionSubjectsLive)
+          .where(eq(sectionSubjectsLive.subjectId, subjectId)),
+      );
+    await run('assignSubjectToStandard', 'standardId', standardId);
+    await run('assignSubjectToSection', 'sectionId', sectionId);
+    await run('assignSubjectToStandard', 'standardId', otherStandardId);
+    await run('assignSubjectToSection', 'sectionId', otherClassSectionId);
+
+    await run('removeSubjectFromStandard', 'standardId', standardId);
+    expect(await liveSections()).toEqual([{ sectionId: otherClassSectionId }]);
+
+    await run('removeSubjectFromStandard', 'standardId', otherStandardId);
+    expect(await liveSections()).toEqual([]);
+    await run('assignSubjectToStandard', 'standardId', standardId);
+  });
+
   describe('sectionSubjectLinks', () => {
     const list = (asToken: string) =>
       gqlRequest<{ sectionSubjectLinks: unknown[] }>(result.httpServer, {
@@ -305,6 +328,30 @@ describe('Subject links (integration)', () => {
 
       await run('removeSubjectFromSection', 'sectionId', sectionId);
       expect((await list(token)).data?.sectionSubjectLinks).toEqual([]);
+    });
+
+    it('leaves out a link of a subject the class does not teach', async () => {
+      await admin(async (tx) => {
+        const [untaught] = await tx
+          .insert(subjects)
+          .values({
+            tenantId: institute.tenantId,
+            name: 'Chemistry',
+            createdBy: SYSTEM_USER_ID,
+            updatedBy: SYSTEM_USER_ID,
+          })
+          .returning({ id: subjects.id });
+        await tx.insert(sectionSubjects).values({
+          tenantId: institute.tenantId,
+          subjectId: untaught.id,
+          sectionId,
+          createdBy: SYSTEM_USER_ID,
+          updatedBy: SYSTEM_USER_ID,
+        });
+      });
+      const listed = await list(token);
+      expect(listed.errors).toBeUndefined();
+      expect(listed.data?.sectionSubjectLinks).toEqual([]);
     });
 
     it('is open to a role that only reads subjects, which may not change a link', async () => {

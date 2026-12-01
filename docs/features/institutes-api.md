@@ -108,8 +108,10 @@ Every id these mutations take is read under the caller's institute in the write 
 - `createSection`: the standard (`STANDARD_NOT_FOUND`), the academic year (`ACADEMIC_YEAR_NOT_FOUND`), that the standard belongs to that year (`STANDARD_NOT_FOUND`), then the class teacher (`MEMBERSHIP_NOT_FOUND`).
 - `updateSection`, `assignClassTeacher`: the section (`SECTION_NOT_FOUND`), then the class teacher.
 - A class teacher is the active membership of a current staff member; any other membership answers `MEMBERSHIP_NOT_FOUND`. `updateSection` with `classTeacherId: null` removes one.
+- A class teacher who is deleted stays on the section as its `classTeacherId`, with no name shown; restoring the staff record makes them its class teacher again.
+- Students and guardians hold `read:Section`, so they see a class teacher's name. `classTeacher` has the name and the membership id and nothing else of the person.
 - `createSubject`: each standard and section it names (`STANDARD_NOT_FOUND`, `SECTION_NOT_FOUND`); a section must be of one of the standards.
-- The four subject link mutations: the subject (`SUBJECT_NOT_FOUND`), then the standard or section. `assignSubjectToSection` also refuses a section whose standard does not teach the subject (`SECTION_NOT_FOUND`).
+- The four subject link mutations: the subject (`SUBJECT_NOT_FOUND`), then the standard or section. `assignSubjectToSection` also refuses a section whose standard does not teach the subject (`SECTION_NOT_FOUND`). `removeSubjectFromStandard` also removes the subject from that standard's sections.
 
 ### Queries
 
@@ -121,13 +123,13 @@ Every id these mutations take is read under the caller's institute in the write 
 | `activeAcademicYear` | `read:AcademicYear` | `AcademicYearModel?` |
 | `standards(academicYearId)` | `read:Standard` | `[StandardModel]` |
 | `standard(id)` | `read:Standard` | `StandardModel` |
-| `sections(standardId)` | `read:Section` | `[SectionModel]` (`classTeacher` gives the class teacher's name, null once their membership has ended) |
+| `sections(standardId)` | `read:Section` | `[SectionModel]` (`classTeacher` gives the class teacher's name, null when the person is not on the staff now) |
 | `classTeacherOptions` | `update:Section` | `[ClassTeacherModel]`: the staff members who may be a class teacher |
 | `section(id)` | `read:Section` | `SectionModel` |
 | `subjects` | `read:Subject` | `[SubjectModel]` |
 | `subject(id)` | `read:Subject` | `SubjectModel` |
 | `subjectsByStandard(standardId)` | `read:Subject` | `[SubjectModel]` |
-| `sectionSubjectLinks(standardId)` | `read:Subject` | `[SectionSubjectLinkModel]`: which of the standard's sections each subject is taught in |
+| `sectionSubjectLinks(standardId)` | `read:Subject` | `[SectionSubjectLinkModel]`: which of the standard's sections each subject the standard teaches is taught in |
 
 ### Subscriptions
 

@@ -164,10 +164,34 @@ describe('ElectiveSections', () => {
     await pressSave();
 
     await waitFor(() =>
-      expect(save).toHaveBeenCalledExactlyOnceWith(PHYSICS.id, { added: ['D'], removed: ['C'] }),
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        PHYSICS.id,
+        { added: ['D'], removed: ['C'] },
+        expect.any(Function),
+      ),
     );
     expect(toast.success).toHaveBeenCalledWith('Sections of Physics saved.');
     await waitFor(() => expect(screen.queryByTestId(ids.electiveSectionsSheet)).toBeNull());
+  });
+
+  it('should let nothing be chosen or saved while the links are not loaded, then start from them', async () => {
+    const sheet = (links?: SectionSubjectLink[]) => (
+      <ElectiveSectionsSheet
+        subject={PHYSICS}
+        sections={SECTIONS}
+        links={{ links, loading: !links, error: undefined, refetch }}
+        onClose={vi.fn()}
+      />
+    );
+    const { rerender } = renderWithProviders(sheet());
+    expect(screen.getByTestId(ids.electiveSectionsSaveBtn)).toBeDisabled();
+    expect(box('A')).toBeDisabled();
+
+    rerender(sheet([link('A')]));
+    expect(screen.getByTestId(ids.electiveSectionsSaveBtn)).toBeEnabled();
+    expect(box('A')).toBeChecked();
+    await pressSave();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('should select and clear a whole stream', async () => {
@@ -179,7 +203,11 @@ describe('ElectiveSections', () => {
     await pressSave();
 
     await waitFor(() =>
-      expect(save).toHaveBeenCalledExactlyOnceWith(PHYSICS.id, { added: [], removed: ['A'] }),
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        PHYSICS.id,
+        { added: [], removed: ['A'] },
+        expect.any(Function),
+      ),
     );
   });
 

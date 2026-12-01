@@ -5334,7 +5334,9 @@ type Mutation {
   """Remove the subject from a section (idempotent). Returns the subject."""
   removeSubjectFromSection(sectionId: ID!, subjectId: ID!): SubjectModel!
 
-  """Remove the subject from a standard (idempotent). Returns the subject."""
+  """
+  Remove the subject from a standard and from its sections (idempotent). Returns the subject.
+  """
   removeSubjectFromStandard(standardId: ID!, subjectId: ID!): SubjectModel!
   removeTimetablePeriod(periodId: ID!, timetableId: ID!): Boolean!
   removeTimetableSection(sectionId: ID!, timetableId: ID!): Boolean!
@@ -7723,7 +7725,7 @@ type SectionModel {
   capacity: Int
 
   """
-  The person named by `classTeacherId`; null when none is set or their membership has ended.
+  The person named by `classTeacherId`; null when none is set or the person is not on the staff now.
   """
   classTeacher: ClassTeacherModel
   classTeacherId: String

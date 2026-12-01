@@ -128,20 +128,69 @@ export function ElectiveSectionsSheet({
   onClose: () => void;
 }) {
   const t = useTranslations('academics');
+  // What the sheet starts from. Later reads do not replace it: a failed one leaves old links.
+  const [initialIds, setInitialIds] = React.useState<string[] | null>(null);
+  const linkedIds = linkedSections(subject, sections, links);
+  if (!initialIds && linkedIds) setInitialIds(linkedIds);
+
+  return (
+    <Sheet open onOpenChange={(next) => !next && onClose()}>
+      <SheetContent
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-md"
+        aria-busy={!initialIds}
+        data-testid={instituteAcademics.electiveSectionsSheet}
+      >
+        <SheetHeader className="border-b px-6 py-4">
+          <SheetTitle>{t('electiveSections.title', { subject: subject.name })}</SheetTitle>
+          <SheetDescription>{t('electiveSections.description')}</SheetDescription>
+        </SheetHeader>
+        {/* A new form once the links are known, so its values start from them. */}
+        <ElectiveSectionsForm
+          key={initialIds ? 'loaded' : 'loading'}
+          subject={subject}
+          sections={sections}
+          initialIds={initialIds}
+          refetchLinks={links.refetch}
+          onClose={onClose}
+        />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ElectiveSectionsForm({
+  subject,
+  sections,
+  initialIds,
+  refetchLinks,
+  onClose,
+}: {
+  subject: Subject;
+  sections: Section[];
+  /** Null until the links are known: nothing can be chosen or saved. */
+  initialIds: string[] | null;
+  refetchLinks: () => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const t = useTranslations('academics');
   const resolveI18n = useI18nField();
   const errorCopy = useErrorCopy('academics.errors');
-  const save = useSaveSubjectSections(links.refetch);
-  const linkedIds = linkedSections(subject, sections, links) ?? [];
+  const save = useSaveSubjectSections(refetchLinks);
   const groups = React.useMemo(() => groupByStream(sections), [sections]);
+  // The sections the server has: each saved change moves it, so a second save sends what is left.
+  const savedIds = React.useRef(new Set(initialIds ?? []));
 
   const form = useAppForm({
-    defaultValues: { sectionIds: linkedIds },
+    defaultValues: { sectionIds: initialIds ?? [] },
     onSubmit: async ({ value }) => {
-      const added = value.sectionIds.filter((id) => !linkedIds.includes(id));
-      const removed = linkedIds.filter((id) => !value.sectionIds.includes(id));
+      const added = value.sectionIds.filter((id) => !savedIds.current.has(id));
+      const removed = [...savedIds.current].filter((id) => !value.sectionIds.includes(id));
       try {
         if (added.length + removed.length > 0) {
-          await save(subject.id, { added, removed });
+          await save(subject.id, { added, removed }, (sectionId, taught) => {
+            if (taught) savedIds.current.add(sectionId);
+            else savedIds.current.delete(sectionId);
+          });
           toast.success(t('electiveSections.saved', { subject: subject.name }));
         }
         onClose();
@@ -155,114 +204,104 @@ export function ElectiveSectionsSheet({
   });
 
   return (
-    <Sheet open onOpenChange={(next) => !next && onClose()}>
-      <SheetContent
-        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-md"
-        data-testid={instituteAcademics.electiveSectionsSheet}
-      >
-        <SheetHeader className="border-b px-6 py-4">
-          <SheetTitle>{t('electiveSections.title', { subject: subject.name })}</SheetTitle>
-          <SheetDescription>{t('electiveSections.description')}</SheetDescription>
-        </SheetHeader>
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            void form.handleSubmit();
-          }}
-          className="flex flex-1 flex-col overflow-hidden"
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void form.handleSubmit();
+      }}
+      className="flex flex-1 flex-col overflow-hidden"
+    >
+      <form.Field name="sectionIds">
+        {(field) => {
+          const setMany = (ids: string[], select: boolean) =>
+            field.handleChange((current) => {
+              const others = current.filter((id) => !ids.includes(id));
+              return select ? [...others, ...ids] : others;
+            });
+          return (
+            <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+              {groups.length === 0 && (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyTitle>{t('noSections')}</EmptyTitle>
+                    <EmptyDescription>{t('noSectionsDescription')}</EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              )}
+              {groups.map((group) => {
+                const ids = group.sections.map((section) => section.id);
+                const all = ids.every((id) => field.state.value.includes(id));
+                const name = group.stream ?? t('electiveSections.noStream');
+                return (
+                  <FieldSet key={name} className="gap-1">
+                    <FieldLegend variant="label" className="mb-0">
+                      {name}
+                    </FieldLegend>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto self-start p-0"
+                      aria-label={t(
+                        all ? 'electiveSections.clearGroup' : 'electiveSections.selectGroup',
+                        { group: name },
+                      )}
+                      disabled={!initialIds}
+                      onClick={() => setMany(ids, !all)}
+                      data-testid={instituteAcademics.electiveSectionsToggleGroup(name)}
+                    >
+                      {t(all ? 'electiveSections.clear' : 'electiveSections.selectAll')}
+                    </Button>
+                    {group.sections.map((section) => {
+                      const id = `elective-section-${section.id}`;
+                      return (
+                        <div key={section.id} className="flex min-h-11 items-center gap-2">
+                          <Checkbox
+                            id={id}
+                            checked={field.state.value.includes(section.id)}
+                            disabled={!initialIds}
+                            onCheckedChange={(checked) => setMany([section.id], checked === true)}
+                            data-testid={instituteAcademics.electiveSection(section.id)}
+                          />
+                          <FieldLabel htmlFor={id} className="cursor-pointer font-normal">
+                            {section.displayLabel || resolveI18n(section.name)}
+                          </FieldLabel>
+                        </div>
+                      );
+                    })}
+                  </FieldSet>
+                );
+              })}
+            </div>
+          );
+        }}
+      </form.Field>
+      <div className="px-6 pb-4 empty:hidden">
+        <form.AppForm>
+          <form.SubmitError />
+        </form.AppForm>
+      </div>
+      <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          data-testid={instituteAcademics.electiveSectionsCancelBtn}
         >
-          <form.Field name="sectionIds">
-            {(field) => {
-              const setMany = (ids: string[], select: boolean) =>
-                field.handleChange((current) => {
-                  const others = current.filter((id) => !ids.includes(id));
-                  return select ? [...others, ...ids] : others;
-                });
-              return (
-                <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-                  {groups.length === 0 && (
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyTitle>{t('noSections')}</EmptyTitle>
-                        <EmptyDescription>{t('noSectionsDescription')}</EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
-                  )}
-                  {groups.map((group) => {
-                    const ids = group.sections.map((section) => section.id);
-                    const all = ids.every((id) => field.state.value.includes(id));
-                    const name = group.stream ?? t('electiveSections.noStream');
-                    return (
-                      <FieldSet key={name} className="gap-1">
-                        <FieldLegend variant="label" className="mb-0">
-                          {name}
-                        </FieldLegend>
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto self-start p-0"
-                          aria-label={t(
-                            all ? 'electiveSections.clearGroup' : 'electiveSections.selectGroup',
-                            { group: name },
-                          )}
-                          onClick={() => setMany(ids, !all)}
-                          data-testid={instituteAcademics.electiveSectionsToggleGroup(name)}
-                        >
-                          {t(all ? 'electiveSections.clear' : 'electiveSections.selectAll')}
-                        </Button>
-                        {group.sections.map((section) => {
-                          const id = `elective-section-${section.id}`;
-                          return (
-                            <div key={section.id} className="flex min-h-11 items-center gap-2">
-                              <Checkbox
-                                id={id}
-                                checked={field.state.value.includes(section.id)}
-                                onCheckedChange={(checked) =>
-                                  setMany([section.id], checked === true)
-                                }
-                                data-testid={instituteAcademics.electiveSection(section.id)}
-                              />
-                              <FieldLabel htmlFor={id} className="cursor-pointer font-normal">
-                                {section.displayLabel || resolveI18n(section.name)}
-                              </FieldLabel>
-                            </div>
-                          );
-                        })}
-                      </FieldSet>
-                    );
-                  })}
-                </div>
-              );
-            }}
-          </form.Field>
-          <div className="px-6 pb-4 empty:hidden">
-            <form.AppForm>
-              <form.SubmitError />
-            </form.AppForm>
-          </div>
-          <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              data-testid={instituteAcademics.electiveSectionsCancelBtn}
-            >
-              {t('cancel')}
-            </Button>
-            <form.AppForm>
-              <form.SubmitButton
-                submittingLabel={t('saving')}
-                testId={instituteAcademics.electiveSectionsSaveBtn}
-              >
-                {t('save')}
-              </form.SubmitButton>
-            </form.AppForm>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
+          {t('cancel')}
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton
+            disabled={!initialIds}
+            submittingLabel={t('saving')}
+            testId={instituteAcademics.electiveSectionsSaveBtn}
+          >
+            {t('save')}
+          </form.SubmitButton>
+        </form.AppForm>
+      </SheetFooter>
+    </form>
   );
 }

@@ -301,10 +301,11 @@ describe('StandardDetailPage elective sections', () => {
     await userEvent.click(screen.getByTestId(ids.electiveSectionsSaveBtn));
 
     expect(await screen.findByTestId(testIds.form.submitError)).toBeInTheDocument();
-    expect(saveSections).toHaveBeenCalledExactlyOnceWith('sub-bio', {
-      added: [SECTION_B.id],
-      removed: [],
-    });
+    expect(saveSections).toHaveBeenCalledExactlyOnceWith(
+      'sub-bio',
+      { added: [SECTION_B.id], removed: [] },
+      expect.any(Function),
+    );
     expect(screen.getByTestId(ids.electiveSection(SECTION_B.id))).toBeChecked();
   });
 });

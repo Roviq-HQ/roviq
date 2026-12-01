@@ -104,7 +104,8 @@ export class SubjectResolver {
   }
 
   @Mutation(() => SubjectModel, {
-    description: 'Remove the subject from a standard (idempotent). Returns the subject.',
+    description:
+      'Remove the subject from a standard and from its sections (idempotent). Returns the subject.',
   })
   @CheckAbility({ action: 'update', subject: 'Subject' })
   async removeSubjectFromStandard(

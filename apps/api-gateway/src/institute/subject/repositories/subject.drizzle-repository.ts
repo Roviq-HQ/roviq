@@ -130,6 +130,13 @@ export class SubjectDrizzleRepository extends SubjectRepository {
         .from(sectionSubjectsLive)
         .innerJoin(sectionsLive, eq(sectionsLive.id, sectionSubjectsLive.sectionId))
         .innerJoin(subjectsLive, eq(subjectsLive.id, sectionSubjectsLive.subjectId))
+        .innerJoin(
+          standardSubjectsLive,
+          and(
+            eq(standardSubjectsLive.subjectId, sectionSubjectsLive.subjectId),
+            eq(standardSubjectsLive.standardId, sectionsLive.standardId),
+          ),
+        )
         .where(eq(sectionsLive.standardId, standardId))
         .orderBy(asc(sectionSubjectsLive.subjectId), asc(sectionSubjectsLive.sectionId)),
     );
@@ -297,6 +304,23 @@ export class SubjectDrizzleRepository extends SubjectRepository {
             eq(standardSubjects.subjectId, subjectId),
             eq(standardSubjects.standardId, standardId),
             isNull(standardSubjects.deletedAt),
+          ),
+        );
+      const classSections = await tx
+        .select({ id: sectionsLive.id })
+        .from(sectionsLive)
+        .where(eq(sectionsLive.standardId, standardId));
+      await tx
+        .update(sectionSubjects)
+        .set({ deletedAt: new Date(), deletedBy: userId, updatedBy: userId })
+        .where(
+          and(
+            eq(sectionSubjects.subjectId, subjectId),
+            inArray(
+              sectionSubjects.sectionId,
+              classSections.map((section) => section.id),
+            ),
+            isNull(sectionSubjects.deletedAt),
           ),
         );
       return { kind: 'ok' };

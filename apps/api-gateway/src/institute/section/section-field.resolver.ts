@@ -13,7 +13,7 @@ export class SectionFieldResolver {
   @ResolveField(() => ClassTeacherModel, {
     nullable: true,
     description:
-      'The person named by `classTeacherId`; null when none is set or their membership has ended.',
+      'The person named by `classTeacherId`; null when none is set or the person is not on the staff now.',
   })
   async classTeacher(
     @Parent() section: SectionModel,

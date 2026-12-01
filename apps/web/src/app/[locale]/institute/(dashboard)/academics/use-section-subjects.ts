@@ -37,17 +37,25 @@ export function useSectionSubjectLinks(standardId: string) {
 }
 
 /**
- * Saves the sections added to and removed from a subject, one request each. A failure stops the
- * rest and is thrown; the links are read again either way, so a second save sends what is left.
+ * Saves the sections added to and removed from a subject, one request each, and reports each one
+ * the server took. A failure stops the rest and is thrown; the links are read again either way.
  */
 export function useSaveSubjectSections(refetchLinks: () => Promise<unknown>) {
   const [assign] = useMutation(ASSIGN_SUBJECT_TO_SECTION);
   const [remove] = useMutation(REMOVE_SUBJECT_FROM_SECTION);
-  return async (subjectId: string, changes: { added: string[]; removed: string[] }) => {
+  return async (
+    subjectId: string,
+    changes: { added: string[]; removed: string[] },
+    onSaved: (sectionId: string, taught: boolean) => void,
+  ) => {
     try {
-      for (const sectionId of changes.added) await assign({ variables: { subjectId, sectionId } });
+      for (const sectionId of changes.added) {
+        await assign({ variables: { subjectId, sectionId } });
+        onSaved(sectionId, true);
+      }
       for (const sectionId of changes.removed) {
         await remove({ variables: { subjectId, sectionId } });
+        onSaved(sectionId, false);
       }
     } finally {
       // A failed reload shows as the links query's own error, never instead of the save's.
