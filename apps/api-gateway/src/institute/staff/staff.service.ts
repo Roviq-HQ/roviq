@@ -136,7 +136,7 @@ export class StaffService {
     const suffix = crypto.randomUUID().slice(0, 12);
     const email = input.email ?? `staff-${suffix}@roviq.placeholder`;
     const username = `staff-${tenantId.slice(0, 8)}-${suffix}`;
-    // Staff always get their own account: a typed number never links an existing one (SF-053).
+    // Staff always get their own account: a typed number never links an existing one.
     // It is stored as unverified contact data.
     const phone = input.phone ? { countryCode: '+91', number: input.phone } : undefined;
 
