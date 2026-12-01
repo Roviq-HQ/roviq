@@ -497,7 +497,8 @@ messages each institute sent in a month by template category.
    07:00. Critical messages (security alerts) are sent at once.
 4. The sender reached its daily cap in the last 24 hours, or the institute reached its share of
    the platform's sender: a non-critical message is skipped (`sender_cap`), a critical one waits
-   and tries again every hour.
+   and tries again every hour. Platform users who may manage senders are told by email and in
+   the app at 50, 60, 70, 80, 90 and 100% of either limit, each once a day (ROV-331).
 5. The sender's rate: at most `messagesPerSecond` messages in any second (default 10, 1 to
    1000), and one message per person every 6 seconds. A message over it waits for a free slot
    (`rate_limited`). Set the rate the provider allows the number, on the admin Monitoring page

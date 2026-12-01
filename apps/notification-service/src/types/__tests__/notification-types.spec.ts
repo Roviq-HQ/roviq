@@ -116,6 +116,29 @@ const SAMPLES: { [K in RegularTypeKey]: RegularMessage<K> } = {
       planCurrency: 'INR',
     },
   },
+  SECTION_CAPACITY_WARNING: {
+    type: 'SECTION_CAPACITY_WARNING',
+    params: {
+      sectionId: 'section-1',
+      standardId: 'standard-1',
+      sectionName: { en: 'A' },
+      standardName: { en: 'Class 5' },
+      currentStrength: 40,
+      optimal: 40,
+    },
+  },
+  MESSAGING_SENDER_USAGE: {
+    type: 'MESSAGING_SENDER_USAGE',
+    params: {
+      senderId: 'sender-1',
+      displayNumber: '+910000000000',
+      owner: null,
+      shareOf: null,
+      threshold: 80,
+      sent: 80_000,
+      cap: 100_000,
+    },
+  },
 };
 
 const DEVANAGARI = /[ऀ-ॿ]/;
@@ -269,6 +292,64 @@ describe('regular type copy', () => {
     }
   });
 
+  describe('a sender near its daily limit', () => {
+    const platform = SAMPLES.MESSAGING_SENDER_USAGE;
+    const name = { en: 'Saraswati Vidya Mandir', hi: 'सरस्वती विद्या मंदिर' };
+    const withParams = (
+      change: Partial<typeof platform.params>,
+    ): RegularMessage<'MESSAGING_SENDER_USAGE'> => ({
+      type: 'MESSAGING_SENDER_USAGE',
+      params: { ...platform.params, ...change },
+    });
+    const full = { threshold: 100, sent: 100_000 };
+
+    it("should name the platform's number, the use, the first step and where", () => {
+      expect(composeOutside(platform, 'EMAIL', 'en')).toEqual({
+        subject: "The platform's WhatsApp number +910000000000 has used 80% of its daily limit",
+        body: "The platform's WhatsApp number +910000000000 sent 80,000 messages in the last 24 hours; its limit is 1,00,000. At the limit, ordinary messages are skipped and critical ones wait. First find the institute that is sending (adminWhatsAppUsage in the admin API). If the limit is too low, have the provider raise the number's limit, then raise dailyCap with adminUpdateMessagingSender. Messages older than 24 hours leave the count by themselves. Each level is reported once a day.",
+      });
+      expect(composeOutside(platform, 'EMAIL', 'hi')).toEqual({
+        subject: 'प्लेटफ़ॉर्म के WhatsApp नंबर +910000000000 की रोज़ की लिमिट 80% इस्तेमाल हो गई',
+        body: 'प्लेटफ़ॉर्म के WhatsApp नंबर +910000000000 से पिछले 24 घंटों में 80,000 मैसेज गए; लिमिट 1,00,000 है। लिमिट पूरी होने पर साधारण मैसेज नहीं जाएँगे, और ज़रूरी मैसेज रुककर जाएँगे। पहले देखें कि कौन सा संस्थान ज़्यादा मैसेज भेज रहा है (एडमिन API में adminWhatsAppUsage)। ज़रूरत हो, तो प्रोवाइडर से नंबर की लिमिट बढ़वाएँ और फिर adminUpdateMessagingSender से dailyCap बढ़ाएँ। 24 घंटे से पुराने मैसेज अपने आप गिनती से हट जाते हैं। हर स्तर का मैसेज दिन में एक बार आता है।',
+      });
+    });
+
+    it("should name the institute of an institute's own number", () => {
+      expect(composeOutside(withParams({ owner: name }), 'EMAIL', 'en').subject).toBe(
+        'The WhatsApp number +910000000000 of Saraswati Vidya Mandir has used 80% of its daily limit',
+      );
+      expect(composeOutside(withParams({ owner: name }), 'EMAIL', 'hi').subject).toBe(
+        'सरस्वती विद्या मंदिर के WhatsApp नंबर +910000000000 की रोज़ की लिमिट 80% इस्तेमाल हो गई',
+      );
+    });
+
+    it("should name the institute whose share of the platform's number was reached", () => {
+      const share = withParams({ shareOf: name, sent: 80, cap: 100 });
+
+      expect(composeOutside(share, 'EMAIL', 'en')).toEqual({
+        subject: 'Saraswati Vidya Mandir has used 80% of its daily WhatsApp share',
+        body: "Saraswati Vidya Mandir sent 80 messages through the platform's WhatsApp number +910000000000 in the last 24 hours; its share is 100. At the limit, ordinary messages are skipped and critical ones wait. First check why this institute is sending so much. If the share, one setting for every institute, is too low, raise instituteDailyCap with adminUpdateMessagingSender in the admin API. Messages older than 24 hours leave the count by themselves. Each level is reported once a day.",
+      });
+      expect(composeOutside(share, 'EMAIL', 'hi')).toEqual({
+        subject: 'सरस्वती विद्या मंदिर ने WhatsApp की अपनी रोज़ की लिमिट का 80% इस्तेमाल कर लिया',
+        body: 'सरस्वती विद्या मंदिर ने पिछले 24 घंटों में प्लेटफ़ॉर्म के WhatsApp नंबर +910000000000 से 80 मैसेज भेजे; इस संस्थान की लिमिट 100 है। लिमिट पूरी होने पर साधारण मैसेज नहीं जाएँगे, और ज़रूरी मैसेज रुककर जाएँगे। पहले देखें कि यह संस्थान इतने मैसेज क्यों भेज रहा है। ज़रूरत हो, तो एडमिन API में adminUpdateMessagingSender से instituteDailyCap बढ़ाएँ; यह लिमिट हर संस्थान के लिए एक ही है। 24 घंटे से पुराने मैसेज अपने आप गिनती से हट जाते हैं। हर स्तर का मैसेज दिन में एक बार आता है।',
+      });
+    });
+
+    it('should say at 100% that messages are held now', () => {
+      expect(composeOutside(withParams(full), 'EMAIL', 'en').body).toContain(
+        'Ordinary messages are now skipped, and critical ones wait.',
+      );
+      expect(composeOutside(withParams(full), 'EMAIL', 'hi').body).toContain(
+        'अब साधारण मैसेज नहीं जा रहे',
+      );
+    });
+
+    it('should go by email and in the app only, so it needs no messaging sender', () => {
+      expect(channelsOf(REGULAR_TYPES.MESSAGING_SENDER_USAGE.flow)).toEqual(['EMAIL']);
+    });
+  });
+
   it('should summarise several absences in one digest', () => {
     const items = [
       SAMPLES.ATTENDANCE_ABSENT.params,
@@ -404,7 +485,7 @@ describe('regular type copy', () => {
     expect(steps('AUTH_ACCOUNT_LOCKED')).toEqual([[['PUSH', 'EMAIL'], null]]);
   });
 
-  it('should mark only the security alerts and billing events as critical', () => {
+  it('should mark only the security alerts, billing events and sender usage as critical', () => {
     const critical = Object.values(REGULAR_TYPES)
       .filter((t) => t.critical)
       .map((t) => t.key)
@@ -417,6 +498,7 @@ describe('regular type copy', () => {
       'AUTH_PASSWORD_RESET',
       'AUTH_SESSION_REVOKED',
       'BILLING_EVENT',
+      'MESSAGING_SENDER_USAGE',
     ]);
   });
 });

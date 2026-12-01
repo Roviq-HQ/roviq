@@ -70,6 +70,7 @@ describe('messaging tables: row-level security is forced', () => {
     'messaging_sender_secrets',
     'messaging_opt_outs',
     'messaging_inbound_events',
+    'messaging_sender_usage_alerts',
   ])('%s has RLS enabled and forced', async (table) => {
     await inTx(async (client) => {
       const { rows } = await client.query<{ enabled: boolean; forced: boolean }>(
@@ -277,6 +278,11 @@ describe.each([
     insert: `INSERT INTO messaging_inbound_events (sender_id, provider_event_id, kind)
              VALUES ($1, 'evt-append-only', 'message') RETURNING id`,
   },
+  {
+    table: 'messaging_sender_usage_alerts',
+    insert: `INSERT INTO messaging_sender_usage_alerts (sender_id, day, threshold)
+             VALUES ($1, '2026-12-01', 50) RETURNING id`,
+  },
 ])('$table', ({ table, insert }) => {
   it('request roles cannot read or write it', async () => {
     await inTx(async (client) => {
@@ -381,6 +387,35 @@ describe('messaging_opt_outs and messaging_inbound_events: constraints', () => {
       await client.query(insert, [sender, 'evt-3', '+919000000002', null, '2026-11-24']);
       await client.query(insert, [sender, 'evt-4', null, 'user-x', '2026-11-23']);
       await client.query(insert, [sender, 'evt-5', '+919000000002', null, null]);
+    });
+  });
+});
+
+describe('messaging_sender_usage_alerts: constraints', () => {
+  it('a level is stored once per sender, share and day, and only the known levels', async () => {
+    await inTx(async (client) => {
+      const sender = await insertSender(client, {
+        scope: 'institute',
+        tenantId: SEED_IDS.INSTITUTE_1,
+      });
+      const insert = `INSERT INTO messaging_sender_usage_alerts
+          (sender_id, institute_id, day, threshold) VALUES ($1, $2, $3, $4)`;
+      await client.query(insert, [sender, null, '2026-12-01', 50]);
+      await expectRefused(client, /messaging_sender_usage_alerts_key/, insert, [
+        sender,
+        null,
+        '2026-12-01',
+        50,
+      ]);
+      await expectRefused(client, /chk_messaging_sender_usage_alerts_threshold/, insert, [
+        sender,
+        null,
+        '2026-12-01',
+        55,
+      ]);
+      await client.query(insert, [sender, SEED_IDS.INSTITUTE_1, '2026-12-01', 50]);
+      await client.query(insert, [sender, null, '2026-12-02', 50]);
+      await client.query(insert, [sender, null, '2026-12-01', 60]);
     });
   });
 });

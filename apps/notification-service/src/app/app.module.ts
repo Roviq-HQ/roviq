@@ -17,6 +17,7 @@ import { ConsentGate, GuardianConsentGate } from '../delivery/consent-gate';
 import { ProviderBreaker } from '../delivery/rate/provider-breaker';
 import { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter';
 import { SmsHttp } from '../delivery/sms/sms-http';
+import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
 import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud';
 import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route';
@@ -29,6 +30,7 @@ import { AuthListener } from '../listeners/auth.listener';
 import { CanaryListener } from '../listeners/canary.listener';
 import { FeeListener } from '../listeners/fee.listener';
 import { LeaveListener } from '../listeners/leave.listener';
+import { MessagingSenderListener } from '../listeners/messaging-sender.listener';
 import { SectionListener } from '../listeners/section.listener';
 import { TemplateSyncListener } from '../listeners/template-sync.listener';
 import { UserListener } from '../listeners/user.listener';
@@ -72,6 +74,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker';
     CanaryListener,
     FeeListener,
     LeaveListener,
+    MessagingSenderListener,
     SectionListener,
     UserListener,
     TemplateSyncListener,
@@ -125,7 +128,19 @@ import { NotificationWorkerService } from '../workflows/notification.worker';
         metrics: NotificationMetrics,
         rate: SenderRateLimiter,
         breaker: ProviderBreaker,
-      ) => new ChannelSender(adapters, consent, contacts, writes, whatsapp, metrics, rate, breaker),
+        usage: SenderUsageAlerts,
+      ) =>
+        new ChannelSender(
+          adapters,
+          consent,
+          contacts,
+          writes,
+          whatsapp,
+          metrics,
+          rate,
+          breaker,
+          usage,
+        ),
       inject: [
         ChannelAdapters,
         ConsentGate,
@@ -135,6 +150,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker';
         NotificationMetrics,
         SenderRateLimiter,
         ProviderBreaker,
+        SenderUsageAlerts,
       ],
     },
     WhatsAppCloud,
@@ -145,6 +161,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker';
       inject: [MessagingTemplateRepository],
     },
     WhatsAppRoute,
+    SenderUsageAlerts,
     Clock,
     NotificationDispatcher,
     FlowArrivals,

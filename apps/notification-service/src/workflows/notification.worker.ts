@@ -9,6 +9,7 @@ import { ChannelSender } from '../delivery/channel-sender';
 import { ConsentGate } from '../delivery/consent-gate';
 import { ProviderBreaker } from '../delivery/rate/provider-breaker';
 import { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter';
+import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
 import { TemplateSync } from '../delivery/whatsapp/template-sync';
 import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud';
@@ -18,6 +19,7 @@ import { MessagingSenderDrizzleRepository } from '../repositories/messaging-send
 import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository';
 import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository';
 import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
+import { SenderUsageDrizzleRepository } from '../repositories/sender-usage.drizzle-repository';
 import { DeliveryCanary } from '../services/delivery-canary.service';
 import { TemplateSyncStarter } from '../services/template-sync-starter.service';
 import { NotificationMetrics } from '../telemetry/notification-metrics';
@@ -71,6 +73,7 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
       this.metrics,
       this.rate,
       this.breaker,
+      new SenderUsageAlerts(new SenderUsageDrizzleRepository(db), new Clock(), this.eventBus),
     );
     return {
       ...createNotificationActivities({ sender, recipients, writes }),

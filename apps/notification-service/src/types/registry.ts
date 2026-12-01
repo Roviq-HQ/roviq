@@ -19,6 +19,8 @@ import type { FeeOverdueParams, FeeReminderParams } from './fee.types';
 import { feeOverdueType, feeReminderType } from './fee.types';
 import type { LeaveDecidedParams } from './leave-decided.type';
 import { leaveDecidedType } from './leave-decided.type';
+import type { MessagingSenderUsageParams } from './messaging-sender-usage.type';
+import { messagingSenderUsageType } from './messaging-sender-usage.type';
 import type {
   PlatformNotificationType,
   RegularNotificationType,
@@ -54,6 +56,7 @@ export interface RegularParamsMap {
   AUTH_SESSION_REVOKED: AuthSecurityParams;
   BILLING_EVENT: BillingEventParams;
   SECTION_CAPACITY_WARNING: SectionCapacityWarningParams;
+  MESSAGING_SENDER_USAGE: MessagingSenderUsageParams;
 }
 
 export interface PlatformParamsMap {
@@ -100,6 +103,7 @@ export const REGULAR_TYPES: {
   AUTH_SESSION_REVOKED: authSessionRevokedType,
   BILLING_EVENT: billingEventType,
   SECTION_CAPACITY_WARNING: sectionCapacityWarningType,
+  MESSAGING_SENDER_USAGE: messagingSenderUsageType,
 };
 
 /** A regular type's key with its params; the correlated shape every Temporal input carries. */

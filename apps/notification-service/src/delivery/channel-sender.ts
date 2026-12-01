@@ -23,6 +23,7 @@ import type { ConsentGate } from './consent-gate';
 import { adapterBreakerName, type ProviderBreaker } from './rate/provider-breaker';
 import type { SenderRateLimiter } from './rate/sender-rate-limiter';
 import { type SmsDraft, type SmsSend, SmsVariableError } from './sms/sms-template';
+import type { SenderUsageAlerts } from './whatsapp/sender-usage-alerts';
 import type { WhatsAppRoute } from './whatsapp/whatsapp-route';
 import type { TemplateSend } from './whatsapp/whatsapp-template';
 
@@ -86,6 +87,7 @@ export class ChannelSender {
     private readonly metrics: NotificationMetrics,
     private readonly rate: SenderRateLimiter,
     private readonly breaker: ProviderBreaker,
+    private readonly usage: SenderUsageAlerts,
   ) {}
 
   async attempt(a: ChannelAttempt): Promise<AttemptOutcome> {
@@ -114,6 +116,9 @@ export class ChannelSender {
       outcome,
       flowId: a.flowId,
     });
+    if (outcome.status === 'SENT' && outcome.route) {
+      this.usage.afterSent(outcome.route.senderId, a.audience.tenantId);
+    }
     this.metrics.delivery({
       channel: a.channel,
       status: outcome.status,

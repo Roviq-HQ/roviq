@@ -601,6 +601,8 @@ policy | messaging_inbound_events | messaging_inbound_events_admin_select | rovi
 policy | messaging_opt_outs | messaging_opt_outs_admin_insert | roviq_admin | INSERT | using:  | check: true
 policy | messaging_opt_outs | messaging_opt_outs_admin_select | roviq_admin | SELECT | using: true | check: 
 policy | messaging_sender_secrets | messaging_sender_secrets_admin_all | roviq_admin | ALL | using: true | check: true
+policy | messaging_sender_usage_alerts | messaging_sender_usage_alerts_admin_insert | roviq_admin | INSERT | using:  | check: true
+policy | messaging_sender_usage_alerts | messaging_sender_usage_alerts_admin_select | roviq_admin | SELECT | using: true | check: 
 policy | messaging_senders | messaging_senders_admin_all | roviq_admin | ALL | using: true | check: true
 policy | messaging_senders | messaging_senders_app_select | roviq_app | SELECT | using: (((scope)::text = 'institute'::text) AND (tenant_id = (current_setting('app.current_tenant_id'::text, true))::uuid)) | check: 
 policy | messaging_senders | messaging_senders_reseller_none | roviq_reseller | SELECT | using: false | check: 

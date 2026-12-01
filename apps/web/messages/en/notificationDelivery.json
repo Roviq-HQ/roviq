@@ -54,7 +54,8 @@
     "SECTION_CAPACITY_WARNING": "Section reached its usual size",
     "BILLING_EVENT": "Billing update",
     "unknown": "Other notification",
-    "DELIVERY_CANARY": "Delivery check (platform)"
+    "DELIVERY_CANARY": "Delivery check (platform)",
+    "MESSAGING_SENDER_USAGE": "Sender near its daily limit (platform)"
   },
   "reasons": {
     "channel_disabled": "Switched off in notification settings",

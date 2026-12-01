@@ -47,6 +47,8 @@ export const NOTIFICATION_TYPE_VALUES = [
   'BILLING_EVENT',
   // A scheduled test message the platform sends itself to prove delivery works; never an institute's
   'DELIVERY_CANARY',
+  // A messaging sender, or one institute's share of it, reached a level of its daily limit; goes to platform admins
+  'MESSAGING_SENDER_USAGE',
 ] as const;
 
 export type NotificationTypeKey = (typeof NOTIFICATION_TYPE_VALUES)[number];
@@ -75,7 +77,7 @@ export const NOTIFICATION_MODULE_VALUES = [
   'ACADEMICS',
   // Subscription and payment changes of the institute
   'BILLING',
-  // The platform's own delivery checks; never shown to an institute
+  // The platform's own delivery checks and limits; never shown to an institute
   'PLATFORM',
 ] as const;
 
@@ -104,6 +106,7 @@ export const NOTIFICATION_MODULE_OF: Record<NotificationTypeKey, NotificationMod
   SECTION_CAPACITY_WARNING: 'ACADEMICS',
   BILLING_EVENT: 'BILLING',
   DELIVERY_CANARY: 'PLATFORM',
+  MESSAGING_SENDER_USAGE: 'PLATFORM',
 };
 
 /**
@@ -120,6 +123,7 @@ export const CRITICAL_NOTIFICATION_TYPES: readonly NotificationTypeKey[] = [
   'BILLING_EVENT',
   'EMAIL_VERIFICATION',
   'IMPERSONATION_OTP',
+  'MESSAGING_SENDER_USAGE',
   'USER_WELCOME',
 ];
 

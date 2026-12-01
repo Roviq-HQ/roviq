@@ -3,12 +3,14 @@ import Redis from 'ioredis';
 import { vi } from 'vitest';
 import type { ProviderBreaker } from '../delivery/rate/provider-breaker';
 import type { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter';
+import type { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
 
 /**
- * For specs about something else: every sender has a token and every breaker is closed. The
+ * For specs about something else: every sender has a token, every breaker is closed and no
+ * usage is watched. The
  * rate and breaker specs use the real classes on a real Redis instead (`testRedis`).
  */
-export function noDeliveryLimits(): [SenderRateLimiter, ProviderBreaker] {
+export function noDeliveryLimits(): [SenderRateLimiter, ProviderBreaker, SenderUsageAlerts] {
   return [
     createMock<SenderRateLimiter>({
       take: vi.fn().mockResolvedValue({ ok: true }),
@@ -20,7 +22,13 @@ export function noDeliveryLimits(): [SenderRateLimiter, ProviderBreaker] {
       failed: vi.fn().mockResolvedValue(false),
       trip: vi.fn().mockResolvedValue(false),
     }),
+    noUsageAlerts(),
   ];
+}
+
+/** For specs about something else: nothing is checked after a send. */
+export function noUsageAlerts(): SenderUsageAlerts {
+  return createMock<SenderUsageAlerts>({ afterSent: vi.fn() });
 }
 
 /**
