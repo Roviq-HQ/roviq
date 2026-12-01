@@ -391,4 +391,29 @@ describe('class teacher of a section (integration)', () => {
       { id: sectionId, classTeacherId: leaver.membershipId, classTeacher: null },
     ]);
   });
+
+  it('lists sections of equal display order in the same order after one is changed', async () => {
+    const [second] = await asAdmin((tx) =>
+      tx
+        .insert(sections)
+        .values({
+          tenantId: institute.tenantId,
+          academicYearId: yearId,
+          standardId,
+          name: { en: 'B' },
+          displayLabel: 'Class 5-B',
+          capacity: 40,
+          ...BY,
+        })
+        .returning({ id: sections.id }),
+    );
+    const listed = async () =>
+      (await send<{ sections: { id: string }[] }>(SECTIONS, { standardId })).data?.sections.map(
+        (section) => section.id,
+      );
+    expect(await listed()).toEqual([sectionId, second.id]);
+
+    await setClassTeacher(teacher.membershipId);
+    expect(await listed()).toEqual([sectionId, second.id]);
+  });
 });

@@ -126,11 +126,14 @@ export class SectionDrizzleRepository extends SectionRepository {
   async findByStandard(standardId: string): Promise<SectionRecord[]> {
     const tenantId = this.getTenantId();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:section'), async (tx) => {
-      return tx
-        .select(liveColumns)
-        .from(sectionsLive)
-        .where(eq(sectionsLive.standardId, standardId))
-        .orderBy(asc(sectionsLive.displayOrder)) as Promise<SectionRecord[]>;
+      return (
+        tx
+          .select(liveColumns)
+          .from(sectionsLive)
+          .where(eq(sectionsLive.standardId, standardId))
+          // id second: equal display orders would change places after every edit of a row.
+          .orderBy(asc(sectionsLive.displayOrder), asc(sectionsLive.id)) as Promise<SectionRecord[]>
+      );
     });
   }
 
