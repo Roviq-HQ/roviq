@@ -19,7 +19,7 @@ vi.mock('../../use-reseller-groups', () => ({
     options: [{ value: 'g1', label: 'Sunrise Trust' }],
     loading: false,
   }),
-  useResellerGroupName: () => null,
+  useResellerGroupName: () => ({ name: null, isGone: false }),
 }));
 
 const pushMock = vi.fn();

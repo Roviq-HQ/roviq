@@ -1,5 +1,11 @@
 import type { FieldPolicy } from '@apollo/client/cache';
-import { ApolloClient, InMemoryCache } from '@apollo/client/core';
+import {
+  ApolloClient,
+  InMemoryCache,
+  isReference,
+  type Reference,
+  type StoreObject,
+} from '@apollo/client/core';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { ApolloLink } from '@apollo/client/link';
 import { SetContextLink } from '@apollo/client/link/context';
@@ -102,7 +108,7 @@ function processGraphQLError(
 }
 
 interface CursorConnection {
-  edges?: readonly unknown[];
+  edges?: readonly (StoreObject | Reference)[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -117,12 +123,60 @@ export function filterCursorPagination(): FieldPolicy<CursorConnection> {
       const { after: _after, first: _first, ...rest } = filter;
       return `filter:${JSON.stringify(rest)}`;
     },
-    merge(existing, incoming, { args }) {
+    merge(existing, incoming, { args, readField }) {
       const after = isRecord(args?.filter) ? args.filter.after : undefined;
       if (!existing || !after) return incoming;
-      return { ...incoming, edges: [...(existing.edges ?? []), ...(incoming.edges ?? [])] };
+      // A page can repeat rows the list already holds: read twice, or moved by a new row before it.
+      const rowOf = (edge: StoreObject | Reference) => {
+        const node = readField('node', edge);
+        return isReference(node) ? node.__ref : undefined;
+      };
+      const edges = existing.edges ?? [];
+      const held = new Set(edges.map(rowOf));
+      const added = (incoming.edges ?? []).filter((edge) => {
+        const row = rowOf(edge);
+        return row === undefined || !held.has(row);
+      });
+      return { ...incoming, edges: [...edges, ...added] };
     },
   };
+}
+
+/** The app's cache: how entities are named and how the pages of each list are joined. */
+export function createApolloCache(): InMemoryCache {
+  return new InMemoryCache({
+    typePolicies: {
+      Institute: { keyFields: ['id'] },
+      User: { keyFields: ['id'] },
+      Student: { keyFields: ['id'] },
+      Section: { keyFields: ['id'] },
+      Role: { keyFields: ['id'] },
+      AuditLog: { keyFields: ['id'] },
+      SubscriptionPlanModel: { keyFields: ['id'] },
+      SubscriptionModel: { keyFields: ['id'] },
+      InvoiceModel: { keyFields: ['id'] },
+      // Link rows have no `id`; without a key a refetch replaces them unmerged.
+      GuardianLinkedStudentModel: { keyFields: ['linkId'] },
+      StudentGuardianModel: { keyFields: ['linkId'] },
+      Query: {
+        fields: {
+          auditLogs: relayStylePagination(['filter']),
+          adminAuditLogs: relayStylePagination(['filter']),
+          subscriptions: relayStylePagination(['filter']),
+          invoices: relayStylePagination(['instituteId', 'filter']),
+          grievances: relayStylePagination(['filter']),
+          dataErasureRequests: relayStylePagination(['filter']),
+          notificationDeliveryLog: relayStylePagination(['filter']),
+          adminListUsers: filterCursorPagination(),
+          adminListResellers: filterCursorPagination(),
+          adminListInstitutes: filterCursorPagination(),
+          resellerListInstitutes: filterCursorPagination(),
+          resellerListInstituteGroups: filterCursorPagination(),
+          resellerListTeamMembers: filterCursorPagination(),
+        },
+      },
+    },
+  });
 }
 
 export function createApolloClient(config: ApolloClientConfig) {
@@ -209,39 +263,7 @@ export function createApolloClient(config: ApolloClientConfig) {
     httpChain,
   );
 
-  const cache = new InMemoryCache({
-    typePolicies: {
-      Institute: { keyFields: ['id'] },
-      User: { keyFields: ['id'] },
-      Student: { keyFields: ['id'] },
-      Section: { keyFields: ['id'] },
-      Role: { keyFields: ['id'] },
-      AuditLog: { keyFields: ['id'] },
-      SubscriptionPlanModel: { keyFields: ['id'] },
-      SubscriptionModel: { keyFields: ['id'] },
-      InvoiceModel: { keyFields: ['id'] },
-      // Link rows have no `id`; without a key a refetch replaces them unmerged.
-      GuardianLinkedStudentModel: { keyFields: ['linkId'] },
-      StudentGuardianModel: { keyFields: ['linkId'] },
-      Query: {
-        fields: {
-          auditLogs: relayStylePagination(['filter']),
-          adminAuditLogs: relayStylePagination(['filter']),
-          subscriptions: relayStylePagination(['filter']),
-          invoices: relayStylePagination(['instituteId', 'filter']),
-          grievances: relayStylePagination(['filter']),
-          dataErasureRequests: relayStylePagination(['filter']),
-          notificationDeliveryLog: relayStylePagination(['filter']),
-          adminListUsers: filterCursorPagination(),
-          adminListResellers: filterCursorPagination(),
-          adminListInstitutes: filterCursorPagination(),
-          resellerListInstitutes: filterCursorPagination(),
-          resellerListInstituteGroups: filterCursorPagination(),
-          resellerListTeamMembers: filterCursorPagination(),
-        },
-      },
-    },
-  });
+  const cache = createApolloCache();
 
   apolloClient = new ApolloClient({
     link,

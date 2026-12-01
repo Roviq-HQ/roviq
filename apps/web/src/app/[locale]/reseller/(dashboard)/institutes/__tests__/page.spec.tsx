@@ -3,7 +3,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import type { ComponentProps } from 'react';
+import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import messages from '../../../../../../../messages/en/resellerInstitutes.json';
 import { renderWithProviders } from '../../../../../../__test-utils__/render-with-providers';
@@ -16,22 +16,24 @@ vi.mock('next/navigation', async (importOriginal) => {
 // The shared setup stubs the locale-aware Link to render nothing; the group links are under test.
 vi.mock('@roviq/i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@roviq/i18n')>()),
-  Link: ({ href, children, ...rest }: ComponentProps<'a'>) => (
+  Link: ({ href, children, ...rest }: React.ComponentProps<'a'>) => (
     <a href={href} {...rest}>
       {children}
     </a>
   ),
 }));
 
+const { G1 } = vi.hoisted(() => ({ G1: '01a20000-0000-7000-8000-000000000001' }));
 const list = vi.hoisted(() => ({ use: vi.fn() }));
 const groups = vi.hoisted(() => ({ use: vi.fn() }));
+const groupName = vi.hoisted(() => ({ use: vi.fn() }));
 vi.mock('../use-reseller-institutes', () => ({ useResellerInstitutes: list.use }));
 vi.mock('../use-reseller-groups', () => ({
   useResellerGroupOptions: () => ({
-    options: [{ value: 'g1', label: 'Sunrise Trust' }],
+    options: [{ value: G1, label: 'Sunrise Trust' }],
     loading: false,
   }),
-  useResellerGroupName: () => null,
+  useResellerGroupName: (id: string | null) => groupName.use(id),
   useResellerGroupPages: () => groups.use(),
 }));
 
@@ -46,7 +48,7 @@ const INSTITUTE = {
   code: 'SVM-1',
   type: 'SCHOOL',
   status: 'ACTIVE',
-  group: { id: 'g1', name: 'Sunrise Trust' },
+  group: { id: G1, name: 'Sunrise Trust' },
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
@@ -62,7 +64,7 @@ const page = (result: Record<string, unknown> = {}) => ({
 
 const groupPage = (result: Record<string, unknown> = {}) => ({
   groups: [
-    { id: 'g1', name: 'Sunrise Trust', code: 'sunrise', type: 'TRUST', instituteCount: 1 },
+    { id: G1, name: 'Sunrise Trust', code: 'sunrise', type: 'TRUST', instituteCount: 1 },
     { id: 'g2', name: 'Empty Trust', code: 'empty', type: 'TRUST', instituteCount: 0 },
   ],
   hasNextPage: false,
@@ -82,12 +84,23 @@ function setup(searchParams = '') {
   return onUrlUpdate;
 }
 
+/** The server's answer "not found", which arrives after the first render. */
+function useGoneLater(id: string | null) {
+  const [gone, setGone] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setGone(id));
+    return () => clearTimeout(timer);
+  }, [id]);
+  return { name: null, isGone: id !== null && gone === id };
+}
+
 const lastFilter = () => list.use.mock.lastCall?.[0];
 
 beforeEach(() => {
   list.use.mockReset();
   list.use.mockReturnValue(page());
   groups.use.mockReturnValue(groupPage());
+  groupName.use.mockReturnValue({ name: null, isGone: false });
 });
 
 describe('ResellerInstitutesPage cards on a phone (ROV-236)', () => {
@@ -119,9 +132,9 @@ describe('ResellerInstitutesPage filters (ROV-191)', () => {
   it('picks a group by name', async () => {
     setup();
     await userEvent.click(screen.getByTestId(ids.filterGroup));
-    await userEvent.click(screen.getByTestId(combobox.option('g1')));
+    await userEvent.click(screen.getByTestId(combobox.option(G1)));
 
-    await waitFor(() => expect(lastFilter()).toEqual({ groupId: 'g1' }));
+    await waitFor(() => expect(lastFilter()).toEqual({ groupId: G1 }));
   });
 
   it('picks the institutes that are in no group', async () => {
@@ -142,14 +155,31 @@ describe('ResellerInstitutesPage filters (ROV-191)', () => {
   });
 
   it('reads the filters from the link and drops a value it does not know', () => {
-    setup('?group=g1&state=RAJASTHAN&status=GONE');
+    setup(`?group=${G1}&state=RAJASTHAN&status=GONE`);
 
-    expect(lastFilter()).toEqual({ groupId: 'g1', state: 'RAJASTHAN' });
+    expect(lastFilter()).toEqual({ groupId: G1, state: 'RAJASTHAN' });
     expect(screen.getByRole('combobox', { name: 'Group: Sunrise Trust' })).toBeInTheDocument();
   });
 
+  it.each(['gone', '42', "g1'--", `${G1}0`])('drops a group that is no id (%s)', (group) => {
+    setup(`?group=${encodeURIComponent(group)}`);
+
+    expect(lastFilter()).toEqual({});
+    expect(groupName.use).toHaveBeenLastCalledWith(null);
+  });
+
+  it('drops a group that is not there any more, from the list and the link', async () => {
+    groupName.use.mockImplementation(useGoneLater);
+    const onUrlUpdate = setup('?group=01a20000-0000-7000-8000-00000000dead&state=RAJASTHAN');
+
+    await waitFor(() => expect(lastFilter()).toEqual({ state: 'RAJASTHAN' }));
+    await waitFor(() =>
+      expect(onUrlUpdate.mock.lastCall?.[0].searchParams.toString()).toBe('state=RAJASTHAN'),
+    );
+  });
+
   it('clears every filter, the typed ones too', async () => {
-    setup('?search=sun&district=Jaipur&group=g1');
+    setup(`?search=sun&district=Jaipur&group=${G1}`);
     await userEvent.click(screen.getByTestId(ids.clearFiltersBtn));
 
     await waitFor(() => expect(lastFilter()).toEqual({}));
@@ -191,7 +221,7 @@ describe('ResellerInstitutesPage by group (ROV-196)', () => {
   it('opens the first group, and the others when asked', async () => {
     setup('?view=grouped&state=RAJASTHAN');
 
-    expect(lastFilter()).toEqual({ state: 'RAJASTHAN', groupId: 'g1' });
+    expect(lastFilter()).toEqual({ state: 'RAJASTHAN', groupId: G1 });
     const second = screen.getByTestId(ids.groupToggle('g2'));
     expect(second).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(second);
@@ -202,9 +232,9 @@ describe('ResellerInstitutesPage by group (ROV-196)', () => {
 
   it('closes a group', async () => {
     setup('?view=grouped');
-    await userEvent.click(screen.getByTestId(ids.groupToggle('g1')));
+    await userEvent.click(screen.getByTestId(ids.groupToggle(G1)));
 
-    expect(screen.queryByTestId(ids.groupTable('g1'))).not.toBeInTheDocument();
+    expect(screen.queryByTestId(ids.groupTable(G1))).not.toBeInTheDocument();
   });
 
   it('ends with the institutes of no group, and links each group to its page', async () => {
@@ -212,12 +242,15 @@ describe('ResellerInstitutesPage by group (ROV-196)', () => {
     await userEvent.click(screen.getByTestId(ids.groupToggle('none')));
 
     expect(lastFilter()).toEqual({ ungrouped: true });
-    expect(screen.getByTestId(ids.groupLink('g1'))).toHaveAttribute('href', '/institute-groups/g1');
+    expect(screen.getByTestId(ids.groupLink(G1))).toHaveAttribute(
+      'href',
+      `/institute-groups/${G1}`,
+    );
     expect(screen.queryByTestId(ids.groupLink('none'))).not.toBeInTheDocument();
   });
 
   it('keeps the view in the link, and leaves the group filter to the list', async () => {
-    const onUrlUpdate = setup('?group=g1');
+    const onUrlUpdate = setup(`?group=${G1}`);
     await userEvent.click(screen.getByTestId(ids.viewBtn('grouped')));
 
     await waitFor(() =>
@@ -245,13 +278,13 @@ describe('ResellerInstitutesPage by group (ROV-196)', () => {
   });
 
   it.each([
-    ['g1', messages.grouped.noMatch],
+    [G1, messages.grouped.noMatch],
     ['g2', messages.grouped.empty],
   ])('tells an empty group from one without a match (%s)', async (id, text) => {
     list.use.mockReturnValue(page({ institutes: [], totalCount: 0 }));
     setup('?view=grouped');
     if (id === 'g2') {
-      await userEvent.click(screen.getByTestId(ids.groupToggle('g1')));
+      await userEvent.click(screen.getByTestId(ids.groupToggle(G1)));
       await userEvent.click(screen.getByTestId(ids.groupToggle('g2')));
     }
 

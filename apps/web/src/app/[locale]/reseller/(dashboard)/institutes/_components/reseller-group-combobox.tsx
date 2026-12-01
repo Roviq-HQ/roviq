@@ -13,6 +13,8 @@ export const NO_GROUP = 'none';
 interface ResellerGroupComboboxProps {
   value: string | null;
   onChange: (value: string | null) => void;
+  /** The chosen group is not there any more, or never was the reseller's. */
+  onGone?: () => void;
   label: string;
   emptyLabel: string;
   /** Only groups the reseller owns: the ones an institute can be put into. */
@@ -26,6 +28,7 @@ interface ResellerGroupComboboxProps {
 
 export function ResellerGroupCombobox({
   value,
+  onGone,
   ownedOnly,
   noGroupLabel,
   ...props
@@ -36,7 +39,12 @@ export function ResellerGroupCombobox({
   const term = useDebounce(search.trim(), 300);
   const { options, loading, error } = useResellerGroupOptions({ search: term, ownedOnly });
   const inList = value === NO_GROUP || options.some((option) => option.value === value);
-  const selectedName = useResellerGroupName(value && !inList ? value : null);
+  const selected = useResellerGroupName(value && !inList ? value : null);
+  const { isGone } = selected;
+  const reportGone = React.useEffectEvent(() => onGone?.());
+  React.useEffect(() => {
+    if (isGone) reportGone();
+  }, [isGone]);
 
   return (
     <SearchCombobox
@@ -45,7 +53,7 @@ export function ResellerGroupCombobox({
       options={
         noGroupLabel && !term ? [{ value: NO_GROUP, label: noGroupLabel }, ...options] : options
       }
-      selectedLabel={selectedName ?? undefined}
+      selectedLabel={selected.name ?? undefined}
       search={{ value: search, onChange: setSearch }}
       isLoading={loading && options.length === 0}
       message={error ? errorCopy(error, t('loadFailed')) : undefined}

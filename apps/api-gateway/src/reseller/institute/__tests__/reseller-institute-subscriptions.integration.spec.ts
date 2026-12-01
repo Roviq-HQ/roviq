@@ -73,13 +73,13 @@ describe('reseller institute subscriptions (integration)', () => {
   const open = async (
     query: string,
     variableValues: Record<string, unknown> = {},
-    user = userOf(own),
+    user: AuthUser | null = userOf(own),
   ) =>
     subscribe({
       schema: app.app.get(GraphQLSchemaHost).schema,
       document: parse(query),
       variableValues,
-      contextValue: { req: { user, headers: {} } },
+      contextValue: { req: { ...(user && { user }), headers: {} } },
     });
 
   const feed = async (...args: Parameters<typeof open>): Promise<Feed> => {
@@ -240,6 +240,16 @@ describe('reseller institute subscriptions (integration)', () => {
       });
       await events.return();
     });
+  });
+
+  it.each([
+    ['resellerInstituteCreated', CREATED],
+    ['resellerInstituteStatusChanged', STATUS_CHANGED],
+    ['resellerInstituteSetupProgress', PROGRESS],
+  ])('%s needs a signed-in caller', async (_name, query) => {
+    const refused = await refusal(query, { instituteId: institute.tenantId }, null);
+
+    expect(refused).toMatchObject(withCode('UNAUTHENTICATED'));
   });
 
   it.each([

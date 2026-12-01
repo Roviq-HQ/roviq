@@ -1,7 +1,7 @@
 import { InMemoryCache } from '@apollo/client/cache';
 import { gql } from '@apollo/client/core';
 import { describe, expect, it } from 'vitest';
-import { filterCursorPagination } from '../client';
+import { createApolloCache, filterCursorPagination } from '../client';
 
 const QUERY = gql`
   query Users($filter: AdminListUsersFilterInput) {
@@ -83,5 +83,65 @@ describe('filterCursorPagination', () => {
 
     expect(cursorsOf(cache, { first: 2, status: ['ACTIVE'] })).toEqual(['a']);
     expect(cursorsOf(cache, { first: 2, status: ['LOCKED'] })).toEqual(['x']);
+  });
+});
+
+describe('the pages of a list in the app cache', () => {
+  const GROUPS = gql`
+    query Groups($filter: ResellerInstituteGroupFilterInput) {
+      resellerListInstituteGroups(filter: $filter) {
+        edges {
+          cursor
+          node {
+            id
+          }
+        }
+      }
+    }
+  `;
+
+  const rows = (ids: string[]) => ({
+    resellerListInstituteGroups: {
+      __typename: 'InstituteGroupConnection',
+      edges: ids.map((id) => ({
+        __typename: 'InstituteGroupEdge',
+        cursor: id,
+        node: { __typename: 'InstituteGroupModel', id },
+      })),
+    },
+  });
+
+  function list() {
+    const cache = createApolloCache();
+    return {
+      write: (filter: Record<string, unknown>, ids: string[]) =>
+        cache.writeQuery({ query: GROUPS, variables: { filter }, data: rows(ids) }),
+      ids: () =>
+        cache
+          .readQuery<ReturnType<typeof rows>>({
+            query: GROUPS,
+            variables: { filter: { first: 2 } },
+          })
+          ?.resellerListInstituteGroups.edges.map(({ node }) => node.id),
+    };
+  }
+
+  it('should hold a row once when a page arrives twice', () => {
+    const { write, ids } = list();
+
+    write({ first: 2 }, ['a', 'b']);
+    write({ first: 2, after: 'b' }, ['c', 'd']);
+    write({ first: 2, after: 'b' }, ['c', 'd']);
+
+    expect(ids()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('should hold a row once when it moved to the next page', () => {
+    const { write, ids } = list();
+
+    write({ first: 2 }, ['a', 'b']);
+    write({ first: 2, after: 'b' }, ['b', 'c']);
+
+    expect(ids()).toEqual(['a', 'b', 'c']);
   });
 });

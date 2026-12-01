@@ -18,21 +18,28 @@ import {
   useDebounce,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { UUID_REGEX } from '@web/components/audit/audit-utils';
 import { SearchCombobox } from '@web/components/pickers/search-combobox';
 import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
+import { createParser, parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { NO_GROUP, ResellerGroupCombobox } from './reseller-group-combobox';
 
 const { resellerInstitutes } = testIds;
 const ALL = '__all__';
 
+/** A group id, or the institutes of no group; anything else in the link is dropped. */
+const parseAsGroup = createParser({
+  parse: (value) => (value === NO_GROUP || UUID_REGEX.test(value) ? value.toLowerCase() : null),
+  serialize: (value: string) => value,
+});
+
 const filterParsers = {
   search: parseAsString,
   status: parseAsStringLiteral(INSTITUTE_STATUS_VALUES),
   type: parseAsStringLiteral(INSTITUTE_TYPE_VALUES),
-  group: parseAsString,
+  group: parseAsGroup,
   state: parseAsStringLiteral(INDIAN_STATE_VALUES),
   district: parseAsString,
 };
@@ -125,6 +132,7 @@ export function ResellerInstituteFilters({
         <ResellerGroupCombobox
           value={filters.group}
           onChange={(group) => setFilters({ group })}
+          onGone={() => setFilters({ group: null })}
           label={t('filters.group')}
           emptyLabel={t('filters.allGroups')}
           noGroupLabel={t('filters.noGroup')}

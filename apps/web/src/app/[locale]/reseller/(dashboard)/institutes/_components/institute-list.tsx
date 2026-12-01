@@ -51,8 +51,7 @@ export function InstituteList({
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const { institutes, totalCount, hasNextPage, loading, error, loadMore, refetch, refresh } =
     useResellerInstitutes(filter);
-  // A failed refresh leaves the rows as they are; the live-updates banner names a lost connection.
-  useLiveRefresh(() => void refresh().catch(() => undefined));
+  useLiveRefresh(refresh);
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true);

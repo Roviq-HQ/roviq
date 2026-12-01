@@ -1,4 +1,4 @@
-import type { ApolloCache, ApolloClient } from '@apollo/client';
+import type { ApolloCache } from '@apollo/client';
 import { gql, useApolloClient, useMutation, useQuery } from '@roviq/graphql';
 import type {
   InstituteAffiliationModel,
@@ -8,6 +8,7 @@ import type {
   InstituteModel,
   ResellerInstituteFilterInput,
 } from '@roviq/graphql/generated';
+import { rereadPages } from './reread-pages';
 import type {
   ResellerInstitutesQuery,
   ResellerInstitutesQueryVariables,
@@ -45,8 +46,6 @@ const RESELLER_INSTITUTES_QUERY = gql`
 `;
 
 const PAGE_SIZE = 20;
-/** The server's limit for one page. */
-const MAX_PAGE_SIZE = 100;
 
 export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
   const client = useApolloClient();
@@ -67,27 +66,17 @@ export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
   };
 
   const loaded = data?.resellerListInstitutes.edges.length ?? 0;
-  /** Reads every page on screen again, so the rows stay where they are. */
-  const refresh = async () => {
-    let missing = Math.max(loaded, PAGE_SIZE);
-    let after: string | null = null;
-    do {
-      const first = Math.min(missing, MAX_PAGE_SIZE);
-      const page: ApolloClient.QueryResult<ResellerInstitutesQuery> = await client.query<
-        ResellerInstitutesQuery,
-        ResellerInstitutesQueryVariables
-      >({
+  const refresh = () =>
+    rereadPages(Math.max(loaded, PAGE_SIZE), async (page) => {
+      const result = await client.query<ResellerInstitutesQuery, ResellerInstitutesQueryVariables>({
         query: RESELLER_INSTITUTES_QUERY,
-        variables: { filter: { ...filter, first, ...(after && { after }) } },
+        variables: { filter: { ...filter, ...page } },
         fetchPolicy: 'network-only',
         // A request already under way was read before the event.
         context: { queryDeduplication: false },
       });
-      const info = page.data?.resellerListInstitutes.pageInfo;
-      missing -= first;
-      after = info?.hasNextPage ? info.endCursor : null;
-    } while (missing > 0 && after);
-  };
+      return result.data?.resellerListInstitutes.pageInfo;
+    });
 
   return {
     institutes: data?.resellerListInstitutes.edges.map((e) => e.node) ?? [],
@@ -196,9 +185,10 @@ export function useResellerReactivateInstitute() {
 
 // ─── Institute Groups ────────────────────────────────────────────────────
 
+// `ownedOnly: false` filters nothing; it keeps this list apart from the paged one in the cache.
 const RESELLER_GROUPS_QUERY = gql`
   query ResellerInstituteGroups {
-    resellerListInstituteGroups(filter: { first: 100 }) {
+    resellerListInstituteGroups(filter: { first: 100, ownedOnly: false }) {
       edges {
         node {
           id

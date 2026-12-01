@@ -1,4 +1,6 @@
-import { gql, useQuery } from '@roviq/graphql';
+import { ErrorCode } from '@roviq/common-types';
+import { extractGraphQLErrorCode, gql, useApolloClient, useQuery } from '@roviq/graphql';
+import { rereadPages } from './reread-pages';
 import type {
   ResellerGroupDetailQuery,
   ResellerGroupDetailQueryVariables,
@@ -10,7 +12,7 @@ import type {
   ResellerGroupPagesQueryVariables,
 } from './use-reseller-groups.generated';
 
-const RESELLER_GROUP_OPTIONS = gql`
+export const RESELLER_GROUP_OPTIONS = gql`
   query ResellerGroupOptions($filter: ResellerInstituteGroupFilterInput) {
     resellerListInstituteGroups(filter: $filter) {
       edges {
@@ -45,7 +47,7 @@ export function useResellerGroupOptions({
   };
 }
 
-const RESELLER_GROUP_NAME = gql`
+export const RESELLER_GROUP_NAME = gql`
   query ResellerGroupName($id: ID!) {
     resellerGetInstituteGroup(id: $id) {
       id
@@ -55,12 +57,15 @@ const RESELLER_GROUP_NAME = gql`
 `;
 
 /** The name of one group, for a chosen id that the picker's matches do not hold. */
-export function useResellerGroupName(id: string | null): string | null {
-  const { data } = useQuery<ResellerGroupNameQuery, ResellerGroupNameQueryVariables>(
+export function useResellerGroupName(id: string | null): { name: string | null; isGone: boolean } {
+  const { data, error } = useQuery<ResellerGroupNameQuery, ResellerGroupNameQueryVariables>(
     RESELLER_GROUP_NAME,
     { variables: { id: id ?? '' }, skip: !id },
   );
-  return data?.resellerGetInstituteGroup.name ?? null;
+  return {
+    name: data?.resellerGetInstituteGroup.name ?? null,
+    isGone: extractGraphQLErrorCode(error) === ErrorCode.INSTITUTE_GROUP_NOT_FOUND,
+  };
 }
 
 const RESELLER_GROUP_PAGES = gql`
@@ -88,11 +93,23 @@ const GROUPS_PER_PAGE = 20;
 
 /** The groups the reseller sees, page by page. */
 export function useResellerGroupPages() {
+  const client = useApolloClient();
   const { data, loading, error, fetchMore, refetch } = useQuery<
     ResellerGroupPagesQuery,
     ResellerGroupPagesQueryVariables
   >(RESELLER_GROUP_PAGES, { variables: { filter: { first: GROUPS_PER_PAGE } } });
   const page = data?.resellerListInstituteGroups;
+  const refresh = () =>
+    rereadPages(Math.max(page?.edges.length ?? 0, GROUPS_PER_PAGE), async (filter) => {
+      const result = await client.query<ResellerGroupPagesQuery, ResellerGroupPagesQueryVariables>({
+        query: RESELLER_GROUP_PAGES,
+        variables: { filter },
+        fetchPolicy: 'network-only',
+        // A request already under way was read before the event.
+        context: { queryDeduplication: false },
+      });
+      return result.data?.resellerListInstituteGroups.pageInfo;
+    });
   return {
     groups: page?.edges.map(({ node }) => node) ?? [],
     totalCount: page?.totalCount ?? 0,
@@ -100,6 +117,7 @@ export function useResellerGroupPages() {
     loading,
     error,
     refetch,
+    refresh,
     loadMore: () =>
       fetchMore({
         variables: { filter: { first: GROUPS_PER_PAGE, after: page?.pageInfo.endCursor } },

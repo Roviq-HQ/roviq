@@ -35,6 +35,8 @@ export interface RenderWithProvidersOptions {
   apolloMocks?: MockedProviderProps['mocks'];
   /** Replaces the mocks with a link of the test's own, e.g. to push subscription events. */
   apolloLink?: MockedProviderProps['link'];
+  /** Replaces the plain cache, e.g. with the app's own (`createApolloCache`). */
+  apolloCache?: MockedProviderProps['cache'];
 }
 
 const PERMISSIVE_RULES: RawRuleOf<AppAbility>[] = [{ action: 'manage', subject: 'all' }];
@@ -49,6 +51,7 @@ export function renderWithProviders(
     abilityRules = PERMISSIVE_RULES,
     apolloMocks = [],
     apolloLink,
+    apolloCache,
   } = options;
 
   const messages = { ...getLocaleMessages(locale), ...(overrideMessages ?? {}) };
@@ -57,7 +60,7 @@ export function renderWithProviders(
 
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <MockedProvider mocks={apolloMocks} link={apolloLink}>
+      <MockedProvider mocks={apolloMocks} link={apolloLink} cache={apolloCache}>
         <NextIntlClientProvider
           locale={locale}
           messages={messages}

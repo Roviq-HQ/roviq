@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 
 interface SentOperation {
   name: string | undefined;
+  variables: Record<string, unknown>;
   subject: Subject<ApolloLink.Result>;
 }
 
@@ -14,7 +15,7 @@ export function controlledLink() {
   const sent: SentOperation[] = [];
   const link = new ApolloLink((operation) => {
     const subject = new Subject<ApolloLink.Result>();
-    sent.push({ name: operation.operationName, subject });
+    sent.push({ name: operation.operationName, variables: operation.variables, subject });
     return subject;
   });
   const operations = (name: string) => sent.filter((operation) => operation.name === name);
@@ -23,6 +24,8 @@ export function controlledLink() {
     link,
     /** How many times the operation was sent. */
     count: (name: string) => operations(name).length,
+    /** The variables of each time the operation was sent. */
+    variables: (name: string) => operations(name).map((operation) => operation.variables),
     /** Answers the nth request of the operation (0 is the first). */
     answer: (name: string, nth: number, data: Record<string, unknown>) => {
       const { subject } = operations(name)[nth];

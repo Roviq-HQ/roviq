@@ -11,7 +11,12 @@
  */
 import { UseGuards } from '@nestjs/common';
 import { Args, ID, Resolver, Subscription } from '@nestjs/graphql';
-import { assertResellerContext, CurrentUser, ResellerScope } from '@roviq/auth-backend';
+import {
+  assertResellerContext,
+  CurrentUser,
+  GqlAuthGuard,
+  ResellerScopeGuard,
+} from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser, ResellerContext } from '@roviq/common-types';
 import { SetupProgressModel } from '../../admin/institute/models/setup-progress.model';
@@ -23,8 +28,8 @@ interface SubscriberContext {
   req: { user: ResellerContext };
 }
 
-@ResellerScope()
-@UseGuards(AbilityGuard)
+// One list: stacked decorators run the lower one first.
+@UseGuards(GqlAuthGuard, ResellerScopeGuard, AbilityGuard)
 @Resolver()
 export class ResellerInstituteSubscriptionResolver {
   constructor(private readonly institutes: ResellerInstituteService) {}

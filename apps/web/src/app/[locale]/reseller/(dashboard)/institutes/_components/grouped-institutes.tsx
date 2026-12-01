@@ -23,6 +23,7 @@ import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { useResellerGroupPages } from '../use-reseller-groups';
 import { InstituteList } from './institute-list';
+import { useLiveRefresh } from './live-institutes';
 
 const { resellerInstitutes } = testIds;
 
@@ -31,7 +32,9 @@ export function GroupedInstitutes({ filter }: { filter: ResellerInstituteFilterI
   const t = useTranslations('resellerInstitutes');
   const errorCopy = useErrorCopy();
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
-  const { groups, hasNextPage, loading, error, loadMore, refetch } = useResellerGroupPages();
+  const { groups, hasNextPage, loading, error, loadMore, refetch, refresh } =
+    useResellerGroupPages();
+  useLiveRefresh(refresh);
 
   if (loading && groups.length === 0) return <Skeleton className="h-48 w-full" aria-busy />;
 

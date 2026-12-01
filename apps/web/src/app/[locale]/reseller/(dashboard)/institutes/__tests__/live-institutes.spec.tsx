@@ -1,10 +1,13 @@
 import '@testing-library/jest-dom/vitest';
+import { createApolloCache } from '@roviq/graphql';
 import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { controlledLink } from '@web/__test-utils__/controlled-link';
 import { renderWithProviders } from '@web/__test-utils__/render-with-providers';
 import { describe, expect, it } from 'vitest';
 import { LiveInstitutes, useLiveRefresh } from '../_components/live-institutes';
-import { useResellerInstitutes } from '../use-reseller-institutes';
+import { useResellerGroupPages } from '../use-reseller-groups';
+import { useResellerInstituteGroups, useResellerInstitutes } from '../use-reseller-institutes';
 
 const LIST = 'ResellerInstitutes';
 
@@ -36,7 +39,7 @@ const page = (ids: string[], hasNextPage = false, status?: string) => ({
 
 function Rows() {
   const { institutes, refresh } = useResellerInstitutes({ status: 'PENDING' });
-  useLiveRefresh(() => void refresh());
+  useLiveRefresh(refresh);
   return (
     <ul>
       {institutes.map((i) => (
@@ -52,7 +55,7 @@ async function open(abilityRules?: Parameters<typeof renderWithProviders>[1]) {
     <LiveInstitutes>
       <Rows />
     </LiveInstitutes>,
-    { apolloLink: server.link, ...abilityRules },
+    { apolloLink: server.link, apolloCache: createApolloCache(), ...abilityRules },
   );
   await waitFor(() => expect(server.count(LIST)).toBe(1));
   return server;
@@ -112,5 +115,128 @@ describe('live institutes of a reseller (ROV-190)', () => {
 
     expect(server.count('ResellerInstituteCreated')).toBe(0);
     expect(server.count('ResellerInstituteStatusChanged')).toBe(0);
+  });
+
+  it('reads one run at a time, and once more for the events during a run', async () => {
+    const server = await open();
+    act(() => server.answer(LIST, 0, page(['a'])));
+    await waitFor(() => expect(texts()).toHaveLength(1));
+    const event = () =>
+      act(() =>
+        server.deliver('ResellerInstituteCreated', {
+          resellerInstituteCreated: { __typename: 'InstituteModel', id: 'b' },
+        }),
+      );
+
+    event();
+    await waitFor(() => expect(server.count(LIST)).toBe(2));
+    event();
+    event();
+    expect(server.count(LIST)).toBe(2);
+
+    act(() => server.answer(LIST, 1, page(['a', 'b'])));
+    await waitFor(() => expect(server.count(LIST)).toBe(3));
+    act(() => server.answer(LIST, 2, page(['a', 'b', 'c'])));
+    await waitFor(() => expect(texts()).toHaveLength(3));
+    expect(server.count(LIST)).toBe(3);
+  });
+});
+
+describe('live groups of a reseller (ROV-190)', () => {
+  const PAGES = 'ResellerGroupPages';
+  const ALL = 'ResellerInstituteGroups';
+
+  const groups = (ids: string[], hasNextPage = false) => ({
+    resellerListInstituteGroups: {
+      __typename: 'InstituteGroupConnection' as const,
+      edges: ids.map((id) => ({
+        __typename: 'InstituteGroupEdge' as const,
+        cursor: id,
+        node: {
+          __typename: 'InstituteGroupModel' as const,
+          id,
+          name: id,
+          code: id,
+          type: 'TRUST',
+          status: 'ACTIVE',
+          registrationNumber: null,
+          instituteCount: 0,
+          resellerId: 'r1',
+        },
+      })),
+      totalCount: ids.length,
+      pageInfo: { __typename: 'PageInfo' as const, hasNextPage, endCursor: ids.at(-1) ?? null },
+    },
+  });
+
+  const numbered = (from: number, count: number) =>
+    Array.from({ length: count }, (_, index) => `g${from + index}`);
+
+  function Groups() {
+    const { groups: rows, loadMore, refresh } = useResellerGroupPages();
+    useLiveRefresh(refresh);
+    return (
+      <>
+        <ul>
+          {rows.map((group) => (
+            <li key={group.id}>{group.name}</li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => void loadMore()}>
+          more
+        </button>
+      </>
+    );
+  }
+
+  it('keeps the loaded groups when an event arrives', async () => {
+    const server = controlledLink();
+    renderWithProviders(
+      <LiveInstitutes>
+        <Groups />
+      </LiveInstitutes>,
+      { apolloLink: server.link, apolloCache: createApolloCache() },
+    );
+    await waitFor(() => expect(server.count(PAGES)).toBe(1));
+    act(() => server.answer(PAGES, 0, groups(numbered(1, 20), true)));
+    await waitFor(() => expect(texts()).toHaveLength(20));
+    await userEvent.click(screen.getByRole('button'));
+    await waitFor(() => expect(server.count(PAGES)).toBe(2));
+    act(() => server.answer(PAGES, 1, groups(numbered(21, 20), true)));
+    await waitFor(() => expect(texts()).toHaveLength(40));
+
+    act(() =>
+      server.deliver('ResellerInstituteCreated', {
+        resellerInstituteCreated: { __typename: 'InstituteModel', id: 'b' },
+      }),
+    );
+    await waitFor(() => expect(server.count(PAGES)).toBe(3));
+    expect(server.variables(PAGES)[2]).toEqual({ filter: { first: 40 } });
+    act(() => server.answer(PAGES, 2, groups(numbered(1, 40), true)));
+
+    expect(texts()).toEqual(numbered(1, 40));
+  });
+
+  it('keeps the list of the groups page apart from the paged one', async () => {
+    const server = controlledLink();
+    function Both() {
+      const { groups: paged } = useResellerGroupPages();
+      const { data } = useResellerInstituteGroups();
+      const all = data?.resellerListInstituteGroups.edges.length ?? 0;
+      return <p>{`${paged.length} of ${all}`}</p>;
+    }
+    const cache = createApolloCache();
+    renderWithProviders(<Both />, { apolloLink: server.link, apolloCache: cache });
+    await waitFor(() => expect(server.count(ALL)).toBe(1));
+    act(() => server.answer(PAGES, 0, groups(numbered(1, 20), true)));
+    expect(await screen.findByText(/^20 of/)).toBeInTheDocument();
+    act(() => server.answer(ALL, 0, groups(numbered(1, 30))));
+    expect(await screen.findByText(/of 30$/)).toBeInTheDocument();
+
+    // What each query holds once the cache has told both of them.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByText('20 of 30')).toBeInTheDocument();
+    const entries = Object.keys(cache.extract().ROOT_QUERY ?? {});
+    expect(entries.filter((key) => key.startsWith('resellerListInstituteGroups'))).toHaveLength(2);
   });
 });
