@@ -71,6 +71,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/audit/__tests__/audit-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/files/__tests__/files-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/academic-year/__tests__/academic-year-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/institute/academic-year/__tests__/academic-year-overlap.integration.spec.ts',
   'apps/api-gateway/src/institute/admission/__tests__/admission-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/attendance/__tests__/attendance-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/certificate/__tests__/certificate-foreign-id.integration.spec.ts',
