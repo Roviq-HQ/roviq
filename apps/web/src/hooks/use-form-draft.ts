@@ -137,6 +137,16 @@ export function useFormDraft<TValues>({
     readStoredDraft<TValues>(key),
   );
   const [bannerDismissed, setBannerDismissed] = React.useState(false);
+  const timer = React.useRef<number | undefined>(undefined);
+  // The values already saved or given up: a store change that leaves them alone (a submit that
+  // starts or ends) must not write them again.
+  const settledValues = React.useRef<unknown>(undefined);
+
+  const stopWaitingSave = React.useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
+    settledValues.current = form.state.values;
+  }, [form]);
 
   const saveDraft = React.useCallback(() => {
     if (!enabled) return;
@@ -157,16 +167,18 @@ export function useFormDraft<TValues>({
   }, [form, omit, storedDraft]);
 
   const discardDraft = React.useCallback(() => {
+    stopWaitingSave();
     removeStoredDraft(key);
     setStoredDraft(null);
     setBannerDismissed(true);
-  }, [key]);
+  }, [key, stopWaitingSave]);
 
   const clearDraft = React.useCallback(() => {
+    stopWaitingSave();
     removeStoredDraft(key);
     setStoredDraft(null);
     setBannerDismissed(true);
-  }, [key]);
+  }, [key, stopWaitingSave]);
 
   // Subscribe to the form store and persist — debounced — on every
   // mutation. This is the external equivalent of TanStack Form's own
@@ -182,21 +194,22 @@ export function useFormDraft<TValues>({
   // restore banner on the next reload).
   React.useEffect(() => {
     if (!enabled) return;
-    let timeoutId: number | undefined;
     const flush = () => {
-      timeoutId = undefined;
+      timer.current = undefined;
+      settledValues.current = form.state.values;
       if (form.state.isDirty) saveDraft();
     };
     // `@tanstack/store@0.9` returns a `Subscription` object with an
     // `unsubscribe()` method rather than a bare teardown function.
     const subscription = form.store.subscribe(() => {
-      if (!form.state.isDirty) return;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      timeoutId = window.setTimeout(flush, debounceMs);
+      if (!form.state.isDirty || form.state.values === settledValues.current) return;
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(flush, debounceMs);
     });
     return () => {
       subscription.unsubscribe();
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.clearTimeout(timer.current);
+      timer.current = undefined;
     };
   }, [enabled, form, debounceMs, saveDraft]);
 

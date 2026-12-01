@@ -93,6 +93,40 @@ describe('useFormDraft — reading the stored draft', () => {
   });
 });
 
+describe('useFormDraft — after the draft is cleared', () => {
+  it.each([
+    'clearDraft',
+    'discardDraft',
+  ] as const)('%s cancels the save that was waiting', (end) => {
+    const { result } = setupDraft();
+    act(() => result.current.form.setFieldValue('name', 'Saved already'));
+    act(() => result.current.draft[end]());
+    act(() => vi.advanceTimersByTime(5000));
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('a form that only finished its submit writes no draft', async () => {
+    const { result } = setupDraft();
+    act(() => result.current.form.setFieldValue('name', 'Saved already'));
+    act(() => result.current.draft.clearDraft());
+    await act(() => result.current.form.handleSubmit());
+    act(() => vi.advanceTimersByTime(5000));
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('the next change is saved again', () => {
+    const { result } = setupDraft();
+    act(() => result.current.form.setFieldValue('name', 'One'));
+    act(() => result.current.draft.clearDraft());
+    act(() => result.current.form.setFieldValue('name', 'Two'));
+    act(() => vi.advanceTimersByTime(1500));
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toContain('Two');
+  });
+});
+
 describe('useFormDraft — omitted values', () => {
   const OMIT = ['name'] as const;
 
