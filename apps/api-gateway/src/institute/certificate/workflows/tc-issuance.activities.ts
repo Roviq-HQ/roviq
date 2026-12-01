@@ -9,6 +9,7 @@ import {
   AcademicStatus,
   GuardianRelationship,
   PromotionStatus,
+  type ResultStatus,
   SocialCategory,
   TcStatus,
 } from '@roviq/common-types';
@@ -27,6 +28,13 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { publishedResult } from '../exam-result';
+import { type ClassSubjects, classSubjects, subjectsTaken } from '../repositories/class-subjects';
+import {
+  attendanceDays,
+  lastPublishedExam,
+  type PublishedExam,
+} from '../repositories/student-academic-record';
 import type { CbseTcData, TCIssuanceActivities } from './tc-issuance.types';
 
 const logger = new Logger('TCIssuanceActivities');
@@ -142,6 +150,36 @@ function extractNccScoutDetails(classRoles: unknown): string {
   return items.length > 0 ? items.join(', ') : 'None';
 }
 
+/** Printed where the institute holds no data that decides the field. */
+const NOT_IN_ROVIQ = 'As per institute records';
+
+const RESULT_TEXT: { readonly [R in ResultStatus]?: string } = {
+  PASS: 'Passed',
+  FAIL: 'Failed',
+  COMPARTMENT: 'Compartment',
+};
+
+/** Field 8: the class subjects by name, when every one of them is decided for the student. */
+function subjectsText(
+  academic: { standardId: string; sectionId: string; udiseClassCode: number | null } | null,
+  all: ClassSubjects,
+): string {
+  if (!academic) return NOT_IN_ROVIQ;
+  const { subjects, isComplete } = subjectsTaken(academic, all);
+  if (!isComplete || subjects.length === 0) return NOT_IN_ROVIQ;
+  return subjects
+    .map((s) => s.name)
+    .sort()
+    .join(', ');
+}
+
+/** Field 10: the last published examination and its result, `Annual Exam (2025-26): Passed`. */
+function examText(exam: PublishedExam | null): string {
+  const status = exam && publishedResult(exam);
+  const text = status && RESULT_TEXT[status];
+  return exam && text ? `${resolveI18n(exam.name)} (${exam.yearLabel}): ${text}` : NOT_IN_ROVIQ;
+}
+
 /** Build the immutable 20-field CBSE TC data snapshot */
 function buildCbseTcData(params: {
   userProfile:
@@ -160,6 +198,9 @@ function buildCbseTcData(params: {
     promotionStatus: PromotionStatus | null;
     standardName: Record<string, string> | null;
   } | null;
+  subjectsStudied: string;
+  lastExamResult: string;
+  attendance: { working: number; present: number };
   nccScoutGuide: string;
   allDuesPaid: string;
   reason: string;
@@ -171,6 +212,9 @@ function buildCbseTcData(params: {
     motherName,
     whetherFailed,
     latestAcademic,
+    subjectsStudied,
+    lastExamResult,
+    attendance,
     nccScoutGuide,
     allDuesPaid,
     reason,
@@ -188,10 +232,10 @@ function buildCbseTcData(params: {
     dateOfBirthFigures: userProfile?.dateOfBirth ?? null,
     dateOfBirthWords: userProfile?.dateOfBirth ? dateToWords(userProfile.dateOfBirth) : null,
     whetherFailed,
-    subjectsStudied: 'As per curriculum',
+    subjectsStudied,
     // The snapshot is a fixed English document, so the standard's `en` name is stored.
     classLastStudied: latestAcademic ? resolveI18n(latestAcademic.standardName) || null : null,
-    lastExamResult: 'As per institute records',
+    lastExamResult,
     qualifiedForPromotion:
       promotionStatus === PromotionStatus.PROMOTED
         ? 'Yes'
@@ -203,8 +247,8 @@ function buildCbseTcData(params: {
     nccScoutGuide,
     dateOfLeaving: today,
     reasonForLeaving: reason,
-    totalWorkingDays: 'As per records',
-    totalPresentDays: 'As per records',
+    totalWorkingDays: attendance.working > 0 ? String(attendance.working) : NOT_IN_ROVIQ,
+    totalPresentDays: attendance.working > 0 ? String(attendance.present) : NOT_IN_ROVIQ,
     generalConduct: 'Good',
     remarks: '',
     dateOfIssue: null,
@@ -351,6 +395,7 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
           return tx
             .select({
               userId: studentProfilesLive.userId,
+              membershipId: studentProfilesLive.membershipId,
               socialCategory: studentProfilesLive.socialCategory,
               isRteAdmitted: studentProfilesLive.isRteAdmitted,
             })
@@ -421,7 +466,11 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
             .select({
               promotionStatus: studentAcademicsLive.promotionStatus,
               classRoles: studentAcademicsLive.classRoles,
+              academicYearId: studentAcademicsLive.academicYearId,
+              standardId: studentAcademicsLive.standardId,
+              sectionId: studentAcademicsLive.sectionId,
               standardName: standardsLive.name,
+              udiseClassCode: standardsLive.udiseClassCode,
             })
             .from(studentAcademicsLive)
             .innerJoin(
@@ -432,6 +481,22 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
             .where(eq(studentAcademicsLive.studentProfileId, studentProfileId))
             .orderBy(asc(academicYearsLive.startDate));
         },
+      );
+
+      const latestAcademic = academics.at(-1) ?? null;
+      const record = await withTenant(
+        db,
+        mkInstituteCtx(tenantId, 'workflow:tc-issuance.activities'),
+        async (tx) => ({
+          subjects: await classSubjects(tx, latestAcademic ? [latestAcademic.standardId] : []),
+          exam: await lastPublishedExam(tx, student.membershipId),
+          attendance: latestAcademic
+            ? await attendanceDays(tx, {
+                membershipId: student.membershipId,
+                academicYearId: latestAcademic.academicYearId,
+              })
+            : { working: 0, present: 0 },
+        }),
       );
 
       // Fetch TC reason + clearances
@@ -449,7 +514,6 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
 
       // Build snapshot using extracted helpers
       const { fatherName, motherName } = extractGuardianNames(guardianLinks);
-      const latestAcademic = academics.length > 0 ? academics[academics.length - 1] : null;
       const clearances = (tcRow[0]?.clearances ?? {}) as Record<string, { cleared: boolean }>;
 
       const tcData = buildCbseTcData({
@@ -459,6 +523,9 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
         motherName,
         whetherFailed: computeFailureStatus(academics),
         latestAcademic,
+        subjectsStudied: subjectsText(latestAcademic, record.subjects),
+        lastExamResult: examText(record.exam),
+        attendance: record.attendance,
         nccScoutGuide: extractNccScoutDetails(latestAcademic?.classRoles),
         allDuesPaid: clearances.accounts?.cleared ? 'Yes' : 'No',
         reason: tcRow[0]?.reason ?? 'Transfer',

@@ -18,10 +18,12 @@ import {
   SYSTEM_USER_ID,
   sections,
   staffProfiles,
+  standardSubjects,
   standards,
   studentAcademics,
   studentGuardianLinks,
   studentProfiles,
+  subjects,
   tcRegister,
   tenantUserProfiles,
   userIdentifiers,
@@ -34,7 +36,7 @@ import {
   createTestInstitute,
   type TestInstitute,
 } from '@roviq/testing/integration';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
@@ -260,11 +262,52 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
         academicYearId: previousYear.id,
         ...c8old,
       });
-      await student(tx, instB.tenantId, roleB.id, name('Other'), '2025-05-10', {
+      const other = await student(tx, instB.tenantId, roleB.id, name('Other'), '2025-05-10', {
         academicYearId: yearB.id,
         ...c9b,
       });
+      await tx
+        .update(users)
+        .set({ email: `admission-${run}b@roviq.placeholder` })
+        .where(eq(users.id, other.userId));
+      ids.yearB = yearB.id;
       ids.s9User = s9.userId;
+      // A generated address is no contact: the father's e-mail is written instead.
+      await tx
+        .update(users)
+        .set({ email: `admission-${run}@roviq.placeholder` })
+        .where(eq(users.id, s9.userId));
+      // Last year's record of the student of Class 9; the student of Class 10 was not here.
+      await tx.insert(studentAcademics).values({
+        tenantId: instA.tenantId,
+        studentProfileId: s9.studentProfileId,
+        academicYearId: previousYear.id,
+        ...c8old,
+        promotionStatus: 'PROMOTED',
+        ...BY,
+      });
+
+      const classSubject = async (
+        tenantId: string,
+        standardId: string,
+        subjectName: string,
+        boardCode: string | null,
+        extra: { isElective?: boolean } = {},
+      ) => {
+        const [row] = await tx
+          .insert(subjects)
+          .values({ tenantId, name: subjectName, boardCode, ...extra, ...BY })
+          .returning({ id: subjects.id });
+        assert(row);
+        await tx
+          .insert(standardSubjects)
+          .values({ tenantId, subjectId: row.id, standardId, ...BY });
+      };
+      await classSubject(instA.tenantId, c9.standardId, 'English', '184');
+      await classSubject(instA.tenantId, c9.standardId, 'Mathematics', '041');
+      await classSubject(instA.tenantId, c9.standardId, 'Yoga', null);
+      await classSubject(instA.tenantId, c9.standardId, 'Painting', '049', { isElective: true });
+      await classSubject(instB.tenantId, c9b.standardId, 'Sanskrit', '122');
 
       const father = await person(tx, instA.tenantId, roleA.id, name('Father'));
       const [gp] = await tx
@@ -273,10 +316,29 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
           tenantId: instA.tenantId,
           userId: father.userId,
           membershipId: father.membershipId,
+          annualIncome: 30000000n,
           ...BY,
         })
         .returning({ id: guardianProfiles.id });
       assert(gp);
+      const [fatherAccount] = await tx
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, father.userId));
+      ids.fatherEmail = fatherAccount?.email ?? '';
+      // The other institute keeps its own record of the same parent.
+      const [fatherB] = await tx
+        .insert(memberships)
+        .values({ userId: father.userId, roleId: roleB.id, tenantId: instB.tenantId, ...BY })
+        .returning({ id: memberships.id });
+      assert(fatherB);
+      await tx.insert(guardianProfiles).values({
+        tenantId: instB.tenantId,
+        userId: father.userId,
+        membershipId: fatherB.id,
+        annualIncome: 77777700n,
+        ...BY,
+      });
       await tx.insert(studentGuardianLinks).values({
         tenantId: instA.tenantId,
         studentProfileId: s9.studentProfileId,
@@ -401,6 +463,8 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
         await tx.delete(tenantUserProfiles).where(inArray(tenantUserProfiles.userId, userIds));
         await tx.delete(userProfiles).where(inArray(userProfiles.userId, userIds));
       }
+      await tx.delete(standardSubjects).where(inArray(standardSubjects.tenantId, tenantIds));
+      await tx.delete(subjects).where(inArray(subjects.tenantId, tenantIds));
       await tx.delete(sections).where(inArray(sections.tenantId, tenantIds));
       await tx.delete(standards).where(inArray(standards.tenantId, tenantIds));
       await tx.delete(academicYears).where(inArray(academicYears.tenantId, tenantIds));
@@ -421,6 +485,8 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
       false,
     );
     expect(cells).not.toContain(AADHAAR_MASKED);
+    expect(cells).not.toContain('122');
+    expect(cells).not.toContain('777777');
   }
 
   it('UDISE+ DCF: students enrolled in the year by name, with APAAR/PEN, no Aadhaar', async () => {
@@ -444,7 +510,9 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
       PEN: `PEN${run}9`,
       'Aadhaar Number': '',
       'Minority Status': 'Not Applicable',
+      'Previous Year Status': 'Promoted',
     });
+    expect(students.map((r) => r['Previous Year Status'])).toEqual(['', 'Promoted', '']);
     expect(rowsOf(output, 'Teachers').map((r) => r['Teacher Name'])).toEqual([
       `${name('Teacher')} Verma`.toUpperCase(),
     ]);
@@ -465,10 +533,37 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
       Gender: 'Female',
       'APAAR ID': `APAAR${run}9`,
       'Mobile Number': ids.fatherPhone,
+      // The elective nobody was given and the subject with no board code have no cell.
+      'Subject Code 1': '041',
+      'Subject Code 2': '184',
+      'Subject Code 3': '',
+      'Subject Code 4': '',
+      'Subject Code 5': '',
+      'Subject Code 6': '',
+      'Subject Code 7': '',
+      Email: ids.fatherEmail,
+      'Annual Income': '300000',
     });
     expect(rowsOf(output, 'Class XI')).toEqual([]);
     expect(output.rowCount).toBe(1);
     expectNoLeak(output);
+  });
+
+  it('CBSE registration: an institute with none of a student’s data leaves the cells empty', async () => {
+    const output = await generateCbseRegistrationExport(db, instB.tenantId, ids.yearB);
+
+    expect(rowsOf(output, 'Class IX')).toEqual([
+      expect.objectContaining({
+        'Student Name (CAPITALS)': `${name('Other')} Verma`.toUpperCase(),
+        'Subject Code 1': '122',
+        'Subject Code 2': '',
+        'Mobile Number': '',
+        Email: '',
+        'Annual Income': '',
+      }),
+    ]);
+    const udise = await generateUdiseDcfExport(db, instB.tenantId, ids.yearB);
+    expect(rowsOf(udise, 'Students').map((r) => r['Previous Year Status'])).toEqual(['']);
   });
 
   it('CBSE LOC: only Class X and XII, with the CBSE registration number', async () => {

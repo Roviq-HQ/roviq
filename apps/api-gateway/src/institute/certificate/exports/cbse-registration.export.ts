@@ -5,12 +5,17 @@
  * one sheet per class: CBSE registers the two classes separately ("Checklist of students
  * registered for Class…", CBSE circular "Submission of Registration Data of Class IX/XI
  * 2025-26", 15.09.2025). Columns are the Pariksha Sangam set held in @roviq/compliance.
- * Subject codes, e-mail and annual income are not held, so those cells stay empty.
+ * Subject codes are those of `subjectsTaken`; a row with more codes than cells has none.
  */
 import { CBSE_REGISTRATION_HEADERS } from '@roviq/compliance';
 import type { DrizzleDB } from '@roviq/database';
 import * as XLSX from 'xlsx';
-import { type CbseCandidateData, cbseCandidates, fetchCbseCandidates } from './cbse-candidates';
+import {
+  type CbseCandidateData,
+  cbseCandidates,
+  fetchCbseCandidates,
+  subjectCodeCells,
+} from './cbse-candidates';
 import type { ComplianceExportOutput } from './types';
 
 /** UDISE+ class code → sheet name. */
@@ -49,17 +54,11 @@ export function buildCbseRegistration(data: CbseCandidateData): ComplianceExport
         'Date of Birth': c.dateOfBirth,
         Gender: c.gender,
         'APAAR ID': c.apaarId,
-        'Subject Code 1': '',
-        'Subject Code 2': '',
-        'Subject Code 3': '',
-        'Subject Code 4': '',
-        'Subject Code 5': '',
-        'Subject Code 6': '',
-        'Subject Code 7': '',
+        ...subjectCodeCells(c.subjects, 7),
         'CWSN Status': c.cwsnStatus,
         'Mobile Number': c.mobile,
-        Email: '',
-        'Annual Income': '',
+        Email: c.email,
+        'Annual Income': c.annualIncome,
       }));
     rowCount += rows.length;
     XLSX.utils.book_append_sheet(

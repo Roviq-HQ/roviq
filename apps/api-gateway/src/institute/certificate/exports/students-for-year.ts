@@ -1,5 +1,6 @@
 import { GuardianRelationship, type UserIdentifierType } from '@roviq/common-types';
 import {
+  academicYearsLive,
   type DrizzleDB,
   guardianProfilesLive,
   sectionsLive,
@@ -10,7 +11,7 @@ import {
   tenantUserProfilesLive,
   userIdentifiersLive,
 } from '@roviq/database';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt } from 'drizzle-orm';
 
 /**
  * Students with an academic record in the year, with profile, class and section, ordered by
@@ -46,6 +47,7 @@ export function studentsInYear(
       motherTongue: tenantUserProfilesLive.motherTongue,
       rollNumber: studentAcademicsLive.rollNumber,
       standardId: studentAcademicsLive.standardId,
+      sectionId: studentAcademicsLive.sectionId,
       standardName: standardsLive.name,
       udiseClassCode: standardsLive.udiseClassCode,
       sectionName: sectionsLive.name,
@@ -75,6 +77,32 @@ export function studentsInYear(
 }
 
 export type StudentYearRow = Awaited<ReturnType<typeof studentsInYear>>[number];
+
+/**
+ * Promotion status in the institute's year before the one that starts on `yearStart`, by student
+ * profile id. Run inside `withTenant`: RLS keeps it to the one institute.
+ */
+export async function previousYearStatuses(tx: DrizzleDB, yearStart: string) {
+  const [previous] = await tx
+    .select({ id: academicYearsLive.id })
+    .from(academicYearsLive)
+    .where(lt(academicYearsLive.startDate, yearStart))
+    .orderBy(desc(academicYearsLive.startDate))
+    .limit(1);
+  if (!previous) return new Map<string, PreviousYearStatus>();
+  const rows = await tx
+    .select({
+      studentProfileId: studentAcademicsLive.studentProfileId,
+      promotionStatus: studentAcademicsLive.promotionStatus,
+    })
+    .from(studentAcademicsLive)
+    .where(eq(studentAcademicsLive.academicYearId, previous.id));
+  return new Map(
+    rows.map((r): [string, PreviousYearStatus] => [r.studentProfileId, r.promotionStatus]),
+  );
+}
+
+export type PreviousYearStatus = (typeof studentAcademicsLive.$inferSelect)['promotionStatus'];
 
 /** Guardians linked to this institute's students, with names. Run inside `withTenant`. */
 export function guardianNames(tx: DrizzleDB) {

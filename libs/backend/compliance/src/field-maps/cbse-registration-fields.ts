@@ -46,7 +46,7 @@ export const CBSE_REGISTRATION_FIELDS: Record<string, CbseRegistrationFieldDef> 
   /** 3-digit CBSE subject code */
   subjectCode1: {
     header: 'Subject Code 1',
-    source: 'subjects.board_code via student subject mapping',
+    source: 'subjects.board_code of the subjects of the class and section',
     required: true,
   },
   subjectCode2: { header: 'Subject Code 2', source: 'subjects.board_code', required: true },

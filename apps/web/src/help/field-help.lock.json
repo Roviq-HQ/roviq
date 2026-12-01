@@ -616,12 +616,12 @@
     }
   },
   "students.new.socialCategory": {
-    "reviewedReason": "Copy written in ROV-346 against these targets; each claim was checked against the code and wrong claims rewritten",
+    "reviewedReason": "the UDISE+ export still prints the category; only the previous year's status was added",
     "targets": {
       "apps/api-gateway/src/institute/certificate/certificate-pdf.service.ts#TC_FIELDS": "4a93f2c1934ca571",
       "apps/api-gateway/src/institute/certificate/exports/awr.export.ts": "70fe5ba515c3e4ec",
       "apps/api-gateway/src/institute/certificate/exports/shala-darpan.export.ts": "d3fb24649fabde8c",
-      "apps/api-gateway/src/institute/certificate/exports/udise-dcf.export.ts": "c20f0f38195205a1"
+      "apps/api-gateway/src/institute/certificate/exports/udise-dcf.export.ts": "950128e751701bad"
     }
   }
 }

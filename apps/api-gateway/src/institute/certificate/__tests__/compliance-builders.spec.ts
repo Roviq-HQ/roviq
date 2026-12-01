@@ -51,6 +51,7 @@ function student(overrides: Partial<StudentYearRow> = {}): StudentYearRow {
     motherTongue: 'Hindi',
     rollNumber: '7',
     standardId: 'std-9',
+    sectionId: 'sec-9b',
     standardName: { en: 'Class 9' },
     udiseClassCode: 9,
     sectionName: { en: 'B' },
@@ -83,6 +84,19 @@ function teacher(overrides: Partial<StaffYearRow> = {}): StaffYearRow {
   };
 }
 
+function subject(id: string, boardCode: string | null) {
+  return {
+    id,
+    name: id,
+    boardCode,
+    type: 'ACADEMIC' as const,
+    isMandatory: false,
+    isElective: false,
+    electiveGroup: null,
+    standardId: 'std-9',
+  };
+}
+
 const IDENTIFIERS = [
   { userId: 'user-1', type: 'APAAR' as const, valuePlain: '123456789012', valueMasked: null },
   { userId: 'user-1', type: 'PEN' as const, valuePlain: null, valueMasked: 'XXXXXXX4321' },
@@ -108,6 +122,7 @@ describe('buildUdiseDcf', () => {
         },
       ],
       identifiers: IDENTIFIERS,
+      previousYear: new Map([['student-1', 'DETAINED' as const]]),
       staff: [teacher()],
       qualifications: [],
     });
@@ -132,7 +147,7 @@ describe('buildUdiseDcf', () => {
         'Admission Number': 'ADM-0001',
         Stream: '',
         'Medium of Instruction': 'hindi',
-        'Previous Year Status': '',
+        'Previous Year Status': 'Detained',
         'APAAR ID': '123456789012',
         PEN: 'XXXXXXX4321',
       },
@@ -173,6 +188,12 @@ describe('CBSE builders', () => {
     ],
     identifiers: IDENTIFIERS,
     phones: new Map([['user-f', '9876543210']]),
+    emails: new Map([['user-f', 'mahesh@example.in']]),
+    incomes: new Map([['user-f', 30000050n]]),
+    subjects: {
+      standard: [subject('math', '041'), subject('eng', '184'), subject('gk', null)],
+      section: [],
+    },
   };
 
   it('should split registration into Class IX and Class XI sheets only', () => {
@@ -187,6 +208,11 @@ describe('CBSE builders', () => {
         Gender: 'Female',
         'APAAR ID': '123456789012',
         'Mobile Number': '9876543210',
+        'Subject Code 1': '041',
+        'Subject Code 2': '184',
+        'Subject Code 3': '',
+        Email: 'mahesh@example.in',
+        'Annual Income': '300000.50',
       }),
     ]);
     expect(rowsOf(output, 'Class XI')).toHaveLength(1);
@@ -205,8 +231,8 @@ describe('CBSE builders', () => {
         'Date of Birth': '03/02/2011',
         Gender: 'Female',
         'APAAR ID': '',
-        'Subject Code 1': '',
-        'Subject Code 2': '',
+        'Subject Code 1': '041',
+        'Subject Code 2': '184',
         'Subject Code 3': '',
         'Subject Code 4': '',
         'Subject Code 5': '',
