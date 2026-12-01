@@ -13,6 +13,8 @@ const ids = testIds.instituteDataErasure;
 const setup = testIds.instituteErasureSetup;
 
 test('an erasure from the setup to the result', async ({ page, browser }) => {
+  // The default 30 s would end the test before its own wait of 60 s for the erasure.
+  test.setTimeout(120_000);
   await page.goto('/en/settings/privacy');
   await expect(page.getByTestId(setup.status)).toBeVisible({ timeout: 15_000 });
   await page.getByTestId(setup.useRecommendedBtn).click();

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { sectionSubjectKey } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
@@ -54,7 +55,10 @@ export class MembershipAbilityDrizzleRepository extends MembershipAbilityReposit
           and(eq(sectionsLive.classTeacherId, membershipId), eq(sectionsLive.tenantId, tenantId)),
         );
       const teaching = await tx
-        .select({ id: timetableEntriesLive.sectionId })
+        .selectDistinct({
+          id: timetableEntriesLive.sectionId,
+          subjectId: timetableEntriesLive.subjectId,
+        })
         .from(timetableEntriesLive)
         .innerJoin(timetablesLive, eq(timetablesLive.id, timetableEntriesLive.timetableId))
         .where(
@@ -87,6 +91,9 @@ export class MembershipAbilityDrizzleRepository extends MembershipAbilityReposit
         );
       return {
         assignedSections: [...new Set([...sections, ...teaching].map((row) => row.id))],
+        assignedSectionSubjects: teaching.flatMap((row) =>
+          row.subjectId ? [sectionSubjectKey(row.id, row.subjectId)] : [],
+        ),
         linkedStudentIds: children.map((row) => row.id),
       };
     });

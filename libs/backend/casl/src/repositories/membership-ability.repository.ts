@@ -5,5 +5,9 @@ export abstract class MembershipAbilityRepository {
   abstract findReadAssignments(
     membershipId: string,
     tenantId: string,
-  ): Promise<{ assignedSections: string[]; linkedStudentIds: string[] }>;
+  ): Promise<{
+    assignedSections: string[];
+    assignedSectionSubjects: string[];
+    linkedStudentIds: string[];
+  }>;
 }

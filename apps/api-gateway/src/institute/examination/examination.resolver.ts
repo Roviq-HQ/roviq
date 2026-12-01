@@ -1,8 +1,8 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
-import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { ExamStatus, type GradingSchemeKind } from '@roviq/common-types';
+import { AbilityGuard, CheckAbility, CurrentAbility } from '@roviq/casl';
+import { type AppAbility, ExamStatus, type GradingSchemeKind } from '@roviq/common-types';
 import {
   CreateExamInput,
   CreateExamScheduleInput,
@@ -272,10 +272,16 @@ export class ExaminationResolver {
     return this.marks.getMarksSheet(examScheduleId) as Promise<MarksSheetModel>;
   }
 
-  @Mutation(() => Int, { description: 'Bulk-enter marks; returns the count saved.' })
-  @CheckAbility({ action: 'update', subject: 'Exam' })
-  async enterExamMarks(@Args('input') input: EnterMarksInput): Promise<number> {
-    const saved = await this.marks.enterMarks(input.examId, input.marks);
+  @Mutation(() => Int, {
+    description:
+      'Bulk-enter marks; returns the count saved. A subject teacher enters marks only for the subjects of their active timetable, in those sections.',
+  })
+  @CheckAbility({ action: 'enter_marks', subject: 'Exam', rows: 'scoped' })
+  async enterExamMarks(
+    @Args('input') input: EnterMarksInput,
+    @CurrentAbility() ability: AppAbility,
+  ): Promise<number> {
+    const saved = await this.marks.enterMarks(input.examId, input.marks, ability);
     return saved.length;
   }
 

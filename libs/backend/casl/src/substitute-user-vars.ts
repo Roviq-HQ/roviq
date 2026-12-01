@@ -20,6 +20,8 @@ export interface UserContext {
   /** Department IDs the user belongs to (department heads) */
   assignedDepartments?: string[];
   linkedStudentIds?: string[];
+  /** `sectionSubjectKey` of each subject the user teaches in a section (subject_teacher) */
+  assignedSectionSubjects?: string[];
 }
 
 /**
@@ -56,6 +58,8 @@ export function substituteUserVars<T extends Record<string, unknown>>(
         return context.assignedDepartments ?? [];
       case '$user.linkedStudentIds':
         return context.linkedStudentIds ?? [];
+      case '$user.assignedSectionSubjects':
+        return context.assignedSectionSubjects ?? [];
       default:
         return value;
     }

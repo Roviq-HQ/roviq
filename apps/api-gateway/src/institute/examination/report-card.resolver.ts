@@ -64,10 +64,16 @@ export class ReportCardResolver {
     return true;
   }
 
-  @Mutation(() => Int, { description: 'Bulk-enter NEP topic competency assessments.' })
-  @CheckAbility({ action: 'update', subject: 'Exam' })
-  async enterTopicAssessments(@Args('input') input: EnterTopicAssessmentsInput): Promise<number> {
-    const saved = await this.marks.upsertTopicAssessments(input.assessments);
+  @Mutation(() => Int, {
+    description:
+      'Bulk-enter NEP topic competency assessments. A subject teacher enters them only for the subjects of their active timetable, in those sections.',
+  })
+  @CheckAbility({ action: 'enter_marks', subject: 'Exam', rows: 'scoped' })
+  async enterTopicAssessments(
+    @Args('input') input: EnterTopicAssessmentsInput,
+    @CurrentAbility() ability: AppAbility,
+  ): Promise<number> {
+    const saved = await this.marks.upsertTopicAssessments(input.assessments, ability);
     return saved.length;
   }
 
@@ -94,12 +100,16 @@ export class ReportCardResolver {
     return true;
   }
 
-  @Mutation(() => Int)
-  @CheckAbility({ action: 'update', subject: 'Exam' })
+  @Mutation(() => Int, {
+    description:
+      'Bulk-enter co-scholastic grades. A grade has no subject, so a subject teacher enters none.',
+  })
+  @CheckAbility({ action: 'enter_marks', subject: 'Exam', rows: 'scoped' })
   async enterCoScholasticAssessments(
     @Args('input') input: EnterCoScholasticInput,
+    @CurrentAbility() ability: AppAbility,
   ): Promise<number> {
-    const saved = await this.marks.upsertCoScholasticAssessments(input.assessments);
+    const saved = await this.marks.upsertCoScholasticAssessments(input.assessments, ability);
     return saved.length;
   }
 

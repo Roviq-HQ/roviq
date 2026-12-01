@@ -1,5 +1,7 @@
 'use client';
 
+import { subject } from '@casl/ability';
+import { sectionSubjectKey } from '@roviq/common-types';
 import { Link, useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   AlertDialog,
@@ -45,6 +47,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useAbility,
   useBreadcrumbOverride,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
@@ -431,7 +434,14 @@ export function Datesheet({
   const resolveI18n = useI18nField();
   const { loading } = useExamDatesheet(examId);
   const { removeSchedule } = useRemoveExamSchedule();
-  const { staff } = useStaff();
+  // A subject teacher reads the datesheet without reading staff.
+  const ability = useAbility();
+  const { staff } = useStaff(undefined, { skip: !ability.can('read', 'Staff') });
+  const { sections } = useSectionsByAcademicYear(academicYearId);
+  const sectionNames = React.useMemo(
+    () => new Map(sections.map((section) => [section.id, section.displayLabel ?? ''])),
+    [sections],
+  );
   const { subjects, loading: subjectsLoading } = useAllSubjects();
   // null = closed; 'add' = blank dialog; an ExamSchedule = edit that row pre-filled.
   const [dialog, setDialog] = React.useState<'add' | ExamSchedule | null>(null);
@@ -476,6 +486,7 @@ export function Datesheet({
         loading={loading}
         examStatus={examStatus}
         subjectName={subjectName}
+        sectionNames={sectionNames}
         invigilatorNames={invigilatorNames}
         onAdd={() => setDialog('add')}
         onEdit={setDialog}
@@ -547,6 +558,7 @@ function DatesheetList({
   loading,
   examStatus,
   subjectName,
+  sectionNames,
   invigilatorNames,
   onAdd,
   onEdit,
@@ -557,6 +569,7 @@ function DatesheetList({
   loading: boolean;
   examStatus: ExamStatus;
   subjectName: (id: string) => string;
+  sectionNames: Map<string, string>;
   invigilatorNames: Map<string, string>;
   onAdd: () => void;
   onEdit: (row: ExamSchedule) => void;
@@ -587,6 +600,7 @@ function DatesheetList({
               <TableRow className="bg-muted/50">
                 <TableHead>{t('datesheet.date')}</TableHead>
                 <TableHead>{t('datesheet.day')}</TableHead>
+                <TableHead>{t('datesheet.section')}</TableHead>
                 <TableHead>{t('datesheet.subject')}</TableHead>
                 <TableHead>{t('datesheet.component')}</TableHead>
                 <TableHead>{t('datesheet.invigilator')}</TableHead>
@@ -605,6 +619,7 @@ function DatesheetList({
                       {date ? format(date, 'dd/MM/yyyy') : '—'}
                     </TableCell>
                     <TableCell>{date ? format(date, 'EEEE') : '—'}</TableCell>
+                    <TableCell>{sectionNames.get(row.sectionId) || '—'}</TableCell>
                     <TableCell className="font-medium">{subjectName(row.subjectId)}</TableCell>
                     <TableCell>{t(`components.${row.component}`)}</TableCell>
                     <TableCell>
@@ -616,7 +631,7 @@ function DatesheetList({
                     <TableCell className="tabular-nums">{row.maxMarks}</TableCell>
                     <TableCell className="text-end">
                       {examStatus === 'MARKS_ENTRY' && (
-                        <Can I="update" a="Exam">
+                        <Can I="enter_marks" this={marksSubject(row)}>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -677,6 +692,11 @@ function DatesheetList({
       </Can>
     </div>
   );
+}
+
+// What the server checks for a paper's marks: the caller teaches its subject in its section.
+function marksSubject(row: ExamSchedule) {
+  return subject('Exam', { sectionSubject: sectionSubjectKey(row.sectionId, row.subjectId) });
 }
 
 // A teacher reads the datesheet as a poster: rows = sections (grouped by class),
