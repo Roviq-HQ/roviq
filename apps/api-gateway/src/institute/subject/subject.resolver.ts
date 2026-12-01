@@ -1,5 +1,6 @@
 import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { AuditEntity } from '@roviq/audit';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { CreateSubjectInput } from './dto/create-subject.input';
@@ -87,6 +88,7 @@ export class SubjectResolver {
       'Give a class subjects of the board catalog: all of them or none. A subject the institute has already, by name or board code, is linked to the class instead of created again.',
   })
   @CheckAbility({ action: 'create', subject: 'Subject' })
+  @AuditEntity({ entityType: 'Standard', idFrom: 'input.standardId', actionType: 'UPDATE' })
   async importCatalogSubjects(
     @Args('input') input: ImportCatalogSubjectsInput,
   ): Promise<CatalogImportModel> {

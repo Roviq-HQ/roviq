@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert';
 import { setTimeout } from 'node:timers/promises';
+import { AuditEmitter } from '@roviq/audit';
 import { AffiliationStatus, type BoardType, ErrorCode } from '@roviq/common-types';
 import {
   academicYears,
@@ -393,6 +394,23 @@ describe('subject catalog (integration)', () => {
         'SUBJECT.assigned_to_standard',
         'SUBJECT.created',
       ]);
+      emit.mockRestore();
+    });
+
+    it('is audited on the class', async () => {
+      await affiliate('CBSE');
+      const classId = await addClass(11);
+      const emit = vi.spyOn(app.app.get(AuditEmitter), 'emit');
+
+      await imported(classId, ['CBSE:Physics']);
+
+      expect(emit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'importCatalogSubjects',
+          entityType: 'Standard',
+          entityId: classId,
+        }),
+      );
       emit.mockRestore();
     });
 
