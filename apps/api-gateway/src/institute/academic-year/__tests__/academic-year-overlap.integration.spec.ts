@@ -34,6 +34,8 @@ const YEAR = {
 };
 /** Another label, and dates that overlap `YEAR` by a month. */
 const OVERLAPPING = { ...YEAR, label: '2027-28', startDate: '2027-03-01', endDate: '2028-02-28' };
+const SHARING_ONE_DAY = { ...OVERLAPPING, startDate: '2027-03-31', endDate: '2028-03-30' };
+const NEXT = { ...OVERLAPPING, startDate: '2027-04-01', endDate: '2028-03-31' };
 
 describe('academic year overlap (integration)', () => {
   let result: IntegrationAppResult;
@@ -91,6 +93,17 @@ describe('academic year overlap (integration)', () => {
 
     expect(res.errors?.[0]?.extensions?.code).toBe('ACADEMIC_YEAR_OVERLAP');
     expect(await labelsOf(inst)).toEqual([YEAR.label]);
+  });
+
+  it('should refuse a year that starts on the last day of another, and accept the day after', async () => {
+    const inst = await instituteOfType(InstituteType.SCHOOL);
+    expect((await create(inst, YEAR)).errors).toBeUndefined();
+
+    const shared = await create(inst, SHARING_ONE_DAY);
+    expect(shared.errors?.[0]?.extensions?.code).toBe('ACADEMIC_YEAR_OVERLAP');
+
+    expect((await create(inst, NEXT)).errors).toBeUndefined();
+    expect(await labelsOf(inst)).toEqual([YEAR.label, NEXT.label]);
   });
 
   it('should accept overlapping dates in a coaching institute', async () => {

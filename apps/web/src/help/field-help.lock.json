@@ -1,12 +1,12 @@
 {
   "academicYears.form.endDate": {
-    "reviewedReason": "Initial lock: copy was written against these targets in ROV-345",
+    "reviewedReason": "Overlap now counts a shared day; the copy says a date cannot fall inside another year, which holds",
     "targets": {
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.create": "0bf64f3dbcc423c1",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.update": "9fac9804531fd93a",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.validateNoOverlap": "8c5ebe8fc73c50a3",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#OVERLAP_VALIDATED_INSTITUTE_TYPES": "f5dcfb65e6052a1b",
-      "apps/api-gateway/src/institute/academic-year/repositories/academic-year.drizzle-repository.ts#AcademicYearDrizzleRepository.findOverlapping": "21fb414830fb355b",
+      "apps/api-gateway/src/institute/academic-year/repositories/academic-year.drizzle-repository.ts#AcademicYearDrizzleRepository.findOverlapping": "3acbbc867f4d9b87",
       "apps/web/src/app/[locale]/institute/(dashboard)/academic-years/create-year-dialog.tsx#buildSchema": "a97105720fd41b3d",
       "apps/web/src/app/[locale]/institute/(dashboard)/academic-years/edit-year-sheet.tsx#buildSchema": "443bddf63e837fd9"
     }
@@ -23,11 +23,11 @@
     }
   },
   "academicYears.form.startDate": {
-    "reviewedReason": "Initial lock: copy was written against these targets in ROV-345",
+    "reviewedReason": "Overlap now counts a shared day; the copy says a date cannot fall inside another year, which holds",
     "targets": {
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.validateNoOverlap": "8c5ebe8fc73c50a3",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#OVERLAP_VALIDATED_INSTITUTE_TYPES": "f5dcfb65e6052a1b",
-      "apps/api-gateway/src/institute/academic-year/repositories/academic-year.drizzle-repository.ts#AcademicYearDrizzleRepository.findOverlapping": "21fb414830fb355b",
+      "apps/api-gateway/src/institute/academic-year/repositories/academic-year.drizzle-repository.ts#AcademicYearDrizzleRepository.findOverlapping": "3acbbc867f4d9b87",
       "apps/web/src/app/[locale]/institute/(dashboard)/academic-years/create-year-dialog.tsx#buildSchema": "a97105720fd41b3d",
       "apps/web/src/app/[locale]/institute/(dashboard)/academic-years/edit-year-sheet.tsx#buildSchema": "443bddf63e837fd9"
     }

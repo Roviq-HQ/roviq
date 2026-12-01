@@ -305,9 +305,9 @@ export class AcademicYearDrizzleRepository extends AcademicYearRepository {
     const tenantId = this.getTenantId();
     return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:academic-year'), async (tx) => {
       const conditions = [
-        // Date ranges overlap: existing.start < new.end AND existing.end > new.start
-        sql`${academicYearsLive.startDate} < ${endDate}`,
-        sql`${academicYearsLive.endDate} > ${startDate}`,
+        // Both ends are days of the year: two years that share one day overlap.
+        sql`${academicYearsLive.startDate} <= ${endDate}`,
+        sql`${academicYearsLive.endDate} >= ${startDate}`,
       ];
       if (excludeId) {
         conditions.push(ne(academicYearsLive.id, excludeId));
