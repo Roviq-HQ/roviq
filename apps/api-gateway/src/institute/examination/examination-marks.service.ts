@@ -294,7 +294,10 @@ export class ExaminationMarksService {
       subjectTopicIds: data.map((row) => row.subjectTopicId),
     });
     // Rosters per paper: the section of the schedule, in the year of its exam.
-    const yearBySchedule = new Map<string, { sectionId: string; academicYearId: string }>();
+    const yearBySchedule = new Map<
+      string,
+      { sectionId: string; subjectId: string; academicYearId: string }
+    >();
     for (const scheduleId of new Set(data.map((row) => row.examScheduleId))) {
       const schedule = await this.repo.findScheduleById(scheduleId);
       const exam = schedule ? await this.repo.findExamById(schedule.examId) : null;
@@ -304,13 +307,21 @@ export class ExaminationMarksService {
       this.assertMayEnterMarks(ability, schedule);
       yearBySchedule.set(scheduleId, {
         sectionId: schedule.sectionId,
+        subjectId: schedule.subjectId,
         academicYearId: exam.academicYearId,
       });
     }
+    const topics = await this.repo.listSubjectTopicsForSubjects(
+      [...yearBySchedule.values()].map((paper) => paper.subjectId),
+    );
+    const subjectByTopic = new Map(topics.map((topic) => [topic.id, topic.subjectId]));
     const byYear = new Map<string, { sectionId: string; studentId: string }[]>();
     for (const row of data) {
       const paper = yearBySchedule.get(row.examScheduleId);
       if (!paper) continue;
+      if (subjectByTopic.get(row.subjectTopicId) !== paper.subjectId) {
+        throw new BusinessException(ErrorCode.NOT_FOUND, 'Subject topic not found');
+      }
       const rows = byYear.get(paper.academicYearId) ?? [];
       rows.push({ sectionId: paper.sectionId, studentId: row.studentId });
       byYear.set(paper.academicYearId, rows);

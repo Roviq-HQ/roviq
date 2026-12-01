@@ -336,6 +336,14 @@ describe('marks entry by subject and section (ROV-339)', () => {
       await refused(ENTER_TOPICS, topics(otherSectionScheduleId, fx.topicId), teacherToken);
     });
 
+    it("enterTopicAssessments refuses a topic of another subject on the teacher's own paper", () =>
+      refused(
+        ENTER_TOPICS,
+        topics(fx.marksScheduleId, otherSubjectTopicId),
+        teacherToken,
+        ErrorCode.NOT_FOUND,
+      ));
+
     it('enterCoScholasticAssessments is refused: the grade has no subject', () =>
       refused(ENTER_CO, coScholastic(), teacherToken));
 
