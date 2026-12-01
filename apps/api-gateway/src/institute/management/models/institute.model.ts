@@ -123,6 +123,15 @@ export class InstituteFirstAdminObject {
   detailsWithheld!: boolean;
 }
 
+@ObjectType({ description: 'Why the platform rejected the institute.' })
+export class InstituteRejectionObject {
+  @Field()
+  reason!: string;
+
+  @Field(() => DateTimeScalar)
+  rejectedAt!: Date;
+}
+
 @ObjectType()
 export class InstituteModel {
   @Field(() => [String], {

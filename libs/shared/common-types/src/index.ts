@@ -9,6 +9,7 @@ export * from './lib/format-graphql-error';
 export * from './lib/grievance';
 export * from './lib/identity-numbers';
 export * from './lib/institute-locales';
+export * from './lib/institute-rejection';
 export * from './lib/nav-slugs';
 export * from './lib/own-session';
 export * from './lib/policy/file-purpose-policy';

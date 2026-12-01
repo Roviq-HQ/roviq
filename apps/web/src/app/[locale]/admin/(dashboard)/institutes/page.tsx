@@ -1,5 +1,6 @@
 'use client';
 
+import { INSTITUTE_REJECTION_REASON } from '@roviq/common-types';
 import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   AlertDialog,
@@ -165,8 +166,9 @@ export default function InstitutesPage() {
     }
   };
 
+  const isReasonTooShort = rejectReason.trim().length < INSTITUTE_REJECTION_REASON.min;
   const handleReject = async () => {
-    if (!rejectTarget || rejectReason.length < 10) return;
+    if (!rejectTarget || isReasonTooShort) return;
     try {
       await rejectInstitute({ variables: { id: rejectTarget.id, reason: rejectReason } });
       toast.success(t('approval.rejectSuccess'));
@@ -359,22 +361,32 @@ export default function InstitutesPage() {
             <AlertDialogDescription>{t('approval.rejectDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <Field>
-            <FieldLabel>{t('approval.rejectReason')}</FieldLabel>
+            <FieldLabel htmlFor="institute-reject-reason">{t('approval.rejectReason')}</FieldLabel>
             <Textarea
+              id="institute-reject-reason"
+              maxLength={INSTITUTE_REJECTION_REASON.max}
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder={t('approval.rejectReasonPlaceholder')}
               rows={3}
             />
-            {rejectReason.length > 0 && rejectReason.length < 10 && (
-              <FieldError errors={[{ message: t('approval.rejectMinLength') }]} />
+            {rejectReason.length > 0 && isReasonTooShort && (
+              <FieldError
+                errors={[
+                  {
+                    message: t('approval.rejectMinLength', {
+                      min: INSTITUTE_REJECTION_REASON.min,
+                    }),
+                  },
+                ]}
+              />
             )}
           </Field>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleReject}
-              disabled={rejectReason.length < 10}
+              disabled={isReasonTooShort}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {t('approval.rejectConfirm')}

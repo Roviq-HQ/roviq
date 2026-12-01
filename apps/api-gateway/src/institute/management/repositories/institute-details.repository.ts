@@ -1,8 +1,10 @@
+import type { PlatformContext, ResellerContext } from '@roviq/common-types';
 import type {
   InstituteAffiliationRecord,
   InstituteBrandingRecord,
   InstituteConfigRecord,
   InstituteIdentifierRecord,
+  InstituteRejectionRecord,
 } from './types';
 
 /**
@@ -15,4 +17,13 @@ export abstract class InstituteDetailsRepository {
   abstract findConfig(instituteId: string): Promise<InstituteConfigRecord | null>;
   abstract findIdentifiers(instituteId: string): Promise<InstituteIdentifierRecord[]>;
   abstract findAffiliations(instituteId: string): Promise<InstituteAffiliationRecord[]>;
+  /** The rejections of those among these institutes that are the reseller's own. */
+  abstract findRejectionsForReseller(
+    ctx: ResellerContext,
+    instituteIds: string[],
+  ): Promise<InstituteRejectionRecord[]>;
+  abstract findRejectionsForPlatform(
+    ctx: PlatformContext,
+    instituteIds: string[],
+  ): Promise<InstituteRejectionRecord[]>;
 }

@@ -61,8 +61,8 @@ When a new institute registers, it enters a **PENDING_APPROVAL** status and appe
 
 1. Open the institute detail page for a PENDING_APPROVAL institute.
 2. Click the **Reject** button.
-3. Enter a **reason for rejection** (minimum 10 characters). This reason is recorded and visible in the audit log.
-4. Confirm the rejection. The institute status changes to **REJECTED**.
+3. Enter a **reason for rejection** (10 to 500 characters). The reseller of the institute can read it.
+4. Confirm the rejection. The institute status changes to **REJECTED**, and its page shows the reason and the date. A rejected institute cannot be approved later.
 
 ### Deactivating an Institute
 

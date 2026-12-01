@@ -7,6 +7,8 @@ import { InstituteSubscriptionResolver } from './institute.subscription';
 import { InstituteBrandingImageResolver } from './institute-branding-image.resolver';
 import { InstituteFieldResolver } from './institute-field.resolver';
 import { InstituteFirstAdminFieldResolver } from './institute-first-admin.resolver';
+import { InstituteRejectionLoaders } from './institute-rejection.loaders';
+import { InstituteRejectionFieldResolver } from './institute-rejection.resolver';
 import { InstituteRepositoryModule } from './repositories/institute-repository.module';
 import { InstituteSeederService } from './seed/institute-seeder.service';
 import { InstituteSetupService } from './seed/institute-setup.service';
@@ -19,6 +21,8 @@ import { SeedRepositoryModule } from './seed/repositories/seed-repository.module
     InstituteResolver,
     InstituteFieldResolver, // scope-agnostic @ResolveField handlers (branding/config/identifiers/affiliations)
     InstituteFirstAdminFieldResolver, // platform and owning reseller only
+    InstituteRejectionFieldResolver, // platform and the institute's reseller only
+    InstituteRejectionLoaders,
     InstituteSubscriptionResolver,
     InstituteBrandingImageResolver,
     InstituteSeederService,

@@ -104,6 +104,7 @@ const RESELLER_INSTITUTE_QUERY = gql`
       setupStatus
       group { id name }
       firstAdmin { firstName lastName email phone detailsWithheld }
+      rejection { reason rejectedAt }
       identifiers { id type value issuingAuthority validFrom validTo }
       affiliations { id board affiliationStatus affiliationNumber grantedLevel validFrom validTo }
       contact { phones { countryCode number isPrimary isWhatsappEnabled label } emails { address isPrimary label } }

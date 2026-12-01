@@ -225,7 +225,9 @@ describe('Institute setup: approval workflow and direct creation (integration)',
     await setup.runSetup({ instituteId: direct.id, ...SCHOOL, actorId: SYSTEM_USER_ID });
 
     const requested = await createInstitute(approvedEmail, 'approved');
-    await asPlatformAdmin(() => repo.updateStatus(requested.id, 'PENDING_APPROVAL'));
+    await asPlatformAdmin(() =>
+      repo.updateStatus(requested.id, requested.status, 'PENDING_APPROVAL'),
+    );
     await asPlatformAdmin(() => result.app.get(AdminInstituteService).approve(requested.id));
     await vi.waitFor(() => expect(temporal.start).toHaveBeenCalledTimes(1));
     const [workflowType, options] = temporal.start.mock.calls[0] ?? [];

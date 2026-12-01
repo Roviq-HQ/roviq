@@ -7,6 +7,7 @@ import {
   pgPolicy,
   pgTable,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
   varchar,
@@ -95,6 +96,13 @@ export const institutes = pgTable(
     /** Education levels offered by this institute (e.g., primary + secondary) */
     departments: educationLevel().array().notNull().default(sql`'{}'::\"EducationLevel\"[]`),
     status: instituteStatus().default('ACTIVE').notNull(),
+    /** Why the platform rejected the institute, when and by whom. Set with the status REJECTED only. */
+    rejectionReason: text('rejection_reason'),
+    rejectedAt: timestamp('rejected_at', { withTimezone: true }),
+    rejectedBy: uuid('rejected_by').references(() => users.id, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
     resellerId: uuid('reseller_id')
       .default(sql`'00000000-0000-7000-a000-000000000011'`)
       .notNull()
@@ -108,6 +116,15 @@ export const institutes = pgTable(
       sql`jsonb_typeof(${table.supportedLocales}) = 'array'
       AND ${table.supportedLocales} @> '["en"]'::jsonb
       AND ${table.supportedLocales} ? ${table.defaultLocale}`,
+    ),
+    // All three or none, and only on a rejected institute: whoever moves it out of REJECTED
+    // clears them.
+    check(
+      'institutes_rejection_valid',
+      sql`num_nulls(${table.rejectionReason}, ${table.rejectedAt}, ${table.rejectedBy}) IN (0, 3)
+      AND (${table.rejectionReason} IS NULL
+        OR (${table.status} = 'REJECTED' AND btrim(${table.rejectionReason}) <> ''
+          AND length(${table.rejectionReason}) <= 500))`,
     ),
     index('idx_institutes_name_gin').using('gin', table.name),
     index('idx_institutes_name_trgm').using(

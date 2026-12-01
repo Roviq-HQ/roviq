@@ -273,26 +273,48 @@ export class InstituteDrizzleRepository extends InstituteRepository {
     }
   }
 
-  async updateStatus(id: string, status: InstituteStatus): Promise<InstituteRecord> {
+  async updateStatus(
+    id: string,
+    from: InstituteStatus,
+    to: InstituteStatus,
+  ): Promise<InstituteRecord | null> {
     const { userId } = getRequestContext();
 
     const record = await withAdmin(this.db, mkAdminCtx('repository:institute'), async (tx) => {
-      const rows = await tx
+      const [row] = await tx
         .update(institutes)
-        .set({
-          status,
-          updatedBy: userId,
-        })
-        .where(and(eq(institutes.id, id), isNull(institutes.deletedAt)))
+        .set({ status: to, updatedBy: userId })
+        .where(
+          and(eq(institutes.id, id), eq(institutes.status, from), isNull(institutes.deletedAt)),
+        )
         .returning(instituteColumns);
-
-      if (rows.length === 0) {
-        throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, `Institute ${id} not found`);
-      }
-      return rows[0] as InstituteRecord;
+      return row ? (row as InstituteRecord) : null;
     });
     // After the commit: members' open sessions follow the new status on their next request.
-    await recordInstituteAccess(this.redis, id, status);
+    if (record) await recordInstituteAccess(this.redis, id, to);
+    return record;
+  }
+
+  async reject(id: string, from: InstituteStatus, reason: string): Promise<InstituteRecord | null> {
+    const { userId } = getRequestContext();
+
+    const record = await withAdmin(this.db, mkAdminCtx('repository:institute'), async (tx) => {
+      const [row] = await tx
+        .update(institutes)
+        .set({
+          status: 'REJECTED',
+          rejectionReason: reason,
+          rejectedAt: sql`now()`,
+          rejectedBy: userId,
+          updatedBy: userId,
+        })
+        .where(
+          and(eq(institutes.id, id), eq(institutes.status, from), isNull(institutes.deletedAt)),
+        )
+        .returning(instituteColumns);
+      return row ? (row as InstituteRecord) : null;
+    });
+    if (record) await recordInstituteAccess(this.redis, id, record.status);
     return record;
   }
 

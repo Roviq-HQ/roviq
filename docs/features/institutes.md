@@ -56,7 +56,9 @@ pending_approval → pending → active → inactive → active (reactivation)
 | `ACTIVE` | Operational, setup complete, logins enabled |
 | `INACTIVE` | Voluntarily deactivated, data preserved |
 | `SUSPENDED` | Forcibly blocked by admin/reseller |
-| `REJECTED` | Terminal — admin denied the request |
+| `REJECTED` | Terminal — admin denied the request; keeps the reason |
+
+A rejection stores the reason (10 to 500 characters), the time and the person on the institute (`rejection_reason`, `rejected_at`, `rejected_by`). A check in the database allows them all three together and only on a `REJECTED` institute. `InstituteModel.rejection` gives the reason and the time to the platform and to the reseller of the institute, read as the caller's own role; it is null for anybody else. The admin and reseller institute pages show it, and the reseller's page offers a new request. No transition leaves `REJECTED`; the rejected institute keeps its slug and code.
 
 ## Academic Year Lifecycle
 
@@ -80,7 +82,7 @@ Located in `apps/api-gateway/src/admin/institute/`:
 | `adminCreateInstitute` | `create:Institute` | Creates with status=pending, triggers Temporal |
 | `adminApproveInstitute` | `approve:Institute` | pending_approval → pending |
 | `adminActivateInstitute` | `activate:Institute` | pending/inactive/suspended → active |
-| `adminRejectInstitute` | `reject:Institute` | → rejected (terminal) with reason |
+| `adminRejectInstitute` | `reject:Institute` | → rejected (terminal); the reason is required and kept |
 | `adminDeactivateInstitute` | `deactivate:Institute` | active → inactive |
 | `adminSuspendInstitute` | `suspend:Institute` | any → suspended with optional reason |
 | `adminListInstitutes` | `read:Institute` | Full-text search + filters |
@@ -229,7 +231,7 @@ Defined in `@roviq/common-types` `ErrorCode`:
 | `INSTITUTE_NOT_FOUND` | 404 | |
 | `INSTITUTE_CODE_DUPLICATE` | 409 | |
 | `SETUP_NOT_COMPLETE` | 422 | Cannot activate before setup |
-| `CONCURRENT_MODIFICATION` | 409 | Version mismatch |
+| `CONCURRENT_MODIFICATION` | 409 | Version mismatch, or a status that changed meanwhile |
 | `ACADEMIC_YEAR_OVERLAP` | 400 | |
 | `INVALID_DATE_RANGE` | 400 | start >= end |
 | `YEAR_ALREADY_ACTIVE` | 409 | |

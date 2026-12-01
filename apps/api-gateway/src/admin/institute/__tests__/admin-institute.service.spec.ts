@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { ErrorCode, ResellerStatus } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
+import { Connection } from '@temporalio/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InstituteService } from '../../../institute/management/institute.service';
 import { InstituteRepository } from '../../../institute/management/repositories/institute.repository';
@@ -298,15 +299,29 @@ describe('AdminInstituteService', () => {
   // ── approve ─────────────────────────────────────────────────────────────────
 
   describe('approve', () => {
-    it('throws SETUP_NOT_COMPLETE when status is not PENDING_APPROVAL', async () => {
+    it('throws INVALID_STATE_TRANSITION when status is not PENDING_APPROVAL', async () => {
       vi.mocked(instituteService.findById).mockResolvedValue(
         makeInstituteRecord({ status: 'ACTIVE' }),
       );
 
       await expect(service.approve(INSTITUTE_ID)).rejects.toMatchObject({
-        code: ErrorCode.SETUP_NOT_COMPLETE,
+        code: ErrorCode.INVALID_STATE_TRANSITION,
       });
       expect(instituteRepo.updateStatus).not.toHaveBeenCalled();
+    });
+
+    it('emits nothing and starts no workflow when the status changed meanwhile', async () => {
+      vi.mocked(instituteService.findById).mockResolvedValue(
+        makeInstituteRecord({ status: 'PENDING_APPROVAL' }),
+      );
+      vi.mocked(instituteRepo.updateStatus).mockResolvedValue(null);
+      vi.mocked(Connection.connect).mockClear();
+
+      await expect(service.approve(INSTITUTE_ID)).rejects.toMatchObject({
+        code: ErrorCode.CONCURRENT_MODIFICATION,
+      });
+      expect(eventBus.emit).not.toHaveBeenCalled();
+      expect(Connection.connect).not.toHaveBeenCalled();
     });
 
     it('transitions to PENDING, emits approved + status_changed', async () => {
@@ -320,7 +335,11 @@ describe('AdminInstituteService', () => {
 
       const result = await service.approve(INSTITUTE_ID);
 
-      expect(instituteRepo.updateStatus).toHaveBeenCalledWith(INSTITUTE_ID, 'PENDING');
+      expect(instituteRepo.updateStatus).toHaveBeenCalledWith(
+        INSTITUTE_ID,
+        'PENDING_APPROVAL',
+        'PENDING',
+      );
       expect(eventBus.emit).toHaveBeenCalledWith(
         'INSTITUTE.approved',
         expect.objectContaining({ id: INSTITUTE_ID }),
@@ -336,14 +355,27 @@ describe('AdminInstituteService', () => {
   // ── reject ──────────────────────────────────────────────────────────────────
 
   describe('reject', () => {
-    it('throws SETUP_NOT_COMPLETE when status is ACTIVE', async () => {
+    it('throws INVALID_STATE_TRANSITION when status is ACTIVE', async () => {
       vi.mocked(instituteService.findById).mockResolvedValue(
         makeInstituteRecord({ status: 'ACTIVE' }),
       );
 
       await expect(service.reject(INSTITUTE_ID, 'incomplete docs')).rejects.toMatchObject({
-        code: ErrorCode.SETUP_NOT_COMPLETE,
+        code: ErrorCode.INVALID_STATE_TRANSITION,
       });
+      expect(instituteRepo.reject).not.toHaveBeenCalled();
+    });
+
+    it('throws and emits nothing when the status changed meanwhile', async () => {
+      vi.mocked(instituteService.findById).mockResolvedValue(
+        makeInstituteRecord({ status: 'PENDING_APPROVAL' }),
+      );
+      vi.mocked(instituteRepo.reject).mockResolvedValue(null);
+
+      await expect(service.reject(INSTITUTE_ID, 'incomplete docs')).rejects.toMatchObject({
+        code: ErrorCode.CONCURRENT_MODIFICATION,
+      });
+      expect(eventBus.emit).not.toHaveBeenCalled();
     });
 
     it('rejects from PENDING_APPROVAL and emits rejected + status_changed', async () => {
@@ -351,11 +383,15 @@ describe('AdminInstituteService', () => {
         makeInstituteRecord({ status: 'PENDING_APPROVAL' }),
       );
       const updated = makeInstituteRecord({ status: 'REJECTED' });
-      vi.mocked(instituteRepo.updateStatus).mockResolvedValue(updated);
+      vi.mocked(instituteRepo.reject).mockResolvedValue(updated);
 
       await service.reject(INSTITUTE_ID, 'docs not valid');
 
-      expect(instituteRepo.updateStatus).toHaveBeenCalledWith(INSTITUTE_ID, 'REJECTED');
+      expect(instituteRepo.reject).toHaveBeenCalledWith(
+        INSTITUTE_ID,
+        'PENDING_APPROVAL',
+        'docs not valid',
+      );
       expect(eventBus.emit).toHaveBeenCalledWith(
         'INSTITUTE.rejected',
         expect.objectContaining({ reason: 'docs not valid' }),
@@ -373,13 +409,17 @@ describe('AdminInstituteService', () => {
       vi.mocked(instituteService.findById).mockResolvedValue(
         makeInstituteRecord({ status: 'PENDING' }),
       );
-      vi.mocked(instituteRepo.updateStatus).mockResolvedValue(
+      vi.mocked(instituteRepo.reject).mockResolvedValue(
         makeInstituteRecord({ status: 'REJECTED' }),
       );
 
       await service.reject(INSTITUTE_ID, 'wrong affiliation');
 
-      expect(instituteRepo.updateStatus).toHaveBeenCalledWith(INSTITUTE_ID, 'REJECTED');
+      expect(instituteRepo.reject).toHaveBeenCalledWith(
+        INSTITUTE_ID,
+        'PENDING',
+        'wrong affiliation',
+      );
       expect(eventBus.emit).toHaveBeenCalledWith(
         'INSTITUTE.status_changed',
         expect.objectContaining({ previousStatus: 'PENDING', newStatus: 'REJECTED' }),

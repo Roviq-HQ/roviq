@@ -705,7 +705,7 @@ describe('Institute Admin (platform scope) E2E', () => {
 
       const rejectRes = await gql<{ adminRejectInstitute: InstituteModel }>(
         `mutation Reject($id: ID!, $reason: String!) {
-          adminRejectInstitute(id: $id, reason: $reason) { id status }
+          adminRejectInstitute(id: $id, reason: $reason) { id status rejection { reason } }
         }`,
         { id, reason: 'E2E test rejection — not a real institute' },
         adminToken,
@@ -714,6 +714,9 @@ describe('Institute Admin (platform scope) E2E', () => {
       assert(rejectRes.data);
       expect(rejectRes.data.adminRejectInstitute.id).toBe(id);
       expect(rejectRes.data.adminRejectInstitute.status).toBe('REJECTED');
+      expect(rejectRes.data.adminRejectInstitute.rejection?.reason).toBe(
+        'E2E test rejection — not a real institute',
+      );
 
       // REJECTED is terminal — every transition should fail
       for (const status of ['ACTIVE', 'SUSPENDED', 'INACTIVE']) {

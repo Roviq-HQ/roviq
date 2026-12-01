@@ -37,8 +37,10 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FirstAdminCard } from '@web/components/institute/first-admin-card';
+import { RejectionNotice } from '@web/components/institute/rejection-notice';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { AlertTriangle, Pause, Play } from 'lucide-react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
@@ -80,8 +82,8 @@ export default function ResellerInstituteDetailPage() {
 
   const { data, loading, refetch } = useResellerInstitute(params.id);
   const institute = data?.resellerGetInstitute;
-  // The event writes the new status into this page.
-  useResellerInstituteEvents(() => undefined);
+  // The event writes the new status into this page; a rejection's reason is read again.
+  useResellerInstituteEvents(() => void refetch());
 
   const [suspendInst] = useResellerSuspendInstitute();
   const [reactivateInst] = useResellerReactivateInstitute();
@@ -165,6 +167,26 @@ export default function ResellerInstituteDetailPage() {
           <AlertTriangle className="size-5 shrink-0 text-amber-600" />
           <p className="text-sm text-amber-800 dark:text-amber-200">{t('pendingBanner')}</p>
         </div>
+      )}
+
+      {institute.rejection && (
+        <RejectionNotice
+          rejection={institute.rejection}
+          nextStep={td('rejectionNextStep')}
+          testId={testIds.resellerInstituteDetail.rejection}
+          action={
+            <Can I="create" a="Institute">
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href="/institutes/new"
+                  data-testid={testIds.resellerInstituteDetail.rejectionNewRequest}
+                >
+                  {t('requestInstitute')}
+                </Link>
+              </Button>
+            </Can>
+          }
+        />
       )}
 
       {institute.status === 'PENDING' && (

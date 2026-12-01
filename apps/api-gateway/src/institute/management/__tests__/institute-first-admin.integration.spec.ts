@@ -525,7 +525,7 @@ describe('InstituteModel.firstAdmin visibility (integration)', () => {
     createdInstituteIds.push(id);
 
     const rejected = await gqlRequest(result.httpServer, {
-      query: `mutation ($id: ID!) { adminRejectInstitute(id: $id, reason: "Duplicate") { id status } }`,
+      query: `mutation ($id: ID!) { adminRejectInstitute(id: $id, reason: "Duplicate request") { id status } }`,
       variables: { id },
       token: platformToken(),
     });

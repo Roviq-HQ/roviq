@@ -216,9 +216,9 @@
     }
   },
   "instituteSettings.branding.theme": {
-    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
+    "reviewedReason": "a status change is written only from the status that was read; this field's values and effect are unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "73c060f4b9caa9b8",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/branding-display.tsx": "b95107c9e72b9df1"
     }
   },
@@ -236,9 +236,9 @@
     }
   },
   "instituteSettings.config.gradingSystem": {
-    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
+    "reviewedReason": "a status change is written only from the status that was read; this field's values and effect are unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453"
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "73c060f4b9caa9b8"
     }
   },
   "instituteSettings.config.hardMax": {
@@ -261,9 +261,9 @@
     }
   },
   "instituteSettings.config.shifts": {
-    "reviewedReason": "only the list queries' cursor in the repository changed; branding and config reads and writes are untouched",
+    "reviewedReason": "a status change is written only from the status that was read; this field's values and effect are unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "ea0f401cdde5c453",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "73c060f4b9caa9b8",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },
@@ -350,13 +350,13 @@
     }
   },
   "institutes.new.code": {
-    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged",
+    "reviewedReason": "a rejected institute keeps its reason; this field's values and effect are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
-      "libs/database/src/schema/tenant/institutes.ts": "b77db775bd16fb13"
+      "libs/database/src/schema/tenant/institutes.ts": "f2d05acbcf1bbe5b"
     }
   },
   "institutes.new.firstAdmin": {
@@ -379,7 +379,7 @@
     }
   },
   "institutes.new.type": {
-    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged; the file gained the status of a catalog subject; the institute types and frameworks are unchanged",
+    "reviewedReason": "a rejected institute keeps its reason; this field's values and effect are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts": "0f4990b980d1fccc",
@@ -387,7 +387,7 @@
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
-      "libs/database/src/schema/tenant/institutes.ts": "b77db775bd16fb13",
+      "libs/database/src/schema/tenant/institutes.ts": "f2d05acbcf1bbe5b",
       "libs/shared/common-types/src/lib/enums/institute.ts": "f7dc70f4c4fadbf5"
     }
   },

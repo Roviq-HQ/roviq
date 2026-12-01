@@ -41,6 +41,7 @@ import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ChannelSender } from '../delivery/channel-sender';
 import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
+import { usageDay } from '../delivery/whatsapp/usage-levels';
 import { Clock } from '../delivery/whatsapp/whatsapp-route';
 import { MessagingSenderListener } from '../listeners/messaging-sender.listener';
 import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository';
@@ -323,7 +324,7 @@ describe('sender usage alerts (integration)', () => {
   const eventFor = (senderId: string, change: Partial<UsageEvent> = {}): UsageEvent => ({
     senderId,
     instituteId: null,
-    day: '2026-12-01',
+    day: usageDay(new Date()),
     threshold: 80,
     sent: 80,
     cap: 100,

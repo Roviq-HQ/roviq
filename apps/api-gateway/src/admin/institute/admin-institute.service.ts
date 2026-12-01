@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { BusinessException, ErrorCode, ResellerStatus } from '@roviq/common-types';
+import {
+  BusinessException,
+  ErrorCode,
+  INSTITUTE_STATE_MACHINE,
+  ResellerStatus,
+} from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
@@ -8,6 +13,7 @@ import { Client, Connection } from '@temporalio/client';
 import { InstituteService } from '../../institute/management/institute.service';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
 import type { InstituteRecord } from '../../institute/management/repositories/types';
+import { assertStatusChanged } from '../../institute/management/status-change';
 import { INSTITUTE_SETUP_TASK_QUEUE } from '../../institute/setup/institute-setup.types';
 import type { AdminListInstitutesFilterInput } from './dto/admin-list-institutes-filter.input';
 import type { AcademicTreeModel } from './models/academic-tree.model';
@@ -63,14 +69,11 @@ export class AdminInstituteService {
 
   async approve(id: string) {
     const institute = await this.instituteService.findById(id);
-    if (institute.status !== 'PENDING_APPROVAL') {
-      throw new BusinessException(
-        ErrorCode.SETUP_NOT_COMPLETE,
-        `Cannot approve: status is ${institute.status}, must be PENDING_APPROVAL`,
-      );
-    }
+    INSTITUTE_STATE_MACHINE.assertTransition(institute.status, 'PENDING');
 
-    const record = await this.instituteRepo.updateStatus(id, 'PENDING');
+    const record = assertStatusChanged(
+      await this.instituteRepo.updateStatus(id, institute.status, 'PENDING'),
+    );
 
     this.triggerSetupWorkflow(id, record);
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.approved, {
@@ -92,17 +95,9 @@ export class AdminInstituteService {
   }
 
   async reject(id: string, reason: string) {
-    const institute = await this.instituteService.findById(id);
-    if (!['PENDING_APPROVAL', 'PENDING'].includes(institute.status)) {
-      throw new BusinessException(
-        ErrorCode.SETUP_NOT_COMPLETE,
-        `Cannot reject: status is ${institute.status}, must be PENDING_APPROVAL or PENDING`,
-      );
-    }
-
-    const previousStatus = institute.status;
-    const record = await this.instituteRepo.updateStatus(id, 'REJECTED');
-    // TODO: Store rejection reason — need repo method for settings update
+    const { status: previousStatus } = await this.instituteService.findById(id);
+    INSTITUTE_STATE_MACHINE.assertTransition(previousStatus, 'REJECTED');
+    const record = assertStatusChanged(await this.instituteRepo.reject(id, previousStatus, reason));
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.rejected, {
       instituteId: record.id,
