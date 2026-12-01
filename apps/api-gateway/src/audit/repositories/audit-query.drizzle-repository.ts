@@ -43,16 +43,19 @@ function decodeCursor(cursor: string): { timestamp: string; id: string } {
  * must be joined (only the impersonatorScope filter reads a column off that table).
  */
 function buildAuditConditions(
-  tenantId: string | undefined,
+  instituteId: string | undefined,
   filter: FindAuditLogsParams['filter'],
   after: string | undefined,
 ): { whereClause: SQL | undefined; needsSessionJoin: boolean } {
   const conditions: SQL[] = [];
 
-  // Defense-in-depth: explicit tenant filter alongside RLS (skip for platform admins)
+  // Defense-in-depth: explicit institute filter alongside RLS (skip for platform admins)
   // Its own rows, plus platform and reseller actions that were about this institute.
-  if (tenantId) {
-    const visible = or(eq(auditLogs.tenantId, tenantId), eq(auditLogs.subjectTenantId, tenantId));
+  if (instituteId) {
+    const visible = or(
+      eq(auditLogs.tenantId, instituteId),
+      eq(auditLogs.subjectTenantId, instituteId),
+    );
     if (visible) conditions.push(visible);
   }
 
@@ -115,7 +118,7 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
   }
 
   async findAuditLogs(params: FindAuditLogsParams): Promise<AuditLogQueryResult> {
-    const { tenantId, resellerId, filter, first, after } = params;
+    const { tenantId, resellerId, instituteId, filter, first, after } = params;
 
     // Scope-aware DB wrapper: institute → withTenant, reseller → withReseller, platform → withAdmin
     const runInContext = (fn: (tx: DrizzleDB) => Promise<AuditLogQueryResult>) => {
@@ -127,7 +130,11 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
     };
 
     return runInContext(async (tx) => {
-      const { whereClause, needsSessionJoin } = buildAuditConditions(tenantId, filter, after);
+      const { whereClause, needsSessionJoin } = buildAuditConditions(
+        tenantId ?? instituteId,
+        filter,
+        after,
+      );
 
       // Aliases for actor and user JOINs (both reference the users table)
       const actor = alias(users, 'actor'); // allow-base-read: an entry keeps the name of a removed user

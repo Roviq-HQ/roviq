@@ -27,9 +27,11 @@ export class ResellerAuditResolver {
     @Args('after', { nullable: true }) after?: string,
   ): Promise<AuditLogConnection> {
     assertResellerContext(user);
+    const { tenantId: instituteId, ...restFilter } = filter ?? {};
     return this.auditService.findAuditLogs({
       resellerId: user.resellerId,
-      filter,
+      instituteId,
+      filter: restFilter,
       first: Math.min(first ?? 20, 100),
       after,
     });
