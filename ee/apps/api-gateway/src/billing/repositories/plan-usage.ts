@@ -28,6 +28,11 @@ export const PLAN_COLUMNS = namedColumns(plans, [
 /** Metadata key of a subscription: the plans it was on before its present one. */
 export const PREVIOUS_PLANS = 'previousPlanIds';
 
+/** Only a subscription in use changes its plan. */
+export function mayChangePlan(status: (typeof subscriptions.$inferSelect)['status']): boolean {
+  return status === 'ACTIVE' || status === 'TRIALING';
+}
+
 /** Subscriptions, of any status, that are on the plan now or were before a plan change. */
 export function usedPlan(planId: string | SQLWrapper): SQL {
   const used = or(

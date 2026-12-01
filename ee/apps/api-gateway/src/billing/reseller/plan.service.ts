@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { I18nContent } from '@roviq/database';
-import type { BillingInterval, FeatureLimits, PlanStatus } from '@roviq/ee-billing-types';
+import type { BillingInterval, FeatureLimits } from '@roviq/ee-billing-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { billingError } from '../billing.errors';
-import { PlanRepository } from '../repositories/plan.repository';
+import { type PlanListParams, PlanRepository } from '../repositories/plan.repository';
 
 @Injectable()
 export class PlanService {
@@ -14,10 +14,7 @@ export class PlanService {
     private readonly eventBus: EventBusService,
   ) {}
 
-  async listPlans(
-    resellerId: string,
-    params: { statuses: PlanStatus[]; includeDeleted: boolean; first: number; after?: string },
-  ) {
+  async listPlans(resellerId: string, params: PlanListParams) {
     return this.repo.findByResellerId(resellerId, params);
   }
 
@@ -90,9 +87,16 @@ export class PlanService {
     },
   ) {
     const { version, ...data } = input;
-    const plan = await this.repo.update(resellerId, id, data, version);
+    const result = await this.repo.update(resellerId, id, data, version);
+    if (result.kind === 'not_found') planNotFound();
+    if (result.kind === 'stale') {
+      billingError(
+        'CONCURRENT_MODIFICATION',
+        'Plan was modified by another request. Refresh and try again.',
+      );
+    }
     this.eventBus.emit(EVENT_PATTERNS.BILLING.plan.updated, { id });
-    return plan;
+    return result.plan;
   }
 
   async archivePlan(resellerId: string, id: string) {

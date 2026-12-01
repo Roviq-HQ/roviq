@@ -6924,9 +6924,9 @@ type Query {
   subscriptionPlan(id: ID!): SubscriptionPlanModel!
 
   """
-  Plans of the reseller, newest first. Active ones unless `status` names others; `includeDeleted` adds the deleted ones and needs the right to delete plans.
+  Plans of the reseller, newest first. Active ones unless `status` names others; `includeDeleted` adds the deleted ones and `deletedOnly` lists nothing else; both need the right to delete plans.
   """
-  subscriptionPlans(after: String, first: Int = 20, includeDeleted: Boolean = false, status: [PlanStatus!] = [ACTIVE]): [SubscriptionPlanModel!]!
+  subscriptionPlans(after: String, deletedOnly: Boolean = false, first: Int = 20, includeDeleted: Boolean = false, status: [PlanStatus!] = [ACTIVE]): [SubscriptionPlanModel!]!
   subscriptions(after: String, first: Int = 20, status: String): [SubscriptionModel!]!
 
   """
@@ -8572,7 +8572,7 @@ type SubscriptionModelEdge {
 }
 
 type SubscriptionPlanModel {
-  activeSubscriberCount: Int!
+  activeSubscriberCount: Int
   amount: BigInt!
   createdAt: DateTime!
   currency: String!
@@ -8586,7 +8586,7 @@ type SubscriptionPlanModel {
   name: I18nText!
   sortOrder: Int
   status: PlanStatus!
-  subscriberCount: Int!
+  subscriberCount: Int
   trialDays: Int!
   updatedAt: DateTime!
 

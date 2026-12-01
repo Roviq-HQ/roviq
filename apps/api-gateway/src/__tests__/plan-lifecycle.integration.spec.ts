@@ -17,6 +17,7 @@ import {
 import { plans, subscriptions } from '@roviq/ee-database';
 import { EventBusService } from '@roviq/event-bus';
 import {
+  createInstituteToken,
   createIntegrationApp,
   createResellerToken,
   createTestInstitute,
@@ -26,6 +27,7 @@ import {
 } from '@roviq/testing/integration';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { SubscriptionRepository } from '../../../../ee/apps/api-gateway/src/billing/repositories/subscription.repository';
 import { AppModule } from '../app/app.module';
 import { foreignIdRequests } from './foreign-id-requests';
 
@@ -33,8 +35,13 @@ const ORIGIN = 'test:plan-lifecycle';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 
 const LIST = /* GraphQL */ `
-  query ($status: [PlanStatus!], $includeDeleted: Boolean) {
-    subscriptionPlans(status: $status, includeDeleted: $includeDeleted, first: 100) {
+  query ($status: [PlanStatus!], $includeDeleted: Boolean, $deletedOnly: Boolean, $first: Int = 100) {
+    subscriptionPlans(
+      status: $status
+      includeDeleted: $includeDeleted
+      deletedOnly: $deletedOnly
+      first: $first
+    ) {
       id
       status
       deletedAt
@@ -47,6 +54,17 @@ const COUNTS = /* GraphQL */ `
     subscriptionPlan(id: $id) {
       subscriberCount
       activeSubscriberCount
+    }
+  }
+`;
+const MY_PLAN = /* GraphQL */ `
+  query {
+    mySubscription {
+      plan {
+        id
+        subscriberCount
+        activeSubscriberCount
+      }
     }
   }
 `;
@@ -222,7 +240,7 @@ describe('the life of a subscription plan (ROV-220)', () => {
       ['archivePlan', ARCHIVE, 'ACTIVE', ErrorCode.PLAN_NOT_FOUND],
       ['restorePlan', RESTORE, 'INACTIVE', ErrorCode.PLAN_NOT_FOUND],
       ['deletePlan', DELETE, 'ACTIVE', ErrorCode.PLAN_NOT_FOUND],
-      ['updateSubscriptionPlan', UPDATE, 'ACTIVE', ErrorCode.CONCURRENT_MODIFICATION],
+      ['updateSubscriptionPlan', UPDATE, 'ACTIVE', ErrorCode.PLAN_NOT_FOUND],
     ] as const)('%s does not reach a deleted plan', async (_name, mutation, status, code) => {
       const id = await addPlan({ status, deletedAt: new Date(), deletedBy: SYSTEM_USER_ID });
       const before = await planRow(id);
@@ -322,16 +340,43 @@ describe('the life of a subscription plan (ROV-220)', () => {
       const tenantId = await newTenant();
       const subscriptionId = await addSubscription(await addPlan(), 'ACTIVE');
       const answers: Promise<unknown>[] = [];
+      let settled = 0;
 
+      // Uncommitted, so the check before the write still reads an active plan.
       await asReseller(async (tx) => {
         await tx.update(plans).set(change).where(eq(plans.id, planId));
         answers.push(codeOf(ASSIGN, { tenantId, planId }));
         answers.push(codeOf(CHANGE, { subscriptionId, newPlanId: planId }));
+        for (const answer of answers) void answer.finally(() => settled++);
         await setTimeout(1_500);
+        expect(settled).toBe(0);
       });
 
       expect(await Promise.all(answers)).toEqual([code, code]);
       expect(await subscriptionsOn(planId)).toEqual([]);
+    });
+
+    it.each([
+      'CANCELLED',
+      'PAUSED',
+    ] as const)('waits while the subscription becomes %s, then refuses the change', async (status) => {
+      const [from, to] = [await addPlan(), await addPlan()];
+      const subscriptionId = await addSubscription(from, 'ACTIVE');
+      let answer: Promise<unknown> | undefined;
+      let settled = false;
+
+      await asReseller(async (tx) => {
+        await tx.update(subscriptions).set({ status }).where(eq(subscriptions.id, subscriptionId));
+        answer = codeOf(CHANGE, { subscriptionId, newPlanId: to }).finally(() => {
+          settled = true;
+        });
+        await setTimeout(1_500);
+        expect(settled).toBe(false);
+      });
+
+      expect(await answer).toBe(ErrorCode.SUBSCRIPTION_TERMINAL);
+      expect(await subscriptionsOn(to)).toEqual([]);
+      expect(await subscriptionsOn(from)).toEqual([{ id: subscriptionId }]);
     });
 
     it('keeps the plan a subscription left when two changes run at once', async () => {
@@ -372,13 +417,29 @@ describe('the life of a subscription plan (ROV-220)', () => {
       );
     });
 
+    it('lists nothing but deleted plans, not cut short by newer live ones', async () => {
+      const deleted = await addPlan({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID });
+      await addPlan();
+      const status = ['ACTIVE', 'INACTIVE'];
+
+      expect(await listed({ status, deletedOnly: true, first: 1 })).toEqual([deleted]);
+      const res = await send(LIST, { status, deletedOnly: true });
+      for (const plan of res.data?.subscriptionPlans as { deletedAt: string | null }[]) {
+        expect(plan.deletedAt).not.toBeNull();
+      }
+    });
+
     it("never lists another reseller's plans, deleted ones included", async () => {
       const deleted = await addPlan(
         { deletedAt: new Date(), deletedBy: SYSTEM_USER_ID },
         other.resellerId,
       );
 
-      const ids = await listed({ status: ['ACTIVE', 'INACTIVE'], includeDeleted: true });
+      const status = ['ACTIVE', 'INACTIVE'];
+      const ids = [
+        ...(await listed({ status, includeDeleted: true })),
+        ...(await listed({ status, deletedOnly: true })),
+      ];
 
       expect(ids).not.toContain(otherPlanId);
       expect(ids).not.toContain(deleted);
@@ -403,6 +464,7 @@ describe('the life of a subscription plan (ROV-220)', () => {
       const reader = tokenFor(reseller, role.id);
 
       expect(await codeOf(LIST, { includeDeleted: true }, reader)).toBe(ErrorCode.FORBIDDEN);
+      expect(await codeOf(LIST, { deletedOnly: true }, reader)).toBe(ErrorCode.FORBIDDEN);
       expect((await send(LIST, {}, reader)).errors).toBeUndefined();
     });
 
@@ -422,6 +484,47 @@ describe('the life of a subscription plan (ROV-220)', () => {
       expect((await send(COUNTS, { id })).data).toEqual({
         subscriptionPlan: { subscriberCount: 6, activeSubscriberCount: 4 },
       });
+    });
+
+    it('gives the counts to the reseller, and null to an institute on the plan', async () => {
+      const id = await addPlan();
+      const institute = await createTestInstitute(app.db, { resellerId: reseller.resellerId });
+      await asAdmin((tx) =>
+        tx.insert(subscriptions).values({
+          tenantId: institute.tenantId,
+          resellerId: reseller.resellerId,
+          planId: id,
+          ...BY,
+        }),
+      );
+      const instituteToken = createInstituteToken({
+        sub: institute.userId,
+        tenantId: institute.tenantId,
+        resellerId: reseller.resellerId,
+        membershipId: institute.membershipId,
+        roleId: institute.roleId,
+      });
+
+      const res = await send(MY_PLAN, {}, instituteToken);
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data).toEqual({
+        mySubscription: { plan: { id, subscriberCount: null, activeSubscriberCount: null } },
+      });
+      expect((await send(COUNTS, { id })).data).toEqual({
+        subscriptionPlan: { subscriberCount: 1, activeSubscriberCount: 1 },
+      });
+    });
+
+    it("counts nothing on another reseller's plan", async () => {
+      const id = await addPlan();
+      await addSubscription(id, 'ACTIVE');
+      const repository = app.app.get(SubscriptionRepository);
+
+      expect(await repository.countByPlanIds(other.resellerId, [id])).toEqual(new Map());
+      expect(await repository.countByPlanIds(reseller.resellerId, [id])).toEqual(
+        new Map([[id, { total: 1, active: 1 }]]),
+      );
     });
   });
 

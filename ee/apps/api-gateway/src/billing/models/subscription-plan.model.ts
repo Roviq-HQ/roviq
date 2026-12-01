@@ -45,13 +45,14 @@ export class SubscriptionPlanModel {
   @Field(() => Int, {
     nullable: true,
     description:
-      'Subscriptions of any status that are, or were, on this plan. A plan with one can be archived but not deleted.',
+      'Subscriptions of any status that are, or were, on this plan. A plan with one can be archived but not deleted. Null to anyone but the reseller.',
   })
   subscriberCount?: number | null;
 
   @Field(() => Int, {
     nullable: true,
-    description: 'Subscriptions on this plan now that are trialing, active, paused or past due.',
+    description:
+      'Subscriptions on this plan now that are trialing, active, paused or past due. Null to anyone but the reseller.',
   })
   activeSubscriberCount?: number | null;
 

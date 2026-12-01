@@ -13,8 +13,8 @@ import type {
 export type SubscriptionPlanNode = SubscriptionPlansQuery['subscriptionPlans'][number];
 
 const SUBSCRIPTION_PLANS_QUERY = gql`
-  query SubscriptionPlans($status: [PlanStatus!], $includeDeleted: Boolean) {
-    subscriptionPlans(status: $status, includeDeleted: $includeDeleted, first: 100) {
+  query SubscriptionPlans($status: [PlanStatus!], $deletedOnly: Boolean) {
+    subscriptionPlans(status: $status, deletedOnly: $deletedOnly, first: 100) {
       id
       name
       description
@@ -79,7 +79,7 @@ export type PlanView = (typeof PLAN_VIEWS)[number];
 const VIEW_VARIABLES: Record<PlanView, SubscriptionPlansQueryVariables> = {
   active: { status: ['ACTIVE'] },
   archived: { status: ['INACTIVE'] },
-  trash: { status: ['ACTIVE', 'INACTIVE'], includeDeleted: true },
+  trash: { status: ['ACTIVE', 'INACTIVE'], deletedOnly: true },
 };
 
 /** The plans of one view: the active ones, which can be assigned, unless another is named. */
@@ -92,10 +92,8 @@ export function useSubscriptionPlans(view: PlanView = 'active') {
     // An action moves a plan between views, and refetches only the view on screen.
     fetchPolicy: 'cache-and-network',
   });
-  const plans = data?.subscriptionPlans ?? ([] as SubscriptionPlanNode[]);
-
   return {
-    plans: view === 'trash' ? plans.filter((plan) => plan.deletedAt !== null) : plans,
+    plans: data?.subscriptionPlans ?? ([] as SubscriptionPlanNode[]),
     loading,
     error,
     refetch,

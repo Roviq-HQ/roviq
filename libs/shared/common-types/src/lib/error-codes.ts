@@ -528,8 +528,6 @@ export const ErrorCode = {
   PLAN_ALREADY_ARCHIVED: 'PLAN_ALREADY_ARCHIVED',
   /** Only an archived plan can be restored */
   PLAN_NOT_ARCHIVED: 'PLAN_NOT_ARCHIVED',
-  /** Plan is still used by active subscriptions */
-  PLAN_IN_USE: 'PLAN_IN_USE',
   /** Gateway configuration still has payments waiting to be completed */
   GATEWAY_CONFIG_IN_USE: 'GATEWAY_CONFIG_IN_USE',
   /** Plan code already exists for this reseller */
@@ -812,7 +810,6 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   PLAN_HAS_HISTORY: HttpStatus.UNPROCESSABLE_ENTITY,
   PLAN_ALREADY_ARCHIVED: HttpStatus.CONFLICT,
   PLAN_NOT_ARCHIVED: HttpStatus.CONFLICT,
-  PLAN_IN_USE: HttpStatus.CONFLICT,
   GATEWAY_CONFIG_IN_USE: HttpStatus.CONFLICT,
   PLAN_CODE_DUPLICATE: HttpStatus.CONFLICT,
   SUBSCRIPTION_TERMINAL: HttpStatus.UNPROCESSABLE_ENTITY,

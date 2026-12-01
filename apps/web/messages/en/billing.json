@@ -479,7 +479,6 @@
     "PLAN_ALREADY_ARCHIVED": "This plan is already archived. Reload to see it under Archived.",
     "PLAN_NOT_ARCHIVED": "This plan is already active. Reload to see it under Active.",
     "PLAN_NOT_ACTIVE": "This plan is archived, so it cannot be given to an institute. Choose another plan, or restore this one first.",
-    "PLAN_IN_USE": "This plan is used by active subscriptions and cannot be changed this way.",
     "GATEWAY_CONFIG_IN_USE": "This gateway has online payments that are not completed yet, so it was not deleted. You can delete it once they are paid or closed.",
     "PLAN_CODE_DUPLICATE": "A plan with this code already exists. Use a different code.",
     "SUBSCRIPTION_ALREADY_ACTIVE": "This institute already has an active subscription.",

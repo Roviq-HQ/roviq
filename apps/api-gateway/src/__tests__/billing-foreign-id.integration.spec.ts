@@ -480,11 +480,7 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
     });
 
     it('updateSubscriptionPlan should refuse a plan of another reseller', async () => {
-      await refusesAndWritesNothing(
-        UPDATE_PLAN,
-        { id: billsB.planId },
-        ErrorCode.CONCURRENT_MODIFICATION,
-      );
+      await refusesAndWritesNothing(UPDATE_PLAN, { id: billsB.planId }, ErrorCode.PLAN_NOT_FOUND);
     });
 
     it.each([

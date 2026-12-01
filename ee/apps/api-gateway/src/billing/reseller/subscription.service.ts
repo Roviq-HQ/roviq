@@ -8,6 +8,7 @@ import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { billingError } from '../billing.errors';
 import { PlanRepository } from '../repositories/plan.repository';
+import { mayChangePlan } from '../repositories/plan-usage';
 import { type PlanRefusal, SubscriptionRepository } from '../repositories/subscription.repository';
 import { InvoiceService } from './invoice.service';
 
@@ -115,12 +116,7 @@ export class SubscriptionService {
     const sub = await this.subscriptionRepo.findById(resellerId, subscriptionId);
     if (!sub) billingError('SUBSCRIPTION_NOT_FOUND', 'Subscription not found');
 
-    if (!['ACTIVE', 'TRIALING'].includes(sub.status)) {
-      billingError(
-        'SUBSCRIPTION_TERMINAL',
-        'Only active or trialing subscriptions can change plan',
-      );
-    }
+    if (!mayChangePlan(sub.status)) planChangeRefused();
 
     const newPlan = await this.planRepo.findById(resellerId, newPlanId);
     if (!newPlan) billingError('PLAN_NOT_FOUND', 'New plan not found');
@@ -152,6 +148,7 @@ export class SubscriptionService {
         changedAt: new Date().toISOString(),
       },
     });
+    if (changed.kind === 'subscription_terminal') planChangeRefused();
     if (changed.kind === 'subscription_changed') {
       billingError(
         'CONCURRENT_MODIFICATION',
@@ -285,6 +282,10 @@ export class SubscriptionService {
   async getActiveByTenant(resellerId: string, tenantId: string) {
     return this.subscriptionRepo.findActiveByTenant(resellerId, tenantId);
   }
+}
+
+function planChangeRefused(): never {
+  billingError('SUBSCRIPTION_TERMINAL', 'Only active or trialing subscriptions can change plan');
 }
 
 function planNotActive(): never {

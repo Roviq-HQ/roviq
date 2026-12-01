@@ -3,16 +3,20 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   institutes,
-  mkAdminCtx,
   mkResellerCtx,
   namedColumns,
-  withAdmin,
   withReseller,
 } from '@roviq/database';
 import { plans, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
-import { lockAssignablePlan, PLAN_COLUMNS, PREVIOUS_PLANS, usedPlan } from './plan-usage';
+import {
+  lockAssignablePlan,
+  mayChangePlan,
+  PLAN_COLUMNS,
+  PREVIOUS_PLANS,
+  usedPlan,
+} from './plan-usage';
 
 type SubscriptionRow = typeof subscriptions.$inferSelect;
 type PlanRow = typeof plans.$inferSelect;
@@ -48,7 +52,7 @@ export type CreateSubscriptionResult =
 
 export type ChangePlanResult =
   | { kind: 'ok'; subscription: SubscriptionRow }
-  | { kind: PlanRefusal | 'subscription_changed' };
+  | { kind: PlanRefusal | 'subscription_changed' | 'subscription_terminal' };
 
 export interface PlanSubscriberCounts {
   /** Every subscription that is, or was, on the plan. */
@@ -202,10 +206,15 @@ export class SubscriptionRepository {
       mkResellerCtx(resellerId, 'repository:subscription'),
       async (tx) => {
         const [current] = await tx
-          .select({ planId: subscriptions.planId, metadata: subscriptions.metadata })
+          .select({
+            planId: subscriptions.planId,
+            status: subscriptions.status,
+            metadata: subscriptions.metadata,
+          })
           .from(subscriptions)
           .where(eq(subscriptions.id, id))
           .for('update');
+        if (current && !mayChangePlan(current.status)) return { kind: 'subscription_terminal' };
         if (current?.planId !== change.fromPlanId) return { kind: 'subscription_changed' };
         const refusal = await planRefusal(tx, change.toPlanId);
         if (refusal) return { kind: refusal };
@@ -231,10 +240,13 @@ export class SubscriptionRepository {
     );
   }
 
-  /** Batch count of subscriptions per plan ID (for DataLoader). Uses admin context
-   * because this is a cross-plan aggregation — the parent query already filtered by reseller. */
-  async countByPlanIds(planIds: string[]): Promise<Map<string, PlanSubscriberCounts>> {
-    const rows = await withAdmin(this.db, mkAdminCtx('repository:subscription'), (tx) =>
+  /** Subscriptions per plan of the reseller (for DataLoader); another reseller's plan has none. */
+  async countByPlanIds(
+    resellerId: string,
+    planIds: string[],
+  ): Promise<Map<string, PlanSubscriberCounts>> {
+    const ctx = mkResellerCtx(resellerId, 'repository:subscription');
+    const rows = await withReseller(this.db, ctx, (tx) =>
       tx
         .select({
           planId: plans.id,

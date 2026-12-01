@@ -103,7 +103,7 @@ describe('PlanService', () => {
   describe('updatePlan', () => {
     it('should pass version for optimistic concurrency', () =>
       requestContext.run(TEST_CTX, async () => {
-        repo.update.mockResolvedValue({ id: 'plan-1', version: 3 });
+        repo.update.mockResolvedValue({ kind: 'ok', plan: { id: 'plan-1', version: 3 } });
 
         await service.updatePlan('reseller-1', 'plan-1', { version: 2, name: { en: 'Updated' } });
 
@@ -114,6 +114,18 @@ describe('PlanService', () => {
           2,
         );
       }));
+  });
+
+  it.each([
+    ['not_found', ErrorCode.PLAN_NOT_FOUND],
+    ['stale', ErrorCode.CONCURRENT_MODIFICATION],
+  ])('updatePlan should refuse %s without an event', async (kind, code) => {
+    repo.update.mockResolvedValue({ kind });
+
+    await expect(service.updatePlan('reseller-1', 'plan-1', { version: 2 })).rejects.toMatchObject({
+      code,
+    });
+    expect(eventBus.emit).not.toHaveBeenCalled();
   });
 
   describe('deletePlan', () => {

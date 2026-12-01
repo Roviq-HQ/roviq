@@ -13,8 +13,7 @@ import {
 import { PlanStatus } from '@roviq/ee-billing-types';
 import { plans, plansLive, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, count, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
-import { billingError } from '../billing.errors';
+import { and, count, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
 import { PLAN_COLUMNS, usedPlan } from './plan-usage';
 
 // The service checks the code first; only a second create running at once gets here.
@@ -25,9 +24,12 @@ const PLAN_CODE_TAKEN: UniqueViolationErrors = {
 
 type PlanRow = typeof plans.$inferSelect;
 
+/** Whether a list leaves deleted plans out, adds them, or holds nothing else. */
+export type DeletedPlans = 'none' | 'included' | 'only';
+
 export interface PlanListParams {
   statuses: PlanStatus[];
-  includeDeleted: boolean;
+  deleted: DeletedPlans;
   first: number;
   after?: string;
 }
@@ -36,6 +38,8 @@ export type PlanStatusChange =
   | { kind: 'ok'; plan: PlanRow }
   | { kind: 'not_found' }
   | { kind: 'already_there' };
+
+export type PlanUpdate = { kind: 'ok'; plan: PlanRow } | { kind: 'not_found' } | { kind: 'stale' };
 
 export type PlanDeletion = 'ok' | 'not_found' | 'has_history';
 
@@ -75,7 +79,8 @@ export class PlanRepository {
   async findByResellerId(resellerId: string, params: PlanListParams) {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), async (tx) => {
       const conditions: SQL[] = [inArray(plans.status, params.statuses)];
-      if (!params.includeDeleted) conditions.push(isNull(plans.deletedAt));
+      if (params.deleted === 'none') conditions.push(isNull(plans.deletedAt));
+      if (params.deleted === 'only') conditions.push(isNotNull(plans.deletedAt));
 
       if (params.after) {
         const [cursor] = await tx
@@ -118,8 +123,9 @@ export class PlanRepository {
     id: string,
     data: Partial<typeof plans.$inferInsert>,
     expectedVersion: number,
-  ) {
+  ): Promise<PlanUpdate> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), async (tx) => {
+      if (!(await lockPlan(tx, id))) return { kind: 'not_found' };
       const [plan] = await tx
         .update(plans)
         .set({
@@ -128,15 +134,9 @@ export class PlanRepository {
           updatedAt: new Date(),
           updatedBy: this.userId,
         })
-        .where(and(eq(plans.id, id), eq(plans.version, expectedVersion), isNull(plans.deletedAt)))
-        .returning();
-      if (!plan) {
-        billingError(
-          'CONCURRENT_MODIFICATION',
-          'Plan was modified by another request. Refresh and try again.',
-        );
-      }
-      return plan;
+        .where(and(eq(plans.id, id), eq(plans.version, expectedVersion)))
+        .returning(PLAN_COLUMNS);
+      return plan ? { kind: 'ok', plan } : { kind: 'stale' };
     });
   }
 

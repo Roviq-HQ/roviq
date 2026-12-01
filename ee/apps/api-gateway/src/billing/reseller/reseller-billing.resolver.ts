@@ -64,7 +64,7 @@ export class ResellerBillingResolver {
   @Query(() => [SubscriptionPlanModel], {
     name: 'subscriptionPlans',
     description:
-      'Plans of the reseller, newest first. Active ones unless `status` names others; `includeDeleted` adds the deleted ones and needs the right to delete plans.',
+      'Plans of the reseller, newest first. Active ones unless `status` names others; `includeDeleted` adds the deleted ones and `deletedOnly` lists nothing else; both need the right to delete plans.',
   })
   @UseGuards(AbilityGuard)
   @CheckAbility({ action: 'read', subject: 'SubscriptionPlan' })
@@ -79,15 +79,17 @@ export class ResellerBillingResolver {
     status?: PlanStatus[],
     @Args('includeDeleted', { type: () => Boolean, nullable: true, defaultValue: false })
     includeDeleted?: boolean,
+    @Args('deletedOnly', { type: () => Boolean, nullable: true, defaultValue: false })
+    deletedOnly?: boolean,
     @Args('first', { type: () => Int, nullable: true, defaultValue: 20 }) first?: number,
     @Args('after', { nullable: true }) after?: string,
   ) {
-    if (includeDeleted && !ability.can('delete', 'SubscriptionPlan')) {
+    if ((includeDeleted || deletedOnly) && !ability.can('delete', 'SubscriptionPlan')) {
       throw new BusinessException(ErrorCode.FORBIDDEN, 'Not allowed to see deleted plans');
     }
     const { items } = await this.planService.listPlans(rid(user), {
       statuses: status ?? [PlanStatus.ACTIVE],
-      includeDeleted: includeDeleted ?? false,
+      deleted: deletedOnly ? 'only' : includeDeleted ? 'included' : 'none',
       first: first ?? 20,
       after,
     });
