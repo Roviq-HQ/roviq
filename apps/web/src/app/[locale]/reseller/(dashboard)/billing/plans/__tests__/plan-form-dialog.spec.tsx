@@ -169,6 +169,27 @@ describe('PlanFormDialog', () => {
     expect(createPlanMock.mock.calls[0][0].variables.input.code).toBe('PRO_PLAN_2026');
   });
 
+  it('shows the code it made when that code is taken', async () => {
+    createPlanMock.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        data: null,
+        errors: [{ message: 'rejected', extensions: { code: 'PLAN_CODE_DUPLICATE' } }],
+      }),
+    );
+    renderWithProviders(<PlanFormDialog open={true} onOpenChange={() => {}} plan={null} />, {
+      messages,
+    });
+
+    const [nameEn] = screen.getAllByPlaceholderText(/e\.g\. pro plan/i);
+    await userEvent.type(nameEn as HTMLElement, 'Pro');
+    await userEvent.click(screen.getByTestId('billing-plan-submit-btn'));
+
+    expect(await screen.findByTestId('billing-plan-code-error')).toHaveTextContent(
+      billingMessages.errors.PLAN_CODE_DUPLICATE,
+    );
+    expect(screen.getByTestId('billing-plan-code-input')).toHaveValue('PRO');
+  });
+
   describe('server rejection on create', () => {
     function rejection(code: string) {
       return new CombinedGraphQLErrors({

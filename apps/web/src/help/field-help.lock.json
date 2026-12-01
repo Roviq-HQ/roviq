@@ -432,35 +432,35 @@
     }
   },
   "resellerBilling.plan.amount": {
-    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
+    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da"
     }
   },
   "resellerBilling.plan.code": {
-    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
+    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da"
     }
   },
   "resellerBilling.plan.interval": {
-    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
+    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da"
     }
   },
   "resellerBilling.plan.limits": {
-    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
+    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
     "targets": {
       "apps/api-gateway/src/files/file.service.ts#FileService.assertWithinQuota": "ec4d098e8d518827",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da",
       "libs/backend/entitlements/src/entitlement.service.ts#EntitlementService.checkLimit": "eb6aa5ac8ea55e18"
     }
   },
   "resellerBilling.plan.trialDays": {
-    "reviewedReason": "a blank plan code is now accepted and made from the English name; this field's help does not speak of it and still holds",
+    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "c44f79c577fefc75",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da",
       "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "8d8f10433aee3951"
     }
   },
@@ -503,10 +503,10 @@
     }
   },
   "resellerBilling.subscriptionActions.proration": {
-    "reviewedReason": "the change keeps the plan left behind in metadata; the proration and that it is not invoiced are unchanged",
+    "reviewedReason": "the status is checked again under a lock before the change; the proration is unchanged",
     "targets": {
       "apps/web/src/app/[locale]/reseller/(dashboard)/billing/subscriptions/change-plan-dialog.tsx": "dd934e13af5ef2b8",
-      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.changePlan": "a16b1340c2b2e677"
+      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.changePlan": "9bf98d54c458598d"
     }
   },
   "resellerBilling.subscriptionActions.reason": {

@@ -220,6 +220,8 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
               .replace(/^_|_$/g, '')
               .slice(0, 50) ||
             'PLAN';
+          // A refused code is shown beside its field, also when it was made here.
+          form.setFieldValue('code', code);
           await createPlan({
             variables: {
               input: {
