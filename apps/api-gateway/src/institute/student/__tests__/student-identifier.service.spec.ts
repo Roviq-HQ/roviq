@@ -121,13 +121,19 @@ describe('StudentIdentifierService', () => {
 
     const result = await run({ identityNumber: ' 2341 2341-2346 ', issuingAuthority: ' UIDAI ' });
 
-    expect(encrypt).toHaveBeenCalledExactlyOnceWith(AADHAAR);
+    expect(encrypt).toHaveBeenCalledExactlyOnceWith(AADHAAR, {
+      tenantId: 'tenant-1',
+      userId: 'student-user',
+      type: 'AADHAAR',
+      keyVersion: 1,
+    });
     expect(fingerprint).toHaveBeenCalledExactlyOnceWith('institute:tenant-1', 'AADHAAR', AADHAAR);
     expect(set).toHaveBeenCalledExactlyOnceWith(access.user, {
       userId: 'student-user',
       type: 'AADHAAR',
       value: {
         valueEncrypted: Buffer.from('sealed'),
+        keyVersion: 1,
         valueHash: 'f'.repeat(64),
         valueMasked: 'XXXX-XXXX-2346',
         valuePlain: null,
@@ -157,6 +163,7 @@ describe('StudentIdentifierService', () => {
     const result = await run({ type: 'APAAR', identityNumber: '1234 5678 9012' });
     expect(set.mock.calls[0]?.[1].value).toEqual({
       valueEncrypted: null,
+      keyVersion: null,
       valueHash: null,
       valueMasked: null,
       valuePlain: '123456789012',

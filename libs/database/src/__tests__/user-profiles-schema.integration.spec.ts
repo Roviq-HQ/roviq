@@ -177,8 +177,7 @@ describe('ROV-151: user_profiles', () => {
 describe('ROV-151: user_identifiers', () => {
   it('encryption roundtrip: encrypt → store → read → decrypt matches original', async () => {
     await inTransaction(async (client) => {
-      // Inline AES-256-GCM encrypt/decrypt matching IdentityCryptoService format.
-      // Integration tests don't use NestJS DI — raw crypto replicates the same wire format.
+      // The byte round trip through the column only: the binding is tested with the service.
       const { createCipheriv, createDecipheriv, randomBytes } = await import('node:crypto');
       const key = randomBytes(32);
       const plaintext = '123456789012';
@@ -195,8 +194,8 @@ describe('ROV-151: user_identifiers', () => {
 
       const identId = 'eeeeeeee-2001-0001-0001-000000000001';
       await client.query(
-        `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, value_hash, value_masked, created_by, updated_by)
-         VALUES ('${SEED.INSTITUTE}', $1, $2, '${UserIdentifierType.AADHAAR}', $3, $4, $5, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+        `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, key_version, value_hash, value_masked, created_by, updated_by)
+         VALUES ('${SEED.INSTITUTE}', $1, $2, '${UserIdentifierType.AADHAAR}', $3, 1, $4, $5, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
         [identId, SEED.USER_ADMIN, packed, hash, masked],
       );
 
@@ -297,8 +296,8 @@ describe('ROV-151: user_identifiers', () => {
     await inTransaction(async (client) => {
       const err = await client
         .query(
-          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, value_hash, value_masked, value_plain, created_by, updated_by)
-           VALUES ('${SEED.INSTITUTE}', $1, $2, $3, '\\x00', $4, 'XXXX-XXXX-2346', '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, key_version, value_hash, value_masked, value_plain, created_by, updated_by)
+           VALUES ('${SEED.INSTITUTE}', $1, $2, $3, '\\x00', 1, $4, 'XXXX-XXXX-2346', '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
           [
             'eeeeeeee-2006-0001-0001-000000000001',
             SEED.USER_ADMIN,

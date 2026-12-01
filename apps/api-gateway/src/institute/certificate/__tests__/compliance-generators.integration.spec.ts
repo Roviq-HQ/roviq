@@ -317,6 +317,7 @@ describe.skipIf(!hasTestDb)('Compliance export generators (integration)', () => 
           tenantId: instA.tenantId,
           type: 'AADHAAR',
           valueEncrypted: Buffer.from('not-real-ciphertext'),
+          keyVersion: 1,
           valueHash: 'f'.repeat(64),
           valueMasked: AADHAAR_MASKED,
           ...BY,

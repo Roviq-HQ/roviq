@@ -151,13 +151,13 @@ Tested in `libs/database/src/__tests__/grievances.integration.spec.ts`, each att
 
 Tested in `libs/database/src/__tests__/user-identifiers.integration.spec.ts`, each attempted:
 
-- `roviq_app` reads and writes its own institute's identity numbers only, cannot move one to another person, type or institute, and cannot delete one. The reseller and person roles hold no privilege on the table or its view.
-- For every role, a number is added only for a person with a membership row in the institute; an ended membership counts, and the check runs on insert. Two live rows of an institute cannot hold the same Aadhaar or PAN.
+- `roviq_app` reads and writes its own institute's identity numbers only, cannot move one to another person, type or institute, and cannot delete one. It writes `value_encrypted` and cannot read it, from the table or the view. The reseller and person roles hold no privilege on the table or its view.
+- For every role, a number is added only for, or moved only to, a person with a membership row in the institute; an ended membership counts. A live row has a value and a removed row has none; a key version comes with an encrypted value and not without one. Two live rows of an institute cannot hold the same Aadhaar or PAN.
 
 Tested in `libs/database/src/__tests__/user-documents-addresses.integration.spec.ts`, each attempted:
 
 - `roviq_app` reads its own institute's documents, pages and addresses only, also for a person of two institutes; it writes documents and pages of its own, cannot move one to another person, type, institute, document or file, and cannot delete one. The reseller and person roles hold no privilege on them or their views.
-- For every role that may write one, a document or address is added only for a person with a membership row in the institute; an ended membership counts, and the check runs on insert. A page names a document of its own institute and not a file of another one; `same-tenant-foreign-keys.integration.spec.ts` attempts both keys, a file of none included. `user-profiles-schema.integration.spec.ts` refuses a second address of a type for an institute and person, and accepts it in another institute.
+- For every role that may write one, a document or address is added only for, or moved only to, a person with a membership row in the institute; an ended membership counts. A page names a document of its own institute and not a file of another one; `same-tenant-foreign-keys.integration.spec.ts` attempts both keys, a file of none included. `user-profiles-schema.integration.spec.ts` refuses a second address of a type for an institute and person, and accepts it in another institute.
 
 Tested in `libs/database/src/__tests__/data-retention.integration.spec.ts`, each attempted:
 

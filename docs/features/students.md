@@ -67,7 +67,9 @@ of the same person neither reads them nor learns that they exist.
 
 - **Aadhaar and PAN** are stored encrypted (`IDENTITY_ENCRYPTION_KEY`) with a keyed fingerprint and a
   mask: `XXXX-XXXX-2346`, `XXXXXX234F`. No operation returns the full number, and nothing in the
-  gateway decrypts it. The other types are stored and shown readable.
+  gateway decrypts it. The stored value is bound to the institute, the person and the type, and names
+  the version of the key that sealed it: moved to another row it does not open. The institute's
+  database role writes it and cannot read it. The other types are stored and shown readable.
 - **Reading** follows the student's row rule and needs the `identifiers` field of `Student`
   (`FORBIDDEN`): a role whose rule lists its fields, such as the nurse and the receptionist, does not
   hold it. Aadhaar and PAN are left out for a caller without the `aadhaar` or `pan` field. Family,
@@ -86,8 +88,11 @@ of the same person neither reads them nor learns that they exist.
   `IDENTIFIER_INVALID` for a wrong format, `IDENTIFIER_CHECKSUM_INVALID` for a wrong Aadhaar check
   digit. The web form applies the same rules.
 - One person in an institute has an Aadhaar or PAN: a second one gets `IDENTIFIER_ALREADY_USED`, which
-  names nobody. A removed number is free again. Deleting a student keeps the number taken: restore the
-  student, remove the number, delete again.
+  names nobody. Deleting a student keeps the number taken: restore the student, remove the number,
+  delete again.
+- Removing a number clears it and frees it. The row stays as the record of the removal: who removed it
+  and when, the type, "Issued by" and the dates. A number recorded
+  afterwards is a new row: the application does not fill a removed one.
 - Setting a type that is already recorded replaces it; it is then unverified. "Issued by" and the dates
   stay when they are left out, and null clears them.
 - The typed number and "Issued by" are masked in the audit log, and no error text or log line carries

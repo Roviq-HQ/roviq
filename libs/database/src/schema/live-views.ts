@@ -336,8 +336,34 @@ export const userDocumentFilesLive = liveView('user_document_files_live').as((qb
 export const userDocumentsLive = liveView('user_documents_live').as((qb) =>
   qb.select().from(userDocuments).where(isNull(userDocuments.deletedAt)),
 );
+// No value_encrypted: the institute role holds no read on it.
 export const userIdentifiersLive = liveView('user_identifiers_live').as((qb) =>
-  qb.select().from(userIdentifiers).where(isNull(userIdentifiers.deletedAt)),
+  qb
+    .select({
+      id: userIdentifiers.id,
+      userId: userIdentifiers.userId,
+      type: userIdentifiers.type,
+      keyVersion: userIdentifiers.keyVersion,
+      valueHash: userIdentifiers.valueHash,
+      valuePlain: userIdentifiers.valuePlain,
+      valueMasked: userIdentifiers.valueMasked,
+      issuingAuthority: userIdentifiers.issuingAuthority,
+      validFrom: userIdentifiers.validFrom,
+      validTo: userIdentifiers.validTo,
+      isVerified: userIdentifiers.isVerified,
+      verifiedAt: userIdentifiers.verifiedAt,
+      verifiedBy: userIdentifiers.verifiedBy,
+      tenantId: userIdentifiers.tenantId,
+      createdAt: userIdentifiers.createdAt,
+      createdBy: userIdentifiers.createdBy,
+      updatedAt: userIdentifiers.updatedAt,
+      updatedBy: userIdentifiers.updatedBy,
+      deletedAt: userIdentifiers.deletedAt,
+      deletedBy: userIdentifiers.deletedBy,
+      version: userIdentifiers.version,
+    })
+    .from(userIdentifiers)
+    .where(isNull(userIdentifiers.deletedAt)),
 );
 export const studentGuardianLinksLive = liveView('student_guardian_links_live').as((qb) =>
   qb.select().from(studentGuardianLinks).where(isNull(studentGuardianLinks.deletedAt)),

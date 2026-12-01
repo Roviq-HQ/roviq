@@ -157,9 +157,10 @@ describe('IdentityCryptoService.fingerprint', () => {
   });
 
   it('should leave encryption as it was: the same service still opens what it sealed', () => {
-    const sealed = service.encrypt(NUMBER);
+    const binding = { tenantId: 'tenant', userId: 'user', type: 'AADHAAR', keyVersion: 1 };
+    const sealed = service.encrypt(NUMBER, binding);
     service.fingerprint(SCOPE, 'AADHAAR', NUMBER);
-    expect(service.decrypt(sealed)).toBe(NUMBER);
+    expect(service.decrypt(sealed, binding)).toBe(NUMBER);
     expect(sealed.toString('hex')).not.toContain(service.fingerprint(SCOPE, 'AADHAAR', NUMBER));
   });
 });

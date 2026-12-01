@@ -230,6 +230,12 @@ export class StudentIdentifierDrizzleRepository extends StudentIdentifierReposit
       tx
         .update(userIdentifiers)
         .set({
+          // In the same statement: no removed row ever holds a number.
+          valueEncrypted: null,
+          keyVersion: null,
+          valueHash: null,
+          valueMasked: null,
+          valuePlain: null,
           deletedAt: new Date(),
           deletedBy: ctx.userId,
           updatedBy: ctx.userId,

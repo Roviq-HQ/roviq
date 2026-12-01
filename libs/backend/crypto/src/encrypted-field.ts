@@ -11,6 +11,21 @@ const AUTH_TAG_LENGTH = 16;
  */
 const FINGERPRINT_KEY_INFO = 'roviq:identifier-fingerprint:v1';
 
+/** The version of `IDENTITY_ENCRYPTION_KEY`, stored beside every value it sealed. */
+export const IDENTITY_KEY_VERSION = 1;
+
+/** Where an encrypted identity number belongs. It opens with the same four values only. */
+export interface IdentityBinding {
+  tenantId: string;
+  userId: string;
+  /** The identifier type, such as `AADHAAR`. */
+  type: string;
+  keyVersion: number;
+}
+
+/** Nothing is authenticated beside the value itself. */
+const NO_BOUND_DATA = Buffer.alloc(0);
+
 /** Reads a 64-character hex key (32 bytes) from the environment; refuses any other shape. */
 function readKey(config: ConfigService, name: string): Buffer {
   return parseKey(config.getOrThrow<string>(name), name);
@@ -26,21 +41,26 @@ function parseKey(hexKey: string, name: string): Buffer {
   return Buffer.from(hexKey, 'hex');
 }
 
-/** AES-256-GCM; the result is `IV (12B) + authTag (16B) + ciphertext`. */
-function seal(key: Buffer, plaintext: string): Buffer {
+/**
+ * AES-256-GCM; the result is `IV (12B) + authTag (16B) + ciphertext`. `boundData` is not stored:
+ * opening needs the same bytes again.
+ */
+function seal(key: Buffer, plaintext: string, boundData: Buffer): Buffer {
   const iv = randomBytes(IV_LENGTH);
   const cipher = createCipheriv(ALGORITHM, key, iv, { authTagLength: AUTH_TAG_LENGTH });
+  cipher.setAAD(boundData);
   const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), encrypted]);
 }
 
-function open(key: Buffer, packed: Buffer): string {
+function open(key: Buffer, packed: Buffer, boundData: Buffer): string {
   const iv = packed.subarray(0, IV_LENGTH);
   const authTag = packed.subarray(IV_LENGTH, IV_LENGTH + AUTH_TAG_LENGTH);
   const ciphertext = packed.subarray(IV_LENGTH + AUTH_TAG_LENGTH);
   // The tag length is fixed: without it Node accepts a tag cut down to 4 bytes.
   const decipher = createDecipheriv(ALGORITHM, key, iv, { authTagLength: AUTH_TAG_LENGTH });
   decipher.setAuthTag(authTag);
+  decipher.setAAD(boundData);
   return decipher.update(ciphertext, undefined, 'utf8') + decipher.final('utf8');
 }
 
@@ -64,6 +84,21 @@ function encodeParts(parts: readonly string[]): Buffer {
   );
 }
 
+function requireNonEmpty(operation: string, parts: Readonly<Record<string, string>>): void {
+  for (const [name, part] of Object.entries(parts)) {
+    if (part.length === 0) throw new Error(`${operation}: the ${name} is empty`);
+  }
+}
+
+/** The bytes that tie a value to its row; refuses a key version there is no key for. */
+function boundDataOf({ tenantId, userId, type, keyVersion }: IdentityBinding): Buffer {
+  if (keyVersion !== IDENTITY_KEY_VERSION) {
+    throw new Error(`Unknown identity key version ${keyVersion}`);
+  }
+  requireNonEmpty('identity binding', { tenantId, userId, type });
+  return encodeParts([tenantId, userId, type, String(keyVersion)]);
+}
+
 /**
  * Encrypts identity fields (Aadhaar, PAN) with the key in `IDENTITY_ENCRYPTION_KEY`, and
  * fingerprints them with a second key derived from it.
@@ -85,12 +120,13 @@ export class IdentityCryptoService {
     this.fingerprintKey = deriveKey(this.key, FINGERPRINT_KEY_INFO);
   }
 
-  encrypt(plaintext: string): Buffer {
-    return seal(this.key, plaintext);
+  encrypt(plaintext: string, binding: IdentityBinding): Buffer {
+    return seal(this.key, plaintext, boundDataOf(binding));
   }
 
-  decrypt(packed: Buffer): string {
-    return open(this.key, packed);
+  /** Throws when the value was sealed for another institute, person, type or key version. */
+  decrypt(packed: Buffer, binding: IdentityBinding): string {
+    return open(this.key, packed, boundDataOf(binding));
   }
 
   /**
@@ -104,13 +140,7 @@ export class IdentityCryptoService {
    * The caller normalises the value first; nothing is trimmed or case-folded here.
    */
   fingerprint(scope: string, type: string, normalizedValue: string): string {
-    for (const [name, part] of [
-      ['scope', scope],
-      ['type', type],
-      ['value', normalizedValue],
-    ] as const) {
-      if (part.length === 0) throw new Error(`fingerprint: the ${name} is empty`);
-    }
+    requireNonEmpty('fingerprint', { scope, type, value: normalizedValue });
     return createHmac('sha256', this.fingerprintKey)
       .update(encodeParts([scope, type, normalizedValue]))
       .digest('hex');
@@ -130,10 +160,10 @@ export class MessagingTokenCipher {
   }
 
   encrypt(token: string): Buffer {
-    return seal(this.key, token);
+    return seal(this.key, token, NO_BOUND_DATA);
   }
 
   decrypt(packed: Buffer): string {
-    return open(this.key, packed);
+    return open(this.key, packed, NO_BOUND_DATA);
   }
 }

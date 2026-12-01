@@ -1,7 +1,8 @@
 /**
  * The database rules on `user_identifiers` (identity numbers an institute records), attempted as
  * each role: the institute boundary, what the institute role may change, that a number belongs to
- * a person of the institute, and that one Aadhaar or PAN names one person in an institute.
+ * a person of the institute, that one Aadhaar or PAN names one person in an institute, and that a
+ * removed row holds no value.
  */
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
@@ -75,8 +76,37 @@ const APAAR = `INSERT INTO user_identifiers
     (tenant_id, user_id, type, value_plain, created_by, updated_by)
   VALUES ($1, $2, 'APAAR', $3, $4, $4) RETURNING id`;
 const SEALED = `INSERT INTO user_identifiers
-    (tenant_id, user_id, type, value_encrypted, value_hash, value_masked, created_by, updated_by)
-  VALUES ($1, $2, $3, '\\x00', $4, 'XXXX-XXXX-2346', $5, $5) RETURNING id`;
+    (tenant_id, user_id, type, value_encrypted, key_version, value_hash, value_masked, created_by,
+     updated_by)
+  VALUES ($1, $2, $3, '\\x00', 1, $4, 'XXXX-XXXX-2346', $5, $5) RETURNING id`;
+const CLEARED =
+  'value_encrypted = NULL, key_version = NULL, value_hash = NULL, value_masked = NULL, value_plain = NULL';
+const REMOVE = `UPDATE user_identifiers SET ${CLEARED}, deleted_at = now() WHERE id = $1`;
+const VALUE_RULE = /chk_identifier_value/;
+const HASH = 'a'.repeat(64);
+const EVERY_COLUMN_BUT_THE_VALUE = [
+  'created_at',
+  'created_by',
+  'deleted_at',
+  'deleted_by',
+  'id',
+  'is_verified',
+  'issuing_authority',
+  'key_version',
+  'tenant_id',
+  'type',
+  'updated_at',
+  'updated_by',
+  'user_id',
+  'valid_from',
+  'valid_to',
+  'value_hash',
+  'value_masked',
+  'value_plain',
+  'verified_at',
+  'verified_by',
+  'version',
+];
 
 const apaar = async (
   client: pg.PoolClient,
@@ -107,7 +137,7 @@ describe('user_identifiers: the institute role', () => {
       expect(replaced.rowCount).toBe(1);
       expect(await read()).toEqual([{ value_plain: '210987654321' }]);
       const removed = await client.query(
-        'UPDATE user_identifiers SET deleted_at = now(), deleted_by = $2 WHERE id = $1',
+        `UPDATE user_identifiers SET ${CLEARED}, deleted_at = now(), deleted_by = $2 WHERE id = $1`,
         [id, own.second],
       );
       expect(removed.rowCount).toBe(1);
@@ -199,6 +229,232 @@ describe('user_identifiers: the institute role', () => {
   });
 });
 
+describe('user_identifiers: the encrypted value', () => {
+  const sealed = async (client: pg.PoolClient, own: Institute) =>
+    (await client.query<{ id: string }>(SEALED, [own.tenantId, own.first, 'AADHAAR', HASH, SYSTEM]))
+      .rows[0].id;
+
+  it('should be written, replaced and cleared by the institute role, and not read', async () => {
+    await inRolledBackTx(pool, async (client) => {
+      const own = await createInstitute(client);
+      await asInstitute(client, own.tenantId);
+      const id = await sealed(client, own);
+      for (const statement of [
+        'SELECT value_encrypted FROM user_identifiers',
+        'SELECT * FROM user_identifiers',
+        'SELECT id FROM user_identifiers WHERE value_encrypted IS NOT NULL',
+        'UPDATE user_identifiers SET version = version + 1 RETURNING value_encrypted',
+        "UPDATE user_identifiers SET issuing_authority = encode(value_encrypted, 'hex')",
+        'UPDATE user_identifiers SET version = 9 WHERE value_encrypted IS NOT NULL',
+      ]) {
+        await expectRefused(client, DENIED, statement);
+      }
+      await expectRefused(
+        client,
+        /column "value_encrypted" does not exist/,
+        'SELECT value_encrypted FROM user_identifiers_live',
+      );
+      const replaced = await client.query(
+        `UPDATE user_identifiers
+            SET value_encrypted = '\\x01', key_version = 1, value_hash = $2, value_masked = 'XXXX-XXXX-2347'
+          WHERE id = $1 RETURNING id, value_masked`,
+        [id, 'b'.repeat(64)],
+      );
+      expect(replaced.rows).toEqual([{ id, value_masked: 'XXXX-XXXX-2347' }]);
+      const listed = await client.query(
+        'SELECT key_version, value_hash FROM user_identifiers_live WHERE id = $1',
+        [id],
+      );
+      expect(listed.rows).toEqual([{ key_version: 1, value_hash: 'b'.repeat(64) }]);
+      expect((await client.query(REMOVE, [id])).rowCount).toBe(1);
+      expect((await client.query('SELECT id FROM user_identifiers_live')).rows).toEqual([]);
+    });
+  });
+
+  it('should leave the institute role every other column, in the table and in the view', async () => {
+    await inRolledBackTx(pool, async (client) => {
+      for (const relation of ['user_identifiers', 'user_identifiers_live']) {
+        const readable = await client.query<{ name: string }>(
+          `SELECT attname::text AS name FROM pg_attribute
+            WHERE attrelid = $1::regclass AND attnum > 0 AND NOT attisdropped
+              AND has_column_privilege('roviq_app', attrelid, attnum, 'SELECT')
+            ORDER BY attname`,
+          [relation],
+        );
+        expect(readable.rows.map(({ name }) => name).sort()).toEqual(EVERY_COLUMN_BUT_THE_VALUE);
+      }
+    });
+  });
+
+  it('should carry its key version, and no other row one', async () => {
+    await inRolledBackTx(pool, async (client) => {
+      const own = await createInstitute(client);
+      const id = await sealed(client, own);
+      const plain = await apaar(client, own.tenantId, own.first);
+      for (const enter of [
+        () => asInstitute(client, own.tenantId),
+        () => become(client, 'roviq_admin'),
+      ]) {
+        await enter();
+        await expectRefused(
+          client,
+          /chk_identifier_key_version/,
+          'UPDATE user_identifiers SET key_version = NULL WHERE id = $1',
+          [id],
+        );
+        await expectRefused(
+          client,
+          /chk_identifier_key_version/,
+          'UPDATE user_identifiers SET key_version = 1 WHERE id = $1',
+          [plain],
+        );
+      }
+    });
+  });
+});
+
+describe('user_identifiers: a removed row holds no value', () => {
+  const roles: [string, (client: pg.PoolClient, tenantId: string) => Promise<void>][] = [
+    ['roviq_app', asInstitute],
+    ['roviq_admin', (client) => become(client, 'roviq_admin')],
+  ];
+
+  it.each(roles)('should refuse a removal that keeps a value, as %s', async (_role, enter) => {
+    await inRolledBackTx(pool, async (client) => {
+      const own = await createInstitute(client);
+      await enter(client, own.tenantId);
+      const sealed = (
+        await client.query<{ id: string }>(SEALED, [
+          own.tenantId,
+          own.first,
+          'AADHAAR',
+          HASH,
+          SYSTEM,
+        ])
+      ).rows[0].id;
+      const plain = await apaar(client, own.tenantId, own.first);
+      for (const [id, values] of [
+        [
+          sealed,
+          [
+            'value_encrypted = NULL, key_version = NULL',
+            'value_hash = NULL',
+            'value_masked = NULL',
+          ],
+        ],
+        [plain, ['value_plain = NULL']],
+      ] as const) {
+        // Each value column in turn is the one that stays.
+        for (const kept of values) {
+          const cleared = values.filter((value) => value !== kept);
+          await expectRefused(
+            client,
+            VALUE_RULE,
+            `UPDATE user_identifiers SET ${[...cleared, 'deleted_at = now()'].join(', ')} WHERE id = $1`,
+            [id],
+          );
+        }
+        expect((await client.query(REMOVE, [id])).rowCount).toBe(1);
+        // Neither filled again nor brought back without a value.
+        await expectRefused(
+          client,
+          VALUE_RULE,
+          "UPDATE user_identifiers SET value_plain = '1' WHERE id = $1",
+          [id],
+        );
+        await expectRefused(
+          client,
+          id === sealed ? /chk_identifier_sensitive_encrypted/ : VALUE_RULE,
+          'UPDATE user_identifiers SET deleted_at = NULL WHERE id = $1',
+          [id],
+        );
+      }
+    });
+  });
+
+  it.each(
+    roles,
+  )('should refuse an already removed row that carries a value, as %s', async (_role, enter) => {
+    await inRolledBackTx(pool, async (client) => {
+      const own = await createInstitute(client);
+      await enter(client, own.tenantId);
+      const insert = (columns: string, values: string) =>
+        `INSERT INTO user_identifiers
+           (tenant_id, user_id, type, deleted_at, created_by, updated_by, ${columns})
+         VALUES ($1, $2, $3, now(), $4, $4, ${values})`;
+      const person = [own.tenantId, own.first];
+      for (const [type, columns, values] of [
+        ['AADHAAR', 'value_encrypted, key_version', "'\\x00', 1"],
+        ['AADHAAR', 'value_hash', `'${HASH}'`],
+        ['AADHAAR', 'value_masked', "'XXXX-XXXX-2346'"],
+        ['APAAR', 'value_plain', "'123456789012'"],
+      ]) {
+        await expectRefused(client, VALUE_RULE, insert(columns, values), [...person, type, SYSTEM]);
+      }
+      const cleared = await client.query(insert('value_plain', 'NULL'), [
+        ...person,
+        'APAAR',
+        SYSTEM,
+      ]);
+      expect(cleared.rowCount).toBe(1);
+    });
+  });
+
+  it.each(roles)('should refuse a live row without a value, as %s', async (_role, enter) => {
+    await inRolledBackTx(pool, async (client) => {
+      const own = await createInstitute(client);
+      await enter(client, own.tenantId);
+      const id = await apaar(client, own.tenantId, own.first);
+      await expectRefused(
+        client,
+        VALUE_RULE,
+        `UPDATE user_identifiers SET ${CLEARED} WHERE id = $1`,
+        [id],
+      );
+      await expectRefused(client, VALUE_RULE, APAAR, [own.tenantId, own.second, null, SYSTEM]);
+      await expectRefused(
+        client,
+        /chk_identifier_(sensitive_encrypted|value)/,
+        `INSERT INTO user_identifiers (tenant_id, user_id, type, created_by, updated_by)
+         VALUES ($1, $2, 'AADHAAR', $3, $3)`,
+        [own.tenantId, own.first, SYSTEM],
+      );
+    });
+  });
+});
+
+describe('user_identifiers: a row moved to another person or institute', () => {
+  it('should be refused unless the person is a member there, an ended membership included', async () => {
+    await inRolledBackTx(pool, async (client) => {
+      const own = await createInstitute(client);
+      const other = await createInstitute(client);
+      const id = await apaar(client, own.tenantId, own.first);
+      const refused: [set: string, params: string[]][] = [
+        ['user_id = $2', [other.first]],
+        ['tenant_id = $2', [other.tenantId]],
+        ['tenant_id = $2, user_id = $3', [other.tenantId, own.second]],
+      ];
+      for (const [set, params] of refused) {
+        await expectRefused(
+          client,
+          PERSON_GUARD,
+          `UPDATE user_identifiers SET ${set} WHERE id = $1`,
+          [id, ...params],
+        );
+      }
+      await client.query(
+        'UPDATE memberships SET deleted_at = now(), deleted_by = $3 WHERE user_id = $1 AND tenant_id = $2',
+        [own.second, own.tenantId, SYSTEM],
+      );
+      const moved = await client.query('UPDATE user_identifiers SET user_id = $2 WHERE id = $1', [
+        id,
+        own.second,
+      ]);
+      expect(moved.rowCount).toBe(1);
+    });
+  });
+});
+
 describe('user_identifiers: one number, one person, in one institute', () => {
   it.each([
     'AADHAAR',
@@ -207,7 +463,7 @@ describe('user_identifiers: one number, one person, in one institute', () => {
     await inRolledBackTx(pool, async (client) => {
       const own = await createInstitute(client);
       const other = await createInstitute(client);
-      const hash = 'a'.repeat(64);
+      const hash = HASH;
       const first = (
         await client.query<{ id: string }>(SEALED, [own.tenantId, own.first, type, hash, SYSTEM])
       ).rows[0].id;
@@ -220,7 +476,7 @@ describe('user_identifiers: one number, one person, in one institute', () => {
       ]);
       // Another institute is not told, and a removed number is free again.
       await client.query(SEALED, [other.tenantId, other.first, type, hash, SYSTEM]);
-      await client.query('UPDATE user_identifiers SET deleted_at = now() WHERE id = $1', [first]);
+      await client.query(REMOVE, [first]);
       await client.query(SEALED, [own.tenantId, own.second, type, hash, SYSTEM]);
     });
   });
@@ -231,7 +487,7 @@ describe('user_identifiers: one number, one person, in one institute', () => {
       const id = await apaar(client, own.tenantId, own.first);
       const again = [own.tenantId, own.first, '210987654321', SYSTEM];
       await expectRefused(client, /uq_identifier_user_type/, APAAR, again);
-      await client.query('UPDATE user_identifiers SET deleted_at = now() WHERE id = $1', [id]);
+      await client.query(REMOVE, [id]);
       await client.query(APAAR, again);
     });
   });

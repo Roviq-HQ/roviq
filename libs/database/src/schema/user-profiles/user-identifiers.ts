@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   pgTable,
+  smallint,
   timestamp,
   uniqueIndex,
   uuid,
@@ -42,7 +43,8 @@ export const encryptedBytea = customType<{
  * institute holds its own rows; another institute of the same person cannot read them.
  *
  * Aadhaar and PAN are stored encrypted (AES-256-GCM, `IDENTITY_ENCRYPTION_KEY`) with a mask for
- * display; the other types are stored readable in `value_plain`. The CHECKs hold that split.
+ * display; the other types are stored readable in `value_plain`. A removed row records who removed
+ * what and when, without the number. The CHECKs hold both rules.
  */
 export const userIdentifiers = pgTable(
   'user_identifiers',
@@ -73,8 +75,14 @@ export const userIdentifiers = pgTable(
      */
     type: userIdentifierType('type').notNull(),
 
-    /** AES-256-GCM encrypted value — for Aadhaar, PAN (DPDP Act compliance) */
+    /**
+     * AES-256-GCM encrypted value — for Aadhaar, PAN (DPDP Act compliance). Bound to this row's
+     * institute, person and type (`IdentityBinding`). The institute role writes it and cannot read
+     * it: a query of that role names its columns without this one.
+     */
     valueEncrypted: encryptedBytea('value_encrypted'),
+    /** Version of the key that sealed `value_encrypted`; NULL without one. */
+    keyVersion: smallint('key_version'),
     /**
      * Keyed fingerprint of an encrypted value (`IdentityCryptoService.fingerprint`, 64 hex
      * characters), for finding the same number again inside the institute. Never a plain hash:
@@ -98,21 +106,30 @@ export const userIdentifiers = pgTable(
   },
   (table) => [
     /**
-     * Either the encrypted path (value_encrypted + value_hash + value_masked)
-     * or the plain path (value_plain) must be populated — never both empty.
+     * A live row has the encrypted path (value_encrypted + value_hash + value_masked) or the plain
+     * path (value_plain) — never both empty. A removed row has no value.
      */
     check(
       'chk_identifier_value',
-      sql`(
+      sql`CASE WHEN ${table.deletedAt} IS NULL THEN (
         ${table.valueEncrypted} IS NOT NULL
         AND ${table.valueHash} IS NOT NULL
         AND ${table.valueMasked} IS NOT NULL
-      ) OR ${table.valuePlain} IS NOT NULL`,
+      ) OR ${table.valuePlain} IS NOT NULL
+      ELSE ${table.valueEncrypted} IS NULL
+        AND ${table.valueHash} IS NULL
+        AND ${table.valueMasked} IS NULL
+        AND ${table.valuePlain} IS NULL
+      END`,
+    ),
+    check(
+      'chk_identifier_key_version',
+      sql`(${table.keyVersion} IS NULL) = (${table.valueEncrypted} IS NULL)`,
     ),
     // DPDP: Aadhaar/PAN must never land in value_plain, even if the encrypted path is also set.
     check(
       'chk_identifier_sensitive_encrypted',
-      sql`${table.type} NOT IN ('AADHAAR', 'PAN') OR (
+      sql`${table.deletedAt} IS NOT NULL OR ${table.type} NOT IN ('AADHAAR', 'PAN') OR (
         ${table.valuePlain} IS NULL
         AND ${table.valueEncrypted} IS NOT NULL
         AND ${table.valueHash} IS NOT NULL

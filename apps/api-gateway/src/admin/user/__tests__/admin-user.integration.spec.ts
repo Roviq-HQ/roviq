@@ -143,6 +143,7 @@ describe('Admin user queries (integration)', () => {
           tenantId: instituteA.tenantId,
           type: 'AADHAAR',
           valueEncrypted: Buffer.from('ciphertext'),
+          keyVersion: 1,
           valueHash: 'a'.repeat(64),
           valueMasked: 'XXXX-XXXX-4321',
           isVerified: true,
