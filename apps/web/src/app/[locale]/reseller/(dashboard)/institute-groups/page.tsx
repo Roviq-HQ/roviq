@@ -3,7 +3,7 @@
 import { useAuth } from '@roviq/auth';
 import { GROUP_TYPE_VALUES } from '@roviq/common-types';
 import { extractGraphQLErrorCode } from '@roviq/graphql';
-import { useI18nField } from '@roviq/i18n';
+import { Link, useI18nField } from '@roviq/i18n';
 import {
   Button,
   Can,
@@ -181,9 +181,17 @@ export default function InstituteGroupsPage() {
                     key={String(group.id)}
                     data-testid={resellerGroups.row(String(group.id))}
                   >
-                    <TableCell className="font-medium">{String(group.name ?? '')}</TableCell>
+                    <TableCell className="font-medium">
+                      <Link
+                        href={`/institute-groups/${group.id}`}
+                        className="hover:underline"
+                        data-testid={resellerGroups.link(group.id)}
+                      >
+                        {group.name}
+                      </Link>
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{String(group.code ?? '')}</TableCell>
-                    <TableCell>{String(group.type ?? '')}</TableCell>
+                    <TableCell>{t(`types.${group.type}`)}</TableCell>
                     <TableCell className="font-mono text-xs">
                       {String(group.registrationNumber ?? '\u2014')}
                     </TableCell>
@@ -249,7 +257,7 @@ export default function InstituteGroupsPage() {
                 <SelectContent>
                   {GROUP_TYPE_VALUES.map((gt) => (
                     <SelectItem key={gt} value={gt}>
-                      {gt}
+                      {t(`types.${gt}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>

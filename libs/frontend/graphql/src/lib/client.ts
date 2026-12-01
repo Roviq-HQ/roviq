@@ -236,6 +236,7 @@ export function createApolloClient(config: ApolloClientConfig) {
           adminListResellers: filterCursorPagination(),
           adminListInstitutes: filterCursorPagination(),
           resellerListInstitutes: filterCursorPagination(),
+          resellerListInstituteGroups: filterCursorPagination(),
           resellerListTeamMembers: filterCursorPagination(),
         },
       },

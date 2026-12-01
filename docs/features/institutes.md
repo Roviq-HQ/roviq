@@ -109,6 +109,7 @@ Reseller institute group resolvers in `apps/api-gateway/src/reseller/institute-g
 |----------|-------------|---------------|
 | `resellerCreateInstituteGroup` | `create:InstituteGroup` | full_management |
 | `resellerListInstituteGroups` | `read:InstituteGroup` | all tiers |
+| `resellerGetInstituteGroup` | `read:InstituteGroup` | all tiers |
 
 ### Institute Scope (`@InstituteScope()`, `withTenant()`)
 

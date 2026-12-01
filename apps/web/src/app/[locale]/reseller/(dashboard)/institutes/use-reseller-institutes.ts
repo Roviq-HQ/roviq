@@ -169,7 +169,7 @@ export function useResellerReactivateInstitute() {
 
 const RESELLER_GROUPS_QUERY = gql`
   query ResellerInstituteGroups {
-    resellerListInstituteGroups {
+    resellerListInstituteGroups(filter: { first: 100 }) {
       edges {
         node {
           id

@@ -264,7 +264,28 @@
       "notAllowed": "This institute already belongs to a group you do not manage."
     },
     "managedByPlatform": "Managed by Roviq",
-    "loadFailed": "The groups could not be loaded"
+    "loadFailed": "The groups could not be loaded",
+    "types": {
+      "TRUST": "Trust",
+      "SOCIETY": "Society",
+      "CHAIN": "Chain",
+      "FRANCHISE": "Franchise"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive",
+      "SUSPENDED": "Suspended"
+    },
+    "detail": {
+      "about": "About this group",
+      "institutes": "Your institutes in this group",
+      "managedBy": "Managed by",
+      "you": "Your reseller account",
+      "emptyHint": "Add institutes from the Institute Groups page.",
+      "notFound": "This group was not found",
+      "notFoundHint": "It may have been deleted, or none of your institutes is in it any more. Open Institute Groups to see the groups you have.",
+      "loadFailed": "The group could not be loaded"
+    }
   },
   "users": {
     "title": "Members",
@@ -286,5 +307,19 @@
     }
   },
   "loadFailed": "The institutes could not be loaded",
-  "retry": "Try again"
+  "retry": "Try again",
+  "view": {
+    "label": "View",
+    "list": "List",
+    "grouped": "By group"
+  },
+  "grouped": {
+    "open": "Show the institutes of {group}",
+    "close": "Hide the institutes of {group}",
+    "openPage": "Open the page of {group}",
+    "count": "{count, plural, one {# institute} other {# institutes}}",
+    "empty": "No institutes in this group yet.",
+    "noMatch": "No institute here matches your filters.",
+    "moreGroups": "Show more groups"
+  }
 }

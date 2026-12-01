@@ -382,6 +382,10 @@ export const testIds = {
   // ── Reseller: institute groups page (ROV-290) ─────────────────────────
   resellerGroups: {
     row: (id: string) => `reseller-group-row-${id}`,
+    link: (id: string) => `reseller-group-link-${id}`,
+    detailTitle: 'reseller-group-detail-title',
+    detailProblem: 'reseller-group-detail-problem',
+    detailRetryBtn: 'reseller-group-detail-retry-btn',
     addInstituteBtn: (id: string) => `reseller-group-add-institute-${id}`,
     addInstituteDialog: 'reseller-group-add-institute-dialog',
     addInstituteSelect: 'reseller-group-add-institute-select',
@@ -2158,6 +2162,12 @@ export const testIds = {
     filterDistrict: 'reseller-institutes-filter-district',
     clearFiltersBtn: 'reseller-institutes-clear-filters-btn',
     newGroup: 'reseller-institute-new-group',
+    viewBtn: (view: 'list' | 'grouped') => `reseller-institutes-view-${view}`,
+    groupedView: 'reseller-institutes-grouped',
+    groupToggle: (id: string) => `reseller-institutes-group-toggle-${id}`,
+    groupLink: (id: string) => `reseller-institutes-group-link-${id}`,
+    groupTable: (id: string) => `reseller-institutes-group-table-${id}`,
+    moreGroupsBtn: 'reseller-institutes-more-groups-btn',
     // Create form info popovers
     newFirstAdminFirstName: 'reseller-institute-new-first-admin-first-name',
     newFirstAdminLastName: 'reseller-institute-new-first-admin-last-name',

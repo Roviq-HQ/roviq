@@ -50,8 +50,10 @@ Use these links or the sidebar navigation to move around the portal.
    - **Search** -- type a name or code to filter instantly.
    - **Status** -- filter by Active, Suspended, Pending, etc.
    - **Type** -- filter by institute type (e.g. School, Coaching, Library).
-   - **Group** -- filter by institute group (trust or chain).
-4. Switch to the **Awaiting Approval** tab to see institutes that have been submitted but not yet approved by the platform admin.
+   - **Group** -- filter by institute group (trust or chain), or pick **No group**.
+   - **State** and **District** -- filter by the institute's address.
+4. Choose **By group** to see the institutes under the header of their group. Click a header to open or close it, and the arrow beside it to open the page of the group.
+5. Switch to the **Awaiting Approval** tab to see institutes that have been submitted but not yet approved by the platform admin.
 
 ### Creating a New Institute
 
@@ -66,7 +68,7 @@ Use these links or the sidebar navigation to move around the portal.
    | **Structure Framework** | Choose **NEP (5+3+3+4)** or **Traditional (10+2)**. |
    | **Board** | Select the education board -- CBSE, ICSE, BSEH, RBSE, etc. |
    | **Departments** | Tick the academic departments offered: Pre-Primary, Primary, Upper Primary, Secondary, Senior Secondary. |
-   | **Group** | Optionally assign the institute to an existing group (trust or chain). |
+   | **Group** | Optionally pick one of the groups your reseller account manages (trust or chain). |
 
 3. Under **Contact Details**, add at least one phone number:
    - Select the country code (+91 for India).

@@ -58,10 +58,11 @@ Every GraphQL operation, event and error code of the institute domain. The model
 
 | Query | CASL | Returns |
 |-------|------|---------|
-| `resellerListInstitutes(filter?)` | `read:Institute` | `InstituteConnection` |
+| `resellerListInstitutes(filter?)` | `read:Institute` | `InstituteConnection`, oldest first; filters by search, status, type, group (or none), state and district |
 | `resellerGetInstitute(id)` | `read:Institute` | `InstituteModel` |
 | `resellerInstituteStatistics` | `view_statistics:Institute` | `JSON` |
-| `resellerListInstituteGroups` | `read:InstituteGroup` | `InstituteGroupConnection` — groups the reseller owns or that contain its institutes; `instituteCount` counts only its own |
+| `resellerListInstituteGroups(filter?)` | `read:InstituteGroup` | `InstituteGroupConnection` — groups the reseller owns (only those with `ownedOnly`) or that contain its institutes; `instituteCount` counts only its own |
+| `resellerGetInstituteGroup(id)` | `read:InstituteGroup` | `InstituteGroupModel` — one of those groups |
 
 ### Subscriptions
 

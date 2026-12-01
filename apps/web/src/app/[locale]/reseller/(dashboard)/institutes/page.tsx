@@ -1,7 +1,9 @@
 'use client';
 
+import type { ResellerInstituteFilterInput } from '@roviq/graphql/generated';
 import {
   Button,
+  ButtonGroup,
   Can,
   Empty,
   EmptyDescription,
@@ -15,10 +17,11 @@ import {
   TabsTrigger,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { Building2, Plus, SearchX } from 'lucide-react';
+import { Building2, FolderTree, List, Plus, SearchX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { parseAsString, useQueryState } from 'nuqs';
+import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
+import { GroupedInstitutes } from './_components/grouped-institutes';
 import {
   ResellerInstituteFilters,
   useResellerInstituteFilters,
@@ -27,10 +30,28 @@ import { InstituteList } from './_components/institute-list';
 
 const { resellerInstitutes } = testIds;
 
+const VIEWS = [
+  { value: 'list', Icon: List },
+  { value: 'grouped', Icon: FolderTree },
+] as const;
+
+/** The grouped view splits by group itself; a group in the link belongs to the list view. */
+function withoutGroup({
+  groupId: _group,
+  ungrouped: _none,
+  ...rest
+}: ResellerInstituteFilterInput) {
+  return rest;
+}
+
 export default function ResellerInstitutesPage() {
   const t = useTranslations('resellerInstitutes');
   const router = useRouter();
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'));
+  const [view, setView] = useQueryState(
+    'view',
+    parseAsStringLiteral(['list', 'grouped']).withDefault('list'),
+  );
   const filterState = useResellerInstituteFilters();
 
   return (
@@ -55,11 +76,31 @@ export default function ResellerInstitutesPage() {
         </TabsList>
 
         <TabsContent value="all" className="mt-4 space-y-4">
-          <ResellerInstituteFilters {...filterState} />
-          <InstituteList
-            filter={filterState.queryFilter}
-            emptyState={<NoInstitutes kind={filterState.hasFilters ? 'no_match' : 'none'} />}
-          />
+          <ButtonGroup className="ms-auto" aria-label={t('view.label')}>
+            {VIEWS.map(({ value, Icon }) => (
+              <Button
+                key={value}
+                variant={view === value ? 'secondary' : 'ghost'}
+                size="sm"
+                title={t(`view.${value}`)}
+                aria-pressed={view === value}
+                onClick={() => setView(value)}
+                data-testid={resellerInstitutes.viewBtn(value)}
+              >
+                <Icon aria-hidden="true" className="size-4" />
+                {t(`view.${value}`)}
+              </Button>
+            ))}
+          </ButtonGroup>
+          <ResellerInstituteFilters {...filterState} withGroup={view === 'list'} />
+          {view === 'grouped' ? (
+            <GroupedInstitutes filter={withoutGroup(filterState.queryFilter)} />
+          ) : (
+            <InstituteList
+              filter={filterState.queryFilter}
+              emptyState={<NoInstitutes kind={filterState.hasFilters ? 'no_match' : 'none'} />}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="pending" className="mt-4 space-y-4">
