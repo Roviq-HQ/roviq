@@ -75,6 +75,7 @@ function section(id: string, name: string): Section {
     batchStatus: null,
     capacity: 40,
     classTeacherId: null,
+    classTeacher: null,
     currentStrength: 12,
     endTime: null,
     startTime: null,

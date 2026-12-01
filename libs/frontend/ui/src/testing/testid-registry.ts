@@ -1123,6 +1123,12 @@ export const testIds = {
     sectionDeleteCancelBtn: 'academics-section-delete-cancel-btn',
     sectionDeleteConfirmBtn: 'academics-section-delete-confirm-btn',
     sectionCreateCancelBtn: 'academics-section-create-cancel-btn',
+    // Class teacher: the picker button, or the plain name for a person who may not change it
+    sectionClassTeacher: (sectionId: string) => `academics-section-${sectionId}-class-teacher`,
+    classTeacherSearchInput: 'academics-class-teacher-search-input',
+    classTeacherOption: (membershipId: string) => `academics-class-teacher-option-${membershipId}`,
+    classTeacherRemove: 'academics-class-teacher-remove',
+    classTeacherRetryBtn: 'academics-class-teacher-retry-btn',
     // Subjects
     subjectNewBtn: 'academics-subject-new-btn',
     subjectsTable: 'academics-subjects-table',

@@ -4,8 +4,9 @@ import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { CreateSectionInput } from './dto/create-section.input';
 import { UpdateSectionInput } from './dto/update-section.input';
+import { ClassTeacherModel } from './models/class-teacher.model';
 import { SectionModel } from './models/section.model';
-import type { SectionRecord } from './repositories/types';
+import type { ClassTeacherOption, SectionRecord } from './repositories/types';
 import { SectionService } from './section.service';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
@@ -44,6 +45,15 @@ export class SectionResolver {
     return this.sectionService.findById(id);
   }
 
+  @Query(() => [ClassTeacherModel], {
+    description:
+      'Current staff members who may be a class teacher. A suspended or ended membership is left out.',
+  })
+  @CheckAbility({ action: 'update', subject: 'Section' })
+  async classTeacherOptions(): Promise<ClassTeacherOption[]> {
+    return this.sectionService.findClassTeacherOptions();
+  }
+
   @Mutation(() => SectionModel, {
     description:
       'Create a section. When the parent standard has `streamApplicable=true`, `stream` is required (SS-003).',
@@ -63,7 +73,8 @@ export class SectionResolver {
   }
 
   @Mutation(() => SectionModel, {
-    description: 'Set the class teacher for a section. Returns the updated section.',
+    description:
+      'Set the class teacher for a section: the membership of a current staff member. To remove one, call `updateSection` with `classTeacherId: null`.',
   })
   @CheckAbility({ action: 'update', subject: 'Section' })
   async assignClassTeacher(

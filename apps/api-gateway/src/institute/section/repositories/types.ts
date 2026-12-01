@@ -23,6 +23,13 @@ export interface SectionRecord {
   updatedAt: Date;
 }
 
+/** A staff member who may be a class teacher. */
+export interface ClassTeacherOption {
+  membershipId: string;
+  firstName: I18nContent;
+  lastName: I18nContent | null;
+}
+
 export interface CreateSectionData {
   standardId: string;
   academicYearId: string;

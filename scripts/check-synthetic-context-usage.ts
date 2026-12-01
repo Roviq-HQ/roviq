@@ -97,6 +97,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/management/__tests__/institute-branding-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/management/__tests__/institute-details-scope.integration.spec.ts',
   'apps/api-gateway/src/institute/profile-photo/__tests__/profile-photo-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/institute/section/__tests__/class-teacher.integration.spec.ts',
   'apps/api-gateway/src/institute/section/__tests__/section-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/staff/__tests__/staff-foreign-id.integration.spec.ts',
   // ROV-341: every default role, members holding them and the stored rows read back.

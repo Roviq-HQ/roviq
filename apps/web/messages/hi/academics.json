@@ -39,12 +39,11 @@
   "stream": "धारा",
   "medium": "शिक्षा का माध्यम",
   "shift": "शिफ्ट",
-  "classTeacher": "क्लास अध्यापक",
+  "classTeacher": "क्लास टीचर",
   "capacity": "क्षमता",
   "currentStrength": "वर्तमान संख्या",
   "genderRestriction": "लिंग",
   "room": "रूम",
-  "assignTeacher": "अध्यापक नियुक्त करें",
   "shortName": "संक्षिप्त नाम",
   "boardCode": "बोर्ड कोड",
   "type": "टाइप",
@@ -113,7 +112,8 @@
     "HAS_RECORDED_ASSESSMENTS": "हटा नहीं सकते — मूल्यांकन दर्ज हैं",
     "CONCURRENT_MODIFICATION": "किसी और ने इसे बदल दिया है। कृपया दोबारा लोड करें।",
     "generic": "कुछ गलत हो गया। फिर से कोशिश करें; बार-बार हो तो सहायता से संपर्क करें।",
-    "nameRequired": "नाम लिखें।"
+    "nameRequired": "नाम लिखें।",
+    "MEMBERSHIP_NOT_FOUND": "यह व्यक्ति अब इस संस्थान का स्टाफ नहीं है। पेज रीफ़्रेश करके किसी और को चुनें।"
   },
   "accessDenied": "आपको एकेडमिक संरचना देखने की अनुमति नहीं है।",
   "deleteConfirmTitle": "{name} हटाएँ?",
@@ -122,5 +122,19 @@
   "auditTimeline": "गतिविधि समयरेखा",
   "saveChanges": "परिवर्तन सेव करें",
   "updated": "अपडेट हो गया",
-  "viewTimetable": "टाइमटेबल देखें"
+  "viewTimetable": "टाइमटेबल देखें",
+  "classTeacherPicker": {
+    "title": "क्लास टीचर चुनें",
+    "label": "{section} के क्लास टीचर: {name}",
+    "none": "कोई नहीं",
+    "left": "अब इस संस्थान में नहीं",
+    "search": "नाम से स्टाफ खोजें",
+    "loading": "स्टाफ लोड हो रहा है…",
+    "noMatch": "इस नाम का कोई स्टाफ नहीं मिला।",
+    "loadFailed": "स्टाफ की लिस्ट लोड नहीं हो पाई।",
+    "retry": "फिर से कोशिश करें",
+    "remove": "क्लास टीचर हटाएँ",
+    "assigned": "{name} अब {section} के क्लास टीचर हैं।",
+    "removed": "{section} में अब कोई क्लास टीचर नहीं है।"
+  }
 }

@@ -58,6 +58,7 @@ import { parseAsString, useQueryState } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { ClassTeacherCell } from '../class-teacher-cell';
 import {
   type Section,
   type Standard,
@@ -275,18 +276,10 @@ function SectionsTab({
         );
       },
     }) as ColumnDef<Section, unknown>,
-    sectionColumnHelper.accessor('classTeacherId', {
+    sectionColumnHelper.display({
+      id: 'classTeacher',
       header: t('classTeacher'),
-      cell: ({ getValue }) => {
-        const teacherId = getValue() as string | null;
-        return teacherId ? (
-          <Badge variant="secondary" className="text-[10px]">
-            {t('assignTeacher')}
-          </Badge>
-        ) : (
-          <span className="text-xs text-muted-foreground">&mdash;</span>
-        );
-      },
+      cell: ({ row }) => <ClassTeacherCell section={row.original} />,
     }) as ColumnDef<Section, unknown>,
     sectionColumnHelper.display({
       id: 'strength',

@@ -1,4 +1,5 @@
 import type {
+  ClassTeacherOption,
   CreateSectionData,
   SectionRecord,
   SectionWriteResult,
@@ -15,6 +16,8 @@ export abstract class SectionRepository {
    * caller's institute before the insert.
    */
   abstract create(data: CreateSectionData): Promise<SectionWriteResult>;
+  /** Every current staff member of the institute with an active membership. */
+  abstract findClassTeacherOptions(): Promise<ClassTeacherOption[]>;
   /** Reads a new class teacher under the caller's institute before the update. */
   abstract update(id: string, data: UpdateSectionData): Promise<SectionWriteResult>;
   /** Throws SECTION_HAS_STUDENTS while a live student record points at the section. */

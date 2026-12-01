@@ -44,7 +44,6 @@
   "currentStrength": "Strength",
   "genderRestriction": "Gender",
   "room": "Room",
-  "assignTeacher": "Assign Teacher",
   "shortName": "Short Name",
   "boardCode": "Board Code",
   "type": "Type",
@@ -113,7 +112,8 @@
     "HAS_RECORDED_ASSESSMENTS": "Cannot delete — assessments recorded",
     "CONCURRENT_MODIFICATION": "Someone else modified this. Please refresh.",
     "generic": "Something went wrong. Try again; if it keeps happening, contact support.",
-    "nameRequired": "Enter a name."
+    "nameRequired": "Enter a name.",
+    "MEMBERSHIP_NOT_FOUND": "That person is not a current staff member of this institute. Refresh the page and choose someone else."
   },
   "accessDenied": "You don't have permission to view academic structure.",
   "deleteConfirmTitle": "Delete {name}?",
@@ -122,5 +122,19 @@
   "auditTimeline": "Activity Timeline",
   "saveChanges": "Save Changes",
   "updated": "Updated successfully",
-  "viewTimetable": "View timetable"
+  "viewTimetable": "View timetable",
+  "classTeacherPicker": {
+    "title": "Choose the class teacher",
+    "label": "Class teacher of {section}: {name}",
+    "none": "Not assigned",
+    "left": "No longer at the institute",
+    "search": "Search staff by name",
+    "loading": "Loading staff…",
+    "noMatch": "No staff member with this name.",
+    "loadFailed": "The staff list could not be loaded.",
+    "retry": "Try again",
+    "remove": "Remove class teacher",
+    "assigned": "{name} is now the class teacher of {section}.",
+    "removed": "{section} has no class teacher now."
+  }
 }

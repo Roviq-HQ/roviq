@@ -66,6 +66,11 @@ const SECTIONS_QUERY = gql`
       mediumOfInstruction
       shift
       classTeacherId
+      classTeacher {
+        membershipId
+        firstName
+        lastName
+      }
       room
       capacity
       currentStrength

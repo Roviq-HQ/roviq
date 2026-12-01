@@ -105,8 +105,9 @@ Every operation here acts on the caller's own institute (the tenant in the token
 Every id these mutations take is read under the caller's institute in the write transaction, and a missing row refuses the request before anything is written or emitted:
 
 - `createStandard`: the academic year (`ACADEMIC_YEAR_NOT_FOUND`).
-- `createSection`: the standard (`STANDARD_NOT_FOUND`), the academic year (`ACADEMIC_YEAR_NOT_FOUND`), that the standard belongs to that year (`STANDARD_NOT_FOUND`), then the class teacher's membership (`MEMBERSHIP_NOT_FOUND`).
-- `updateSection`, `assignClassTeacher`: the section (`SECTION_NOT_FOUND`), then the class teacher's membership.
+- `createSection`: the standard (`STANDARD_NOT_FOUND`), the academic year (`ACADEMIC_YEAR_NOT_FOUND`), that the standard belongs to that year (`STANDARD_NOT_FOUND`), then the class teacher (`MEMBERSHIP_NOT_FOUND`).
+- `updateSection`, `assignClassTeacher`: the section (`SECTION_NOT_FOUND`), then the class teacher.
+- A class teacher is the active membership of a current staff member; any other membership answers `MEMBERSHIP_NOT_FOUND`. `updateSection` with `classTeacherId: null` removes one.
 - `createSubject`: each standard and section it names (`STANDARD_NOT_FOUND`, `SECTION_NOT_FOUND`).
 - The four subject link mutations: the subject (`SUBJECT_NOT_FOUND`), then the standard or section.
 
@@ -120,7 +121,8 @@ Every id these mutations take is read under the caller's institute in the write 
 | `activeAcademicYear` | `read:AcademicYear` | `AcademicYearModel?` |
 | `standards(academicYearId)` | `read:Standard` | `[StandardModel]` |
 | `standard(id)` | `read:Standard` | `StandardModel` |
-| `sections(standardId)` | `read:Section` | `[SectionModel]` |
+| `sections(standardId)` | `read:Section` | `[SectionModel]` (`classTeacher` gives the class teacher's name, null once their membership has ended) |
+| `classTeacherOptions` | `update:Section` | `[ClassTeacherModel]`: the staff members who may be a class teacher |
 | `section(id)` | `read:Section` | `SectionModel` |
 | `subjects` | `read:Subject` | `[SubjectModel]` |
 | `subject(id)` | `read:Subject` | `SubjectModel` |

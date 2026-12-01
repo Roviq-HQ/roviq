@@ -1571,6 +1571,15 @@ input ChangeStudentClassInput {
   studentAcademicId: ID!
 }
 
+"""A class teacher, or a staff member who may become one: names only."""
+type ClassTeacherModel {
+  firstName: I18nText!
+  lastName: I18nText
+
+  """Membership id; matches `SectionModel.classTeacherId`."""
+  membershipId: ID!
+}
+
 """Clear one assignment cell."""
 input ClearTimetableEntryInput {
   dayOfWeek: String!
@@ -5002,7 +5011,9 @@ type Mutation {
   """Permanently retire a timetable (→ ARCHIVED)."""
   archiveTimetable(id: ID!): TimetableModel!
 
-  """Set the class teacher for a section. Returns the updated section."""
+  """
+  Set the class teacher for a section: the membership of a current staff member. To remove one, call `updateSection` with `classTeacherId: null`.
+  """
   assignClassTeacher(classTeacherId: ID!, sectionId: ID!): SectionModel!
   assignPlanToInstitute(input: AssignPlanInput!): AssignPlanResult!
 
@@ -6451,6 +6462,11 @@ type Query {
   Whether the caller may view as this user: an active member of the same institute whose every role ranks below the caller. Same rule as impersonateUser.
   """
   canImpersonateUser(targetUserId: String!): Boolean!
+
+  """
+  Current staff members who may be a class teacher. A suspended or ended membership is left out.
+  """
+  classTeacherOptions: [ClassTeacherModel!]!
   coScholasticAreas: [CoScholasticAreaModel!]!
 
   """
@@ -7702,6 +7718,11 @@ type SectionModel {
   academicYearId: String!
   batchStatus: BatchStatus
   capacity: Int
+
+  """
+  The person named by `classTeacherId`; null when none is set or their membership has ended.
+  """
+  classTeacher: ClassTeacherModel
   classTeacherId: String
   createdAt: DateTime!
   currentStrength: Int!
