@@ -84,9 +84,20 @@ export type ResellerSuspendResult =
 
 export type ResellerUnsuspendResult = ResellerNotFound | { kind: 'ok'; record: ResellerRecord };
 
+export interface InstituteAdmins {
+  instituteId: string;
+  membershipIds: string[];
+}
+
 export type ResellerDeleteResult =
   | ResellerNotFound
-  | { kind: 'ok'; record: ResellerRecord; affectedInstituteIds: string[] };
+  | {
+      kind: 'ok';
+      record: ResellerRecord;
+      affectedInstituteIds: string[];
+      /** Per moved institute that has any: the memberships of its active admins. */
+      instituteAdmins: InstituteAdmins[];
+    };
 
 export interface ResellerCounts {
   instituteCount: Map<string, number>;

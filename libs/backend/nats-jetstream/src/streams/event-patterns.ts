@@ -27,6 +27,8 @@ const NOTIFICATION = {
   LEAVE_DECIDED: 'NOTIFICATION.leave.decided',
   // Emitted by notification-service when a sender reaches a level of its daily limit (ROV-331).
   MESSAGING_SENDER_USAGE_REACHED: 'NOTIFICATION.messaging_sender.usage_reached',
+  // Emitted by the gateway after a reseller is deleted, once per institute that moved to Roviq (ROV-294).
+  RESELLER_DELETED: 'NOTIFICATION.reseller.deleted',
   // Emitted by the gateway when a placement takes a section to its optimal strength (ROV-351).
   SECTION_CAPACITY_WARNING: 'NOTIFICATION.section.capacity_warning',
   // Emitted by the gateway when the recipient's device reports that it showed a push.

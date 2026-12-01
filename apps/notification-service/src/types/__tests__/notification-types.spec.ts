@@ -127,6 +127,14 @@ const SAMPLES: { [K in RegularTypeKey]: RegularMessage<K> } = {
       optimal: 40,
     },
   },
+  RESELLER_DELETED: {
+    type: 'RESELLER_DELETED',
+    params: {
+      resellerId: 'reseller-1',
+      resellerName: 'Sunrise Partners',
+      instituteName: { en: 'Saraswati Vidya Mandir', hi: 'सरस्वती विद्या मंदिर' },
+    },
+  },
   MESSAGING_SENDER_USAGE: {
     type: 'MESSAGING_SENDER_USAGE',
     params: {
@@ -348,6 +356,23 @@ describe('regular type copy', () => {
     it('should go by email and in the app only, so it needs no messaging sender', () => {
       expect(channelsOf(REGULAR_TYPES.MESSAGING_SENDER_USAGE.flow)).toEqual(['EMAIL']);
     });
+  });
+
+  it('should say which institute moved, what stays, and whom to contact', () => {
+    const sample = SAMPLES.RESELLER_DELETED;
+
+    expect(composeInApp(sample)).toEqual({
+      title: {
+        en: 'Saraswati Vidya Mandir is now managed directly by Roviq',
+        hi: 'सरस्वती विद्या मंदिर को अब Roviq सीधे सँभालता है',
+      },
+      body: {
+        en: 'Saraswati Vidya Mandir is no longer with Sunrise Partners; Roviq now manages it directly. Nothing changes for your staff, students and guardians: accounts, data and sign-in stay the same. You do not need to do anything. For help or billing questions, contact Roviq support instead of Sunrise Partners. This message is sent once.',
+        hi: 'सरस्वती विद्या मंदिर अब Sunrise Partners के साथ नहीं है; अब Roviq इसे सीधे सँभालता है। आपके स्टाफ़, स्टूडेंट और गार्जियन के लिए कुछ नहीं बदलता: अकाउंट, डेटा और साइन-इन वही रहेंगे। आपको कुछ नहीं करना है। मदद या बिलिंग के सवाल के लिए अब Sunrise Partners की जगह Roviq सपोर्ट से संपर्क करें। यह मैसेज एक बार भेजा जाता है।',
+      },
+      data: { resellerId: 'reseller-1', path: '/institute/billing' },
+    });
+    expect(channelsOf(REGULAR_TYPES.RESELLER_DELETED.flow)).toEqual(['EMAIL', 'PUSH']);
   });
 
   it('should summarise several absences in one digest', () => {

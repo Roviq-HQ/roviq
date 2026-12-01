@@ -150,6 +150,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   // ROV-184: integration fixtures (refresh tokens) for the tenant analytics query.
   'apps/api-gateway/src/admin/monitoring/tenant-analytics/__tests__/tenant-analytics.integration.spec.ts',
   'apps/api-gateway/src/admin/reseller/__tests__/reseller-suspension.integration.spec.ts',
+  'apps/api-gateway/src/admin/reseller/__tests__/reseller-deleted-notice.integration.spec.ts',
   'apps/api-gateway/src/auth/__tests__/email-verification.integration.spec.ts',
   'apps/api-gateway/src/auth/__tests__/institute-status-access.integration.spec.ts',
   'apps/api-gateway/src/institute/section/__tests__/section-strength.integration.spec.ts',
@@ -316,6 +317,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/notification-service/src/__tests__/guardian-order.integration.spec.ts',
   // ROV-351: years, standards, sections and coordinator roles for the capacity warning.
   'apps/notification-service/src/__tests__/section-capacity.integration.spec.ts',
+  'apps/notification-service/src/__tests__/reseller-deleted.integration.spec.ts',
   // ROV-332 event consumer: seen and push-acknowledged events read notification rows by recipient
   'apps/notification-service/src/repositories/flow-arrival.drizzle-repository.ts',
   // ROV-332 integration fixtures: families with phones, device tokens and consent rows

@@ -26,6 +26,8 @@ import type {
   RegularNotificationType,
   SecretNotificationType,
 } from './notification-type';
+import type { ResellerDeletedParams } from './reseller-deleted.type';
+import { resellerDeletedType } from './reseller-deleted.type';
 import type {
   EmailVerificationParams,
   ImpersonationOtpParams,
@@ -56,6 +58,7 @@ export interface RegularParamsMap {
   AUTH_SESSION_REVOKED: AuthSecurityParams;
   BILLING_EVENT: BillingEventParams;
   SECTION_CAPACITY_WARNING: SectionCapacityWarningParams;
+  RESELLER_DELETED: ResellerDeletedParams;
   MESSAGING_SENDER_USAGE: MessagingSenderUsageParams;
 }
 
@@ -103,6 +106,7 @@ export const REGULAR_TYPES: {
   AUTH_SESSION_REVOKED: authSessionRevokedType,
   BILLING_EVENT: billingEventType,
   SECTION_CAPACITY_WARNING: sectionCapacityWarningType,
+  RESELLER_DELETED: resellerDeletedType,
   MESSAGING_SENDER_USAGE: messagingSenderUsageType,
 };
 

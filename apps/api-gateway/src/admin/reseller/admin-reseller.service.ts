@@ -456,9 +456,20 @@ export class AdminResellerService {
     );
     if (result.kind === 'not_found')
       throw new BusinessException(ErrorCode.RESELLER_NOT_FOUND, 'Reseller not found');
-    const { record, affectedInstituteIds } = result;
+    const { record, affectedInstituteIds, instituteAdmins } = result;
     // The repository sets it in the same update that marks the reseller DELETED.
     assert(record.deletedAt, `Deleted reseller ${resellerId} has no deletedAt`);
+
+    // Before anything that can fail: nothing emits these again.
+    for (const { instituteId, membershipIds } of instituteAdmins) {
+      this.eventBus.emit(EVENT_PATTERNS.NOTIFICATION.RESELLER_DELETED, {
+        tenantId: instituteId,
+        resellerId,
+        resellerName: record.name,
+        deletedAt: record.deletedAt.toISOString(),
+        adminMembershipIds: membershipIds,
+      });
+    }
 
     const model = await this.withCounts(record);
     this.eventBus.emit(EVENT_PATTERNS.RESELLER.status_changed, {

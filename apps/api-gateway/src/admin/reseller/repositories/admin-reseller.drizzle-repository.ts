@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   ACTIVITY_EVENT_TYPES,
   BusinessException,
+  DefaultRoles,
   ErrorCode,
   ResellerStatus,
   type ResellerTier,
@@ -14,6 +15,7 @@ import {
   institutes,
   institutesLive,
   mapUniqueViolation,
+  membershipsLive,
   mkAdminCtx,
   provisionResellerSystemRoles,
   resellerMemberships,
@@ -32,6 +34,7 @@ import type {
   AdminResellerListQuery,
   AdminResellerTeamMemberRow,
   CreateResellerData,
+  InstituteAdmins,
   ResellerCounts,
   ResellerDeleteResult,
   ResellerPatch,
@@ -43,6 +46,35 @@ import type {
   ResellerUnsuspendResult,
   ResellerUpdateResult,
 } from './types';
+
+/** The active admins of each institute, as they are in the caller's transaction. */
+async function findInstituteAdmins(
+  tx: DrizzleDB,
+  instituteIds: string[],
+): Promise<InstituteAdmins[]> {
+  if (instituteIds.length === 0) return [];
+  const rows = await tx
+    .select({ instituteId: membershipsLive.tenantId, membershipId: membershipsLive.id })
+    .from(membershipsLive)
+    .innerJoin(rolesLive, eq(rolesLive.id, membershipsLive.roleId))
+    .innerJoin(usersLive, eq(usersLive.id, membershipsLive.userId))
+    .where(
+      and(
+        inArray(membershipsLive.tenantId, instituteIds),
+        eq(membershipsLive.status, 'ACTIVE'),
+        eq(usersLive.status, 'ACTIVE'),
+        // The seeded role, not one an institute named the same.
+        eq(rolesLive.isDefault, true),
+        sql`${rolesLive.name}->>'en' = ${DefaultRoles.InstituteAdmin}`,
+      ),
+    )
+    .orderBy(asc(membershipsLive.createdAt), asc(membershipsLive.id));
+  const byInstitute = new Map<string, string[]>();
+  for (const { instituteId, membershipId } of rows) {
+    byInstitute.set(instituteId, [...(byInstitute.get(instituteId) ?? []), membershipId]);
+  }
+  return [...byInstitute].map(([instituteId, membershipIds]) => ({ instituteId, membershipIds }));
+}
 
 function buildListConditions(query: AdminResellerListQuery): SQL[] {
   const { search, status, tier, isSystem, after } = query;
@@ -340,16 +372,15 @@ export class AdminResellerDrizzleRepository extends AdminResellerRepository {
       if (!reseller) return { kind: 'not_found' };
       check(reseller);
 
-      // Capture affected institutes before reassignment
-      const affectedInstitutes = await tx
-        .select({ id: institutesLive.id })
-        .from(institutesLive)
-        .where(eq(institutesLive.resellerId, resellerId));
-
-      await tx
+      // What the update moved, not what an earlier read saw: none is missed or named twice.
+      const moved = await tx
         .update(institutes)
         .set({ resellerId: defaultResellerId, updatedBy: actorId })
-        .where(eq(institutes.resellerId, resellerId));
+        .where(eq(institutes.resellerId, resellerId))
+        .returning({ id: institutes.id, deletedAt: institutes.deletedAt });
+      const affectedInstituteIds = moved
+        .filter((institute) => institute.deletedAt === null)
+        .map((institute) => institute.id);
 
       const deletedAt = new Date();
 
@@ -389,7 +420,8 @@ export class AdminResellerDrizzleRepository extends AdminResellerRepository {
       return {
         kind: 'ok',
         record: updated,
-        affectedInstituteIds: affectedInstitutes.map((i) => i.id),
+        affectedInstituteIds,
+        instituteAdmins: await findInstituteAdmins(tx, affectedInstituteIds),
       };
     });
   }

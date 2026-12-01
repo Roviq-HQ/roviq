@@ -34,7 +34,8 @@
     "ACCOUNT_SECURITY": "Account security",
     "ACCOUNT": "Account",
     "ACADEMICS": "Classes and sections",
-    "BILLING": "Billing"
+    "BILLING": "Billing",
+    "INSTITUTE": "Institute"
   },
   "types": {
     "ATTENDANCE_ABSENT": "Absent or late",
@@ -55,6 +56,7 @@
     "BILLING_EVENT": "Billing update",
     "unknown": "Other notification",
     "DELIVERY_CANARY": "Delivery check (platform)",
+    "RESELLER_DELETED": "Institute moved to Roviq",
     "MESSAGING_SENDER_USAGE": "Sender near its daily limit (platform)"
   },
   "reasons": {

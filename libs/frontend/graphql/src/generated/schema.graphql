@@ -6164,6 +6164,7 @@ enum NotificationModule {
   ATTENDANCE
   BILLING
   FEE
+  INSTITUTE
   LEAVE
   PLATFORM
 }

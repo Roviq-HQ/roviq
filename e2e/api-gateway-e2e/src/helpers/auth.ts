@@ -259,7 +259,8 @@ export async function loginAsGuardian(): Promise<{
   };
 }
 
-async function loginSingleInstitute(
+/** Login with the credentials of a person who is in one institute only. */
+export async function loginSingleInstitute(
   credentials: { username: string; password: string },
   label: string,
 ): Promise<{ accessToken: string; refreshToken: string; userId: string }> {

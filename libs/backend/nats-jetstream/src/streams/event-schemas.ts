@@ -386,6 +386,16 @@ const NOTIFICATION_SCHEMAS = {
     startDate: calendarDate.optional(),
     endDate: calendarDate.optional(),
   }),
+  // Ids and the old reseller's name: the consumer reads the institute's name and the admins itself.
+  'NOTIFICATION.reseller.deleted': z.object({
+    tenantId: uuid,
+    resellerId: uuid,
+    resellerName: str,
+    // Names this deletion: a reseller that is restored and deleted again is a new one.
+    deletedAt: z.iso.datetime(),
+    // The institute's active admins at the deletion.
+    adminMembershipIds: z.array(uuid).min(1),
+  }),
   'NOTIFICATION.approval.requested': tenantBase.catchall(z.unknown()),
   'NOTIFICATION.approval.resolved': tenantBase.catchall(z.unknown()),
   'NOTIFICATION.attendance.absent': tenantBase.catchall(z.unknown()),
