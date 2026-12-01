@@ -101,6 +101,7 @@ Located in `apps/api-gateway/src/reseller/institute/`:
 | `resellerCreateInstituteRequest` | `create:Institute` | full_management |
 | `resellerListInstitutes` | `read:Institute` | all tiers |
 | `resellerGetInstitute` | `read:Institute` | all tiers |
+| `resellerInstituteAcademicTree` | `read:Standard` | full_management |
 | `resellerSuspendInstitute` | `suspend:Institute` | full_management |
 | `resellerReactivateInstitute` | `activate:Institute` | full_management |
 | `resellerInstituteStatistics` | `view_statistics:Institute` | all tiers |

@@ -60,6 +60,7 @@ Every GraphQL operation, event and error code of the institute domain. The model
 |-------|------|---------|
 | `resellerListInstitutes(filter?)` | `read:Institute` | `InstituteConnection`, oldest first; filters by search, status, type, group (or none), state and district |
 | `resellerGetInstitute(id)` | `read:Institute` | `InstituteModel` |
+| `resellerInstituteAcademicTree(instituteId)` | `read:Standard` | `AcademicTreeModel`: standards, sections and subjects of the active year (else the most recent), read-only; no person and no strength |
 | `resellerInstituteStatistics` | `view_statistics:Institute` | `JSON` |
 | `resellerListInstituteGroups(filter?)` | `read:InstituteGroup` | `InstituteGroupConnection` — groups the reseller owns (only those with `ownedOnly`) or that contain its institutes; `instituteCount` counts only its own |
 | `resellerGetInstituteGroup(id)` | `read:InstituteGroup` | `InstituteGroupModel` — one of those groups |

@@ -122,6 +122,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/subject/__tests__/subject-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/institute/timetable/__tests__/timetable-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/__tests__/reseller-foreign-id.integration.spec.ts',
+  'apps/api-gateway/src/reseller/institute/__tests__/reseller-academic-tree.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-list.integration.spec.ts',
   'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-pages.integration.spec.ts',

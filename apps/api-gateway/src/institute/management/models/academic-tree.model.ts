@@ -3,7 +3,7 @@ import { I18nTextScalar } from '@roviq/nestjs-graphql';
 import GraphQLJSON from 'graphql-type-json';
 
 @ObjectType({
-  description: 'A subject node inside the admin academic-structure tree',
+  description: 'A subject node inside the academic-structure tree',
 })
 export class AcademicTreeSubjectNode {
   @Field(() => ID)
@@ -27,7 +27,7 @@ export class AcademicTreeSubjectNode {
   type!: string;
 }
 
-@ObjectType({ description: 'A section node inside the admin academic-structure tree' })
+@ObjectType({ description: 'A section node inside the academic-structure tree' })
 export class AcademicTreeSectionNode {
   @Field(() => ID)
   id!: string;
@@ -42,7 +42,7 @@ export class AcademicTreeSectionNode {
   stream?: Record<string, unknown> | null;
 }
 
-@ObjectType({ description: 'A standard (grade) node inside the admin academic-structure tree' })
+@ObjectType({ description: 'A standard (grade) node inside the academic-structure tree' })
 export class AcademicTreeStandardNode {
   @Field(() => ID)
   id!: string;
@@ -65,7 +65,7 @@ export class AcademicTreeStandardNode {
 
 @ObjectType({
   description:
-    'Read-only tree of an institute\u2019s academic structure — standards → sections + subjects. Returned by adminGetInstituteAcademicTree. Admin-only view; institute portal owns CRUD.',
+    'Read-only tree of an institute’s academic structure: standards, their sections and subjects. No person and no strength is part of it.',
 })
 export class AcademicTreeModel {
   @Field(() => ID)
@@ -74,7 +74,7 @@ export class AcademicTreeModel {
   @Field(() => String, {
     nullable: true,
     description:
-      'Academic-year id this tree was snapshotted against (current active year when null)',
+      'The academic year the tree was read for: the active one, else the most recent; null when the institute has none.',
   })
   academicYearId?: string | null;
 

@@ -16,7 +16,6 @@ import {
   Can,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   Field,
@@ -33,6 +32,7 @@ import {
   TabsList,
   TabsTrigger,
   Textarea,
+  useAbility,
   useBreadcrumbOverride,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
@@ -52,6 +52,9 @@ import {
   useResellerReactivateInstitute,
   useResellerSuspendInstitute,
 } from '../use-reseller-institutes';
+import { ResellerInstituteAcademicTab } from './academic-tab';
+import { ResellerInstituteAuditTab } from './audit-tab';
+import { ResellerInstituteComplianceTab } from './compliance-tab';
 import { SetupProgress } from './setup-progress';
 import { ResellerInstituteUsersTab } from './users-tab';
 
@@ -70,6 +73,15 @@ const STATUS_COLOR: Record<InstituteStatus, string> = {
   REJECTED: 'line-through opacity-60',
 };
 
+/** Tabs that need a right of their own; the others need only `read Institute`. */
+const TAB_SUBJECT: Record<string, 'Standard' | 'User' | 'AuditLog' | undefined> = {
+  academic: 'Standard',
+  users: 'User',
+  audit: 'AuditLog',
+};
+
+const { resellerInstituteDetail: ids } = testIds;
+
 export default function ResellerInstituteDetailPage() {
   const params = useParams<{ id: string }>();
   const t = useTranslations('resellerInstitutes');
@@ -79,6 +91,11 @@ export default function ResellerInstituteDetailPage() {
   const tCommon = useTranslations('common');
   const resolveI18n = useI18nField();
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('overview'));
+
+  // A link to a tab the viewer may not see opens the overview.
+  const ability = useAbility();
+  const tabSubject = TAB_SUBJECT[activeTab];
+  const shownTab = tabSubject && !ability.can('read', tabSubject) ? 'overview' : activeTab;
 
   const { data, loading, refetch } = useResellerInstitute(params.id);
   const institute = data?.resellerGetInstitute;
@@ -197,15 +214,25 @@ export default function ResellerInstituteDetailPage() {
         />
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={shownTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="overview">{td('tabs.overview')}</TabsTrigger>
-          <TabsTrigger value="academic">{td('tabs.academic')}</TabsTrigger>
-          <TabsTrigger value="compliance">{td('tabs.compliance')}</TabsTrigger>
+          <Can I="read" a="Standard">
+            <TabsTrigger value="academic" data-testid={ids.tab('academic')}>
+              {td('tabs.academic')}
+            </TabsTrigger>
+          </Can>
+          <TabsTrigger value="compliance" data-testid={ids.tab('compliance')}>
+            {td('tabs.compliance')}
+          </TabsTrigger>
           <Can I="read" a="User">
             <TabsTrigger value="users">{td('tabs.users')}</TabsTrigger>
           </Can>
-          <TabsTrigger value="audit">{td('tabs.audit')}</TabsTrigger>
+          <Can I="read" a="AuditLog">
+            <TabsTrigger value="audit" data-testid={ids.tab('audit')}>
+              {td('tabs.audit')}
+            </TabsTrigger>
+          </Can>
         </TabsList>
 
         {/* ── Overview Tab ── */}
@@ -250,7 +277,7 @@ export default function ResellerInstituteDetailPage() {
 
           <FirstAdminCard
             firstAdmin={institute.firstAdmin}
-            testId={testIds.resellerInstituteDetail.firstAdminCard}
+            testId={ids.firstAdminCard}
             labels={{
               title: td('firstAdmin.title'),
               description: td('firstAdmin.description'),
@@ -399,28 +426,15 @@ export default function ResellerInstituteDetailPage() {
         </TabsContent>
 
         {/* ── Academic Tab ── */}
-        <TabsContent value="academic" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{td('academicStructure')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{td('noStandards')}</p>
-            </CardContent>
-          </Card>
-        </TabsContent>
+        <Can I="read" a="Standard">
+          <TabsContent value="academic" className="mt-6">
+            <ResellerInstituteAcademicTab instituteId={institute.id} />
+          </TabsContent>
+        </Can>
 
         {/* ── Compliance Tab ── */}
         <TabsContent value="compliance" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{td('complianceData')}</CardTitle>
-              <CardDescription>{td('complianceDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{td('noComplianceData')}</p>
-            </CardContent>
-          </Card>
+          <ResellerInstituteComplianceTab institute={institute} />
         </TabsContent>
 
         {/* ── Users Tab ── */}
@@ -431,16 +445,11 @@ export default function ResellerInstituteDetailPage() {
         </Can>
 
         {/* ── Audit Tab ── */}
-        <TabsContent value="audit" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{td('tabs.audit')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{td('auditPlaceholder')}</p>
-            </CardContent>
-          </Card>
-        </TabsContent>
+        <Can I="read" a="AuditLog">
+          <TabsContent value="audit" className="mt-6">
+            <ResellerInstituteAuditTab instituteId={institute.id} />
+          </TabsContent>
+        </Can>
       </Tabs>
 
       {/* Action dialog */}

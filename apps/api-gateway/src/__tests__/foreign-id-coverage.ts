@@ -774,6 +774,9 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   resellerListInstitutes: {
     spec: 'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-list.integration.spec.ts',
   },
+  resellerInstituteAcademicTree: {
+    spec: 'apps/api-gateway/src/reseller/institute/__tests__/reseller-academic-tree.integration.spec.ts',
+  },
   resellerReactivateInstitute: {
     spec: 'apps/api-gateway/src/reseller/institute/__tests__/reseller-institute-foreign-id.integration.spec.ts',
   },

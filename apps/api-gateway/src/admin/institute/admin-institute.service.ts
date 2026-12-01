@@ -10,15 +10,15 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { Client, Connection } from '@temporalio/client';
+import { buildAcademicTree } from '../../institute/management/academic-tree';
 import { InstituteService } from '../../institute/management/institute.service';
+import type { AcademicTreeModel } from '../../institute/management/models/academic-tree.model';
 import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
 import type { InstituteRecord } from '../../institute/management/repositories/types';
 import { assertStatusChanged } from '../../institute/management/status-change';
 import { INSTITUTE_SETUP_TASK_QUEUE } from '../../institute/setup/institute-setup.types';
 import type { AdminListInstitutesFilterInput } from './dto/admin-list-institutes-filter.input';
-import type { AcademicTreeModel } from './models/academic-tree.model';
 import { AdminInstituteRepository } from './repositories/admin-institute.repository';
-import type { AcademicTreeSectionRow, AcademicTreeSubjectRow } from './repositories/types';
 
 @Injectable()
 export class AdminInstituteService {
@@ -191,50 +191,7 @@ export class AdminInstituteService {
     await this.instituteService.findById(instituteId);
 
     const rows = await this.adminRepo.findAcademicTreeRows(instituteId);
-    if (rows.academicYearId === null) {
-      return { instituteId, academicYearId: null, standards: [] };
-    }
-    const { academicYearId, standards: standardRows, sections: sectionRows } = rows;
-    const { standardSubjects: stdSubjectRows, subjects: subjectRows } = rows;
-
-    const sectionsByStandard = new Map<string, AcademicTreeSectionRow[]>();
-    for (const s of sectionRows) {
-      const list = sectionsByStandard.get(s.standardId) ?? [];
-      list.push(s);
-      sectionsByStandard.set(s.standardId, list);
-    }
-
-    const subjectsById = new Map(subjectRows.map((s) => [s.id, s]));
-    const subjectsByStandard = new Map<string, AcademicTreeSubjectRow[]>();
-    for (const link of stdSubjectRows) {
-      const subject = subjectsById.get(link.subjectId);
-      if (!subject) continue;
-      const list = subjectsByStandard.get(link.standardId) ?? [];
-      list.push(subject);
-      subjectsByStandard.set(link.standardId, list);
-    }
-
-    return {
-      instituteId,
-      academicYearId,
-      standards: standardRows.map((std) => ({
-        id: std.id,
-        name: std.name as Record<string, string>,
-        department: std.department ?? null,
-        sections: (sectionsByStandard.get(std.id) ?? []).map((sec) => ({
-          id: sec.id,
-          name: sec.name as Record<string, string>,
-          stream: (sec.stream as Record<string, unknown> | null) ?? null,
-        })),
-        subjects: (subjectsByStandard.get(std.id) ?? []).map((sub) => ({
-          id: sub.id,
-          name: sub.name,
-          shortName: sub.shortName ?? null,
-          boardCode: sub.boardCode ?? null,
-          type: sub.type,
-        })),
-      })),
-    };
+    return buildAcademicTree(instituteId, rows);
   }
 
   /** Remove an institute's group assignment. Emits `INSTITUTE.group_removed`. */

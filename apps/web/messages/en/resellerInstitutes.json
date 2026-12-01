@@ -90,12 +90,6 @@
     "affiliationNumber": "Number",
     "affiliationLevel": "Level",
     "affiliationValidUntil": "Valid Until",
-    "academicStructure": "Academic Structure",
-    "noStandards": "No academic structure configured yet.",
-    "complianceData": "Compliance Data",
-    "complianceDescription": "Read-only regulatory data for this institute.",
-    "noComplianceData": "No compliance data available.",
-    "auditPlaceholder": "Audit logs for this institute will be displayed here.",
     "notFound": "Institute not found.",
     "setupProgress": "Setup in progress…",
     "firstAdmin": {
@@ -107,7 +101,58 @@
       "none": "Not recorded",
       "withheld": "This is an existing Roviq account, so its name and mobile number are not shown here."
     },
-    "rejectionNextStep": "Nobody can sign in to this institute. If you still need it, fix what the reason names and send a request with another institute code; this code stays taken."
+    "rejectionNextStep": "Nobody can sign in to this institute. If you still need it, fix what the reason names and send a request with another institute code; this code stays taken.",
+    "retry": "Try again",
+    "academicTab": {
+      "title": "Academic Structure",
+      "description": "Classes, sections and subjects of the current year. Only the institute can change them.",
+      "empty": "No academic structure has been set up yet.",
+      "noDepartment": "Other",
+      "sections": "Sections",
+      "subjects": "Subjects",
+      "noSections": "None yet",
+      "noSubjects": "None yet",
+      "open": "Show {name}",
+      "close": "Hide {name}",
+      "loadFailed": "The academic structure could not be loaded. Check your connection and try again.",
+      "departments": {
+        "PRE_PRIMARY": "Pre-primary",
+        "PRIMARY": "Primary",
+        "UPPER_PRIMARY": "Upper primary",
+        "SECONDARY": "Secondary",
+        "SENIOR_SECONDARY": "Senior secondary"
+      }
+    },
+    "complianceTab": {
+      "title": "Compliance Data",
+      "description": "Codes and affiliations for government and board submissions. Only the institute can change them.",
+      "empty": "The institute has not recorded any code or affiliation yet.",
+      "udise": "UDISE+",
+      "cbse": "CBSE OASIS",
+      "shalaDarpan": "Shala Darpan",
+      "board": "{board} affiliation",
+      "other": "Other registrations",
+      "affiliationNumber": "Affiliation number",
+      "status": "Affiliation status",
+      "level": "Granted level",
+      "validUntil": "Valid until",
+      "notRecorded": "Not recorded",
+      "identifiers": {
+        "UDISE_PLUS": "UDISE+ code",
+        "CBSE_AFFILIATION": "CBSE affiliation number",
+        "CBSE_SCHOOL_CODE": "CBSE institute code",
+        "BSEH_AFFILIATION": "BSEH affiliation number",
+        "RBSE_REGISTRATION": "RBSE registration number",
+        "SOCIETY_REGISTRATION": "Society registration number",
+        "STATE_RECOGNITION": "State recognition number",
+        "SHALA_DARPAN_ID": "Shala Darpan ID"
+      }
+    },
+    "auditTab": {
+      "title": "Audit Log",
+      "description": "What was done in this institute, and what your team did to it. The newest comes first.",
+      "loadFailed": "The audit log could not be loaded. Check your connection and try again."
+    }
   },
   "actions": {
     "suspend": "Suspend",
