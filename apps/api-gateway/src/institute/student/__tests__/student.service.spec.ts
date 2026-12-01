@@ -8,6 +8,8 @@ import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdentityService } from '../../../auth/identity.service';
 import type { FileService } from '../../../files/file.service';
+import type { GuardianRepository } from '../../guardian/repositories/guardian.repository';
+import type { SignInDetailsService } from '../../sign-in-details/sign-in-details.service';
 import type { StudentRepository } from '../repositories/student.repository';
 import { StudentService } from '../student.service';
 import type { StudentReadRepository } from '../student-read.repository';
@@ -91,6 +93,8 @@ describe('StudentService (unit)', () => {
       createMock<IdentityService>(),
       readRepository,
       createMock<FileService>(),
+      createMock<GuardianRepository>(),
+      createMock<SignInDetailsService>(),
     );
   });
 

@@ -2,9 +2,11 @@ import type { AcademicStatus, AppAbility, UserDocumentType } from '@roviq/common
 import type { DeleteProfileResult } from '../../../auth/membership-lifecycle';
 import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
 import type { AdmitStudentData, AdmitStudentResult } from './admit-student';
+import type { AdmitWithGuardianResult } from './admit-with-guardian';
 import type {
   AdmissionClassData,
   AdmissionClassResult,
+  AdmittedGuardianData,
   DeletedStudentRecord,
   FileRecord,
   NewStudentDocumentData,
@@ -25,6 +27,11 @@ export abstract class StudentRepository {
    * enrolment, in one transaction: nothing is written unless all of it is.
    */
   abstract admit(data: AdmitStudentData): Promise<AdmitStudentResult>;
+  /** `admit`, with the student's guardian and their link in the same transaction. */
+  abstract admitWithGuardian(
+    data: AdmitStudentData,
+    guardian: AdmittedGuardianData,
+  ): Promise<AdmitWithGuardianResult>;
 
   /** The student's user id, when the ability's read rules cover the student. */
   abstract findReadableUserId(

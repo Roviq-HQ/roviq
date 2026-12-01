@@ -1,16 +1,8 @@
 'use client';
 
 import { ADMISSION_TYPE_VALUES, GENDER_VALUES, SOCIAL_CATEGORY_VALUES } from '@roviq/common-types';
-import {
-  buildI18nTextSchema,
-  dateSchema,
-  emptyStringToUndefined,
-  phoneSchema,
-  useI18nField,
-  useInstituteLocales,
-  useRouter,
-  zodValidator,
-} from '@roviq/i18n';
+import { extractGraphQLErrorCode } from '@roviq/graphql';
+import { useI18nField, useInstituteLocales, useRouter, zodValidator } from '@roviq/i18n';
 import {
   Button,
   Can,
@@ -20,6 +12,8 @@ import {
   FieldSet,
   I18nField,
   Spinner,
+  setFormSubmitError,
+  setServerFieldError,
   useAppForm,
   useBreadcrumbOverride,
 } from '@roviq/ui';
@@ -32,7 +26,6 @@ import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import {
   type AcademicYearNode,
   useAcademicYearsForStudents,
@@ -40,30 +33,15 @@ import {
   useSectionsForStandard,
   useStandardsForYear,
 } from '../use-students';
+import { GuardianFields } from './guardian-fields';
+import {
+  buildSchema,
+  emptyStudentForm,
+  guardianInput,
+  type StudentFormValues,
+} from './student-form';
 
 const { instituteStudents } = testIds;
-function buildSchema(t: ReturnType<typeof useTranslations>, defaultLocale: string) {
-  return z.object({
-    firstName: buildI18nTextSchema(t('new.errors.firstNameRequired'), defaultLocale),
-    lastName: buildI18nTextSchema(t('new.errors.lastNameRequired'), defaultLocale).optional(),
-    gender: emptyStringToUndefined(z.enum(GENDER_VALUES).optional()),
-    dateOfBirth: emptyStringToUndefined(dateSchema(t('new.errors.dateInvalid')).optional()),
-    phone: emptyStringToUndefined(phoneSchema(t('new.errors.phoneInvalid')).optional()),
-    socialCategory: emptyStringToUndefined(z.enum(SOCIAL_CATEGORY_VALUES).optional()),
-    academicYearId: z.uuid({ error: t('new.errors.academicYearRequired') }),
-    standardId: z.uuid({ error: t('new.errors.standardRequired') }),
-    sectionId: z.uuid({ error: t('new.errors.sectionRequired') }),
-    admissionDate: emptyStringToUndefined(dateSchema(t('new.errors.dateInvalid')).optional()),
-    admissionType: emptyStringToUndefined(z.enum(ADMISSION_TYPE_VALUES).optional()),
-    // Orthogonal to `admissionType` — a transfer or lateral-entry student can
-    // still be under the RTE quota, so the API models this as a boolean.
-    isRteAdmitted: z.boolean().optional(),
-  });
-}
-
-type StudentSchema = ReturnType<typeof buildSchema>;
-type StudentFormValues = z.input<StudentSchema>;
-
 export default function CreateStudentPage() {
   const t = useTranslations('students');
   const { data: yearsData, loading: yearsLoading } = useAcademicYearsForStudents();
@@ -110,20 +88,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
   const schema = React.useMemo(() => buildSchema(t, defaultLocale), [t, defaultLocale]);
   const activeYear = years.find((y) => y.isActive);
   const defaultValues = React.useMemo<StudentFormValues>(
-    () => ({
-      firstName: { en: '' },
-      lastName: undefined,
-      gender: undefined,
-      dateOfBirth: '',
-      phone: '',
-      socialCategory: undefined,
-      academicYearId: activeYear?.id ?? '',
-      standardId: '',
-      sectionId: '',
-      admissionDate: '',
-      admissionType: undefined,
-      isRteAdmitted: false,
-    }),
+    () => emptyStudentForm(activeYear?.id ?? ''),
     [activeYear?.id],
   );
 
@@ -148,6 +113,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
               admissionDate: parsed.admissionDate,
               admissionType: parsed.admissionType,
               isRteAdmitted: parsed.isRteAdmitted,
+              guardian: guardianInput(parsed.guardian),
             },
           },
         });
@@ -156,7 +122,23 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
         const id = result.data?.createStudent.id;
         router.push(id ? `/people/students/${id}` : '/people/students');
       } catch (err) {
-        toast.error(errorCopy(err, t('new.errors.generic')));
+        const code = extractGraphQLErrorCode(err);
+        if (code === 'EMAIL_TAKEN') {
+          setServerFieldError(form, 'guardian.email', errorCopy(err), {
+            alsoClearOnChangeOf: ['guardian.mode'],
+          });
+          return;
+        }
+        if (code === 'GUARDIAN_NOT_FOUND') {
+          setServerFieldError(form, 'guardian.existing', t('new.errors.guardianGone'), {
+            alsoClearOnChangeOf: ['guardian.mode'],
+          });
+          return;
+        }
+        setFormSubmitError(form, {
+          title: t('new.errors.generic'),
+          description: errorCopy(err),
+        });
       }
     },
   });
@@ -394,6 +376,13 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
           </FieldGroup>
         </FieldSet>
 
+        <Can I="create" a="Guardian">
+          <GuardianFields form={form} />
+        </Can>
+
+        <form.AppForm>
+          <form.SubmitError />
+        </form.AppForm>
         <div className="flex items-center justify-end gap-2 print:hidden">
           <Button
             data-testid={instituteStudents.newCancelBtn}

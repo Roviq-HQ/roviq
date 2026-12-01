@@ -16,7 +16,8 @@
     "sections": {
       "personal": "व्यक्तिगत डिटेल्स",
       "contact": "संपर्क",
-      "admission": "एडमिशन और एनरोलमेंट"
+      "admission": "एडमिशन और एनरोलमेंट",
+      "guardian": "अभिभावक"
     },
     "fields": {
       "firstName": "प्रथम नाम",
@@ -30,7 +31,15 @@
       "section": "सेक्शन",
       "admissionDate": "एडमिशन तारीख",
       "admissionType": "एडमिशन टाइप",
-      "isRteAdmitted": "RTE कोटे में एडमिशन"
+      "isRteAdmitted": "RTE कोटे में एडमिशन",
+      "guardian": "अभिभावक",
+      "existingGuardian": "कौन से अभिभावक",
+      "guardianFirstName": "अभिभावक का पहला नाम",
+      "guardianLastName": "अभिभावक का आखिरी नाम",
+      "guardianPhone": "अभिभावक का फ़ोन",
+      "guardianEmail": "अभिभावक का ईमेल",
+      "guardianRelationship": "स्टूडेंट से रिश्ता",
+      "guardianIsPrimary": "मुख्य संपर्क"
     },
     "placeholders": {
       "firstName": "जैसे राजेश",
@@ -41,12 +50,16 @@
       "academicYear": "एकेडमिक ईयर चुनें",
       "standard": "क्लास चुनें",
       "section": "सेक्शन चुनें",
-      "admissionType": "एडमिशन टाइप चुनें"
+      "admissionType": "एडमिशन टाइप चुनें",
+      "guardianRelationship": "रिश्ता चुनें"
     },
     "fieldDescriptions": {
       "dateFormat": "DD/MM/YYYY",
       "phoneFormat": "10-अंकीय भारतीय मोबाइल, देश कोड के बिना सेव किया गया",
-      "isRteAdmitted": "यदि स्टूडेंट को शिक्षा का अधिकार अधिनियम के 25% EWS/DG कोटे के अंतर्गत एडमिशन मिला है तो टिक करें।"
+      "isRteAdmitted": "यदि स्टूडेंट को शिक्षा का अधिकार अधिनियम के 25% EWS/DG कोटे के अंतर्गत एडमिशन मिला है तो टिक करें।",
+      "existingGuardian": "नाम से खोजें।",
+      "guardianSignIn": "साइन-इन की जानकारी यहाँ दिए ईमेल या फ़ोन पर भेजी जाती है। दोनों खाली हों, तो कुछ नहीं भेजा जाता।",
+      "guardianIsPrimary": "इस स्टूडेंट के बारे में संस्थान सबसे पहले इन्हीं से बात करता है।"
     },
     "genders": {
       "MALE": "पुरुष",
@@ -74,7 +87,23 @@
       "lastNameRequired": "कृपया स्टूडेंट का अंतिम नाम दर्ज करें",
       "phoneInvalid": "मान्य 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें",
       "sectionRequired": "सेक्शन ज़रूरी है",
-      "standardRequired": "क्लास ज़रूरी है"
+      "standardRequired": "क्लास ज़रूरी है",
+      "emailInvalid": "सही ईमेल लिखें",
+      "guardianFirstNameRequired": "कृपया अभिभावक का पहला नाम लिखें",
+      "guardianLastNameRequired": "कृपया अभिभावक का आखिरी नाम लिखें",
+      "guardianRelationshipRequired": "कृपया रिश्ता चुनें",
+      "guardianRequired": "कृपया अभिभावक चुनें",
+      "guardianGone": "यह अभिभावक अब इस संस्थान में नहीं हैं। कोई दूसरा चुनें।"
+    },
+    "guardianModes": {
+      "NONE": "बाद में जोड़ें",
+      "NEW": "नए अभिभावक",
+      "EXISTING": "पहले से इस संस्थान में हैं"
+    },
+    "guardianModeDescriptions": {
+      "NONE": "आप स्टूडेंट के पेज से बाद में अभिभावक जोड़ सकते हैं।",
+      "NEW": "अभिभावक का नया रिकॉर्ड बनेगा और इस स्टूडेंट से जुड़ेगा।",
+      "EXISTING": "जैसे यहाँ पढ़ रहे भाई या बहन के माता-पिता।"
     }
   },
   "columns": {
@@ -380,7 +409,8 @@
         "cancel": "कैंसल करें",
         "linked": "अभिभावक को स्टूडेंट से लिंक किया गया",
         "primaryWarning": "एक अन्य अभिभावक पहले से मुख्य संपर्क है। इस अभिभावक को मुख्य बनाने से मौजूदा को बदल दिया जाएगा।",
-        "linkFailed": "अभिभावक को जोड़ा नहीं जा सका"
+        "linkFailed": "अभिभावक को जोड़ा नहीं जा सका",
+        "searchFailed": "अभिभावक लोड नहीं हो सके। अपना इंटरनेट देखें, फिर दोबारा खोजें।"
       },
       "relationships": {
         "FATHER": "पिता",

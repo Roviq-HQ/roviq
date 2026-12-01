@@ -9,6 +9,7 @@ import {
   type AppAbility,
   BusinessException,
   ErrorCode,
+  type GuardianRelationship,
   SocialCategory,
   STUDENT_ACADEMIC_STATE_MACHINE,
   USER_DOCUMENT_TYPE_VALUES,
@@ -19,18 +20,72 @@ import { getRequestContext } from '@roviq/request-context';
 import { IdentityService } from '../../auth/identity.service';
 import type { TenantUserProfileFields } from '../../auth/tenant-user-profile';
 import { FileService } from '../../files/file.service';
-import type { CreateStudentInput } from './dto/create-student.input';
+import { createGuardianAccount } from '../guardian/guardian-account';
+import { GuardianRepository } from '../guardian/repositories/guardian.repository';
+import { SignInDetailsService } from '../sign-in-details/sign-in-details.service';
+import { englishOrFirst } from '../sign-in-details/sign-in-target';
+import type {
+  CreateStudentGuardianInput,
+  CreateStudentInput,
+  NewStudentGuardianInput,
+} from './dto/create-student.input';
 import type { StudentFilterInput } from './dto/student-filter.input';
 import type { UpdateStudentInput } from './dto/update-student.input';
 import type { StudentModel } from './models/student.model';
 import type { StudentDocumentModel } from './models/student-document.model';
-import type { AdmitStudentResult } from './repositories/admit-student';
+import type { AdmitStudentData } from './repositories/admit-student';
+import type { AdmitWithGuardianResult } from './repositories/admit-with-guardian';
 import { StudentRepository } from './repositories/student.repository';
-import type { SectionStrengthChange } from './repositories/types';
+import type { AdmittedGuardianData, SectionStrengthChange } from './repositories/types';
 import { emitSectionCapacityWarning } from './section-norms';
 import { StudentReadRepository } from './student-read.repository';
 
 const DOCUMENT_FILE_PURPOSE = 'USER_DOCUMENT';
+
+/** The guardian of the input, checked to name exactly one person. */
+type GuardianChoice = { relationship: GuardianRelationship; isPrimaryContact: boolean } & (
+  | { kind: 'existing'; guardianProfileId: string }
+  | { kind: 'new'; person: NewStudentGuardianInput }
+);
+
+function guardianChoice(input: CreateStudentGuardianInput): GuardianChoice {
+  const { guardianProfileId, newGuardian, relationship } = input;
+  const link = { relationship, isPrimaryContact: input.isPrimaryContact ?? true };
+  if (guardianProfileId && !newGuardian) return { ...link, kind: 'existing', guardianProfileId };
+  if (newGuardian && !guardianProfileId) return { ...link, kind: 'new', person: newGuardian };
+  throw new BusinessException(
+    ErrorCode.VALIDATION_FAILED,
+    'Give exactly one of guardianProfileId and newGuardian',
+  );
+}
+
+function admissionRefusal(
+  refused: Exclude<AdmitWithGuardianResult, { kind: 'ok' }>,
+): BusinessException {
+  switch (refused.kind) {
+    case 'guardian_not_found':
+      return guardianNotFound();
+    case 'parent_role_not_found':
+      return new BusinessException(
+        ErrorCode.ROLE_NOT_FOUND,
+        'Parent role not found for this institute',
+      );
+    case 'role_not_found':
+      return new BusinessException(
+        ErrorCode.ROLE_NOT_FOUND,
+        'Student role not found for this institute',
+      );
+    default:
+      return admissionClassError(refused);
+  }
+}
+
+function guardianNotFound(): BusinessException {
+  return new BusinessException(
+    ErrorCode.GUARDIAN_NOT_FOUND,
+    'Guardian profile not found in this institute',
+  );
+}
 
 @Injectable()
 export class StudentService {
@@ -42,6 +97,8 @@ export class StudentService {
     private readonly identityService: IdentityService,
     private readonly readRepository: StudentReadRepository,
     private readonly files: FileService,
+    private readonly guardians: GuardianRepository,
+    private readonly signInDetails: SignInDetailsService,
   ) {}
 
   private getTenantId(): string {
@@ -58,9 +115,11 @@ export class StudentService {
 
   // ── CREATE ────────────────────────────────────────────────
 
-  async create(input: CreateStudentInput): Promise<StudentModel> {
+  async create(input: CreateStudentInput, ability: AppAbility): Promise<StudentModel> {
     const tenantId = this.getTenantId();
     const actorId = this.getUserId();
+
+    const chosenGuardian = await this.chooseGuardian(input.guardian, ability);
 
     // Before anything is written: a refused admission must leave no user or membership behind,
     // and a foreign key would accept another institute's year or section (ROV-293).
@@ -71,59 +130,41 @@ export class StudentService {
     };
     assertAdmissionClass(await this.repository.checkAdmissionClass(tenantId, admissionClass));
 
-    // A typed number never identifies an existing account (SF-053): every student is a new user.
-    const userId = await this.createUser(tenantId, input.phone, actorId);
-    const name = { firstName: input.firstName, lastName: input.lastName };
-    let admitted: AdmitStudentResult;
-    try {
-      await this.identityService.ensureUserProfile(userId, name, actorId);
-      admitted = await this.repository.admit({
-        tenantId,
-        userId,
-        actorId,
-        ...admissionClass,
-        tenantProfile: {
-          ...name,
-          gender: input.gender,
-          dateOfBirth: input.dateOfBirth,
-          bloodGroup: input.bloodGroup,
-          religion: input.religion,
-          motherTongue: input.motherTongue,
-        },
-        profile: {
-          admissionDate: input.admissionDate ?? new Date().toISOString().split('T')[0],
-          admissionClass: input.admissionClass ?? null,
-          admissionType: input.admissionType ?? AdmissionType.NEW,
-          academicStatus: AcademicStatus.ENROLLED,
-          socialCategory: input.socialCategory ?? SocialCategory.GENERAL,
-          caste: input.caste ?? null,
-          isMinority: input.isMinority ?? false,
-          minorityType: input.minorityType ?? null,
-          isBpl: input.isBpl ?? false,
-          isCwsn: input.isCwsn ?? false,
-          cwsnType: input.cwsnType ?? null,
-          isRteAdmitted: input.isRteAdmitted ?? false,
-          rteCertificate: input.rteCertificate ?? null,
-          previousSchoolName: input.previousSchoolName ?? null,
-          previousSchoolBoard: input.previousSchoolBoard ?? null,
-          previousSchoolUdise: input.previousSchoolUdise ?? null,
-          incomingTcNumber: input.incomingTcNumber ?? null,
-          incomingTcDate: input.incomingTcDate ?? null,
-        },
-      });
-    } catch (error) {
-      await this.discardAccount(userId);
-      throw error;
-    }
-    if (admitted.kind !== 'ok') {
-      await this.discardAccount(userId);
-      throw admitted.kind === 'role_not_found'
-        ? new BusinessException(
-            ErrorCode.ROLE_NOT_FOUND,
-            'Student role not found for this institute',
-          )
-        : admissionClassError(admitted);
-    }
+    const student: Omit<AdmitStudentData, 'userId'> = {
+      tenantId,
+      actorId,
+      ...admissionClass,
+      tenantProfile: {
+        firstName: input.firstName,
+        lastName: input.lastName,
+        gender: input.gender,
+        dateOfBirth: input.dateOfBirth,
+        bloodGroup: input.bloodGroup,
+        religion: input.religion,
+        motherTongue: input.motherTongue,
+      },
+      profile: {
+        admissionDate: input.admissionDate ?? new Date().toISOString().split('T')[0],
+        admissionClass: input.admissionClass ?? null,
+        admissionType: input.admissionType ?? AdmissionType.NEW,
+        academicStatus: AcademicStatus.ENROLLED,
+        socialCategory: input.socialCategory ?? SocialCategory.GENERAL,
+        caste: input.caste ?? null,
+        isMinority: input.isMinority ?? false,
+        minorityType: input.minorityType ?? null,
+        isBpl: input.isBpl ?? false,
+        isCwsn: input.isCwsn ?? false,
+        cwsnType: input.cwsnType ?? null,
+        isRteAdmitted: input.isRteAdmitted ?? false,
+        rteCertificate: input.rteCertificate ?? null,
+        previousSchoolName: input.previousSchoolName ?? null,
+        previousSchoolBoard: input.previousSchoolBoard ?? null,
+        previousSchoolUdise: input.previousSchoolUdise ?? null,
+        incomingTcNumber: input.incomingTcNumber ?? null,
+        incomingTcDate: input.incomingTcDate ?? null,
+      },
+    };
+    const admitted = await this.admitWithAccounts(student, input, chosenGuardian);
     const { studentProfileId, membershipId, admissionNumber } = admitted;
 
     // Emitted only once the institute transaction has committed.
@@ -135,10 +176,115 @@ export class StudentService {
       tenantId,
     });
     this.warnIfOptimalReached(tenantId, admitted.strength ? [admitted.strength] : []);
+    if (chosenGuardian && admitted.guardianProfileId) {
+      this.eventBus.emit(EVENT_PATTERNS.GUARDIAN.linked, {
+        guardianProfileId: admitted.guardianProfileId,
+        studentProfileId,
+        relationship: chosenGuardian.relationship,
+        tenantId,
+      });
+    }
+    admitted.sendGuardianSignInDetails?.();
 
     this.logger.log(`Student created: ${studentProfileId} (admission: ${admissionNumber})`);
 
     return this.findById(studentProfileId);
+  }
+
+  /** Refused before any account is made: a guardian of another institute, or one that is gone. */
+  private async chooseGuardian(
+    input: CreateStudentGuardianInput | undefined,
+    ability: AppAbility,
+  ): Promise<GuardianChoice | null> {
+    if (!input) return null;
+    if (!ability.can('create', 'Guardian')) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, 'Not allowed to add or link a guardian');
+    }
+    const choice = guardianChoice(input);
+    if (
+      choice.kind === 'existing' &&
+      !(await this.guardians.guardianExists(this.getTenantId(), choice.guardianProfileId))
+    ) {
+      throw guardianNotFound();
+    }
+    return choice;
+  }
+
+  /**
+   * The accounts, then every institute row in one transaction. A refusal or a failure anywhere
+   * removes the accounts again; nothing is sent from here.
+   */
+  private async admitWithAccounts(
+    student: Omit<AdmitStudentData, 'userId'>,
+    input: CreateStudentInput,
+    choice: GuardianChoice | null,
+  ) {
+    const accounts: string[] = [];
+    try {
+      // A taken email is the likeliest refusal, so the guardian's account comes first.
+      const guardian = choice && (await this.prepareGuardian(choice, student, accounts));
+
+      // A typed number never identifies an existing account: every student is a new user.
+      const userId = await this.createUser(student.tenantId, input.phone, student.actorId);
+      accounts.push(userId);
+      const { firstName, lastName } = input;
+      await this.identityService.ensureUserProfile(
+        userId,
+        { firstName, lastName },
+        student.actorId,
+      );
+
+      const admitted = guardian
+        ? await this.repository.admitWithGuardian({ ...student, userId }, guardian.data)
+        : { guardianProfileId: null, ...(await this.repository.admit({ ...student, userId })) };
+      if (admitted.kind !== 'ok') throw admissionRefusal(admitted);
+      return { ...admitted, sendGuardianSignInDetails: guardian?.sendSignInDetails ?? null };
+    } catch (error) {
+      for (const account of accounts) await this.discardAccount(account);
+      throw error;
+    }
+  }
+
+  /** A new guardian's account is made here and added to `accounts`. */
+  private async prepareGuardian(
+    choice: GuardianChoice,
+    { tenantId, actorId }: Pick<AdmitStudentData, 'tenantId' | 'actorId'>,
+    accounts: string[],
+  ): Promise<{ data: AdmittedGuardianData; sendSignInDetails: (() => void) | null }> {
+    if (choice.kind === 'existing') return { data: choice, sendSignInDetails: null };
+    const { person, relationship, isPrimaryContact } = choice;
+    const { firstName, lastName } = person;
+    const account = await createGuardianAccount(this.identityService, {
+      tenantId,
+      actorId,
+      input: person,
+    });
+    accounts.push(account.userId);
+    await this.identityService.ensureUserProfile(account.userId, { firstName, lastName }, actorId);
+    return {
+      data: {
+        kind: 'new',
+        relationship,
+        isPrimaryContact,
+        userId: account.userId,
+        profile: { firstName, lastName, gender: person.gender },
+        occupation: person.occupation ?? null,
+        organization: person.organization ?? null,
+        educationLevel: person.educationLevel ?? null,
+      },
+      sendSignInDetails: () => {
+        this.signInDetails.sendOnCreate({
+          tenantId,
+          userId: account.userId,
+          username: account.username,
+          email: person.email,
+          phone: account.phone,
+          firstName: englishOrFirst(firstName),
+          lastName: englishOrFirst(lastName),
+          tempPassword: account.tempPassword,
+        });
+      },
+    };
   }
 
   // ── READ ──────────────────────────────────────────────────

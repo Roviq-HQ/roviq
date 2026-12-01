@@ -43,12 +43,14 @@ import {
 } from '../../../files/user-document-files';
 import { studentReadPredicate } from '../student-read-predicate';
 import { type AdmitStudentData, type AdmitStudentResult, admitStudent } from './admit-student';
+import { type AdmitWithGuardianResult, admitWithGuardian } from './admit-with-guardian';
 import { findYearAndClass } from './class-lookup';
 import { lockStudentSections, strengthChanges } from './section-strength';
 import { StudentRepository } from './student.repository';
 import type {
   AdmissionClassData,
   AdmissionClassResult,
+  AdmittedGuardianData,
   DeletedStudentRecord,
   FileRecord,
   NewStudentDocumentData,
@@ -78,6 +80,15 @@ export class StudentDrizzleRepository extends StudentRepository {
   admit(data: AdmitStudentData): Promise<AdmitStudentResult> {
     return withTenant(this.db, mkInstituteCtx(data.tenantId, ORIGIN), (tx) =>
       admitStudent(tx, data),
+    );
+  }
+
+  admitWithGuardian(
+    data: AdmitStudentData,
+    guardian: AdmittedGuardianData,
+  ): Promise<AdmitWithGuardianResult> {
+    return withTenant(this.db, mkInstituteCtx(data.tenantId, ORIGIN), (tx) =>
+      admitWithGuardian(tx, data, guardian),
     );
   }
 

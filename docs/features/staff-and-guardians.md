@@ -35,8 +35,8 @@ The staff and guardians module (Linear issue **ROV-169**) provides the institute
 | `createGuardian` | Mutation | `Guardian` | `create Guardian` |
 | `updateGuardian` | Mutation | `Guardian` | `update Guardian` |
 | `deleteGuardian` | Mutation | `Boolean` | `delete Guardian` |
-| `linkGuardianToStudent` | Mutation | `StudentGuardianLink` | `update Guardian` |
-| `unlinkGuardianFromStudent` | Mutation | `Boolean` | `update Guardian` |
+| `linkGuardianToStudent` | Mutation | `StudentGuardianLink` | `create Guardian` |
+| `unlinkGuardianFromStudent` | Mutation | `Boolean` | `delete Guardian` |
 | `listLinkedStudents` | Query | `[Student!]!` | `read Guardian` |
 | `listStudentGuardians` | Query | `[Guardian!]!` | `read Student` |
 | `revokeGuardianAccess` | Mutation | `GuardianLink` | `manage Guardian` |
@@ -109,7 +109,9 @@ Staff and guardian `firstName`/`lastName` are stored as `i18nText` jsonb (`{ "en
 Guardian/student links are created in the UI from either side of the
 relationship — the two entry points hit the same `linkGuardianToStudent`
 mutation and refetch both list queries, so whichever page the user is on
-updates in place.
+updates in place. A student's first guardian can also be given while the student is created
+([Creating a student](students.md#creating-a-student)); that form and the student-side dialog
+share one picker, [guardian-picker.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/guardian-picker.tsx>).
 
 Two entry points:
 

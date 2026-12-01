@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { CryptoModule } from '@roviq/crypto';
 import { AuthModule } from '../../auth/auth.module';
 import { FilesModule } from '../../files/files.module';
+import { GuardianRepositoryModule } from '../guardian/repositories/guardian-repository.module';
+import { SignInDetailsModule } from '../sign-in-details/sign-in-details.module';
 import { StudentRepositoryModule } from './repositories/student-repository.module';
 import { StudentResolver } from './student.resolver';
 import { StudentService } from './student.service';
@@ -20,7 +22,14 @@ import { StudentReadRepository } from './student-read.repository';
 import { BulkStudentImportWorkerService } from './workflows/bulk-student-import.worker';
 
 @Module({
-  imports: [AuthModule, CryptoModule, FilesModule, StudentRepositoryModule],
+  imports: [
+    AuthModule,
+    CryptoModule,
+    FilesModule,
+    GuardianRepositoryModule,
+    SignInDetailsModule,
+    StudentRepositoryModule,
+  ],
   controllers: [StudentEventHandler],
   providers: [
     StudentService,

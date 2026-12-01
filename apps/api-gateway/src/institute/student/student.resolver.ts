@@ -5,10 +5,11 @@ import {
   AbilityGuard,
   type AbilityRequestContext,
   CheckAbility,
+  CurrentAbility,
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import { AcademicStatus } from '@roviq/common-types';
+import { AcademicStatus, type AppAbility } from '@roviq/common-types';
 import { DeletedPersonModel } from '../../common/deleted-person.model';
 import { pubSub } from '../../common/pubsub';
 import { CreateStudentInput } from './dto/create-student.input';
@@ -83,10 +84,15 @@ export class StudentResolver {
     return this.studentService.restore(id);
   }
 
-  @Mutation(() => StudentModel, { description: 'Create a new student with admission' })
+  @Mutation(() => StudentModel, {
+    description: 'Create a new student with admission, and with their guardian when one is given',
+  })
   @CheckAbility({ action: 'create', subject: 'Student' })
-  async createStudent(@Args('input') input: CreateStudentInput): Promise<StudentModel> {
-    return this.studentService.create(input);
+  async createStudent(
+    @Args('input') input: CreateStudentInput,
+    @CurrentAbility() ability: AppAbility,
+  ): Promise<StudentModel> {
+    return this.studentService.create(input, ability);
   }
 
   @Mutation(() => StudentModel, { description: 'Update student profile (optimistic concurrency)' })

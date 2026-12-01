@@ -2334,6 +2334,25 @@ input CreateStandardInput {
   udiseClassCode: Int
 }
 
+"""
+The guardian a student is created with: exactly one of `guardianProfileId` and `newGuardian`.
+"""
+input CreateStudentGuardianInput {
+  """
+  A guardian already in this institute, for example the parent of a sibling.
+  """
+  guardianProfileId: ID
+
+  """Whether this guardian is the student’s primary contact. Default true."""
+  isPrimaryContact: Boolean = true
+
+  """
+  A new guardian. Their sign-in details are sent, as `createGuardian` does, to the email or phone given.
+  """
+  newGuardian: NewStudentGuardianInput
+  relationship: GuardianRelationship!
+}
+
 """Input for creating a new student (ROV-154)"""
 input CreateStudentInput {
   """Academic year for enrollment"""
@@ -2347,6 +2366,11 @@ input CreateStudentInput {
   dateOfBirth: String
   firstName: I18nText!
   gender: Gender
+
+  """
+  The student’s guardian, saved with the student or not at all. Needs `create Guardian`.
+  """
+  guardian: CreateStudentGuardianInput
   incomingTcDate: String
   incomingTcNumber: String
   isBpl: Boolean
@@ -5104,7 +5128,9 @@ type Mutation {
   createStaffQualification(input: CreateStaffQualificationInput!): StaffQualificationModel!
   createStandard(input: CreateStandardInput!): StandardModel!
 
-  """Create a new student with admission"""
+  """
+  Create a new student with admission, and with their guardian when one is given
+  """
   createStudent(input: CreateStudentInput!): StudentModel!
 
   """Create a subject in the current institute."""
@@ -5738,6 +5764,37 @@ enum NepStage {
   MIDDLE
   PREPARATORY
   SECONDARY
+}
+
+"""A new guardian, saved together with the student."""
+input NewStudentGuardianInput {
+  """
+  Guardian's highest completed education level. Constrained enum — mirrors the chk_education_level DB constraint.
+  """
+  educationLevel: GuardianEducationLevel
+
+  """Contact email address. Must be RFC-5322 valid when provided."""
+  email: String
+
+  """
+  Guardian first name as an i18nText map. The default locale (`en`) is required; additional locales are optional.
+  """
+  firstName: I18nText!
+  gender: Gender
+
+  """
+  Guardian last name as an i18nText map. Omit entirely for single-name cultures.
+  """
+  lastName: I18nText
+
+  """Guardian occupation (free text, e.g. "Engineer", "Shopkeeper")."""
+  occupation: String
+
+  """Employer / organisation the guardian works at (free text)."""
+  organization: String
+
+  """10-digit Indian mobile number (without +91 prefix)."""
+  phone: String
 }
 
 """The delivery canary's last success on one channel"""

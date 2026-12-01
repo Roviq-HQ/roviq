@@ -117,6 +117,16 @@ activity; a retry finds the account by the application's placeholder email and, 
 committed attempt, that attempt's student) all use it. The `STUDENT.admitted` event is emitted
 only after the transaction commits.
 
+`createStudent` can take the student's guardian in `guardian`, which also needs `create Guardian`:
+either `guardianProfileId`, a guardian already in the institute, or `newGuardian`, with the
+relationship and whether they are the primary contact (default yes). The guardian's rows and the
+link are written in the same transaction
+([`admitWithGuardian`](../../apps/api-gateway/src/institute/student/repositories/admit-with-guardian.ts)):
+a refusal (`GUARDIAN_NOT_FOUND`, `EMAIL_TAKEN`, or one of the student's own) leaves no student, no
+guardian and no account. A new guardian is always a new account, and their sign-in details are
+sent after the commit, by the rules of `createGuardian`. The form asks for it in its Guardian
+section, hidden from people without `create Guardian`.
+
 `bulkCreateStudents` makes the same read before it claims the uploaded file or starts the
 import workflow, with the same three codes. `deleteStudent` answers `STUDENT_NOT_FOUND` for a
 student that is not in the institute. It also ends the student's membership of the institute when

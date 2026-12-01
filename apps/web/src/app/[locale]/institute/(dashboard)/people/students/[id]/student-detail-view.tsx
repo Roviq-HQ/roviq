@@ -32,12 +32,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
   DataTable,
   Dialog,
   DialogContent,
@@ -61,9 +55,6 @@ import {
   HoverCardTrigger,
   I18nField,
   Input,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
   Select,
   SelectContent,
   SelectItem,
@@ -90,7 +81,6 @@ import { fileUploadErrorKey } from '@web/components/file-upload/use-file-upload'
 import { ViewAsButton } from '@web/components/impersonation/view-as-button';
 import { DeletePersonButton } from '@web/components/people/deleted-records';
 import { ProfilePhotoButton } from '@web/components/people/profile-photo-button';
-import { useDebouncedValue } from '@web/hooks/use-debounced-value';
 import { useFormDraft } from '@web/hooks/use-form-draft';
 import { parseISO } from 'date-fns';
 import {
@@ -98,15 +88,12 @@ import {
   ArrowLeft,
   CalendarCheck,
   CalendarClock,
-  Check,
   CheckCircle2,
-  ChevronsUpDown,
   ClipboardList,
   FileText,
   GraduationCap,
   History,
   Info,
-  Loader2,
   MailCheck,
   MoveRight,
   Plus,
@@ -138,12 +125,11 @@ import { useLinkGuardianToStudent } from '../../guardians/use-guardians';
 import { PersonNameLink, usePersonDetailContext } from '../../person-detail-dialog';
 import { UnlinkGuardianButton } from '../../unlink-guardian-dialog';
 import { useLinkErrorMessage } from '../../use-link-error-message';
+import { GuardianPicker, type PickedGuardian } from '../guardian-picker';
 import { ChangeClassDialog, EnrolStudentDialog, RemoveFromYearDialog } from '../placement-dialogs';
 import {
-  type GuardianPickerNode,
   type StudentDetailNode,
   useAcademicYearsForStudents,
-  useGuardiansForStudentPicker,
   useStudent,
   useStudentAcademics,
   useStudentDocuments,
@@ -1729,31 +1715,18 @@ function LinkGuardianDialog({
 }: LinkGuardianDialogProps) {
   const t = useTranslations('students');
   const linkErrorMessage = useLinkErrorMessage();
-  const resolveI18n = useI18nField();
-  const [pickerOpen, setPickerOpen] = React.useState(false);
-  const [search, setSearch] = React.useState('');
-  const debouncedSearch = useDebouncedValue(search, 250);
-  const [guardianId, setGuardianId] = React.useState<string | null>(null);
-  const [selectedGuardian, setSelectedGuardian] = React.useState<GuardianPickerNode | null>(null);
+  const [guardian, setGuardian] = React.useState<PickedGuardian | null>(null);
   const [relationship, setRelationship] = React.useState<GuardianRelationship | ''>('');
   const [isPrimaryContact, setIsPrimaryContact] = React.useState(false);
   const [isEmergencyContact, setIsEmergencyContact] = React.useState(false);
   const [canPickup, setCanPickup] = React.useState(true);
   const [livesWith, setLivesWith] = React.useState(true);
 
-  // `skip: !open` so the picker query only fires once the user actually
-  // opens the dialog — the component stays mounted in the tree but is
-  // idle until interacted with.
-  const { data, loading } = useGuardiansForStudentPicker(debouncedSearch, { skip: !open });
   const [linkMutation, { loading: linking }] = useLinkGuardianToStudent();
-
-  const options = (data?.listGuardians ?? []).filter((g) => !excludeGuardianIds.has(g.id));
 
   React.useEffect(() => {
     if (!open) {
-      setSearch('');
-      setGuardianId(null);
-      setSelectedGuardian(null);
+      setGuardian(null);
       setRelationship('');
       setIsPrimaryContact(false);
       setIsEmergencyContact(false);
@@ -1762,16 +1735,16 @@ function LinkGuardianDialog({
     }
   }, [open]);
 
-  const canSubmit = guardianId !== null && relationship !== '' && !linking;
+  const canSubmit = guardian !== null && relationship !== '' && !linking;
   const showPrimaryWarning = isPrimaryContact && hasExistingPrimary;
 
   async function handleSubmit() {
-    if (!guardianId || !relationship) return;
+    if (!guardian || !relationship) return;
     try {
       await linkMutation({
         variables: {
           input: {
-            guardianProfileId: guardianId,
+            guardianProfileId: guardian.id,
             studentProfileId,
             relationship,
             isPrimaryContact,
@@ -1790,12 +1763,6 @@ function LinkGuardianDialog({
     }
   }
 
-  const selectedLabel = selectedGuardian
-    ? [resolveI18n(selectedGuardian.firstName), resolveI18n(selectedGuardian.lastName)]
-        .filter(Boolean)
-        .join(' ') + (selectedGuardian.primaryPhone ? ` (${selectedGuardian.primaryPhone})` : '')
-    : '';
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -1810,80 +1777,12 @@ function LinkGuardianDialog({
         <div className="space-y-4">
           <Field>
             <FieldLabel>{t('detail.guardians.linkDialog.guardianLabel')}</FieldLabel>
-            <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={pickerOpen}
-                  className="w-full justify-between font-normal"
-                  data-testid={instituteStudents.detailLinkGuardianPickerTrigger}
-                >
-                  <span className={selectedGuardian ? '' : 'text-muted-foreground'}>
-                    {selectedLabel || t('detail.guardians.linkDialog.guardianPlaceholder')}
-                  </span>
-                  {loading ? (
-                    <Loader2 className="size-4 animate-spin opacity-50" />
-                  ) : (
-                    <ChevronsUpDown className="size-4 opacity-50" />
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                <Command shouldFilter={false}>
-                  <CommandInput
-                    placeholder={t('detail.guardians.linkDialog.searchPlaceholder')}
-                    value={search}
-                    onValueChange={setSearch}
-                  />
-                  <CommandList>
-                    <CommandEmpty>
-                      {loading
-                        ? t('detail.guardians.linkDialog.searchLoading')
-                        : t('detail.guardians.linkDialog.searchNoResults')}
-                    </CommandEmpty>
-                    <CommandGroup>
-                      {options.map((option) => {
-                        const name = [resolveI18n(option.firstName), resolveI18n(option.lastName)]
-                          .filter(Boolean)
-                          .join(' ');
-                        const subline = [option.primaryPhone, option.occupation]
-                          .filter(Boolean)
-                          .join(' · ');
-                        return (
-                          <CommandItem
-                            key={option.id}
-                            value={option.id}
-                            onSelect={() => {
-                              setGuardianId(option.id);
-                              setSelectedGuardian(option);
-                              setPickerOpen(false);
-                            }}
-                            data-testid={`student-detail-link-guardian-option-${option.id}`}
-                          >
-                            <Check
-                              className={`mr-2 size-4 ${
-                                guardianId === option.id ? 'opacity-100' : 'opacity-0'
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <div className="flex min-w-0 flex-col">
-                              <span className="truncate">{name}</span>
-                              {subline && (
-                                <span className="truncate text-xs text-muted-foreground">
-                                  {subline}
-                                </span>
-                              )}
-                            </div>
-                          </CommandItem>
-                        );
-                      })}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            <GuardianPicker
+              value={guardian}
+              onChange={setGuardian}
+              excludeIds={excludeGuardianIds}
+              testId={instituteStudents.detailLinkGuardianPickerTrigger}
+            />
           </Field>
 
           <Field>

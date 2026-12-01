@@ -16,7 +16,8 @@
     "sections": {
       "personal": "Personal details",
       "contact": "Contact",
-      "admission": "Admission & enrollment"
+      "admission": "Admission & enrollment",
+      "guardian": "Guardian"
     },
     "fields": {
       "firstName": "First name",
@@ -30,7 +31,15 @@
       "section": "Section",
       "admissionDate": "Admission date",
       "admissionType": "Admission type",
-      "isRteAdmitted": "Admitted under RTE quota"
+      "isRteAdmitted": "Admitted under RTE quota",
+      "guardian": "Guardian",
+      "existingGuardian": "Which guardian",
+      "guardianFirstName": "Guardian's first name",
+      "guardianLastName": "Guardian's last name",
+      "guardianPhone": "Guardian's phone",
+      "guardianEmail": "Guardian's email",
+      "guardianRelationship": "Relationship to the student",
+      "guardianIsPrimary": "Primary contact"
     },
     "placeholders": {
       "firstName": "e.g. Rajesh",
@@ -41,12 +50,16 @@
       "academicYear": "Select academic year",
       "standard": "Select class",
       "section": "Select section",
-      "admissionType": "Select admission type"
+      "admissionType": "Select admission type",
+      "guardianRelationship": "Select relationship"
     },
     "fieldDescriptions": {
       "dateFormat": "DD/MM/YYYY",
       "phoneFormat": "10-digit Indian mobile, stored without country code",
-      "isRteAdmitted": "Tick if the student was admitted under the Right to Education Act 25% EWS/DG quota."
+      "isRteAdmitted": "Tick if the student was admitted under the Right to Education Act 25% EWS/DG quota.",
+      "existingGuardian": "Search by name.",
+      "guardianSignIn": "Sign-in details are sent to the email or phone given here. Without either, nothing is sent.",
+      "guardianIsPrimary": "The person the institute contacts first about this student."
     },
     "genders": {
       "MALE": "Male",
@@ -74,7 +87,23 @@
       "lastNameRequired": "Please enter the student's last name",
       "phoneInvalid": "Enter a valid 10-digit Indian mobile number",
       "sectionRequired": "Section is required",
-      "standardRequired": "Class is required"
+      "standardRequired": "Class is required",
+      "emailInvalid": "Enter a valid email address",
+      "guardianFirstNameRequired": "Please enter the guardian's first name",
+      "guardianLastNameRequired": "Please enter the guardian's last name",
+      "guardianRelationshipRequired": "Please select the relationship",
+      "guardianRequired": "Please select a guardian",
+      "guardianGone": "This guardian is no longer in the institute. Select another one."
+    },
+    "guardianModes": {
+      "NONE": "Add later",
+      "NEW": "New guardian",
+      "EXISTING": "Already in this institute"
+    },
+    "guardianModeDescriptions": {
+      "NONE": "You can link a guardian later from the student's page.",
+      "NEW": "A new guardian record is made and linked to this student.",
+      "EXISTING": "For example the parent of a brother or sister who already studies here."
     }
   },
   "columns": {
@@ -380,7 +409,8 @@
         "cancel": "Cancel",
         "linked": "Guardian linked to student",
         "primaryWarning": "Another guardian is already the primary contact. Linking this guardian as primary will replace the existing one.",
-        "linkFailed": "Couldn't link the guardian"
+        "linkFailed": "Couldn't link the guardian",
+        "searchFailed": "The guardians could not be loaded. Check your connection, then search again."
       },
       "relationships": {
         "FATHER": "Father",

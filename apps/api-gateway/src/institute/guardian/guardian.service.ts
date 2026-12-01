@@ -20,6 +20,7 @@ import type {
   RevokeGuardianAccessInput,
   UnlinkGuardianInput,
 } from './dto/link-guardian.input';
+import { createGuardianAccount } from './guardian-account';
 import { GuardianRepository } from './repositories/guardian.repository';
 import type { LockedGuardianLink, UnlinkPlan } from './repositories/types';
 
@@ -99,23 +100,12 @@ export class GuardianService {
       );
     }
 
-    const phone = input.phone ? { countryCode: '+91', number: input.phone } : undefined;
-
-    // Always a new guardian: a typed number never picks an existing account (SF-053). Staff
-    // link a sibling to a parent already on file with `linkGuardianToStudent`.
-    const suffix = crypto.randomUUID().slice(0, 12);
-    const email = input.email ?? `guardian-${suffix}@roviq.placeholder`;
-    const username = `guardian-${tenantId.slice(0, 8)}-${suffix}`;
-
-    // The typed number is stored as unverified contact data, whoever else also holds it.
-    const { userId: newUserId, tempPassword } = await this.identityService.createUser({
-      email,
-      username,
-      phone,
-      actorId,
-      originTenantId: tenantId,
-    });
-    const newUser = { id: newUserId };
+    // Staff link a sibling to a parent already on file with `linkGuardianToStudent`.
+    const { userId, username, tempPassword, phone } = await createGuardianAccount(
+      this.identityService,
+      { tenantId, actorId, input },
+    );
+    const newUser = { id: userId };
     await this.identityService.ensureUserProfile(
       newUser.id,
       { firstName: input.firstName, lastName: input.lastName },
