@@ -10,7 +10,6 @@ import type {
   PromotionDecisionData,
   PromotionDecisionResult,
   RemoveFromYearResult,
-  SectionCapacityRecord,
   StudentAcademicHistoryRecord,
 } from './types';
 
@@ -25,17 +24,15 @@ export abstract class StudentAcademicRepository {
    * order, so another institute's id is refused as not found.
    */
   abstract checkEnrolTarget(tenantId: string, data: EnrolTargetData): Promise<EnrolTargetResult>;
-  abstract findSectionCapacity(
-    tenantId: string,
-    sectionId: string,
-  ): Promise<SectionCapacityRecord | null>;
   /**
    * Null when the year record is already placed (live row for the same student and year). The
-   * section is locked for the insert, so the strength change is this placement's own.
+   * section is locked for the capacity rule and the insert, so the strength change is this
+   * placement's own.
    */
   abstract createPlacement(
     tenantId: string,
     data: EnrolTargetData & { actorId: string },
+    rules: Pick<ClassChangeRules, 'assertCapacity'>,
   ): Promise<PlacementResult | null>;
   /** Moves the year record to another section of its own class, in one transaction. */
   abstract changeSection(

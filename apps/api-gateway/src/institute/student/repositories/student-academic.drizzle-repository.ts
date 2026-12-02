@@ -12,7 +12,6 @@ import {
   examsLive,
   examTermsLive,
   examTopicAssessmentsLive,
-  instituteConfigsLive,
   mkInstituteCtx,
   reportCardInstancesLive,
   sectionsLive,
@@ -39,7 +38,6 @@ import type {
   PromotionDecisionData,
   PromotionDecisionResult,
   RemoveFromYearResult,
-  SectionCapacityRecord,
   StudentAcademicHistoryRecord,
 } from './types';
 
@@ -106,18 +104,14 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
     });
   }
 
-  findSectionCapacity(tenantId: string, sectionId: string): Promise<SectionCapacityRecord | null> {
-    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), (tx) =>
-      this.readSectionCapacity(tx, sectionId),
-    );
-  }
-
   async createPlacement(
     tenantId: string,
     data: EnrolTargetData & { actorId: string },
+    rules: Pick<ClassChangeRules, 'assertCapacity'>,
   ): Promise<PlacementResult | null> {
     const result = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
       const locked = await lockSectionForPlacement(tx, data.sectionId);
+      if (locked) rules.assertCapacity(locked);
       const rows = await tx
         .insert(studentAcademics)
         .values({
@@ -435,28 +429,5 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
         .where(inArray(studentAcademics.id, data.ids));
       return { kind: 'ok', updated: rows.length };
     });
-  }
-
-  private async readSectionCapacity(
-    tx: DrizzleDB,
-    sectionId: string,
-  ): Promise<SectionCapacityRecord | null> {
-    const sectionRows = await tx
-      .select({
-        currentStrength: sectionsLive.currentStrength,
-        capacity: sectionsLive.capacity,
-      })
-      .from(sectionsLive)
-      .where(eq(sectionsLive.id, sectionId))
-      .limit(1);
-
-    if (sectionRows.length === 0) return null;
-
-    const configRows = await tx
-      .select({ sectionStrengthNorms: instituteConfigsLive.sectionStrengthNorms })
-      .from(instituteConfigsLive)
-      .limit(1);
-
-    return { section: sectionRows[0], norms: configRows[0]?.sectionStrengthNorms ?? null };
   }
 }

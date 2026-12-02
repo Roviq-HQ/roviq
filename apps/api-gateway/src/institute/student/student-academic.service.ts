@@ -75,20 +75,17 @@ export class StudentAcademicService {
     }
     if (target.kind !== 'ok') this.throwClassLookupFailure(target);
 
-    // Get section and capacity norms
-    const { section, norms } = await this.getSectionWithNorms(tenantId, input.sectionId);
-
-    // Capacity check
-    this.checkCapacity(section.currentStrength, norms, input.overrideReason);
-
-    // Create student_academics row
-    const result = await this.repository.createPlacement(tenantId, {
-      studentProfileId: input.studentProfileId,
-      academicYearId: input.academicYearId,
-      standardId: input.standardId,
-      sectionId: input.sectionId,
-      actorId,
-    });
+    const result = await this.repository.createPlacement(
+      tenantId,
+      {
+        studentProfileId: input.studentProfileId,
+        academicYearId: input.academicYearId,
+        standardId: input.standardId,
+        sectionId: input.sectionId,
+        actorId,
+      },
+      { assertCapacity: (capacity) => this.assertCapacity(capacity, input.overrideReason) },
+    );
     if (!result) {
       throw new BusinessException(
         ErrorCode.STUDENT_ALREADY_ENROLLED,
@@ -304,20 +301,6 @@ export class StudentAcademicService {
       tenantId,
       strength,
     );
-  }
-
-  private async getSectionWithNorms(
-    tenantId: string,
-    sectionId: string,
-  ): Promise<{
-    section: SectionCapacityRecord['section'];
-    norms: SectionStrengthNorms;
-  }> {
-    const capacity = await this.repository.findSectionCapacity(tenantId, sectionId);
-    if (!capacity) {
-      throw new BusinessException(ErrorCode.SECTION_NOT_FOUND, 'Section not found');
-    }
-    return this.withDefaultNorms(capacity);
   }
 
   private withDefaultNorms(capacity: SectionCapacityRecord): {
