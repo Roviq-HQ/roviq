@@ -1655,7 +1655,7 @@ Moves a student to another class and section of the same academic year. Last yea
 """
 input ChangeStudentClassInput {
   """
-  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement, trimmed. Up to 500 characters (code points).
   """
   overrideReason: String
 
@@ -2480,7 +2480,7 @@ input CreateStudentInput {
   motherTongue: String
 
   """
-  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement, trimmed. Up to 500 characters (code points).
   """
   overrideReason: String
 
@@ -3125,7 +3125,7 @@ input EnrollStudentInput {
   academicYearId: ID!
 
   """
-  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement, trimmed. Up to 500 characters (code points).
   """
   overrideReason: String
   sectionId: ID!
@@ -8032,10 +8032,14 @@ type SectionModel {
 
 """CBSE/board section size constraints"""
 input SectionStrengthNormsInput {
-  """Whether the hard max can be exceeded with principal approval"""
+  """
+  Whether a section at its hard maximum takes one more student when the person placing them gives a reason
+  """
   exemptionAllowed: Boolean!
 
-  """Absolute max students (with exemption)"""
+  """
+  Students a section holds before one more needs a reason (and exemptions to be allowed)
+  """
   hardMax: Float!
 
   """Ideal students per section (e.g. 40 for CBSE)"""
@@ -9886,7 +9890,7 @@ input UpdateStudentSectionInput {
   newSectionId: ID!
 
   """
-  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement, trimmed. Up to 500 characters (code points).
   """
   overrideReason: String
   studentAcademicId: ID!
