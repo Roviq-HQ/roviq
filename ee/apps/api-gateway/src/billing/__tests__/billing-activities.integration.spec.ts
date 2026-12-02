@@ -374,6 +374,27 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
       });
     });
 
+    it('should not renew a subscription whose cancel at period end is pending', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const sub = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          cancelledAt: new Date(),
+          currentPeriodEnd: new Date(Date.now() + 2 * DAY),
+        });
+
+        await createBillingActivities(tx).processRenewals();
+
+        const rows = await tx
+          .select({ id: invoices.id })
+          .from(invoices)
+          .where(eq(invoices.subscriptionId, sub.id));
+        expect(rows).toEqual([]);
+      });
+    });
+
     it('should cancel a subscription past its grace period as the system user', async () => {
       await rolledBack(async (tx) => {
         const plan = await addPlan(tx, reseller.resellerId);
