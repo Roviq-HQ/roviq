@@ -11,7 +11,7 @@ import {
 import { BillingPeriod } from '@roviq/domain';
 import type { BillingInterval } from '@roviq/ee-billing-types';
 import { gatewayConfigs, invoices, payments, plans, subscriptions } from '@roviq/ee-database';
-import { and, count, eq, gte, isNull, lt, lte } from 'drizzle-orm';
+import { and, count, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 
 const logger = new Logger('BillingActivities');
 
@@ -154,7 +154,13 @@ export function createBillingActivities(db: DrizzleDB): BillingActivities {
         // Expire trials past their end date
         const expired = await tx
           .update(subscriptions)
-          .set({ status: 'EXPIRED', updatedAt: now, updatedBy: SYSTEM_USER_ID })
+          // A trial ends when it was due to, not when this daily run noticed.
+          .set({
+            status: 'EXPIRED',
+            endedAt: sql`${subscriptions.trialEndsAt}`,
+            updatedAt: now,
+            updatedBy: SYSTEM_USER_ID,
+          })
           .where(and(eq(subscriptions.status, 'TRIALING'), lte(subscriptions.trialEndsAt, now)))
           .returning({ id: subscriptions.id });
 

@@ -1,3 +1,4 @@
+import type { InstituteSuspensionSource } from '@roviq/common-types';
 import type { InstituteStatus } from '@roviq/database';
 import type {
   CreateInstituteData,
@@ -18,11 +19,34 @@ export abstract class InstituteRepository {
     params: InstituteSearchParams,
   ): Promise<{ records: InstituteListRecord[]; total: number }>;
   abstract create(data: CreateInstituteData): Promise<InstituteRecord>;
-  /** Null when the institute is no longer in status `from`. */
+  /**
+   * Moves the institute out of `from` into any status but SUSPENDED (that is `suspend`) and
+   * clears its suspension source. Null when the institute is no longer in status `from`.
+   */
   abstract updateStatus(
     id: string,
     from: InstituteStatus,
-    to: InstituteStatus,
+    to: Exclude<InstituteStatus, 'SUSPENDED'>,
+  ): Promise<InstituteRecord | null>;
+  /** Null when the institute is no longer in status `from`. */
+  abstract suspend(
+    id: string,
+    from: InstituteStatus,
+    source: InstituteSuspensionSource,
+  ): Promise<InstituteRecord | null>;
+  /** Lifts a suspension set by `source` only. Null when it is not suspended by `source` now. */
+  abstract liftSuspension(
+    id: string,
+    source: InstituteSuspensionSource,
+  ): Promise<InstituteRecord | null>;
+  /**
+   * Hands a suspension over from one source to another without lifting it. Null when the
+   * institute is no longer suspended by `from`.
+   */
+  abstract changeSuspensionSource(
+    id: string,
+    from: InstituteSuspensionSource,
+    to: InstituteSuspensionSource,
   ): Promise<InstituteRecord | null>;
   /** Null when the institute is no longer in status `from`. */
   abstract reject(

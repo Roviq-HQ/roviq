@@ -124,14 +124,20 @@ export class ResellerInstituteService {
     return buildAcademicTree(id, rows);
   }
 
-  /** Suspend an active institute — full_management tier only */
+  /**
+   * Suspend an active institute — full_management tier only. A billing suspension is taken over
+   * instead, so that a later payment does not lift it.
+   */
   async suspend(id: string, reason?: string) {
     const institute = await this.findById(id);
+    if (institute.status === 'SUSPENDED' && institute.suspensionSource === 'BILLING') {
+      return assertStatusChanged(
+        await this.instituteRepo.changeSuspensionSource(id, 'BILLING', 'RESELLER'),
+      );
+    }
     assertStatusIs(institute.status, 'ACTIVE');
 
-    const record = assertStatusChanged(
-      await this.instituteRepo.updateStatus(id, 'ACTIVE', 'SUSPENDED'),
-    );
+    const record = assertStatusChanged(await this.instituteRepo.suspend(id, 'ACTIVE', 'RESELLER'));
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.suspended, {
       instituteId: id,

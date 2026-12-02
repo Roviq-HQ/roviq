@@ -44,6 +44,7 @@ import { DlqModule } from '../dlq/dlq.module';
 import { ProfileImageResolversModule } from '../files/profile-image-resolvers.module';
 import { HealthModule } from '../health/health.module';
 import { InstituteScopeModule } from '../institute/institute-scope.module';
+import { InstituteBillingAccessModule } from '../institute/management/institute-billing-access.module';
 import { NatsJetStreamModule } from '../nats/nats-jetstream.module';
 import { NotificationInboxModule } from '../notification-inbox/notification-inbox.module';
 import { PasskeyModule } from '../passkey/passkey.module';
@@ -131,6 +132,7 @@ const gqlErrorLogger = new Logger('GraphqlErrorFormatter');
     AdminModule,
     ResellerModule,
     InstituteScopeModule,
+    InstituteBillingAccessModule,
     PublicVerificationModule,
     EeModule.register(),
   ],

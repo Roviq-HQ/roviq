@@ -74,26 +74,28 @@ describe('institute status change (integration)', () => {
           }),
     });
 
-  const OPERATIONS: [string, Status, Status, Status][] = [
-    // operation, read, set meanwhile, written by the operation
-    ['adminApproveInstitute', 'PENDING_APPROVAL', 'REJECTED', 'PENDING'],
-    ['adminActivateInstitute', 'PENDING', 'REJECTED', 'ACTIVE'],
-    ['adminDeactivateInstitute', 'ACTIVE', 'SUSPENDED', 'INACTIVE'],
-    ['adminSuspendInstitute', 'ACTIVE', 'INACTIVE', 'SUSPENDED'],
-    ['resellerSuspendInstitute', 'ACTIVE', 'INACTIVE', 'SUSPENDED'],
-    ['resellerReactivateInstitute', 'SUSPENDED', 'INACTIVE', 'ACTIVE'],
+  type Write = 'updateStatus' | 'suspend';
+  const OPERATIONS: [string, Status, Status, Status, Write][] = [
+    // operation, read, set meanwhile, written by the operation, repository method that writes
+    ['adminApproveInstitute', 'PENDING_APPROVAL', 'REJECTED', 'PENDING', 'updateStatus'],
+    ['adminActivateInstitute', 'PENDING', 'REJECTED', 'ACTIVE', 'updateStatus'],
+    ['adminDeactivateInstitute', 'ACTIVE', 'SUSPENDED', 'INACTIVE', 'updateStatus'],
+    ['adminSuspendInstitute', 'ACTIVE', 'INACTIVE', 'SUSPENDED', 'suspend'],
+    ['resellerSuspendInstitute', 'ACTIVE', 'INACTIVE', 'SUSPENDED', 'suspend'],
+    ['resellerReactivateInstitute', 'SUSPENDED', 'INACTIVE', 'ACTIVE', 'updateStatus'],
   ];
 
   it.each(
     OPERATIONS,
-  )('%s writes nothing over a status set meanwhile', async (name, read, other) => {
+  )('%s writes nothing over a status set meanwhile', async (name, read, other, _to, method) => {
     const { tenantId: id } = await createTestInstitute(app.db, { resellerId: reseller.resellerId });
     await setStatus(id, read);
     const repo = app.app.get(InstituteRepository, { strict: false });
-    const write = vi.spyOn(repo, 'updateStatus');
-    write.mockImplementationOnce(async (...args) => {
+    const write = vi.spyOn(repo, method);
+    // The second call goes through the spy to the real method, against the changed row.
+    write.mockImplementationOnce(async (...args: unknown[]) => {
       await setStatus(id, other);
-      return repo.updateStatus(...args);
+      return Reflect.apply(repo[method], repo, args);
     });
     const emit = vi.spyOn(app.app.get(EventBusService), 'emit');
 

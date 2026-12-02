@@ -14,6 +14,9 @@ import {
 import { EntitlementCacheConsumer } from './entitlement-cache.consumer';
 import { InstituteBillingResolver } from './institute/institute-billing.resolver';
 import { InvoiceFieldResolver } from './invoice-field.resolver';
+import { SubscriptionLapseDrizzleRepository } from './lapse/repositories/subscription-lapse.drizzle-repository';
+import { SubscriptionLapseRepository } from './lapse/repositories/subscription-lapse.repository';
+import { SubscriptionLapseService } from './lapse/subscription-lapse.service';
 import { PlanFieldResolver } from './plan-field.resolver';
 import { DashboardRepository } from './repositories/dashboard.repository';
 import { GatewayConfigRepository } from './repositories/gateway-config.repository';
@@ -57,6 +60,8 @@ import { BillingWorkerService } from './workflows/billing.worker';
     PaymentService,
     GatewayConfigService,
     DashboardService,
+    { provide: SubscriptionLapseRepository, useClass: SubscriptionLapseDrizzleRepository },
+    SubscriptionLapseService,
     { provide: SUBSCRIPTION_READER, useClass: SubscriptionReaderImpl },
     EntitlementCacheConsumer,
     BillingEventConsumer,

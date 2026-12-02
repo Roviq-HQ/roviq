@@ -342,8 +342,12 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
 - **`BILLING_WORKER_ENABLED`** (EE, ROV-295): runs the billing workflows on task queue
   `billing-automation`, among them the cleanup a reseller deletion starts (`ee/docs/billing.md` →
   "Reseller deletion"). Without any instance running it, a deleted reseller's subscriptions stay
-  on that reseller and its plans and gateway configs stay `ACTIVE`. More than one instance is
-  safe. It connects with `DATABASE_URL` and runs its queries as `roviq_admin`.
+  on that reseller and its plans and gateway configs stay `ACTIVE`. When it starts it creates or
+  updates the Temporal schedule `billing-subscription-lapse-cron` (daily, 03:30 UTC), which ends
+  period-end cancellations and suspends an institute 30 days after its last subscription ended
+  (`ee/docs/billing.md` → "Suspension by billing"); without a worker no institute is suspended
+  for an ended subscription. More than one instance is safe. It connects with `DATABASE_URL` and
+  runs its queries as `roviq_admin`.
 
 ## Notification delivery
 

@@ -18,7 +18,7 @@ export const INSTITUTE_STATUS_VALUES = [
   'ACTIVE',
   // Voluntarily deactivated by reseller; no logins allowed
   'INACTIVE',
-  // Suspended by platform (e.g. policy violation); no logins allowed
+  // Suspended by the platform, the reseller or billing (see InstituteSuspensionSource); no logins
   'SUSPENDED',
   // Registration rejected by platform; terminal state
   'REJECTED',
@@ -34,6 +34,24 @@ export type InstituteStatus = (typeof INSTITUTE_STATUS_VALUES)[number];
 export const InstituteStatus = Object.fromEntries(INSTITUTE_STATUS_VALUES.map((v) => [v, v])) as {
   readonly [K in InstituteStatus]: K;
 };
+
+// ─── InstituteSuspensionSource ───────────────────────────────────────────────
+
+/** Who suspended an institute. Billing lifts only a suspension it set itself. */
+export const INSTITUTE_SUSPENSION_SOURCE_VALUES = [
+  // A platform admin suspended it
+  'PLATFORM',
+  // Its reseller suspended it
+  'RESELLER',
+  // Billing suspended it when the grace after its last subscription ended had passed
+  'BILLING',
+] as const;
+
+export type InstituteSuspensionSource = (typeof INSTITUTE_SUSPENSION_SOURCE_VALUES)[number];
+
+export const InstituteSuspensionSource = Object.fromEntries(
+  INSTITUTE_SUSPENSION_SOURCE_VALUES.map((v) => [v, v]),
+) as { readonly [K in InstituteSuspensionSource]: K };
 
 // ─── InstituteType ────────────────────────────────────────────────────────────
 

@@ -16,7 +16,8 @@
  *  - Gateway payment: an institute verifies its own order (stub gateway), not another's
  *
  * Covered elsewhere: webhook replay (`billing.api-e2e.spec.ts`), reseller deletion cleanup
- * (`billing-activities.integration.spec.ts`), proration arithmetic (`subscription.service.spec.ts`).
+ * (`billing-activities.integration.spec.ts`), proration arithmetic (`subscription.service.spec.ts`),
+ * suspension and reactivation by billing (`billing-suspension.integration.spec.ts`).
  */
 import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
@@ -476,7 +477,7 @@ describe('Billing Integration', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Remaining todos — rationale documented in file-level comment.
+  // Gateway payment
   // ---------------------------------------------------------------------------
 
   describe('Gateway payment flow (institute verifies its own payment)', () => {
@@ -855,15 +856,5 @@ describe('Billing Integration', () => {
       expect(res.data).toBeNull();
       expect(await stored()).toEqual(before);
     });
-  });
-
-  describe('Billing suspension/reactivation', () => {
-    // The suspend path is triggered by a NATS event consumer
-    // (`BillingEventConsumer.onModuleInit` subscribes to
-    // `BILLING.subscription.cancelled`). Testing end-to-end requires either a
-    // real NATS server (`createIntegrationAppWithNats`) or direct invocation
-    // of the consumer — both cross the module boundary and belong in a
-    // dedicated consumer test.
-    it.todo('cancel subscription → institute suspended → pay → reactivated — ROV-369');
   });
 });

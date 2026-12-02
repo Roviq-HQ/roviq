@@ -483,6 +483,15 @@ export interface SubscriptionReader {
 }
 export const SUBSCRIPTION_READER = Symbol('SUBSCRIPTION_READER');
 
+/** OSS side of billing's suspension of an institute. EE billing calls it; OSS provides it. */
+export interface InstituteBillingAccess {
+  /** Suspends an ACTIVE institute as billing; any other status is left as it is. */
+  suspendForBilling(instituteId: string): Promise<'suspended' | 'unchanged'>;
+  /** Lifts a suspension billing set; one a person set is left as it is. */
+  liftBillingSuspension(instituteId: string): Promise<'lifted' | 'unchanged'>;
+}
+export const INSTITUTE_BILLING_ACCESS = Symbol('INSTITUTE_BILLING_ACCESS');
+
 /**
  * CASL ability definitions for 22 institute roles (ROV-166).
  *

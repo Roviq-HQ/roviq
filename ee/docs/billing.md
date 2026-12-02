@@ -81,7 +81,7 @@ All billing tables (except `subscription_plans`) have Row-Level Security:
 - Gateway creates a provider plan + provider subscription
 - Returns a checkout URL for the institute to complete payment
 - Provider webhooks drive status transitions (activated → ACTIVE, halted → PAST_DUE, etc.)
-- Cancel at cycle end: records `canceledAt`, provider webhook sets CANCELED when period ends
+- Cancel at cycle end: records `canceledAt`; the provider webhook or the daily lapse run sets CANCELED when the period ends ("Suspension by billing")
 - Cancel immediately: calls gateway cancel, sets CANCELED; provider handles proration/refunds
 
 ## Paying an invoice online
@@ -152,6 +152,19 @@ Deleting a reseller (`adminDeleteReseller`) moves its institutes to Roviq Direct
 
 Rows are written with `updated_by = SYSTEM_USER_ID`. A second run changes nothing and reports zero counts. The cleanup runs only where `BILLING_WORKER_ENABLED=true`; without it the workflow waits in Temporal.
 
+## Suspension by billing
+
+Billing suspends an institute only after its last subscription has ended and a grace has passed, and lifts only a suspension it set itself (`SubscriptionLapseService`, `ee/apps/api-gateway/src/billing/lapse/`).
+
+- **When a subscription ends.** `subscriptions.ended_at` is set with the status `CANCELLED` or `EXPIRED` and only then (a check in the database; a trigger fills it with the time of the write when the writer leaves it out). A cancel made now ends now. A cancel asked for at period end (`cancelled_at` set on a live subscription) ends at the period end, or the trial end when there is no period. An expired trial ends at `trial_ends_at`.
+- **The grace.** The institute keeps working for `SUBSCRIPTION_LAPSE_GRACE_DAYS` (30) after `ended_at`. The product has no read-only mode for the grace.
+- **The daily run.** `subscriptionLapseWorkflow` runs on the schedule `billing-subscription-lapse-cron` (03:30 UTC), which the billing worker creates or updates when it starts. It first cancels the subscriptions whose period-end cancel is due, then takes each ended subscription whose grace is over and that billing has not handled (`grace_handled_at` is null): when the institute has no subscription in `TRIALING`, `ACTIVE`, `PAUSED` or `PAST_DUE` and is `ACTIVE`, it is suspended with the source `BILLING` and `INSTITUTE.suspended` (scope `billing`). Each ended subscription is handled once, so a person who lifts the suspension is not overruled the next day.
+- **A payment.** When an invoice becomes fully paid (`BILLING.invoice.paid`), only the subscription of that invoice goes from `PAST_DUE` to `ACTIVE`; a `CANCELLED` or `EXPIRED` subscription is never restored.
+- **Lifting.** After a payment or any subscription event (`BILLING.subscription.status_changed`), an institute that billing suspended and that has a `TRIALING` or `ACTIVE` subscription again goes back to `ACTIVE` (`INSTITUTE.activated`, scope `billing`).
+- **A person's suspension wins.** `institutes.suspension_source` says who suspended: `PLATFORM`, `RESELLER` or `BILLING` (a check allows it on a `SUSPENDED` institute only; a suspended row without a source counts as a person's). Billing never lifts a `PLATFORM` or `RESELLER` suspension and never suspends an institute that is not `ACTIVE`. When the platform or the reseller suspends an institute billing had suspended, the suspension becomes theirs (no new event), and a later payment leaves it in place. A person may lift a billing suspension.
+
+The schedule runs only where `BILLING_WORKER_ENABLED=true`.
+
 ## Environment Variables
 
 | Variable | Required | Description |
@@ -165,7 +178,7 @@ Rows are written with `updated_by = SYSTEM_USER_ID`. A second run changes nothin
 | `CASHFREE_API_VERSION` | For Cashfree | API version (e.g., `2025-01-01`) |
 | `BILLING_RETURN_URL` | Yes (EE) | Institute portal URL that subscription checkout returns to (e.g., `http://localhost:4200/billing/subscriptions`). Its origin is also used for the Cashfree invoice return, `/billing/invoices/:id?order_id=…` |
 | `ROVIQ_EE` | Yes | Set to `true` to load BillingModule |
-| `BILLING_WORKER_ENABLED` | On one gateway (EE) | `true` runs the billing worker (task queue `billing-automation`), which runs the reseller deletion cleanup |
+| `BILLING_WORKER_ENABLED` | On one gateway (EE) | `true` runs the billing worker (task queue `billing-automation`), which runs the reseller deletion cleanup and the daily subscription lapse schedule |
 
 ## Testing
 
