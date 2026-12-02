@@ -112,6 +112,7 @@ const RESELLER_INSTITUTE_QUERY = gql`
       timezone
       currency
       status
+      suspensionSource
       createdAt
       updatedAt
     }
@@ -140,13 +141,13 @@ const CREATE_INSTITUTE_REQUEST = gql`
 
 const SUSPEND_INSTITUTE = gql`
   mutation SuspendInstitute($id: ID!) {
-    resellerSuspendInstitute(id: $id) { id status }
+    resellerSuspendInstitute(id: $id) { id status suspensionSource }
   }
 `;
 
 const ACTIVATE_INSTITUTE = gql`
   mutation ResellerActivateInstitute($id: ID!) {
-    resellerReactivateInstitute(id: $id) { id status }
+    resellerReactivateInstitute(id: $id) { id status suspensionSource }
   }
 `;
 
