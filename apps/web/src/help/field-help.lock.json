@@ -156,10 +156,10 @@
     }
   },
   "displaySettings.sampleAdmissionNumber": {
-    "reviewedReason": "createStudent change touches only the section hard maximum, not admission numbers",
+    "reviewedReason": "Reviewed: admission now locks the section before writing; admission numbers are unchanged",
     "targets": {
       "apps/api-gateway/src/institute/student/admission-number.sequence.ts#nextAdmissionNumber": "96d06b70888b1dfe",
-      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "86af42c151fe205d"
+      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "6956a36b934376c3"
     }
   },
   "groups.new.memberTypes": {
@@ -230,9 +230,9 @@
     }
   },
   "instituteSettings.config.exemptionAllowed": {
-    "reviewedReason": "Rewritten for ROV-352: the setting is enforced; off refuses a full section even with a reason",
+    "reviewedReason": "Reviewed: the rule now also refuses an over-long reason; the on and off copy holds",
     "targets": {
-      "apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason": "b16e8fab1f377916"
+      "apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason": "3760209b7cf84c8a"
     }
   },
   "instituteSettings.config.gradingSystem": {
@@ -242,23 +242,24 @@
     }
   },
   "instituteSettings.config.hardMax": {
-    "reviewedReason": "Rewritten for ROV-352: the rule now lives in capacityOverrideReason, covers create and import, admission placed without it",
+    "reviewedReason": "Reviewed: adds the student returning to Enrolled; the reason limit and the locked admission do not change the copy",
     "targets": {
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.previewRollover": "f39ab29dea991fca",
       "apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts": "aa62908d0ee100b2",
-      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "86af42c151fe205d",
-      "apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason": "b16e8fab1f377916",
+      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "6956a36b934376c3",
+      "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockStudentSections": "f4a41d4fe6a7c2f9",
+      "apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason": "3760209b7cf84c8a",
       "apps/api-gateway/src/institute/student/workflows/bulk-student-import.activities.ts#rowFailure": "482c1d39b7ae31b7"
     }
   },
   "instituteSettings.config.optimalStrength": {
-    "reviewedReason": "Placements still warn at the optimal strength the same way; only the hard-maximum rule moved",
+    "reviewedReason": "Reviewed: only the hard-maximum rule and a missing section changed; the warning at the optimal is the same",
     "targets": {
-      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "86af42c151fe205d",
+      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "6956a36b934376c3",
       "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockSectionForPlacement": "37ca1a64a2a1d924",
       "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockStudentSections": "f4a41d4fe6a7c2f9",
       "apps/api-gateway/src/institute/student/section-norms.ts#sectionCapacityWarning": "8674a3b46ed2f6e6",
-      "apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.enroll": "d32d600691274f47",
+      "apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.enroll": "f7572855e4b27843",
       "apps/notification-service/src/listeners/section.listener.ts#SectionListener.handleCapacityWarning": "d6576d020dd30c7a",
       "apps/notification-service/src/repositories/recipient-read.drizzle-repository.ts#RecipientReadDrizzleRepository.findSectionCapacityAudience": "7efc3493fcf23280"
     }
@@ -605,9 +606,9 @@
     }
   },
   "students.new.academicYear": {
-    "reviewedReason": "The page gained the reason field for a full section; the year lists and their clearing are unchanged",
+    "reviewedReason": "Reviewed: the form only tracks which section needs a reason; the year lists are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx#StudentForm": "30bd299452415220"
+      "apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx#StudentForm": "46dc99cc793f1af7"
     }
   },
   "students.new.admissionType": {
