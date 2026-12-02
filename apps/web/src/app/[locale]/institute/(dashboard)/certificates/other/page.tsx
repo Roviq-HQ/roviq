@@ -343,7 +343,7 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
       },
       {
         accessorKey: 'createdAt',
-        header: t('columns.issuedDate'),
+        header: t('columns.createdAt'),
         cell: ({ row }) => (
           <span className="text-sm text-muted-foreground">
             {formatDdMmYyyy(row.original.createdAt)}
