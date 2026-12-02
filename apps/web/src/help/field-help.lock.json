@@ -171,10 +171,10 @@
     }
   },
   "certificates.template.templateContent": {
-    "reviewedReason": "new topics, read against CertificateTemplateService.validated/approvalChain and CertificateService.typedValues/factsUsed/decide",
+    "reviewedReason": "factsUsed no longer counts the typed purpose as a missing record fact; the topic speaks of facts of the student's record only",
     "targets": {
       "apps/api-gateway/src/institute/certificate/certificate-template.service.ts#CertificateTemplateService.validated": "5c28f59d24f6415b",
-      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.factsUsed": "88211f69b4a38b3c",
+      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.factsUsed": "cd5e08d988ccf3a8",
       "libs/shared/common-types/src/lib/certificate-template.ts#CERTIFICATE_SYSTEM_FIELDS": "53f19254a78f91a7",
       "libs/shared/common-types/src/lib/certificate-template.ts#certificateParagraphs": "e09c6ba33fe56446"
     }
