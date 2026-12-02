@@ -4470,6 +4470,11 @@ type InstituteModel {
   Languages enabled for institute-authored text. English is always included.
   """
   supportedLocales: [String!]!
+
+  """
+  Who suspended the institute; null unless SUSPENDED. A reseller may lift only RESELLER; BILLING is lifted by assigning a plan.
+  """
+  suspensionSource: InstituteSuspensionSource
   timezone: String!
   type: InstituteType!
   updatedAt: DateTime!
@@ -4538,6 +4543,13 @@ enum InstituteStatus {
   PENDING_APPROVAL
   REJECTED
   SUSPENDED
+}
+
+"""Who suspended an institute: the platform, its reseller or billing."""
+enum InstituteSuspensionSource {
+  BILLING
+  PLATFORM
+  RESELLER
 }
 
 enum InstituteType {
