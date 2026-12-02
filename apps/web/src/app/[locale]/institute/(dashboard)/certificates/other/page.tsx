@@ -688,7 +688,8 @@ function IssueCertificateDialog({
   } = useCertificatePreview(previewInput);
   const preview = previewData?.previewCertificate ?? null;
   // Roviq's own facts the text prints, as they would print; the template's own fields are typed.
-  const facts = Object.entries(preview?.facts ?? {});
+  // The purpose is the field above, not a fact of the record.
+  const facts = Object.entries(preview?.facts ?? {}).filter(([key]) => key !== 'purpose');
   const missingFacts = preview?.missingFacts ?? [];
   const factLabel = (key: string) =>
     isCertificateSystemField(key) ? t(`other.dialog.fields.${key}`) : key;

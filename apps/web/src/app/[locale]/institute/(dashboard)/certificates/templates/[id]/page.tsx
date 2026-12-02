@@ -1,7 +1,7 @@
 'use client';
 
 import { useI18nField, useRouter } from '@roviq/i18n';
-import { Button, Can, Skeleton } from '@roviq/ui';
+import { Button, Can, Skeleton, useBreadcrumbOverride } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { ArrowLeft, Power, PowerOff } from 'lucide-react';
@@ -44,6 +44,8 @@ function TemplateEditor() {
   const [update] = useUpdateCertificateTemplate();
   const { setActive, loading: switching } = useSetCertificateTemplateActive();
   const template = data?.certificateTemplateForEditing;
+  // The breadcrumb names the template, not its id.
+  useBreadcrumbOverride(template ? { [template.id]: resolveI18n(template.name) } : {});
 
   const back = (
     <Button

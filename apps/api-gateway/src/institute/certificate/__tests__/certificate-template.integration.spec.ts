@@ -951,6 +951,21 @@ describe('certificate templates and approvals (ROV-370)', () => {
       expect(data.previewCertificate.facts).toEqual({ studentName: 'Asha Verma', motherName: '' });
     });
 
+    it('a purpose not typed yet is no missing fact: it is typed with the request', async () => {
+      const data = await call<{ previewCertificate: { missingFacts: string[] } }>(
+        a.admin,
+        PREVIEW,
+        {
+          input: {
+            templateId: a.templateId,
+            studentProfileId: a.studentId,
+            fieldValues: [{ key: 'eventName', value: 'Relay' }],
+          },
+        },
+      );
+      expect(data.previewCertificate.missingFacts).toEqual([]);
+    });
+
     it('a request is refused and stores nothing', async () => {
       const before = await certificateRows(a.inst.tenantId);
       expect(

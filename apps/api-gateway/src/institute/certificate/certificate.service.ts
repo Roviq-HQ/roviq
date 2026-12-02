@@ -652,7 +652,8 @@ h1{font-size:20px;margin:0 0 16px;text-align:center}p{margin:8px 0}</style></hea
     if (used.length === 0) return { facts: {}, missingFacts: [] };
     const all = await this.systemValues(ctx, student, purpose);
     const facts = Object.fromEntries(used.map((key) => [key, all[key]]));
-    return { facts, missingFacts: used.filter((key) => !all[key]) };
+    // The purpose is typed with the request, not read from the record.
+    return { facts, missingFacts: used.filter((key) => key !== 'purpose' && !all[key]) };
   }
 
   /** Roviq's own facts, as printed: English names, dates as DD/MM/YYYY. */
