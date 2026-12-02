@@ -10,7 +10,9 @@ The certificates module (Linear issue **ROV-170**) provides the institute-scoped
 |-------|-----------|---------|--------------|
 | `/institute/certificates/tc` | [page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/certificates/tc/page.tsx>) | TC register list with status filters | `read TC` |
 | `/institute/certificates/tc/[id]` | [[id]/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/certificates/tc/[id]/page.tsx>) | TC detail + approve/reject/issue actions | `read TC` |
-| `/institute/certificates/other` | [other/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/certificates/other/page.tsx>) | Other certificates (bonafide, character and the rest): list, request and download | `read Certificate` |
+| `/institute/certificates/other` | [other/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/certificates/other/page.tsx>) | Other certificates of every type a template serves: list, request, approve or reject, issue and download | `read Certificate` |
+| `/institute/certificates/templates` | [templates/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/certificates/templates/page.tsx>) | The institute's templates, deactivated ones too | `update CertificateTemplate` |
+| `/institute/certificates/templates/new` and `/[id]` | [template-form.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/certificates/templates/template-form.tsx>) | Template editor: type, name, text with placeholders, fields to fill, approval chain, live preview with sample values | `create` / `update CertificateTemplate` |
 
 ## GraphQL surface
 
@@ -25,17 +27,25 @@ The certificates module (Linear issue **ROV-170**) provides the institute-scoped
 | `issueTC` | Mutation | `TC` | `update TC` |
 | `listCertificates` | Query | `CertificateConnection` | `read Certificate` |
 | `getCertificate` | Query | `Certificate` | `read Certificate` |
-| `listCertificateTemplates` | Query | `[CertificateTemplateModel]` | `read Certificate` |
+| `listCertificateTemplates` | Query | `[CertificateTemplateModel]` (`includeInactive` for the editor) | `read Certificate` |
+| `certificateTemplate` | Query | `CertificateTemplateDetailsModel` | `read Certificate` |
+| `createCertificateTemplate` | Mutation | `CertificateTemplateDetailsModel` | `create CertificateTemplate` |
+| `updateCertificateTemplate` | Mutation | `CertificateTemplateDetailsModel` (refused at a stale `version`) | `update CertificateTemplate` |
+| `activateCertificateTemplate` / `deactivateCertificateTemplate` | Mutation | `CertificateTemplateDetailsModel` | `activate` / `deactivate CertificateTemplate` |
 | `requestCertificate` | Mutation | `Certificate` | `create Certificate` |
-| `issueCertificate` | Mutation | `Certificate` | `update Certificate` |
+| `approveCertificate` | Mutation | `Certificate` | `approve Certificate`, and the caller's role is the open step's role |
+| `rejectCertificate` | Mutation | `Certificate` (CANCELLED, with the reason) | `reject Certificate`, and the caller's role is the open step's role |
+| `issueCertificate` | Mutation | `Certificate` (only DRAFT or APPROVED) | `manage Certificate` |
 
 Resolvers live under [apps/api-gateway/src/institute/certificate/](<../../apps/api-gateway/src/institute/certificate/>) decorated with `@InstituteScope()`. Status transitions are exposed as named domain mutations — no raw `updateTC(id, { status })`.
 
 ## Database schema
 
 - [`tc_register`](<../../libs/database/src/schema/admission/tc-register.ts>) — TC serial number, student FK, reason, status enum, issue date, duplicate flag. Serials are `TC/{academic year label}/NNNN` (for example `TC/2025-26/0001`). The counter restarts each academic year, and the year label keeps serials unique per tenant ([tc-serial.ts](<../../apps/api-gateway/src/institute/certificate/tc-serial.ts>)). The issued PDF is `pdf_file_id`; `verification_token` (unique) is the token in the QR code.
-- [`issued_certificates`](<../../libs/database/src/schema/admission/issued-certificates.ts>) — certificate instances with template FK, serial number and `pdf_file_id` (the rendered PDF in the `files` table; there is no URL column).
-- [`certificate_templates`](<../../libs/database/src/schema/admission/certificate-templates.ts>) — tenant-configurable templates (bonafide, character, migration). The issue dialog lists the institute's active templates of the chosen type by name (`listCertificateTemplates`); when that list fails to load it shows the translated error with **Try again**, never "no templates". `requestCertificate` refuses a deactivated template with `CERTIFICATE_TEMPLATE_INACTIVE`; certificates already issued from it still render. No screen creates or edits templates.
+- [`issued_certificates`](<../../libs/database/src/schema/admission/issued-certificates.ts>) — certificate instances with template FK, serial number and `pdf_file_id` (the rendered PDF in the `files` table; there is no URL column). Status follows `CERTIFICATE_STATE_MACHINE`: a template without a chain gives DRAFT, one with a chain PENDING_APPROVAL until its last step approves (APPROVED) or a step rejects (CANCELLED). The PDF and `previewCertificate` print the same paragraphs; the preview escapes every value.
+- [`certificate_templates`](<../../libs/database/src/schema/admission/certificate-templates.ts>) — an institute's templates: an `{ en, hi }` name, plain text with `{{placeholder}}` names (paragraphs separated by a blank line), `fields_schema` (`{ fields: [{ key, label, required }] }`, the values the requester types in) and `approval_chain` (`[{ roleId }]`, in order). The text may use only the Roviq fields in `CERTIFICATE_SYSTEM_FIELDS` ([certificate-template.ts](<../../libs/shared/common-types/src/lib/certificate-template.ts>)) and the template's own fields; every approval step names one of the institute's roles that may approve and reject certificates. Only the institute admin holds `CertificateTemplate` by default; an institute can grant it to a custom role. `requestCertificate` refuses a deactivated template with `CERTIFICATE_TEMPLATE_INACTIVE`; certificates already issued from it still render.
+- Default templates: institute setup and the demo seed create one per type except the transfer certificate (its own register) and custom ([institute-default-certificate-templates.ts](<../../libs/database/src/institute-default-certificate-templates.ts>)). Every fact in their wording is a Roviq field or a field the requester types in; the institute edits the wording before relying on it.
+- A request freezes Roviq's facts about the student (names, father and mother, date of birth in figures and words, admission date, class, section, roll number, year, attendance) and the typed values in `certificate_data`, and copies the template's chain into `issued_certificates.approvals` with each step's decision. A template changed later does not change a certificate already requested.
 - [`groups`](<../../libs/database/src/schema/groups/groups.ts>) — dynamic student cohort definitions (API in `apps/api-gateway/src/institute/group/`).
 - [`group_rules`](<../../libs/database/src/schema/groups/group-rules.ts>) — JsonLogic rule rows per group.
 - [`group_members`](<../../libs/database/src/schema/groups/group-members.ts>) — materialized membership rows.
@@ -68,7 +78,7 @@ Aadhaar is in no export.
 
 ## Multi-language names
 
-Student name snapshots are stored as `i18nText` jsonb; a template's `name` is plain text. The TC PDF renderer picks the tenant's default locale for the issued copy and falls back through `current → en → first available`. Forms use `<I18nInput>` + `i18nTextSchema`. Searching the TC register by student name uses `search_vector @@ plainto_tsquery('simple', query)` joined onto the student profile row.
+Student name snapshots and a template's `name` are stored as `i18nText` jsonb. The TC PDF renderer picks the tenant's default locale for the issued copy and falls back through `current → en → first available`. Forms use `<I18nInput>` + `i18nTextSchema`. Searching the TC register by student name uses `search_vector @@ plainto_tsquery('simple', query)` joined onto the student profile row.
 
 A certificate in `listCertificates` and `getCertificate` carries the student's name and admission number (`studentFirstName`, `studentLastName`, `studentAdmissionNumber`), joined from the institute's own profile copy; they are null for a staff certificate or a student the institute can no longer read, and the list then shows "Unknown student".
 
