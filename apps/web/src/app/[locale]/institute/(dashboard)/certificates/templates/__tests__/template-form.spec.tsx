@@ -16,13 +16,13 @@ vi.mock('next/navigation', () => ({
 
 const rolesResult = {
   data: {
-    instituteRoles: [
+    certificateApproverRoles: [
       { id: 'role-principal', name: { en: 'principal' } },
       { id: 'role-clerk', name: { en: 'admin_clerk' } },
     ],
   },
 };
-const templatesResult = { data: { listCertificateTemplates: [] }, loading: false };
+const templatesResult = { data: { certificateTemplatesForEditing: [] }, loading: false };
 vi.mock('../../use-certificate-templates', () => ({
   useApproverRoles: () => rolesResult,
   useAllCertificateTemplates: () => templatesResult,

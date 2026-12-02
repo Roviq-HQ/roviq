@@ -50,6 +50,9 @@ export const TEMPLATE_TYPES = CERTIFICATE_TEMPLATE_TYPE_VALUES.filter(
 );
 
 const CONTENT_MAX = 10_000;
+/** The server's limits for a template name and a field label. */
+const NAME_MAX = 200;
+const LABEL_MAX = 100;
 
 /** What the preview shows in place of a real student's record. */
 const SAMPLE_VALUES: Record<string, string> = {
@@ -107,14 +110,17 @@ type T = ReturnType<typeof useTranslations<'certificates'>>;
 function buildSchema(t: T, defaultLocale: string) {
   const field = z.object({
     key: z.string(),
-    labelEn: z.string().trim().min(1, t('templates.form.errors.labelRequired')),
-    labelHi: z.string(),
+    labelEn: z.string().trim().min(1, t('templates.form.errors.labelRequired')).max(LABEL_MAX),
+    labelHi: z.string().trim().max(LABEL_MAX),
     required: z.boolean(),
   });
   return z
     .object({
       type: z.enum(TEMPLATE_TYPES),
-      name: buildI18nTextSchema(t('templates.form.errors.nameRequired'), defaultLocale),
+      name: buildI18nTextSchema(t('templates.form.errors.nameRequired'), defaultLocale).refine(
+        (name) => Object.values(name).every((text) => text.trim().length <= NAME_MAX),
+        t('templates.form.errors.nameTooLong'),
+      ),
       templateContent: z
         .string()
         .trim()
@@ -222,13 +228,11 @@ export function TemplateForm({
             Object.entries(parsed.name).filter(([, text]) => text.trim().length > 0),
           ),
           templateContent: parsed.templateContent,
-          fields: parsed.fields.map((f) => ({
-            key: f.key,
-            label: f.labelHi.trim()
-              ? { en: f.labelEn.trim(), hi: f.labelHi.trim() }
-              : { en: f.labelEn.trim() },
-            required: f.required,
-          })),
+          fields: parsed.fields.map((f) => {
+            const label: Record<string, string> = { en: f.labelEn.trim() };
+            if (f.labelHi.trim()) label.hi = f.labelHi.trim();
+            return { key: f.key, label, required: f.required };
+          }),
           approvalChain: parsed.approvalChain,
         });
       } catch (err) {
@@ -268,7 +272,7 @@ export function TemplateForm({
     });
   };
 
-  const roleOptions = (rolesData?.instituteRoles ?? []).map((role) => ({
+  const roleOptions = (rolesData?.certificateApproverRoles ?? []).map((role) => ({
     value: role.id,
     label: roleName(role.name),
   }));
@@ -302,6 +306,7 @@ export function TemplateForm({
             {(field) => (
               <field.SelectField
                 label={t('templates.form.type')}
+                help={certificateTemplateHelp.type}
                 options={typeOptions}
                 placeholder={t('templates.form.type')}
                 description={typeFixed ? t('templates.form.typeFixed') : undefined}

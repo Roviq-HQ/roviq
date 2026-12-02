@@ -9,7 +9,7 @@ import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  useCertificateTemplate,
+  useEditableCertificateTemplate,
   useSetCertificateTemplateActive,
   useUpdateCertificateTemplate,
 } from '../../use-certificate-templates';
@@ -20,7 +20,7 @@ const ids = testIds.instituteCertificateTemplates;
 export default function EditCertificateTemplatePage() {
   const t = useTranslations('certificates');
   return (
-    <Can I="update" a="CertificateTemplate" passThrough>
+    <Can I="read" a="CertificateTemplate" passThrough>
       {(allowed: boolean) =>
         allowed ? (
           <TemplateEditor />
@@ -40,10 +40,10 @@ function TemplateEditor() {
   const router = useRouter();
   const resolveI18n = useI18nField();
   const params = useParams<{ id: string }>();
-  const { data, loading, error } = useCertificateTemplate(params.id ?? null);
+  const { data, loading, error } = useEditableCertificateTemplate(params.id ?? null);
   const [update] = useUpdateCertificateTemplate();
   const { setActive, loading: switching } = useSetCertificateTemplateActive();
-  const template = data?.certificateTemplate;
+  const template = data?.certificateTemplateForEditing;
 
   const back = (
     <Button

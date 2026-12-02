@@ -9,7 +9,7 @@ export const otherCertificateHelpSources = {
     'libs/database/src/schema/admission/certificate-templates.ts#certificateTemplates',
   ],
   purpose: [
-    'apps/api-gateway/src/institute/certificate/certificate-pdf.service.ts#DEFAULT_CERTIFICATE_BODY',
+    'apps/api-gateway/src/institute/certificate/certificate-pdf.service.ts#CertificatePdfService.certificateData',
     'apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.requestCertificate',
   ],
 } satisfies HelpSources<typeof otherCertificateHelp>;

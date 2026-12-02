@@ -26,8 +26,8 @@ const TEMPLATE_DETAILS_FIELDS = `
 `;
 
 const ALL_TEMPLATES_QUERY = gql`
-  query CertificateTemplatesForEditor {
-    listCertificateTemplates(filter: { includeInactive: true }) {
+  query CertificateTemplatesForEditing {
+    certificateTemplatesForEditing {
       id
       name
       type
@@ -39,6 +39,14 @@ const ALL_TEMPLATES_QUERY = gql`
 const TEMPLATE_QUERY = gql`
   query CertificateTemplate($id: ID!) {
     certificateTemplate(id: $id) {
+      ${TEMPLATE_DETAILS_FIELDS}
+    }
+  }
+`;
+
+const EDITABLE_TEMPLATE_QUERY = gql`
+  query CertificateTemplateForEditing($id: ID!) {
+    certificateTemplateForEditing(id: $id) {
       ${TEMPLATE_DETAILS_FIELDS}
     }
   }
@@ -78,7 +86,7 @@ const DEACTIVATE_TEMPLATE_MUTATION = gql`
 
 const APPROVER_ROLES_QUERY = gql`
   query CertificateApproverRoles {
-    instituteRoles {
+    certificateApproverRoles {
       id
       name
     }
@@ -89,9 +97,20 @@ export type CertificateTemplateDetails = CertificateTemplateDetailsModel;
 
 /** Every template of the institute, deactivated ones too, for the template list. */
 export function useAllCertificateTemplates() {
-  return useQuery<{ listCertificateTemplates: CertificateTemplateListNode[] }>(ALL_TEMPLATES_QUERY);
+  return useQuery<{ certificateTemplatesForEditing: CertificateTemplateListNode[] }>(
+    ALL_TEMPLATES_QUERY,
+  );
 }
 
+/** A template as the editor reads it (`read CertificateTemplate`). */
+export function useEditableCertificateTemplate(id: string | null) {
+  return useQuery<{ certificateTemplateForEditing: CertificateTemplateDetails }>(
+    EDITABLE_TEMPLATE_QUERY,
+    { variables: { id: id ?? '' }, skip: !id },
+  );
+}
+
+/** A template as the issue dialog reads it (`read Certificate`). */
 export function useCertificateTemplate(id: string | null) {
   return useQuery<{ certificateTemplate: CertificateTemplateDetails }>(TEMPLATE_QUERY, {
     variables: { id: id ?? '' },
@@ -99,7 +118,7 @@ export function useCertificateTemplate(id: string | null) {
   });
 }
 
-const REFETCH = ['CertificateTemplatesForEditor', 'ListCertificateTemplates'];
+const REFETCH = ['CertificateTemplatesForEditing', 'ListCertificateTemplates'];
 
 export function useCreateCertificateTemplate() {
   return useMutation<
@@ -131,9 +150,9 @@ export function useSetCertificateTemplateActive() {
   };
 }
 
-/** The institute's roles, for the approval chain picker. */
+/** The institute's roles an approval chain may name. */
 export function useApproverRoles() {
-  return useQuery<{ instituteRoles: Array<{ id: string; name: Record<string, string> }> }>(
-    APPROVER_ROLES_QUERY,
-  );
+  return useQuery<{
+    certificateApproverRoles: Array<{ id: string; name: Record<string, string> }>;
+  }>(APPROVER_ROLES_QUERY);
 }

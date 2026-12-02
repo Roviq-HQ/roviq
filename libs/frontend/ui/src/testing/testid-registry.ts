@@ -1416,6 +1416,8 @@ export const testIds = {
     rejectSubmitBtn: 'other-certs-reject-submit-btn',
     fieldInput: (key: string) => `other-certs-field-${key}`,
     approvalNote: 'other-certs-approval-note',
+    missingFacts: 'other-certs-missing-facts',
+    cancelBtn: (id: string) => `other-certs-cancel-btn-${id}`,
   },
 
   // ── Institute: certificate templates ──────────────────────────────────

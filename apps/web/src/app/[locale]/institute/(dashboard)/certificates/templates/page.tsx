@@ -28,7 +28,7 @@ const ids = testIds.instituteCertificateTemplates;
 export default function CertificateTemplatesPage() {
   const t = useTranslations('certificates');
   return (
-    <Can I="update" a="CertificateTemplate" passThrough>
+    <Can I="read" a="CertificateTemplate" passThrough>
       {(allowed: boolean) =>
         allowed ? (
           <TemplateList />
@@ -49,7 +49,7 @@ function TemplateList() {
   const router = useRouter();
   const resolveI18n = useI18nField();
   const { data, loading, error, refetch } = useAllCertificateTemplates();
-  const templates = data?.listCertificateTemplates ?? [];
+  const templates = data?.certificateTemplatesForEditing ?? [];
 
   const columns = React.useMemo<ColumnDef<CertificateTemplateListNode>[]>(
     () => [

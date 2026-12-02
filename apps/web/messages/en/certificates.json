@@ -222,7 +222,9 @@
       "requiredField": "Fill this in.",
       "requestFailed": "The certificate was not requested",
       "approvalNote": "This template needs approval by: {roles}. The certificate can be issued after the last approval.",
-      "fromRecord": "From the student's record"
+      "fromRecord": "From the student's record",
+      "notRecorded": "Not in the record",
+      "missingFacts": "This student's record has no {facts}, and the template prints it, so the certificate cannot be requested yet. Add it on the student's profile (People → Students), or ask an institute admin to change the template; then request again."
     },
     "errors": {
       "templateNotFound": "That certificate template no longer exists. Pick another template.",
@@ -236,7 +238,10 @@
       "fieldRequired": "A detail the template asks for is empty. Fill in every field marked required.",
       "fieldInvalid": "The template's fields changed while you were filling them. Close the dialog and open it again.",
       "approvalNotYours": "This certificate waits for another role's approval. Only that role can approve or reject this step.",
-      "concurrent": "Someone else changed this certificate just now. The list is refreshed; check it and try again."
+      "concurrent": "Someone else changed this certificate just now. The list is refreshed; check it and try again.",
+      "factMissing": "The student's record lacks a detail this template prints. Add it on the student's profile, or ask an institute admin to change the template, then request again.",
+      "selfApproval": "You requested this certificate, so you cannot approve it. Another member of the approving role decides this step.",
+      "needsOwnSession": "Certificates are approved or rejected only in your own session, not while acting as someone else. End the session and sign in as yourself."
     },
     "templatesButton": "Certificate templates",
     "templatesButtonTitle": "Write and change the wording, fields and approvals of each certificate",
@@ -257,7 +262,8 @@
       "waitingYou": "Waiting for you ({role})",
       "approved": "Approved by all steps",
       "rejected": "Rejected by {role}: {reason}",
-      "deletedRole": "a removed role"
+      "deletedRole": "a removed role",
+      "cancelled": "Cancelled: {reason}"
     },
     "rejectDialog": {
       "title": "Reject certificate {serial}",
@@ -268,6 +274,17 @@
       "submit": "Reject certificate",
       "submitting": "Rejecting…",
       "failed": "The certificate was not rejected"
+    },
+    "cancel": "Cancel",
+    "cancelTitle": "Withdraw this certificate before it is issued",
+    "cancelSuccess": "Certificate cancelled",
+    "cancelDialog": {
+      "title": "Cancel certificate {serial}",
+      "description": "The certificate is withdrawn and the reason is kept with it. It cannot be issued afterwards; a new request is needed.",
+      "reasonPlaceholder": "e.g. Requested for the wrong student",
+      "submit": "Cancel certificate",
+      "submitting": "Cancelling…",
+      "failed": "The certificate was not cancelled"
     }
   },
   "tcStatuses": {
@@ -436,7 +453,8 @@
         "labelRequired": "Enter an English label.",
         "roleRequired": "Choose a role, or remove the step.",
         "roleDuplicate": "A role can approve only one step.",
-        "unknownPlaceholders": "The text uses names that are neither Roviq fields nor fields below: {names}"
+        "unknownPlaceholders": "The text uses names that are neither Roviq fields nor fields below: {names}",
+        "nameTooLong": "Keep the name to 200 characters."
       }
     },
     "errors": {

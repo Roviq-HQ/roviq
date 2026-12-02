@@ -14,6 +14,9 @@ const CERTIFICATE_ERROR_KEYS = {
   [ErrorCode.CERTIFICATE_TEMPLATE_FIELD_INVALID]: 'fieldInvalid',
   [ErrorCode.CERTIFICATE_APPROVAL_NOT_YOURS]: 'approvalNotYours',
   [ErrorCode.CONCURRENT_MODIFICATION]: 'concurrent',
+  [ErrorCode.CERTIFICATE_FACT_MISSING]: 'factMissing',
+  [ErrorCode.CERTIFICATE_SELF_APPROVAL]: 'selfApproval',
+  [ErrorCode.CERTIFICATE_DECISION_NEEDS_OWN_SESSION]: 'needsOwnSession',
 } as const;
 
 type CertificateErrorKey = (typeof CERTIFICATE_ERROR_KEYS)[keyof typeof CERTIFICATE_ERROR_KEYS];

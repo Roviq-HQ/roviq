@@ -1,6 +1,6 @@
 import type { ApolloCache } from '@apollo/client';
 import type { TcStatus } from '@roviq/common-types';
-import { gql, useLazyQuery, useMutation, useQuery } from '@roviq/graphql';
+import { gql, useMutation, useQuery } from '@roviq/graphql';
 import type {
   AcademicYearModel,
   CertificateModel,
@@ -234,6 +234,7 @@ const CERTIFICATE_FIELDS = `
     reason
   }
   awaitingCaller
+  cancelReason
   createdAt
 `;
 
@@ -326,6 +327,21 @@ export function useApproveCertificate() {
   );
 }
 
+const CANCEL_CERTIFICATE_MUTATION = gql`
+  mutation CancelCertificate($input: CancelCertificateInput!) {
+    cancelCertificate(input: $input) {
+      ${CERTIFICATE_FIELDS}
+    }
+  }
+`;
+
+export function useCancelCertificate() {
+  return useMutation<
+    { cancelCertificate: CertificateNode },
+    { input: { id: string; reason: string } }
+  >(CANCEL_CERTIFICATE_MUTATION, { refetchQueries: ['ListCertificates', 'GetCertificate'] });
+}
+
 export function useRejectCertificate() {
   return useMutation<
     { rejectCertificate: CertificateNode },
@@ -368,18 +384,33 @@ export function useCertificateTemplates(type: string) {
 
 const PREVIEW_CERTIFICATE_QUERY = gql`
   query PreviewCertificate($input: PreviewCertificateInput!) {
-    previewCertificate(input: $input)
+    previewCertificate(input: $input) {
+      html
+      facts
+      missingFacts
+    }
   }
 `;
 
+export interface CertificatePreviewResult {
+  html: string;
+  facts: Record<string, string>;
+  missingFacts: string[];
+}
+
 /**
- * The "Preview" button of the issue dialog: the template filled with the selected student's
- * data and the typed values, as an escaped HTML page for a sandboxed iframe.
+ * The certificate as it would print for the chosen student and template: the HTML for the
+ * preview, the Roviq facts the text uses (shown read-only in the dialog) and those missing.
  */
-export function usePreviewCertificate() {
-  return useLazyQuery<{ previewCertificate: string }, { input: PreviewCertificateInput }>(
-    PREVIEW_CERTIFICATE_QUERY,
-  );
+export function useCertificatePreview(input: PreviewCertificateInput | null) {
+  return useQuery<
+    { previewCertificate: CertificatePreviewResult },
+    { input: PreviewCertificateInput }
+  >(PREVIEW_CERTIFICATE_QUERY, {
+    variables: { input: input ?? { templateId: '', studentProfileId: '' } },
+    skip: !input,
+    fetchPolicy: 'network-only',
+  });
 }
 
 // ─── Lightweight student picker (shared across dialogs) ─────────────────────

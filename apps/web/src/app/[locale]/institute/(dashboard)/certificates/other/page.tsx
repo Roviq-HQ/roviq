@@ -48,6 +48,7 @@ import { useRoleName } from '@web/hooks/use-role-name';
 import {
   AlertCircle,
   Award,
+  Ban,
   Check,
   CheckCircle2,
   Clock,
@@ -67,11 +68,11 @@ import { useCertificateTemplate } from '../use-certificate-templates';
 import {
   type CertificateNode,
   useApproveCertificate,
+  useCancelCertificate,
+  useCertificatePreview,
   useCertificates,
-  useCertificateTemplateFields,
   useCertificateTemplates,
   useIssueCertificate,
-  usePreviewCertificate,
   useRejectCertificate,
   useRequestCertificate,
   useStudentPicker,
@@ -130,7 +131,7 @@ export default function OtherCertificatesPage() {
                 <p className="text-muted-foreground">{t('other.description')}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Can I="update" a="CertificateTemplate">
+                <Can I="read" a="CertificateTemplate">
                   <Button
                     variant="outline"
                     title={t('other.templatesButtonTitle')}
@@ -195,7 +196,10 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
   const { certificates, loading } = useCertificates({ type });
   const personName = usePersonName();
   const roleName = useRoleName();
-  const [rejecting, setRejecting] = React.useState<CertificateNode | null>(null);
+  const [withReason, setWithReason] = React.useState<{
+    certificate: CertificateNode;
+    mode: ReasonMode;
+  } | null>(null);
 
   const handleIssue = React.useCallback(
     async (id: string) => {
@@ -224,6 +228,9 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
   /** Where the certificate is in its approval chain, in words. */
   const approvalText = React.useCallback(
     (certificate: CertificateNode): string => {
+      if (certificate.cancelReason) {
+        return t('other.approval.cancelled', { reason: certificate.cancelReason });
+      }
       const approvals = certificate.approvals;
       if (approvals.length === 0) return t('other.approval.none');
       const name = (a: (typeof approvals)[number]) =>
@@ -348,53 +355,71 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
         header: '',
         cell: ({ row }) => {
           const { id, status, awaitingCaller } = row.original;
-          if (ISSUABLE.has(status)) {
-            return (
+          // Issued and cancelled certificates take no action here.
+          if (status === 'ISSUED' || status === 'CANCELLED') return null;
+          return (
+            <div className="flex flex-wrap gap-2">
+              {ISSUABLE.has(status) && (
+                <Can I="manage" a="Certificate">
+                  <Button
+                    size="sm"
+                    title={t('other.issueTitle')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleIssue(id);
+                    }}
+                    data-testid={instituteCertificatesOther.issueBtn(id)}
+                  >
+                    {t('other.issue')}
+                  </Button>
+                </Can>
+              )}
+              {status === 'PENDING_APPROVAL' && awaitingCaller && (
+                <>
+                  <Can I="approve" a="Certificate">
+                    <Button
+                      size="sm"
+                      title={t('other.approveTitle')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleApprove(id);
+                      }}
+                      data-testid={instituteCertificatesOther.approveBtn(id)}
+                    >
+                      <Check className="size-4" aria-hidden="true" />
+                      {t('other.approve')}
+                    </Button>
+                  </Can>
+                  <Can I="reject" a="Certificate">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      title={t('other.rejectTitle')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setWithReason({ certificate: row.original, mode: 'reject' });
+                      }}
+                      data-testid={instituteCertificatesOther.rejectBtn(id)}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                      {t('other.reject')}
+                    </Button>
+                  </Can>
+                </>
+              )}
               <Can I="manage" a="Certificate">
                 <Button
                   size="sm"
-                  title={t('other.issueTitle')}
+                  variant="ghost"
+                  title={t('other.cancelTitle')}
                   onClick={(e) => {
                     e.stopPropagation();
-                    void handleIssue(id);
+                    setWithReason({ certificate: row.original, mode: 'cancel' });
                   }}
-                  data-testid={instituteCertificatesOther.issueBtn(id)}
+                  data-testid={instituteCertificatesOther.cancelBtn(id)}
                 >
-                  {t('other.issue')}
-                </Button>
-              </Can>
-            );
-          }
-          if (status !== 'PENDING_APPROVAL' || !awaitingCaller) return null;
-          return (
-            <div className="flex gap-2">
-              <Can I="approve" a="Certificate">
-                <Button
-                  size="sm"
-                  title={t('other.approveTitle')}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void handleApprove(id);
-                  }}
-                  data-testid={instituteCertificatesOther.approveBtn(id)}
-                >
-                  <Check className="size-4" aria-hidden="true" />
-                  {t('other.approve')}
-                </Button>
-              </Can>
-              <Can I="reject" a="Certificate">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  title={t('other.rejectTitle')}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setRejecting(row.original);
-                  }}
-                  data-testid={instituteCertificatesOther.rejectBtn(id)}
-                >
-                  <X className="size-4" aria-hidden="true" />
-                  {t('other.reject')}
+                  <Ban className="size-4" aria-hidden="true" />
+                  {t('other.cancel')}
                 </Button>
               </Can>
             </div>
@@ -407,7 +432,11 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
 
   return (
     <>
-      <RejectCertificateDialog certificate={rejecting} onClose={() => setRejecting(null)} />
+      <ReasonDialog
+        certificate={withReason?.certificate ?? null}
+        mode={withReason?.mode ?? 'reject'}
+        onClose={() => setWithReason(null)}
+      />
       <DataTable
         columns={columns}
         data={certificates}
@@ -430,17 +459,24 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
   );
 }
 
-// ─── Reject dialog ──────────────────────────────────────────────────────────
+// ─── Reject or cancel, with a reason ────────────────────────────────────────
 
-function RejectCertificateDialog({
+type ReasonMode = 'reject' | 'cancel';
+
+/** A refusal at an approval step (`reject`) or a withdrawal by an admin (`cancel`). */
+function ReasonDialog({
   certificate,
+  mode,
   onClose,
 }: {
   certificate: CertificateNode | null;
+  mode: ReasonMode;
   onClose: () => void;
 }) {
   const t = useTranslations('certificates');
   const [rejectCertificate] = useRejectCertificate();
+  const [cancelCertificate] = useCancelCertificate();
+  const copy = mode === 'reject' ? 'rejectDialog' : 'cancelDialog';
   const schema = React.useMemo(
     () =>
       z.object({
@@ -453,15 +489,19 @@ function RejectCertificateDialog({
     validators: { onChange: zodValidator(schema), onSubmit: zodValidator(schema) },
     onSubmit: async ({ value, formApi }) => {
       if (!certificate) return;
+      const input = { id: certificate.id, reason: schema.parse(value).reason };
       try {
-        await rejectCertificate({
-          variables: { input: { id: certificate.id, reason: schema.parse(value).reason } },
-        });
-        toast.success(t('other.rejectSuccess'));
+        if (mode === 'reject') {
+          await rejectCertificate({ variables: { input } });
+          toast.success(t('other.rejectSuccess'));
+        } else {
+          await cancelCertificate({ variables: { input } });
+          toast.success(t('other.cancelSuccess'));
+        }
         onClose();
       } catch (err) {
         setFormSubmitError(formApi, {
-          title: t('other.rejectDialog.failed'),
+          title: t(`other.${copy}.failed`),
           description: certificateErrorCopy(t, err),
         });
       }
@@ -477,9 +517,9 @@ function RejectCertificateDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {t('other.rejectDialog.title', { serial: certificate?.serialNumber ?? '' })}
+            {t(`other.${copy}.title`, { serial: certificate?.serialNumber ?? '' })}
           </DialogTitle>
-          <DialogDescription>{t('other.rejectDialog.description')}</DialogDescription>
+          <DialogDescription>{t(`other.${copy}.description`)}</DialogDescription>
         </DialogHeader>
         <form
           noValidate
@@ -494,7 +534,7 @@ function RejectCertificateDialog({
             {(field) => (
               <field.TextareaField
                 label={t('other.rejectDialog.reasonLabel')}
-                placeholder={t('other.rejectDialog.reasonPlaceholder')}
+                placeholder={t(`other.${copy}.reasonPlaceholder`)}
                 rows={3}
                 maxLength={500}
                 testId={instituteCertificatesOther.rejectReason}
@@ -512,9 +552,9 @@ function RejectCertificateDialog({
               <form.SubmitButton
                 variant="destructive"
                 testId={instituteCertificatesOther.rejectSubmitBtn}
-                submittingLabel={t('other.rejectDialog.submitting')}
+                submittingLabel={t(`other.${copy}.submitting`)}
               >
-                {t('other.rejectDialog.submit')}
+                {t(`other.${copy}.submit`)}
               </form.SubmitButton>
             </form.AppForm>
           </DialogFooter>
@@ -563,9 +603,7 @@ function IssueCertificateDialog({
     academicStatus: [AcademicStatus.ENROLLED],
   });
   const [requestCertificate] = useRequestCertificate();
-  const [previewHtml, setPreviewHtml] = React.useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = React.useState(false);
-  const [runPreview, { loading: previewLoading }] = usePreviewCertificate();
   const {
     data: templatesData,
     loading: templatesLoading,
@@ -616,87 +654,54 @@ function IssueCertificateDialog({
   );
   const purpose = useStore(form.store, (state) => (state.values as IssueCertFormValues).purpose);
 
-  const { data: fieldsData } = useCertificateTemplateFields(templateId || null);
+  const typedValues = useStore(
+    form.store,
+    (state) => (state.values as IssueCertFormValues).fieldValues,
+  );
   const { data: detailsData } = useCertificateTemplate(templateId || null);
   const details = detailsData?.certificateTemplate ?? null;
   const typedFields = details?.fields ?? [];
   typedFieldsRef.current = typedFields;
-  // Roviq's own fields are shown read-only; the template's own fields are typed below.
-  const templateFields = (fieldsData?.getCertificateTemplateFields ?? []).filter(
-    isCertificateSystemField,
+
+  // The server fills the template as it would print; typing is debounced before it is asked.
+  const previewKey = useDebounce(
+    JSON.stringify({
+      purpose,
+      fieldValues: typedFields
+        .map(({ key }) => ({ key, value: typedValues[key] ?? '' }))
+        .filter((entry) => entry.value.trim().length > 0),
+    }),
+    400,
   );
+  const previewInput = React.useMemo(() => {
+    if (!templateId || !studentProfileId) return null;
+    const { purpose: p, fieldValues } = JSON.parse(previewKey) as {
+      purpose: string;
+      fieldValues: Array<{ key: string; value: string }>;
+    };
+    return { templateId, studentProfileId, purpose: p || undefined, fieldValues };
+  }, [templateId, studentProfileId, previewKey]);
+  const {
+    data: previewData,
+    loading: previewLoading,
+    error: previewError,
+  } = useCertificatePreview(previewInput);
+  const preview = previewData?.previewCertificate ?? null;
+  // Roviq's own facts the text prints, as they would print; the template's own fields are typed.
+  const facts = Object.entries(preview?.facts ?? {});
+  const missingFacts = preview?.missingFacts ?? [];
+  const factLabel = (key: string) =>
+    isCertificateSystemField(key) ? t(`other.dialog.fields.${key}`) : key;
 
   React.useEffect(() => {
     if (!open) {
       form.reset(ISSUE_CERT_DEFAULTS);
       setStudentSearch('');
-      setPreviewHtml(null);
       setPreviewOpen(false);
     }
   }, [open, form]);
 
   const students = studentsData?.listStudents.edges.map((e) => e.node) ?? [];
-  const selectedStudent = students.find((s) => s.id === studentProfileId) ?? null;
-
-  /**
-   * Resolves a placeholder field name against the selected student and
-   * form purpose. Matches the backend `previewCertificate` substitution
-   * so the auto-populate preview lines up with the eventual rendered PDF.
-   */
-  const resolveFieldValue = React.useCallback(
-    (field: string): string => {
-      if (!selectedStudent) return '';
-      const fn = resolveI18n(selectedStudent.firstName) ?? '';
-      const ln = resolveI18n(selectedStudent.lastName) ?? '';
-      switch (field) {
-        case 'studentName':
-          return `${fn} ${ln}`.trim();
-        case 'firstName':
-          return fn;
-        case 'lastName':
-          return ln;
-        case 'admissionNumber':
-          return selectedStudent.admissionNumber ?? '';
-        case 'class':
-          return resolveI18n(selectedStudent.currentStandardName) ?? '';
-        case 'section':
-          return resolveI18n(selectedStudent.currentSectionName) ?? '';
-        case 'dateOfIssue':
-          return new Date().toISOString().split('T')[0] ?? '';
-        case 'purpose':
-          return purpose ?? '';
-        default:
-          return '';
-      }
-    },
-    [selectedStudent, resolveI18n, purpose],
-  );
-
-  const handlePreview = async () => {
-    if (!templateId || !studentProfileId) {
-      toast.error(t('other.dialog.previewMissing'));
-      return;
-    }
-    try {
-      const result = await runPreview({
-        variables: {
-          input: {
-            templateId,
-            studentProfileId,
-            purpose: purpose || undefined,
-            fieldValues: typedFields
-              .map(({ key }) => ({ key, value: form.state.values.fieldValues[key] ?? '' }))
-              .filter((entry) => entry.value.trim().length > 0),
-          },
-        },
-      });
-      const html = result.data?.previewCertificate ?? '';
-      setPreviewHtml(html);
-      setPreviewOpen(true);
-    } catch (err) {
-      toast.error(t('other.dialog.previewError'), { description: certificateErrorCopy(t, err) });
-    }
-  };
 
   const templateOptions = React.useMemo(() => {
     if (templates.length === 0 && !templatesLoading) {
@@ -824,28 +829,45 @@ function IssueCertificateDialog({
                   />
                 )}
               </form.AppField>
-              {templateFields.length > 0 && (
+              {facts.length > 0 && (
                 <div className="rounded-md border bg-muted/30 p-3">
                   <p className="mb-2 text-xs font-medium text-muted-foreground">
                     {t('other.dialog.autoPopulatedTitle')}
                   </p>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {templateFields.map((field) => (
-                      <Field key={field}>
-                        <FieldLabel htmlFor={`cert-field-${field}`}>
-                          {t(`other.dialog.fields.${field}`, { default: field })}
-                        </FieldLabel>
+                    {facts.map(([key, value]) => (
+                      <Field key={key}>
+                        <FieldLabel htmlFor={`cert-field-${key}`}>{factLabel(key)}</FieldLabel>
                         <Input
-                          id={`cert-field-${field}`}
+                          id={`cert-field-${key}`}
                           readOnly
-                          value={resolveFieldValue(field)}
-                          placeholder={t('other.dialog.fromRecord')}
+                          value={value}
+                          placeholder={t('other.dialog.notRecorded')}
                           className="bg-background"
                         />
                       </Field>
                     ))}
                   </div>
                 </div>
+              )}
+              {missingFacts.length > 0 && (
+                <Alert
+                  variant="destructive"
+                  role="alert"
+                  data-testid={instituteCertificatesOther.missingFacts}
+                >
+                  <AlertCircle aria-hidden="true" />
+                  <AlertDescription>
+                    {t('other.dialog.missingFacts', {
+                      facts: missingFacts.map(factLabel).join(', '),
+                    })}
+                  </AlertDescription>
+                </Alert>
+              )}
+              {previewError && !previewLoading && (
+                <p className="text-sm text-destructive" role="alert">
+                  {t('other.dialog.previewError')}: {certificateErrorCopy(t, previewError)}
+                </p>
               )}
               {typedFields.length > 0 && (
                 <div className="space-y-3 rounded-md border p-3">
@@ -901,8 +923,8 @@ function IssueCertificateDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={handlePreview}
-                  disabled={previewLoading || !templateId || !studentProfileId}
+                  onClick={() => setPreviewOpen(true)}
+                  disabled={!preview}
                 >
                   {previewLoading ? t('other.dialog.previewing') : t('other.dialog.preview')}
                 </Button>
@@ -926,7 +948,7 @@ function IssueCertificateDialog({
           <div className="h-[60vh] w-full overflow-hidden rounded-md border bg-background">
             <iframe
               title={t('other.dialog.previewTitle')}
-              srcDoc={previewHtml ?? ''}
+              srcDoc={preview?.html ?? ''}
               className="h-full w-full"
               sandbox=""
             />

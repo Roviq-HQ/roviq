@@ -34,6 +34,7 @@ interface CertificateRow {
     reason: string | null;
   }>;
   awaitingCaller: boolean;
+  cancelReason: string | null;
   createdAt: string;
 }
 const draftCertificate: CertificateRow = {
@@ -47,6 +48,7 @@ const draftCertificate: CertificateRow = {
   status: 'DRAFT',
   approvals: [],
   awaitingCaller: false,
+  cancelReason: null,
   createdAt: '2026-11-25T10:00:00.000Z',
 };
 const pendingCertificate: CertificateRow = {
@@ -118,6 +120,20 @@ const rejectMutation: [ReturnType<typeof vi.fn>, { loading: boolean }] = [
   vi.fn(),
   { loading: false },
 ];
+const cancelMutation: [ReturnType<typeof vi.fn>, { loading: boolean }] = [
+  vi.fn(),
+  { loading: false },
+];
+const previewResult = {
+  data: {
+    previewCertificate: {
+      html: '<p>preview</p>',
+      facts: { studentName: 'Asha Verma', motherName: '' },
+      missingFacts: ['motherName'],
+    },
+  },
+  loading: false,
+};
 const templateDetails = {
   data: {
     certificateTemplate: {
@@ -142,8 +158,8 @@ vi.mock('../use-certificates', () => ({
   useApproveCertificate: () => approveMutation,
   useRejectCertificate: () => rejectMutation,
   useRequestCertificate: () => mutationResult,
-  usePreviewCertificate: () => mutationResult,
-  useCertificateTemplateFields: () => emptyQuery,
+  useCancelCertificate: () => cancelMutation,
+  useCertificatePreview: (input: unknown) => (input ? previewResult : emptyQuery),
   useCertificateTemplates: (type: string) => useCertificateTemplatesMock(type),
   useStudentPicker: (search: string, filter?: unknown) => useStudentPickerMock(search, filter),
 }));
@@ -393,5 +409,36 @@ describe('OtherCertificatesPage — template fields in the issue dialog', () => 
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/इवेंट/)).toBeInTheDocument();
     expect(screen.getByTestId(testIds.instituteCertificatesOther.approvalNote)).toBeInTheDocument();
+  });
+});
+
+describe('OtherCertificatesPage — cancel', () => {
+  it('lets an admin cancel a certificate not yet issued, with a reason', async () => {
+    certificatesResult.certificates = [draftCertificate];
+    cancelMutation[0].mockResolvedValue({ data: {} });
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+
+    await userEvent.click(
+      screen.getByTestId(testIds.instituteCertificatesOther.cancelBtn('cert-1')),
+    );
+    await userEvent.type(
+      await screen.findByTestId(testIds.instituteCertificatesOther.rejectReason),
+      'Wrong student',
+    );
+    await userEvent.click(screen.getByTestId(testIds.instituteCertificatesOther.rejectSubmitBtn));
+
+    expect(cancelMutation[0]).toHaveBeenCalledWith({
+      variables: { input: { id: 'cert-1', reason: 'Wrong student' } },
+    });
+    certificatesResult.certificates = [];
+  });
+
+  it('offers no cancel for an issued certificate', () => {
+    certificatesResult.certificates = [{ ...draftCertificate, id: 'cert-3', status: 'ISSUED' }];
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+    expect(
+      screen.queryByTestId(testIds.instituteCertificatesOther.cancelBtn('cert-3')),
+    ).not.toBeInTheDocument();
+    certificatesResult.certificates = [];
   });
 });

@@ -22,7 +22,7 @@ export const otherCertificateHelp = defineFieldHelp('certificates.other', {
       },
       {
         en: 'A template may also ask for details to type in, and may need approval before the certificate is issued.',
-        hi: 'टेम्पलेट कुछ जानकारी भरने को भी कह सकता है, और जारी होने से पहले अप्रूवल माँग सकता है।',
+        hi: 'टेम्पलेट कुछ जानकारी भरने को भी कह सकता है, और जारी होने से पहले अप्रूवल ज़रूरी कर सकता है।',
       },
     ],
   },
