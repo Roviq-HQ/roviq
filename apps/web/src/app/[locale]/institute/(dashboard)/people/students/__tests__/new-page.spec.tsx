@@ -82,6 +82,7 @@ interface CreateStudentCall {
       academicYearId: string;
       standardId: string;
       sectionId: string;
+      overrideReason?: string;
       admissionDate?: string;
       admissionType?: string;
       guardian?: Record<string, unknown>;
