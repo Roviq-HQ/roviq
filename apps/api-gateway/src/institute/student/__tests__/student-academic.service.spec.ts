@@ -70,7 +70,7 @@ describe('StudentAcademicService (unit)', () => {
   /** The repository applies the capacity rule to the section it locked, then inserts. */
   function enrolInto(section: SectionCapacityRecord, strength = change(39, 40)) {
     repository.createPlacement.mockImplementation(async (_tenantId, _data, rules) => {
-      rules.assertCapacity(section);
+      rules.capacityOverride(section);
       return { id: 'sa-1', strength };
     });
   }
@@ -163,7 +163,7 @@ describe('StudentAcademicService (unit)', () => {
 
     it('warns when a class change takes the new section to its optimal strength', async () => {
       repository.changeClass.mockImplementation(async (_tenantId, _data, rules) => {
-        rules.assertCapacity(capacity(39, 45));
+        rules.capacityOverride(capacity(39, 45));
         return {
           kind: 'ok',
           row: {
@@ -186,7 +186,7 @@ describe('StudentAcademicService (unit)', () => {
 
     it('does not warn when a class change is refused for capacity', async () => {
       repository.changeClass.mockImplementation(async (_tenantId, _data, rules) => {
-        rules.assertCapacity(capacity(45, 45));
+        rules.capacityOverride(capacity(45, 45));
         return { kind: 'academic_not_found' };
       });
       await expect(
@@ -208,7 +208,7 @@ describe('StudentAcademicService (unit)', () => {
   describe('changeSection', () => {
     it('throws SECTION_CAPACITY_EXCEEDED when the target section is full', async () => {
       repository.changeSection.mockImplementation(async (_tenantId, _data, rules) => {
-        rules.assertCapacity(capacity(45, 45));
+        rules.capacityOverride(capacity(45, 45));
         return sectionChanged('sec-old', change(45, 46));
       });
 

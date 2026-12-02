@@ -43,8 +43,8 @@ import {
 } from './student-form';
 
 const { instituteStudents } = testIds;
-/** A draft stays in the browser: it must not keep another person's contact details. */
-const NOT_IN_DRAFT = ['guardian'] as const;
+/** A draft stays in the browser: no other person's contact details, no reason given for one answer. */
+const NOT_IN_DRAFT = ['guardian', 'overrideReason'] as const;
 
 export default function CreateStudentPage() {
   const t = useTranslations('students');
@@ -88,6 +88,8 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
   const router = useRouter();
   const [createStudent] = useCreateStudent();
   const mayAddGuardian = useAbility().can('create', 'Guardian');
+  // The section the server answered is at its hard maximum: a reason is asked for that one only.
+  const [fullSectionId, setFullSectionId] = React.useState<string | null>(null);
 
   const { defaultLocale } = useInstituteLocales();
   const schema = React.useMemo(() => buildSchema(t, defaultLocale), [t, defaultLocale]);
@@ -115,6 +117,8 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
               academicYearId: parsed.academicYearId,
               standardId: parsed.standardId,
               sectionId: parsed.sectionId,
+              overrideReason:
+                (fullSectionId === parsed.sectionId && parsed.overrideReason) || undefined,
               admissionDate: parsed.admissionDate,
               admissionType: parsed.admissionType,
               isRteAdmitted: parsed.isRteAdmitted,
@@ -132,6 +136,17 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
           setServerFieldError(form, 'guardian.email', errorCopy(err), {
             alsoClearOnChangeOf: ['guardian.mode'],
           });
+          return;
+        }
+        if (code === 'SECTION_CAPACITY_EXCEEDED') {
+          setFullSectionId(parsed.sectionId);
+          setServerFieldError(form, 'sectionId', t('new.errors.sectionFull'), {
+            alsoClearOnChangeOf: ['overrideReason'],
+          });
+          return;
+        }
+        if (code === 'SECTION_EXEMPTIONS_NOT_ALLOWED') {
+          setServerFieldError(form, 'sectionId', errorCopy(err));
           return;
         }
         if (code === 'GUARDIAN_NOT_FOUND') {
@@ -169,6 +184,8 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
     form.store,
     (state) => (state.values as StudentFormValues).standardId,
   );
+  const sectionId = useStore(form.store, (state) => (state.values as StudentFormValues).sectionId);
+  const needsOverride = fullSectionId !== null && fullSectionId === sectionId;
 
   const { data: standardsData, loading: standardsLoading } = useStandardsForYear(academicYearId);
   const standards = standardsData?.standards ?? [];
@@ -355,6 +372,19 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
                 />
               )}
             </form.AppField>
+            {needsOverride && (
+              <form.AppField name="overrideReason">
+                {(field) => (
+                  <field.TextareaField
+                    label={t('placement.overrideReasonLabel')}
+                    description={t('placement.overrideReasonHelp')}
+                    rows={2}
+                    maxLength={500}
+                    testId={instituteStudents.newOverrideReasonInput}
+                  />
+                )}
+              </form.AppField>
+            )}
             <form.AppField name="admissionDate">
               {(field) => (
                 <field.DateField

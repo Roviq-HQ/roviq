@@ -19,6 +19,7 @@ import { lockSectionForPlacement, strengthChange } from './section-strength';
 import type {
   AdmissionClassData,
   AdmissionClassResult,
+  CapacityRule,
   NewStudentProfileData,
   SectionStrengthChange,
 } from './types';
@@ -37,6 +38,8 @@ export interface AdmitStudentData extends Omit<AdmissionClassData, 'sectionId'> 
   admissionNumber?: string | null;
   /** Give the student the next roll number of the section in the year. */
   assignRollNumber?: boolean;
+  /** Applied to the section under its lock, before the enrolment row is written. */
+  capacityOverride: CapacityRule;
 }
 
 export type AdmitStudentResult =
@@ -103,6 +106,7 @@ export async function admitStudent(
   let strength: SectionStrengthChange | null = null;
   if (data.sectionId) {
     const locked = await lockSectionForPlacement(tx, data.sectionId);
+    const capacityOverrideReason = locked ? data.capacityOverride(locked) : null;
     const rollNumber = data.assignRollNumber
       ? await nextRollNumber(tx, tenantId, data.sectionId, data.academicYearId)
       : null;
@@ -112,6 +116,7 @@ export async function admitStudent(
       standardId: data.standardId,
       sectionId: data.sectionId,
       rollNumber,
+      capacityOverrideReason,
       tenantId,
       createdBy: actorId,
       updatedBy: actorId,

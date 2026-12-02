@@ -1035,6 +1035,7 @@ export const testIds = {
     // New student page
     newTitle: 'students-new-title',
     newGuardianModeSelect: 'students-new-guardian-mode-select',
+    newOverrideReasonInput: 'students-new-override-reason-input',
     newGuardianPicker: 'students-new-guardian-picker',
     newGuardianPickerError: 'students-new-guardian-picker-error',
     newGuardianFirstName: 'students-new-guardian-first-name',

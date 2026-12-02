@@ -38,7 +38,7 @@ import type { AdmitStudentData } from './repositories/admit-student';
 import type { AdmitWithGuardianResult } from './repositories/admit-with-guardian';
 import { StudentRepository } from './repositories/student.repository';
 import type { AdmittedGuardianData, SectionStrengthChange } from './repositories/types';
-import { emitSectionCapacityWarning } from './section-norms';
+import { capacityOverrideReason, emitSectionCapacityWarning } from './section-norms';
 import { StudentReadRepository } from './student-read.repository';
 
 const DOCUMENT_FILE_PURPOSE = 'USER_DOCUMENT';
@@ -135,6 +135,7 @@ export class StudentService {
       tenantId,
       actorId,
       ...admissionClass,
+      capacityOverride: (capacity) => capacityOverrideReason(capacity, input.overrideReason),
       tenantProfile: {
         firstName: input.firstName,
         lastName: input.lastName,

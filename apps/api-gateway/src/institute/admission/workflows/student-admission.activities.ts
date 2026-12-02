@@ -252,6 +252,9 @@ export function createStudentAdmissionActivities(
               academicYearId: input.academicYearId,
               standardId: input.standardId,
               sectionId: input.sectionId,
+              // The application was approved before this runs: nobody is here to give a reason
+              // or be told, so the hard maximum is not applied. The capacity warning still goes.
+              capacityOverride: () => null,
               tenantProfile: {
                 ...name,
                 gender: (formData.gender as Gender) ?? null,

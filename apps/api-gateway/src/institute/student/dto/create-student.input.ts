@@ -18,9 +18,11 @@ import {
   IsString,
   IsUUID,
   Matches,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { CreateGuardianInput } from '../../guardian/dto/create-guardian.input';
+import { OVERRIDE_REASON_DESCRIPTION } from './enroll-student.input';
 
 @InputType({ description: 'A new guardian, saved together with the student.' })
 export class NewStudentGuardianInput extends PickType(CreateGuardianInput, [
@@ -124,6 +126,12 @@ export class CreateStudentInput {
   @Field(() => ID, { description: 'Section for initial enrollment' })
   @IsUUID()
   sectionId!: string;
+
+  @Field({ nullable: true, description: OVERRIDE_REASON_DESCRIPTION })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  overrideReason?: string;
 
   @Field(() => ID, { description: 'Academic year for enrollment' })
   @IsUUID()

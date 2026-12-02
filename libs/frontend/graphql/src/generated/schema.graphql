@@ -1654,7 +1654,9 @@ input ChangePlanInput {
 Moves a student to another class and section of the same academic year. Last year's result follows: PROMOTED to the new class when it is higher, DETAINED when it is the same level.
 """
 input ChangeStudentClassInput {
-  """Required reason when overriding capacity hard limit"""
+  """
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  """
   overrideReason: String
 
   """A section of that standard."""
@@ -2477,6 +2479,11 @@ input CreateStudentInput {
   minorityType: MinorityType
   motherTongue: String
 
+  """
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  """
+  overrideReason: String
+
   """10-digit Indian mobile number (without +91)"""
   phone: String
   previousSchoolBoard: String
@@ -3117,7 +3124,9 @@ enum EnquiryStatus {
 input EnrollStudentInput {
   academicYearId: ID!
 
-  """Required reason when overriding capacity hard limit"""
+  """
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  """
   overrideReason: String
   sectionId: ID!
   standardId: ID!
@@ -9876,7 +9885,9 @@ input UpdateStudentSectionInput {
   """Target section to move the student to"""
   newSectionId: ID!
 
-  """Required reason when overriding capacity hard limit"""
+  """
+  Why the student is placed in a section already at its hard maximum. Needed then, and accepted only when the institute allows exemptions; kept with the placement. Up to 500 characters.
+  """
   overrideReason: String
   studentAcademicId: ID!
 }

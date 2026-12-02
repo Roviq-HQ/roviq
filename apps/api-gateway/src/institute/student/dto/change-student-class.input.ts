@@ -1,5 +1,6 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
-import { IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { OVERRIDE_REASON_DESCRIPTION } from './enroll-student.input';
 
 @InputType({
   description:
@@ -18,8 +19,9 @@ export class ChangeStudentClassInput {
   @IsUUID()
   sectionId!: string;
 
-  @Field({ nullable: true, description: 'Required reason when overriding capacity hard limit' })
+  @Field({ nullable: true, description: OVERRIDE_REASON_DESCRIPTION })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   overrideReason?: string;
 }

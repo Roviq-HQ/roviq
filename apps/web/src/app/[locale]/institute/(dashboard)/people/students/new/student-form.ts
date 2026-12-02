@@ -69,6 +69,8 @@ export function buildSchema(t: StudentsTranslator, defaultLocale: string) {
     academicYearId: z.uuid({ error: t('new.errors.academicYearRequired') }),
     standardId: z.uuid({ error: t('new.errors.standardRequired') }),
     sectionId: z.uuid({ error: t('new.errors.sectionRequired') }),
+    /** Sent only after the server answered that the section is at its hard maximum. */
+    overrideReason: z.string().trim().max(500, t('new.errors.overrideReasonTooLong')),
     admissionDate: emptyStringToUndefined(dateSchema(t('new.errors.dateInvalid')).optional()),
     admissionType: emptyStringToUndefined(z.enum(ADMISSION_TYPE_VALUES).optional()),
     // Orthogonal to `admissionType` — a transfer or lateral-entry student can
@@ -94,6 +96,7 @@ export function emptyStudentForm(academicYearId: string): StudentFormValues {
     academicYearId,
     standardId: '',
     sectionId: '',
+    overrideReason: '',
     admissionDate: '',
     admissionType: undefined,
     isRteAdmitted: false,

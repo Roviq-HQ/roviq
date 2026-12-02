@@ -32,13 +32,13 @@ export abstract class StudentAcademicRepository {
   abstract createPlacement(
     tenantId: string,
     data: EnrolTargetData & { actorId: string },
-    rules: Pick<ClassChangeRules, 'assertCapacity'>,
+    rules: Pick<ClassChangeRules, 'capacityOverride'>,
   ): Promise<PlacementResult | null>;
   /** Moves the year record to another section of its own class, in one transaction. */
   abstract changeSection(
     tenantId: string,
     data: ChangeSectionData,
-    rules: Pick<ClassChangeRules, 'assertCapacity'>,
+    rules: Pick<ClassChangeRules, 'capacityOverride'>,
   ): Promise<ChangeSectionResult>;
   /** Moves the year record and rewrites last year's result in one transaction. */
   abstract changeClass(

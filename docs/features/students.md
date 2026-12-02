@@ -196,6 +196,25 @@ up into Class 1 like any other level. A section that still has students cannot b
 (`SECTION_HAS_STUDENTS`), and enrolling a student twice in one year fails with
 `STUDENT_ALREADY_ENROLLED`.
 
+## Section hard maximum
+
+A section holds up to the institute's hard maximum (`sectionStrengthNorms.hardMax`, 45 when not
+set). One rule, `capacityOverrideReason` in `section-norms.ts`, decides a placement into a section
+that already has that many `ENROLLED` students, on the strength read under the section lock:
+
+- the institute's `exemptionAllowed` is off: refused with `SECTION_EXEMPTIONS_NOT_ALLOWED`, with or
+  without a reason;
+- it is on (the default): refused with `SECTION_CAPACITY_EXCEEDED` until an `overrideReason` is
+  given (trimmed, at most 500 characters). The reason is stored in
+  `student_academics.capacity_override_reason` (a CHECK refuses a blank or longer one); a placement
+  into a section with room stores NULL, also when it moves a student out of a full one.
+
+`enrollStudent`, `updateStudentSection`, `changeStudentClass` and `createStudent` take the reason;
+the new-student form asks for it only after the first refusal. Bulk import has no reason, so a row
+for a full section is refused (`field: 'section_id'`). The admission workflow runs after the
+application was approved, with nobody to answer, and places the student without the rule. The
+year rollover never applies it (above).
+
 ## Section capacity warning
 
 Every path that places a student in a section, or makes a placed student count again, can send it:
@@ -231,8 +250,8 @@ Three actions fix one student without touching anyone else (ROV-322).
   **Change class**. It calls `changeStudentClass(input: { studentAcademicId, standardId,
   sectionId, overrideReason })`: the class must belong to the same academic year as the record
   (`STANDARD_NOT_FOUND`), the section to that class (`SECTION_NOT_FOUND`); the same class and
-  section is `VALIDATION_FAILED`; a full section is `SECTION_CAPACITY_EXCEEDED` until an
-  override reason is given (the dialog asks for it only then). Last year's result follows in
+  section is `VALIDATION_FAILED`; a full section follows the hard maximum rule above (the dialog
+  asks for a reason only after `SECTION_CAPACITY_EXCEEDED`). Last year's result follows in
   the same transaction: `PROMOTED` when the new class is higher than last year's (with
   `promoted_to_standard_id` set to the new class), `DETAINED` when it is the same level (target
   cleared), unchanged when lower or when last year's row is `TRANSFERRED`.

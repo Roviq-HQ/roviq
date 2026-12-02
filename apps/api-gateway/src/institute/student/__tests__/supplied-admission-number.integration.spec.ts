@@ -275,6 +275,7 @@ describe('Supplied admission numbers (ROV-367, integration)', () => {
       academicYearId: fixture.academicYearId,
       standardId: target.standardId,
       sectionId: target.sectionId,
+      capacityOverride: () => null,
       tenantProfile: { firstName: { en: 'Held' }, lastName: null, gender: Gender.FEMALE },
       profile: {
         admissionDate: '2026-11-26',

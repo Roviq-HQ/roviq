@@ -189,9 +189,9 @@
     "optimalStrength": "Optimal Strength",
     "optimalStrengthDescription": "Ideal number of students per section.",
     "hardMax": "Hard Maximum",
-    "hardMaxDescription": "When a section has this many students, placing another needs a reason.",
+    "hardMaxDescription": "When a section has this many students, placing another needs a reason, and Allow exemptions on.",
     "exemptionAllowed": "Allow Exemptions",
-    "exemptionAllowedDescription": "Enrolment does not read this setting.",
+    "exemptionAllowedDescription": "Off: a full section takes no more students, even with a reason.",
     "notifications": "Notification Preferences",
     "updatedByOther": "Configuration was updated by another admin"
   },

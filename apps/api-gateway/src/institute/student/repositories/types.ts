@@ -170,9 +170,15 @@ export interface PreviousYearResultUpdate {
 }
 
 /** Rules the service applies inside the class-change transaction; each may throw to roll back. */
+/**
+ * Applied to the target section under its lock: throws when the placement is refused, else returns
+ * the reason to keep with it (null when the section had room).
+ */
+export type CapacityRule = (capacity: SectionCapacityRecord) => string | null;
+
 export interface ClassChangeRules {
   assertPlacementChanges(row: ClassChangeRecord): void;
-  assertCapacity(capacity: SectionCapacityRecord): void;
+  capacityOverride: CapacityRule;
   /** Null leaves last year's result as it is. */
   previousYearResult(
     previous: PreviousYearResultRecord,

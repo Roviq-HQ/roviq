@@ -156,10 +156,10 @@
     }
   },
   "displaySettings.sampleAdmissionNumber": {
-    "reviewedReason": "only the membership insert moved into a shared helper; this field is handled as before",
+    "reviewedReason": "createStudent change touches only the section hard maximum, not admission numbers",
     "targets": {
       "apps/api-gateway/src/institute/student/admission-number.sequence.ts#nextAdmissionNumber": "96d06b70888b1dfe",
-      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "46ae38e4c7661ece"
+      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "86af42c151fe205d"
     }
   },
   "groups.new.memberTypes": {
@@ -230,9 +230,9 @@
     }
   },
   "instituteSettings.config.exemptionAllowed": {
-    "reviewedReason": "only log calls changed in the service (the error is passed as a field, no typed reason in the message); what the field does is unchanged",
+    "reviewedReason": "Rewritten for ROV-352: the setting is enforced; off refuses a full section even with a reason",
     "targets": {
-      "apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.checkCapacity": "591415a2a344f503"
+      "apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason": "b16e8fab1f377916"
     }
   },
   "instituteSettings.config.gradingSystem": {
@@ -242,20 +242,23 @@
     }
   },
   "instituteSettings.config.hardMax": {
-    "reviewedReason": "only log calls changed in the service (the error is passed as a field, no typed reason in the message); what the field does is unchanged",
+    "reviewedReason": "Rewritten for ROV-352: the rule now lives in capacityOverrideReason, covers create and import, admission placed without it",
     "targets": {
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.previewRollover": "f39ab29dea991fca",
-      "apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.checkCapacity": "591415a2a344f503"
+      "apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts": "aa62908d0ee100b2",
+      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "86af42c151fe205d",
+      "apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason": "b16e8fab1f377916",
+      "apps/api-gateway/src/institute/student/workflows/bulk-student-import.activities.ts#rowFailure": "482c1d39b7ae31b7"
     }
   },
   "instituteSettings.config.optimalStrength": {
-    "reviewedReason": "only the membership insert moved into a shared helper; this field is handled as before",
+    "reviewedReason": "Placements still warn at the optimal strength the same way; only the hard-maximum rule moved",
     "targets": {
-      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "46ae38e4c7661ece",
+      "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "86af42c151fe205d",
       "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockSectionForPlacement": "37ca1a64a2a1d924",
       "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockStudentSections": "f4a41d4fe6a7c2f9",
       "apps/api-gateway/src/institute/student/section-norms.ts#sectionCapacityWarning": "8674a3b46ed2f6e6",
-      "apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.enroll": "57d9771a6c4ce57d",
+      "apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.enroll": "d32d600691274f47",
       "apps/notification-service/src/listeners/section.listener.ts#SectionListener.handleCapacityWarning": "d6576d020dd30c7a",
       "apps/notification-service/src/repositories/recipient-read.drizzle-repository.ts#RecipientReadDrizzleRepository.findSectionCapacityAudience": "7efc3493fcf23280"
     }
@@ -602,16 +605,16 @@
     }
   },
   "students.new.academicYear": {
-    "reviewedReason": "guardian right, draft and event order changed; this field's values, default and effect are unchanged",
+    "reviewedReason": "The page gained the reason field for a full section; the year lists and their clearing are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx#StudentForm": "76d19412a1cc11bd"
+      "apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx#StudentForm": "30bd299452415220"
     }
   },
   "students.new.admissionType": {
-    "reviewedReason": "guardian right, draft and event order changed; this field's values, default and effect are unchanged",
+    "reviewedReason": "createStudent now applies the hard-maximum rule; how a blank admission type is saved is unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/awr.export.ts": "70fe5ba515c3e4ec",
-      "apps/api-gateway/src/institute/student/student.service.ts#StudentService.create": "2e61f617d3e15afb",
+      "apps/api-gateway/src/institute/student/student.service.ts#StudentService.create": "f55a7ccb84268aeb",
       "libs/shared/common-types/src/lib/enums/user-profile.ts#ADMISSION_TYPE_VALUES": "9a09ce5f6d345b29"
     }
   },

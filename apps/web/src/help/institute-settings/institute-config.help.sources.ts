@@ -23,10 +23,13 @@ export const instituteConfigHelpSources = {
     'apps/notification-service/src/repositories/recipient-read.drizzle-repository.ts#RecipientReadDrizzleRepository.findSectionCapacityAudience',
   ],
   hardMax: [
-    'apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.checkCapacity',
+    'apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason',
+    'apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent',
+    'apps/api-gateway/src/institute/student/workflows/bulk-student-import.activities.ts#rowFailure',
+    'apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts',
     'apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.previewRollover',
   ],
   exemptionAllowed: [
-    'apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.checkCapacity',
+    'apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason',
   ],
 } satisfies HelpSources<typeof instituteConfigHelp>;
