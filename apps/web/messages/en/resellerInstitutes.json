@@ -153,7 +153,10 @@
       "title": "Audit Log",
       "description": "What was done in this institute, and what your team did to it. The newest comes first.",
       "loadFailed": "The audit log could not be loaded. Check your connection and try again."
-    }
+    },
+    "suspendedByPlatform": "Roviq suspended this institute. Nobody can sign in to it until Roviq lifts the suspension, and you cannot reactivate it yourself. Contact Roviq support to learn why and what is needed.",
+    "suspendedByBilling": "Billing suspended this institute: its last subscription ended and the grace period is over. Nobody can sign in to it. Assign it a plan in Subscriptions; the suspension is lifted as soon as the plan is active.",
+    "suspendedAssignPlan": "Open subscriptions"
   },
   "actions": {
     "suspend": "Suspend",

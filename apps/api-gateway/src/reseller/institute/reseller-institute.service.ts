@@ -124,14 +124,20 @@ export class ResellerInstituteService {
     return buildAcademicTree(id, rows);
   }
 
-  /** Suspend an active institute — full_management tier only */
+  /**
+   * Suspend an active institute — full_management tier only. A billing suspension is taken over
+   * instead, so that a later payment does not lift it.
+   */
   async suspend(id: string, reason?: string) {
     const institute = await this.findById(id);
+    if (institute.status === 'SUSPENDED' && institute.suspensionSource === 'BILLING') {
+      return assertStatusChanged(
+        await this.instituteRepo.changeSuspensionSource(id, 'BILLING', 'RESELLER'),
+      );
+    }
     assertStatusIs(institute.status, 'ACTIVE');
 
-    const record = assertStatusChanged(
-      await this.instituteRepo.updateStatus(id, 'ACTIVE', 'SUSPENDED'),
-    );
+    const record = assertStatusChanged(await this.instituteRepo.suspend(id, 'ACTIVE', 'RESELLER'));
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.suspended, {
       instituteId: id,
@@ -145,14 +151,21 @@ export class ResellerInstituteService {
     return record;
   }
 
-  /** Reactivate a suspended institute — full_management tier only */
+  /**
+   * Reactivate an institute the reseller suspended — full_management tier only. A suspension
+   * the platform or billing set (or one with no recorded source) is not the reseller's to lift.
+   */
   async reactivate(id: string) {
     const institute = await this.findById(id);
     assertStatusIs(institute.status, 'SUSPENDED');
+    if (institute.suspensionSource !== 'RESELLER') {
+      throw new BusinessException(
+        ErrorCode.INVALID_STATE_TRANSITION,
+        'Only a suspension the reseller set can be lifted by the reseller',
+      );
+    }
 
-    const record = assertStatusChanged(
-      await this.instituteRepo.updateStatus(id, 'SUSPENDED', 'ACTIVE'),
-    );
+    const record = assertStatusChanged(await this.instituteRepo.liftSuspension(id, 'RESELLER'));
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.activated, {
       instituteId: id,

@@ -8,6 +8,7 @@ import {
 } from '@roviq/database';
 import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   jsonb,
   pgPolicy,
@@ -40,6 +41,14 @@ export const subscriptions = pgTable(
     trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
     cancelReason: text('cancel_reason'),
+    /**
+     * When the subscription stopped covering the institute: set with CANCELLED or EXPIRED only.
+     * A trigger fills it with now() when a write leaves it out; a cancel at period end sets the
+     * period end.
+     */
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    /** When billing acted on the end of the grace that follows `ended_at`; acted on once only. */
+    graceHandledAt: timestamp('grace_handled_at', { withTimezone: true }),
     pausedAt: timestamp('paused_at', { withTimezone: true }),
     pauseReason: text('pause_reason'),
     gatewaySubscriptionId: varchar('gateway_subscription_id', { length: 255 }),
@@ -58,6 +67,15 @@ export const subscriptions = pgTable(
       .on(table.tenantId)
       .where(sql`${table.status} IN ('TRIALING', 'ACTIVE', 'PAUSED', 'PAST_DUE')`),
     index('subscriptions_status_idx').on(table.status),
+    // The daily lapse sweep: ended subscriptions whose grace billing has not handled yet.
+    index('subscriptions_grace_pending_idx')
+      .on(table.endedAt)
+      .where(sql`${table.graceHandledAt} IS NULL AND ${table.endedAt} IS NOT NULL`),
+    check(
+      'subscriptions_ended_valid',
+      sql`(${table.endedAt} IS NOT NULL) = (${table.status} IN ('CANCELLED', 'EXPIRED'))
+      AND (${table.graceHandledAt} IS NULL OR ${table.endedAt} IS NOT NULL)`,
+    ),
     // App: read own institute's subscriptions
     pgPolicy('sub_app_read', {
       for: 'select',

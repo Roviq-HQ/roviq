@@ -135,8 +135,8 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
     'Runs the query as the caller’s own role: withTenant for an institute, withReseller for a reseller. The admin branch is taken only when the request scope is platform. Foreign-id test: institute-details-scope.integration.spec.ts.',
   'apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts#InstituteDrizzleRepository.create':
     'Reseller scope only: reseller id comes from the token and a named group must be owned by that reseller (assertOwnedByReseller).',
-  'apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts#InstituteDrizzleRepository.updateStatus':
-    'Reseller scope only: called on the institute it just created, or after findByReseller proved ownership. Foreign-id test: reseller-institute-foreign-id.integration.spec.ts.',
+  'apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts#InstituteDrizzleRepository.writeStatus':
+    'Status writes (updateStatus, suspend, liftSuspension, changeSuspensionSource). Reseller scope only: called on the institute it just created, or after findByReseller proved ownership. Foreign-id test: reseller-institute-foreign-id.integration.spec.ts.',
   'apps/api-gateway/src/passkey/repositories/auth-provider.drizzle-repository.ts#AuthProviderDrizzleRepository.findByActiveUsername':
     'Passkey login: looked up by the username or credential id the authenticator presents; nothing is returned before the signature verifies.',
   'apps/api-gateway/src/passkey/repositories/auth-provider.drizzle-repository.ts#AuthProviderDrizzleRepository.findByCredentialId':

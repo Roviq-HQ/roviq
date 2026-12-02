@@ -54,6 +54,7 @@ Consequences for operations:
 - **The upper snake case migration (ROV-227) and the API change together.** Stop the API, run the migration, then start the new API, with no rolling overlap: the old code writes lowercase values the new checks refuse, and a token revoked with a reason the old code does not know is read as token reuse and ends every session of its user.
 - **Consent needs a published privacy notice.** After the privacy notice migrations `consent_records.privacy_notice_id` is required: an API from before them cannot record consent, so migrate and start the new API together. Consent stored earlier is pointed at a placeholder notice (version 0). An institute's guardians cannot give a new consent until its admin publishes a notice (`docs/features/consent-and-privacy.md`).
 - **Documents and addresses.** Migrate and start the API together; a database whose old rows stop the migration is reset ([documents and addresses](#documents-and-addresses)).
+- **Ended subscriptions and suspension sources (ROV-369).** The migration adds `subscriptions.ended_at` with a check that every `CANCELLED` or `EXPIRED` subscription has one, so a database that already holds such rows refuses it: reset that database (nothing is in production, so there is no backfill). Migrate and start the API together: the old API suspends institutes without a source.
 - **A refresh token can be inserted only for an active membership.** Data imports that create `refresh_tokens` rows directly will be refused for memberships that do not exist or are not active.
 
 The full list of database-enforced rules and the tests that prove them is in `docs/testing.md` → "Security invariants".
@@ -342,8 +343,12 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
 - **`BILLING_WORKER_ENABLED`** (EE, ROV-295): runs the billing workflows on task queue
   `billing-automation`, among them the cleanup a reseller deletion starts (`ee/docs/billing.md` →
   "Reseller deletion"). Without any instance running it, a deleted reseller's subscriptions stay
-  on that reseller and its plans and gateway configs stay `ACTIVE`. More than one instance is
-  safe. It connects with `DATABASE_URL` and runs its queries as `roviq_admin`.
+  on that reseller and its plans and gateway configs stay `ACTIVE`. When it starts it creates or
+  updates the Temporal schedule `billing-subscription-lapse-cron` (daily, 03:30 UTC), which ends
+  period-end cancellations and suspends an institute 30 days after its last subscription ended
+  (`ee/docs/billing.md` → "Suspension by billing"); without a worker no institute is suspended
+  for an ended subscription. More than one instance is safe. It connects with `DATABASE_URL` and
+  runs its queries as `roviq_admin`.
 
 ## Notification delivery
 

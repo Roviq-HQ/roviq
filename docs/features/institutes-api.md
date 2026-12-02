@@ -50,7 +50,7 @@ Every GraphQL operation, event and error code of the institute domain. The model
 |----------|------|------|---------|
 | `resellerCreateInstituteRequest(input)` | `create:Institute` | full_management | `InstituteModel` |
 | `resellerSuspendInstitute(id, reason?)` | `suspend:Institute` | full_management | `InstituteModel` |
-| `resellerReactivateInstitute(id)` | `activate:Institute` | full_management | `InstituteModel` |
+| `resellerReactivateInstitute(id)` | `activate:Institute` | full_management; lifts only a suspension the reseller set | `InstituteModel` |
 | `resellerCreateInstituteGroup(input)` | `create:InstituteGroup` | full_management | `InstituteGroupModel` (owned by the caller's reseller) |
 | `resellerAddInstituteToGroup(instituteId, groupId)` / `resellerRemoveInstituteFromGroup(instituteId)` | `manage:InstituteGroup` | full_management | `Boolean` — own institutes into own groups only |
 
@@ -156,8 +156,8 @@ Every id these mutations take is read under the caller's institute in the write 
 | `INSTITUTE.approval_requested` | `{ instituteId, resellerId, requestedBy }` | resellerCreateInstituteRequest |
 | `INSTITUTE.approved` | `{ instituteId, resellerId }` | adminApproveInstitute |
 | `INSTITUTE.rejected` | `{ instituteId, tenantId, previousStatus, reason, scope: 'platform' }` | adminRejectInstitute |
-| `INSTITUTE.activated` | `{ instituteId, previousStatus }` | activate |
-| `INSTITUTE.suspended` | `{ instituteId, reason, scope }` | suspend |
+| `INSTITUTE.activated` | `{ instituteId, previousStatus, scope? }` | activate, resellerReactivateInstitute, billing lifting its suspension (`scope: 'billing'`) |
+| `INSTITUTE.suspended` | `{ instituteId, reason, scope }` | suspend; `scope` is `institute` (platform), `reseller` or `billing` (reason `subscription_lapsed`) |
 | `INSTITUTE.deactivated` | `{ instituteId, previousStatus }` | deactivate |
 | `INSTITUTE.deleted` | `{ instituteId }` | delete |
 | `INSTITUTE.restored` | `{ instituteId }` | restore |

@@ -1,6 +1,7 @@
 import { Field, Float, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import {
   InstituteStatus,
+  InstituteSuspensionSource,
   InstituteType,
   SetupStatus,
   StructureFramework,
@@ -98,6 +99,10 @@ registerEnumType(InstituteType, { name: 'InstituteType' });
 registerEnumType(StructureFramework, { name: 'StructureFramework' });
 registerEnumType(SetupStatus, { name: 'SetupStatus' });
 registerEnumType(InstituteStatus, { name: 'InstituteStatus' });
+registerEnumType(InstituteSuspensionSource, {
+  name: 'InstituteSuspensionSource',
+  description: 'Who suspended an institute: the platform, its reseller or billing.',
+});
 
 @ObjectType({ description: 'The person named to become the institute admin when setup runs.' })
 export class InstituteFirstAdminObject {
@@ -180,6 +185,14 @@ export class InstituteModel {
 
   @Field(() => InstituteStatus)
   status!: InstituteStatus;
+
+  @Field(() => InstituteSuspensionSource, {
+    nullable: true,
+    description:
+      'Who suspended the institute; null unless SUSPENDED. A reseller may lift only RESELLER; ' +
+      'BILLING is lifted by assigning a plan.',
+  })
+  suspensionSource?: InstituteSuspensionSource | null;
 
   @Field(() => Int)
   version!: number;

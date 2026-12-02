@@ -17,6 +17,7 @@ import { entityColumns, i18nText } from '../common/columns';
 import {
   educationLevel,
   instituteStatus,
+  instituteSuspensionSource,
   instituteType,
   setupStatus,
   structureFramework,
@@ -96,6 +97,11 @@ export const institutes = pgTable(
     /** Education levels offered by this institute (e.g., primary + secondary) */
     departments: educationLevel().array().notNull().default(sql`'{}'::\"EducationLevel\"[]`),
     status: instituteStatus().default('ACTIVE').notNull(),
+    /**
+     * Who suspended the institute; only on a SUSPENDED row. NULL on a suspended row counts as a
+     * person's suspension: billing lifts only BILLING.
+     */
+    suspensionSource: instituteSuspensionSource('suspension_source'),
     /** Why the platform rejected the institute, when and by whom. Set with the status REJECTED only. */
     rejectionReason: text('rejection_reason'),
     rejectedAt: timestamp('rejected_at', { withTimezone: true }),
@@ -125,6 +131,10 @@ export const institutes = pgTable(
       AND (${table.rejectionReason} IS NULL
         OR (${table.status} = 'REJECTED' AND btrim(${table.rejectionReason}) <> ''
           AND length(${table.rejectionReason}) <= 500))`,
+    ),
+    check(
+      'institutes_suspension_source_valid',
+      sql`${table.suspensionSource} IS NULL OR ${table.status} = 'SUSPENDED'`,
     ),
     index('idx_institutes_name_gin').using('gin', table.name),
     index('idx_institutes_name_trgm').using(

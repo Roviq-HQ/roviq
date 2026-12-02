@@ -1,4 +1,4 @@
-import type { BoardType, IndianState } from '@roviq/common-types';
+import type { BoardType, IndianState, InstituteSuspensionSource } from '@roviq/common-types';
 import type {
   I18nContent,
   InstituteAddress,
@@ -29,6 +29,8 @@ export interface InstituteRecord {
   supportedLocales: string[];
   defaultLocale: string;
   status: InstituteStatus;
+  /** Who suspended it; null unless SUSPENDED (and null on a suspended row counts as a person). */
+  suspensionSource: InstituteSuspensionSource | null;
   resellerId: string;
   groupId: string | null;
   /** Education levels offered — null/empty for non-school types. */

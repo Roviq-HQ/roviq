@@ -50,6 +50,7 @@ import {
   HOLIDAY_TYPE_VALUES,
   INSTITUTE_IDENTIFIER_TYPE_VALUES,
   INSTITUTE_STATUS_VALUES,
+  INSTITUTE_SUSPENSION_SOURCE_VALUES,
   INSTITUTE_TYPE_VALUES,
   LEAVE_STATUS_VALUES,
   LEAVE_TYPE_VALUES,
@@ -92,6 +93,10 @@ export const formHelpMode = pgEnum('FormHelpMode', FORM_HELP_MODE_VALUES);
 
 // ── Institute domain enums ─────────────────────────────
 export const instituteStatus = pgEnum('InstituteStatus', INSTITUTE_STATUS_VALUES);
+export const instituteSuspensionSource = pgEnum(
+  'InstituteSuspensionSource',
+  INSTITUTE_SUSPENSION_SOURCE_VALUES,
+);
 export const instituteType = pgEnum('InstituteType', INSTITUTE_TYPE_VALUES);
 export const structureFramework = pgEnum('StructureFramework', STRUCTURE_FRAMEWORK_VALUES);
 export const setupStatus = pgEnum('SetupStatus', SETUP_STATUS_VALUES);

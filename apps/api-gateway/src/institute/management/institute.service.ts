@@ -3,6 +3,7 @@ import {
   BusinessException,
   ErrorCode,
   INSTITUTE_STATE_MACHINE,
+  type InstituteBillingAccess,
   validInstituteLocales,
 } from '@roviq/common-types';
 import { instituteContactSchema } from '@roviq/database';
@@ -35,7 +36,7 @@ export type NewInstituteData = Omit<CreateInstituteData, 'firstAdminUserId'> & {
 };
 
 @Injectable()
-export class InstituteService {
+export class InstituteService implements InstituteBillingAccess {
   private readonly logger = new Logger(InstituteService.name);
 
   constructor(
@@ -287,9 +288,15 @@ export class InstituteService {
 
   async suspend(id: string, reason?: string): Promise<InstituteRecord> {
     const institute = await this.requireInstitute(id);
+    // The platform takes over a billing suspension, so that a later payment does not lift it.
+    if (institute.status === 'SUSPENDED' && institute.suspensionSource === 'BILLING') {
+      return assertStatusChanged(
+        await this.instituteRepo.changeSuspensionSource(id, 'BILLING', 'PLATFORM'),
+      );
+    }
     INSTITUTE_STATE_MACHINE.assertTransition(institute.status, 'SUSPENDED');
     const record = assertStatusChanged(
-      await this.instituteRepo.updateStatus(id, institute.status, 'SUSPENDED'),
+      await this.instituteRepo.suspend(id, institute.status, 'PLATFORM'),
     );
     this.emitEvent(EVENT_PATTERNS.INSTITUTE.suspended, {
       instituteId: id,
@@ -300,6 +307,48 @@ export class InstituteService {
       scope: 'institute',
     });
     return record;
+  }
+
+  /**
+   * Billing's suspension once the grace after the institute's last subscription has passed.
+   * Only an ACTIVE institute is suspended: one a person suspended or deactivated stays as it is
+   * (`held`), and billing looks again on its next run.
+   */
+  async suspendForBilling(
+    id: string,
+  ): Promise<'suspended' | 'already_suspended' | 'held' | 'missing'> {
+    const institute = await this.instituteRepo.findById(id);
+    if (!institute) return 'missing';
+    if (institute.status === 'SUSPENDED' && institute.suspensionSource === 'BILLING') {
+      return 'already_suspended';
+    }
+    if (institute.status !== 'ACTIVE') return 'held';
+    const record = await this.instituteRepo.suspend(id, 'ACTIVE', 'BILLING');
+    // Changed meanwhile: the next run looks again.
+    if (!record) return 'held';
+    this.emitEvent(EVENT_PATTERNS.INSTITUTE.suspended, {
+      instituteId: id,
+      tenantId: id,
+      resellerId: record.resellerId,
+      previousStatus: 'ACTIVE',
+      reason: 'subscription_lapsed',
+      scope: 'billing',
+    });
+    return 'suspended';
+  }
+
+  /** Lifts a suspension billing set; a suspension a person set is never lifted here. */
+  async liftBillingSuspension(id: string): Promise<'lifted' | 'unchanged'> {
+    const record = await this.instituteRepo.liftSuspension(id, 'BILLING');
+    if (!record) return 'unchanged';
+    this.emitEvent(EVENT_PATTERNS.INSTITUTE.activated, {
+      instituteId: id,
+      tenantId: id,
+      resellerId: record.resellerId,
+      previousStatus: 'SUSPENDED',
+      scope: 'billing',
+    });
+    return 'lifted';
   }
 
   async delete(id: string): Promise<boolean> {

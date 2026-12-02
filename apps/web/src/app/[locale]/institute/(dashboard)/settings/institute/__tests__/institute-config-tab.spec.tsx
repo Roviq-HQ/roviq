@@ -27,6 +27,7 @@ const INSTITUTE: MyInstituteData['myInstitute'] = {
   slug: 'test-institute',
   type: 'SCHOOL',
   status: 'ACTIVE',
+  suspensionSource: null,
   setupStatus: 'COMPLETED',
   structureFramework: 'NEP',
   currency: 'INR',

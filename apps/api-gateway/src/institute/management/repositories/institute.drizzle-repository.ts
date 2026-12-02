@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { BusinessException, ErrorCode } from '@roviq/common-types';
+import { BusinessException, ErrorCode, type InstituteSuspensionSource } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
@@ -276,22 +276,65 @@ export class InstituteDrizzleRepository extends InstituteRepository {
   async updateStatus(
     id: string,
     from: InstituteStatus,
-    to: InstituteStatus,
+    to: Exclude<InstituteStatus, 'SUSPENDED'>,
+  ): Promise<InstituteRecord | null> {
+    return this.writeStatus(id, eq(institutes.status, from), {
+      status: to,
+      suspensionSource: null,
+    });
+  }
+
+  async suspend(
+    id: string,
+    from: InstituteStatus,
+    source: InstituteSuspensionSource,
+  ): Promise<InstituteRecord | null> {
+    return this.writeStatus(id, eq(institutes.status, from), {
+      status: 'SUSPENDED',
+      suspensionSource: source,
+    });
+  }
+
+  async liftSuspension(
+    id: string,
+    source: InstituteSuspensionSource,
+  ): Promise<InstituteRecord | null> {
+    return this.writeStatus(
+      id,
+      and(eq(institutes.status, 'SUSPENDED'), eq(institutes.suspensionSource, source)),
+      { status: 'ACTIVE', suspensionSource: null },
+    );
+  }
+
+  async changeSuspensionSource(
+    id: string,
+    from: InstituteSuspensionSource,
+    to: InstituteSuspensionSource,
+  ): Promise<InstituteRecord | null> {
+    return this.writeStatus(
+      id,
+      and(eq(institutes.status, 'SUSPENDED'), eq(institutes.suspensionSource, from)),
+      { status: 'SUSPENDED', suspensionSource: to },
+    );
+  }
+
+  private async writeStatus(
+    id: string,
+    current: SQL | undefined,
+    change: { status: InstituteStatus; suspensionSource: InstituteSuspensionSource | null },
   ): Promise<InstituteRecord | null> {
     const { userId } = getRequestContext();
 
     const record = await withAdmin(this.db, mkAdminCtx('repository:institute'), async (tx) => {
       const [row] = await tx
         .update(institutes)
-        .set({ status: to, updatedBy: userId })
-        .where(
-          and(eq(institutes.id, id), eq(institutes.status, from), isNull(institutes.deletedAt)),
-        )
+        .set({ ...change, updatedBy: userId })
+        .where(and(eq(institutes.id, id), current, isNull(institutes.deletedAt)))
         .returning(instituteColumns);
       return row ? (row as InstituteRecord) : null;
     });
     // After the commit: members' open sessions follow the new status on their next request.
-    if (record) await recordInstituteAccess(this.redis, id, to);
+    if (record) await recordInstituteAccess(this.redis, id, change.status);
     return record;
   }
 

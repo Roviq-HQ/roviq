@@ -39,7 +39,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FirstAdminCard } from '@web/components/institute/first-admin-card';
 import { RejectionNotice } from '@web/components/institute/rejection-notice';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
-import { AlertTriangle, Pause, Play } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -56,6 +56,7 @@ import { ResellerInstituteAcademicTab } from './academic-tab';
 import { ResellerInstituteAuditTab } from './audit-tab';
 import { ResellerInstituteComplianceTab } from './compliance-tab';
 import { SetupProgress } from './setup-progress';
+import { StatusActions, SuspensionNotice } from './suspension-notice';
 import { ResellerInstituteUsersTab } from './users-tab';
 
 const STATUS_COLOR: Record<InstituteStatus, string> = {
@@ -158,25 +159,17 @@ export default function ResellerInstituteDetailPage() {
             )}
           </div>
         </div>
-        <div className="flex gap-2">
-          {institute.status === 'ACTIVE' && (
-            <Can I="suspend" a="Institute">
-              <Button variant="outline" size="sm" onClick={() => setActionType('suspend')}>
-                <Pause className="size-4" />
-                {ta('suspend')}
-              </Button>
-            </Can>
-          )}
-          {(institute.status === 'INACTIVE' || institute.status === 'SUSPENDED') && (
-            <Can I="activate" a="Institute">
-              <Button variant="outline" size="sm" onClick={() => setActionType('reactivate')}>
-                <Play className="size-4" />
-                {ta('reactivate')}
-              </Button>
-            </Can>
-          )}
-        </div>
+        <StatusActions
+          status={institute.status}
+          suspensionSource={institute.suspensionSource ?? null}
+          onAction={setActionType}
+        />
       </div>
+
+      <SuspensionNotice
+        status={institute.status}
+        suspensionSource={institute.suspensionSource ?? null}
+      />
 
       {/* Pending approval banner */}
       {institute.status === 'PENDING_APPROVAL' && (

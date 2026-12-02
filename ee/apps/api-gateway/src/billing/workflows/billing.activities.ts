@@ -11,7 +11,7 @@ import {
 import { BillingPeriod } from '@roviq/domain';
 import type { BillingInterval } from '@roviq/ee-billing-types';
 import { gatewayConfigs, invoices, payments, plans, subscriptions } from '@roviq/ee-database';
-import { and, count, eq, gte, isNull, lt, lte } from 'drizzle-orm';
+import { and, count, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
 
 const logger = new Logger('BillingActivities');
 
@@ -48,7 +48,7 @@ export function createBillingActivities(db: DrizzleDB): BillingActivities {
         const now = new Date();
         const leadDate = new Date(now.getTime() + RENEWAL_LEAD_DAYS * 86_400_000);
 
-        // Find active subscriptions nearing period end
+        // Active subscriptions nearing period end; one cancelled at period end gets no renewal
         const rows = await tx
           .select({
             subscription: subscriptions,
@@ -57,7 +57,11 @@ export function createBillingActivities(db: DrizzleDB): BillingActivities {
           .from(subscriptions)
           .innerJoin(plans, eq(subscriptions.planId, plans.id)) // allow-base-read: billing records keep their plan after it is deleted
           .where(
-            and(eq(subscriptions.status, 'ACTIVE'), lte(subscriptions.currentPeriodEnd, leadDate)),
+            and(
+              eq(subscriptions.status, 'ACTIVE'),
+              isNull(subscriptions.cancelledAt),
+              lte(subscriptions.currentPeriodEnd, leadDate),
+            ),
           );
 
         let invoicesGenerated = 0;
@@ -154,7 +158,13 @@ export function createBillingActivities(db: DrizzleDB): BillingActivities {
         // Expire trials past their end date
         const expired = await tx
           .update(subscriptions)
-          .set({ status: 'EXPIRED', updatedAt: now, updatedBy: SYSTEM_USER_ID })
+          // A trial ends when it was due to, not when this daily run noticed.
+          .set({
+            status: 'EXPIRED',
+            endedAt: sql`${subscriptions.trialEndsAt}`,
+            updatedAt: now,
+            updatedBy: SYSTEM_USER_ID,
+          })
           .where(and(eq(subscriptions.status, 'TRIALING'), lte(subscriptions.trialEndsAt, now)))
           .returning({ id: subscriptions.id });
 

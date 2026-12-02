@@ -54,6 +54,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/auth/__tests__/own-account-impersonation.integration.spec.ts',
   'apps/api-gateway/src/common/http/__tests__/client-address.integration.spec.ts',
   'apps/api-gateway/src/__tests__/billing.integration.spec.ts',
+  // ROV-369: subscriptions, invoices and institute rows for the lapse and payment rules
+  'apps/api-gateway/src/__tests__/billing-suspension.integration.spec.ts',
   'apps/api-gateway/src/__tests__/casl-enforcement.integration.spec.ts',
   'apps/api-gateway/src/__tests__/integration-app.integration.spec.ts',
   'apps/api-gateway/src/__tests__/log-fields.integration.spec.ts',
@@ -337,7 +339,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/notification-service/src/__tests__/delivery-limits.integration.spec.ts',
   // ROV-329 integration fixture: a platform role without read SystemHealth
   'apps/api-gateway/src/admin/monitoring/notification-health/__tests__/notification-health.integration.spec.ts',
-  'ee/apps/api-gateway/src/billing/billing-event.consumer.ts',
+  // ROV-369: billing's daily lapse sweep and paid-invoice restore act across every institute
+  'ee/apps/api-gateway/src/billing/lapse/repositories/subscription-lapse.drizzle-repository.ts',
   'ee/apps/api-gateway/src/billing/billing.repository.ts',
   'ee/apps/api-gateway/src/billing/repositories/gateway-config.repository.ts',
   'ee/apps/api-gateway/src/billing/repositories/invoice.repository.ts',

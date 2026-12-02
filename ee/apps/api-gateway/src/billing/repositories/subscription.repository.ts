@@ -32,6 +32,8 @@ const SUBSCRIPTION_COLUMNS = namedColumns(subscriptions, [
   'trialEndsAt',
   'cancelledAt',
   'cancelReason',
+  'endedAt',
+  'graceHandledAt',
   'pausedAt',
   'pauseReason',
   'gatewaySubscriptionId',

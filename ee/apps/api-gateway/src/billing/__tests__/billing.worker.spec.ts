@@ -1,9 +1,11 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS } from '@roviq/temporal';
+import { createMock } from '@roviq/testing';
 import { NativeConnection } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import type { SubscriptionLapseService } from '../lapse/subscription-lapse.service';
 import { BillingWorkerService } from '../workflows/billing.worker';
 
 describe('BillingWorkerService', () => {
@@ -34,6 +36,7 @@ describe('BillingWorkerService', () => {
         BILLING_WORKER_ENABLED: 'true',
         DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none',
       }),
+      createMock<SubscriptionLapseService>(),
     );
 
     worker.onModuleInit();
