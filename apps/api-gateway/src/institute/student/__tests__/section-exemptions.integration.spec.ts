@@ -41,7 +41,7 @@ import {
   type IntegrationAppResult,
   type TestInstitute,
 } from '@roviq/testing/integration';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
 import { AppModule } from '../../../app/app.module';
@@ -272,6 +272,41 @@ describe('Section exemptions (ROV-352, integration)', () => {
         .where(eq(sections.id, sectionId));
       return row.strength;
     });
+
+  /** Holds a section's row lock in a transaction of its own until `release()`. */
+  async function holdRow(sectionId: string) {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let onLocked = () => {};
+    const locked = new Promise<void>((resolve) => {
+      onLocked = resolve;
+    });
+    const done = asAdmin(async (tx) => {
+      await tx
+        .select({ id: sections.id })
+        .from(sections)
+        .where(eq(sections.id, sectionId))
+        .for('update');
+      onLocked();
+      await released;
+    });
+    await locked;
+    return { release, done };
+  }
+
+  /** Resolves once `n` backends wait for a lock. */
+  async function waitersOnLocks(n: number) {
+    for (let i = 0; i < 200; i++) {
+      const waiting = await asAdmin((tx) =>
+        tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`),
+      );
+      if ((waiting.rows[0]?.n ?? 0) >= n) return;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    throw new Error(`Fewer than ${n} requests ever waited on the held section`);
+  }
 
   /** Every live placement of the institute, with its stored reason. */
   const placements = (fixture: Fixture) =>
@@ -510,11 +545,16 @@ describe('Section exemptions (ROV-352, integration)', () => {
     it('should place exactly one of two enrolments racing for the last seat', async () => {
       const sectionId = await emptySection(on);
       const [a, b] = [await addStudent(on), await addStudent(on)];
-
-      const responses = await Promise.all([
+      // Both requests reach the section while it is held, so both read it before either writes.
+      const held = await holdRow(sectionId);
+      const racing = Promise.all([
         send(on, ENROLL, enrolInput(on, a, sectionId)),
         send(on, ENROLL, enrolInput(on, b, sectionId)),
       ]);
+      await waitersOnLocks(2);
+      held.release();
+      await held.done;
+      const responses = await racing;
 
       expect(responses.map(codeOf).sort()).toEqual([
         ErrorCode.SECTION_CAPACITY_EXCEEDED,
