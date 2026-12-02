@@ -286,7 +286,8 @@
       "drizzle-orm>postgres": "-",
       "drizzle-orm>valibot": "-",
       "cashfree-pg>axios": "^1.21.1",
-      "@nestjs/config>lodash": "^4.18.1"
+      "@nestjs/config>lodash": "^4.18.1",
+      "@nestjs/graphql>ws": "^8.23.0"
     }
   }
 }
