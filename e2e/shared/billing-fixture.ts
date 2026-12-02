@@ -100,24 +100,34 @@ export async function ensureBillingFixture(request: APIRequestContext): Promise<
     }
   }
 
-  const invoices = await call<{
-    invoices: Array<{ id: string; invoiceNumber: string; tenantId: string }>;
-  }>('query { invoices(first: 100) { id invoiceNumber tenantId } }', {}, token);
-  const existing = invoices.invoices.find((i) => i.tenantId === tenantId);
+  const findInvoice = async () => {
+    const invoices = await call<{
+      invoices: Array<{ id: string; invoiceNumber: string; tenantId: string }>;
+    }>('query { invoices(first: 100) { id invoiceNumber tenantId } }', {}, token);
+    return invoices.invoices.find((i) => i.tenantId === tenantId);
+  };
+  const existing = await findInvoice();
   if (existing) {
     return { subscriptionId, invoiceId: existing.id, invoiceNumber: existing.invoiceNumber };
   }
 
-  const created = await call<{ generateInvoice: { id: string; invoiceNumber: string } }>(
-    'mutation($input: GenerateInvoiceInput!) { generateInvoice(input: $input) { id invoiceNumber } }',
-    { input: { tenantId, subscriptionId } },
-    token,
-  );
-  return {
-    subscriptionId,
-    invoiceId: created.generateInvoice.id,
-    invoiceNumber: created.generateInvoice.invoiceNumber,
-  };
+  try {
+    const created = await call<{ generateInvoice: { id: string; invoiceNumber: string } }>(
+      'mutation($input: GenerateInvoiceInput!) { generateInvoice(input: $input) { id invoiceNumber } }',
+      { input: { tenantId, subscriptionId } },
+      token,
+    );
+    return {
+      subscriptionId,
+      invoiceId: created.generateInvoice.id,
+      invoiceNumber: created.generateInvoice.invoiceNumber,
+    };
+  } catch (err) {
+    // As with the plan: another worker may have billed this period first.
+    const billed = await findInvoice();
+    if (!billed) throw err;
+    return { subscriptionId, invoiceId: billed.id, invoiceNumber: billed.invoiceNumber };
+  }
 }
 
 /** The fixture's invoice, fully paid in cash, so a refund can be issued on it. */
