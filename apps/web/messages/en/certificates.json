@@ -197,16 +197,32 @@
         "class": "Class",
         "section": "Section",
         "dateOfIssue": "Date of issue",
-        "purpose": "Purpose"
+        "purpose": "Purpose",
+        "fatherName": "Father or guardian",
+        "motherName": "Mother",
+        "dateOfBirth": "Date of birth",
+        "dateOfBirthInWords": "Date of birth in words",
+        "admissionDate": "Admission date",
+        "rollNumber": "Roll number",
+        "academicYear": "Academic year",
+        "workingDays": "Working days",
+        "presentDays": "Days present",
+        "attendancePercentage": "Attendance",
+        "instituteName": "Institute name"
       },
       "templatesLoading": "Loading templates…",
       "templatesLoadError": "The certificate templates could not be loaded, so no certificate can be issued yet. Try again; if it keeps failing, contact support.",
-      "noTemplates": "Your institute has no active {type} templates. Contact Roviq support to have one set up.",
+      "noTemplates": "Your institute has no active {type} template. An institute admin can add one under Certificate templates.",
       "errors": {
         "templateRequired": "Choose a template.",
         "studentRequired": "Choose a student.",
         "purposeRequired": "Enter the purpose, at least 3 characters."
-      }
+      },
+      "typedFieldsTitle": "Details to fill in",
+      "requiredField": "Fill this in.",
+      "requestFailed": "The certificate was not requested",
+      "approvalNote": "This template needs approval by: {roles}. The certificate can be issued after the last approval.",
+      "fromRecord": "From the student's record"
     },
     "errors": {
       "templateNotFound": "That certificate template no longer exists. Pick another template.",
@@ -216,7 +232,42 @@
       "invalidState": "This certificate cannot be issued in its current status.",
       "invalidInput": "Some details are invalid. Check them and try again.",
       "forbidden": "You do not have permission to do this.",
-      "generic": "Something went wrong. Try again in a moment."
+      "generic": "Something went wrong. Try again in a moment.",
+      "fieldRequired": "A detail the template asks for is empty. Fill in every field marked required.",
+      "fieldInvalid": "The template's fields changed while you were filling them. Close the dialog and open it again.",
+      "approvalNotYours": "This certificate waits for another role's approval. Only that role can approve or reject this step.",
+      "concurrent": "Someone else changed this certificate just now. The list is refreshed; check it and try again."
+    },
+    "templatesButton": "Certificate templates",
+    "templatesButtonTitle": "Write and change the wording, fields and approvals of each certificate",
+    "typeLabel": "Certificate type",
+    "approve": "Approve",
+    "approveTitle": "Approve this step for your role",
+    "reject": "Reject",
+    "rejectTitle": "Refuse this certificate; it is cancelled",
+    "issueTitle": "Mark the certificate issued and print its PDF",
+    "approveSuccess": "Certificate approved",
+    "approveError": "The certificate could not be approved",
+    "rejectSuccess": "Certificate rejected",
+    "rejectError": "The certificate could not be rejected",
+    "approval": {
+      "column": "Approval",
+      "none": "Not needed",
+      "waiting": "Waiting for {role}",
+      "waitingYou": "Waiting for you ({role})",
+      "approved": "Approved by all steps",
+      "rejected": "Rejected by {role}: {reason}",
+      "deletedRole": "a removed role"
+    },
+    "rejectDialog": {
+      "title": "Reject certificate {serial}",
+      "description": "The certificate is cancelled and the reason is kept with it. It cannot be issued afterwards; a new request is needed.",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "e.g. The event was not held this year",
+      "reasonRequired": "Enter the reason, at least 3 characters.",
+      "submit": "Reject certificate",
+      "submitting": "Rejecting…",
+      "failed": "The certificate was not rejected"
     }
   },
   "tcStatuses": {
@@ -241,9 +292,17 @@
   "types": {
     "BONAFIDE_CERTIFICATE": "Bonafide",
     "CHARACTER_CERTIFICATE": "Character",
-    "SCHOOL_LEAVING_CERTIFICATE": "School Leaving",
+    "SCHOOL_LEAVING_CERTIFICATE": "Leaving",
     "RAILWAY_CONCESSION": "Railway Concession",
-    "CUSTOM": "Custom"
+    "CUSTOM": "Custom",
+    "STUDY_CERTIFICATE": "Study",
+    "DOB_CERTIFICATE": "Date of Birth",
+    "NO_DUES_CERTIFICATE": "No Dues",
+    "ATTENDANCE_CERTIFICATE": "Attendance",
+    "CONDUCT_CERTIFICATE": "Conduct",
+    "SPORTS_CERTIFICATE": "Sports",
+    "MERIT_CERTIFICATE": "Merit",
+    "PROVISIONAL_CERTIFICATE": "Provisional"
   },
   "columns": {
     "serialNumber": "Serial No.",
@@ -304,6 +363,90 @@
       "student": "Name of the pupil",
       "institute": "Institute",
       "issuedOn": "Date of issue"
+    }
+  },
+  "templates": {
+    "title": "Certificate templates",
+    "description": "The wording, the details to fill in and the approvals of each certificate your institute issues.",
+    "back": "Certificates",
+    "newButton": "New template",
+    "edit": "Edit",
+    "editTitle": "Change this template",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Deactivated"
+    },
+    "empty": "No templates yet",
+    "emptyDescription": "Add a template to issue certificates of that type.",
+    "loadError": "The templates could not be loaded. Try again; if it keeps failing, contact support.",
+    "accessDenied": "Only an institute admin can change certificate templates.",
+    "notFound": "This template does not exist, or belongs to another institute.",
+    "newTitle": "New certificate template",
+    "editPageTitle": "Edit {name}",
+    "form": {
+      "type": "Certificate type",
+      "typeFixed": "The type cannot be changed after the template is created.",
+      "name": "Template name",
+      "content": "Certificate text",
+      "contentDescription": "Up to 10,000 characters. Leave a blank line between paragraphs.",
+      "insertPlaceholder": "Insert a Roviq field",
+      "insertTitle": "Insert the {name} field at the cursor",
+      "fields": "Fields to fill",
+      "fieldKey": "Key",
+      "fieldKeyHint": "camelCase, e.g. eventName",
+      "fieldLabelEn": "Label (English)",
+      "fieldLabelHi": "Label (Hindi)",
+      "fieldRequired": "Required",
+      "addField": "Add field",
+      "removeField": "Remove field",
+      "approvalChain": "Approval chain",
+      "approvalEmpty": "No approval needed: a request can be issued at once.",
+      "addStep": "Add approval step",
+      "stepRole": "Step {number}: role",
+      "removeStep": "Remove step",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "rolePlaceholder": "Choose a role",
+      "preview": "Preview",
+      "previewDescription": "Sample values in place of a real student's.",
+      "save": "Save changes",
+      "create": "Create template",
+      "saving": "Saving…",
+      "saved": "Template saved",
+      "created": "Template created",
+      "saveFailed": "The template was not saved",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "activateTitle": "Let this template take new requests again",
+      "deactivateTitle": "Stop new requests from this template; issued certificates are kept",
+      "activated": "Template activated",
+      "deactivated": "Template deactivated",
+      "statusFailed": "The template status was not changed",
+      "errors": {
+        "nameRequired": "Enter an English name.",
+        "contentRequired": "Enter the certificate text.",
+        "keyInvalid": "Use a camelCase key: a small letter first, then letters or digits.",
+        "keyDuplicate": "Each field needs its own key.",
+        "keyReserved": "This is the name of a Roviq field. Choose another key.",
+        "labelRequired": "Enter an English label.",
+        "roleRequired": "Choose a role, or remove the step.",
+        "roleDuplicate": "A role can approve only one step.",
+        "unknownPlaceholders": "The text uses names that are neither Roviq fields nor fields below: {names}"
+      }
+    },
+    "errors": {
+      "CERTIFICATE_TEMPLATE_UNKNOWN_PLACEHOLDER": "The text uses a placeholder that is neither a Roviq field nor one of the fields below. Add the field or correct the name.",
+      "CERTIFICATE_TEMPLATE_FIELD_INVALID": "A field key is not valid: use camelCase, once each, and not the name of a Roviq field.",
+      "CERTIFICATE_APPROVER_ROLE_NOT_FOUND": "An approval step names a role that no longer exists. Choose another role.",
+      "CERTIFICATE_APPROVER_ROLE_CANNOT_APPROVE": "A role in the approval chain may not approve certificates. Choose a role that may, such as the principal, or give the role that right under Roles.",
+      "CERTIFICATE_TEMPLATE_NOT_FOUND": "This template no longer exists. Go back to the template list.",
+      "CONCURRENT_MODIFICATION": "Someone else saved this template while you were editing. Reload the page to see their change, then make yours again.",
+      "VALIDATION_FAILED": "Some details are not valid: check the name, the labels, and that no role is used twice."
     }
   }
 }

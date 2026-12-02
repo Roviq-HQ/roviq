@@ -226,6 +226,14 @@ const CERTIFICATE_FIELDS = `
   pdf {
     id
   }
+  approvals {
+    roleId
+    roleName
+    decision
+    decidedAt
+    reason
+  }
+  awaitingCaller
   createdAt
 `;
 
@@ -295,6 +303,36 @@ export function useRequestCertificate() {
   );
 }
 
+const APPROVE_CERTIFICATE_MUTATION = gql`
+  mutation ApproveCertificate($id: ID!) {
+    approveCertificate(id: $id) {
+      ${CERTIFICATE_FIELDS}
+    }
+  }
+`;
+
+const REJECT_CERTIFICATE_MUTATION = gql`
+  mutation RejectCertificate($input: RejectCertificateInput!) {
+    rejectCertificate(input: $input) {
+      ${CERTIFICATE_FIELDS}
+    }
+  }
+`;
+
+export function useApproveCertificate() {
+  return useMutation<{ approveCertificate: CertificateNode }, { id: string }>(
+    APPROVE_CERTIFICATE_MUTATION,
+    { refetchQueries: ['ListCertificates', 'GetCertificate'] },
+  );
+}
+
+export function useRejectCertificate() {
+  return useMutation<
+    { rejectCertificate: CertificateNode },
+    { input: { id: string; reason: string } }
+  >(REJECT_CERTIFICATE_MUTATION, { refetchQueries: ['ListCertificates', 'GetCertificate'] });
+}
+
 export function useIssueCertificate() {
   return useMutation<{ issueCertificate: CertificateNode }, { id: string }>(
     ISSUE_CERTIFICATE_MUTATION,
@@ -310,33 +348,22 @@ const CERTIFICATE_TEMPLATES_QUERY = gql`
       id
       name
       type
+      isActive
     }
   }
 `;
 
+export type CertificateTemplateListNode = Pick<
+  CertificateTemplateModel,
+  'id' | 'name' | 'type' | 'isActive'
+>;
+
 /** The institute's active templates of one certificate type, for the issue dialog's picker. */
 export function useCertificateTemplates(type: string) {
-  return useQuery<{
-    listCertificateTemplates: Pick<CertificateTemplateModel, 'id' | 'name' | 'type'>[];
-  }>(CERTIFICATE_TEMPLATES_QUERY, { variables: { filter: { type } } });
-}
-
-const CERTIFICATE_TEMPLATE_FIELDS_QUERY = gql`
-  query GetCertificateTemplateFields($templateId: ID!) {
-    getCertificateTemplateFields(templateId: $templateId)
-  }
-`;
-
-/**
- * Fetches the ordered list of placeholder field names for a certificate
- * template. Drives the auto-populated read-only fields inside the Issue
- * Certificate dialog (ROV-170).
- */
-export function useCertificateTemplateFields(templateId: string | null | undefined) {
-  return useQuery<{ getCertificateTemplateFields: string[] }>(CERTIFICATE_TEMPLATE_FIELDS_QUERY, {
-    variables: { templateId: templateId ?? '' },
-    skip: !templateId,
-  });
+  return useQuery<{ listCertificateTemplates: CertificateTemplateListNode[] }>(
+    CERTIFICATE_TEMPLATES_QUERY,
+    { variables: { filter: { type } } },
+  );
 }
 
 const PREVIEW_CERTIFICATE_QUERY = gql`
@@ -346,9 +373,8 @@ const PREVIEW_CERTIFICATE_QUERY = gql`
 `;
 
 /**
- * Lazy query hook used by the "Preview" button in the Issue Certificate
- * dialog — renders the template with the selected student's data and
- * returns an HTML string that the frontend displays in an iframe.
+ * The "Preview" button of the issue dialog: the template filled with the selected student's
+ * data and the typed values, as an escaped HTML page for a sandboxed iframe.
  */
 export function usePreviewCertificate() {
   return useLazyQuery<{ previewCertificate: string }, { input: PreviewCertificateInput }>(

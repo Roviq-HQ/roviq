@@ -17,8 +17,12 @@ export const otherCertificateHelp = defineFieldHelp('certificates.other', {
         hi: 'टेम्पलेट चुनने पर वह जानकारी नीचे दिखती है।',
       },
       {
-        en: 'Templates cannot be added or changed here.',
-        hi: 'यहाँ टेम्पलेट जोड़े या बदले नहीं जा सकते।',
+        en: 'An institute admin adds and changes templates under Certificate templates.',
+        hi: 'इंस्टिट्यूट एडमिन सर्टिफिकेट टेम्पलेट में टेम्पलेट जोड़ते और बदलते हैं।',
+      },
+      {
+        en: 'A template may also ask for details to type in, and may need approval before the certificate is issued.',
+        hi: 'टेम्पलेट कुछ जानकारी भरने को भी कह सकता है, और जारी होने से पहले अप्रूवल माँग सकता है।',
       },
     ],
   },

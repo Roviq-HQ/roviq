@@ -10,6 +10,10 @@ const CERTIFICATE_ERROR_KEYS = {
   [ErrorCode.INVALID_STATE_TRANSITION]: 'invalidState',
   [ErrorCode.VALIDATION_FAILED]: 'invalidInput',
   [ErrorCode.FORBIDDEN]: 'forbidden',
+  [ErrorCode.CERTIFICATE_FIELD_REQUIRED]: 'fieldRequired',
+  [ErrorCode.CERTIFICATE_TEMPLATE_FIELD_INVALID]: 'fieldInvalid',
+  [ErrorCode.CERTIFICATE_APPROVAL_NOT_YOURS]: 'approvalNotYours',
+  [ErrorCode.CONCURRENT_MODIFICATION]: 'concurrent',
 } as const;
 
 type CertificateErrorKey = (typeof CERTIFICATE_ERROR_KEYS)[keyof typeof CERTIFICATE_ERROR_KEYS];
