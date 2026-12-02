@@ -221,6 +221,10 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'addTimetablePeriod.input.kind': 'PERIOD',
   'assignTimetableEntry.input.days': ['MONDAY'],
   'clearTimetableEntry.input.dayOfWeek': 'MONDAY',
+  // A template of no fields and no approval step: only the ids under test vary.
+  'createCertificateTemplate.input.approvalChain': [],
+  'createCertificateTemplate.input.fields': [],
+  'createCertificateTemplate.input.type': 'SPORTS_CERTIFICATE',
   'createEnquiry.input.parentPhone': '9876543210',
   // The student id is read only when a relationship comes with it.
   'createGuardian.input.relationship': 'FATHER',
@@ -237,6 +241,9 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'resellerCreateInstituteRequest.input.firstAdmin.email': 'two-institute-scan@roviq.test',
   'resellerCreateInstituteRequest.input.slug': 'two-institute-scan',
   'resellerInviteTeamMember.input.email': 'two-institute-scan@roviq.test',
+  'updateCertificateTemplate.input.approvalChain': [],
+  'updateCertificateTemplate.input.fields': [],
+  'updateCertificateTemplate.input.version': 1,
   'updateRolePrimaryNav.input.slugs': ['dashboard'],
 };
 

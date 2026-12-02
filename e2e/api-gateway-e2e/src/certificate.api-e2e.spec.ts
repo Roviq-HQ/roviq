@@ -289,48 +289,50 @@ describe('Certificate E2E', () => {
     });
   });
 
+  /** A student of its own in the first section, so the seeded students stay as they are. */
+  async function createStudentInFirstSection(dateOfBirth?: string): Promise<string> {
+    const standardsRes = await gql<{ standards: Pick<StandardModel, 'id'>[] }>(
+      `query Standards($academicYearId: ID!) { standards(academicYearId: $academicYearId) { id } }`,
+      { academicYearId },
+      adminToken,
+    );
+    expect(standardsRes.errors).toBeUndefined();
+    const standardId = standardsRes.data?.standards[0]?.id;
+    assert(standardId);
+
+    const sectionsRes = await gql<{ sections: Pick<SectionModel, 'id'>[] }>(
+      `query Sections($standardId: ID!) { sections(standardId: $standardId) { id } }`,
+      { standardId },
+      adminToken,
+    );
+    expect(sectionsRes.errors).toBeUndefined();
+    const sectionId = sectionsRes.data?.sections[0]?.id;
+    assert(sectionId);
+
+    const studentRes = await gql<{ createStudent: Pick<StudentModel, 'id'> }>(
+      `mutation CreateStudent($input: CreateStudentInput!) { createStudent(input: $input) { id } }`,
+      {
+        input: {
+          firstName: { en: 'Tc Lifecycle' },
+          gender: Gender.FEMALE,
+          dateOfBirth,
+          standardId,
+          sectionId,
+          academicYearId,
+        },
+      },
+      adminToken,
+    );
+    expect(studentRes.errors).toBeUndefined();
+    const id = studentRes.data?.createStudent.id;
+    assert(id);
+    return id;
+  }
+
   // ─────────────────────────────────────────────────────
   // 02-tc-clearance → 03-tc-approve → 04-tc-issue → 05-duplicate-tc
   // ─────────────────────────────────────────────────────
   describe('TC lifecycle through the TCIssuanceWorkflow worker', () => {
-    async function createStudentInFirstSection(): Promise<string> {
-      const standardsRes = await gql<{ standards: Pick<StandardModel, 'id'>[] }>(
-        `query Standards($academicYearId: ID!) { standards(academicYearId: $academicYearId) { id } }`,
-        { academicYearId },
-        adminToken,
-      );
-      expect(standardsRes.errors).toBeUndefined();
-      const standardId = standardsRes.data?.standards[0]?.id;
-      assert(standardId);
-
-      const sectionsRes = await gql<{ sections: Pick<SectionModel, 'id'>[] }>(
-        `query Sections($standardId: ID!) { sections(standardId: $standardId) { id } }`,
-        { standardId },
-        adminToken,
-      );
-      expect(sectionsRes.errors).toBeUndefined();
-      const sectionId = sectionsRes.data?.sections[0]?.id;
-      assert(sectionId);
-
-      const studentRes = await gql<{ createStudent: Pick<StudentModel, 'id'> }>(
-        `mutation CreateStudent($input: CreateStudentInput!) { createStudent(input: $input) { id } }`,
-        {
-          input: {
-            firstName: { en: 'Tc Lifecycle' },
-            gender: Gender.FEMALE,
-            standardId,
-            sectionId,
-            academicYearId,
-          },
-        },
-        adminToken,
-      );
-      expect(studentRes.errors).toBeUndefined();
-      const id = studentRes.data?.createStudent.id;
-      assert(id);
-      return id;
-    }
-
     it('clears, generates, approves, issues and duplicates a TC', async () => {
       const lifecycleStudentId = await createStudentInFirstSection();
 
@@ -522,7 +524,13 @@ describe('Certificate E2E', () => {
         `mutation RequestBonafide($input: RequestCertificateInput!) {
           requestCertificate(input: $input) { id status certificateData approvals { roleId } }
         }`,
-        { input: { templateId, studentProfileId, purpose: 'Bank account opening' } },
+        {
+          input: {
+            templateId,
+            studentProfileId: await createStudentInFirstSection('2015-04-02'),
+            purpose: 'Bank account opening',
+          },
+        },
         adminToken,
       );
       expect(requested.errors).toBeUndefined();
@@ -531,11 +539,11 @@ describe('Certificate E2E', () => {
       expect(certificate.status).toBe('DRAFT');
       expect(certificate.approvals).toEqual([]);
       expect(certificate.certificateData).toMatchObject({
-        studentName: expect.any(String),
+        studentName: 'Tc Lifecycle',
         admissionNumber: expect.any(String),
+        dateOfBirth: '02/04/2015',
         purpose: 'Bank account opening',
       });
-      expect(certificate.certificateData.studentName).not.toBe('');
 
       const issued = await gql<{
         issueCertificate: { status: string; pdf: { id: string } | null };
