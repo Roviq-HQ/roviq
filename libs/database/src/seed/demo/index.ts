@@ -1,3 +1,5 @@
+import { SYSTEM_USER_ID } from '../../constants';
+import { createDefaultCertificateTemplates } from '../../institute-default-certificate-templates';
 import type { DrizzleDB } from '../../providers';
 import { mkAdminCtx, withAdmin } from '../../tenant-db';
 import { seedAdmissionSequences } from '../admission-sequences';
@@ -41,6 +43,9 @@ export async function seedDemo(db: DrizzleDB): Promise<void> {
     await seedIdentifiersAndAffiliations(tx, inst1.id, inst2.id);
     await seedNotificationConfigs(tx, [inst1.id, inst2.id]);
     await seedPrivacyNotices(tx, [inst1.id, inst2.id]);
+    for (const id of [inst1.id, inst2.id]) {
+      await createDefaultCertificateTemplates(tx, id, SYSTEM_USER_ID);
+    }
 
     const ay1 = await seedAcademicStructure(
       tx,

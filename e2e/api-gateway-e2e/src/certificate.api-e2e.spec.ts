@@ -11,12 +11,9 @@
  *   05-duplicate-tc           — requestDuplicateTC on the ISSUED TC, then issue it as <serial>-D1
  *   07-tc-blocks-non-admin    — teacher token on requestTC → FORBIDDEN
  *
- * Plus: rejectTC (→ CANCELLED) and listTCs with a `status` filter.
+ *   06-bonafide-certificate   — the seeded Bonafide template: request, then issue with a PDF
  *
- * Skipped:
- *   06-bonafide-certificate   — requires a certificate_templates row, but no
- *                               templates are seeded and there is no public
- *                               mutation to create one
+ * Plus: rejectTC (→ CANCELLED) and listTCs with a `status` filter.
  *
  * The lifecycle flow issues a TC for a student it creates itself, so seeded students stay
  * ENROLLED for the other specs.
@@ -292,48 +289,50 @@ describe('Certificate E2E', () => {
     });
   });
 
+  /** A student of its own in the first section, so the seeded students stay as they are. */
+  async function createStudentInFirstSection(dateOfBirth?: string): Promise<string> {
+    const standardsRes = await gql<{ standards: Pick<StandardModel, 'id'>[] }>(
+      `query Standards($academicYearId: ID!) { standards(academicYearId: $academicYearId) { id } }`,
+      { academicYearId },
+      adminToken,
+    );
+    expect(standardsRes.errors).toBeUndefined();
+    const standardId = standardsRes.data?.standards[0]?.id;
+    assert(standardId);
+
+    const sectionsRes = await gql<{ sections: Pick<SectionModel, 'id'>[] }>(
+      `query Sections($standardId: ID!) { sections(standardId: $standardId) { id } }`,
+      { standardId },
+      adminToken,
+    );
+    expect(sectionsRes.errors).toBeUndefined();
+    const sectionId = sectionsRes.data?.sections[0]?.id;
+    assert(sectionId);
+
+    const studentRes = await gql<{ createStudent: Pick<StudentModel, 'id'> }>(
+      `mutation CreateStudent($input: CreateStudentInput!) { createStudent(input: $input) { id } }`,
+      {
+        input: {
+          firstName: { en: 'Tc Lifecycle' },
+          gender: Gender.FEMALE,
+          dateOfBirth,
+          standardId,
+          sectionId,
+          academicYearId,
+        },
+      },
+      adminToken,
+    );
+    expect(studentRes.errors).toBeUndefined();
+    const id = studentRes.data?.createStudent.id;
+    assert(id);
+    return id;
+  }
+
   // ─────────────────────────────────────────────────────
   // 02-tc-clearance → 03-tc-approve → 04-tc-issue → 05-duplicate-tc
   // ─────────────────────────────────────────────────────
   describe('TC lifecycle through the TCIssuanceWorkflow worker', () => {
-    async function createStudentInFirstSection(): Promise<string> {
-      const standardsRes = await gql<{ standards: Pick<StandardModel, 'id'>[] }>(
-        `query Standards($academicYearId: ID!) { standards(academicYearId: $academicYearId) { id } }`,
-        { academicYearId },
-        adminToken,
-      );
-      expect(standardsRes.errors).toBeUndefined();
-      const standardId = standardsRes.data?.standards[0]?.id;
-      assert(standardId);
-
-      const sectionsRes = await gql<{ sections: Pick<SectionModel, 'id'>[] }>(
-        `query Sections($standardId: ID!) { sections(standardId: $standardId) { id } }`,
-        { standardId },
-        adminToken,
-      );
-      expect(sectionsRes.errors).toBeUndefined();
-      const sectionId = sectionsRes.data?.sections[0]?.id;
-      assert(sectionId);
-
-      const studentRes = await gql<{ createStudent: Pick<StudentModel, 'id'> }>(
-        `mutation CreateStudent($input: CreateStudentInput!) { createStudent(input: $input) { id } }`,
-        {
-          input: {
-            firstName: { en: 'Tc Lifecycle' },
-            gender: Gender.FEMALE,
-            standardId,
-            sectionId,
-            academicYearId,
-          },
-        },
-        adminToken,
-      );
-      expect(studentRes.errors).toBeUndefined();
-      const id = studentRes.data?.createStudent.id;
-      assert(id);
-      return id;
-    }
-
     it('clears, generates, approves, issues and duplicates a TC', async () => {
       const lifecycleStudentId = await createStudentInFirstSection();
 
@@ -496,16 +495,68 @@ describe('Certificate E2E', () => {
   });
 
   // ─────────────────────────────────────────────────────
-  // 06-bonafide-certificate — requires a certificate_templates
-  // row. No templates are seeded today and there is no public
-  // mutation to create one at test time, so the flow is
-  // unreachable from an external client.
+  // 06-bonafide-certificate — institute setup and the seed give every institute a
+  // Bonafide template (ROV-370); a request is DRAFT, then issued with a PDF.
   // ─────────────────────────────────────────────────────
-  describe.skip('Bonafide certificate (ROV-370 — no way to create a certificate template)', () => {
-    it('requests + issues a bonafide certificate from a template', () => {
-      // Unskip once either (a) templates are seeded with stable IDs in
-      // scripts/seed.ts + e2e/shared/seed.ts, or (b) a createCertificateTemplate
-      // mutation is added to the institute scope.
+  describe('Bonafide certificate', () => {
+    it('requests and issues a bonafide certificate from the default template', async () => {
+      const templates = await gql<{
+        listCertificateTemplates: Array<{ id: string; type: string }>;
+      }>(
+        `query BonafideTemplates {
+          listCertificateTemplates(filter: { type: "BONAFIDE_CERTIFICATE" }) { id type }
+        }`,
+        {},
+        adminToken,
+      );
+      expect(templates.errors).toBeUndefined();
+      const templateId = templates.data?.listCertificateTemplates[0]?.id;
+      assert(templateId, 'the seed gives the institute a Bonafide template');
+
+      const requested = await gql<{
+        requestCertificate: {
+          id: string;
+          status: string;
+          certificateData: Record<string, string>;
+          approvals: unknown[];
+        };
+      }>(
+        `mutation RequestBonafide($input: RequestCertificateInput!) {
+          requestCertificate(input: $input) { id status certificateData approvals { roleId } }
+        }`,
+        {
+          input: {
+            templateId,
+            studentProfileId: await createStudentInFirstSection('2015-04-02'),
+            purpose: 'Bank account opening',
+          },
+        },
+        adminToken,
+      );
+      expect(requested.errors).toBeUndefined();
+      const certificate = requested.data?.requestCertificate;
+      assert(certificate);
+      expect(certificate.status).toBe('DRAFT');
+      expect(certificate.approvals).toEqual([]);
+      expect(certificate.certificateData).toMatchObject({
+        studentName: 'Tc Lifecycle',
+        admissionNumber: expect.any(String),
+        dateOfBirth: '02/04/2015',
+        purpose: 'Bank account opening',
+      });
+
+      const issued = await gql<{
+        issueCertificate: { status: string; pdf: { id: string } | null };
+      }>(
+        `mutation IssueBonafide($id: ID!) {
+          issueCertificate(id: $id) { status pdf { id } }
+        }`,
+        { id: certificate.id },
+        adminToken,
+      );
+      expect(issued.errors).toBeUndefined();
+      expect(issued.data?.issueCertificate.status).toBe('ISSUED');
+      expect(issued.data?.issueCertificate.pdf?.id).toBeTruthy();
     });
   });
 });

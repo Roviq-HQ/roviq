@@ -9,18 +9,28 @@ import {
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
 import { CertificateService } from './certificate.service';
+import { CertificateTemplateService } from './certificate-template.service';
+import { CancelCertificateInput, RejectCertificateInput } from './dto/certificate-template.input';
 import { PreviewCertificateInput } from './dto/preview-certificate.input';
 import {
   ListCertificateFilterInput,
   ListCertificateTemplatesFilterInput,
   RequestCertificateInput,
 } from './dto/request-tc.input';
-import { CertificateModel, CertificateTemplateModel } from './models/tc.model';
+import {
+  CertificateModel,
+  CertificatePreviewModel,
+  CertificateTemplateDetailsModel,
+  CertificateTemplateModel,
+} from './models/tc.model';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => CertificateModel)
 export class CertificateResolver {
-  constructor(private readonly certService: CertificateService) {}
+  constructor(
+    private readonly certService: CertificateService,
+    private readonly templates: CertificateTemplateService,
+  ) {}
 
   @Mutation(() => CertificateModel, {
     description: 'Request a certificate from template — auto-populates fields',
@@ -47,7 +57,46 @@ export class CertificateResolver {
   }
 
   @Mutation(() => CertificateModel, {
-    description: 'Issue certificate — generates serial, renders PDF',
+    description:
+      "Approve the step a certificate waits at; the caller's role must be that step's role. The last step makes it APPROVED.",
+  })
+  @CheckAbility({ action: 'approve', subject: 'Certificate' })
+  async approveCertificate(
+    @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateModel> {
+    assertTenantContext(user);
+    return this.certService.approveCertificate(user, id);
+  }
+
+  @Mutation(() => CertificateModel, {
+    description:
+      "Refuse a certificate at the step it waits at; the caller's role must be that step's role. It is cancelled.",
+  })
+  @CheckAbility({ action: 'reject', subject: 'Certificate' })
+  async rejectCertificate(
+    @Args('input') input: RejectCertificateInput,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateModel> {
+    assertTenantContext(user);
+    return this.certService.rejectCertificate(user, input.id, input.reason);
+  }
+
+  @Mutation(() => CertificateModel, {
+    description:
+      'Cancel a certificate that is not issued yet (DRAFT, PENDING_APPROVAL or APPROVED), with the reason.',
+  })
+  @CheckAbility({ action: 'manage', subject: 'Certificate' })
+  async cancelCertificate(
+    @Args('input') input: CancelCertificateInput,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateModel> {
+    assertTenantContext(user);
+    return this.certService.cancelCertificate(user, input.id, input.reason);
+  }
+
+  @Mutation(() => CertificateModel, {
+    description: 'Issue a DRAFT or APPROVED certificate: marks it issued and renders the PDF',
   })
   @CheckAbility({ action: 'manage', subject: 'Certificate' })
   async issueCertificate(
@@ -79,7 +128,7 @@ export class CertificateResolver {
   }
 
   @Query(() => [CertificateTemplateModel], {
-    description: "The institute's active certificate templates, by name, to pick one when issuing.",
+    description: "The institute's active certificate templates by English name.",
   })
   @CheckAbility({ action: 'read', subject: 'Certificate' })
   async listCertificateTemplates(
@@ -87,12 +136,24 @@ export class CertificateResolver {
     @Args('filter', { nullable: true }) filter?: ListCertificateTemplatesFilterInput,
   ): Promise<CertificateTemplateModel[]> {
     assertTenantContext(user);
-    return this.certService.listCertificateTemplates(user, filter?.type);
+    return this.templates.list(user, { type: filter?.type, includeInactive: false });
+  }
+
+  @Query(() => CertificateTemplateDetailsModel, {
+    description: 'A certificate template with its wording, fields and approval chain.',
+  })
+  @CheckAbility({ action: 'read', subject: 'Certificate' })
+  async certificateTemplate(
+    @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateTemplateDetailsModel> {
+    assertTenantContext(user);
+    return this.templates.findById(user, id);
   }
 
   @Query(() => [String], {
     description:
-      'Placeholder field names for a certificate template (auto-populate driver for the Issue Certificate dialog).',
+      "Placeholder names in a template's text, Roviq's fields and its own, in order of use.",
   })
   @CheckAbility({ action: 'read', subject: 'Certificate' })
   async getCertificateTemplateFields(
@@ -103,15 +164,15 @@ export class CertificateResolver {
     return this.certService.getCertificateTemplateFields(user, templateId);
   }
 
-  @Query(() => String, {
+  @Query(() => CertificatePreviewModel, {
     description:
-      'Renders a preview HTML for a certificate by substituting student data into the template. No row is persisted.',
+      'The certificate as it would print for a student, with the facts its text uses and those the record lacks. Writes nothing.',
   })
   @CheckAbility({ action: 'read', subject: 'Certificate' })
   async previewCertificate(
     @Args('input') input: PreviewCertificateInput,
     @CurrentUser() user: AuthUser,
-  ): Promise<string> {
+  ): Promise<CertificatePreviewModel> {
     assertTenantContext(user);
     return this.certService.previewCertificate(user, input);
   }

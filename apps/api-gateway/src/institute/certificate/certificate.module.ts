@@ -9,6 +9,8 @@ import { CertificateResolver } from './certificate.resolver';
 import { CertificateService } from './certificate.service';
 import { CertificatePdfResolver, TcPdfResolver } from './certificate-pdf.resolver';
 import { CertificatePdfService } from './certificate-pdf.service';
+import { CertificateTemplateResolver } from './certificate-template.resolver';
+import { CertificateTemplateService } from './certificate-template.service';
 import { ComplianceExportModule } from './compliance-export.module';
 import { ComplianceExportResolver } from './compliance-export.resolver';
 import { CertificateDrizzleRepository } from './repositories/certificate.drizzle-repository';
@@ -30,10 +32,12 @@ import { TCIssuanceWorkerService } from './workflows/tc-issuance.worker';
     },
     CertificatePdfService,
     CertificateService,
+    CertificateTemplateService,
     TcPdfResolver,
     CertificatePdfResolver,
     TCResolver,
     CertificateResolver,
+    CertificateTemplateResolver,
     ComplianceExportResolver,
     TCIssuanceWorkerService,
   ],

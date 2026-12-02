@@ -5,7 +5,7 @@ import {
   BusinessException,
   type CbseTcData,
   CertificateStatus,
-  type CertificateTemplateType,
+  certificateParagraphs,
   ErrorCode,
   FILE_CONTENT_TYPE,
   type InstituteContext,
@@ -19,10 +19,7 @@ import { type PdfData, PdfService } from '../../pdf/pdf.service';
 import { CERTIFICATE_TEMPLATE } from '../../pdf/templates/certificate.template';
 import { TC_TEMPLATE } from '../../pdf/templates/tc.template';
 import { CertificateRepository } from './repositories/certificate.repository';
-import type {
-  CertificateTemplateRow,
-  IssuedCertificateRow,
-} from './repositories/certificate.types';
+import type { IssuedCertificateRow } from './repositories/certificate.types';
 import { TcRepository } from './repositories/tc.repository';
 import type { InstituteLetterheadRow, TcDetailsRow } from './repositories/tc.types';
 
@@ -63,21 +60,6 @@ const TC_FIELDS: ReadonlyArray<{ label: string; key: keyof CbseTcData & string }
   { label: 'Date of issue of certificate', key: 'dateOfIssue' },
 ];
 
-const CERTIFICATE_TITLES: { readonly [T in CertificateTemplateType]?: string } = {
-  BONAFIDE_CERTIFICATE: 'Bonafide Certificate',
-  CHARACTER_CERTIFICATE: 'Character Certificate',
-  STUDY_CERTIFICATE: 'Study Certificate',
-  SCHOOL_LEAVING_CERTIFICATE: 'Leaving Certificate',
-  DOB_CERTIFICATE: 'Date of Birth Certificate',
-  NO_DUES_CERTIFICATE: 'No Dues Certificate',
-  ATTENDANCE_CERTIFICATE: 'Attendance Certificate',
-  CONDUCT_CERTIFICATE: 'Conduct Certificate',
-  SPORTS_CERTIFICATE: 'Sports Certificate',
-};
-
-const DEFAULT_CERTIFICATE_BODY =
-  'This is to certify that {{studentName}}, admission number {{admissionNumber}}, is a student of class {{class}} of this institute.\n\nThis certificate is issued for the purpose of: {{purpose}}.';
-
 function displayText(value: I18nContent | null): string {
   return value ? (value.en ?? Object.values(value)[0] ?? '') : '';
 }
@@ -106,17 +88,7 @@ function letterheadData(letterhead: InstituteLetterheadRow): PdfData {
  * text for the PDF: institute-authored template text never reaches Typst as source.
  */
 export function fillCertificateBody(content: string, values: Record<string, unknown>): string[] {
-  const text = content
-    .replace(/<\s*(br|\/p|\/div|\/h[1-6])\s*\/?>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g, (_match, name: string) => {
-      const value = values[name];
-      return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-    });
-  return text
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
-    .filter((paragraph) => paragraph.length > 0);
+  return certificateParagraphs(content, values);
 }
 
 @Injectable()
@@ -188,18 +160,11 @@ export class CertificatePdfService {
     if (certificate.status !== CertificateStatus.ISSUED) {
       throw new BusinessException(ErrorCode.PDF_NOT_READY, 'The certificate is not issued yet');
     }
-    const template = await this.certificates.findTemplate(ctx, certificate.templateId);
-    if (!template) {
-      throw new BusinessException(
-        ErrorCode.CERTIFICATE_TEMPLATE_NOT_FOUND,
-        'Certificate template not found',
-      );
-    }
     const letterhead = await this.requireLetterhead(ctx);
     const logo = await this.logo(ctx, letterhead);
     const body = this.pdf.render({
       template: CERTIFICATE_TEMPLATE,
-      data: this.certificateData(certificate, template, letterhead, logo !== null),
+      data: this.certificateData(certificate, letterhead, logo !== null),
       files: logo ? { '/logo.png': logo } : {},
     });
     const fileId = randomUUID();
@@ -221,10 +186,8 @@ export class CertificatePdfService {
     if (!certificate) {
       throw new BusinessException(ErrorCode.CERTIFICATE_NOT_FOUND, 'Certificate not found');
     }
-    const template = await this.certificates.findTemplate(ctx, certificate.templateId);
-    if (!template) return;
     const letterhead = await this.requireLetterhead(ctx);
-    this.pdf.assertRenderable(this.certificateData(certificate, template, letterhead, false));
+    this.pdf.assertRenderable(this.certificateData(certificate, letterhead, false));
   }
 
   private tcData(tc: TcDetailsRow, letterhead: InstituteLetterheadRow, hasLogo: boolean): PdfData {
@@ -253,9 +216,9 @@ export class CertificatePdfService {
     };
   }
 
+  /** Prints the template as it was frozen on the certificate when it was requested. */
   private certificateData(
     certificate: IssuedCertificateRow,
-    template: CertificateTemplateRow,
     letterhead: InstituteLetterheadRow,
     hasLogo: boolean,
   ): PdfData {
@@ -263,17 +226,16 @@ export class CertificatePdfService {
     const values: Record<string, unknown> =
       stored !== null && typeof stored === 'object' && !Array.isArray(stored) ? { ...stored } : {};
     values.purpose ??= certificate.purpose ?? '';
-    const content =
-      template.templateContent && template.templateContent.trim().length > 0
-        ? template.templateContent
-        : DEFAULT_CERTIFICATE_BODY;
+    // The date printed is the day it was issued, not the day it was requested.
+    if (certificate.issuedDate) values.dateOfIssue = printDate(certificate.issuedDate);
+    const snapshot = certificate.templateSnapshot;
     return {
       institute: letterheadData(letterhead),
       hasLogo,
       serial: certificate.serialNumber,
       issuedOn: printDate(certificate.issuedDate),
-      title: CERTIFICATE_TITLES[template.type] ?? template.name,
-      body: fillCertificateBody(content, values),
+      title: displayText(snapshot.name),
+      body: fillCertificateBody(snapshot.templateContent, values),
     };
   }
 

@@ -26,6 +26,15 @@ interface CertificateRow {
   studentAdmissionNumber: string | null;
   purpose: string;
   status: string;
+  approvals: Array<{
+    roleId: string;
+    roleName: Record<string, string> | null;
+    decision: string | null;
+    decidedAt: string | null;
+    reason: string | null;
+  }>;
+  awaitingCaller: boolean;
+  cancelReason: string | null;
   createdAt: string;
 }
 const draftCertificate: CertificateRow = {
@@ -37,7 +46,26 @@ const draftCertificate: CertificateRow = {
   studentAdmissionNumber: null,
   purpose: 'Scholarship application',
   status: 'DRAFT',
+  approvals: [],
+  awaitingCaller: false,
+  cancelReason: null,
   createdAt: '2026-11-25T10:00:00.000Z',
+};
+const pendingCertificate: CertificateRow = {
+  ...draftCertificate,
+  id: 'cert-2',
+  serialNumber: 'CERT/BON/0002',
+  status: 'PENDING_APPROVAL',
+  approvals: [
+    {
+      roleId: 'role-principal',
+      roleName: { en: 'principal' },
+      decision: null,
+      decidedAt: null,
+      reason: null,
+    },
+  ],
+  awaitingCaller: true,
 };
 const certificatesResult: { certificates: CertificateRow[]; loading: boolean } = {
   certificates: [],
@@ -52,8 +80,18 @@ const useStudentPickerMock = vi.fn((_search: string, _filter?: unknown) => empty
 const templatesResult = {
   data: {
     listCertificateTemplates: [
-      { id: 'tpl-1', name: 'Bonafide (CBSE)', type: 'BONAFIDE_CERTIFICATE' },
-      { id: 'tpl-2', name: 'Bonafide (short)', type: 'BONAFIDE_CERTIFICATE' },
+      {
+        id: 'tpl-1',
+        name: { en: 'Bonafide (CBSE)' },
+        type: 'BONAFIDE_CERTIFICATE',
+        isActive: true,
+      },
+      {
+        id: 'tpl-2',
+        name: { en: 'Bonafide (short)' },
+        type: 'BONAFIDE_CERTIFICATE',
+        isActive: true,
+      },
     ],
   },
   loading: false,
@@ -74,12 +112,54 @@ const useCertificateTemplatesMock = vi.fn(
   ): typeof templatesResult | typeof noTemplatesResult | typeof failedTemplatesResult =>
     templatesResult,
 );
+const approveMutation: [ReturnType<typeof vi.fn>, { loading: boolean }] = [
+  vi.fn(),
+  { loading: false },
+];
+const rejectMutation: [ReturnType<typeof vi.fn>, { loading: boolean }] = [
+  vi.fn(),
+  { loading: false },
+];
+const cancelMutation: [ReturnType<typeof vi.fn>, { loading: boolean }] = [
+  vi.fn(),
+  { loading: false },
+];
+const previewResult = {
+  data: {
+    previewCertificate: {
+      html: '<p>preview</p>',
+      facts: { studentName: 'Asha Verma', motherName: '' },
+      missingFacts: ['motherName'],
+    },
+  },
+  loading: false,
+};
+const templateDetails = {
+  data: {
+    certificateTemplate: {
+      id: 'tpl-1',
+      type: 'SPORTS_CERTIFICATE',
+      name: { en: 'Sports' },
+      isActive: true,
+      templateContent: '{{studentName}} took part in {{eventName}}.',
+      fields: [{ key: 'eventName', label: { en: 'Event', hi: 'इवेंट' }, required: true }],
+      approvalChain: [{ roleId: 'role-principal', roleName: { en: 'principal' } }],
+      version: 1,
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    },
+  },
+};
+vi.mock('../use-certificate-templates', () => ({
+  useCertificateTemplate: () => templateDetails,
+}));
 vi.mock('../use-certificates', () => ({
   useCertificates: () => certificatesResult,
   useIssueCertificate: () => mutationResult,
+  useApproveCertificate: () => approveMutation,
+  useRejectCertificate: () => rejectMutation,
   useRequestCertificate: () => mutationResult,
-  usePreviewCertificate: () => mutationResult,
-  useCertificateTemplateFields: () => emptyQuery,
+  useCancelCertificate: () => cancelMutation,
+  useCertificatePreview: (input: unknown) => (input ? previewResult : emptyQuery),
   useCertificateTemplates: (type: string) => useCertificateTemplatesMock(type),
   useStudentPicker: (search: string, filter?: unknown) => useStudentPickerMock(search, filter),
 }));
@@ -215,5 +295,150 @@ describe('OtherCertificatesPage — issue dialog', () => {
       academicStatus: [AcademicStatus.ENROLLED],
     });
     expect(useStudentPickerMock).not.toHaveBeenCalledWith('', undefined);
+  });
+});
+
+describe('OtherCertificatesPage — approvals', () => {
+  it('shows whose approval a certificate waits for, and Approve/Reject to that role', () => {
+    certificatesResult.certificates = [pendingCertificate];
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+
+    expect(
+      screen.getByTestId(testIds.instituteCertificatesOther.approval('cert-2')),
+    ).toHaveTextContent('Waiting for you');
+    expect(
+      screen.getByTestId(testIds.instituteCertificatesOther.approveBtn('cert-2')),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId(testIds.instituteCertificatesOther.rejectBtn('cert-2')),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId(testIds.instituteCertificatesOther.issueBtn('cert-2')),
+    ).not.toBeInTheDocument();
+    certificatesResult.certificates = [];
+  });
+
+  it('hides Approve and Reject without the abilities', () => {
+    certificatesResult.certificates = [pendingCertificate];
+    renderWithProviders(<OtherCertificatesPage />, {
+      messages: { certificates: messagesEn },
+      abilityRules: [{ action: 'read', subject: 'Certificate' }],
+    });
+
+    expect(
+      screen.queryByTestId(testIds.instituteCertificatesOther.approveBtn('cert-2')),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId(testIds.instituteCertificatesOther.rejectBtn('cert-2')),
+    ).not.toBeInTheDocument();
+    certificatesResult.certificates = [];
+  });
+
+  it('offers Issue for a draft certificate', () => {
+    certificatesResult.certificates = [draftCertificate];
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+
+    expect(
+      screen.getByTestId(testIds.instituteCertificatesOther.issueBtn('cert-1')),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId(testIds.instituteCertificatesOther.approval('cert-1')),
+    ).toHaveTextContent(messagesEn.other.approval.none);
+    certificatesResult.certificates = [];
+  });
+
+  it('approves through the mutation', async () => {
+    certificatesResult.certificates = [pendingCertificate];
+    approveMutation[0].mockResolvedValue({ data: {} });
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+
+    await userEvent.click(
+      screen.getByTestId(testIds.instituteCertificatesOther.approveBtn('cert-2')),
+    );
+    expect(approveMutation[0]).toHaveBeenCalledWith({ variables: { id: 'cert-2' } });
+    certificatesResult.certificates = [];
+  });
+
+  it('asks for a reason before rejecting, and shows the refusal in the dialog', async () => {
+    certificatesResult.certificates = [pendingCertificate];
+    rejectMutation[0].mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [
+          { message: 'raw', extensions: { code: ErrorCode.CERTIFICATE_APPROVAL_NOT_YOURS } },
+        ],
+      }),
+    );
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+
+    await userEvent.click(
+      screen.getByTestId(testIds.instituteCertificatesOther.rejectBtn('cert-2')),
+    );
+    await userEvent.click(
+      await screen.findByTestId(testIds.instituteCertificatesOther.rejectSubmitBtn),
+    );
+    expect(
+      await screen.findByText(messagesEn.other.rejectDialog.reasonRequired),
+    ).toBeInTheDocument();
+    expect(rejectMutation[0]).not.toHaveBeenCalled();
+
+    await userEvent.type(
+      screen.getByTestId(testIds.instituteCertificatesOther.rejectReason),
+      'Event not held',
+    );
+    await userEvent.click(screen.getByTestId(testIds.instituteCertificatesOther.rejectSubmitBtn));
+
+    expect(rejectMutation[0]).toHaveBeenCalledWith({
+      variables: { input: { id: 'cert-2', reason: 'Event not held' } },
+    });
+    expect(await screen.findByText(messagesEn.other.errors.approvalNotYours)).toBeInTheDocument();
+    expect(screen.queryByText('raw')).not.toBeInTheDocument();
+    certificatesResult.certificates = [];
+  });
+});
+
+describe('OtherCertificatesPage — template fields in the issue dialog', () => {
+  it("asks for the template's own fields and names its approvers", async () => {
+    renderWithProviders(<OtherCertificatesPage />, {
+      locale: 'hi',
+      messages: { certificates: messagesHi },
+    });
+    await openBonafideDialog(messagesHi);
+
+    expect(
+      screen.getByTestId(testIds.instituteCertificatesOther.fieldInput('eventName')),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/इवेंट/)).toBeInTheDocument();
+    expect(screen.getByTestId(testIds.instituteCertificatesOther.approvalNote)).toBeInTheDocument();
+  });
+});
+
+describe('OtherCertificatesPage — cancel', () => {
+  it('lets an admin cancel a certificate not yet issued, with a reason', async () => {
+    certificatesResult.certificates = [draftCertificate];
+    cancelMutation[0].mockResolvedValue({ data: {} });
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+
+    await userEvent.click(
+      screen.getByTestId(testIds.instituteCertificatesOther.cancelBtn('cert-1')),
+    );
+    await userEvent.type(
+      await screen.findByTestId(testIds.instituteCertificatesOther.rejectReason),
+      'Wrong student',
+    );
+    await userEvent.click(screen.getByTestId(testIds.instituteCertificatesOther.rejectSubmitBtn));
+
+    expect(cancelMutation[0]).toHaveBeenCalledWith({
+      variables: { input: { id: 'cert-1', reason: 'Wrong student' } },
+    });
+    certificatesResult.certificates = [];
+  });
+
+  it('offers no cancel for an issued certificate', () => {
+    certificatesResult.certificates = [{ ...draftCertificate, id: 'cert-3', status: 'ISSUED' }];
+    renderWithProviders(<OtherCertificatesPage />, { messages: { certificates: messagesEn } });
+    expect(
+      screen.queryByTestId(testIds.instituteCertificatesOther.cancelBtn('cert-3')),
+    ).not.toBeInTheDocument();
+    certificatesResult.certificates = [];
   });
 });

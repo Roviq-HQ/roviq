@@ -1,4 +1,8 @@
-import { CertificateStatus } from '@roviq/common-types';
+import {
+  type CertificateApprovalRecord,
+  CertificateStatus,
+  type CertificateTemplateSnapshot,
+} from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import {
   date,
@@ -6,6 +10,7 @@ import {
   index,
   jsonb,
   pgTable,
+  timestamp,
   uniqueIndex,
   uuid,
   varchar,
@@ -54,6 +59,14 @@ export const issuedCertificates = pgTable(
 
     /** Populated template fields frozen at issuance time */
     certificateData: jsonb('certificate_data').notNull(),
+    /** The template's approval chain when requested, with each step's decision */
+    approvals: jsonb('approvals').$type<CertificateApprovalRecord[]>().notNull().default([]),
+    /** The template's name, text and fields when requested: what is approved is what prints */
+    templateSnapshot: jsonb('template_snapshot').$type<CertificateTemplateSnapshot>().notNull(),
+    /** Set when an institute admin cancelled the certificate before it was issued */
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    cancelledBy: uuid('cancelled_by').references(() => users.id),
+    cancelReason: varchar('cancel_reason', { length: 500 }),
     /** The rendered PDF (purpose CERTIFICATE_PDF); NULL until issue has rendered it. */
     pdfFileId: uuid('pdf_file_id'),
     issuedDate: date('issued_date'),

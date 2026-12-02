@@ -5,7 +5,8 @@
  *   Phase 1: Identity (sequential) — default roles, then the first admin's membership
  *   Phase 2: Infrastructure — wallets
  *   Phase 3: Academic Structure (parallel per department) — standards, sections, subjects
- *   Phase 4: Configuration (parallel) — notifications, strength norms, first academic year
+ *   Phase 4: Configuration (parallel) — notifications, strength norms, certificate templates,
+ *            first academic year
  *   Phase 5: Demo Data (conditional) — only if isDemo=true
  *
  * Timeout: 10 minutes. All activities are idempotent (check "exists?" before creating).
@@ -99,6 +100,7 @@ export async function InstituteSetupWorkflow(
   await Promise.all([
     activities.createDefaultNotificationConfig(instituteId, creatingUserId),
     activities.createInstituteConfig(instituteId, board, creatingUserId),
+    activities.createDefaultCertificateTemplates(instituteId, creatingUserId),
   ]);
 
   academicYearId = await activities.createFirstAcademicYear(instituteId, creatingUserId);

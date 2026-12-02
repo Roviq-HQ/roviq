@@ -9,6 +9,7 @@ import {
   AcademicStatus,
   CertificateStatus,
   CertificateTemplateType,
+  ErrorCode,
   type InstituteContext,
   TcStatus,
 } from '@roviq/common-types';
@@ -19,7 +20,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CertificateService } from '../certificate.service';
 import { CertificatePdfService } from '../certificate-pdf.service';
 import { CertificateRepository } from '../repositories/certificate.repository';
-import type { CertificateDetailsRow } from '../repositories/certificate.types';
+import type {
+  CertificateDetailsRow,
+  CertificateStudentRow,
+  CertificateTemplateRow,
+} from '../repositories/certificate.types';
 import { TcRepository } from '../repositories/tc.repository';
 import type { TcDetailsRow } from '../repositories/tc.types';
 
@@ -43,6 +48,11 @@ function certificateRow(overrides: Partial<CertificateDetailsRow> = {}): Certifi
     serialNumber: 'CERT/TRA/0001',
     status: CertificateStatus.ISSUED,
     certificateData: {},
+    approvals: [],
+    templateSnapshot: { name: { en: 'Transfer' }, templateContent: '', fields: [] },
+    cancelledAt: null,
+    cancelledBy: null,
+    cancelReason: null,
     pdfFileId: null,
     issuedDate: null,
     issuedBy: null,
@@ -184,9 +194,11 @@ describe('CertificateService (unit)', () => {
       const certRow = certificateRow();
       vi.mocked(certificates.findById).mockResolvedValue(certRow);
 
+      vi.mocked(certificates.findRoles).mockResolvedValue([]);
+
       const result = await service.findCertificateById(ctx, 'cert-1');
 
-      expect(result).toEqual(certRow);
+      expect(result).toEqual({ ...certRow, approvals: [], awaitingCaller: false });
       expect(certificates.findById).toHaveBeenCalledWith(ctx, 'cert-1');
     });
 
@@ -201,12 +213,13 @@ describe('CertificateService (unit)', () => {
     it('returns rows for a type filter', async () => {
       const rows = [certificateRow()];
       vi.mocked(certificates.list).mockResolvedValue(rows);
+      vi.mocked(certificates.findRoles).mockResolvedValue([]);
 
       const result = await service.listCertificates(ctx, {
         type: CertificateTemplateType.TRANSFER_CERTIFICATE,
       });
 
-      expect(result).toEqual(rows);
+      expect(result).toEqual(rows.map((row) => ({ ...row, awaitingCaller: false })));
       expect(certificates.list).toHaveBeenCalledWith(ctx, {
         type: CertificateTemplateType.TRANSFER_CERTIFICATE,
       });
@@ -214,26 +227,47 @@ describe('CertificateService (unit)', () => {
   });
 
   describe('requestCertificate', () => {
-    it('creates an issued certificate with the template, purpose and the caller as actor', async () => {
-      vi.mocked(certificates.findTemplate).mockResolvedValue({
-        id: 'tpl-1',
-        type: CertificateTemplateType.CHARACTER_CERTIFICATE,
-        name: 'Character',
-        templateContent: null,
-        approvalChain: [],
-        isActive: true,
-      });
+    const template = (overrides: Partial<CertificateTemplateRow> = {}): CertificateTemplateRow => ({
+      id: 'tpl-1',
+      type: CertificateTemplateType.CHARACTER_CERTIFICATE,
+      name: { en: 'Character' },
+      templateContent: 'Certified that {{studentName}} is of good conduct. {{purpose}}',
+      fieldsSchema: { fields: [] },
+      approvalChain: [],
+      isActive: true,
+      version: 1,
+      updatedAt: new Date('2026-04-01T00:00:00Z'),
+      ...overrides,
+    });
+    const student: CertificateStudentRow = {
+      membershipId: 'membership-7',
+      admissionNumber: 'ADM-7',
+      admissionDate: '2021-04-01',
+      firstName: { en: 'Asha', hi: 'आशा' },
+      lastName: { en: 'Verma' },
+      dateOfBirth: '2015-04-02',
+      fatherName: null,
+      motherName: null,
+      academic: null,
+      attendance: { working: 0, present: 0 },
+    };
+
+    beforeEach(() => {
+      vi.mocked(certificates.findRoles).mockResolvedValue([]);
+      vi.mocked(tcs.findLetterhead).mockResolvedValue(null);
+    });
+
+    it('freezes the template and only the facts its text uses, with the caller as actor', async () => {
+      vi.mocked(certificates.findTemplate).mockResolvedValue(template());
+      vi.mocked(certificates.findStudent).mockResolvedValue(student);
       vi.mocked(certificates.nextSerial).mockResolvedValue('CERT/CHA/0001');
-      const created = certificateRow({
-        id: 'cert-new',
-        serialNumber: 'CERT/CHA/0001',
-        status: CertificateStatus.DRAFT,
-      });
-      vi.mocked(certificates.create).mockResolvedValue(created);
+      vi.mocked(certificates.create).mockResolvedValue(certificateRow({ id: 'cert-new' }));
+      vi.mocked(certificates.findById).mockResolvedValue(certificateRow({ id: 'cert-new' }));
 
       const result = await service.requestCertificate(ctx, {
         templateId: 'tpl-1',
-        purpose: 'Bonafide for passport',
+        studentProfileId: 'student-7',
+        purpose: 'Passport',
       });
 
       expect(result.id).toBe('cert-new');
@@ -241,48 +275,37 @@ describe('CertificateService (unit)', () => {
       // No approval chain → status starts as draft. The tenant comes from ctx.
       expect(certificates.create).toHaveBeenCalledWith(ctx, {
         templateId: 'tpl-1',
-        studentProfileId: null,
+        studentProfileId: 'student-7',
         staffProfileId: null,
         serialNumber: 'CERT/CHA/0001',
         status: CertificateStatus.DRAFT,
-        certificateData: {},
-        purpose: 'Bonafide for passport',
+        certificateData: { studentName: 'Asha Verma', purpose: 'Passport' },
+        approvals: [],
+        templateSnapshot: {
+          name: { en: 'Character' },
+          templateContent: 'Certified that {{studentName}} is of good conduct. {{purpose}}',
+          fields: [],
+        },
+        purpose: 'Passport',
         actorId: 'user-1',
       });
     });
 
-    it("returns the student's name and admission number with the new certificate", async () => {
-      vi.mocked(certificates.findTemplate).mockResolvedValue({
-        id: 'tpl-1',
-        type: CertificateTemplateType.BONAFIDE_CERTIFICATE,
-        name: 'Bonafide',
-        templateContent: null,
-        approvalChain: [],
-        isActive: true,
-      });
-      vi.mocked(certificates.findStudent).mockResolvedValue({
-        admissionNumber: 'ADM-7',
-        admissionClass: '5',
-        firstName: { en: 'Asha', hi: 'आशा' },
-        lastName: { en: 'Verma' },
-      });
-      vi.mocked(certificates.nextSerial).mockResolvedValue('CERT/BON/0001');
-      vi.mocked(certificates.create).mockResolvedValue(
-        certificateRow({ id: 'cert-new', studentProfileId: 'student-1' }),
+    it('refuses a fact the text prints that the record lacks, before any serial is taken', async () => {
+      vi.mocked(certificates.findTemplate).mockResolvedValue(
+        template({ templateContent: '{{studentName}}, child of {{motherName}}.' }),
       );
+      vi.mocked(certificates.findStudent).mockResolvedValue(student);
 
-      const result = await service.requestCertificate(ctx, {
-        templateId: 'tpl-1',
-        studentProfileId: 'student-1',
-        purpose: 'Passport',
-      });
-
-      expect(result).toMatchObject({
-        id: 'cert-new',
-        studentFirstName: { en: 'Asha', hi: 'आशा' },
-        studentLastName: { en: 'Verma' },
-        studentAdmissionNumber: 'ADM-7',
-      });
+      await expect(
+        service.requestCertificate(ctx, {
+          templateId: 'tpl-1',
+          studentProfileId: 'student-7',
+          purpose: 'Passport',
+        }),
+      ).rejects.toMatchObject({ code: ErrorCode.CERTIFICATE_FACT_MISSING });
+      expect(certificates.nextSerial).not.toHaveBeenCalled();
+      expect(certificates.create).not.toHaveBeenCalled();
     });
   });
 });

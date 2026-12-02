@@ -60,6 +60,7 @@ const KIND_BY_NAME: Record<string, Kind> = {
 /** The same for one mutation, where the name alone does not say it. */
 const KIND_BY_PATH: Record<string, Kind> = {
   'activateAcademicYear.id': 'academic_years',
+  'activateCertificateTemplate.input.id': 'certificate_templates',
   'activateTimetable.id': 'timetables',
   'adminActivateInstitute.id': 'institutes',
   'adminActivateInstituteGroup.id': 'institute_groups',
@@ -96,6 +97,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'adminVerifyImpersonationOtp.sessionId': 'impersonation_sessions',
   'applyLeave.input.userId': 'memberships',
   'approveApplication.id': 'admission_applications',
+  'approveCertificate.id': 'issued_certificates',
   'approveDataErasureRequest.id': 'data_erasure_requests',
   'approveLeave.id': 'leaves',
   'approveTC.id': 'tc_register',
@@ -105,8 +107,10 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'archivePlan.id': 'plans',
   'archiveTimetable.id': 'timetables',
   'bulkMarkAttendance.input.sessionId': 'attendance_sessions',
+  'cancelCertificate.input.id': 'issued_certificates',
   'cancelLeave.id': 'leaves',
   'clearTimetableDayOverride.id': 'timetable_day_overrides',
+  'deactivateCertificateTemplate.input.id': 'certificate_templates',
   'deactivateTimetable.id': 'timetables',
   'deleteAcademicYear.id': 'academic_years',
   'deleteAttendanceSession.id': 'attendance_sessions',
@@ -144,6 +148,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'overrideAttendanceSession.sessionId': 'attendance_sessions',
   'publishExamResults.id': 'exams',
   'rejectApplication.id': 'admission_applications',
+  'rejectCertificate.input.id': 'issued_certificates',
   'rejectLeave.id': 'leaves',
   'rejectTC.id': 'tc_register',
   'removeApplicationDocument.id': 'application_documents',
@@ -175,6 +180,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'updateAcademicYear.id': 'academic_years',
   'updateApplication.id': 'admission_applications',
   'updateBot.id': 'bot_profiles',
+  'updateCertificateTemplate.input.id': 'certificate_templates',
   'updateEnquiry.id': 'enquiries',
   'updateExam.id': 'exams',
   'updateExamSchedule.id': 'exam_schedules',
@@ -215,6 +221,10 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'addTimetablePeriod.input.kind': 'PERIOD',
   'assignTimetableEntry.input.days': ['MONDAY'],
   'clearTimetableEntry.input.dayOfWeek': 'MONDAY',
+  // A template of no fields and no approval step: only the ids under test vary.
+  'createCertificateTemplate.input.approvalChain': [],
+  'createCertificateTemplate.input.fields': [],
+  'createCertificateTemplate.input.type': 'SPORTS_CERTIFICATE',
   'createEnquiry.input.parentPhone': '9876543210',
   // The student id is read only when a relationship comes with it.
   'createGuardian.input.relationship': 'FATHER',
@@ -231,6 +241,9 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'resellerCreateInstituteRequest.input.firstAdmin.email': 'two-institute-scan@roviq.test',
   'resellerCreateInstituteRequest.input.slug': 'two-institute-scan',
   'resellerInviteTeamMember.input.email': 'two-institute-scan@roviq.test',
+  'updateCertificateTemplate.input.approvalChain': [],
+  'updateCertificateTemplate.input.fields': [],
+  'updateCertificateTemplate.input.version': 1,
   'updateRolePrimaryNav.input.slugs': ['dashboard'],
 };
 

@@ -153,6 +153,8 @@ export const AppSubject = {
   HostelRoom: 'HostelRoom',
   /** General certificate (bonafide, character, study, etc.) from template */
   Certificate: 'Certificate',
+  /** The wording, fields and approval chain an institute issues a certificate from */
+  CertificateTemplate: 'CertificateTemplate',
   /** Compliance data export — UDISE+ DCF, CBSE Registration, RTE, AWR reports */
   Export: 'Export',
   /** Dead-lettered NATS message — platform admin inspects, replays, or discards (ROV-19) */
@@ -562,6 +564,10 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'manage', subject: 'GradingScheme' },
     { action: 'manage', subject: 'ReportCard' },
     { action: 'manage', subject: 'TC' },
+    // Reads certificates and signs off a step of a template's approval chain held by the role.
+    { action: 'read', subject: 'Certificate' },
+    { action: 'approve', subject: 'Certificate' },
+    { action: 'reject', subject: 'Certificate' },
     { action: 'read', subject: 'AuditLog' },
     // Who received each notification, on every channel (ROV-327).
     { action: 'read', subject: 'NotificationDelivery' },

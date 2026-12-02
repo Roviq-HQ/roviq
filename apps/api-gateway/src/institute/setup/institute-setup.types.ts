@@ -86,6 +86,7 @@ export interface InstituteSetupActivities {
     board: string | undefined,
     creatingUserId: string,
   ): Promise<void>;
+  createDefaultCertificateTemplates(instituteId: string, creatingUserId: string): Promise<void>;
   createFirstAcademicYear(instituteId: string, creatingUserId: string): Promise<string>;
 
   // Phase 5: Demo Data

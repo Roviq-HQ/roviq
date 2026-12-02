@@ -51,7 +51,7 @@ reseller "Roviq Direct".
 | Leave and holidays | Leave requests with approval, the holiday calendar; both feed attendance | [Attendance](features/attendance.md) |
 | Timetable | Weekly timetables, section and staff views, substitutions for a single date, print | [Timetable](features/timetable.md) |
 | Examinations | Offline exams, marks entry, results with ranks, report cards, grading schemes | [Examinations](features/examinations.md) |
-| Certificates | Transfer certificates with public verification, bonafide and other certificates as PDF | [Certificates](features/certificates.md) |
+| Certificates | Transfer certificates with public verification; bonafide and 11 other certificate types from templates the institute words, with approval chains, as PDF | [Certificates](features/certificates.md) |
 | Groups | Groups of people (class, section, house, club and others), filled by hand or by rules | `apps/api-gateway/src/institute/group/` |
 | Government and board reports | Exports for UDISE+, CBSE, BSEH, Shala Darpan and RTE, and the TC and admission registers. Today they are produced from the Admin portal's institute page | [Deployment](deployment.md#background-workers) |
 | Notifications | In-app inbox, email, push, SMS and WhatsApp (from the platform's number or the institute's own, with its message templates registered automatically); each institute chooses its channels and sees who received each notification, per channel | [Architecture](architecture.md#notifications) |

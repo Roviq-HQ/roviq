@@ -1124,7 +1124,7 @@ describe('TCResolver (integration)', () => {
             // Markup and Typst code in institute-authored text must print as text.
             templateContent:
               '<p>Certified that <b>{{studentName}}</b> is a student here.</p><p>#panic("x") {{purpose}}</p>',
-            fieldsSchema: {},
+            fieldsSchema: { fields: [] },
             createdBy: SYSTEM_USER_ID,
             updatedBy: SYSTEM_USER_ID,
           })

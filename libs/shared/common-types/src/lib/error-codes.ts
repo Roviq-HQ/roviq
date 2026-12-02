@@ -317,6 +317,24 @@ export const ErrorCode = {
   CERTIFICATE_TEMPLATE_NOT_FOUND: 'CERTIFICATE_TEMPLATE_NOT_FOUND',
   /** The certificate template is deactivated: it takes no new certificate requests */
   CERTIFICATE_TEMPLATE_INACTIVE: 'CERTIFICATE_TEMPLATE_INACTIVE',
+  /** The template text uses a placeholder that is neither a Roviq field nor one of its own fields */
+  CERTIFICATE_TEMPLATE_UNKNOWN_PLACEHOLDER: 'CERTIFICATE_TEMPLATE_UNKNOWN_PLACEHOLDER',
+  /** A template field's key is malformed, repeated, or the name of a Roviq field */
+  CERTIFICATE_TEMPLATE_FIELD_INVALID: 'CERTIFICATE_TEMPLATE_FIELD_INVALID',
+  /** An approval step names a role that is not one of the institute's roles */
+  CERTIFICATE_APPROVER_ROLE_NOT_FOUND: 'CERTIFICATE_APPROVER_ROLE_NOT_FOUND',
+  /** An approval step names a role that may not approve certificates */
+  CERTIFICATE_APPROVER_ROLE_CANNOT_APPROVE: 'CERTIFICATE_APPROVER_ROLE_CANNOT_APPROVE',
+  /** The certificate waits for another role's approval, not the caller's */
+  CERTIFICATE_APPROVAL_NOT_YOURS: 'CERTIFICATE_APPROVAL_NOT_YOURS',
+  /** A field the template asks for was left empty when the certificate was requested */
+  CERTIFICATE_FIELD_REQUIRED: 'CERTIFICATE_FIELD_REQUIRED',
+  /** The template prints a Roviq fact the student's record does not hold (for example no mother) */
+  CERTIFICATE_FACT_MISSING: 'CERTIFICATE_FACT_MISSING',
+  /** The person who requested a certificate tried to approve it */
+  CERTIFICATE_SELF_APPROVAL: 'CERTIFICATE_SELF_APPROVAL',
+  /** A certificate step was decided from an impersonation session */
+  CERTIFICATE_DECISION_NEEDS_OWN_SESSION: 'CERTIFICATE_DECISION_NEEDS_OWN_SESSION',
   /** Dead-letter message not found */
   DLQ_MESSAGE_NOT_FOUND: 'DLQ_MESSAGE_NOT_FOUND',
   /** Messaging sender not found, or deleted */
@@ -692,6 +710,15 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   CERTIFICATE_NOT_FOUND: HttpStatus.NOT_FOUND,
   CERTIFICATE_TEMPLATE_NOT_FOUND: HttpStatus.NOT_FOUND,
   CERTIFICATE_TEMPLATE_INACTIVE: HttpStatus.UNPROCESSABLE_ENTITY,
+  CERTIFICATE_TEMPLATE_UNKNOWN_PLACEHOLDER: HttpStatus.UNPROCESSABLE_ENTITY,
+  CERTIFICATE_TEMPLATE_FIELD_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
+  CERTIFICATE_APPROVER_ROLE_NOT_FOUND: HttpStatus.NOT_FOUND,
+  CERTIFICATE_APPROVER_ROLE_CANNOT_APPROVE: HttpStatus.UNPROCESSABLE_ENTITY,
+  CERTIFICATE_APPROVAL_NOT_YOURS: HttpStatus.FORBIDDEN,
+  CERTIFICATE_FIELD_REQUIRED: HttpStatus.UNPROCESSABLE_ENTITY,
+  CERTIFICATE_FACT_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,
+  CERTIFICATE_SELF_APPROVAL: HttpStatus.FORBIDDEN,
+  CERTIFICATE_DECISION_NEEDS_OWN_SESSION: HttpStatus.FORBIDDEN,
   DLQ_MESSAGE_NOT_FOUND: HttpStatus.NOT_FOUND,
   MESSAGING_SENDER_NOT_FOUND: HttpStatus.NOT_FOUND,
   MESSAGING_SENDER_EXISTS: HttpStatus.CONFLICT,

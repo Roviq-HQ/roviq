@@ -61,6 +61,7 @@ export class InstituteSetupService {
       await this.createFirstAdmin(instituteId, actorId);
       await this.createDefaultNotificationConfig(instituteId, actorId);
       await this.createInstituteConfig(instituteId, board, actorId);
+      await this.createDefaultCertificateTemplates(instituteId, actorId);
       const academicYearId = await this.createFirstAcademicYear(instituteId, actorId);
       await this.seedAcademicStructure({
         instituteId,
@@ -145,6 +146,11 @@ export class InstituteSetupService {
 
   async createDefaultNotificationConfig(instituteId: string, actorId: string): Promise<void> {
     await this.repo.createNotificationConfigs(instituteId, DEFAULT_NOTIFICATION_TYPES, actorId);
+  }
+
+  /** The wording an institute starts with for each certificate type; it edits them later. */
+  async createDefaultCertificateTemplates(instituteId: string, actorId: string): Promise<void> {
+    await this.repo.createDefaultCertificateTemplates(instituteId, actorId);
   }
 
   /** The config row carries the board's section norms; readers otherwise fall back to CBSE's. */
