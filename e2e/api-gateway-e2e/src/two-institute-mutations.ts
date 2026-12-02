@@ -107,6 +107,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'archivePlan.id': 'plans',
   'archiveTimetable.id': 'timetables',
   'bulkMarkAttendance.input.sessionId': 'attendance_sessions',
+  'cancelCertificate.input.id': 'issued_certificates',
   'cancelLeave.id': 'leaves',
   'clearTimetableDayOverride.id': 'timetable_day_overrides',
   'deactivateCertificateTemplate.input.id': 'certificate_templates',

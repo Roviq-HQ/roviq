@@ -11,10 +11,12 @@ import {
   ErrorCode,
   type InstituteContext,
   isCertificateSystemField,
+  RoleStatus,
 } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { CertificateRepository } from './repositories/certificate.repository';
 import type {
+  CertificateRoleRow,
   CertificateTemplateRow,
   CertificateTemplateSummaryRow,
   CertificateTemplateWrite,
@@ -45,6 +47,14 @@ export class CertificateTemplateService {
       type: filter.type,
       includeInactive: filter.includeInactive ?? false,
     });
+  }
+
+  /** The institute's roles that may be named in an approval chain. */
+  async approverRoles(ctx: InstituteContext): Promise<Array<{ id: string; name: I18nContent }>> {
+    const roles = await this.certificates.listRoles(ctx);
+    return roles
+      .filter(mayDecideEveryCertificate)
+      .map((role) => ({ id: role.id, name: role.name }));
   }
 
   async findById(ctx: InstituteContext, id: string): Promise<CertificateTemplateDetails> {
@@ -186,16 +196,28 @@ export class CertificateTemplateService {
           'An approval step names a role this institute does not have',
         );
       }
-      const ability = createMongoAbility<AppAbility>(role.abilities);
-      if (!ability.can('approve', 'Certificate') || !ability.can('reject', 'Certificate')) {
+      if (!mayDecideEveryCertificate(role)) {
         throw new BusinessException(
           ErrorCode.CERTIFICATE_APPROVER_ROLE_CANNOT_APPROVE,
-          'An approval step names a role that may not approve and reject certificates',
+          'An approval step names a role that may not approve and reject every certificate',
         );
       }
     }
     return ids.map((roleId) => ({ roleId }));
   }
+}
+
+/**
+ * An active role whose deciding rule for approve and for reject Certificate allows every
+ * certificate: a rule with a condition would let the role approve only some of them.
+ */
+function mayDecideEveryCertificate(role: CertificateRoleRow): boolean {
+  if (role.status !== RoleStatus.ACTIVE) return false;
+  const ability = createMongoAbility<AppAbility>(role.abilities);
+  return (['approve', 'reject'] as const).every((action) => {
+    const [rule] = ability.rulesFor(action, 'Certificate');
+    return rule !== undefined && !rule.inverted && !rule.conditions;
+  });
 }
 
 function notFound(): BusinessException {
@@ -209,7 +231,10 @@ function notFound(): BusinessException {
 function trimmedText(value: I18nContent, max: number): I18nContent {
   const out: I18nContent = {};
   for (const [locale, text] of Object.entries(value ?? {})) {
-    if (typeof text !== 'string') continue;
+    // The rules of i18nTextSchema: a locale code of 2 to 5 characters and a string value.
+    if (!/^[a-z]{2}(-[A-Z]{2})?$/.test(locale) || typeof text !== 'string') {
+      throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'A name or label is not valid');
+    }
     const trimmed = text.trim();
     if (trimmed.length > max) {
       throw new BusinessException(

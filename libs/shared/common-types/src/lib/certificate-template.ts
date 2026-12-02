@@ -54,6 +54,13 @@ export interface CertificateApprovalRecord {
   reason: string | null;
 }
 
+/** The template as it stood when the certificate was requested; the certificate prints this. */
+export interface CertificateTemplateSnapshot {
+  name: I18nContent;
+  templateContent: string;
+  fields: CertificateTemplateField[];
+}
+
 export const CERTIFICATE_FIELD_KEY_PATTERN = /^[a-z][a-zA-Z0-9]{0,39}$/;
 
 const PLACEHOLDER = /\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g;

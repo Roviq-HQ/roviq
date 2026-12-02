@@ -1,7 +1,7 @@
 {
-  "id": "6fc501ba-2bc1-4762-a267-308b0ce524a9",
+  "id": "52d9ce43-f5ce-4bb9-9bef-23f074ec3cdc",
   "prevIds": [
-    "285b9d52-b605-47f3-a83f-aebd3a22ecee"
+    "05211b06-dd3a-4d1a-825e-b68d50f5c5fb"
   ],
   "version": "8",
   "dialect": "postgres",
@@ -654,6 +654,16 @@
         "REJECTED"
       ],
       "name": "InstituteStatus",
+      "entityType": "enums",
+      "schema": "public"
+    },
+    {
+      "values": [
+        "PLATFORM",
+        "RESELLER",
+        "BILLING"
+      ],
+      "name": "InstituteSuspensionSource",
       "entityType": "enums",
       "schema": "public"
     },
@@ -3163,6 +3173,58 @@
       "generated": null,
       "identity": null,
       "name": "approvals",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "issued_certificates"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "template_snapshot",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "issued_certificates"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancelled_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "issued_certificates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancelled_by",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "issued_certificates"
+    },
+    {
+      "type": "varchar(500)",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancel_reason",
       "entityType": "columns",
       "schema": "public",
       "table": "issued_certificates"
@@ -14985,6 +15047,19 @@
       "table": "institutes"
     },
     {
+      "type": "InstituteSuspensionSource",
+      "typeSchema": "public",
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "suspension_source",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "institutes"
+    },
+    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -19808,6 +19883,19 @@
       "table": "student_academics"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "capacity_override_reason",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "student_academics"
+    },
+    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -23514,6 +23602,32 @@
       "generated": null,
       "identity": null,
       "name": "cancel_reason",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "subscriptions"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "ended_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "subscriptions"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "grace_handled_at",
       "entityType": "columns",
       "schema": "public",
       "table": "subscriptions"
@@ -31758,6 +31872,27 @@
     {
       "nameExplicit": true,
       "columns": [
+        {
+          "value": "ended_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": "\"grace_handled_at\" IS NULL AND \"ended_at\" IS NOT NULL",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "subscriptions_grace_pending_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "subscriptions"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
         "enquiry_id",
         "tenant_id"
       ],
@@ -32042,6 +32177,23 @@
       "entityType": "fks",
       "schema": "public",
       "table": "enquiries"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "cancelled_by"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "issued_certificates_cancelled_by_users_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "issued_certificates"
     },
     {
       "nameExplicit": false,
@@ -37765,6 +37917,13 @@
       "table": "institutes"
     },
     {
+      "value": "\"suspension_source\" IS NULL OR \"status\" = 'SUSPENDED'",
+      "name": "institutes_suspension_source_valid",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "institutes"
+    },
+    {
       "value": "\"deleted_by\" IS NULL OR \"deleted_by\" <> \"user_id\"",
       "name": "chk_membership_not_ended_by_self",
       "entityType": "checks",
@@ -37814,6 +37973,13 @@
       "table": "privacy_notices"
     },
     {
+      "value": "\"capacity_override_reason\" IS NULL OR (btrim(\"capacity_override_reason\") <> '' AND length(\"capacity_override_reason\") <= 500)",
+      "name": "student_academics_capacity_override_reason_valid",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "student_academics"
+    },
+    {
       "value": "\"access_revoked_at\" IS NULL OR \"is_primary_contact\" = false",
       "name": "chk_guardian_link_revoked_not_primary",
       "entityType": "checks",
@@ -37861,6 +38027,13 @@
       "entityType": "checks",
       "schema": "public",
       "table": "user_profiles"
+    },
+    {
+      "value": "(\"ended_at\" IS NOT NULL) = (\"status\" IN ('CANCELLED', 'EXPIRED'))\n      AND (\"grace_handled_at\" IS NULL OR \"ended_at\" IS NOT NULL)",
+      "name": "subscriptions_ended_valid",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "subscriptions"
     },
     {
       "as": "PERMISSIVE",
@@ -45734,7 +45907,7 @@
       "schema": "public"
     },
     {
-      "definition": "select \"id\", \"name\", \"slug\", \"code\", \"type\", \"structure_framework\", \"setup_status\", \"contact\", \"address\", \"first_admin_user_id\", \"timezone\", \"currency\", \"supported_locales\", \"default_locale\", \"settings\", \"is_demo\", \"require_impersonation_consent\", \"departments\", \"status\", \"rejection_reason\", \"rejected_at\", \"rejected_by\", \"reseller_id\", \"group_id\", \"created_at\", \"updated_at\", \"created_by\", \"updated_by\", \"deleted_at\", \"deleted_by\", \"version\" from \"institutes\" where (\"institutes\".\"deleted_at\" is null)",
+      "definition": "select \"id\", \"name\", \"slug\", \"code\", \"type\", \"structure_framework\", \"setup_status\", \"contact\", \"address\", \"first_admin_user_id\", \"timezone\", \"currency\", \"supported_locales\", \"default_locale\", \"settings\", \"is_demo\", \"require_impersonation_consent\", \"departments\", \"status\", \"suspension_source\", \"rejection_reason\", \"rejected_at\", \"rejected_by\", \"reseller_id\", \"group_id\", \"created_at\", \"updated_at\", \"created_by\", \"updated_by\", \"deleted_at\", \"deleted_by\", \"version\" from \"institutes\" where (\"institutes\".\"deleted_at\" is null)",
       "with": {
         "checkOption": null,
         "securityBarrier": null,
@@ -45767,7 +45940,7 @@
       "schema": "public"
     },
     {
-      "definition": "select \"id\", \"template_id\", \"student_profile_id\", \"staff_profile_id\", \"serial_number\", \"status\", \"certificate_data\", \"approvals\", \"pdf_file_id\", \"issued_date\", \"issued_by\", \"purpose\", \"valid_until\", \"tenant_id\", \"created_at\", \"updated_at\", \"created_by\", \"updated_by\", \"deleted_at\", \"deleted_by\", \"version\" from \"issued_certificates\" where (\"issued_certificates\".\"deleted_at\" is null)",
+      "definition": "select \"id\", \"template_id\", \"student_profile_id\", \"staff_profile_id\", \"serial_number\", \"status\", \"certificate_data\", \"approvals\", \"template_snapshot\", \"cancelled_at\", \"cancelled_by\", \"cancel_reason\", \"pdf_file_id\", \"issued_date\", \"issued_by\", \"purpose\", \"valid_until\", \"tenant_id\", \"created_at\", \"updated_at\", \"created_by\", \"updated_by\", \"deleted_at\", \"deleted_by\", \"version\" from \"issued_certificates\" where (\"issued_certificates\".\"deleted_at\" is null)",
       "with": {
         "checkOption": null,
         "securityBarrier": null,
@@ -46460,7 +46633,7 @@
       "schema": "public"
     },
     {
-      "definition": "select \"id\", \"student_profile_id\", \"academic_year_id\", \"standard_id\", \"section_id\", \"roll_number\", \"house_id\", \"route_id\", \"class_roles\", \"promotion_status\", \"promoted_to_standard_id\", \"tenant_id\", \"created_at\", \"updated_at\", \"created_by\", \"updated_by\", \"deleted_at\", \"deleted_by\", \"version\" from \"student_academics\" where (\"student_academics\".\"deleted_at\" is null)",
+      "definition": "select \"id\", \"student_profile_id\", \"academic_year_id\", \"standard_id\", \"section_id\", \"roll_number\", \"house_id\", \"route_id\", \"class_roles\", \"promotion_status\", \"promoted_to_standard_id\", \"capacity_override_reason\", \"tenant_id\", \"created_at\", \"updated_at\", \"created_by\", \"updated_by\", \"deleted_at\", \"deleted_by\", \"version\" from \"student_academics\" where (\"student_academics\".\"deleted_at\" is null)",
       "with": {
         "checkOption": null,
         "securityBarrier": null,

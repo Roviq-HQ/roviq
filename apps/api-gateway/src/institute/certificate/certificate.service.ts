@@ -16,10 +16,12 @@ import {
   type CertificateApprovalRecord,
   CertificateStatus,
   type CertificateSystemField,
+  type CertificateTemplateSnapshot,
   certificateParagraphs,
   certificatePlaceholders,
   ErrorCode,
   type InstituteContext,
+  isCertificateSystemField,
   TC_STATE_MACHINE,
   TcStatus,
 } from '@roviq/common-types';
@@ -47,6 +49,13 @@ export type TcRecord = Omit<TcDetailsRow, 'clearances' | 'verificationToken'> & 
   /** The public page the TC's QR code opens; null until issued. */
   verificationUrl: string | null;
 };
+
+/** A certificate as it would print, the Roviq facts its text uses, and those the record lacks. */
+export interface CertificatePreview {
+  html: string;
+  facts: Record<string, string>;
+  missingFacts: string[];
+}
 
 /** An issued certificate as the API returns it: each approval step with its role's name. */
 export type CertificateRecord = Omit<CertificateDetailsRow, 'approvals'> & {
@@ -311,8 +320,9 @@ export class CertificateService {
   // ── Certificate Operations ─────────────────────────────
 
   /**
-   * A certificate from a template, its values frozen now: Roviq's facts about the student and
-   * the template's own fields as typed. A template with an approval chain starts it.
+   * A certificate from a template. The template's name, text and fields are frozen on it, with
+   * the Roviq facts its text uses and the typed values: what is approved is what prints. A
+   * template with an approval chain starts it.
    */
   async requestCertificate(
     ctx: InstituteContext,
@@ -341,11 +351,14 @@ export class CertificateService {
       throw new BusinessException(ErrorCode.STAFF_NOT_FOUND, 'Staff member not found');
     }
     const typed = this.typedValues(template, input.fieldValues ?? [], true);
+    const { facts, missingFacts } = await this.factsUsed(ctx, template, student, input.purpose);
+    if (missingFacts.length > 0) {
+      throw new BusinessException(
+        ErrorCode.CERTIFICATE_FACT_MISSING,
+        `The record has no value for: ${missingFacts.join(', ')}`,
+      );
+    }
 
-    const certificateData = {
-      ...(await this.systemValues(ctx, student, input.purpose)),
-      ...typed,
-    };
     const approvals: CertificateApprovalRecord[] = template.approvalChain.map((step) => ({
       roleId: step.roleId,
       decision: null,
@@ -367,8 +380,9 @@ export class CertificateService {
       staffProfileId: input.staffProfileId ?? null,
       serialNumber,
       status,
-      certificateData,
+      certificateData: { ...facts, ...typed },
       approvals,
+      templateSnapshot: snapshotOf(template),
       purpose: input.purpose,
       actorId: ctx.userId,
     });
@@ -389,15 +403,54 @@ export class CertificateService {
     return this.decide(ctx, certId, { decision: 'REJECTED', reason: reason.trim() });
   }
 
+  /** An institute admin withdraws a certificate before it is issued, with the reason. */
+  async cancelCertificate(
+    ctx: InstituteContext,
+    certId: string,
+    reason: string,
+  ): Promise<CertificateRecord> {
+    const certificate = await this.certificates.findById(ctx, certId);
+    if (!certificate)
+      throw new BusinessException(ErrorCode.CERTIFICATE_NOT_FOUND, 'Certificate not found');
+    CERTIFICATE_STATE_MACHINE.assertTransition(certificate.status, CertificateStatus.CANCELLED);
+    const written = await this.certificates.cancel(ctx, {
+      id: certId,
+      version: certificate.version,
+      fromStatus: certificate.status,
+      reason: reason.trim(),
+      actorId: ctx.userId,
+    });
+    if (!written) {
+      throw new BusinessException(
+        ErrorCode.CONCURRENT_MODIFICATION,
+        'The certificate was changed by someone else; reload it',
+      );
+    }
+    return this.findCertificateById(ctx, certId);
+  }
+
   private async decide(
     ctx: InstituteContext,
     certId: string,
     choice: { decision: 'APPROVED' | 'REJECTED'; reason: string | null },
   ): Promise<CertificateRecord> {
+    // A sign-off is the person's own: never from a session acting as them.
+    if (ctx.isImpersonated) {
+      throw new BusinessException(
+        ErrorCode.CERTIFICATE_DECISION_NEEDS_OWN_SESSION,
+        'A certificate is approved or rejected only in your own session',
+      );
+    }
     const certificate = await this.certificates.findById(ctx, certId);
     if (!certificate)
       throw new BusinessException(ErrorCode.CERTIFICATE_NOT_FOUND, 'Certificate not found');
     const step = certificate.approvals.findIndex((a) => a.decision === null);
+    if (certificate.status !== CertificateStatus.PENDING_APPROVAL || step < 0) {
+      throw new BusinessException(
+        ErrorCode.INVALID_STATE_TRANSITION,
+        `A ${certificate.status} certificate waits for no approval`,
+      );
+    }
     const lastStep = step === certificate.approvals.length - 1;
     const next =
       choice.decision === 'REJECTED'
@@ -405,17 +458,17 @@ export class CertificateService {
         : lastStep
           ? CertificateStatus.APPROVED
           : CertificateStatus.PENDING_APPROVAL;
-    if (certificate.status !== CertificateStatus.PENDING_APPROVAL || step < 0) {
-      throw new BusinessException(
-        ErrorCode.INVALID_STATE_TRANSITION,
-        `A ${certificate.status} certificate waits for no approval`,
-      );
-    }
     CERTIFICATE_STATE_MACHINE.assertTransition(certificate.status, next);
     if (certificate.approvals[step].roleId !== ctx.roleId) {
       throw new BusinessException(
         ErrorCode.CERTIFICATE_APPROVAL_NOT_YOURS,
         'The certificate waits for the approval of another role',
+      );
+    }
+    if (choice.decision === 'APPROVED' && certificate.createdBy === ctx.userId) {
+      throw new BusinessException(
+        ErrorCode.CERTIFICATE_SELF_APPROVAL,
+        'The person who requested a certificate does not approve it',
       );
     }
 
@@ -502,8 +555,9 @@ export class CertificateService {
   }
 
   /**
-   * The certificate as it would print for a student, as an HTML page for an `<iframe srcdoc>`.
-   * Every value is escaped. Writes nothing.
+   * The certificate as it would print for a student, as an HTML page for an `<iframe srcdoc>`,
+   * with the Roviq facts its text uses and those the record lacks. Every value is escaped; a
+   * missing fact shows as a marked gap. Writes nothing.
    */
   async previewCertificate(
     ctx: InstituteContext,
@@ -513,22 +567,31 @@ export class CertificateService {
       purpose?: string;
       fieldValues?: ReadonlyArray<{ key: string; value: string }>;
     },
-  ): Promise<string> {
+  ): Promise<CertificatePreview> {
     const template = await this.requireTemplate(ctx, input.templateId);
     const student = await this.certificates.findStudent(ctx, input.studentProfileId);
     if (!student) throw new BusinessException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found');
 
+    const { facts, missingFacts } = await this.factsUsed(
+      ctx,
+      template,
+      student,
+      input.purpose ?? '',
+    );
+    const marked = Object.fromEntries(missingFacts.map((key) => [key, `[${key}: not recorded]`]));
     const values = {
-      ...(await this.systemValues(ctx, student, input.purpose ?? '')),
+      ...facts,
+      ...marked,
       ...this.typedValues(template, input.fieldValues ?? [], false),
     };
     const title = escapeHtml(i18nDisplay(template.name));
     const body = certificateParagraphs(template.templateContent ?? '', values)
       .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
       .join('\n');
-    return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
 <style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:24px;line-height:1.5;color:#0f172a}
 h1{font-size:20px;margin:0 0 16px;text-align:center}p{margin:8px 0}</style></head><body><h1>${title}</h1>${body}</body></html>`;
+    return { html, facts, missingFacts };
   }
 
   private async requireTemplate(
@@ -574,6 +637,22 @@ h1{font-size:20px;margin:0 0 16px;text-align:center}p{margin:8px 0}</style></hea
       }
     }
     return out;
+  }
+
+  /** Only the Roviq facts the template's text uses, and which of them the record lacks. */
+  private async factsUsed(
+    ctx: InstituteContext,
+    template: CertificateTemplateRow,
+    student: CertificateStudentRow | null,
+    purpose: string,
+  ): Promise<{ facts: Record<string, string>; missingFacts: string[] }> {
+    const used = certificatePlaceholders(template.templateContent ?? '').filter(
+      isCertificateSystemField,
+    );
+    if (used.length === 0) return { facts: {}, missingFacts: [] };
+    const all = await this.systemValues(ctx, student, purpose);
+    const facts = Object.fromEntries(used.map((key) => [key, all[key]]));
+    return { facts, missingFacts: used.filter((key) => !all[key]) };
   }
 
   /** Roviq's own facts, as printed: English names, dates as DD/MM/YYYY. */
@@ -629,10 +708,22 @@ h1{font-size:20px;margin:0 0 16px;text-align:center}p{margin:8px 0}</style></hea
           roleName: roles.find((role) => role.id === a.roleId)?.name ?? null,
         })),
         awaitingCaller:
-          row.status === CertificateStatus.PENDING_APPROVAL && open?.roleId === ctx.roleId,
+          row.status === CertificateStatus.PENDING_APPROVAL &&
+          open?.roleId === ctx.roleId &&
+          row.createdBy !== ctx.userId &&
+          !ctx.isImpersonated,
       };
     });
   }
+}
+
+/** The template as it stands now, to freeze on a certificate requested from it. */
+function snapshotOf(template: CertificateTemplateRow): CertificateTemplateSnapshot {
+  return {
+    name: template.name,
+    templateContent: template.templateContent ?? '',
+    fields: template.fieldsSchema.fields ?? [],
+  };
 }
 
 function escapeHtml(text: string): string {

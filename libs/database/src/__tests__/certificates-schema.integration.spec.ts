@@ -288,9 +288,9 @@ describe('M5: issued_certificates profile references', () => {
       await client.query(
         `INSERT INTO issued_certificates (
           id, template_id, student_profile_id, staff_profile_id,
-          serial_number, certificate_data,
+          serial_number, certificate_data, template_snapshot,
           tenant_id, created_by, updated_by
-        ) VALUES ($1, $2, $3, NULL, 'CERT/2025-26/BON/001', '{}', $4, $5, $5)`,
+        ) VALUES ($1, $2, $3, NULL, 'CERT/2025-26/BON/001', '{}', '{"name":{"en":"Test"},"templateContent":"","fields":[]}', $4, $5, $5)`,
         [certId, templateId, spId, SEED.INSTITUTE_1, testUser],
       );
 
@@ -327,9 +327,9 @@ describe('M5: issued_certificates profile references', () => {
       await client.query(
         `INSERT INTO issued_certificates (
           id, template_id, student_profile_id, staff_profile_id,
-          serial_number, certificate_data,
+          serial_number, certificate_data, template_snapshot,
           tenant_id, created_by, updated_by
-        ) VALUES ($1, $2, NULL, $3, 'CERT/2025-26/STAFF/001', '{}', $4, $5, $5)`,
+        ) VALUES ($1, $2, NULL, $3, 'CERT/2025-26/STAFF/001', '{}', '{"name":{"en":"Test"},"templateContent":"","fields":[]}', $4, $5, $5)`,
         [certId, templateId, staffId, SEED.INSTITUTE_1, testUser],
       );
 
@@ -352,9 +352,9 @@ describe('M5: issued_certificates UNIQUE serial constraint', () => {
       // First certificate
       await client.query(
         `INSERT INTO issued_certificates (
-          id, template_id, serial_number, certificate_data,
+          id, template_id, serial_number, certificate_data, template_snapshot,
           tenant_id, created_by, updated_by
-        ) VALUES ($1, $2, 'CERT/DUP/001', '{}', $3, $4, $4)`,
+        ) VALUES ($1, $2, 'CERT/DUP/001', '{}', '{"name":{"en":"Test"},"templateContent":"","fields":[]}', $3, $4, $4)`,
         ['eeeeeeee-c018-0001-0001-000000000001', templateId, SEED.INSTITUTE_1, SEED.USER_ADMIN],
       );
 
@@ -362,9 +362,9 @@ describe('M5: issued_certificates UNIQUE serial constraint', () => {
       const err = await client
         .query(
           `INSERT INTO issued_certificates (
-            id, template_id, serial_number, certificate_data,
+            id, template_id, serial_number, certificate_data, template_snapshot,
             tenant_id, created_by, updated_by
-          ) VALUES ($1, $2, 'CERT/DUP/001', '{}', $3, $4, $4)`,
+          ) VALUES ($1, $2, 'CERT/DUP/001', '{}', '{"name":{"en":"Test"},"templateContent":"","fields":[]}', $3, $4, $4)`,
           ['eeeeeeee-c018-0001-0001-000000000002', templateId, SEED.INSTITUTE_1, SEED.USER_ADMIN],
         )
         .catch((e: Error) => e);

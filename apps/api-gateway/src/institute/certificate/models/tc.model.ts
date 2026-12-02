@@ -179,6 +179,12 @@ export class CertificateModel {
   @Field({ description: 'Whether the caller decides the step the certificate waits at' })
   awaitingCaller!: boolean;
 
+  @Field(() => String, {
+    nullable: true,
+    description: 'Why an institute admin cancelled it before it was issued',
+  })
+  cancelReason!: string | null;
+
   @Field(() => DateTimeScalar)
   createdAt!: Date;
 }
@@ -240,4 +246,31 @@ export class CertificateTemplateDetailsModel extends CertificateTemplateModel {
 
   @Field(() => DateTimeScalar)
   updatedAt!: Date;
+}
+
+@ObjectType({
+  description: 'A certificate as it would print for a student, before it is requested',
+})
+export class CertificatePreviewModel {
+  @Field({ description: 'An HTML page for a sandboxed iframe; every value is escaped' })
+  html!: string;
+
+  @Field(() => GraphQLJSON, {
+    description: 'The Roviq facts the text uses, by placeholder name, as they would print',
+  })
+  facts!: Record<string, string>;
+
+  @Field(() => [String], {
+    description: 'Placeholders of facts the record does not hold; a request would be refused',
+  })
+  missingFacts!: string[];
+}
+
+@ObjectType({ description: 'An institute role that may be named in an approval chain' })
+export class CertificateApproverRoleModel {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => I18nTextScalar)
+  name!: I18nContent;
 }

@@ -174,7 +174,9 @@ const LIST_TEMPLATES = /* GraphQL */ `
 `;
 const PREVIEW = /* GraphQL */ `
   query PreviewCertificate($input: PreviewCertificateInput!) {
-    previewCertificate(input: $input)
+    previewCertificate(input: $input) {
+      html
+    }
   }
 `;
 const REQUEST_CERTIFICATE = /* GraphQL */ `
@@ -454,6 +456,12 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
             serialNumber: `CERT/TMP/${randomUUID().slice(0, 8)}`,
             status,
             certificateData: { studentName: 'Asha Verma', purpose: 'Bank loan' },
+            templateSnapshot: {
+              name: { en: 'Bonafide' },
+              templateContent:
+                '<p>Certified that {{studentName}} studies here.</p><p>{{purpose}}</p>',
+              fields: [],
+            },
             purpose: 'Bank loan',
             issuedDate: status === CertificateStatus.ISSUED ? '2026-11-20' : null,
             ...BY,
@@ -699,6 +707,7 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
             serialNumber: `CERT/TMP/${randomUUID().slice(0, 8)}`,
             status: CertificateStatus.DRAFT,
             certificateData: {},
+            templateSnapshot: { name: { en: 'Bonafide' }, templateContent: '', fields: [] },
             purpose: 'Fixture pointing at another institute',
             ...BY,
           }),
@@ -778,12 +787,14 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
     });
 
     it('previewCertificate should render its own template with its own student', async () => {
-      const data = await query<{ previewCertificate: string }>(PREVIEW, {
+      const data = await query<{ previewCertificate: { html: string } }>(PREVIEW, {
         input: { templateId: a.templateId, studentProfileId: a.studentIds[0], purpose: 'Visa' },
       });
 
-      expect(data?.previewCertificate).toContain('<p>Certified that Asha Verma studies here.</p>');
-      expect(data?.previewCertificate).toContain('<p>Visa</p>');
+      expect(data?.previewCertificate.html).toContain(
+        '<p>Certified that Asha Verma studies here.</p>',
+      );
+      expect(data?.previewCertificate.html).toContain('<p>Visa</p>');
     });
 
     it.each([
@@ -821,10 +832,28 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
     });
 
     it('requestCertificate should request a certificate of its own template for its own staff', async () => {
+      // A staff certificate prints no student fact: a template that does is refused for staff.
+      const [staffTemplate] = await asAdmin((tx) =>
+        tx
+          .insert(certificateTemplates)
+          .values({
+            tenantId: instA.tenantId,
+            type: 'CUSTOM',
+            name: { en: 'Staff service' },
+            templateContent: 'Certified for {{purpose}}.',
+            fieldsSchema: { fields: [] },
+            ...BY,
+          })
+          .returning({ id: certificateTemplates.id }),
+      );
       const data = await query<{ requestCertificate: { id: string; status: string } }>(
         REQUEST_CERTIFICATE,
         {
-          input: { templateId: a.templateId, staffProfileId: a.staffProfileId, purpose: 'Visa' },
+          input: {
+            templateId: staffTemplate.id,
+            staffProfileId: a.staffProfileId,
+            purpose: 'Visa',
+          },
         },
       );
 

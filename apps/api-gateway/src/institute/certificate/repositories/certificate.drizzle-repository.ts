@@ -30,6 +30,7 @@ import { and, asc, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm'
 import { markFilesReady } from '../../../files/file-attachment';
 import { CertificateRepository } from './certificate.repository';
 import type {
+  CancelCertificateData,
   CertificateDetailsRow,
   CertificateListFilter,
   CertificateRoleRow,
@@ -55,6 +56,13 @@ const TEMPLATE_COLUMNS = {
   isActive: certificateTemplatesLive.isActive,
   version: certificateTemplatesLive.version,
   updatedAt: certificateTemplatesLive.updatedAt,
+};
+
+const ROLE_COLUMNS = {
+  id: rolesLive.id,
+  name: rolesLive.name,
+  abilities: rolesLive.abilities,
+  status: rolesLive.status,
 };
 
 const TEMPLATE_RETURNING = {
@@ -189,11 +197,21 @@ export class CertificateDrizzleRepository extends CertificateRepository {
     });
   }
 
+  listRoles(ctx: InstituteContext): Promise<CertificateRoleRow[]> {
+    return withTenant(this.db, ctx, (tx) =>
+      tx
+        .select(ROLE_COLUMNS)
+        .from(rolesLive)
+        .where(eq(rolesLive.scope, 'institute'))
+        .orderBy(asc(sql`${rolesLive.name}->>'en'`), asc(rolesLive.id)),
+    );
+  }
+
   findRoles(ctx: InstituteContext, roleIds: readonly string[]): Promise<CertificateRoleRow[]> {
     if (roleIds.length === 0) return Promise.resolve([]);
     return withTenant(this.db, ctx, (tx) =>
       tx
-        .select({ id: rolesLive.id, name: rolesLive.name, abilities: rolesLive.abilities })
+        .select(ROLE_COLUMNS)
         .from(rolesLive)
         .where(and(inArray(rolesLive.id, [...roleIds]), eq(rolesLive.scope, 'institute'))),
     );
@@ -254,9 +272,13 @@ export class CertificateDrizzleRepository extends CertificateRepository {
             eq(tenantUserProfilesLive.tenantId, guardianProfilesLive.tenantId),
           ),
         )
-        .where(eq(studentGuardianLinksLive.studentProfileId, studentProfileId));
+        .where(eq(studentGuardianLinksLive.studentProfileId, studentProfileId))
+        .orderBy(asc(studentGuardianLinksLive.createdAt), asc(studentGuardianLinksLive.id));
+      // The first relationship in the list wins over the next, whatever order the links have.
       const nameOf = (relationships: readonly string[]) => {
-        const link = guardians.find((g) => relationships.includes(g.relationship));
+        const link = relationships
+          .map((relationship) => guardians.find((g) => g.relationship === relationship))
+          .find((found) => found !== undefined);
         return link
           ? `${i18nDisplay(link.firstName)} ${i18nDisplay(link.lastName)}`.trim() || null
           : null;
@@ -335,6 +357,7 @@ export class CertificateDrizzleRepository extends CertificateRepository {
           status: data.status,
           certificateData: data.certificateData,
           approvals: data.approvals,
+          templateSnapshot: data.templateSnapshot,
           purpose: data.purpose,
           createdBy: data.actorId,
           updatedBy: data.actorId,
@@ -369,6 +392,31 @@ export class CertificateDrizzleRepository extends CertificateRepository {
         .returning(),
     );
     return row ?? null;
+  }
+
+  async cancel(ctx: InstituteContext, data: CancelCertificateData): Promise<boolean> {
+    const rows = await withTenant(this.db, ctx, (tx) =>
+      tx
+        .update(issuedCertificates)
+        .set({
+          status: CertificateStatus.CANCELLED,
+          cancelledAt: new Date(),
+          cancelledBy: data.actorId,
+          cancelReason: data.reason,
+          updatedBy: data.actorId,
+          version: sql`${issuedCertificates.version} + 1`,
+        })
+        .where(
+          and(
+            eq(issuedCertificates.id, data.id),
+            eq(issuedCertificates.version, data.version),
+            eq(issuedCertificates.status, data.fromStatus),
+            isNull(issuedCertificates.deletedAt),
+          ),
+        )
+        .returning({ id: issuedCertificates.id }),
+    );
+    return rows.length > 0;
   }
 
   async recordDecision(
@@ -472,6 +520,10 @@ function selectDetails(tx: DrizzleDB) {
       status: issuedCertificatesLive.status,
       certificateData: issuedCertificatesLive.certificateData,
       approvals: issuedCertificatesLive.approvals,
+      templateSnapshot: issuedCertificatesLive.templateSnapshot,
+      cancelledAt: issuedCertificatesLive.cancelledAt,
+      cancelledBy: issuedCertificatesLive.cancelledBy,
+      cancelReason: issuedCertificatesLive.cancelReason,
       pdfFileId: issuedCertificatesLive.pdfFileId,
       issuedDate: issuedCertificatesLive.issuedDate,
       issuedBy: issuedCertificatesLive.issuedBy,

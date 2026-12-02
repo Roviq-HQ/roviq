@@ -1,5 +1,5 @@
-import { UseGuards } from '@nestjs/common';
-import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
+import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import {
   assertTenantContext,
   CurrentUser,
@@ -14,13 +14,55 @@ import {
   CreateCertificateTemplateInput,
   UpdateCertificateTemplateInput,
 } from './dto/certificate-template.input';
-import { CertificateTemplateDetailsModel } from './models/tc.model';
+import {
+  CertificateApproverRoleModel,
+  CertificateTemplateDetailsModel,
+  CertificateTemplateModel,
+} from './models/tc.model';
 
-/** Writing certificate templates; reading them is in CertificateResolver (`read Certificate`). */
+/**
+ * The template editor: reading every template and writing them under `CertificateTemplate`.
+ * Requesters read active templates through CertificateResolver (`read Certificate`).
+ */
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => CertificateTemplateDetailsModel)
 export class CertificateTemplateResolver {
   constructor(private readonly templates: CertificateTemplateService) {}
+
+  @Query(() => [CertificateTemplateModel], {
+    description: 'Every template of the institute, deactivated ones too, for the template editor.',
+  })
+  @CheckAbility({ action: 'read', subject: 'CertificateTemplate' })
+  async certificateTemplatesForEditing(
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateTemplateModel[]> {
+    assertTenantContext(user);
+    return this.templates.list(user, { includeInactive: true });
+  }
+
+  @Query(() => CertificateTemplateDetailsModel, {
+    description: 'A template with its wording, fields and approval chain, for the template editor.',
+  })
+  @CheckAbility({ action: 'read', subject: 'CertificateTemplate' })
+  async certificateTemplateForEditing(
+    @Args('id', { type: () => ID }, ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateTemplateDetailsModel> {
+    assertTenantContext(user);
+    return this.templates.findById(user, id);
+  }
+
+  @Query(() => [CertificateApproverRoleModel], {
+    description:
+      "The institute's active roles that may approve and reject every certificate: the roles an approval chain may name.",
+  })
+  @CheckAbility({ action: 'read', subject: 'CertificateTemplate' })
+  async certificateApproverRoles(
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateApproverRoleModel[]> {
+    assertTenantContext(user);
+    return this.templates.approverRoles(user);
+  }
 
   @Mutation(() => CertificateTemplateDetailsModel, {
     description:
@@ -37,7 +79,7 @@ export class CertificateTemplateResolver {
 
   @Mutation(() => CertificateTemplateDetailsModel, {
     description:
-      'Change the name, text, fields and approval chain of a template. Certificates already requested keep their values and chain.',
+      'Change the name, text, fields and approval chain of a template. Certificates already requested keep the wording, values and chain they were requested with.',
   })
   @CheckAbility({ action: 'update', subject: 'CertificateTemplate' })
   async updateCertificateTemplate(

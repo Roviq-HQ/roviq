@@ -10,7 +10,7 @@ import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
 import { CertificateService } from './certificate.service';
 import { CertificateTemplateService } from './certificate-template.service';
-import { RejectCertificateInput } from './dto/certificate-template.input';
+import { CancelCertificateInput, RejectCertificateInput } from './dto/certificate-template.input';
 import { PreviewCertificateInput } from './dto/preview-certificate.input';
 import {
   ListCertificateFilterInput,
@@ -19,6 +19,7 @@ import {
 } from './dto/request-tc.input';
 import {
   CertificateModel,
+  CertificatePreviewModel,
   CertificateTemplateDetailsModel,
   CertificateTemplateModel,
 } from './models/tc.model';
@@ -82,6 +83,19 @@ export class CertificateResolver {
   }
 
   @Mutation(() => CertificateModel, {
+    description:
+      'Cancel a certificate that is not issued yet (DRAFT, PENDING_APPROVAL or APPROVED), with the reason.',
+  })
+  @CheckAbility({ action: 'manage', subject: 'Certificate' })
+  async cancelCertificate(
+    @Args('input') input: CancelCertificateInput,
+    @CurrentUser() user: AuthUser,
+  ): Promise<CertificateModel> {
+    assertTenantContext(user);
+    return this.certService.cancelCertificate(user, input.id, input.reason);
+  }
+
+  @Mutation(() => CertificateModel, {
     description: 'Issue a DRAFT or APPROVED certificate: marks it issued and renders the PDF',
   })
   @CheckAbility({ action: 'manage', subject: 'Certificate' })
@@ -114,7 +128,7 @@ export class CertificateResolver {
   }
 
   @Query(() => [CertificateTemplateModel], {
-    description: "The institute's certificate templates by English name; active ones unless asked.",
+    description: "The institute's active certificate templates by English name.",
   })
   @CheckAbility({ action: 'read', subject: 'Certificate' })
   async listCertificateTemplates(
@@ -122,10 +136,7 @@ export class CertificateResolver {
     @Args('filter', { nullable: true }) filter?: ListCertificateTemplatesFilterInput,
   ): Promise<CertificateTemplateModel[]> {
     assertTenantContext(user);
-    return this.templates.list(user, {
-      type: filter?.type,
-      includeInactive: filter?.includeInactive,
-    });
+    return this.templates.list(user, { type: filter?.type, includeInactive: false });
   }
 
   @Query(() => CertificateTemplateDetailsModel, {
@@ -153,15 +164,15 @@ export class CertificateResolver {
     return this.certService.getCertificateTemplateFields(user, templateId);
   }
 
-  @Query(() => String, {
+  @Query(() => CertificatePreviewModel, {
     description:
-      'The certificate as it would print for a student, as an escaped HTML page. Writes nothing.',
+      'The certificate as it would print for a student, with the facts its text uses and those the record lacks. Writes nothing.',
   })
   @CheckAbility({ action: 'read', subject: 'Certificate' })
   async previewCertificate(
     @Args('input') input: PreviewCertificateInput,
     @CurrentUser() user: AuthUser,
-  ): Promise<string> {
+  ): Promise<CertificatePreviewModel> {
     assertTenantContext(user);
     return this.certService.previewCertificate(user, input);
   }

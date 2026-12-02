@@ -135,3 +135,16 @@ export class RejectCertificateInput {
   @MaxLength(500)
   reason!: string;
 }
+
+@InputType({ description: 'Reason for cancelling a certificate before it is issued.' })
+export class CancelCertificateInput {
+  @Field(() => ID)
+  @IsUUID()
+  id!: string;
+
+  @Field({ description: 'Why it is cancelled, 3 to 500 characters; kept with the certificate.' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}

@@ -31,7 +31,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'BONAFIDE_CERTIFICATE',
     name: { en: 'Bonafide Certificate', hi: 'बोनाफाइड सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, is a bonafide student of this institute, studying in class {{class}} {{section}} in the academic year {{academicYear}}.`,
+      `This is to certify that ${STUDENT}, is a bonafide student of this institute, studying in {{class}}, section {{section}}, in the academic year {{academicYear}}.`,
       'As per the admission register of this institute, the date of birth of the student is {{dateOfBirth}} ({{dateOfBirthInWords}}).',
       PURPOSE,
     ].join('\n\n'),
@@ -41,7 +41,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'CHARACTER_CERTIFICATE',
     name: { en: 'Character Certificate', hi: 'कैरेक्टर सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, has been a student of this institute since {{admissionDate}} and is in class {{class}} in the academic year {{academicYear}}.`,
+      `This is to certify that ${STUDENT}, has been a student of this institute since {{admissionDate}} and is in {{class}} in the academic year {{academicYear}}.`,
       'To the best of the knowledge of this institute, nothing has come to its notice that reflects adversely on the character or conduct of the student.',
       PURPOSE,
     ].join('\n\n'),
@@ -51,7 +51,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'STUDY_CERTIFICATE',
     name: { en: 'Study Certificate', hi: 'स्टडी सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, was admitted to this institute on {{admissionDate}} and is studying in class {{class}} {{section}} in the academic year {{academicYear}}.`,
+      `This is to certify that ${STUDENT}, was admitted to this institute on {{admissionDate}} and is studying in {{class}}, section {{section}}, in the academic year {{academicYear}}.`,
       'As per the admission register of this institute, the date of birth of the student is {{dateOfBirth}}.',
       PURPOSE,
     ].join('\n\n'),
@@ -59,11 +59,11 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
   },
   {
     type: 'DOB_CERTIFICATE',
-    name: { en: 'Date of Birth Certificate', hi: 'जन्मतिथि सर्टिफिकेट' },
+    name: { en: 'Date of Birth Certificate', hi: 'जन्म की तारीख का सर्टिफिकेट' },
     content: [
       `This is to certify that, as per the admission register of this institute, the date of birth of ${STUDENT}, is {{dateOfBirth}} ({{dateOfBirthInWords}}).`,
-      'Name of father or guardian: {{fatherName}}. Name of mother: {{motherName}}.',
-      'The student was admitted on {{admissionDate}} and is in class {{class}} in the academic year {{academicYear}}.',
+      'Name of father or guardian: {{fatherName}}.',
+      'The student was admitted on {{admissionDate}} and is in {{class}} in the academic year {{academicYear}}.',
       PURPOSE,
     ].join('\n\n'),
     fields: [],
@@ -73,8 +73,8 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     name: { en: 'Leaving Certificate', hi: 'लीविंग सर्टिफिकेट' },
     content: [
       `This is to certify that ${STUDENT}, was a student of this institute from {{admissionDate}} to {{dateOfLeaving}}.`,
-      'As per the admission register, the date of birth of the student is {{dateOfBirth}} ({{dateOfBirthInWords}}). Name of father or guardian: {{fatherName}}. Name of mother: {{motherName}}.',
-      'The student last studied in class {{class}} in the academic year {{academicYear}}. Reason for leaving: {{reasonForLeaving}}.',
+      'As per the admission register, the date of birth of the student is {{dateOfBirth}} ({{dateOfBirthInWords}}). Name of father or guardian: {{fatherName}}.',
+      'The student last studied in {{class}} in the academic year {{academicYear}}. Reason for leaving: {{reasonForLeaving}}.',
       PURPOSE,
     ].join('\n\n'),
     fields: [
@@ -86,7 +86,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'NO_DUES_CERTIFICATE',
     name: { en: 'No Dues Certificate', hi: 'नो ड्यूज़ सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, of class {{class}} {{section}} in the academic year {{academicYear}}, has no dues outstanding towards this institute on the date of this certificate, as per the records of {{recordsChecked}}.`,
+      `This is to certify that ${STUDENT}, of {{class}}, section {{section}}, in the academic year {{academicYear}}, has no dues outstanding towards this institute on the date of this certificate, as per the records of {{recordsChecked}}.`,
       PURPOSE,
     ].join('\n\n'),
     fields: [field('recordsChecked', 'Records checked', 'किन रिकॉर्ड से जाँचा')],
@@ -95,7 +95,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'RAILWAY_CONCESSION',
     name: { en: 'Railway Concession Certificate', hi: 'रेलवे कंसेशन सर्टिफिकेट' },
     content: [
-      `Certified that ${STUDENT}, date of birth {{dateOfBirth}}, is a bonafide student of this institute, studying in class {{class}} {{section}} in the academic year {{academicYear}}. Name of father or guardian: {{fatherName}}.`,
+      `Certified that ${STUDENT}, date of birth {{dateOfBirth}}, is a bonafide student of this institute, studying in {{class}}, section {{section}}, in the academic year {{academicYear}}. Name of father or guardian: {{fatherName}}.`,
       'The student intends to travel from {{journeyFrom}} to {{journeyTo}} and back. This certificate is issued to apply for the student concession of Indian Railways, subject to the railway rules on eligibility and validity.',
     ].join('\n\n'),
     fields: [
@@ -107,7 +107,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'ATTENDANCE_CERTIFICATE',
     name: { en: 'Attendance Certificate', hi: 'अटेंडेंस सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, is a student of class {{class}} {{section}} of this institute in the academic year {{academicYear}}.`,
+      `This is to certify that ${STUDENT}, is a student of {{class}}, section {{section}}, of this institute in the academic year {{academicYear}}.`,
       'As per the attendance records of this institute for the academic year {{academicYear}}, up to the date of this certificate, the student was present on {{presentDays}} of {{workingDays}} working days ({{attendancePercentage}}).',
       PURPOSE,
     ].join('\n\n'),
@@ -117,7 +117,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'CONDUCT_CERTIFICATE',
     name: { en: 'Conduct Certificate', hi: 'कंडक्ट सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, has been a student of this institute since {{admissionDate}} and is in class {{class}} in the academic year {{academicYear}}.`,
+      `This is to certify that ${STUDENT}, has been a student of this institute since {{admissionDate}} and is in {{class}} in the academic year {{academicYear}}.`,
       'The conduct of the student during this period has been {{conduct}}.',
       PURPOSE,
     ].join('\n\n'),
@@ -127,7 +127,7 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'SPORTS_CERTIFICATE',
     name: { en: 'Sports Certificate', hi: 'स्पोर्ट्स सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, a student of class {{class}} {{section}} of this institute, took part in {{eventName}} held on {{eventDate}}.`,
+      `This is to certify that ${STUDENT}, a student of {{class}}, section {{section}}, of this institute, took part in {{eventName}} held on {{eventDate}}.`,
       'Result: {{achievement}}.',
     ].join('\n\n'),
     fields: [
@@ -140,11 +140,11 @@ export const DEFAULT_CERTIFICATE_TEMPLATES: readonly DefaultCertificateTemplate[
     type: 'MERIT_CERTIFICATE',
     name: { en: 'Merit Certificate', hi: 'मेरिट सर्टिफिकेट' },
     content: [
-      `This is to certify that ${STUDENT}, a student of class {{class}} {{section}} in the academic year {{academicYear}}, secured {{achievement}} in {{examination}}.`,
+      `This is to certify that ${STUDENT}, a student of {{class}}, section {{section}}, in the academic year {{academicYear}}, secured {{achievement}} in {{examination}}.`,
       'The institute appreciates the effort of the student.',
     ].join('\n\n'),
     fields: [
-      field('achievement', 'Achievement (for example: first position)', 'उपलब्धि (जैसे: फर्स्ट पोज़िशन)'),
+      field('achievement', 'Achievement (for example: first position)', 'अचीवमेंट (जैसे: फर्स्ट पोज़िशन)'),
       field('examination', 'Examination', 'एग्ज़ाम'),
     ],
   },

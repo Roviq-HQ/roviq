@@ -4,7 +4,9 @@ import type {
   CertificateApprovalStep,
   CertificateStatus,
   CertificateTemplateField,
+  CertificateTemplateSnapshot,
   CertificateTemplateType,
+  RoleStatus,
 } from '@roviq/common-types';
 import type { I18nContent, issuedCertificates } from '@roviq/database';
 
@@ -67,7 +69,17 @@ export interface CreateIssuedCertificateData {
   status: CertificateStatus;
   certificateData: Record<string, unknown>;
   approvals: CertificateApprovalRecord[];
+  templateSnapshot: CertificateTemplateSnapshot;
   purpose: string;
+  actorId: string;
+}
+
+/** An institute admin cancels a certificate not yet issued, if it is still at `version`. */
+export interface CancelCertificateData {
+  id: string;
+  version: number;
+  fromStatus: CertificateStatus;
+  reason: string;
   actorId: string;
 }
 
@@ -114,4 +126,5 @@ export interface CertificateRoleRow {
   id: string;
   name: I18nContent;
   abilities: AbilityRule[];
+  status: RoleStatus;
 }

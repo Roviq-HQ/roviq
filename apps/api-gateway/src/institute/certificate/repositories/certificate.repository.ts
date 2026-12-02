@@ -1,5 +1,6 @@
 import type { CertificateTemplateType, InstituteContext } from '@roviq/common-types';
 import type {
+  CancelCertificateData,
   CertificateDetailsRow,
   CertificateListFilter,
   CertificateRoleRow,
@@ -42,6 +43,8 @@ export abstract class CertificateRepository {
     version: number,
     isActive: boolean,
   ): Promise<TemplateWriteResult>;
+  /** Every role of the institute, for choosing approvers. */
+  abstract listRoles(ctx: InstituteContext): Promise<CertificateRoleRow[]>;
   /** The institute's own roles among `roleIds`; another institute's are not returned. */
   abstract findRoles(
     ctx: InstituteContext,
@@ -63,6 +66,8 @@ export abstract class CertificateRepository {
     ctx: InstituteContext,
     data: MarkCertificateIssuedData,
   ): Promise<IssuedCertificateRow | null>;
+  /** False when the certificate changed since `version` was read. */
+  abstract cancel(ctx: InstituteContext, data: CancelCertificateData): Promise<boolean>;
   /** False when the certificate changed since `version` was read. */
   abstract recordDecision(
     ctx: InstituteContext,

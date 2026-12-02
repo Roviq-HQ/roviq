@@ -1524,6 +1524,14 @@ input BulkMarkAttendanceInput {
   sessionId: ID!
 }
 
+"""Reason for cancelling a certificate before it is issued."""
+input CancelCertificateInput {
+  id: ID!
+
+  """Why it is cancelled, 3 to 500 characters; kept with the certificate."""
+  reason: String!
+}
+
 input CancelSubscriptionInput {
   reason: String
   subscriptionId: ID!
@@ -1627,6 +1635,12 @@ type CertificateApprovalStepModel {
   roleName: I18nText
 }
 
+"""An institute role that may be named in an approval chain"""
+type CertificateApproverRoleModel {
+  id: ID!
+  name: I18nText!
+}
+
 """A value for one of the template's own fields."""
 input CertificateFieldValueInput {
   key: String!
@@ -1644,6 +1658,9 @@ type CertificateModel {
 
   """Whether the caller decides the step the certificate waits at"""
   awaitingCaller: Boolean!
+
+  """Why an institute admin cancelled it before it was issued"""
+  cancelReason: String
   certificateData: JSON!
   createdAt: DateTime!
   id: ID!
@@ -1669,6 +1686,22 @@ type CertificateModel {
   studentLastName: I18nText
   studentProfileId: String
   templateId: String!
+}
+
+"""A certificate as it would print for a student, before it is requested"""
+type CertificatePreviewModel {
+  """
+  The Roviq facts the text uses, by placeholder name, as they would print
+  """
+  facts: JSON!
+
+  """An HTML page for a sandboxed iframe; every value is escaped"""
+  html: String!
+
+  """
+  Placeholders of facts the record does not hold; a request would be refused
+  """
+  missingFacts: [String!]!
 }
 
 enum CertificateStatus {
@@ -4899,9 +4932,6 @@ input ListCertificateFilterInput {
 
 """Filter for listing certificate templates."""
 input ListCertificateTemplatesFilterInput {
-  """Also list deactivated templates (the template editor). Default false."""
-  includeInactive: Boolean
-
   """Only templates of this certificate type, e.g. BONAFIDE_CERTIFICATE."""
   type: String
 }
@@ -5338,6 +5368,11 @@ type Mutation {
   Bulk-mark a roster. Same past-day guard as markAttendance: `overridePastDay: true` plus the AttendanceOverride permission.
   """
   bulkMarkAttendance(input: BulkMarkAttendanceInput!, overridePastDay: Boolean, overrideReason: String): [AttendanceEntryModel!]!
+
+  """
+  Cancel a certificate that is not issued yet (DRAFT, PENDING_APPROVAL or APPROVED), with the reason.
+  """
+  cancelCertificate(input: CancelCertificateInput!): CertificateModel!
 
   """
   Cancel a leave. Applicants (and guardians, for their children) may withdraw a pending one; approvers may cancel any leave they manage.
@@ -5886,7 +5921,7 @@ type Mutation {
   updateBot(id: ID!, input: UpdateBotInput!): BotModel!
 
   """
-  Change the name, text, fields and approval chain of a template. Certificates already requested keep their values and chain.
+  Change the name, text, fields and approval chain of a template. Certificates already requested keep the wording, values and chain they were requested with.
   """
   updateCertificateTemplate(input: UpdateCertificateTemplateInput!): CertificateTemplateDetailsModel!
 
@@ -6828,8 +6863,23 @@ type Query {
   """
   canImpersonateUser(targetUserId: String!): Boolean!
 
+  """
+  The institute's active roles that may approve and reject every certificate: the roles an approval chain may name.
+  """
+  certificateApproverRoles: [CertificateApproverRoleModel!]!
+
   """A certificate template with its wording, fields and approval chain."""
   certificateTemplate(id: ID!): CertificateTemplateDetailsModel!
+
+  """
+  A template with its wording, fields and approval chain, for the template editor.
+  """
+  certificateTemplateForEditing(id: ID!): CertificateTemplateDetailsModel!
+
+  """
+  Every template of the institute, deactivated ones too, for the template editor.
+  """
+  certificateTemplatesForEditing: [CertificateTemplateModel!]!
 
   """
   Current staff members who may be a class teacher. A suspended or ended membership is left out.
@@ -6972,9 +7022,7 @@ type Query {
   listApplications(filter: ApplicationFilterInput): ApplicationConnection!
   listBots: [BotModel!]!
 
-  """
-  The institute's certificate templates by English name; active ones unless asked.
-  """
+  """The institute's active certificate templates by English name."""
   listCertificateTemplates(filter: ListCertificateTemplatesFilterInput): [CertificateTemplateModel!]!
 
   """List certificates with optional filters"""
@@ -7107,9 +7155,9 @@ type Query {
   notificationDeliveryLog(after: String, filter: NotificationDeliveryLogFilterInput, first: Int = 25): NotificationDeliveryLogConnection!
 
   """
-  The certificate as it would print for a student, as an escaped HTML page. Writes nothing.
+  The certificate as it would print for a student, with the facts its text uses and those the record lacks. Writes nothing.
   """
-  previewCertificate(input: PreviewCertificateInput!): String!
+  previewCertificate(input: PreviewCertificateInput!): CertificatePreviewModel!
 
   """Dry-run rule evaluation without saving — returns count + sample"""
   previewGroupRule(rule: JSON!): RulePreviewResult!

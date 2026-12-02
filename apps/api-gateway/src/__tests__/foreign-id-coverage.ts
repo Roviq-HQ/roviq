@@ -133,6 +133,12 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
     spec: 'apps/api-gateway/src/institute/bot/__tests__/bot-api-key.integration.spec.ts',
   },
   // apps/api-gateway/src/institute/certificate
+  cancelCertificate: {
+    spec: 'apps/api-gateway/src/institute/certificate/__tests__/certificate-template.integration.spec.ts',
+  },
+  certificateTemplateForEditing: {
+    spec: 'apps/api-gateway/src/institute/certificate/__tests__/certificate-template.integration.spec.ts',
+  },
   activateCertificateTemplate: {
     spec: 'apps/api-gateway/src/institute/certificate/__tests__/certificate-template.integration.spec.ts',
   },

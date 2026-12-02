@@ -8,7 +8,6 @@ import {
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
-  IsBoolean,
   IsEnum,
   IsIn,
   IsNotEmpty,
@@ -171,12 +170,4 @@ export class ListCertificateTemplatesFilterInput {
   @IsOptional()
   @IsIn(CERTIFICATE_TEMPLATE_TYPE_VALUES)
   type?: CertificateTemplateType;
-
-  @Field(() => Boolean, {
-    nullable: true,
-    description: 'Also list deactivated templates (the template editor). Default false.',
-  })
-  @IsOptional()
-  @IsBoolean()
-  includeInactive?: boolean;
 }

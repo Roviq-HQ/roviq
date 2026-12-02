@@ -20,6 +20,7 @@ import {
   DEFAULT_CERTIFICATE_TEMPLATES,
   type DrizzleDB,
   guardianProfiles,
+  impersonationSessions,
   issuedCertificates,
   memberships,
   mkAdminCtx,
@@ -36,7 +37,9 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
+import { FakeStorageClient, StorageClient } from '@roviq/storage';
 import {
+  createImpersonationToken,
   createInstituteToken,
   createIntegrationApp,
   createTestInstitute,
@@ -46,8 +49,10 @@ import {
 } from '@roviq/testing/integration';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
 import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
 import { AppModule } from '../../../app/app.module';
+import { PdfService } from '../../../pdf/pdf.service';
 
 const ORIGIN = 'test:certificate-template';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -121,21 +126,50 @@ const ISSUE = /* GraphQL */ `
 `;
 const PREVIEW = /* GraphQL */ `
   query Preview($input: PreviewCertificateInput!) {
-    previewCertificate(input: $input)
+    previewCertificate(input: $input) { html facts missingFacts }
   }
 `;
+const CANCEL = /* GraphQL */ `
+  mutation Cancel($input: CancelCertificateInput!) {
+    cancelCertificate(input: $input) { id status cancelReason }
+  }
+`;
+const EDITOR_LIST = /* GraphQL */ `
+  query EditorList { certificateTemplatesForEditing { id isActive } }
+`;
+const EDITOR_GET = /* GraphQL */ `
+  query EditorGet($id: ID!) { certificateTemplateForEditing(id: $id) { id version } }
+`;
+const APPROVER_ROLES = /* GraphQL */ `
+  query ApproverRoles { certificateApproverRoles { id name } }
+`;
+/** Uses every Roviq fact the fixture student has, and one field of its own. */
+const SPORTS_TEXT =
+  'Certified that {{studentName}}, child of {{fatherName}}, born on {{dateOfBirth}} ' +
+  '({{dateOfBirthInWords}}), admitted on {{admissionDate}}, of {{class}}, section {{section}}, ' +
+  '{{academicYear}}, took part in {{eventName}}.\n\n{{purpose}}';
 
 interface Member {
   token: string;
   roleId: string;
+  userId: string;
+  membershipId: string;
 }
 
 interface Fixture {
   inst: TestInstitute;
   admin: string;
   principal: Member;
+  /** May request certificates, not approve them. */
+  clerk: Member;
+  /** Holds only `manage CertificateTemplate`. */
+  editor: Member;
   /** A role of the institute without approve/reject Certificate. */
   plainRoleId: string;
+  /** The principal's abilities, but the role is INACTIVE. */
+  inactiveRoleId: string;
+  /** May approve only some certificates (a condition on the rule). */
+  conditionalRoleId: string;
   studentId: string;
   templateId: string;
 }
@@ -145,6 +179,7 @@ describe('certificate templates and approvals (ROV-370)', () => {
   let a: Fixture;
   let b: Fixture;
   let teacherToken: string;
+  let impersonatedPrincipal: string;
   /** Rows the other institute creates during the spec. */
   const foreignCreated: string[] = [];
 
@@ -158,7 +193,14 @@ describe('certificate templates and approvals (ROV-370)', () => {
       b.studentId,
       foreignCreated,
     ],
-    callerTokens: () => [a.admin, a.principal.token, teacherToken],
+    callerTokens: () => [
+      a.admin,
+      a.principal.token,
+      a.clerk.token,
+      a.editor.token,
+      teacherToken,
+      impersonatedPrincipal,
+    ],
     specFile: __filename,
   });
 
@@ -202,6 +244,7 @@ describe('certificate templates and approvals (ROV-370)', () => {
           status: issuedCertificates.status,
           approvals: issuedCertificates.approvals,
           certificateData: issuedCertificates.certificateData,
+          templateSnapshot: issuedCertificates.templateSnapshot,
           version: issuedCertificates.version,
         })
         .from(issuedCertificates)
@@ -228,25 +271,37 @@ describe('certificate templates and approvals (ROV-370)', () => {
     });
     return asAdmin(async (tx) => {
       const tenantId = inst.tenantId;
-      const [principalRole, plainRole] = await tx
-        .insert(roles)
-        .values([
-          {
-            tenantId,
-            scope: 'institute',
-            name: { en: `principal ${randomUUID().slice(0, 8)}` },
-            abilities: DEFAULT_ROLE_ABILITIES.principal,
-            ...BY,
-          },
-          {
-            tenantId,
-            scope: 'institute',
-            name: { en: `librarian ${randomUUID().slice(0, 8)}` },
-            abilities: DEFAULT_ROLE_ABILITIES.librarian,
-            ...BY,
-          },
-        ])
-        .returning({ id: roles.id });
+      const role = (
+        label: string,
+        abilities: unknown,
+        status: 'ACTIVE' | 'INACTIVE' = 'ACTIVE',
+      ) => ({
+        tenantId,
+        scope: 'institute',
+        name: { en: `${label} ${randomUUID().slice(0, 8)}` },
+        abilities: abilities as typeof DEFAULT_ROLE_ABILITIES.principal,
+        status,
+        ...BY,
+      });
+      const [principalRole, plainRole, clerkRole, editorRole, inactiveRole, conditionalRole] =
+        await tx
+          .insert(roles)
+          .values([
+            role('principal', DEFAULT_ROLE_ABILITIES.principal),
+            role('librarian', DEFAULT_ROLE_ABILITIES.librarian),
+            role('clerk', [
+              { action: 'create', subject: 'Certificate' },
+              { action: 'read', subject: 'Certificate' },
+            ]),
+            role('editor', [{ action: 'manage', subject: 'CertificateTemplate' }]),
+            role('old principal', DEFAULT_ROLE_ABILITIES.principal, 'INACTIVE'),
+            role('house master', [
+              { action: 'read', subject: 'Certificate' },
+              { action: 'approve', subject: 'Certificate', conditions: { type: 'SPORTS' } },
+              { action: 'reject', subject: 'Certificate' },
+            ]),
+          ])
+          .returning({ id: roles.id });
 
       const addPerson = async (roleId: string, first: string, last: string) => {
         const suffix = randomUUID().slice(0, 8);
@@ -272,8 +327,11 @@ describe('certificate templates and approvals (ROV-370)', () => {
       };
 
       const principalPerson = await addPerson(principalRole.id, 'Pooja', 'Rao');
+      const clerkPerson = await addPerson(clerkRole.id, 'Kiran', 'Das');
+      const editorPerson = await addPerson(editorRole.id, 'Esha', 'Nair');
       const studentPerson = await addPerson(plainRole.id, 'Asha', 'Verma');
       const fatherPerson = await addPerson(plainRole.id, 'Ramesh', 'Verma');
+      const guardianPerson = await addPerson(plainRole.id, 'Gita', 'Sharma');
 
       const [year] = await tx
         .insert(academicYears)
@@ -332,19 +390,31 @@ describe('certificate templates and approvals (ROV-370)', () => {
         sectionId: section.id,
         ...BY,
       });
-      const [guardian] = await tx
+      const [legalGuardian, father] = await tx
         .insert(guardianProfiles)
-        .values({
-          tenantId,
-          userId: fatherPerson.userId,
-          membershipId: fatherPerson.membershipId,
-          ...BY,
-        })
+        .values([
+          {
+            tenantId,
+            userId: guardianPerson.userId,
+            membershipId: guardianPerson.membershipId,
+            ...BY,
+          },
+          { tenantId, userId: fatherPerson.userId, membershipId: fatherPerson.membershipId, ...BY },
+        ])
         .returning({ id: guardianProfiles.id });
+      // The legal guardian is linked first: the father's name must still be the one printed.
       await tx.insert(studentGuardianLinks).values({
         tenantId,
         studentProfileId: student.id,
-        guardianProfileId: guardian.id,
+        guardianProfileId: legalGuardian.id,
+        relationship: GuardianRelationship.LEGAL_GUARDIAN,
+        isPrimaryContact: false,
+        ...BY,
+      });
+      await tx.insert(studentGuardianLinks).values({
+        tenantId,
+        studentProfileId: student.id,
+        guardianProfileId: father.id,
         relationship: GuardianRelationship.FATHER,
         isPrimaryContact: true,
         ...BY,
@@ -356,26 +426,32 @@ describe('certificate templates and approvals (ROV-370)', () => {
           tenantId,
           type: 'SPORTS_CERTIFICATE',
           name: { en: 'Sports' },
-          templateContent: 'Certified that {{studentName}} took part in {{eventName}}.',
+          templateContent: SPORTS_TEXT,
           fieldsSchema: { fields: [{ key: 'eventName', label: { en: 'Event' }, required: true }] },
           approvalChain: [{ roleId: principalRole.id }],
           ...BY,
         })
         .returning({ id: certificateTemplates.id });
 
+      const member = (roleId: string, person: { userId: string; membershipId: string }) => ({
+        roleId,
+        ...person,
+        token: createInstituteToken({
+          sub: person.userId,
+          tenantId,
+          membershipId: person.membershipId,
+          roleId,
+        }),
+      });
       return {
         inst,
         admin,
-        principal: {
-          roleId: principalRole.id,
-          token: createInstituteToken({
-            sub: principalPerson.userId,
-            tenantId,
-            membershipId: principalPerson.membershipId,
-            roleId: principalRole.id,
-          }),
-        },
+        principal: member(principalRole.id, principalPerson),
+        clerk: member(clerkRole.id, clerkPerson),
+        editor: member(editorRole.id, editorPerson),
         plainRoleId: plainRole.id,
+        inactiveRoleId: inactiveRole.id,
+        conditionalRoleId: conditionalRole.id,
         studentId: student.id,
         templateId: template.id,
       };
@@ -383,7 +459,10 @@ describe('certificate templates and approvals (ROV-370)', () => {
   };
 
   beforeAll(async () => {
-    result = await createIntegrationApp({ modules: [AppModule] });
+    result = await createIntegrationApp({
+      modules: [AppModule],
+      overrides: [{ provide: StorageClient, useValue: new FakeStorageClient() }],
+    });
     a = await setUp();
     b = await setUp();
     const teacher = await createTestTeacher(result.db, a.inst.tenantId);
@@ -393,9 +472,37 @@ describe('certificate templates and approvals (ROV-370)', () => {
       membershipId: teacher.membershipId,
       roleId: teacher.roleId,
     });
+    const [session] = await asAdmin((tx) =>
+      tx
+        .insert(impersonationSessions)
+        .values({
+          impersonatorId: SEED_IDS.USER_ADMIN,
+          impersonatorScope: 'platform',
+          targetUserId: a.principal.userId,
+          targetTenantId: a.inst.tenantId,
+          reason: 'integration test: certificate decisions',
+          expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+        })
+        .returning({ id: impersonationSessions.id }),
+    );
+    impersonatedPrincipal = createImpersonationToken({
+      sub: a.principal.userId,
+      tenantId: a.inst.tenantId,
+      membershipId: a.principal.membershipId,
+      roleId: a.principal.roleId,
+      impersonatorId: SEED_IDS.USER_ADMIN,
+      impersonationSessionId: session.id,
+    });
   });
 
   afterAll(async () => {
+    if (result && a) {
+      await asAdmin((tx) =>
+        tx
+          .delete(impersonationSessions)
+          .where(eq(impersonationSessions.targetUserId, a.principal.userId)),
+      );
+    }
     await result?.close();
   });
 
@@ -557,7 +664,7 @@ describe('certificate templates and approvals (ROV-370)', () => {
       expect(await templateRows(a.inst.tenantId)).toEqual(before);
     });
 
-    it('deactivates and activates a template; a deactivated one is listed only on request', async () => {
+    it('deactivates and activates a template; a deactivated one is listed only to the editor', async () => {
       const { createCertificateTemplate: created } = await call<{
         createCertificateTemplate: { id: string; version: number };
       }>(a.admin, CREATE, { input: { type: 'CONDUCT_CERTIFICATE', ...content() } });
@@ -568,11 +675,13 @@ describe('certificate templates and approvals (ROV-370)', () => {
       expect(off.deactivateCertificateTemplate.isActive).toBe(false);
 
       const active = await call<{ listCertificateTemplates: { id: string }[] }>(a.admin, LIST, {});
-      const all = await call<{ listCertificateTemplates: { id: string }[] }>(a.admin, LIST, {
-        filter: { includeInactive: true },
-      });
+      const all = await call<{ certificateTemplatesForEditing: { id: string }[] }>(
+        a.admin,
+        EDITOR_LIST,
+        {},
+      );
       expect(active.listCertificateTemplates.map((t) => t.id)).not.toContain(created.id);
-      expect(all.listCertificateTemplates.map((t) => t.id)).toContain(created.id);
+      expect(all.certificateTemplatesForEditing.map((t) => t.id)).toContain(created.id);
 
       const on = await call<{ activateCertificateTemplate: { isActive: boolean } }>(
         a.admin,
@@ -684,6 +793,21 @@ describe('certificate templates and approvals (ROV-370)', () => {
           purpose: 'District meet',
         }),
       });
+      // Only the facts the text prints are kept, with the typed field: no mother, no attendance.
+      expect(Object.keys(certificate?.certificateData ?? {}).sort()).toEqual(
+        [
+          'academicYear',
+          'admissionDate',
+          'class',
+          'dateOfBirth',
+          'dateOfBirthInWords',
+          'eventName',
+          'fatherName',
+          'purpose',
+          'section',
+          'studentName',
+        ].sort(),
+      );
       const [row] = (await certificateRows(a.inst.tenantId)).filter(
         (r) => r.id === certificate?.id,
       );
@@ -791,15 +915,325 @@ describe('certificate templates and approvals (ROV-370)', () => {
 
   describe('preview', () => {
     it('escapes what a requester typed', async () => {
-      const data = await call<{ previewCertificate: string }>(a.admin, PREVIEW, {
+      const data = await call<{ previewCertificate: { html: string } }>(a.admin, PREVIEW, {
         input: {
           templateId: a.templateId,
           studentProfileId: a.studentId,
           fieldValues: [{ key: 'eventName', value: '<img src=x onerror=alert(1)>' }],
         },
       });
-      expect(data.previewCertificate).toContain('&lt;img src=x onerror=alert(1)&gt;');
-      expect(data.previewCertificate).not.toContain('<img');
+      expect(data.previewCertificate.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+      expect(data.previewCertificate.html).not.toContain('<img');
+    });
+  });
+
+  describe('facts the record lacks', () => {
+    let motherTemplateId: string;
+    beforeAll(async () => {
+      const { createCertificateTemplate } = await call<{
+        createCertificateTemplate: { id: string };
+      }>(a.admin, CREATE, {
+        input: {
+          type: 'DOB_CERTIFICATE',
+          ...content({ templateContent: '{{studentName}}, child of {{motherName}}.', fields: [] }),
+        },
+      });
+      motherTemplateId = createCertificateTemplate.id;
+    });
+
+    it('the preview names the missing fact', async () => {
+      const data = await call<{
+        previewCertificate: { facts: Record<string, string>; missingFacts: string[] };
+      }>(a.admin, PREVIEW, {
+        input: { templateId: motherTemplateId, studentProfileId: a.studentId },
+      });
+      expect(data.previewCertificate.missingFacts).toEqual(['motherName']);
+      expect(data.previewCertificate.facts).toEqual({ studentName: 'Asha Verma', motherName: '' });
+    });
+
+    it('a request is refused and stores nothing', async () => {
+      const before = await certificateRows(a.inst.tenantId);
+      expect(
+        await errorCode(a.admin, REQUEST, {
+          input: { templateId: motherTemplateId, studentProfileId: a.studentId, purpose: 'Visa' },
+        }),
+      ).toBe(ErrorCode.CERTIFICATE_FACT_MISSING);
+      expect(await certificateRows(a.inst.tenantId)).toEqual(before);
+    });
+  });
+
+  describe('the wording approved is the wording printed', () => {
+    it('a template changed after approval does not change the certificate', async () => {
+      const { createCertificateTemplate: template } = await call<{
+        createCertificateTemplate: { id: string; version: number };
+      }>(a.admin, CREATE, {
+        input: {
+          type: 'MERIT_CERTIFICATE',
+          ...content({
+            templateContent: 'Approved wording for {{studentName}} in {{eventName}}.',
+            approvalChain: [{ roleId: a.principal.roleId }],
+          }),
+        },
+      });
+      const { requestCertificate } = await call<{ requestCertificate: { id: string } }>(
+        a.clerk.token,
+        REQUEST,
+        {
+          input: {
+            templateId: template.id,
+            studentProfileId: a.studentId,
+            purpose: 'Annual day',
+            fieldValues: [{ key: 'eventName', value: 'Quiz' }],
+          },
+        },
+      );
+      await call(a.principal.token, APPROVE, { id: requestCertificate.id });
+      await call(a.admin, UPDATE, {
+        input: {
+          id: template.id,
+          version: template.version,
+          ...content({ templateContent: 'Changed wording for {{studentName}}, {{eventName}}.' }),
+        },
+      });
+
+      const render = vi.spyOn(PdfService.prototype, 'render');
+      await call(a.admin, ISSUE, { id: requestCertificate.id });
+
+      const [row] = (await certificateRows(a.inst.tenantId)).filter(
+        (r) => r.id === requestCertificate.id,
+      );
+      expect(row.templateSnapshot.templateContent).toBe(
+        'Approved wording for {{studentName}} in {{eventName}}.',
+      );
+      const printed = render.mock.calls.map(([options]) => options.data).at(-1);
+      expect(printed?.body).toEqual(['Approved wording for Asha Verma in Quiz.']);
+      expect(printed?.title).toBe('Sports participation');
+      render.mockRestore();
+    });
+  });
+
+  describe('who decides a step', () => {
+    const requestWith = async (chain: string[]) => {
+      const { createCertificateTemplate: template } = await call<{
+        createCertificateTemplate: { id: string };
+      }>(a.admin, CREATE, {
+        input: {
+          type: 'CONDUCT_CERTIFICATE',
+          ...content({ approvalChain: chain.map((roleId) => ({ roleId })) }),
+        },
+      });
+      return async (token: string) => {
+        const { requestCertificate } = await call<{ requestCertificate: { id: string } }>(
+          token,
+          REQUEST,
+          {
+            input: {
+              templateId: template.id,
+              studentProfileId: a.studentId,
+              purpose: 'Sports quota',
+              fieldValues: [{ key: 'eventName', value: 'Relay' }],
+            },
+          },
+        );
+        return requestCertificate.id;
+      };
+    };
+
+    it('the person who requested it may not approve it', async () => {
+      const requestAs = await requestWith([a.inst.roleId]);
+      const id = await requestAs(a.admin);
+      expect(await errorCode(a.admin, APPROVE, { id })).toBe(ErrorCode.CERTIFICATE_SELF_APPROVAL);
+      const [row] = (await certificateRows(a.inst.tenantId)).filter((r) => r.id === id);
+      expect(row.status).toBe(CertificateStatus.PENDING_APPROVAL);
+    });
+
+    it('a step is not decided from an impersonation session', async () => {
+      const requestAs = await requestWith([a.principal.roleId]);
+      const id = await requestAs(a.clerk.token);
+      const before = await certificateRows(a.inst.tenantId);
+      expect(await errorCode(impersonatedPrincipal, APPROVE, { id })).toBe(
+        ErrorCode.CERTIFICATE_DECISION_NEEDS_OWN_SESSION,
+      );
+      expect(
+        await errorCode(impersonatedPrincipal, REJECT, { input: { id, reason: 'Not mine' } }),
+      ).toBe(ErrorCode.CERTIFICATE_DECISION_NEEDS_OWN_SESSION);
+      expect(await certificateRows(a.inst.tenantId)).toEqual(before);
+    });
+
+    it('in a two-step chain the second role waits for the first', async () => {
+      const requestAs = await requestWith([a.principal.roleId, a.inst.roleId]);
+      const id = await requestAs(a.clerk.token);
+
+      expect(await errorCode(a.admin, APPROVE, { id })).toBe(
+        ErrorCode.CERTIFICATE_APPROVAL_NOT_YOURS,
+      );
+      const first = await call<{ approveCertificate: { status: string } }>(
+        a.principal.token,
+        APPROVE,
+        { id },
+      );
+      expect(first.approveCertificate.status).toBe(CertificateStatus.PENDING_APPROVAL);
+      const second = await call<{ approveCertificate: { status: string } }>(a.admin, APPROVE, {
+        id,
+      });
+      expect(second.approveCertificate.status).toBe(CertificateStatus.APPROVED);
+    });
+
+    it('two decisions at once: one is kept, the other refused', async () => {
+      const requestAs = await requestWith([a.principal.roleId]);
+      const id = await requestAs(a.clerk.token);
+
+      const answers = await Promise.all([
+        request({ query: APPROVE, variables: { id }, token: a.principal.token }),
+        request({
+          query: REJECT,
+          variables: { input: { id, reason: 'At the same time' } },
+          token: a.principal.token,
+        }),
+      ]);
+      const codes = answers.map((res) => res.errors?.[0]?.extensions?.code ?? 'OK');
+      expect(codes.filter((code) => code === 'OK')).toHaveLength(1);
+      expect(
+        codes.filter(
+          (code) =>
+            code === ErrorCode.CONCURRENT_MODIFICATION ||
+            code === ErrorCode.INVALID_STATE_TRANSITION,
+        ),
+      ).toHaveLength(1);
+      const [row] = (await certificateRows(a.inst.tenantId)).filter((r) => r.id === id);
+      expect(row.approvals.filter((step) => step.decision !== null)).toHaveLength(1);
+    });
+  });
+
+  describe('approver roles', () => {
+    it('lists only active roles that may decide every certificate', async () => {
+      const data = await call<{ certificateApproverRoles: Array<{ id: string }> }>(
+        a.editor.token,
+        APPROVER_ROLES,
+        {},
+      );
+      const ids = data.certificateApproverRoles.map((role) => role.id);
+      expect(ids).toContain(a.principal.roleId);
+      expect(ids).toContain(a.inst.roleId);
+      expect(ids).not.toContain(a.plainRoleId);
+      expect(ids).not.toContain(a.inactiveRoleId);
+      expect(ids).not.toContain(a.conditionalRoleId);
+      expect(ids).not.toContain(b.principal.roleId);
+    });
+
+    it.each([
+      ['an inactive role', () => a.inactiveRoleId],
+      ['a role that may approve only some certificates', () => a.conditionalRoleId],
+    ])('a chain may not name %s', async (_case, roleId) => {
+      const before = await templateRows(a.inst.tenantId);
+      expect(
+        await errorCode(a.admin, CREATE, {
+          input: {
+            type: 'SPORTS_CERTIFICATE',
+            ...content({ approvalChain: [{ roleId: roleId() }] }),
+          },
+        }),
+      ).toBe(ErrorCode.CERTIFICATE_APPROVER_ROLE_CANNOT_APPROVE);
+      expect(await templateRows(a.inst.tenantId)).toEqual(before);
+    });
+  });
+
+  describe('the template editor', () => {
+    it('a role holding only CertificateTemplate reads and writes templates', async () => {
+      const list = await call<{ certificateTemplatesForEditing: Array<{ id: string }> }>(
+        a.editor.token,
+        EDITOR_LIST,
+        {},
+      );
+      expect(list.certificateTemplatesForEditing.map((t) => t.id)).toContain(a.templateId);
+      const one = await call<{ certificateTemplateForEditing: { id: string } }>(
+        a.editor.token,
+        EDITOR_GET,
+        { id: a.templateId },
+      );
+      expect(one.certificateTemplateForEditing.id).toBe(a.templateId);
+      const created = await call<{ createCertificateTemplate: { id: string } }>(
+        a.editor.token,
+        CREATE,
+        { input: { type: 'STUDY_CERTIFICATE', ...content() } },
+      );
+      expect(created.createCertificateTemplate.id).toBeTruthy();
+    });
+
+    it("refuses another institute's template and a role without the ability", async () => {
+      expect(await errorCode(a.editor.token, EDITOR_GET, { id: b.templateId })).toBe(
+        ErrorCode.CERTIFICATE_TEMPLATE_NOT_FOUND,
+      );
+      expect(await errorCode(a.principal.token, EDITOR_LIST, {})).toBe('FORBIDDEN');
+      expect(await errorCode(a.principal.token, APPROVER_ROLES, {})).toBe('FORBIDDEN');
+    });
+  });
+
+  describe('cancelling a certificate before it is issued', () => {
+    const requestDraft = async () => {
+      const { createCertificateTemplate: template } = await call<{
+        createCertificateTemplate: { id: string };
+      }>(a.admin, CREATE, { input: { type: 'ATTENDANCE_CERTIFICATE', ...content() } });
+      const { requestCertificate } = await call<{ requestCertificate: { id: string } }>(
+        a.clerk.token,
+        REQUEST,
+        {
+          input: {
+            templateId: template.id,
+            studentProfileId: a.studentId,
+            purpose: 'Scholarship',
+            fieldValues: [{ key: 'eventName', value: 'None' }],
+          },
+        },
+      );
+      return requestCertificate.id;
+    };
+
+    it('an admin cancels it with the reason; it is not issued afterwards', async () => {
+      const id = await requestDraft();
+      const data = await call<{ cancelCertificate: { status: string; cancelReason: string } }>(
+        a.admin,
+        CANCEL,
+        { input: { id, reason: 'Requested for the wrong student' } },
+      );
+      expect(data.cancelCertificate).toMatchObject({
+        status: CertificateStatus.CANCELLED,
+        cancelReason: 'Requested for the wrong student',
+      });
+      expect(await errorCode(a.admin, ISSUE, { id })).toBe(ErrorCode.INVALID_STATE_TRANSITION);
+      expect(await errorCode(a.admin, CANCEL, { input: { id, reason: 'Again' } })).toBe(
+        ErrorCode.INVALID_STATE_TRANSITION,
+      );
+    });
+
+    it('a role without manage Certificate may not cancel', async () => {
+      const id = await requestDraft();
+      const before = await certificateRows(a.inst.tenantId);
+      expect(await errorCode(a.principal.token, CANCEL, { input: { id, reason: 'No' } })).toBe(
+        'FORBIDDEN',
+      );
+      expect(await certificateRows(a.inst.tenantId)).toEqual(before);
+    });
+
+    it("refuses another institute's certificate and changes nothing", async () => {
+      const { requestCertificate } = await call<{ requestCertificate: { id: string } }>(
+        b.admin,
+        REQUEST,
+        {
+          input: {
+            templateId: b.templateId,
+            studentProfileId: b.studentId,
+            purpose: 'Not ours',
+            fieldValues: [{ key: 'eventName', value: 'Chess' }],
+          },
+        },
+      );
+      foreignCreated.push(requestCertificate.id);
+      const before = await certificateRows(b.inst.tenantId);
+      expect(
+        await errorCode(a.admin, CANCEL, { input: { id: requestCertificate.id, reason: 'Nope' } }),
+      ).toBe(ErrorCode.CERTIFICATE_NOT_FOUND);
+      expect(await certificateRows(b.inst.tenantId)).toEqual(before);
     });
   });
 });
