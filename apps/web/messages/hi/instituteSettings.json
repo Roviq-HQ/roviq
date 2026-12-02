@@ -189,9 +189,9 @@
     "optimalStrength": "आदर्श क्षमता",
     "optimalStrengthDescription": "प्रति सेक्शन स्टूडेंट्स की आदर्श संख्या।",
     "hardMax": "अधिकतम सीमा",
-    "hardMaxDescription": "जब सेक्शन में इतने स्टूडेंट हों, तो एक और रखने के लिए कारण चाहिए।",
-    "exemptionAllowed": "छूट की अनुमति",
-    "exemptionAllowedDescription": "एनरोलमेंट यह सेटिंग नहीं पढ़ता।",
+    "hardMaxDescription": "जब सेक्शन में इतने स्टूडेंट हों, तो एक और रखने के लिए कारण चाहिए, और छूट की इजाज़त चालू होनी चाहिए।",
+    "exemptionAllowed": "छूट की इजाज़त",
+    "exemptionAllowedDescription": "बंद होने पर भरा हुआ सेक्शन कारण देने पर भी स्टूडेंट नहीं लेता।",
     "notifications": "नोटिफ़िकेशन सेटिंग",
     "updatedByOther": "किसी अन्य एडमिन ने कॉन्फ़िगरेशन अपडेट किया"
   },

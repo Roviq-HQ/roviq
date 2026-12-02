@@ -154,6 +154,8 @@ export const ErrorCode = {
   STREAM_REQUIRED: 'STREAM_REQUIRED',
   /** Section capacity exceeded — provide an override reason or increase capacity */
   SECTION_CAPACITY_EXCEEDED: 'SECTION_CAPACITY_EXCEEDED',
+  /** Section at its hard maximum and the institute's settings allow no exemptions: no reason helps */
+  SECTION_EXEMPTIONS_NOT_ALLOWED: 'SECTION_EXEMPTIONS_NOT_ALLOWED',
   /** Section still has students in it — move them to another section before deleting */
   SECTION_HAS_STUDENTS: 'SECTION_HAS_STUDENTS',
   /** Student already has a record in that academic year */
@@ -649,6 +651,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   MEMBER_ALREADY_HAS_ROLE: HttpStatus.CONFLICT,
   STREAM_REQUIRED: HttpStatus.BAD_REQUEST,
   SECTION_CAPACITY_EXCEEDED: HttpStatus.UNPROCESSABLE_ENTITY,
+  SECTION_EXEMPTIONS_NOT_ALLOWED: HttpStatus.UNPROCESSABLE_ENTITY,
   SECTION_HAS_STUDENTS: HttpStatus.CONFLICT,
   STUDENT_ALREADY_ENROLLED: HttpStatus.CONFLICT,
   STUDENT_YEAR_HAS_RECORDS: HttpStatus.CONFLICT,

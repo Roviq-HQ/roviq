@@ -18,11 +18,9 @@ import type {
   ClassLookupFailure,
   PreviousYearResultRecord,
   PreviousYearResultUpdate,
-  SectionCapacityRecord,
   SectionStrengthChange,
-  SectionStrengthNorms,
 } from './repositories/types';
-import { DEFAULT_SECTION_NORMS, emitSectionCapacityWarning } from './section-norms';
+import { capacityOverrideReason, emitSectionCapacityWarning } from './section-norms';
 
 @Injectable()
 export class StudentAcademicService {
@@ -75,21 +73,21 @@ export class StudentAcademicService {
     }
     if (target.kind !== 'ok') this.throwClassLookupFailure(target);
 
-    // Get section and capacity norms
-    const { section, norms } = await this.getSectionWithNorms(tenantId, input.sectionId);
-
-    // Capacity check
-    this.checkCapacity(section.currentStrength, norms, input.overrideReason);
-
-    // Create student_academics row
-    const result = await this.repository.createPlacement(tenantId, {
-      studentProfileId: input.studentProfileId,
-      academicYearId: input.academicYearId,
-      standardId: input.standardId,
-      sectionId: input.sectionId,
-      actorId,
-    });
-    if (!result) {
+    const result = await this.repository.createPlacement(
+      tenantId,
+      {
+        studentProfileId: input.studentProfileId,
+        academicYearId: input.academicYearId,
+        standardId: input.standardId,
+        sectionId: input.sectionId,
+        actorId,
+      },
+      { capacityOverride: (capacity) => capacityOverrideReason(capacity, input.overrideReason) },
+    );
+    if (result.kind === 'section_not_found') {
+      throw new BusinessException(ErrorCode.SECTION_NOT_FOUND, 'Section not found');
+    }
+    if (result.kind === 'already_enrolled') {
       throw new BusinessException(
         ErrorCode.STUDENT_ALREADY_ENROLLED,
         'Student is already enrolled in this academic year',
@@ -119,7 +117,7 @@ export class StudentAcademicService {
       tenantId,
       { studentAcademicId: input.studentAcademicId, sectionId: input.newSectionId, actorId },
       {
-        assertCapacity: (capacity) => this.assertCapacity(capacity, input.overrideReason),
+        capacityOverride: (capacity) => capacityOverrideReason(capacity, input.overrideReason),
       },
     );
     if (result.kind === 'academic_not_found') this.throwAcademicNotFound();
@@ -168,7 +166,7 @@ export class StudentAcademicService {
             );
           }
         },
-        assertCapacity: (capacity) => this.assertCapacity(capacity, input.overrideReason),
+        capacityOverride: (capacity) => capacityOverrideReason(capacity, input.overrideReason),
         previousYearResult: (previous, newStandard) =>
           this.alignedPreviousYearResult(previous, newStandard),
       },
@@ -304,47 +302,5 @@ export class StudentAcademicService {
       tenantId,
       strength,
     );
-  }
-
-  private async getSectionWithNorms(
-    tenantId: string,
-    sectionId: string,
-  ): Promise<{
-    section: SectionCapacityRecord['section'];
-    norms: SectionStrengthNorms;
-  }> {
-    const capacity = await this.repository.findSectionCapacity(tenantId, sectionId);
-    if (!capacity) {
-      throw new BusinessException(ErrorCode.SECTION_NOT_FOUND, 'Section not found');
-    }
-    return this.withDefaultNorms(capacity);
-  }
-
-  private withDefaultNorms(capacity: SectionCapacityRecord): {
-    section: SectionCapacityRecord['section'];
-    norms: SectionStrengthNorms;
-  } {
-    return { section: capacity.section, norms: capacity.norms ?? DEFAULT_SECTION_NORMS };
-  }
-
-  private assertCapacity(capacity: SectionCapacityRecord, overrideReason?: string): void {
-    const { section, norms } = this.withDefaultNorms(capacity);
-    this.checkCapacity(section.currentStrength, norms, overrideReason);
-  }
-
-  private checkCapacity(
-    currentStrength: number,
-    norms: SectionStrengthNorms,
-    overrideReason?: string,
-  ): void {
-    if (currentStrength >= norms.hardMax) {
-      if (!overrideReason) {
-        throw new BusinessException(
-          ErrorCode.SECTION_CAPACITY_EXCEEDED,
-          `Section at hard maximum capacity (${currentStrength}/${norms.hardMax}). Provide override_reason to proceed.`,
-        );
-      }
-      this.logger.warn(`Capacity override: ${currentStrength}/${norms.hardMax}`);
-    }
   }
 }

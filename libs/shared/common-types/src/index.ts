@@ -19,6 +19,7 @@ export * from './lib/privacy-notice';
 export * from './lib/reseller-branding';
 export * from './lib/reseller-roles';
 export * from './lib/schemas/address';
+export * from './lib/section-strength';
 export * from './lib/state-machine';
 export * from './lib/state-machines';
 export * from './lib/student-import';

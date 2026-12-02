@@ -144,11 +144,12 @@ export interface ProfileWriteResult {
   strength: SectionStrengthChange[];
 }
 
-export interface PlacementResult {
-  id: string;
-  /** Null when the section was deleted before the insert. */
-  strength: SectionStrengthChange | null;
-}
+export type PlacementResult =
+  /** The section was deleted after the caller's checks. */
+  | { kind: 'section_not_found' }
+  /** The student already has a live year record in that year. */
+  | { kind: 'already_enrolled' }
+  | { kind: 'ok'; id: string; strength: SectionStrengthChange };
 
 export interface ClassChangeRecord {
   id: string;
@@ -170,9 +171,15 @@ export interface PreviousYearResultUpdate {
 }
 
 /** Rules the service applies inside the class-change transaction; each may throw to roll back. */
+/**
+ * Applied to the target section under its lock: throws when the placement is refused, else returns
+ * the reason to keep with it (null when the section had room).
+ */
+export type CapacityRule = (capacity: SectionCapacityRecord) => string | null;
+
 export interface ClassChangeRules {
   assertPlacementChanges(row: ClassChangeRecord): void;
-  assertCapacity(capacity: SectionCapacityRecord): void;
+  capacityOverride: CapacityRule;
   /** Null leaves last year's result as it is. */
   previousYearResult(
     previous: PreviousYearResultRecord,

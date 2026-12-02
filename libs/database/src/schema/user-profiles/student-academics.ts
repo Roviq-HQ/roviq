@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { foreignKey, index, jsonb, pgTable, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  check,
+  foreignKey,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import { sameTenantForeignKey, tenantColumns } from '../common/columns';
 import { promotionStatus } from '../common/enums';
 import { tenantPolicies } from '../common/rls-policies';
@@ -42,6 +52,11 @@ export const studentAcademics = pgTable(
     promotionStatus: promotionStatus('promotion_status'),
     /** Standard the student was promoted to — NULL if pending, detained, or transferred */
     promotedToStandardId: uuid('promoted_to_standard_id'),
+    /**
+     * Why the student was placed in a section already at its hard maximum, as typed by the person
+     * who placed them. NULL when the section had room.
+     */
+    capacityOverrideReason: text('capacity_override_reason'),
 
     ...tenantColumns,
   },
@@ -100,6 +115,11 @@ export const studentAcademics = pgTable(
     index('idx_student_academics_standard')
       .on(table.tenantId, table.academicYearId, table.standardId)
       .where(sql`${table.deletedAt} IS NULL`),
+
+    check(
+      'student_academics_capacity_override_reason_valid',
+      sql`${table.capacityOverrideReason} IS NULL OR (btrim(${table.capacityOverrideReason}) <> '' AND length(${table.capacityOverrideReason}) <= 500)`,
+    ),
 
     ...tenantPolicies('student_academics'),
   ],

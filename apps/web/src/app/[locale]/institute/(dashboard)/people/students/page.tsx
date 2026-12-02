@@ -1,5 +1,6 @@
 'use client';
 
+import { CAPACITY_OVERRIDE_REASON_MAX } from '@roviq/common-types';
 import type { AcademicStatus, Gender, SocialCategory } from '@roviq/graphql/generated';
 import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
@@ -42,6 +43,7 @@ import {
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DeletedRecordsButton } from '@web/components/people/deleted-records';
+import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
 import { parseISO } from 'date-fns';
 import {
@@ -1260,8 +1262,8 @@ function PromotionBadge({ student }: { student: StudentListNode }) {
  *     standard, fetched via `useSectionsForStandard`.
  *
  * The mutation is issued one-per-student via `updateStudentSection`. The
- * server enforces capacity (with optional `overrideReason`); failures here
- * are surfaced individually so the user knows exactly which student blocked.
+ * server applies the section's hard maximum (a reason, and only where the
+ * institute allows exemptions); each distinct refusal is shown after the count.
  */
 function BulkSectionChangeDialog({
   open,
@@ -1276,6 +1278,7 @@ function BulkSectionChangeDialog({
 }) {
   const t = useTranslations('students');
   const resolveI18n = useI18nField();
+  const errorCopy = useErrorCopy();
   const [updateStudentSection, { loading }] = useUpdateStudentSection();
   const [targetSectionId, setTargetSectionId] = React.useState('');
   const [overrideReason, setOverrideReason] = React.useState('');
@@ -1322,7 +1325,7 @@ function BulkSectionChangeDialog({
   const handleSubmit = async () => {
     if (!canSubmit) return;
     let succeeded = 0;
-    const failures: string[] = [];
+    const failures: unknown[] = [];
     for (const student of students) {
       if (!student.currentStudentAcademicId) continue;
       try {
@@ -1331,13 +1334,13 @@ function BulkSectionChangeDialog({
             input: {
               studentAcademicId: student.currentStudentAcademicId,
               newSectionId: targetSectionId,
-              overrideReason: overrideReason || undefined,
+              overrideReason: overrideReason.trim() || undefined,
             },
           },
         });
         succeeded += 1;
-      } catch {
-        failures.push(student.id);
+      } catch (err) {
+        failures.push(err);
       }
     }
     if (failures.length === 0) {
@@ -1345,12 +1348,11 @@ function BulkSectionChangeDialog({
       onOpenChange(false);
       onSuccess();
     } else {
-      toast.error(
-        t('bulk.changePartial', {
-          succeeded,
-          failed: failures.length,
-        }),
-      );
+      // Each refusal once, by its code: a full section says whether a reason can help.
+      const why = [...new Set(failures.map((err) => errorCopy(err)))];
+      toast.error(t('bulk.changePartial', { succeeded, failed: failures.length }), {
+        description: why.join(' '),
+      });
       // Keep dialog open so the user can see which records to fix
     }
   };
@@ -1406,6 +1408,7 @@ function BulkSectionChangeDialog({
               value={overrideReason}
               onChange={(e) => setOverrideReason(e.target.value)}
               placeholder={t('bulk.overrideReasonPlaceholder')}
+              maxLength={CAPACITY_OVERRIDE_REASON_MAX}
             />
             <p className="mt-1 text-xs text-muted-foreground">{t('bulk.overrideReasonHelp')}</p>
           </div>

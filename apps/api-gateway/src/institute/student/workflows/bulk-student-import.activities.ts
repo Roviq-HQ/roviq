@@ -21,7 +21,7 @@ import { eq } from 'drizzle-orm';
 import Papa from 'papaparse';
 import type { IdentityService } from '../../../auth/identity.service';
 import { admitStudent, findStudentRoleId } from '../repositories/admit-student';
-import { emitSectionCapacityWarning } from '../section-norms';
+import { capacityOverrideReason, emitSectionCapacityWarning } from '../section-norms';
 import type {
   BulkStudentImportActivities,
   ImportFileStore,
@@ -33,6 +33,9 @@ const logger = new Logger('BulkStudentImportActivities');
 
 export const ROW_INSERT_FAILED =
   'This student could not be created because of a system error. Import the row again or add the student by hand.';
+
+export const ROW_SECTION_FULL =
+  'This student was not created: the section is at its hard maximum, and an import cannot give the reason an exemption needs. Choose a section with room, or add the student by hand.';
 
 export const ROW_ADMISSION_NUMBERS_EXHAUSTED =
   "This student was not created: no free admission number is left in this class's series. Give the row an admission number, or ask Roviq support to change the admission number format.";
@@ -421,6 +424,8 @@ function admitRow(ctx: InsertRowContext, row: ValidatedRow, userId: string) {
         academicYearId: ctx.academicYearId,
         standardId: row.standardId ?? ctx.defaultStandardId,
         sectionId: row.sectionId ?? ctx.defaultSectionId,
+        // A file carries no reason: a full section refuses the row.
+        capacityOverride: (capacity) => capacityOverrideReason(capacity, null),
         tenantProfile: {
           ...rowName(row),
           gender: row.gender,
@@ -479,6 +484,13 @@ function rowFailure(rowNumber: number, error: unknown): RowError {
     error.code === ErrorCode.ADMISSION_NUMBER_SERIES_EXHAUSTED
   ) {
     return { rowNumber, field: 'admission_number', reason: ROW_ADMISSION_NUMBERS_EXHAUSTED };
+  }
+  if (
+    error instanceof BusinessException &&
+    (error.code === ErrorCode.SECTION_CAPACITY_EXCEEDED ||
+      error.code === ErrorCode.SECTION_EXEMPTIONS_NOT_ALLOWED)
+  ) {
+    return { rowNumber, field: 'section_id', reason: ROW_SECTION_FULL };
   }
   return { rowNumber, field: '_system', reason: ROW_INSERT_FAILED };
 }

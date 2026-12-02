@@ -1,5 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { BusinessException, DefaultRoles, ErrorCode } from '@roviq/common-types';
+import {
+  BusinessException,
+  DEFAULT_SECTION_STRENGTH_NORMS,
+  DefaultRoles,
+  ErrorCode,
+} from '@roviq/common-types';
 import { IdentityService } from '../../../auth/identity.service';
 import { InstituteSeederService } from './institute-seeder.service';
 import { InstituteSetupRepository } from './repositories/institute-setup.repository';
@@ -23,7 +28,7 @@ export interface AcademicStructureCounts {
 
 /** Board-specific section strength norms (PRD §7.3); unknown or missing boards get CBSE's. */
 const SECTION_STRENGTH_NORMS: Record<string, SectionStrengthNorms> = {
-  CBSE: { optimal: 40, hardMax: 45, exemptionAllowed: true },
+  CBSE: { ...DEFAULT_SECTION_STRENGTH_NORMS },
   BSEH: { optimal: 40, hardMax: 45, exemptionAllowed: true },
   RBSE: { optimal: 40, hardMax: 45, exemptionAllowed: true },
   ICSE: { optimal: 35, hardMax: 40, exemptionAllowed: false },

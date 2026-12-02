@@ -93,7 +93,9 @@
       "guardianLastNameRequired": "Please enter the guardian's last name",
       "guardianRelationshipRequired": "Please select the relationship",
       "guardianRequired": "Please select a guardian",
-      "guardianGone": "This guardian is no longer in the institute. Select another one."
+      "guardianGone": "This guardian is no longer in the institute. Select another one.",
+      "sectionFull": "This section is at its hard maximum. Write below why the student should join it anyway, or choose a section with room.",
+      "overrideReasonTooLong": "Keep the reason to 500 characters"
     },
     "guardianModes": {
       "NONE": "Add later",
@@ -203,9 +205,9 @@
     "selectSection": "Select a section",
     "loadingSections": "Loading sections…",
     "strength": "{count, plural, one {# enrolled} other {# enrolled}}",
-    "overrideReason": "Override reason (optional)",
+    "overrideReason": "Reason for placing over the hard maximum",
     "overrideReasonPlaceholder": "e.g. Parent transfer request",
-    "overrideReasonHelp": "Required only when the target section is at or above its hard capacity limit.",
+    "overrideReasonHelp": "Needed when the section is at its hard maximum, and accepted only if your institute allows exemptions.",
     "cancel": "Cancel",
     "apply": "Apply",
     "applying": "Applying…",

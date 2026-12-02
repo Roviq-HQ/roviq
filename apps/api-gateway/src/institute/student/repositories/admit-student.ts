@@ -15,10 +15,11 @@ import {
 } from '../../../auth/tenant-user-profile';
 import { nextAdmissionNumber, recordSuppliedAdmissionNumber } from '../admission-number.sequence';
 import { findYearAndClass, findYearAndStandard } from './class-lookup';
-import { lockSectionForPlacement, strengthChange } from './section-strength';
+import { type LockedSection, lockSectionForPlacement, strengthChange } from './section-strength';
 import type {
   AdmissionClassData,
   AdmissionClassResult,
+  CapacityRule,
   NewStudentProfileData,
   SectionStrengthChange,
 } from './types';
@@ -37,6 +38,8 @@ export interface AdmitStudentData extends Omit<AdmissionClassData, 'sectionId'> 
   admissionNumber?: string | null;
   /** Give the student the next roll number of the section in the year. */
   assignRollNumber?: boolean;
+  /** Applied to the section under its lock, before the enrolment row is written. */
+  capacityOverride: CapacityRule;
 }
 
 export type AdmitStudentResult =
@@ -70,6 +73,14 @@ export async function admitStudent(
   const roleId = await findStudentRoleId(tx, tenantId);
   if (!roleId) return { kind: 'role_not_found' };
 
+  // Before any row is written: a refusal here leaves nothing behind.
+  let placement: { locked: LockedSection; capacityOverrideReason: string | null } | null = null;
+  if (data.sectionId) {
+    const locked = await lockSectionForPlacement(tx, data.sectionId);
+    if (!locked) return { kind: 'section_not_found' };
+    placement = { locked, capacityOverrideReason: data.capacityOverride(locked) };
+  }
+
   const membershipId = await insertOrRestoreMembership(tx, {
     userId,
     tenantId,
@@ -101,8 +112,7 @@ export async function admitStudent(
   const { admissionNumber } = profile;
 
   let strength: SectionStrengthChange | null = null;
-  if (data.sectionId) {
-    const locked = await lockSectionForPlacement(tx, data.sectionId);
+  if (data.sectionId && placement) {
     const rollNumber = data.assignRollNumber
       ? await nextRollNumber(tx, tenantId, data.sectionId, data.academicYearId)
       : null;
@@ -112,11 +122,12 @@ export async function admitStudent(
       standardId: data.standardId,
       sectionId: data.sectionId,
       rollNumber,
+      capacityOverrideReason: placement.capacityOverrideReason,
       tenantId,
       createdBy: actorId,
       updatedBy: actorId,
     });
-    strength = locked && (await strengthChange(tx, locked));
+    strength = await strengthChange(tx, placement.locked);
   }
 
   return {

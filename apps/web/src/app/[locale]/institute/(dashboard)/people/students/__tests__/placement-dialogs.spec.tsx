@@ -119,6 +119,7 @@ describe('EnrolStudentDialog', () => {
   it.each([
     'STUDENT_ALREADY_ENROLLED',
     'SECTION_CAPACITY_EXCEEDED',
+    'SECTION_EXEMPTIONS_NOT_ALLOWED',
   ] as const)('should show the translated copy for %s and stay open', async (code) => {
     enrollMock.mockRejectedValue(graphQLError(code));
     const { onOpenChange, onSuccess } = renderDialog();

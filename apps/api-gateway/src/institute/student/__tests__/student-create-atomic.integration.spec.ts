@@ -330,6 +330,7 @@ describe('createStudent: one institute transaction (ROV-275)', () => {
         userId,
         actorId: inst.userId,
         ...place,
+        capacityOverride: () => null,
         tenantProfile: { firstName: { en: 'Zoya' }, lastName: null },
         profile: NEW_PROFILE,
         admissionNumber: null,

@@ -208,3 +208,4 @@ Every id these mutations take is read under the caller's institute in the write 
 | `HAS_RECORDED_ASSESSMENTS` | 422 | Cannot delete subject with assessments |
 | `STREAM_REQUIRED` | 400 | Senior secondary section needs stream |
 | `SECTION_CAPACITY_EXCEEDED` | 422 | Section at/over capacity |
+| `SECTION_EXEMPTIONS_NOT_ALLOWED` | 422 | Section at/over capacity and the institute allows no exemptions |

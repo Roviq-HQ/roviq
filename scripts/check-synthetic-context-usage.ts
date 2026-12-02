@@ -169,6 +169,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/academic-year/__tests__/rollover-section-map.integration.spec.ts',
   // ROV-322: integration fixtures (years, classes, records, groups) and the write-mode rollover.
   'apps/api-gateway/src/institute/student/__tests__/student-placement-correction.integration.spec.ts',
+  // ROV-352: integration fixtures (configs, classes, students) and the reason's CHECK as the institute role.
+  'apps/api-gateway/src/institute/student/__tests__/section-exemptions.integration.spec.ts',
   // ROV-315: integration fixtures (users, delivery rows) and the leak check over audit and notification tables.
   'apps/api-gateway/src/institute/sign-in-details/__tests__/sign-in-details.integration.spec.ts',
   // ROV-181: integration fixtures (profile, phone, identifiers, auth events) for admin user queries.

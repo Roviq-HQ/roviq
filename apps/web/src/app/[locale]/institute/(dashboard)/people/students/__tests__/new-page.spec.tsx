@@ -20,7 +20,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
-
+import errorsMessages from '../../../../../../../../messages/en/error.json';
 import baseStudentsMessages from '../../../../../../../../messages/en/students.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 
@@ -82,6 +82,7 @@ interface CreateStudentCall {
       academicYearId: string;
       standardId: string;
       sectionId: string;
+      overrideReason?: string;
       admissionDate?: string;
       admissionType?: string;
       guardian?: Record<string, unknown>;
@@ -588,6 +589,46 @@ describe('CreateStudentPage (component)', () => {
 
       expect(await screen.findByTestId('form-submit-error')).toHaveTextContent(errors.generic);
       expect(toastError).not.toHaveBeenCalled();
+    });
+
+    describe('a full section (ROV-352)', () => {
+      const refuse = (code: string) =>
+        new CombinedGraphQLErrors({
+          errors: [{ message: 'raw server text', extensions: { code } }],
+        });
+
+      it('asks for a reason after the section is found full, then sends it trimmed', async () => {
+        createStudentMock.mockRejectedValueOnce(refuse('SECTION_CAPACITY_EXCEEDED'));
+        renderPage();
+        await fillStudent();
+        expect(screen.queryByTestId(ids.newOverrideReasonInput)).not.toBeInTheDocument();
+        await submit();
+
+        expect(await screen.findByText(errors.sectionFull)).toBeInTheDocument();
+        expect(createStudentMock.mock.calls[0][0].variables.input.overrideReason).toBeUndefined();
+        await userEvent.type(screen.getByTestId(ids.newOverrideReasonInput), '  Sibling here  ');
+        await submit();
+
+        await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(2));
+        expect(createStudentMock.mock.calls[1][0].variables.input.overrideReason).toBe(
+          'Sibling here',
+        );
+        expect(toastError).not.toHaveBeenCalled();
+      });
+
+      it('shows a refusal with no exemptions under the section, with no reason field', async () => {
+        createStudentMock.mockRejectedValueOnce(refuse('SECTION_EXEMPTIONS_NOT_ALLOWED'));
+        renderPage();
+        await fillStudent();
+        await submit();
+
+        expect(
+          await screen.findByText(errorsMessages.SECTION_EXEMPTIONS_NOT_ALLOWED),
+        ).toBeInTheDocument();
+        expect(screen.queryByTestId(ids.newOverrideReasonInput)).not.toBeInTheDocument();
+        expect(screen.queryByText('raw server text')).not.toBeInTheDocument();
+        expect(pushMock).not.toHaveBeenCalled();
+      });
     });
 
     const STUDENT_ONLY: Parameters<typeof renderWithProviders>[1] = {

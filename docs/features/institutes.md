@@ -244,6 +244,7 @@ Defined in `@roviq/common-types` `ErrorCode`:
 | `SECTION_NAME_DUPLICATE` | 409 | |
 | `STREAM_REQUIRED` | 400 | Senior secondary |
 | `SECTION_CAPACITY_EXCEEDED` | 422 | |
+| `SECTION_EXEMPTIONS_NOT_ALLOWED` | 422 | |
 
 ## Code Patterns
 

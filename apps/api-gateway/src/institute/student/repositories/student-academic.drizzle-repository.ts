@@ -12,7 +12,6 @@ import {
   examsLive,
   examTermsLive,
   examTopicAssessmentsLive,
-  instituteConfigsLive,
   mkInstituteCtx,
   reportCardInstancesLive,
   sectionsLive,
@@ -39,7 +38,6 @@ import type {
   PromotionDecisionData,
   PromotionDecisionResult,
   RemoveFromYearResult,
-  SectionCapacityRecord,
   StudentAcademicHistoryRecord,
 } from './types';
 
@@ -106,18 +104,15 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
     });
   }
 
-  findSectionCapacity(tenantId: string, sectionId: string): Promise<SectionCapacityRecord | null> {
-    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), (tx) =>
-      this.readSectionCapacity(tx, sectionId),
-    );
-  }
-
   async createPlacement(
     tenantId: string,
     data: EnrolTargetData & { actorId: string },
-  ): Promise<PlacementResult | null> {
-    const result = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
+    rules: Pick<ClassChangeRules, 'capacityOverride'>,
+  ): Promise<PlacementResult> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
       const locked = await lockSectionForPlacement(tx, data.sectionId);
+      if (!locked) return { kind: 'section_not_found' };
+      const capacityOverrideReason = rules.capacityOverride(locked);
       const rows = await tx
         .insert(studentAcademics)
         .values({
@@ -125,6 +120,7 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
           academicYearId: data.academicYearId,
           standardId: data.standardId,
           sectionId: data.sectionId,
+          capacityOverrideReason,
           tenantId,
           createdBy: data.actorId,
           updatedBy: data.actorId,
@@ -134,17 +130,16 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
           where: sql`${studentAcademics.deletedAt} IS NULL`,
         })
         .returning({ id: studentAcademics.id });
-      if (!rows[0]) return null;
+      if (!rows[0]) return { kind: 'already_enrolled' };
 
-      return { id: rows[0].id, strength: locked && (await strengthChange(tx, locked)) };
+      return { kind: 'ok', id: rows[0].id, strength: await strengthChange(tx, locked) };
     });
-    return result;
   }
 
   changeSection(
     tenantId: string,
     data: ChangeSectionData,
-    rules: Pick<ClassChangeRules, 'assertCapacity'>,
+    rules: Pick<ClassChangeRules, 'capacityOverride'>,
   ): Promise<ChangeSectionResult> {
     return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
       // The placement row first, then the sections: the same order as every other placement write.
@@ -161,11 +156,11 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
 
       const locked = await lockSectionForPlacement(tx, data.sectionId, [row.sectionId]);
       if (!locked) return { kind: 'section_not_found' };
-      rules.assertCapacity(locked);
+      const capacityOverrideReason = rules.capacityOverride(locked);
 
       await tx
         .update(studentAcademics)
-        .set({ sectionId: data.sectionId, updatedBy: data.actorId })
+        .set({ sectionId: data.sectionId, capacityOverrideReason, updatedBy: data.actorId })
         .where(eq(studentAcademics.id, row.id));
       return { kind: 'ok', row, strength: await strengthChange(tx, locked) };
     });
@@ -192,13 +187,14 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
 
       const locked = await lockSectionForPlacement(tx, data.sectionId, [row.sectionId]);
       if (!locked) return { kind: 'section_not_found' };
-      rules.assertCapacity(locked);
+      const capacityOverrideReason = rules.capacityOverride(locked);
 
       await tx
         .update(studentAcademics)
         .set({
           standardId: data.standardId,
           sectionId: data.sectionId,
+          capacityOverrideReason,
           updatedBy: data.actorId,
           updatedAt: new Date(),
           version: sql`${studentAcademics.version} + 1`,
@@ -435,28 +431,5 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
         .where(inArray(studentAcademics.id, data.ids));
       return { kind: 'ok', updated: rows.length };
     });
-  }
-
-  private async readSectionCapacity(
-    tx: DrizzleDB,
-    sectionId: string,
-  ): Promise<SectionCapacityRecord | null> {
-    const sectionRows = await tx
-      .select({
-        currentStrength: sectionsLive.currentStrength,
-        capacity: sectionsLive.capacity,
-      })
-      .from(sectionsLive)
-      .where(eq(sectionsLive.id, sectionId))
-      .limit(1);
-
-    if (sectionRows.length === 0) return null;
-
-    const configRows = await tx
-      .select({ sectionStrengthNorms: instituteConfigsLive.sectionStrengthNorms })
-      .from(instituteConfigsLive)
-      .limit(1);
-
-    return { section: sectionRows[0], norms: configRows[0]?.sectionStrengthNorms ?? null };
   }
 }

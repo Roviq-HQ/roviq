@@ -629,6 +629,7 @@ describe('createStudent with a guardian (ROV-203)', () => {
             userId,
             actorId: inst.userId,
             ...place,
+            capacityOverride: () => null,
             tenantProfile: { firstName: { en: 'Zoya' } },
             profile: NEW_PROFILE,
           },

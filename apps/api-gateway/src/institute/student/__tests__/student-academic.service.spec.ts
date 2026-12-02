@@ -67,22 +67,40 @@ describe('StudentAcademicService (unit)', () => {
     service = new StudentAcademicService(repository, eventBus);
   });
 
+  /** The repository applies the capacity rule to the section it locked, then inserts. */
+  function enrolInto(section: SectionCapacityRecord, strength = change(39, 40)) {
+    repository.createPlacement.mockImplementation(async (_tenantId, _data, rules) => {
+      rules.capacityOverride(section);
+      return { kind: 'ok', id: 'sa-1', strength };
+    });
+  }
+
   describe('enroll', () => {
     beforeEach(() => {
       repository.checkEnrolTarget.mockResolvedValue({ kind: 'ok' });
     });
 
+    it.each([
+      ['section_not_found', ErrorCode.SECTION_NOT_FOUND],
+      ['already_enrolled', ErrorCode.STUDENT_ALREADY_ENROLLED],
+    ] as const)('answers %s with %s and emits nothing', async (kind, code) => {
+      repository.createPlacement.mockResolvedValue({ kind });
+
+      await expect(service.enroll(ENROL_INPUT)).rejects.toMatchObject({ code });
+      expect(eventBus.emit).not.toHaveBeenCalled();
+    });
+
     it('throws SECTION_CAPACITY_EXCEEDED when section is at hardMax and no overrideReason', async () => {
-      repository.findSectionCapacity.mockResolvedValue(capacity(45, 45));
+      enrolInto(capacity(45, 45));
 
       await expect(service.enroll(ENROL_INPUT)).rejects.toMatchObject({
         code: ErrorCode.SECTION_CAPACITY_EXCEEDED,
       });
-      expect(repository.createPlacement).not.toHaveBeenCalled();
+      expect(eventBus.emit).not.toHaveBeenCalled();
     });
 
     it('rejects for capacity overflow', async () => {
-      repository.findSectionCapacity.mockResolvedValue(capacity(50, 45));
+      enrolInto(capacity(50, 45));
 
       await expect(service.enroll(ENROL_INPUT)).rejects.toMatchObject({
         code: ErrorCode.SECTION_CAPACITY_EXCEEDED,
@@ -90,8 +108,7 @@ describe('StudentAcademicService (unit)', () => {
     });
 
     it('succeeds past capacity when overrideReason is provided', async () => {
-      repository.findSectionCapacity.mockResolvedValue(capacity(45, 45));
-      repository.createPlacement.mockResolvedValue({ id: 'sa-1', strength: change(45, 46) });
+      enrolInto(capacity(45, 45), change(45, 46));
 
       const result = await service.enroll({
         ...ENROL_INPUT,
@@ -103,10 +120,11 @@ describe('StudentAcademicService (unit)', () => {
         ...ENROL_INPUT,
         overrideReason: 'RTE admission requires seat',
       });
-      expect(repository.createPlacement).toHaveBeenCalledWith('tenant-1', {
-        ...ENROL_INPUT,
-        actorId: 'user-1',
-      });
+      expect(repository.createPlacement).toHaveBeenCalledWith(
+        'tenant-1',
+        { ...ENROL_INPUT, actorId: 'user-1' },
+        expect.anything(),
+      );
       // Already past optimal (45 ≥ 40) before this placement: the warning went out on the crossing.
       expect(eventBus.emit).not.toHaveBeenCalledWith('SECTION.capacity_warning', expect.anything());
       expect(eventBus.emit).toHaveBeenCalledWith('STUDENT.enrolled', {
@@ -123,11 +141,10 @@ describe('StudentAcademicService (unit)', () => {
 
     beforeEach(() => {
       repository.checkEnrolTarget.mockResolvedValue({ kind: 'ok' });
-      repository.findSectionCapacity.mockResolvedValue(capacity(39, 45));
     });
 
     it('warns when a placement takes the section to its optimal strength', async () => {
-      repository.createPlacement.mockResolvedValue({ id: 'sa-1', strength: change(39, 40) });
+      enrolInto(capacity(39, 45), change(39, 40));
       await service.enroll(ENROL_INPUT);
       expect(eventBus.emit).toHaveBeenCalledWith('SECTION.capacity_warning', WARNING);
       expect(eventBus.emit).toHaveBeenCalledWith('NOTIFICATION.section.capacity_warning', WARNING);
@@ -135,14 +152,11 @@ describe('StudentAcademicService (unit)', () => {
 
     it('does not warn below the optimal strength or after it was already reached', async () => {
       for (const before of [10, 38, 40, 41]) {
-        repository.createPlacement.mockResolvedValue({
-          id: 'sa-1',
-          strength: change(before, before + 1),
-        });
+        enrolInto(capacity(before, 45), change(before, before + 1));
         await service.enroll(ENROL_INPUT);
       }
       // A student who is not ENROLLED leaves the count where it was.
-      repository.createPlacement.mockResolvedValue({ id: 'sa-1', strength: change(39, 39) });
+      enrolInto(capacity(39, 45), change(39, 39));
       await service.enroll(ENROL_INPUT);
       expect(eventBus.emit).not.toHaveBeenCalledWith('SECTION.capacity_warning', expect.anything());
       expect(eventBus.emit).not.toHaveBeenCalledWith(
@@ -159,7 +173,7 @@ describe('StudentAcademicService (unit)', () => {
 
     it('warns when a class change takes the new section to its optimal strength', async () => {
       repository.changeClass.mockImplementation(async (_tenantId, _data, rules) => {
-        rules.assertCapacity(capacity(39, 45));
+        rules.capacityOverride(capacity(39, 45));
         return {
           kind: 'ok',
           row: {
@@ -182,7 +196,7 @@ describe('StudentAcademicService (unit)', () => {
 
     it('does not warn when a class change is refused for capacity', async () => {
       repository.changeClass.mockImplementation(async (_tenantId, _data, rules) => {
-        rules.assertCapacity(capacity(45, 45));
+        rules.capacityOverride(capacity(45, 45));
         return { kind: 'academic_not_found' };
       });
       await expect(
@@ -204,7 +218,7 @@ describe('StudentAcademicService (unit)', () => {
   describe('changeSection', () => {
     it('throws SECTION_CAPACITY_EXCEEDED when the target section is full', async () => {
       repository.changeSection.mockImplementation(async (_tenantId, _data, rules) => {
-        rules.assertCapacity(capacity(45, 45));
+        rules.capacityOverride(capacity(45, 45));
         return sectionChanged('sec-old', change(45, 46));
       });
 

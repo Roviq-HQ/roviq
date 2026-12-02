@@ -84,13 +84,29 @@ export const instituteConfigHelp = defineFieldHelp('instituteSettings.config', {
   hardMax: {
     title: { en: 'Hard maximum', hi: 'अधिकतम सीमा' },
     body: {
-      en: 'When a section has this many students, adding one more needs a written reason.',
-      hi: 'जब किसी सेक्शन में इतने स्टूडेंट हो जाएँ, तो एक और जोड़ने के लिए लिखकर कारण देना होता है।',
+      en: 'When a section has this many students, one more joins it only with a written reason, and only if exemptions are allowed.',
+      hi: 'जब किसी सेक्शन में इतने स्टूडेंट हो जाएँ, तो एक और स्टूडेंट सिर्फ़ लिखकर कारण देने पर जुड़ता है, और वह भी तभी जब छूट की इजाज़त हो।',
     },
     points: [
       {
-        en: 'This applies to enrolling a student into the section or moving a student into it.',
-        hi: 'यह स्टूडेंट को सेक्शन में एनरोल करने या उसमें भेजने, दोनों पर लागू है।',
+        en: "This applies to adding a student, enrolling one, moving one into the section and changing a student's class.",
+        hi: 'यह स्टूडेंट जोड़ने, एनरोल करने, सेक्शन में भेजने और क्लास बदलने, सब पर लागू है।',
+      },
+      {
+        en: 'The reason is kept with the student’s place in the section.',
+        hi: 'कारण उस सेक्शन में स्टूडेंट की जगह के साथ सेव रहता है।',
+      },
+      {
+        en: 'An import gives no reason, so its rows for a full section are not created.',
+        hi: 'इम्पोर्ट में कारण नहीं होता, इसलिए भरे हुए सेक्शन वाली उसकी लाइनें नहीं बनतीं।',
+      },
+      {
+        en: 'A student admitted from an approved application joins the section even when it is full.',
+        hi: 'मंज़ूर हुई एप्लीकेशन से एडमिशन वाला स्टूडेंट भरे हुए सेक्शन में भी जुड़ जाता है।',
+      },
+      {
+        en: 'A student whose status goes back to Enrolled keeps their place in the section, even when it is full.',
+        hi: 'जिस स्टूडेंट का स्टेटस फिर से एनरोल्ड होता है, उसकी सेक्शन में जगह बनी रहती है, सेक्शन भरा हो तब भी।',
       },
       {
         en: 'Year-end promotion also plans sections up to this number.',
@@ -101,17 +117,17 @@ export const instituteConfigHelp = defineFieldHelp('instituteSettings.config', {
   exemptionAllowed: {
     title: { en: 'Allow exemptions', hi: 'छूट की इजाज़त दें' },
     body: {
-      en: 'Whether a full section may take more students when a reason is given.',
-      hi: 'कारण देने पर भरा हुआ सेक्शन और स्टूडेंट ले सकता है या नहीं।',
+      en: 'Whether a section at its hard maximum may take one more student when a reason is given.',
+      hi: 'अधिकतम सीमा पर पहुँचा सेक्शन कारण देने पर एक और स्टूडेंट ले सकता है या नहीं।',
     },
     points: [
       {
-        en: 'It is saved with your settings, but enrolment does not read it.',
-        hi: 'यह आपकी सेटिंग्स के साथ सेव होता है, पर एनरोलमेंट इसे नहीं पढ़ता।',
+        en: 'On: the person placing the student writes why, and the reason is kept.',
+        hi: 'चालू: स्टूडेंट को रखने वाला कारण लिखता है, और कारण सेव रहता है।',
       },
       {
-        en: 'A full section accepts a student with a reason either way.',
-        hi: 'भरा हुआ सेक्शन दोनों हाल में कारण देने पर स्टूडेंट ले लेता है।',
+        en: 'Off: a full section takes no more students, with or without a reason. Choose a section with room, or raise the hard maximum.',
+        hi: 'बंद: भरा हुआ सेक्शन कोई और स्टूडेंट नहीं लेता, कारण हो या न हो। जगह वाला सेक्शन चुनें, या अधिकतम सीमा बढ़ाएँ।',
       },
     ],
   },

@@ -1,0 +1,5 @@
+-- ROV-352: a placement over a section's hard maximum keeps the reason typed for it.
+DROP VIEW "student_academics_live";--> statement-breakpoint
+ALTER TABLE "student_academics" ADD COLUMN "capacity_override_reason" text;--> statement-breakpoint
+ALTER TABLE "student_academics" ADD CONSTRAINT "student_academics_capacity_override_reason_valid" CHECK ("capacity_override_reason" IS NULL OR (btrim("capacity_override_reason") <> '' AND length("capacity_override_reason") <= 500));--> statement-breakpoint
+CREATE VIEW "student_academics_live" WITH (security_invoker = true) AS (select "id", "student_profile_id", "academic_year_id", "standard_id", "section_id", "roll_number", "house_id", "route_id", "class_roles", "promotion_status", "promoted_to_standard_id", "capacity_override_reason", "tenant_id", "created_at", "updated_at", "created_by", "updated_by", "deleted_at", "deleted_by", "version" from "student_academics" where ("student_academics"."deleted_at" is null));
