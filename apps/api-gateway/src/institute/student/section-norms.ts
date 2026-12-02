@@ -1,4 +1,9 @@
-import { BusinessException, DEFAULT_SECTION_STRENGTH_NORMS, ErrorCode } from '@roviq/common-types';
+import {
+  BusinessException,
+  CAPACITY_OVERRIDE_REASON_MAX,
+  DEFAULT_SECTION_STRENGTH_NORMS,
+  ErrorCode,
+} from '@roviq/common-types';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import type {
   SectionCapacityRecord,
@@ -32,6 +37,13 @@ export function capacityOverrideReason(
     throw new BusinessException(
       ErrorCode.SECTION_CAPACITY_EXCEEDED,
       `Section at hard maximum capacity (${currentStrength}/${norms.hardMax}). Provide override_reason to proceed.`,
+    );
+  }
+  // Code points, as the column's CHECK counts; `@MaxLength` skips variation selectors.
+  if ([...reason].length > CAPACITY_OVERRIDE_REASON_MAX) {
+    throw new BusinessException(
+      ErrorCode.VALIDATION_FAILED,
+      `Reason must be at most ${CAPACITY_OVERRIDE_REASON_MAX} characters`,
     );
   }
   return reason;

@@ -1,6 +1,7 @@
 import { Field, ID, InputType, PickType } from '@nestjs/graphql';
 import {
   AdmissionType,
+  CAPACITY_OVERRIDE_REASON_MAX,
   Gender,
   GuardianRelationship,
   MinorityType,
@@ -130,7 +131,7 @@ export class CreateStudentInput {
   @Field({ nullable: true, description: OVERRIDE_REASON_DESCRIPTION })
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(CAPACITY_OVERRIDE_REASON_MAX)
   overrideReason?: string;
 
   @Field(() => ID, { description: 'Academic year for enrollment' })

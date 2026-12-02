@@ -84,7 +84,10 @@ export class StudentAcademicService {
       },
       { capacityOverride: (capacity) => capacityOverrideReason(capacity, input.overrideReason) },
     );
-    if (!result) {
+    if (result.kind === 'section_not_found') {
+      throw new BusinessException(ErrorCode.SECTION_NOT_FOUND, 'Section not found');
+    }
+    if (result.kind === 'already_enrolled') {
       throw new BusinessException(
         ErrorCode.STUDENT_ALREADY_ENROLLED,
         'Student is already enrolled in this academic year',

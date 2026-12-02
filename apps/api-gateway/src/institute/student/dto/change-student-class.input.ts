@@ -1,4 +1,5 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
+import { CAPACITY_OVERRIDE_REASON_MAX } from '@roviq/common-types';
 import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { OVERRIDE_REASON_DESCRIPTION } from './enroll-student.input';
 
@@ -22,6 +23,6 @@ export class ChangeStudentClassInput {
   @Field({ nullable: true, description: OVERRIDE_REASON_DESCRIPTION })
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(CAPACITY_OVERRIDE_REASON_MAX)
   overrideReason?: string;
 }

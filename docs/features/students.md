@@ -210,10 +210,19 @@ that already has that many `ENROLLED` students, on the strength read under the s
   into a section with room stores NULL, also when it moves a student out of a full one.
 
 `enrollStudent`, `updateStudentSection`, `changeStudentClass` and `createStudent` take the reason;
-the new-student form asks for it only after the first refusal. Bulk import has no reason, so a row
-for a full section is refused (`field: 'section_id'`). The admission workflow runs after the
-application was approved, with nobody to answer, and places the student without the rule. The
-year rollover never applies it (above).
+the new-student form asks for it only after the first refusal, and the bulk section change sends
+one reason for every selected student and lists each distinct refusal after the count. A reason
+longer than 500 code points is `VALIDATION_FAILED`. Bulk import has no reason, so a row for a full
+section is refused (`field: 'section_id'`).
+
+Three paths do not apply the rule:
+
+- the admission workflow runs after the application was approved, with nobody to answer, and
+  places the student;
+- the year rollover never blocks an activation (above);
+- a status change back to `ENROLLED` (`transitionStudentStatus`, `updateStudent` with
+  `academicStatus`) counts the student again in the section they already hold, even past the hard
+  maximum: refusing would leave them without a place. No reason is stored.
 
 ## Section capacity warning
 

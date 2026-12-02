@@ -71,13 +71,23 @@ describe('StudentAcademicService (unit)', () => {
   function enrolInto(section: SectionCapacityRecord, strength = change(39, 40)) {
     repository.createPlacement.mockImplementation(async (_tenantId, _data, rules) => {
       rules.capacityOverride(section);
-      return { id: 'sa-1', strength };
+      return { kind: 'ok', id: 'sa-1', strength };
     });
   }
 
   describe('enroll', () => {
     beforeEach(() => {
       repository.checkEnrolTarget.mockResolvedValue({ kind: 'ok' });
+    });
+
+    it.each([
+      ['section_not_found', ErrorCode.SECTION_NOT_FOUND],
+      ['already_enrolled', ErrorCode.STUDENT_ALREADY_ENROLLED],
+    ] as const)('answers %s with %s and emits nothing', async (kind, code) => {
+      repository.createPlacement.mockResolvedValue({ kind });
+
+      await expect(service.enroll(ENROL_INPUT)).rejects.toMatchObject({ code });
+      expect(eventBus.emit).not.toHaveBeenCalled();
     });
 
     it('throws SECTION_CAPACITY_EXCEEDED when section is at hardMax and no overrideReason', async () => {

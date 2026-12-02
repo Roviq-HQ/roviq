@@ -108,10 +108,11 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
     tenantId: string,
     data: EnrolTargetData & { actorId: string },
     rules: Pick<ClassChangeRules, 'capacityOverride'>,
-  ): Promise<PlacementResult | null> {
-    const result = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
+  ): Promise<PlacementResult> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
       const locked = await lockSectionForPlacement(tx, data.sectionId);
-      const capacityOverrideReason = locked ? rules.capacityOverride(locked) : null;
+      if (!locked) return { kind: 'section_not_found' };
+      const capacityOverrideReason = rules.capacityOverride(locked);
       const rows = await tx
         .insert(studentAcademics)
         .values({
@@ -129,11 +130,10 @@ export class StudentAcademicDrizzleRepository extends StudentAcademicRepository 
           where: sql`${studentAcademics.deletedAt} IS NULL`,
         })
         .returning({ id: studentAcademics.id });
-      if (!rows[0]) return null;
+      if (!rows[0]) return { kind: 'already_enrolled' };
 
-      return { id: rows[0].id, strength: locked && (await strengthChange(tx, locked)) };
+      return { kind: 'ok', id: rows[0].id, strength: await strengthChange(tx, locked) };
     });
-    return result;
   }
 
   changeSection(

@@ -144,11 +144,12 @@ export interface ProfileWriteResult {
   strength: SectionStrengthChange[];
 }
 
-export interface PlacementResult {
-  id: string;
-  /** Null when the section was deleted before the insert. */
-  strength: SectionStrengthChange | null;
-}
+export type PlacementResult =
+  /** The section was deleted after the caller's checks. */
+  | { kind: 'section_not_found' }
+  /** The student already has a live year record in that year. */
+  | { kind: 'already_enrolled' }
+  | { kind: 'ok'; id: string; strength: SectionStrengthChange };
 
 export interface ClassChangeRecord {
   id: string;

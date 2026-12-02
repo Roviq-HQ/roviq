@@ -105,6 +105,10 @@ export const instituteConfigHelp = defineFieldHelp('instituteSettings.config', {
         hi: 'मंज़ूर हुई एप्लीकेशन से एडमिशन वाला स्टूडेंट भरे हुए सेक्शन में भी जुड़ जाता है।',
       },
       {
+        en: 'A student whose status goes back to Enrolled keeps their place in the section, even when it is full.',
+        hi: 'जिस स्टूडेंट का स्टेटस फिर से एनरोल्ड होता है, उसकी सेक्शन में जगह बनी रहती है, सेक्शन भरा हो तब भी।',
+      },
+      {
         en: 'Year-end promotion also plans sections up to this number.',
         hi: 'साल के आखिर का प्रमोशन भी सेक्शन इसी संख्या तक भरता है।',
       },

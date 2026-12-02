@@ -5,6 +5,8 @@
  * page's own rendering + CASL gate + bulk-action-bar behavior. Real Apollo
  * wiring is covered by integration + e2e specs.
  */
+
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import type { RawRuleOf } from '@casl/ability';
 import type { AppAbility } from '@roviq/common-types';
 import { AcademicStatus, Gender, PromotionStatus, SocialCategory } from '@roviq/common-types';
@@ -12,6 +14,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import errorsEn from '../../../../../../../../messages/en/error.json';
 import messagesEn from '../../../../../../../../messages/en/students.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 
@@ -58,6 +61,12 @@ vi.mock('nuqs', () => {
   };
 });
 
+const { updateSectionMock, toastError } = vi.hoisted(() => ({
+  updateSectionMock: vi.fn(),
+  toastError: vi.fn(),
+}));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: toastError } }));
+
 // ── use-students hook mock ────────────────────────────────
 const mockStudent = {
   id: 'stu-1',
@@ -102,10 +111,14 @@ vi.mock('../use-students', () => ({
   useStudentsInTenantUpdated: vi.fn(),
   useAcademicYearsForStudents: () => ({ data: { academicYears: [] } }),
   useStandardsForYear: () => ({ data: { standards: [] } }),
-  useSectionsForStandard: () => ({ data: { sections: [] } }),
+  useSectionsForStandard: () => ({
+    data: {
+      sections: [{ id: 'sec-2', name: { en: 'B' }, displayLabel: '5-B', currentStrength: 45 }],
+    },
+  }),
   useStudentsExport: () => [vi.fn(async () => ({ data: undefined })), { loading: false }],
   useUpdateStudentAcademic: () => [vi.fn(), { loading: false }],
-  useUpdateStudentSection: () => [vi.fn(), { loading: false }],
+  useUpdateStudentSection: () => [updateSectionMock, { loading: false }],
   useSetPromotionDecisions: () => [vi.fn(), { loading: false }],
 }));
 
@@ -195,5 +208,33 @@ describe('StudentsPage (component)', () => {
 
     expect(await screen.findByText(messagesEn.bulk.clearSelection)).toBeInTheDocument();
     expect(screen.queryByTestId(testIds.instituteStudents.bulkYearEndBtn)).toBeNull();
+  });
+
+  it('says why each bulk section change was refused, by its code (ROV-352)', async () => {
+    updateSectionMock.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [
+          { message: 'raw server text', extensions: { code: 'SECTION_EXEMPTIONS_NOT_ALLOWED' } },
+        ],
+      }),
+    );
+    renderPage([{ action: ['read', 'update'], subject: 'Student' }]);
+    await userEvent.click(screen.getAllByRole('checkbox', { name: messagesEn.bulk.selectRow })[0]);
+    await userEvent.click(
+      await screen.findByRole('button', { name: messagesEn.bulk.changeSection }),
+    );
+
+    expect(screen.getByLabelText(messagesEn.bulk.overrideReason)).toHaveAttribute(
+      'maxLength',
+      '500',
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: messagesEn.bulk.targetSection }));
+    await userEvent.click(await screen.findByRole('option', { name: /5-B/ }));
+    await userEvent.click(screen.getByRole('button', { name: messagesEn.bulk.apply }));
+
+    await vi.waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
+    expect(toastError.mock.calls[0][1]).toEqual({
+      description: errorsEn.SECTION_EXEMPTIONS_NOT_ALLOWED,
+    });
   });
 });

@@ -25,15 +25,14 @@ export abstract class StudentAcademicRepository {
    */
   abstract checkEnrolTarget(tenantId: string, data: EnrolTargetData): Promise<EnrolTargetResult>;
   /**
-   * Null when the year record is already placed (live row for the same student and year). The
-   * section is locked for the capacity rule and the insert, so the strength change is this
+   * The section is locked for the capacity rule and the insert, so the strength change is this
    * placement's own.
    */
   abstract createPlacement(
     tenantId: string,
     data: EnrolTargetData & { actorId: string },
     rules: Pick<ClassChangeRules, 'capacityOverride'>,
-  ): Promise<PlacementResult | null>;
+  ): Promise<PlacementResult>;
   /** Moves the year record to another section of its own class, in one transaction. */
   abstract changeSection(
     tenantId: string,

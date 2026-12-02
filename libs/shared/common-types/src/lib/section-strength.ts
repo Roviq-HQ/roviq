@@ -7,3 +7,9 @@ export const DEFAULT_SECTION_STRENGTH_NORMS = {
   hardMax: 45,
   exemptionAllowed: true,
 } as const;
+
+/**
+ * Longest reason kept for placing a student in a section at its hard maximum, in code points,
+ * as PostgreSQL's `length()` counts them in the column's CHECK.
+ */
+export const CAPACITY_OVERRIDE_REASON_MAX = 500;

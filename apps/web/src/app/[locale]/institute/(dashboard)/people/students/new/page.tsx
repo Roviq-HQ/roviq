@@ -1,6 +1,11 @@
 'use client';
 
-import { ADMISSION_TYPE_VALUES, GENDER_VALUES, SOCIAL_CATEGORY_VALUES } from '@roviq/common-types';
+import {
+  ADMISSION_TYPE_VALUES,
+  CAPACITY_OVERRIDE_REASON_MAX,
+  GENDER_VALUES,
+  SOCIAL_CATEGORY_VALUES,
+} from '@roviq/common-types';
 import { extractGraphQLErrorCode } from '@roviq/graphql';
 import { useI18nField, useInstituteLocales, useRouter, zodValidator } from '@roviq/i18n';
 import {
@@ -146,6 +151,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
           return;
         }
         if (code === 'SECTION_EXEMPTIONS_NOT_ALLOWED') {
+          setFullSectionId(null);
           setServerFieldError(form, 'sectionId', errorCopy(err));
           return;
         }
@@ -379,7 +385,7 @@ function StudentForm({ years }: { years: readonly AcademicYearNode[] }) {
                     label={t('placement.overrideReasonLabel')}
                     description={t('placement.overrideReasonHelp')}
                     rows={2}
-                    maxLength={500}
+                    maxLength={CAPACITY_OVERRIDE_REASON_MAX}
                     testId={instituteStudents.newOverrideReasonInput}
                   />
                 )}

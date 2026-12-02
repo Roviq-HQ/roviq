@@ -62,12 +62,18 @@ export class SectionStrengthNormsInput {
   @Min(1)
   optimal!: number;
 
-  @Field(() => Float, { description: 'Absolute max students (with exemption)' })
+  @Field(() => Float, {
+    description:
+      'Students a section holds before one more needs a reason (and exemptions to be allowed)',
+  })
   @IsNumber()
   @Min(1)
   hardMax!: number;
 
-  @Field({ description: 'Whether the hard max can be exceeded with principal approval' })
+  @Field({
+    description:
+      'Whether a section at its hard maximum takes one more student when the person placing them gives a reason',
+  })
   @IsBoolean()
   exemptionAllowed!: boolean;
 }

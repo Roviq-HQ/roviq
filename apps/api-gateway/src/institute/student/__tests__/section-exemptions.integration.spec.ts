@@ -179,7 +179,10 @@ describe('Section exemptions (ROV-352, integration)', () => {
     return fixture;
   }
 
-  function addStudent(fixture: Fixture): Promise<string> {
+  function addStudent(
+    fixture: Fixture,
+    academicStatus: AcademicStatus = AcademicStatus.ENROLLED,
+  ): Promise<string> {
     const { tenantId } = fixture.inst;
     return asAdmin(async (tx) => {
       const suffix = randomUUID().slice(0, 8);
@@ -212,7 +215,7 @@ describe('Section exemptions (ROV-352, integration)', () => {
           admissionNumber: `EX-${suffix}`,
           admissionDate: '2026-04-01',
           admissionType: AdmissionType.NEW,
-          academicStatus: AcademicStatus.ENROLLED,
+          academicStatus,
           socialCategory: SocialCategory.GENERAL,
           ...BY,
         })
@@ -259,6 +262,15 @@ describe('Section exemptions (ROV-352, integration)', () => {
         })
         .returning({ id: sections.id });
       return row.id;
+    });
+
+  const strengthOf = (sectionId: string) =>
+    asAdmin(async (tx) => {
+      const [row] = await tx
+        .select({ strength: sections.currentStrength })
+        .from(sections)
+        .where(eq(sections.id, sectionId));
+      return row.strength;
     });
 
   /** Every live placement of the institute, with its stored reason. */
@@ -458,16 +470,17 @@ describe('Section exemptions (ROV-352, integration)', () => {
       expect(await reasonOf(on, created.id)).toBe('RTE seat');
     });
 
-    it('should refuse a reason longer than 500 characters', async () => {
+    it.each([
+      ['501 characters', 'x'.repeat(501)],
+      // `@MaxLength` does not count U+FE0F; PostgreSQL's length() does: 600 code points.
+      ['600 code points with variation selectors', 'x\uFE0F'.repeat(300)],
+    ])('should refuse a reason of %s with VALIDATION_FAILED', async (_, overrideReason) => {
       const student = await addStudent(on);
       const before = await placements(on);
 
-      const res = await send(on, ENROLL, {
-        ...enrolInput(on, student, on.full),
-        overrideReason: 'x'.repeat(501),
-      });
+      const res = await send(on, ENROLL, { ...enrolInput(on, student, on.full), overrideReason });
 
-      expect(res.errors).toBeDefined();
+      expect(codeOf(res)).toBe(ErrorCode.VALIDATION_FAILED);
       expect(await placements(on)).toEqual(before);
     });
   });
@@ -490,6 +503,49 @@ describe('Section exemptions (ROV-352, integration)', () => {
       });
       expect(res.errors).toBeUndefined();
       expect(await reasonOf(fixture, student)).toBe('Sibling in this section');
+    });
+  });
+
+  describe('concurrent placements', () => {
+    it('should place exactly one of two enrolments racing for the last seat', async () => {
+      const sectionId = await emptySection(on);
+      const [a, b] = [await addStudent(on), await addStudent(on)];
+
+      const responses = await Promise.all([
+        send(on, ENROLL, enrolInput(on, a, sectionId)),
+        send(on, ENROLL, enrolInput(on, b, sectionId)),
+      ]);
+
+      expect(responses.map(codeOf).sort()).toEqual([
+        ErrorCode.SECTION_CAPACITY_EXCEEDED,
+        undefined,
+      ]);
+      expect(await strengthOf(sectionId)).toBe(1);
+    });
+  });
+
+  describe('a student counted again in their own section', () => {
+    it('should let a suspended student return to a full section with no reason, exemptions off', async () => {
+      const student = await addStudent(off, AcademicStatus.SUSPENDED);
+      await place(off, student, off.class1, off.full);
+      const before = await strengthOf(off.full);
+
+      const res = await gqlRequest<{ transitionStudentStatus: { academicStatus: string } }>(
+        result.httpServer,
+        {
+          query: `mutation Back($id: ID!) {
+            transitionStudentStatus(id: $id, newStatus: ENROLLED) { academicStatus }
+          }`,
+          variables: { id: student },
+          token: off.token,
+        },
+      );
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.transitionStudentStatus.academicStatus).toBe(AcademicStatus.ENROLLED);
+      // The seat was already theirs: the section goes past its hard maximum and no reason is kept.
+      expect(await strengthOf(off.full)).toBe(before + 1);
+      expect(await reasonOf(off, student)).toBeNull();
     });
   });
 
