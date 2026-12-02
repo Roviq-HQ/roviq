@@ -47,7 +47,15 @@ describe('institute status change (integration)', () => {
 
   const setStatus = (id: string, status: Status) =>
     withAdmin(app.db, mkAdminCtx(ORIGIN), (tx) =>
-      tx.update(institutes).set({ status, setupStatus: 'COMPLETED' }).where(eq(institutes.id, id)),
+      tx
+        .update(institutes)
+        // A suspended fixture is the reseller's, so the reseller may lift it.
+        .set({
+          status,
+          setupStatus: 'COMPLETED',
+          suspensionSource: status === 'SUSPENDED' ? 'RESELLER' : null,
+        })
+        .where(eq(institutes.id, id)),
     );
 
   const statusOf = (id: string) =>
@@ -74,7 +82,7 @@ describe('institute status change (integration)', () => {
           }),
     });
 
-  type Write = 'updateStatus' | 'suspend';
+  type Write = 'updateStatus' | 'suspend' | 'liftSuspension';
   const OPERATIONS: [string, Status, Status, Status, Write][] = [
     // operation, read, set meanwhile, written by the operation, repository method that writes
     ['adminApproveInstitute', 'PENDING_APPROVAL', 'REJECTED', 'PENDING', 'updateStatus'],
@@ -82,7 +90,7 @@ describe('institute status change (integration)', () => {
     ['adminDeactivateInstitute', 'ACTIVE', 'SUSPENDED', 'INACTIVE', 'updateStatus'],
     ['adminSuspendInstitute', 'ACTIVE', 'INACTIVE', 'SUSPENDED', 'suspend'],
     ['resellerSuspendInstitute', 'ACTIVE', 'INACTIVE', 'SUSPENDED', 'suspend'],
-    ['resellerReactivateInstitute', 'SUSPENDED', 'INACTIVE', 'ACTIVE', 'updateStatus'],
+    ['resellerReactivateInstitute', 'SUSPENDED', 'INACTIVE', 'ACTIVE', 'liftSuspension'],
   ];
 
   it.each(

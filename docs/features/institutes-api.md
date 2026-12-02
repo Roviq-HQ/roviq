@@ -50,7 +50,7 @@ Every GraphQL operation, event and error code of the institute domain. The model
 |----------|------|------|---------|
 | `resellerCreateInstituteRequest(input)` | `create:Institute` | full_management | `InstituteModel` |
 | `resellerSuspendInstitute(id, reason?)` | `suspend:Institute` | full_management | `InstituteModel` |
-| `resellerReactivateInstitute(id)` | `activate:Institute` | full_management | `InstituteModel` |
+| `resellerReactivateInstitute(id)` | `activate:Institute` | full_management; lifts only a suspension the reseller set | `InstituteModel` |
 | `resellerCreateInstituteGroup(input)` | `create:InstituteGroup` | full_management | `InstituteGroupModel` (owned by the caller's reseller) |
 | `resellerAddInstituteToGroup(instituteId, groupId)` / `resellerRemoveInstituteFromGroup(instituteId)` | `manage:InstituteGroup` | full_management | `Boolean` — own institutes into own groups only |
 

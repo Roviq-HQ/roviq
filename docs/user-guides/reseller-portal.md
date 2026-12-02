@@ -110,6 +110,8 @@ The institute will be immediately suspended. Users of that institute will not be
 
 The institute will become active again and its users can log in.
 
+You can reactivate only an institute you suspended. An institute suspended by Roviq, or by billing because its subscription ended more than 30 days ago, stays suspended: assign it a plan to lift a billing suspension, or contact Roviq.
+
 ---
 
 ## Billing

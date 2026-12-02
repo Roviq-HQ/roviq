@@ -59,8 +59,14 @@ describe('reseller institute status: another reseller or the platform (ROV-293)'
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>
     withAdmin(result.db, mkAdminCtx(ORIGIN), fn);
 
+  // A suspended fixture is a reseller's suspension, the one kind a reseller may lift.
   const setStatus = (ids: string[], status: Status) =>
-    asAdmin((tx) => tx.update(institutes).set({ status }).where(inArray(institutes.id, ids)));
+    asAdmin((tx) =>
+      tx
+        .update(institutes)
+        .set({ status, suspensionSource: status === 'SUSPENDED' ? 'RESELLER' : null })
+        .where(inArray(institutes.id, ids)),
+    );
 
   const instituteRow = async (id: string) => {
     const [row] = await asAdmin((tx) => tx.select().from(institutes).where(eq(institutes.id, id)));
@@ -103,6 +109,27 @@ describe('reseller institute status: another reseller or the platform (ROV-293)'
 
     expect(res.errors).toBeUndefined();
     expect(res.data?.[operation]?.status).toBe(from === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE');
+  });
+
+  it.each([
+    ['the platform', 'PLATFORM'],
+    ['billing', 'BILLING'],
+    ['nobody recorded', null],
+  ] as const)('resellerReactivateInstitute should not lift a suspension %s set', async (_label, source) => {
+    await asAdmin((tx) =>
+      tx
+        .update(institutes)
+        .set({ status: 'SUSPENDED', suspensionSource: source })
+        .where(eq(institutes.id, own.tenantId)),
+    );
+    const before = await instituteRow(own.tenantId);
+    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+
+    const res = await request({ query: REACTIVATE, variables: { id: own.tenantId }, token });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.INVALID_STATE_TRANSITION);
+    expect(await instituteRow(own.tenantId)).toEqual(before);
+    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
   });
 
   describe.each(cases)('%s', (_operation, query, from) => {

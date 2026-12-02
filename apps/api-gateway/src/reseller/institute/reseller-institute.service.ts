@@ -151,14 +151,21 @@ export class ResellerInstituteService {
     return record;
   }
 
-  /** Reactivate a suspended institute — full_management tier only */
+  /**
+   * Reactivate an institute the reseller suspended — full_management tier only. A suspension
+   * the platform or billing set (or one with no recorded source) is not the reseller's to lift.
+   */
   async reactivate(id: string) {
     const institute = await this.findById(id);
     assertStatusIs(institute.status, 'SUSPENDED');
+    if (institute.suspensionSource !== 'RESELLER') {
+      throw new BusinessException(
+        ErrorCode.INVALID_STATE_TRANSITION,
+        'Only a suspension the reseller set can be lifted by the reseller',
+      );
+    }
 
-    const record = assertStatusChanged(
-      await this.instituteRepo.updateStatus(id, 'SUSPENDED', 'ACTIVE'),
-    );
+    const record = assertStatusChanged(await this.instituteRepo.liftSuspension(id, 'RESELLER'));
 
     this.eventBus.emit(EVENT_PATTERNS.INSTITUTE.activated, {
       instituteId: id,
