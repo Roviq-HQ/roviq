@@ -1,6 +1,7 @@
 import {
   CLOSED_ENQUIRY_RETENTION_MONTHS,
   type DataRetention,
+  DEFAULT_SECTION_STRENGTH_NORMS,
   type ErasurePolicy,
   type GrievanceContact,
   NON_ADMITTED_APPLICATION_RETENTION_DAYS,
@@ -83,7 +84,7 @@ export const instituteConfigs = pgTable(
     /** CBSE/board-mandated section size constraints — optimal, hard max, and exemption rules */
     sectionStrengthNorms: jsonb('section_strength_norms')
       .$type<SectionStrengthNorms>()
-      .default({ optimal: 40, hardMax: 45, exemptionAllowed: true }),
+      .default({ ...DEFAULT_SECTION_STRENGTH_NORMS }),
     /**
      * Controls how admission numbers are auto-generated per institute.
      *

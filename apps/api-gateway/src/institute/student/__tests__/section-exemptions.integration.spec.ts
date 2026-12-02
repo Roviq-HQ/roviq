@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import {
   AcademicStatus,
   AdmissionType,
+  DEFAULT_SECTION_STRENGTH_NORMS,
   DefaultRoles,
   ErrorCode,
   Gender,
@@ -94,7 +95,8 @@ describe('Section exemptions (ROV-352, integration)', () => {
   const codeOf = (res: { errors?: Array<{ extensions?: { code?: unknown } }> }) =>
     res.errors?.[0]?.extensions?.code;
 
-  async function setUp(exemptionAllowed: boolean): Promise<Fixture> {
+  /** `null`: the institute has no configuration row, so the server's default norms apply. */
+  async function setUp(exemptionAllowed: boolean | null): Promise<Fixture> {
     const inst = await createTestInstitute(result.db);
     const token = createInstituteToken({
       sub: inst.userId,
@@ -104,11 +106,13 @@ describe('Section exemptions (ROV-352, integration)', () => {
     });
     const ids = await asAdmin(async (tx) => {
       const tenantId = inst.tenantId;
-      await tx.insert(instituteConfigs).values({
-        tenantId,
-        sectionStrengthNorms: { optimal: 1, hardMax: 1, exemptionAllowed },
-        ...BY,
-      });
+      if (exemptionAllowed !== null) {
+        await tx.insert(instituteConfigs).values({
+          tenantId,
+          sectionStrengthNorms: { optimal: 1, hardMax: 1, exemptionAllowed },
+          ...BY,
+        });
+      }
       await tx.insert(roles).values({
         name: { en: DefaultRoles.Student },
         scope: 'institute',
@@ -465,6 +469,27 @@ describe('Section exemptions (ROV-352, integration)', () => {
 
       expect(res.errors).toBeDefined();
       expect(await placements(on)).toEqual(before);
+    });
+  });
+
+  describe('when the institute has no section norms', () => {
+    it('should take a reasoned placement into a section at the default hard maximum', async () => {
+      const fixture = await setUp(null);
+      // One student is already in it: fill it up to the default hard maximum.
+      for (let i = 1; i < DEFAULT_SECTION_STRENGTH_NORMS.hardMax; i++) {
+        await place(fixture, await addStudent(fixture), fixture.class1, fixture.full);
+      }
+      const student = await addStudent(fixture);
+
+      const refused = await send(fixture, ENROLL, enrolInput(fixture, student, fixture.full));
+      expect(codeOf(refused)).toBe(ErrorCode.SECTION_CAPACITY_EXCEEDED);
+
+      const res = await send(fixture, ENROLL, {
+        ...enrolInput(fixture, student, fixture.full),
+        overrideReason: 'Sibling in this section',
+      });
+      expect(res.errors).toBeUndefined();
+      expect(await reasonOf(fixture, student)).toBe('Sibling in this section');
     });
   });
 

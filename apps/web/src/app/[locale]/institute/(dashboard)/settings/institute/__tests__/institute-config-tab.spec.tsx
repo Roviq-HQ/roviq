@@ -101,4 +101,30 @@ describe('InstituteConfigTab', () => {
       sectionStrengthNorms: { optimal: 30, hardMax: 45, exemptionAllowed: true },
     });
   });
+
+  it('starts an institute with no section norms at the server’s default, exemptions on', async () => {
+    const config = INSTITUTE.config;
+    if (!config) throw new Error('fixture has a config');
+    renderWithProviders(
+      <InstituteConfigTab
+        institute={{ ...INSTITUTE, config: { ...config, sectionStrengthNorms: null } }}
+        loading={false}
+      />,
+    );
+    expect(await screen.findByRole('switch', { name: /allow exemptions/i })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    const optimal = screen.getByRole('spinbutton', { name: /optimal strength/i });
+    await userEvent.clear(optimal);
+    await userEvent.type(optimal, '30');
+    await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(updateConfigMock).toHaveBeenCalledTimes(1));
+    expect(updateConfigMock.mock.calls[0][0].variables.input.sectionStrengthNorms).toEqual({
+      optimal: 30,
+      hardMax: 45,
+      exemptionAllowed: true,
+    });
+  });
 });

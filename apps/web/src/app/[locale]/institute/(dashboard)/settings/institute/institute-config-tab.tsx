@@ -1,6 +1,10 @@
 'use client';
 
-import { ATTENDANCE_TYPE_VALUES, AttendanceType } from '@roviq/common-types';
+import {
+  ATTENDANCE_TYPE_VALUES,
+  AttendanceType,
+  DEFAULT_SECTION_STRENGTH_NORMS,
+} from '@roviq/common-types';
 import { zodValidator } from '@roviq/i18n';
 import {
   Badge,
@@ -41,11 +45,7 @@ const DEFAULT_VALUES: InstituteConfigFormValues = {
   closingTime: '14:00',
   shifts: [],
   termStructure: [],
-  sectionStrengthNorms: {
-    optimal: 40,
-    hardMax: 45,
-    exemptionAllowed: false,
-  },
+  sectionStrengthNorms: { ...DEFAULT_SECTION_STRENGTH_NORMS },
 };
 
 const ATTENDANCE_OPTION_VALUES = ATTENDANCE_TYPE_VALUES;
@@ -112,7 +112,7 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
               hardMax: config.sectionStrengthNorms.hardMax,
               exemptionAllowed: config.sectionStrengthNorms.exemptionAllowed,
             }
-          : { optimal: 40, hardMax: 45, exemptionAllowed: false },
+          : { ...DEFAULT_SECTION_STRENGTH_NORMS },
       },
       { keepDefaultValues: true },
     );

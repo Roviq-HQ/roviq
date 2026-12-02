@@ -1,4 +1,4 @@
-import { BusinessException, ErrorCode } from '@roviq/common-types';
+import { BusinessException, DEFAULT_SECTION_STRENGTH_NORMS, ErrorCode } from '@roviq/common-types';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import type {
   SectionCapacityRecord,
@@ -7,11 +7,7 @@ import type {
 } from './repositories/types';
 
 /** Used when the institute's configuration has no section strength norms. */
-export const DEFAULT_SECTION_NORMS: SectionStrengthNorms = {
-  optimal: 40,
-  hardMax: 45,
-  exemptionAllowed: true,
-};
+export const DEFAULT_SECTION_NORMS: SectionStrengthNorms = { ...DEFAULT_SECTION_STRENGTH_NORMS };
 
 /**
  * Placing a student in a section at or past its hard maximum needs a typed reason, and only an
