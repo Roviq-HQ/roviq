@@ -91,6 +91,9 @@ export const OVERRIDE_REASONS: Readonly<Record<string, string>> = {
     'cashfree-pg 6 is a major that adds @sentry/node.',
   '@nestjs/config>lodash':
     '@nestjs/config 4.0.x (latest for Nest 11) pins lodash 4.17.23 (GHSA-r5fr-rjxr-66jc).',
+  '@nestjs/graphql>ws':
+    '@nestjs/graphql 13.4.5 (latest 13.x) pins ws 8.21.3, used by the GraphQL subscription ' +
+    'server (GHSA-37g9-w4hg-h9qr). @nestjs/graphql 14 is a major.',
 };
 
 const GATED = new Set(['high', 'critical']);

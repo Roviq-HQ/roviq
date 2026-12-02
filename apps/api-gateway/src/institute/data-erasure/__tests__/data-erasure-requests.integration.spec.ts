@@ -1295,7 +1295,7 @@ describe('erasure requests (ROV-271)', () => {
       for (const key of ['PHOTO', 'OPTIONAL_IDENTITY_NUMBERS', 'OTHER_DOCUMENTS', 'ADDRESSES']) {
         expect(item(role, key)).toMatchObject({ erased: 0, kept: 1, reason: 'SHARED' });
       }
-    });
+    }, 120_000);
 
     it('should count the same in each institute of a person who studied in both', async () => {
       const here = await fx.family(a, 'WITHDRAWN');

@@ -1089,3 +1089,10 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause:** the hook opened its own context from the saved sign-in without the script that puts the tokens back into sessionStorage. The app found no session and sent the page to the login screen; on CI's slower web server that navigation landed between the hook's two API calls.
 - **Fix:** `newSignedInContext()` in `e2e/shared/auth-state.ts` opens the context and installs the restore script; the two student specs and the cross-portal spec use it.
 - **Lesson:** a context opened by hand is signed in only when the restore script is installed. Open it through the helper.
+
+## 2026-12-02 — diagnosed and fixed: the erasure preview integration test timed out in the gate
+
+- **Symptom:** two gates in a row failed on one test of `data-erasure-requests.integration.spec.ts` ("should be the same for whoever may not decide…") with `Test timed out in 30000ms`; once its neighbour then failed with `ECONNRESET`. Run alone, the file passed.
+- **Cause:** the test arranges six families and sends about 200 requests: 8.5 s alone, over 30 s when the whole integration suite runs in parallel on a loaded machine.
+- **Fix:** the test carries its own limit of 120 s, as the other long integration tests do (`user-groups-security-invariants`, `seeded-admission-series`).
+- **Lesson:** a test that loops over cases measures its time against the suite's per-test limit; give a long one its own limit when it is written.
