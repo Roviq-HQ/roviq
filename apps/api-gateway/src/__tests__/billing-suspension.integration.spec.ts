@@ -136,11 +136,23 @@ describe('Billing suspension of an institute (integration)', () => {
   }
 
   /** Sweeps until nothing is left, so rows older specs left behind cannot hide this spec's. */
+  /** The daily workflow's three steps, in its order. */
   async function sweep() {
     await lapse.endScheduledCancellations();
-    while ((await lapse.suspendLapsedInstitutes()).handled > 0) {
-      // keep going
-    }
+    await lapse.suspendLapsedInstitutes();
+    await lapse.liftCoveredSuspensions();
+  }
+
+  async function setInstitute(id: string, values: Partial<typeof institutes.$inferInsert>) {
+    await admin((tx) => tx.update(institutes).set(values).where(eq(institutes.id, id)));
+  }
+
+  function activatedEvents(emit: ReturnType<typeof vi.spyOn>, id: string) {
+    return emit.mock.calls.filter(
+      ([pattern, data]) =>
+        pattern === EVENT_PATTERNS.INSTITUTE.activated &&
+        (data as { instituteId?: string }).instituteId === id,
+    );
   }
 
   function suspendedEvents(emit: ReturnType<typeof vi.spyOn>, id: string) {
@@ -342,11 +354,42 @@ describe('Billing suspension of an institute (integration)', () => {
       expect((await subscription(oldId)).graceHandledAt).not.toBeNull();
     });
 
-    it('leaves a suspension a person lifted alone on the next run', async () => {
+    it('leaves a suspension the platform lifted alone on the next run', async () => {
       const id = await newInstitute();
-      await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
+      const subId = await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
       await sweep();
       expect((await institute(id)).status).toBe('SUSPENDED');
+      expect((await subscription(subId)).graceHandledAt).not.toBeNull();
+
+      await setInstitute(id, { setupStatus: 'COMPLETED' });
+      const res = await gqlRequest(result.httpServer, {
+        query: 'mutation ($id: ID!) { adminActivateInstitute(id: $id) { id } }',
+        variables: { id },
+        token: platformToken,
+      });
+      expect(res.errors).toBeUndefined();
+      await sweep();
+
+      expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+    });
+
+    it('leaves an institute a person suspended as theirs, and looks again later', async () => {
+      const id = await newInstitute();
+      await suspendAs('adminSuspendInstitute', id);
+      const subId = await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
+
+      await sweep();
+
+      expect(await institute(id)).toEqual({ status: 'SUSPENDED', source: 'PLATFORM' });
+      expect((await subscription(subId)).graceHandledAt).toBeNull();
+    });
+
+    it('suspends as billing once the reseller lifts its own suspension without a plan', async () => {
+      const id = await newInstitute();
+      await suspendAs('resellerSuspendInstitute', id);
+      const subId = await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
+      await sweep();
+      expect(await institute(id)).toEqual({ status: 'SUSPENDED', source: 'RESELLER' });
 
       const res = await gqlRequest(result.httpServer, {
         query: 'mutation ($id: ID!) { resellerReactivateInstitute(id: $id) { id } }',
@@ -356,15 +399,77 @@ describe('Billing suspension of an institute (integration)', () => {
       expect(res.errors).toBeUndefined();
       await sweep();
 
-      expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+      expect(await institute(id)).toEqual({ status: 'SUSPENDED', source: 'BILLING' });
+      expect((await subscription(subId)).graceHandledAt).not.toBeNull();
     });
 
-    it('leaves an institute a person suspended as theirs', async () => {
+    it('leaves an INACTIVE institute alone and its subscription unhandled', async () => {
       const id = await newInstitute();
-      await suspendAs('adminSuspendInstitute', id);
-      await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
+      await setInstitute(id, { status: 'INACTIVE' });
+      const subId = await addSubscription(id, { status: 'EXPIRED', endedAt: daysAgo(31) });
 
       await sweep();
+
+      expect(await institute(id)).toEqual({ status: 'INACTIVE', source: null });
+      expect((await subscription(subId)).graceHandledAt).toBeNull();
+    });
+
+    it('runs the grace from the last end when the institute had several subscriptions', async () => {
+      const id = await newInstitute();
+      const firstId = await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
+      const laterId = await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(5) });
+
+      await sweep();
+
+      expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+      expect((await subscription(firstId)).graceHandledAt).not.toBeNull();
+      expect((await subscription(laterId)).graceHandledAt).toBeNull();
+    });
+
+    it('lifts its suspension at once when a plan arrives while it suspends', async () => {
+      const id = await newInstitute();
+      await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
+      const suspend = instituteService.suspendForBilling.bind(instituteService);
+      let planArrived = false;
+      // The sweep reaches other institutes too: only this one gets a plan meanwhile.
+      vi.spyOn(instituteService, 'suspendForBilling').mockImplementation(async (tenantId) => {
+        if (tenantId === id && !planArrived) {
+          planArrived = true;
+          await addSubscription(tenantId, {});
+        }
+        return suspend(tenantId);
+      });
+
+      await lapse.suspendLapsedInstitutes();
+
+      expect(planArrived).toBe(true);
+      expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+    });
+  });
+
+  describe('the daily repair of a missed lift', () => {
+    it('lifts a billing suspension whose institute is covered again, once', async () => {
+      const id = await newInstitute();
+      await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(31) });
+      await sweep();
+      expect(await institute(id)).toEqual({ status: 'SUSPENDED', source: 'BILLING' });
+      // Written straight to the table: no event reaches the listener.
+      await addSubscription(id, {});
+      const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+
+      await lapse.liftCoveredSuspensions();
+      await lapse.liftCoveredSuspensions();
+
+      expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+      expect(activatedEvents(emit, id)).toHaveLength(1);
+    });
+
+    it('leaves a suspension a person set, even when the institute is covered', async () => {
+      const id = await newInstitute();
+      await suspendAs('adminSuspendInstitute', id);
+      await addSubscription(id, {});
+
+      await lapse.liftCoveredSuspensions();
 
       expect(await institute(id)).toEqual({ status: 'SUSPENDED', source: 'PLATFORM' });
     });
@@ -382,6 +487,21 @@ describe('Billing suspension of an institute (integration)', () => {
 
       expect((await subscription(subId)).status).toBe('ACTIVE');
       expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+    });
+
+    it('ends a cancel with no period and no trial when it was asked for', async () => {
+      const id = await newInstitute();
+      const askedAt = daysAgo(40);
+      const subId = await addSubscription(id, {
+        cancelledAt: askedAt,
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
+      });
+
+      await sweep();
+
+      expect(await subscription(subId)).toMatchObject({ status: 'CANCELLED', endedAt: askedAt });
+      expect(await institute(id)).toEqual({ status: 'SUSPENDED', source: 'BILLING' });
     });
 
     it('ends the subscription at its period end, and the grace runs from there', async () => {
@@ -494,6 +614,18 @@ describe('Billing suspension of an institute (integration)', () => {
       await liftChecked(lift, id);
 
       expect(await institute(id)).toEqual({ status: 'SUSPENDED', source });
+    });
+  });
+
+  describe('a paid invoice event', () => {
+    it("does not restore a subscription of another institute than the invoice's", async () => {
+      const id = await newInstitute();
+      const otherId = await newInstitute();
+      const otherSub = await addSubscription(otherId, { status: 'PAST_DUE' });
+
+      await lapse.onInvoicePaid(otherSub, id);
+
+      expect((await subscription(otherSub)).status).toBe('PAST_DUE');
     });
   });
 

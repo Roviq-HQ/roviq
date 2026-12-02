@@ -4,6 +4,8 @@ export interface SubscriptionLapseActivities {
   /** Cancellations asked for at period end whose period is over; returns how many ended. */
   endScheduledCancellations(): Promise<number>;
   suspendLapsedInstitutes(): Promise<{ handled: number; suspended: number }>;
+  /** Lifts billing suspensions of institutes that are covered again; returns how many. */
+  liftCoveredSuspensions(): Promise<number>;
 }
 
 export function createSubscriptionLapseActivities(
@@ -12,5 +14,6 @@ export function createSubscriptionLapseActivities(
   return {
     endScheduledCancellations: () => lapse.endScheduledCancellations(),
     suspendLapsedInstitutes: () => lapse.suspendLapsedInstitutes(),
+    liftCoveredSuspensions: () => lapse.liftCoveredSuspensions(),
   };
 }

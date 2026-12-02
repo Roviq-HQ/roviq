@@ -417,6 +417,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
     });
 
     it('should expire a finished trial as the system user', async () => {
+      const trialEndsAt = new Date(Date.now() - DAY);
       await rolledBack(async (tx) => {
         const plan = await addPlan(tx, reseller.resellerId);
         const sub = await addSubscription(tx, {
@@ -424,16 +425,21 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           resellerId: reseller.resellerId,
           planId: plan.id,
           status: 'TRIALING',
-          trialEndsAt: new Date(Date.now() - DAY),
+          trialEndsAt,
         });
 
         await createBillingActivities(tx).processTrialExpiry();
 
         const [row] = await tx
-          .select({ status: subscriptions.status, updatedBy: subscriptions.updatedBy })
+          .select({
+            status: subscriptions.status,
+            updatedBy: subscriptions.updatedBy,
+            endedAt: subscriptions.endedAt,
+          })
           .from(subscriptions)
           .where(eq(subscriptions.id, sub.id));
-        expect(row).toEqual({ status: 'EXPIRED', updatedBy: SYSTEM_USER_ID });
+        // The trial ends when it was due to, not when the daily run noticed.
+        expect(row).toEqual({ status: 'EXPIRED', updatedBy: SYSTEM_USER_ID, endedAt: trialEndsAt });
       });
     });
 

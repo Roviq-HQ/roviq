@@ -485,8 +485,14 @@ export const SUBSCRIPTION_READER = Symbol('SUBSCRIPTION_READER');
 
 /** OSS side of billing's suspension of an institute. EE billing calls it; OSS provides it. */
 export interface InstituteBillingAccess {
-  /** Suspends an ACTIVE institute as billing; any other status is left as it is. */
-  suspendForBilling(instituteId: string): Promise<'suspended' | 'unchanged'>;
+  /**
+   * Suspends an ACTIVE institute as billing. `already_suspended`: billing had suspended it;
+   * `held`: a person holds it in another status (INACTIVE, their own suspension, not yet
+   * active), so billing leaves it; `missing`: no live institute.
+   */
+  suspendForBilling(
+    instituteId: string,
+  ): Promise<'suspended' | 'already_suspended' | 'held' | 'missing'>;
   /** Lifts a suspension billing set; one a person set is left as it is. */
   liftBillingSuspension(instituteId: string): Promise<'lifted' | 'unchanged'>;
 }

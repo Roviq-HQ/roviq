@@ -311,13 +311,21 @@ export class InstituteService implements InstituteBillingAccess {
 
   /**
    * Billing's suspension once the grace after the institute's last subscription has passed.
-   * Only an ACTIVE institute is suspended: one a person suspended or deactivated stays as it is.
+   * Only an ACTIVE institute is suspended: one a person suspended or deactivated stays as it is
+   * (`held`), and billing looks again on its next run.
    */
-  async suspendForBilling(id: string): Promise<'suspended' | 'unchanged'> {
+  async suspendForBilling(
+    id: string,
+  ): Promise<'suspended' | 'already_suspended' | 'held' | 'missing'> {
     const institute = await this.instituteRepo.findById(id);
-    if (institute?.status !== 'ACTIVE') return 'unchanged';
+    if (!institute) return 'missing';
+    if (institute.status === 'SUSPENDED' && institute.suspensionSource === 'BILLING') {
+      return 'already_suspended';
+    }
+    if (institute.status !== 'ACTIVE') return 'held';
     const record = await this.instituteRepo.suspend(id, 'ACTIVE', 'BILLING');
-    if (!record) return 'unchanged';
+    // Changed meanwhile: the next run looks again.
+    if (!record) return 'held';
     this.emitEvent(EVENT_PATTERNS.INSTITUTE.suspended, {
       instituteId: id,
       tenantId: id,

@@ -1,9 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { SubscriptionStatus } from '@roviq/common-types';
-import { DRIZZLE_DB, type DrizzleDB, mkAdminCtx, SYSTEM_USER_ID, withAdmin } from '@roviq/database';
-import { subscriptions } from '@roviq/ee-database';
-import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import {
+  DRIZZLE_DB,
+  type DrizzleDB,
+  institutesLive,
+  mkAdminCtx,
+  SYSTEM_USER_ID,
+  withAdmin,
+} from '@roviq/database';
+import { subscriptions } from '@roviq/ee-database';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import {
+  type GraceCursor,
   type LapseSubscription,
   SubscriptionLapseRepository,
 } from './subscription-lapse.repository';
@@ -15,6 +23,7 @@ const LAPSE_COLUMNS = {
   tenantId: subscriptions.tenantId,
   resellerId: subscriptions.resellerId,
   status: subscriptions.status,
+  endedAt: subscriptions.endedAt,
 };
 
 /** A cancel asked for at period end leaves the subscription live with `cancelled_at` set. */
@@ -66,7 +75,7 @@ export class SubscriptionLapseDrizzleRepository extends SubscriptionLapseReposit
   }
 
   async endScheduledCancellations(now: Date): Promise<LapseSubscription[]> {
-    const periodEnd = sql<Date>`coalesce(${subscriptions.currentPeriodEnd}, ${subscriptions.trialEndsAt})`;
+    const periodEnd = sql<Date>`coalesce(${subscriptions.currentPeriodEnd}, ${subscriptions.trialEndsAt}, ${subscriptions.cancelledAt})`;
     return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) =>
       tx
         .update(subscriptions)
@@ -87,7 +96,11 @@ export class SubscriptionLapseDrizzleRepository extends SubscriptionLapseReposit
     );
   }
 
-  async findGraceEnded(graceEndedBy: Date, limit: number): Promise<LapseSubscription[]> {
+  async findGraceEnded(
+    graceEndedBy: Date,
+    limit: number,
+    after: GraceCursor | null,
+  ): Promise<LapseSubscription[]> {
     return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) =>
       tx
         .select(LAPSE_COLUMNS)
@@ -97,11 +110,45 @@ export class SubscriptionLapseDrizzleRepository extends SubscriptionLapseReposit
             isNull(subscriptions.graceHandledAt),
             isNotNull(subscriptions.endedAt),
             lte(subscriptions.endedAt, graceEndedBy),
+            after
+              ? or(
+                  gt(subscriptions.endedAt, after.endedAt),
+                  and(eq(subscriptions.endedAt, after.endedAt), gt(subscriptions.id, after.id)),
+                )
+              : undefined,
           ),
         )
-        .orderBy(asc(subscriptions.endedAt))
+        .orderBy(asc(subscriptions.endedAt), asc(subscriptions.id))
         .limit(limit),
     );
+  }
+
+  async hasEndAfter(tenantId: string, after: Date): Promise<boolean> {
+    return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      const [row] = await tx
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(and(eq(subscriptions.tenantId, tenantId), gt(subscriptions.endedAt, after)))
+        .limit(1);
+      return row !== undefined;
+    });
+  }
+
+  async findBillingSuspendedCovered(statuses: readonly SubscriptionStatus[]): Promise<string[]> {
+    return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      const rows = await tx
+        .selectDistinct({ id: institutesLive.id })
+        .from(institutesLive)
+        .innerJoin(subscriptions, eq(subscriptions.tenantId, institutesLive.id))
+        .where(
+          and(
+            eq(institutesLive.status, 'SUSPENDED'),
+            eq(institutesLive.suspensionSource, 'BILLING'),
+            inArray(subscriptions.status, statuses),
+          ),
+        );
+      return rows.map((r) => r.id);
+    });
   }
 
   async markGraceHandled(id: string, at: Date): Promise<void> {
