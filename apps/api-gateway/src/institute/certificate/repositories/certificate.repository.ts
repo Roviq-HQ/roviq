@@ -2,12 +2,16 @@ import type { CertificateTemplateType, InstituteContext } from '@roviq/common-ty
 import type {
   CertificateDetailsRow,
   CertificateListFilter,
+  CertificateRoleRow,
   CertificateStudentRow,
   CertificateTemplateRow,
   CertificateTemplateSummaryRow,
+  CertificateTemplateWrite,
   CreateIssuedCertificateData,
   IssuedCertificateRow,
   MarkCertificateIssuedData,
+  RecordCertificateDecisionData,
+  TemplateWriteResult,
 } from './certificate.types';
 
 /** Access to `issued_certificates` and `certificate_templates` under the caller's institute. */
@@ -16,11 +20,33 @@ export abstract class CertificateRepository {
     ctx: InstituteContext,
     templateId: string,
   ): Promise<CertificateTemplateRow | null>;
-  /** The institute's active templates, by name; of one type when `type` is given. */
-  abstract listActiveTemplates(
+  /** The institute's templates by English name; only active ones unless `includeInactive`. */
+  abstract listTemplates(
     ctx: InstituteContext,
-    type?: CertificateTemplateType,
+    filter: { type?: CertificateTemplateType; includeInactive: boolean },
   ): Promise<CertificateTemplateSummaryRow[]>;
+  abstract createTemplate(
+    ctx: InstituteContext,
+    data: CertificateTemplateWrite & { type: CertificateTemplateType },
+  ): Promise<CertificateTemplateRow>;
+  /** Writes only while the template is still at `version`. */
+  abstract updateTemplate(
+    ctx: InstituteContext,
+    id: string,
+    version: number,
+    data: CertificateTemplateWrite,
+  ): Promise<TemplateWriteResult>;
+  abstract setTemplateActive(
+    ctx: InstituteContext,
+    id: string,
+    version: number,
+    isActive: boolean,
+  ): Promise<TemplateWriteResult>;
+  /** The institute's own roles among `roleIds`; another institute's are not returned. */
+  abstract findRoles(
+    ctx: InstituteContext,
+    roleIds: readonly string[],
+  ): Promise<CertificateRoleRow[]>;
   abstract staffExists(ctx: InstituteContext, staffProfileId: string): Promise<boolean>;
   abstract findStudent(
     ctx: InstituteContext,
@@ -32,11 +58,16 @@ export abstract class CertificateRepository {
     ctx: InstituteContext,
     data: CreateIssuedCertificateData,
   ): Promise<IssuedCertificateRow>;
-  /** Null when the certificate does not exist. */
+  /** Null when the certificate does not exist or no longer has `fromStatus`. */
   abstract markIssued(
     ctx: InstituteContext,
     data: MarkCertificateIssuedData,
   ): Promise<IssuedCertificateRow | null>;
+  /** False when the certificate changed since `version` was read. */
+  abstract recordDecision(
+    ctx: InstituteContext,
+    data: RecordCertificateDecisionData,
+  ): Promise<boolean>;
   abstract findById(ctx: InstituteContext, id: string): Promise<CertificateDetailsRow | null>;
   /**
    * Makes the rendered PENDING file READY and points the certificate at it, in one

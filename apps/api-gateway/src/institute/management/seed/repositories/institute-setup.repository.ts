@@ -16,6 +16,8 @@ export abstract class InstituteSetupRepository {
     notificationTypes: readonly string[],
     actorId: string,
   ): Promise<void>;
+  /** One template per certificate type the institute has none of; returns how many were made. */
+  abstract createDefaultCertificateTemplates(instituteId: string, actorId: string): Promise<number>;
   /** Kept when the institute already has one. */
   abstract createInstituteConfig(
     instituteId: string,

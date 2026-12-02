@@ -1,9 +1,18 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
-import { IsOptional, IsString, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { CertificateFieldValueInput } from './certificate-template.input';
 
 /**
  * Input for the `previewCertificate` query — renders a certificate
- * template's HTML body with a student's data substituted in, without
+ * template's text with a student's data substituted in, without
  * persisting an `issued_certificates` row.
  *
  * Used by the "Preview" button in the Issue Certificate dialog so
@@ -30,5 +39,16 @@ export class PreviewCertificateInput {
     description:
       'Purpose string substituted into the certificate body, e.g. "Bank Loan", "Scholarship".',
   })
+  @MaxLength(255)
   purpose?: string;
+
+  @Field(() => [CertificateFieldValueInput], {
+    nullable: true,
+    description: "Values for the template's own fields, as typed so far.",
+  })
+  @IsOptional()
+  @ValidateNested({ each: true })
+  @Type(() => CertificateFieldValueInput)
+  @ArrayMaxSize(20)
+  fieldValues?: CertificateFieldValueInput[];
 }

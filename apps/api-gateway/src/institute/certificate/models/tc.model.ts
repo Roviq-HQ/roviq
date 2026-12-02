@@ -1,4 +1,4 @@
-import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
+import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { CertificateStatus, type CertificateTemplateType, TcStatus } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
@@ -101,6 +101,24 @@ export class TCModel {
   createdAt!: Date;
 }
 
+@ObjectType({ description: 'One step of a certificate approval chain and its decision' })
+export class CertificateApprovalModel {
+  @Field(() => ID)
+  roleId!: string;
+
+  @Field(() => I18nTextScalar, { nullable: true, description: 'Null when the role was deleted' })
+  roleName!: I18nContent | null;
+
+  @Field(() => String, { nullable: true, description: 'APPROVED, REJECTED, or null while open' })
+  decision!: 'APPROVED' | 'REJECTED' | null;
+
+  @Field(() => String, { nullable: true, description: 'ISO timestamp of the decision' })
+  decidedAt!: string | null;
+
+  @Field(() => String, { nullable: true, description: 'Why the step was rejected' })
+  reason!: string | null;
+}
+
 @ObjectType({ description: 'Issued certificate (bonafide, character, etc.)' })
 export class CertificateModel {
   @Field(() => ID)
@@ -153,6 +171,14 @@ export class CertificateModel {
   @Field(() => String, { nullable: true })
   purpose?: string | null;
 
+  @Field(() => [CertificateApprovalModel], {
+    description: "The template's approval chain when requested, with each step's decision",
+  })
+  approvals!: CertificateApprovalModel[];
+
+  @Field({ description: 'Whether the caller decides the step the certificate waits at' })
+  awaitingCaller!: boolean;
+
   @Field(() => DateTimeScalar)
   createdAt!: Date;
 }
@@ -162,9 +188,56 @@ export class CertificateTemplateModel {
   @Field(() => ID)
   id!: string;
 
-  @Field({ description: 'Name shown in the picker, e.g. "Bonafide (CBSE)"' })
-  name!: string;
+  @Field(() => I18nTextScalar, { description: 'Name shown in the picker, `{ en, hi }`' })
+  name!: I18nContent;
 
   @Field(() => String, { description: 'Certificate type, e.g. BONAFIDE_CERTIFICATE' })
   type!: CertificateTemplateType;
+
+  @Field({ description: 'A deactivated template takes no new requests' })
+  isActive!: boolean;
+}
+
+@ObjectType({ description: 'A value the requester types in, printed where its {{key}} is' })
+export class CertificateTemplateFieldModel {
+  @Field()
+  key!: string;
+
+  @Field(() => I18nTextScalar)
+  label!: I18nContent;
+
+  @Field()
+  required!: boolean;
+}
+
+@ObjectType({ description: 'One sign-off step of a template, by role' })
+export class CertificateApprovalStepModel {
+  @Field(() => ID)
+  roleId!: string;
+
+  @Field(() => I18nTextScalar, {
+    nullable: true,
+    description: "The role's name; null when the role no longer exists",
+  })
+  roleName!: I18nContent | null;
+}
+
+@ObjectType({ description: 'A certificate template with its wording, fields and approval chain' })
+export class CertificateTemplateDetailsModel extends CertificateTemplateModel {
+  @Field(() => String, {
+    description: 'Plain text with {{placeholder}} names; paragraphs separated by a blank line',
+  })
+  templateContent!: string;
+
+  @Field(() => [CertificateTemplateFieldModel])
+  fields!: CertificateTemplateFieldModel[];
+
+  @Field(() => [CertificateApprovalStepModel])
+  approvalChain!: CertificateApprovalStepModel[];
+
+  @Field(() => Int, { description: 'Send back with a change; a newer version refuses it' })
+  version!: number;
+
+  @Field(() => DateTimeScalar)
+  updatedAt!: Date;
 }

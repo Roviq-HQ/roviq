@@ -1,3 +1,4 @@
+import type { CertificateApprovalStep, CertificateTemplateField } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -9,7 +10,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { tenantColumns } from '../common/columns';
+import { i18nText, tenantColumns } from '../common/columns';
 import { certificateTemplateType } from '../common/enums';
 import { tenantPolicies } from '../common/rls-policies';
 import { institutes } from '../tenant/institutes';
@@ -17,8 +18,8 @@ import { institutes } from '../tenant/institutes';
 /**
  * Configurable certificate templates — one per certificate type per institute.
  *
- * HTML/Handlebars templates rendered with student/staff data at issuance time.
- * approval_chain JSONB defines the sign-off workflow (e.g., class teacher → principal).
+ * The wording printed on the certificate, the values the requester types in and the roles that
+ * sign it off. Institute setup creates a default template per certificate type.
  *
  * Three-tier RLS enforced.
  */
@@ -45,16 +46,17 @@ export const certificateTemplates = pgTable(
      * - `custom`: institute-defined certificate type not covered above
      */
     type: certificateTemplateType('type').notNull(),
-    name: varchar('name', { length: 200 }).notNull(),
-    /** HTML/Handlebars template for PDF generation — rendered with student/staff data */
-    templateContent: text('template_content'),
-    /** JSON Schema defining the fields required to populate this certificate */
-    fieldsSchema: jsonb('fields_schema').notNull(),
+    name: i18nText('name').notNull(),
     /**
-     * Approval workflow chain — array of role-based sign-off steps:
-     * `[{ role: 'class_teacher' }, { role: 'principal' }]`
+     * Plain text with `{{placeholder}}` names: Roviq fields (`CERTIFICATE_SYSTEM_FIELDS`) and the
+     * template's own fields. Paragraphs are separated by a blank line; markup is dropped when the
+     * certificate is printed.
      */
-    approvalChain: jsonb('approval_chain').$type<Array<{ role: string }>>().default([]),
+    templateContent: text('template_content'),
+    /** The values the requester types in, `{ fields: [{ key, label, required }] }` */
+    fieldsSchema: jsonb('fields_schema').$type<{ fields: CertificateTemplateField[] }>().notNull(),
+    /** Roles that sign off a certificate, in order, before it is issued; empty: none needed */
+    approvalChain: jsonb('approval_chain').$type<CertificateApprovalStep[]>().notNull().default([]),
     /** Whether this template is available for use */
     isActive: boolean('is_active').notNull().default(true),
     /** Board affiliation — 'cbse', 'bseh', 'rbse', or NULL for custom templates */

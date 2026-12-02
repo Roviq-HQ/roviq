@@ -1595,8 +1595,55 @@ type CategoryCount {
   count: Int!
 }
 
+"""One step of a certificate approval chain and its decision"""
+type CertificateApprovalModel {
+  """ISO timestamp of the decision"""
+  decidedAt: String
+
+  """APPROVED, REJECTED, or null while open"""
+  decision: String
+
+  """Why the step was rejected"""
+  reason: String
+  roleId: ID!
+
+  """Null when the role was deleted"""
+  roleName: I18nText
+}
+
+"""One sign-off a certificate needs before it is issued."""
+input CertificateApprovalStepInput {
+  """
+  An institute role whose members approve this step; it must hold approve Certificate.
+  """
+  roleId: ID!
+}
+
+"""One sign-off step of a template, by role"""
+type CertificateApprovalStepModel {
+  roleId: ID!
+
+  """The role's name; null when the role no longer exists"""
+  roleName: I18nText
+}
+
+"""A value for one of the template's own fields."""
+input CertificateFieldValueInput {
+  key: String!
+
+  """At most 200 characters."""
+  value: String!
+}
+
 """Issued certificate (bonafide, character, etc.)"""
 type CertificateModel {
+  """
+  The template's approval chain when requested, with each step's decision
+  """
+  approvals: [CertificateApprovalModel!]!
+
+  """Whether the caller decides the step the certificate waits at"""
+  awaitingCaller: Boolean!
   certificateData: JSON!
   createdAt: DateTime!
   id: ID!
@@ -1632,17 +1679,68 @@ enum CertificateStatus {
   PENDING_APPROVAL
 }
 
+"""A certificate template with its wording, fields and approval chain"""
+type CertificateTemplateDetailsModel {
+  approvalChain: [CertificateApprovalStepModel!]!
+  fields: [CertificateTemplateFieldModel!]!
+  id: ID!
+
+  """A deactivated template takes no new requests"""
+  isActive: Boolean!
+
+  """Name shown in the picker, `{ en, hi }`"""
+  name: I18nText!
+
+  """
+  Plain text with {{placeholder}} names; paragraphs separated by a blank line
+  """
+  templateContent: String!
+
+  """Certificate type, e.g. BONAFIDE_CERTIFICATE"""
+  type: String!
+  updatedAt: DateTime!
+
+  """Send back with a change; a newer version refuses it"""
+  version: Int!
+}
+
+"""A value the requester types in when asking for the certificate."""
+input CertificateTemplateFieldInput {
+  """camelCase name used in the text as {{key}}, at most 40 characters."""
+  key: String!
+
+  """Label shown to the requester, `{ en, hi }`."""
+  label: I18nText!
+
+  """Whether the requester must fill it."""
+  required: Boolean!
+}
+
+"""A value the requester types in, printed where its {{key}} is"""
+type CertificateTemplateFieldModel {
+  key: String!
+  label: I18nText!
+  required: Boolean!
+}
+
 """A certificate template staff pick by name when issuing a certificate"""
 type CertificateTemplateModel {
   id: ID!
 
-  """
-  Name shown in the picker, e.g. "Bonafide (CBSE)"
-  """
-  name: String!
+  """A deactivated template takes no new requests"""
+  isActive: Boolean!
+
+  """Name shown in the picker, `{ en, hi }`"""
+  name: I18nText!
 
   """Certificate type, e.g. BONAFIDE_CERTIFICATE"""
   type: String!
+}
+
+"""A template id with the version the caller read."""
+input CertificateTemplateVersionInput {
+  id: ID!
+  version: Int!
 }
 
 input ChangePlanInput {
@@ -1909,6 +2007,26 @@ type CreateBotResponse {
 
   """The created bot profile"""
   bot: BotModel!
+}
+
+"""A new certificate template."""
+input CreateCertificateTemplateInput {
+  """Roles that sign off, in order, at most 5; empty when none is needed."""
+  approvalChain: [CertificateApprovalStepInput!]!
+
+  """Values the requester types in, at most 20."""
+  fields: [CertificateTemplateFieldInput!]!
+
+  """Template name, `{ en, hi }`; `en` is required."""
+  name: I18nText!
+
+  """
+  Plain text with {{placeholder}} names, paragraphs separated by a blank line. At most 10,000 characters.
+  """
+  templateContent: String!
+
+  """Certificate type, e.g. BONAFIDE_CERTIFICATE; fixed later."""
+  type: String!
 }
 
 """Create a co-scholastic domain."""
@@ -4781,6 +4899,9 @@ input ListCertificateFilterInput {
 
 """Filter for listing certificate templates."""
 input ListCertificateTemplatesFilterInput {
+  """Also list deactivated templates (the template editor). Default false."""
+  includeInactive: Boolean
+
   """Only templates of this certificate type, e.g. BONAFIDE_CERTIFICATE."""
   type: String
 }
@@ -4997,6 +5118,9 @@ type Mutation {
   acknowledgeNotificationDelivery(notificationId: ID!): Boolean!
   activateAcademicYear(id: ID!): AcademicYearModel!
 
+  """Let a deactivated template take new certificate requests again."""
+  activateCertificateTemplate(input: CertificateTemplateVersionInput!): CertificateTemplateDetailsModel!
+
   """Publish a timetable (DRAFT/INACTIVE → ACTIVE)."""
   activateTimetable(id: ID!): TimetableModel!
 
@@ -5158,6 +5282,11 @@ type Mutation {
   ): ApplicationModel!
 
   """
+  Approve the step a certificate waits at; the caller's role must be that step's role. The last step makes it APPROVED.
+  """
+  approveCertificate(id: ID!): CertificateModel!
+
+  """
   PENDING → APPROVED, and the erasure starts. What is erased is fixed now and cannot be undone. `expectedPolicyVersion` and `expectedStudentState` are those of the preview: CONCURRENT_MODIFICATION when either changed. ERASURE_OWN_REQUEST for whoever asked, for the student and for who is or was a guardian of the student. ERASURE_NOT_AVAILABLE while erasing is off on the server. Not available in an impersonation session.
   """
   approveDataErasureRequest(expectedPolicyVersion: Int!, expectedStudentState: ErasureStudentState!, id: ID!): DataErasureRun!
@@ -5241,6 +5370,11 @@ type Mutation {
   """Create a direct admission application"""
   createApplication(input: CreateApplicationInput!): ApplicationModel!
   createBot(input: CreateBotInput!): CreateBotResponse!
+
+  """
+  Create a certificate template. Its text may use only Roviq fields and its own fields; every approval step names a role that may approve certificates.
+  """
+  createCertificateTemplate(input: CreateCertificateTemplateInput!): CertificateTemplateDetailsModel!
   createCoScholasticArea(input: CreateCoScholasticAreaInput!): CoScholasticAreaModel!
 
   """Create a pre-admission enquiry"""
@@ -5289,6 +5423,11 @@ type Mutation {
   Add a per-date override (substitution, cancellation, room/subject change, extra).
   """
   createTimetableDayOverride(input: CreateTimetableDayOverrideInput!): TimetableDayOverrideModel!
+
+  """
+  Stop a template taking new requests. Certificates already requested from it are kept and still print.
+  """
+  deactivateCertificateTemplate(input: CertificateTemplateVersionInput!): CertificateTemplateDetailsModel!
 
   """Retire the active timetable (ACTIVE → INACTIVE)."""
   deactivateTimetable(id: ID!): TimetableModel!
@@ -5412,7 +5551,9 @@ type Mutation {
   initiatePayment(invoiceId: ID!): InitiatePaymentResult!
   instituteLogin(password: String!, username: String!): InstituteLoginResult!
 
-  """Issue certificate — generates serial, renders PDF"""
+  """
+  Issue a DRAFT or APPROVED certificate: marks it issued and renders the PDF
+  """
   issueCertificate(id: ID!): CertificateModel!
   issueRefund(input: RefundInput!, paymentId: ID!): InvoiceModel!
 
@@ -5476,6 +5617,11 @@ type Mutation {
 
   """Reject an application"""
   rejectApplication(id: ID!, reason: String): ApplicationModel!
+
+  """
+  Refuse a certificate at the step it waits at; the caller's role must be that step's role. It is cancelled.
+  """
+  rejectCertificate(input: RejectCertificateInput!): CertificateModel!
 
   """
   PENDING → REJECTED, with a reason the family can read. Not available in an impersonation session.
@@ -5738,6 +5884,11 @@ type Mutation {
   """Update application status (state machine validated)"""
   updateApplication(id: ID!, input: UpdateApplicationInput!): ApplicationModel!
   updateBot(id: ID!, input: UpdateBotInput!): BotModel!
+
+  """
+  Change the name, text, fields and approval chain of a template. Certificates already requested keep their values and chain.
+  """
+  updateCertificateTemplate(input: UpdateCertificateTemplateInput!): CertificateTemplateDetailsModel!
 
   """
   Set both retention periods. Once a day a job erases what is past them, for good; null is off, and nothing is erased after a period is switched off. Not available in an impersonation session.
@@ -6347,6 +6498,9 @@ enum PlanStatus {
 Input for previewing a certificate template with a student's data, without persisting an issued certificate row.
 """
 input PreviewCertificateInput {
+  """Values for the template's own fields, as typed so far."""
+  fieldValues: [CertificateFieldValueInput!]
+
   """
   Purpose string substituted into the certificate body, e.g. "Bank Loan", "Scholarship".
   """
@@ -6674,6 +6828,9 @@ type Query {
   """
   canImpersonateUser(targetUserId: String!): Boolean!
 
+  """A certificate template with its wording, fields and approval chain."""
+  certificateTemplate(id: ID!): CertificateTemplateDetailsModel!
+
   """
   Current staff members who may be a class teacher. A suspended or ended membership is left out.
   """
@@ -6750,7 +6907,7 @@ type Query {
   getCertificate(id: ID!): CertificateModel!
 
   """
-  Placeholder field names for a certificate template (auto-populate driver for the Issue Certificate dialog).
+  Placeholder names in a template's text, Roviq's fields and its own, in order of use.
   """
   getCertificateTemplateFields(templateId: ID!): [String!]!
 
@@ -6816,7 +6973,7 @@ type Query {
   listBots: [BotModel!]!
 
   """
-  The institute's active certificate templates, by name, to pick one when issuing.
+  The institute's certificate templates by English name; active ones unless asked.
   """
   listCertificateTemplates(filter: ListCertificateTemplatesFilterInput): [CertificateTemplateModel!]!
 
@@ -6950,7 +7107,7 @@ type Query {
   notificationDeliveryLog(after: String, filter: NotificationDeliveryLogFilterInput, first: Int = 25): NotificationDeliveryLogConnection!
 
   """
-  Renders a preview HTML for a certificate by substituting student data into the template. No row is persisted.
+  The certificate as it would print for a student, as an escaped HTML page. Writes nothing.
   """
   previewCertificate(input: PreviewCertificateInput!): String!
 
@@ -7179,6 +7336,14 @@ input RegisterMessagingSenderInput {
   tenantId: ID
 }
 
+"""Reason for refusing a certificate at an approval step."""
+input RejectCertificateInput {
+  id: ID!
+
+  """Why it is refused, 3 to 500 characters; the requester reads it."""
+  reason: String!
+}
+
 """Why the institute refuses an erasure request"""
 input RejectDataErasureInput {
   """Plain text, 10 to 500 characters; shown to the family"""
@@ -7279,6 +7444,9 @@ type ReportCardTopicModel {
 
 """Input for requesting a bonafide or custom certificate from a template."""
 input RequestCertificateInput {
+  """Values for the template's own fields; a required one may not be empty."""
+  fieldValues: [CertificateFieldValueInput!]
+
   """
   Purpose of the certificate — printed on the document, e.g. "Bank Loan", "Scholarship Application".
   """
@@ -9295,6 +9463,27 @@ input UpdateBotInput {
 
   """Webhook URL for outbound event delivery"""
   webhookUrl: String
+}
+
+"""Changes to a certificate template."""
+input UpdateCertificateTemplateInput {
+  """Roles that sign off, in order, at most 5; empty when none is needed."""
+  approvalChain: [CertificateApprovalStepInput!]!
+
+  """Values the requester types in, at most 20."""
+  fields: [CertificateTemplateFieldInput!]!
+  id: ID!
+
+  """Template name, `{ en, hi }`; `en` is required."""
+  name: I18nText!
+
+  """
+  Plain text with {{placeholder}} names, paragraphs separated by a blank line. At most 10,000 characters.
+  """
+  templateContent: String!
+
+  """The version the editor read; a newer one is refused."""
+  version: Int!
 }
 
 """

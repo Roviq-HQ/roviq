@@ -409,9 +409,9 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
         .values({
           tenantId,
           type: 'BONAFIDE_CERTIFICATE',
-          name: 'Bonafide',
+          name: { en: 'Bonafide' },
           templateContent: '<p>Certified that {{studentName}} studies here.</p><p>{{purpose}}</p>',
-          fieldsSchema: {},
+          fieldsSchema: { fields: [] },
           ...BY,
         })
         .returning({ id: certificateTemplates.id });
@@ -714,7 +714,9 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
     });
 
     it('listCertificateTemplates should list its own active templates and none of another institute', async () => {
-      type Rows = { listCertificateTemplates: { id: string; name: string; type: string }[] };
+      type Rows = {
+        listCertificateTemplates: { id: string; name: Record<string, string>; type: string }[];
+      };
       const [character, inactive] = await asAdmin((tx) =>
         tx
           .insert(certificateTemplates)
@@ -722,15 +724,15 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
             {
               tenantId: instA.tenantId,
               type: 'CHARACTER_CERTIFICATE',
-              name: 'Character',
-              fieldsSchema: {},
+              name: { en: 'Character' },
+              fieldsSchema: { fields: [] },
               ...BY,
             },
             {
               tenantId: instA.tenantId,
               type: 'BONAFIDE_CERTIFICATE',
-              name: 'Bonafide (retired)',
-              fieldsSchema: {},
+              name: { en: 'Bonafide (retired)' },
+              fieldsSchema: { fields: [] },
               isActive: false,
               ...BY,
             },
@@ -740,8 +742,8 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
 
       const all = await query<Rows>(LIST_TEMPLATES, {});
       expect(all?.listCertificateTemplates).toEqual([
-        { id: a.templateId, name: 'Bonafide', type: 'BONAFIDE_CERTIFICATE' },
-        { id: character.id, name: 'Character', type: 'CHARACTER_CERTIFICATE' },
+        { id: a.templateId, name: { en: 'Bonafide' }, type: 'BONAFIDE_CERTIFICATE' },
+        { id: character.id, name: { en: 'Character' }, type: 'CHARACTER_CERTIFICATE' },
       ]);
       expect(ids(all?.listCertificateTemplates)).not.toContain(b.templateId);
       expect(ids(all?.listCertificateTemplates)).not.toContain(inactive.id);
@@ -780,9 +782,8 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
         input: { templateId: a.templateId, studentProfileId: a.studentIds[0], purpose: 'Visa' },
       });
 
-      expect(data?.previewCertificate).toContain(
-        '<p>Certified that Asha Verma studies here.</p><p>Visa</p>',
-      );
+      expect(data?.previewCertificate).toContain('<p>Certified that Asha Verma studies here.</p>');
+      expect(data?.previewCertificate).toContain('<p>Visa</p>');
     });
 
     it.each([
@@ -861,8 +862,8 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
           .values({
             tenantId: instA.tenantId,
             type: 'BONAFIDE_CERTIFICATE',
-            name: 'Bonafide (deactivated)',
-            fieldsSchema: {},
+            name: { en: 'Bonafide (deactivated)' },
+            fieldsSchema: { fields: [] },
             isActive: false,
             ...BY,
           })

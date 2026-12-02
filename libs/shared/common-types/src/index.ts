@@ -1,4 +1,5 @@
 export * from './lib/business-exception';
+export * from './lib/certificate-template';
 export * from './lib/common-types';
 export * from './lib/compliance';
 export * from './lib/data-retention';

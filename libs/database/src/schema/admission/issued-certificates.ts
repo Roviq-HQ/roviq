@@ -1,4 +1,4 @@
-import { CertificateStatus } from '@roviq/common-types';
+import { type CertificateApprovalRecord, CertificateStatus } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import {
   date,
@@ -54,6 +54,8 @@ export const issuedCertificates = pgTable(
 
     /** Populated template fields frozen at issuance time */
     certificateData: jsonb('certificate_data').notNull(),
+    /** The template's approval chain when requested, with each step's decision */
+    approvals: jsonb('approvals').$type<CertificateApprovalRecord[]>().notNull().default([]),
     /** The rendered PDF (purpose CERTIFICATE_PDF); NULL until issue has rendered it. */
     pdfFileId: uuid('pdf_file_id'),
     issuedDate: date('issued_date'),

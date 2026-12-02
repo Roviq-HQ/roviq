@@ -36,6 +36,7 @@ export function createInstituteSetupActivities(
     | 'createFirstAdmin'
     | 'createDefaultNotificationConfig'
     | 'createInstituteConfig'
+    | 'createDefaultCertificateTemplates'
     | 'createFirstAcademicYear'
     | 'seedAcademicStructure'
   >,
@@ -99,6 +100,13 @@ export function createInstituteSetupActivities(
       creatingUserId: string,
     ): Promise<void> {
       await setup.createInstituteConfig(instituteId, board, creatingUserId);
+    },
+
+    async createDefaultCertificateTemplates(
+      instituteId: string,
+      creatingUserId: string,
+    ): Promise<void> {
+      await setup.createDefaultCertificateTemplates(instituteId, creatingUserId);
     },
 
     async createFirstAcademicYear(instituteId: string, creatingUserId: string): Promise<string> {

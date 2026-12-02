@@ -3,6 +3,7 @@ import { seedDefaultRoles } from '@roviq/casl';
 import {
   academicYears,
   academicYearsLive,
+  createDefaultCertificateTemplates,
   DRIZZLE_DB,
   type DrizzleDB,
   instituteConfigs,
@@ -49,6 +50,12 @@ export class InstituteSetupDrizzleRepository extends InstituteSetupRepository {
         .limit(1),
     );
     return role?.id ?? null;
+  }
+
+  createDefaultCertificateTemplates(instituteId: string, actorId: string): Promise<number> {
+    return withAdmin(this.db, mkAdminCtx('seeder:institute-setup.service'), (tx) =>
+      createDefaultCertificateTemplates(tx, instituteId, actorId),
+    );
   }
 
   async createNotificationConfigs(

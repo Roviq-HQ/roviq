@@ -6,6 +6,7 @@ import {
   type CbseTcData,
   CertificateStatus,
   type CertificateTemplateType,
+  certificateParagraphs,
   ErrorCode,
   FILE_CONTENT_TYPE,
   type InstituteContext,
@@ -73,6 +74,9 @@ const CERTIFICATE_TITLES: { readonly [T in CertificateTemplateType]?: string } =
   ATTENDANCE_CERTIFICATE: 'Attendance Certificate',
   CONDUCT_CERTIFICATE: 'Conduct Certificate',
   SPORTS_CERTIFICATE: 'Sports Certificate',
+  RAILWAY_CONCESSION: 'Railway Concession Certificate',
+  MERIT_CERTIFICATE: 'Merit Certificate',
+  PROVISIONAL_CERTIFICATE: 'Provisional Certificate',
 };
 
 const DEFAULT_CERTIFICATE_BODY =
@@ -106,17 +110,7 @@ function letterheadData(letterhead: InstituteLetterheadRow): PdfData {
  * text for the PDF: institute-authored template text never reaches Typst as source.
  */
 export function fillCertificateBody(content: string, values: Record<string, unknown>): string[] {
-  const text = content
-    .replace(/<\s*(br|\/p|\/div|\/h[1-6])\s*\/?>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g, (_match, name: string) => {
-      const value = values[name];
-      return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-    });
-  return text
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
-    .filter((paragraph) => paragraph.length > 0);
+  return certificateParagraphs(content, values);
 }
 
 @Injectable()
@@ -263,6 +257,8 @@ export class CertificatePdfService {
     const values: Record<string, unknown> =
       stored !== null && typeof stored === 'object' && !Array.isArray(stored) ? { ...stored } : {};
     values.purpose ??= certificate.purpose ?? '';
+    // The date printed is the day it was issued, not the day it was requested.
+    if (certificate.issuedDate) values.dateOfIssue = printDate(certificate.issuedDate);
     const content =
       template.templateContent && template.templateContent.trim().length > 0
         ? template.templateContent
@@ -272,7 +268,7 @@ export class CertificatePdfService {
       hasLogo,
       serial: certificate.serialNumber,
       issuedOn: printDate(certificate.issuedDate),
-      title: CERTIFICATE_TITLES[template.type] ?? template.name,
+      title: CERTIFICATE_TITLES[template.type] ?? displayText(template.name),
       body: fillCertificateBody(content, values),
     };
   }
