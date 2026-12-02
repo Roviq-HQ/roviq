@@ -13,6 +13,8 @@ import { hash, verify } from '@node-rs/argon2';
 import { BoardType, DefaultRoles, EducationLevel } from '@roviq/common-types';
 import {
   academicYearsLive,
+  certificateTemplatesLive,
+  DEFAULT_CERTIFICATE_TEMPLATES,
   type DrizzleDB,
   instituteAffiliationsLive,
   instituteConfigsLive,
@@ -109,8 +111,13 @@ async function snapshot(db: DrizzleDB, tenantId: string) {
       })
       .from(instituteAffiliationsLive)
       .where(eq(instituteAffiliationsLive.tenantId, tenantId));
+    const templates = await tx
+      .select({ type: certificateTemplatesLive.type })
+      .from(certificateTemplatesLive)
+      .where(eq(certificateTemplatesLive.tenantId, tenantId));
     return {
       setupStatus: institute?.setupStatus,
+      certificateTemplateTypes: templates.map((t) => t.type).sort(),
       academicYears: await count(
         tx.select({ n }).from(academicYearsLive).where(eq(academicYearsLive.tenantId, tenantId)),
       ),
@@ -250,6 +257,7 @@ describe('Institute setup: approval workflow and direct creation (integration)',
       await activities.createFirstAdmin(instituteId, actor);
       await activities.createDefaultNotificationConfig(instituteId, actor);
       await activities.createInstituteConfig(instituteId, input.board, actor);
+      await activities.createDefaultCertificateTemplates(instituteId, actor);
       const yearId = await activities.createFirstAcademicYear(instituteId, actor);
       const counts = await activities.seedAcademicStructure(
         instituteId,
@@ -278,6 +286,10 @@ describe('Institute setup: approval workflow and direct creation (integration)',
     expect(fromWorkflow.subjects).toBe(counts.subjectsSeeded);
     expect(fromWorkflow.subjects).toBeGreaterThan(0);
     expect(fromWorkflow.notificationConfigs).toBe(3);
+    // One template per type, also after the retry.
+    expect(fromWorkflow.certificateTemplateTypes).toEqual(
+      DEFAULT_CERTIFICATE_TEMPLATES.map((t) => t.type).sort(),
+    );
     expect(fromWorkflow.configs).toEqual([{ optimal: 40, hardMax: 45, exemptionAllowed: true }]);
     expect(fromWorkflow.defaultRoles).toEqual([...new Set(Object.values(DefaultRoles))].sort());
 

@@ -49,6 +49,7 @@ const KIND_BY_PATH: Record<string, Kind> = {
   'attendanceCounts.sessionId': 'attendance_sessions',
   'attendanceEntries.sessionId': 'attendance_sessions',
   'attendanceSession.id': 'attendance_sessions',
+  'certificateTemplate.id': 'certificate_templates',
   'dataErasureRequest.id': 'data_erasure_requests',
   'entityAuditTimeline.entityId': 'student_profiles',
   'exam.id': 'exams',

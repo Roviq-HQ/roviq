@@ -11,12 +11,9 @@
  *   05-duplicate-tc           — requestDuplicateTC on the ISSUED TC, then issue it as <serial>-D1
  *   07-tc-blocks-non-admin    — teacher token on requestTC → FORBIDDEN
  *
- * Plus: rejectTC (→ CANCELLED) and listTCs with a `status` filter.
+ *   06-bonafide-certificate   — the seeded Bonafide template: request, then issue with a PDF
  *
- * Skipped:
- *   06-bonafide-certificate   — requires a certificate_templates row, but no
- *                               templates are seeded and there is no public
- *                               mutation to create one
+ * Plus: rejectTC (→ CANCELLED) and listTCs with a `status` filter.
  *
  * The lifecycle flow issues a TC for a student it creates itself, so seeded students stay
  * ENROLLED for the other specs.
@@ -496,16 +493,62 @@ describe('Certificate E2E', () => {
   });
 
   // ─────────────────────────────────────────────────────
-  // 06-bonafide-certificate — requires a certificate_templates
-  // row. No templates are seeded today and there is no public
-  // mutation to create one at test time, so the flow is
-  // unreachable from an external client.
+  // 06-bonafide-certificate — institute setup and the seed give every institute a
+  // Bonafide template (ROV-370); a request is DRAFT, then issued with a PDF.
   // ─────────────────────────────────────────────────────
-  describe.skip('Bonafide certificate (ROV-370 — no way to create a certificate template)', () => {
-    it('requests + issues a bonafide certificate from a template', () => {
-      // Unskip once either (a) templates are seeded with stable IDs in
-      // scripts/seed.ts + e2e/shared/seed.ts, or (b) a createCertificateTemplate
-      // mutation is added to the institute scope.
+  describe('Bonafide certificate', () => {
+    it('requests and issues a bonafide certificate from the default template', async () => {
+      const templates = await gql<{
+        listCertificateTemplates: Array<{ id: string; type: string }>;
+      }>(
+        `query BonafideTemplates {
+          listCertificateTemplates(filter: { type: "BONAFIDE_CERTIFICATE" }) { id type }
+        }`,
+        {},
+        adminToken,
+      );
+      expect(templates.errors).toBeUndefined();
+      const templateId = templates.data?.listCertificateTemplates[0]?.id;
+      assert(templateId, 'the seed gives the institute a Bonafide template');
+
+      const requested = await gql<{
+        requestCertificate: {
+          id: string;
+          status: string;
+          certificateData: Record<string, string>;
+          approvals: unknown[];
+        };
+      }>(
+        `mutation RequestBonafide($input: RequestCertificateInput!) {
+          requestCertificate(input: $input) { id status certificateData approvals { roleId } }
+        }`,
+        { input: { templateId, studentProfileId, purpose: 'Bank account opening' } },
+        adminToken,
+      );
+      expect(requested.errors).toBeUndefined();
+      const certificate = requested.data?.requestCertificate;
+      assert(certificate);
+      expect(certificate.status).toBe('DRAFT');
+      expect(certificate.approvals).toEqual([]);
+      expect(certificate.certificateData).toMatchObject({
+        studentName: expect.any(String),
+        admissionNumber: expect.any(String),
+        purpose: 'Bank account opening',
+      });
+      expect(certificate.certificateData.studentName).not.toBe('');
+
+      const issued = await gql<{
+        issueCertificate: { status: string; pdf: { id: string } | null };
+      }>(
+        `mutation IssueBonafide($id: ID!) {
+          issueCertificate(id: $id) { status pdf { id } }
+        }`,
+        { id: certificate.id },
+        adminToken,
+      );
+      expect(issued.errors).toBeUndefined();
+      expect(issued.data?.issueCertificate.status).toBe('ISSUED');
+      expect(issued.data?.issueCertificate.pdf?.id).toBeTruthy();
     });
   });
 });
