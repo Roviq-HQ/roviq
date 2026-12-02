@@ -279,33 +279,41 @@ describe('Section exemptions (ROV-352, integration)', () => {
     const released = new Promise<void>((resolve) => {
       release = resolve;
     });
-    let onLocked = () => {};
-    const locked = new Promise<void>((resolve) => {
+    let onLocked = (_pid: number) => {};
+    const locked = new Promise<number>((resolve) => {
       onLocked = resolve;
     });
     const done = asAdmin(async (tx) => {
+      // The lock the placements take themselves, so the hold changes nothing but the timing.
       await tx
         .select({ id: sections.id })
         .from(sections)
         .where(eq(sections.id, sectionId))
-        .for('update');
-      onLocked();
+        .for('no key update');
+      const pid = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+      onLocked(pid.rows[0].pid);
       await released;
     });
-    await locked;
-    return { release, done };
-  }
-
-  /** Resolves once `n` backends wait for a lock. */
-  async function waitersOnLocks(n: number) {
-    for (let i = 0; i < 200; i++) {
-      const waiting = await asAdmin((tx) =>
-        tx.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted`),
-      );
-      if ((waiting.rows[0]?.n ?? 0) >= n) return;
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-    throw new Error(`Fewer than ${n} requests ever waited on the held section`);
+    const pid = await locked;
+    /** Resolves once `n` backends wait for this hold, and for nothing else in the database. */
+    const waitedOnBy = async (n: number) => {
+      for (let i = 0; i < 400; i++) {
+        const waiting = await asAdmin((tx) =>
+          tx.execute<{ n: number }>(
+            // The first waiter waits on the hold; the next ones queue behind the first.
+            sql`SELECT count(*)::int AS n FROM pg_stat_activity a
+                WHERE ${pid} = ANY (pg_blocking_pids(a.pid))
+                   OR EXISTS (SELECT 1 FROM pg_stat_activity w
+                              WHERE ${pid} = ANY (pg_blocking_pids(w.pid))
+                                AND w.pid = ANY (pg_blocking_pids(a.pid)))`,
+          ),
+        );
+        if ((waiting.rows[0]?.n ?? 0) >= n) return;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      throw new Error(`Fewer than ${n} requests ever waited on the held section`);
+    };
+    return { release, done, waitedOnBy };
   }
 
   /** Every live placement of the institute, with its stored reason. */
@@ -546,14 +554,22 @@ describe('Section exemptions (ROV-352, integration)', () => {
       const sectionId = await emptySection(on);
       const [a, b] = [await addStudent(on), await addStudent(on)];
       // Both requests reach the section while it is held, so both read it before either writes.
+      // The hold, both requests and the poll need a connection each at the same moment: open
+      // them now, so the race does not wait on (or fail for) a new connection under load.
+      await Promise.all(
+        Array.from({ length: 5 }, () => asAdmin((tx) => tx.execute(sql`SELECT pg_sleep(0.05)`))),
+      );
       const held = await holdRow(sectionId);
       const racing = Promise.all([
         send(on, ENROLL, enrolInput(on, a, sectionId)),
         send(on, ENROLL, enrolInput(on, b, sectionId)),
       ]);
-      await waitersOnLocks(2);
-      held.release();
-      await held.done;
+      try {
+        await held.waitedOnBy(2);
+      } finally {
+        held.release();
+        await held.done;
+      }
       const responses = await racing;
 
       expect(responses.map(codeOf).sort()).toEqual([
