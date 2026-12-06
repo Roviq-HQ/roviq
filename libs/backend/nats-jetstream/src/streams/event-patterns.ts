@@ -100,6 +100,8 @@ export const EVENT_PATTERNS = {
       // `resellerSubscriptionChanged` GraphQL subscriptions. Same orphan
       // status as `payment.status_changed` above.
       status_changed: 'BILLING.subscription.status_changed',
+      // The institute's last subscription ended and billing will suspend it at `suspendsAt`.
+      suspension_scheduled: 'BILLING.subscription.suspension_scheduled',
     },
     webhook: {
       cashfree: 'BILLING.webhook.cashfree',

@@ -48,4 +48,14 @@ export abstract class SubscriptionLapseRepository {
   /** Institutes billing suspended that have a subscription in one of `statuses` again. */
   abstract findBillingSuspendedCovered(statuses: readonly SubscriptionStatus[]): Promise<string[]>;
   abstract markGraceHandled(id: string, at: Date): Promise<void>;
+  /**
+   * Ended subscriptions billing has neither handled nor warned about, that ended by `endedBy`
+   * and after `endedAfter` (their grace still runs), oldest end first.
+   */
+  abstract findGraceEnding(
+    endedAfter: Date,
+    endedBy: Date,
+    limit: number,
+  ): Promise<LapseSubscription[]>;
+  abstract markGraceWarned(id: string, at: Date): Promise<void>;
 }

@@ -43,7 +43,7 @@ import { testIds } from '@roviq/ui/testing/testid-registry';
 import { FirstAdminCard } from '@web/components/institute/first-admin-card';
 import { RejectionNotice } from '@web/components/institute/rejection-notice';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
-import { CheckCircle2, Pause, Play, ShieldOff, Trash2, Users, XCircle } from 'lucide-react';
+import { Ban, CheckCircle2, Pause, Play, ShieldOff, Trash2, Users, XCircle } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { parseAsString, useQueryState } from 'nuqs';
@@ -692,6 +692,19 @@ export default function InstituteDetailPage() {
           nextStep={td('rejectionNextStep')}
           testId={testIds.adminInstituteDetail.rejection}
         />
+      )}
+
+      {institute.status === 'SUSPENDED' && (
+        <div
+          className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100"
+          data-testid={testIds.adminInstituteDetail.suspension}
+        >
+          <Ban className="size-5 shrink-0 text-red-600 dark:text-red-400" aria-hidden />
+          {/* A suspension with no recorded source is the platform's own. */}
+          <p className="min-w-0 flex-1">
+            {td(`suspendedBy.${institute.suspensionSource ?? 'PLATFORM'}`)}
+          </p>
+        </div>
       )}
 
       {/* Tabs */}

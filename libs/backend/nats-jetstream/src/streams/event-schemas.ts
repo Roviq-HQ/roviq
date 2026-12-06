@@ -273,6 +273,13 @@ const BILLING_SCHEMAS = {
     tenantId: uuid.optional(),
     resellerId: uuid.optional(),
   }),
+  'BILLING.subscription.suspension_scheduled': z.object({
+    subscriptionId: uuid,
+    tenantId: uuid,
+    resellerId: uuid,
+    /** ISO time at which billing suspends the institute unless it has a plan again. */
+    suspendsAt: z.string(),
+  }),
   'BILLING.subscription.plan_changed': z.object({
     subscriptionId: uuid,
     tenantId: uuid,

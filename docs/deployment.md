@@ -344,10 +344,15 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
   `billing-automation`, among them the cleanup a reseller deletion starts (`ee/docs/billing.md` →
   "Reseller deletion"). Without any instance running it, a deleted reseller's subscriptions stay
   on that reseller and its plans and gateway configs stay `ACTIVE`. When it starts it creates or
-  updates the Temporal schedule `billing-subscription-lapse-cron` (daily, 03:30 UTC), which ends
-  period-end cancellations and suspends an institute 30 days after its last subscription ended
-  (`ee/docs/billing.md` → "Suspension by billing"); without a worker no institute is suspended
-  for an ended subscription. More than one instance is safe. It connects with `DATABASE_URL` and
+  updates five daily Temporal schedules, 00:00 to 03:30 UTC (`ee/docs/billing.md` → "Daily
+  runs"): renewal invoices, trial expiry, overdue invoices, unverified UPI payments, and
+  `billing-subscription-lapse-cron`, which ends period-end cancellations and suspends an
+  institute 30 days after its last subscription ended (`ee/docs/billing.md` → "Suspension by
+  billing"). Without a worker no renewal invoice is issued, no trial or unpaid subscription ends
+  and no institute is suspended for an ended subscription; the schedules stay, and a run they
+  started waits for a worker. More than one instance is safe. The migration that adds
+  `subscriptions.past_due_since` refuses a database that holds a `PAST_DUE` subscription: set
+  those rows to `ACTIVE` before it runs, and the overdue run marks them again. It connects with `DATABASE_URL` and
   runs its queries as `roviq_admin`.
 
 ## Notification delivery

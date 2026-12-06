@@ -255,6 +255,11 @@
       "none": "Not recorded",
       "withheld": "This is an existing Roviq account, so its name and mobile number are not shown here."
     },
+    "suspendedBy": {
+      "PLATFORM": "Roviq suspended this institute. Nobody can sign in to it. It stays suspended until someone at Roviq chooses Activate here; a payment or the reseller cannot lift it.",
+      "RESELLER": "The institute's reseller suspended it. Nobody can sign in to it. The reseller can reactivate it from its own portal, or you can choose Activate here.",
+      "BILLING": "Billing suspended this institute: its last subscription ended and the grace period is over. Nobody can sign in to it. The suspension lifts by itself when the reseller gives it a plan and the plan becomes active. You can also choose Activate here: billing does not suspend it again for the same ended subscription."
+    },
     "rejectionNextStep": "Nobody can sign in to this institute, and it cannot be approved any more. Its reseller can read this reason. If it is still needed, it has to be added again with another institute code."
   },
   "actions": {

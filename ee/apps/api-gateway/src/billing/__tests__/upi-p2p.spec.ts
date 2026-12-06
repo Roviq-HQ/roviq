@@ -134,6 +134,7 @@ describe('UPI P2P Integration — Full Lifecycle', () => {
         invoiceRepo.findById
           .mockResolvedValueOnce({
             id: INVOICE_ID,
+            subscriptionId: 'sub-1',
             tenantId: TENANT_ID,
             totalAmount: 118000n,
             paidAmount: 0n,
@@ -143,6 +144,7 @@ describe('UPI P2P Integration — Full Lifecycle', () => {
           // After reject, invoice status reverted
           .mockResolvedValueOnce({
             id: INVOICE_ID,
+            subscriptionId: 'sub-1',
             status: 'OVERDUE',
             dueAt: new Date('2020-01-01T00:00:00.000Z'),
           });

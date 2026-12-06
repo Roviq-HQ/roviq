@@ -1,5 +1,6 @@
 import { NOTIFICATION_TYPE_VALUES } from '@roviq/common-types';
 import { describe, expect, it, vi } from 'vitest';
+import { billingEventType } from '../billing-event.type';
 import {
   composeDigest,
   composeInApp,
@@ -111,9 +112,12 @@ const SAMPLES: { [K in RegularTypeKey]: RegularMessage<K> } = {
       kind: 'payment-failed',
       subscriptionId: 'subscription-1',
       instituteId: 'institute-1',
+      instituteName: 'Saraswati Vidya Mandir',
       planName: 'Standard',
       planAmount: 99900,
       planCurrency: 'INR',
+      suspendsAt: null,
+      path: '/institute/billing',
     },
   },
   SECTION_CAPACITY_WARNING: {
@@ -508,6 +512,29 @@ describe('regular type copy', () => {
 
     expect(steps('AUTH_NEW_DEVICE')).toEqual([[['PUSH', 'EMAIL', 'WHATSAPP'], null]]);
     expect(steps('AUTH_ACCOUNT_LOCKED')).toEqual([[['PUSH', 'EMAIL'], null]]);
+  });
+
+  it('should tell an institute when it will be suspended, why, and what ends it', () => {
+    const params = {
+      kind: 'suspension-scheduled' as const,
+      subscriptionId: 'subscription-1',
+      instituteId: 'institute-1',
+      instituteName: 'Saraswati Vidya Mandir',
+      planName: 'Standard',
+      planAmount: 99900,
+      planCurrency: 'INR',
+      // 00:30 on 15 December in India.
+      suspendsAt: '2026-12-14T19:00:00.000Z',
+      path: '/institute/billing',
+    };
+
+    const en = billingEventType.outsideCopy(params, 'EMAIL', 'en');
+    expect(en.subject).toBe('Saraswati Vidya Mandir will be suspended on 15 December 2026');
+    expect(en.body).toContain('no subscription plan since its Standard plan ended');
+    expect(en.body).toContain('Ask your Roviq partner to assign a plan before that date');
+    const hi = billingEventType.outsideCopy(params, 'EMAIL', 'hi');
+    expect(hi.subject).toBe('15 दिसंबर 2026 को Saraswati Vidya Mandir सस्पेंड हो जाएगा');
+    expect(billingEventType.inAppCopy(params).data).toMatchObject({ path: '/institute/billing' });
   });
 
   it('should mark only the security alerts, billing events and sender usage as critical', () => {

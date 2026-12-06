@@ -15,9 +15,8 @@
   "apps/notification-service/src/repositories/delivery-receipt.drizzle-repository.ts": 1,
   "apps/notification-service/src/repositories/flow-arrival.drizzle-repository.ts": 1,
   "ee/apps/api-gateway/src/billing/billing.repository.ts": 17,
-  "ee/apps/api-gateway/src/billing/repositories/invoice.repository.ts": 4,
+  "ee/apps/api-gateway/src/billing/repositories/invoice.repository.ts": 3,
   "ee/apps/api-gateway/src/billing/repositories/payment.repository.ts": 14,
   "ee/apps/api-gateway/src/billing/repositories/plan.repository.ts": 4,
-  "ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts": 1,
-  "ee/apps/api-gateway/src/billing/workflows/billing.activities.ts": 3
+  "ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts": 1
 }

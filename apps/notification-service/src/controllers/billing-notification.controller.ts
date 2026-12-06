@@ -2,7 +2,7 @@ import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { JetStreamContext } from '@roviq/nats-jetstream';
 import { BillingReadRepository } from '../repositories/billing-read.repository';
-import type { SubscriptionDetails } from '../repositories/types';
+import type { Recipient, SubscriptionDetails } from '../repositories/types';
 import { NotificationDispatcher } from '../services/notification-dispatcher.service';
 import {
   instituteAudience,
@@ -14,6 +14,8 @@ import type { BillingMessageKind } from '../types/billing-event.type';
 interface SubscriptionEventPayload {
   subscriptionId: string;
   instituteId: string;
+  /** Only on `suspension_scheduled`: when billing suspends the institute. */
+  suspendsAt?: string;
 }
 
 interface WebhookEventPayload {
@@ -27,9 +29,14 @@ interface WebhookEventPayload {
 function subscriptionKind(suffix: string, details: SubscriptionDetails): BillingMessageKind | null {
   switch (suffix) {
     case 'created':
-      return details.planAmount === 0 ? 'subscription-activated' : 'subscription-pending';
-    case 'canceled':
+      // Pending only while a checkout still has to be paid for the plan to start.
+      return details.isLive ? 'subscription-activated' : 'subscription-pending';
+    case 'cancelled':
       return 'subscription-canceled';
+    case 'expired':
+      return 'subscription-ended';
+    case 'suspension_scheduled':
+      return 'suspension-scheduled';
     case 'paused':
       return 'subscription-paused';
     case 'resumed':
@@ -85,8 +92,10 @@ export class BillingNotificationController {
     const kind = subscriptionKind(subject.split('.').pop() ?? '', details);
     if (!kind) return;
 
-    const ownerUserId = await this.findInstituteOwnerUserId(details.instituteId);
-    await this.notify(kind, details, ownerUserId, null, ctx);
+    if (kind === 'suspension-scheduled' && !data.suspendsAt) return;
+
+    const admins = await this.billingRepo.findInstituteAdmins(details.instituteId);
+    await this.notify(kind, details, admins, null, ctx, data.suspendsAt ?? null);
   }
 
   @EventPattern('BILLING.webhook.*', {
@@ -108,38 +117,38 @@ export class BillingNotificationController {
     const kind = webhookKind(data.eventType.toLowerCase());
     if (!kind) return;
 
-    const [ownerUserId, platformAdminUser] = await Promise.all([
-      this.findInstituteOwnerUserId(details.instituteId),
+    const [admins, platformAdminUser] = await Promise.all([
+      this.billingRepo.findInstituteAdmins(details.instituteId),
       this.billingRepo.findPlatformAdminUser(),
     ]);
-    await this.notify(kind, details, ownerUserId, platformAdminUser?.id ?? null, ctx);
+    await this.notify(kind, details, admins, platformAdminUser?.id ?? null, ctx, null);
   }
 
   private async notify(
     kind: BillingMessageKind,
     details: SubscriptionDetails,
-    ownerUserId: string | null,
+    instituteAdmins: Recipient[],
     platformAdminUserId: string | null,
     ctx: JetStreamContext,
+    suspendsAt: string | null,
   ): Promise<void> {
-    const message = {
-      type: 'BILLING_EVENT',
-      params: {
-        kind,
-        subscriptionId: details.subscriptionId,
-        instituteId: details.instituteId,
-        planName: details.planName,
-        planAmount: details.planAmount,
-        planCurrency: details.planCurrency,
-      },
-    } as const;
+    const params = {
+      kind,
+      subscriptionId: details.subscriptionId,
+      instituteId: details.instituteId,
+      instituteName: details.instituteName,
+      planName: details.planName,
+      planAmount: details.planAmount,
+      planCurrency: details.planCurrency,
+      suspendsAt,
+    };
     const source = sourceOf(ctx);
 
-    if (ownerUserId) {
+    if (instituteAdmins.length > 0) {
       await this.dispatcher.dispatch({
-        message,
+        message: { type: 'BILLING_EVENT', params: { ...params, path: '/institute/billing' } },
         audience: instituteAudience(details.instituteId),
-        recipients: [{ userId: ownerUserId, membershipId: null }],
+        recipients: instituteAdmins,
         recipientsRef: null,
         source,
         inApp: true,
@@ -147,24 +156,18 @@ export class BillingNotificationController {
     }
     if (platformAdminUserId) {
       await this.dispatcher.dispatch({
-        message,
+        message: {
+          type: 'BILLING_EVENT',
+          params: { ...params, path: `/admin/institutes/${details.instituteId}` },
+        },
         audience: PLATFORM_AUDIENCE,
         recipients: [{ userId: platformAdminUserId, membershipId: null }],
         recipientsRef: null,
         source,
-        // The owner's flow has the event's own key; the platform's needs another.
+        // The institute's flow has the event's own key; the platform's needs another.
         dedupeKey: `${source.stream}:${source.sequence}:BILLING_EVENT:platform`,
         inApp: true,
       });
     }
-  }
-
-  /**
-   * Placeholder — will be implemented after the institute-management module.
-   * Will send notifications to billing contacts in the future.
-   */
-  private async findInstituteOwnerUserId(_instituteId: string): Promise<string | null> {
-    // TODO: Query membership with institute_admin role for this institute
-    return null;
   }
 }

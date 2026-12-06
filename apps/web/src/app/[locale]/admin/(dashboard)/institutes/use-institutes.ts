@@ -39,6 +39,7 @@ const INSTITUTE_DETAIL_FIELDS = gql`
     type
     structureFramework
     setupStatus
+    suspensionSource
     firstAdmin { firstName lastName email phone detailsWithheld }
     rejection { reason rejectedAt }
     contact { phones { countryCode number isPrimary isWhatsappEnabled label } emails { address isPrimary label } }

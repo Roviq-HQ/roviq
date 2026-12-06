@@ -304,7 +304,11 @@ export class BillingService {
           cancelledAt: new Date(),
         });
 
-    this.emitEvent(EVENT_PATTERNS.BILLING.subscription.cancelled, {
+    // A cancel at period end takes effect later: the lapse workflow announces it then.
+    const pattern = atCycleEnd
+      ? EVENT_PATTERNS.BILLING.subscription.status_changed
+      : EVENT_PATTERNS.BILLING.subscription.cancelled;
+    this.emitEvent(pattern, {
       subscriptionId,
       tenantId: sub.tenantId,
       resellerId: sub.resellerId,

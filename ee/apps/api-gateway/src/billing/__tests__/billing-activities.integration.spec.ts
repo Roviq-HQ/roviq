@@ -11,12 +11,15 @@ import {
   createDrizzleDb,
   type DrizzleDB,
   mkAdminCtx,
+  mkResellerCtx,
   ROVIQ_DIRECT_RESELLER_ID,
   resellers,
   SYSTEM_USER_ID,
   withAdmin,
+  withReseller,
 } from '@roviq/database';
 import { gatewayConfigs, invoices, payments, plans, subscriptions } from '@roviq/ee-database';
+import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import {
   createTestInstitute,
   createTestReseller,
@@ -25,7 +28,7 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBillingActivities } from '../workflows/billing.activities';
 
 const hasTestDb = !!process.env.DATABASE_URL_TEST;
@@ -44,6 +47,8 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
   let otherInstitute: TestInstitute;
   /** Fixture rows are written by a real user, so a SYSTEM_USER_ID afterwards proves the activity. */
   let by: { createdBy: string; updatedBy: string };
+  /** Stands in for the event bus; the activities emit after their transaction. */
+  const events = { emit: vi.fn() };
 
   /** Runs `fn` in an admin transaction and rolls everything it wrote back. */
   async function rolledBack(fn: (tx: DrizzleDB) => Promise<void>): Promise<void> {
@@ -123,6 +128,23 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
     return invoice;
   }
 
+  /** A UPI proof that paid the whole invoice and whose verification deadline has passed. */
+  async function addExpiredUpiPayment(tx: DrizzleDB, invoiceId: string, tenantId: string) {
+    await tx.insert(payments).values({
+      invoiceId,
+      tenantId,
+      resellerId: reseller.resellerId,
+      status: 'SUCCEEDED',
+      method: 'UPI_P2P',
+      amountPaise: 117_882n,
+      utrNumber: `${Date.now()}${Math.floor(Math.random() * 1000)}`.slice(-12),
+      verificationStatus: 'PENDING_VERIFICATION',
+      verificationDeadline: new Date(Date.now() - 60_000),
+      paidAt: new Date(),
+      ...by,
+    });
+  }
+
   async function addGatewayConfig(tx: DrizzleDB, resellerId: string) {
     const [config] = await tx
       .insert(gatewayConfigs)
@@ -151,6 +173,10 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
 
   afterAll(async () => {
     await pool?.end();
+  });
+
+  beforeEach(() => {
+    events.emit.mockClear();
   });
 
   describe('cleanupResellerDeletion', () => {
@@ -193,7 +219,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           })
           .returning();
 
-        const result = await createBillingActivities(tx).cleanupResellerDeletion(
+        const result = await createBillingActivities(tx, events).cleanupResellerDeletion(
           reseller.resellerId,
         );
 
@@ -276,7 +302,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           planId: otherPlan.id,
         });
 
-        await createBillingActivities(tx).cleanupResellerDeletion(reseller.resellerId);
+        await createBillingActivities(tx, events).cleanupResellerDeletion(reseller.resellerId);
 
         const [sub] = await tx
           .select({ resellerId: subscriptions.resellerId, updatedBy: subscriptions.updatedBy })
@@ -299,7 +325,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
     it('should complete with zero counts for a reseller with no billing rows, and on a second run', async () => {
       await rolledBack(async (tx) => {
         await markDeleted(tx, reseller.resellerId);
-        const activities = createBillingActivities(tx);
+        const activities = createBillingActivities(tx, events);
         const zero = { subscriptionsTransferred: 0, plansDeactivated: 0, configsDeactivated: 0 };
 
         expect(await activities.cleanupResellerDeletion(reseller.resellerId)).toEqual(zero);
@@ -332,7 +358,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
       });
 
       expect(
-        await createBillingActivities(tx).cleanupResellerDeletion(reseller.resellerId),
+        await createBillingActivities(tx, events).cleanupResellerDeletion(reseller.resellerId),
       ).toEqual({ subscriptionsTransferred: 0, plansDeactivated: 0, configsDeactivated: 0 });
 
       const [subRow] = await tx
@@ -364,7 +390,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           currentPeriodEnd: new Date(Date.now() + 2 * DAY),
         });
 
-        await createBillingActivities(tx).processRenewals();
+        await createBillingActivities(tx, events).processRenewals();
 
         const rows = await tx
           .select({ createdBy: invoices.createdBy, updatedBy: invoices.updatedBy })
@@ -385,7 +411,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           currentPeriodEnd: new Date(Date.now() + 2 * DAY),
         });
 
-        await createBillingActivities(tx).processRenewals();
+        await createBillingActivities(tx, events).processRenewals();
 
         const rows = await tx
           .select({ id: invoices.id })
@@ -403,10 +429,10 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           resellerId: reseller.resellerId,
           planId: plan.id,
           status: 'PAST_DUE',
-          updatedAt: new Date(Date.now() - 8 * DAY),
+          pastDueSince: new Date(Date.now() - 8 * DAY),
         });
 
-        await createBillingActivities(tx).cancelGracePeriodExpired();
+        await createBillingActivities(tx, events).cancelGracePeriodExpired();
 
         const [row] = await tx
           .select({ status: subscriptions.status, updatedBy: subscriptions.updatedBy })
@@ -428,7 +454,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           trialEndsAt,
         });
 
-        await createBillingActivities(tx).processTrialExpiry();
+        await createBillingActivities(tx, events).processTrialExpiry();
 
         const [row] = await tx
           .select({
@@ -459,7 +485,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           dueAt: new Date(Date.now() - DAY),
         });
 
-        await createBillingActivities(tx).markOverdueInvoices();
+        await createBillingActivities(tx, events).markOverdueInvoices();
 
         const [row] = await tx
           .select({ status: invoices.status, updatedBy: invoices.updatedBy })
@@ -483,7 +509,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           resellerId: reseller.resellerId,
           status: 'PAID',
           paidAmount: 117_882n,
-          dueAt: new Date(Date.now() + 15 * DAY),
+          dueAt: new Date(Date.now() - DAY),
         });
         const [payment] = await tx
           .insert(payments)
@@ -502,7 +528,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           })
           .returning();
 
-        await createBillingActivities(tx).expireUpiVerifications();
+        await createBillingActivities(tx, events).expireUpiVerifications();
 
         const [paymentRow] = await tx
           .select({ status: payments.status, updatedBy: payments.updatedBy })
@@ -513,13 +539,390 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           .select({ status: invoices.status, updatedBy: invoices.updatedBy })
           .from(invoices)
           .where(eq(invoices.id, invoice.id));
-        expect(invoiceRow).toEqual({ status: 'SENT', updatedBy: SYSTEM_USER_ID });
+        expect(invoiceRow).toEqual({ status: 'OVERDUE', updatedBy: SYSTEM_USER_ID });
         const [subRow] = await tx
           .select({ status: subscriptions.status, updatedBy: subscriptions.updatedBy })
           .from(subscriptions)
           .where(eq(subscriptions.id, sub.id));
         expect(subRow).toEqual({ status: 'PAST_DUE', updatedBy: SYSTEM_USER_ID });
       });
+    });
+  });
+
+  describe('renewal', () => {
+    it('should number a renewal invoice from the reseller’s sequence and announce it', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const periodEnd = new Date(Date.now() + 2 * DAY);
+        const sub = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          currentPeriodEnd: periodEnd,
+        });
+
+        const activities = createBillingActivities(tx, events);
+        await activities.processRenewals();
+        // A second run the same day bills nothing more.
+        await activities.processRenewals();
+
+        const rows = await tx
+          .select({
+            id: invoices.id,
+            invoiceNumber: invoices.invoiceNumber,
+            periodStart: invoices.periodStart,
+            totalAmount: invoices.totalAmount,
+            status: invoices.status,
+          })
+          .from(invoices)
+          .where(eq(invoices.subscriptionId, sub.id));
+        expect(rows).toHaveLength(1);
+        expect(rows[0].invoiceNumber).toMatch(/^RVQ-\d{4}-\d{5}$/);
+        expect(rows[0]).toMatchObject({
+          periodStart: periodEnd,
+          totalAmount: 117_882n,
+          status: 'SENT',
+        });
+        expect(events.emit).toHaveBeenCalledWith(EVENT_PATTERNS.BILLING.invoice.generated, {
+          invoiceId: rows[0].id,
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          totalAmount: 117_882,
+        });
+        // The period has not ended, so it is not moved.
+        const [row] = await tx
+          .select({ currentPeriodEnd: subscriptions.currentPeriodEnd })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, sub.id));
+        expect(row.currentPeriodEnd).toEqual(periodEnd);
+      });
+    });
+
+    it('should start the next period where the ended one stopped', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const periodEnd = new Date('2026-11-15T10:00:00.000Z');
+        const sub = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          currentPeriodStart: new Date('2026-10-15T10:00:00.000Z'),
+          currentPeriodEnd: periodEnd,
+        });
+
+        const result = await createBillingActivities(tx, events).processRenewals();
+
+        expect(result.periodsStarted).toBeGreaterThanOrEqual(1);
+        const [row] = await tx
+          .select({
+            currentPeriodStart: subscriptions.currentPeriodStart,
+            currentPeriodEnd: subscriptions.currentPeriodEnd,
+            status: subscriptions.status,
+            updatedBy: subscriptions.updatedBy,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, sub.id));
+        expect(row).toEqual({
+          currentPeriodStart: periodEnd,
+          currentPeriodEnd: new Date('2026-12-15T10:00:00.000Z'),
+          status: 'ACTIVE',
+          updatedBy: SYSTEM_USER_ID,
+        });
+        const billed = await tx
+          .select({ periodStart: invoices.periodStart })
+          .from(invoices)
+          .where(eq(invoices.subscriptionId, sub.id));
+        expect(billed).toEqual([{ periodStart: periodEnd }]);
+      });
+    });
+
+    it('should move the period of a free plan without an invoice', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        await tx.update(plans).set({ amount: 0n }).where(eq(plans.id, plan.id));
+        const periodEnd = new Date(Date.now() - DAY);
+        const sub = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          currentPeriodEnd: periodEnd,
+        });
+
+        await createBillingActivities(tx, events).processRenewals();
+
+        const billed = await tx
+          .select({ id: invoices.id })
+          .from(invoices)
+          .where(eq(invoices.subscriptionId, sub.id));
+        expect(billed).toEqual([]);
+        const [row] = await tx
+          .select({ currentPeriodStart: subscriptions.currentPeriodStart })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, sub.id));
+        expect(row.currentPeriodStart).toEqual(periodEnd);
+      });
+    });
+
+    it('should neither bill nor move a past-due or paused subscription', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const periodEnd = new Date(Date.now() - DAY);
+        const pastDue = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          status: 'PAST_DUE',
+          currentPeriodEnd: periodEnd,
+        });
+        const paused = await addSubscription(tx, {
+          tenantId: second.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          status: 'PAUSED',
+          currentPeriodEnd: periodEnd,
+        });
+
+        await createBillingActivities(tx, events).processRenewals();
+
+        const ids = [pastDue.id, paused.id];
+        const billed = await tx
+          .select({ id: invoices.id })
+          .from(invoices)
+          .where(inArray(invoices.subscriptionId, ids));
+        expect(billed).toEqual([]);
+        const rows = await tx
+          .select({ currentPeriodEnd: subscriptions.currentPeriodEnd })
+          .from(subscriptions)
+          .where(inArray(subscriptions.id, ids));
+        expect(rows).toEqual([{ currentPeriodEnd: periodEnd }, { currentPeriodEnd: periodEnd }]);
+      });
+    });
+  });
+
+  describe('past due', () => {
+    it('should put the subscription of an overdue invoice past due and date it', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const sub = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+        });
+        const paused = await addSubscription(tx, {
+          tenantId: second.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          status: 'PAUSED',
+        });
+        for (const [subscription, tenantId, status] of [
+          [sub, first.tenantId, 'PARTIALLY_PAID'],
+          [paused, second.tenantId, 'SENT'],
+        ] as const) {
+          await addInvoice(tx, {
+            tenantId,
+            subscriptionId: subscription.id,
+            resellerId: reseller.resellerId,
+            status,
+            dueAt: new Date(Date.now() - DAY),
+          });
+        }
+
+        const before = Date.now();
+        await createBillingActivities(tx, events).markOverdueInvoices();
+
+        const overdue = await tx
+          .select({ status: invoices.status })
+          .from(invoices)
+          .where(inArray(invoices.subscriptionId, [sub.id, paused.id]));
+        expect(overdue).toEqual([{ status: 'OVERDUE' }, { status: 'OVERDUE' }]);
+        const [row] = await tx
+          .select({ status: subscriptions.status, pastDueSince: subscriptions.pastDueSince })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, sub.id));
+        expect(row.status).toBe('PAST_DUE');
+        // Set by the trigger, with the transaction's start time.
+        expect(row.pastDueSince?.getTime()).toBeLessThanOrEqual(Date.now());
+        expect(row.pastDueSince?.getTime()).toBeGreaterThan(before - 60_000);
+        // Only an active subscription goes past due.
+        const [pausedRow] = await tx
+          .select({ status: subscriptions.status })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, paused.id));
+        expect(pausedRow.status).toBe('PAUSED');
+        expect(events.emit).toHaveBeenCalledWith(
+          EVENT_PATTERNS.BILLING.subscription.status_changed,
+          { subscriptionId: sub.id, tenantId: first.tenantId, resellerId: reseller.resellerId },
+        );
+      });
+    });
+
+    it('should count the grace from the day the subscription went past due, not its last write', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const recent = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          status: 'PAST_DUE',
+          pastDueSince: new Date(Date.now() - 6 * DAY),
+          updatedAt: new Date(Date.now() - 20 * DAY),
+        });
+        const old = await addSubscription(tx, {
+          tenantId: second.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          status: 'PAST_DUE',
+          pastDueSince: new Date(Date.now() - 8 * DAY),
+        });
+        // A later write to the subscription does not restart its grace.
+        await tx
+          .update(subscriptions)
+          .set({ metadata: { note: 'touched' }, updatedAt: new Date() })
+          .where(eq(subscriptions.id, old.id));
+
+        await createBillingActivities(tx, events).cancelGracePeriodExpired();
+
+        const rows = await tx
+          .select({
+            id: subscriptions.id,
+            status: subscriptions.status,
+            pastDueSince: subscriptions.pastDueSince,
+          })
+          .from(subscriptions)
+          .where(inArray(subscriptions.id, [recent.id, old.id]));
+        expect(rows.find((r) => r.id === recent.id)?.status).toBe('PAST_DUE');
+        // Leaving PAST_DUE clears the date.
+        expect(rows.find((r) => r.id === old.id)).toMatchObject({
+          status: 'CANCELLED',
+          pastDueSince: null,
+        });
+        expect(events.emit).toHaveBeenCalledWith(EVENT_PATTERNS.BILLING.subscription.cancelled, {
+          subscriptionId: old.id,
+          tenantId: second.tenantId,
+          resellerId: reseller.resellerId,
+        });
+        expect(events.emit).not.toHaveBeenCalledWith(
+          EVENT_PATTERNS.BILLING.subscription.cancelled,
+          expect.objectContaining({ subscriptionId: recent.id }),
+        );
+      });
+    });
+
+    it('should leave the subscription active when an expired UPI proof was for an invoice not yet due', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const sub = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+        });
+        const invoice = await addInvoice(tx, {
+          tenantId: first.tenantId,
+          subscriptionId: sub.id,
+          resellerId: reseller.resellerId,
+          status: 'PAID',
+          paidAmount: 117_882n,
+          dueAt: new Date(Date.now() + 15 * DAY),
+        });
+        await addExpiredUpiPayment(tx, invoice.id, first.tenantId);
+
+        await createBillingActivities(tx, events).expireUpiVerifications();
+
+        const [invoiceRow] = await tx
+          .select({ status: invoices.status, paidAmount: invoices.paidAmount })
+          .from(invoices)
+          .where(eq(invoices.id, invoice.id));
+        expect(invoiceRow).toEqual({ status: 'SENT', paidAmount: 0n });
+        const [subRow] = await tx
+          .select({ status: subscriptions.status })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, sub.id));
+        expect(subRow.status).toBe('ACTIVE');
+      });
+    });
+
+    it('should not touch the institute’s new subscription when the expired proof paid an ended one', async () => {
+      await rolledBack(async (tx) => {
+        const plan = await addPlan(tx, reseller.resellerId);
+        const ended = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          status: 'CANCELLED',
+        });
+        const current = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+        });
+        const invoice = await addInvoice(tx, {
+          tenantId: first.tenantId,
+          subscriptionId: ended.id,
+          resellerId: reseller.resellerId,
+          status: 'PAID',
+          paidAmount: 117_882n,
+          dueAt: new Date(Date.now() - DAY),
+        });
+        await addExpiredUpiPayment(tx, invoice.id, first.tenantId);
+
+        await createBillingActivities(tx, events).expireUpiVerifications();
+
+        const rows = await tx
+          .select({ id: subscriptions.id, status: subscriptions.status })
+          .from(subscriptions)
+          .where(inArray(subscriptions.id, [ended.id, current.id]));
+        expect(rows.find((r) => r.id === current.id)?.status).toBe('ACTIVE');
+        expect(rows.find((r) => r.id === ended.id)?.status).toBe('CANCELLED');
+      });
+    });
+  });
+
+  describe('what the reseller role may write', () => {
+    it('should refuse the reseller role billing’s own dates and a delete', async () => {
+      const plan = await withAdmin(db, mkAdminCtx(ORIGIN), (tx) =>
+        addPlan(tx, reseller.resellerId),
+      );
+      const sub = await withAdmin(db, mkAdminCtx(ORIGIN), (tx) =>
+        addSubscription(tx, {
+          tenantId: second.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          status: 'CANCELLED',
+        }),
+      );
+      const asReseller = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>
+        withReseller(db, mkResellerCtx(reseller.resellerId, ORIGIN), fn);
+
+      for (const set of [
+        { endedAt: new Date() },
+        { graceHandledAt: new Date() },
+        { graceWarnedAt: new Date() },
+        { pastDueSince: new Date() },
+        { tenantId: first.tenantId },
+      ]) {
+        await expect(
+          asReseller((tx) => tx.update(subscriptions).set(set).where(eq(subscriptions.id, sub.id))),
+        ).rejects.toMatchObject({ cause: { code: '42501' } });
+      }
+      await expect(
+        asReseller((tx) => tx.delete(subscriptions).where(eq(subscriptions.id, sub.id))),
+      ).rejects.toMatchObject({ cause: { code: '42501' } });
+
+      // What its services write still passes.
+      await asReseller((tx) =>
+        tx
+          .update(subscriptions)
+          .set({ cancelReason: 'asked by the institute', updatedAt: new Date() })
+          .where(eq(subscriptions.id, sub.id)),
+      );
+      const [row] = await withAdmin(db, mkAdminCtx(ORIGIN), (tx) =>
+        tx
+          .select({ cancelReason: subscriptions.cancelReason, endedAt: subscriptions.endedAt })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, sub.id)),
+      );
+      expect(row.cancelReason).toBe('asked by the institute');
+      expect(row.endedAt).not.toBeNull();
     });
   });
 });
