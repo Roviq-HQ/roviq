@@ -1096,3 +1096,10 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause:** the test arranges six families and sends about 200 requests: 8.5 s alone, over 30 s when the whole integration suite runs in parallel on a loaded machine.
 - **Fix:** the test carries its own limit of 120 s, as the other long integration tests do (`user-groups-security-invariants`, `seeded-admission-series`).
 - **Lesson:** a test that loops over cases measures its time against the suite's per-test limit; give a long one its own limit when it is written.
+
+## 2026-12-06 — diagnosed and fixed: gates failed on unrelated specs when PostgreSQL ran out of connections
+
+- **Symptom:** six pre-push gates on 2 December failed on specs their branch had not touched (hook timeouts, `ECONNRESET`, one `INTERNAL_ERROR` in a race test); each passed on a rerun. The slot's PostgreSQL log said `remaining connection slots are reserved for roles with the SUPERUSER attribute`.
+- **Cause:** the dev and e2e PostgreSQL ran with the default `max_connections` of 100. Temporal holds about 40 of them, and the integration forks and the e2e gateway need more than the rest while the whole gate runs.
+- **Fix:** both Compose files start PostgreSQL with `max_connections=300` (`docker/compose.infra.yaml`, `docker/compose.e2e.yaml`). An instance takes the setting when its containers are recreated (`pnpm tilt up`).
+- **Lesson:** an unrelated spec that fails only inside the gate is a resource limit until proven otherwise: read `docker logs` of the slot's PostgreSQL before rerunning.
