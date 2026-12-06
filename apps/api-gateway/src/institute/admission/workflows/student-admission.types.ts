@@ -14,6 +14,8 @@ export interface StudentAdmissionInput {
   tenantId: string;
   /** User who approved the application — recorded as created_by/updated_by on every row the workflow writes. */
   actorId: string;
+  /** The approver's reason for placing the student in a section at its hard maximum. */
+  overrideReason?: string | null;
 }
 
 export interface StudentAdmissionResult {
@@ -84,6 +86,8 @@ export interface StudentAdmissionActivities {
     sectionId: string | null;
     formData: Record<string, unknown>;
     isRte: boolean;
+    /** Kept with the placement when the section is at its hard maximum. */
+    overrideReason: string | null;
   }): Promise<{
     userId: string;
     membershipId: string;

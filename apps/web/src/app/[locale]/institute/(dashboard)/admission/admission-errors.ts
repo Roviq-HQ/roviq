@@ -13,6 +13,8 @@ const ADMISSION_ERROR_KEYS = {
   [ErrorCode.STANDARD_NOT_FOUND]: 'standardNotFound',
   [ErrorCode.SECTION_REQUIRED]: 'sectionRequired',
   [ErrorCode.SECTION_STANDARD_MISMATCH]: 'sectionStandardMismatch',
+  [ErrorCode.SECTION_CAPACITY_EXCEEDED]: 'sectionCapacityExceeded',
+  [ErrorCode.SECTION_EXEMPTIONS_NOT_ALLOWED]: 'sectionExemptionsNotAllowed',
   [ErrorCode.OFFER_EXPIRED]: 'offerExpired',
   [ErrorCode.OFFER_DEADLINE_INVALID]: 'offerDeadlineInvalid',
   [ErrorCode.VALIDATION_FAILED]: 'validation',

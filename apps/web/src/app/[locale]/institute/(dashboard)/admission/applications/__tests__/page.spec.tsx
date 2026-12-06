@@ -553,6 +553,43 @@ describe('ApplicationsPage (component)', () => {
     expect(approve).toHaveBeenCalledWith({ variables: { id: 'app-2', sectionId: 'sec-1' } });
   });
 
+  it('asks for a reason when the chosen section is at its hard maximum, then sends it', async () => {
+    approve.mockRejectedValueOnce(
+      new CombinedGraphQLErrors({
+        errors: [
+          { message: 'raw server text', extensions: { code: ErrorCode.SECTION_CAPACITY_EXCEEDED } },
+        ],
+      }),
+    );
+    renderPage();
+    await userEvent.click(screen.getByTestId('application-approve-btn-app-2'));
+    await userEvent.click(screen.getByTestId(instituteAdmissionApplications.approveSectionSelect));
+    await userEvent.click(
+      await screen.findByTestId(instituteAdmissionApplications.approveSectionOption('sec-1')),
+    );
+    const confirm = screen.getByTestId(instituteAdmissionApplications.approveConfirmBtn);
+    expect(
+      screen.queryByTestId(instituteAdmissionApplications.approveOverrideReasonInput),
+    ).not.toBeInTheDocument();
+    await userEvent.click(confirm);
+
+    // The dialog stays open with the reason field, and cannot be confirmed without a reason.
+    const reason = await screen.findByTestId(
+      instituteAdmissionApplications.approveOverrideReasonInput,
+    );
+    expect(toast.error).toHaveBeenCalledWith(messagesEn.applications.approveDialog.error, {
+      description: messagesEn.errors.sectionCapacityExceeded,
+    });
+    expect(confirm).toBeDisabled();
+
+    await userEvent.type(reason, ' Sibling studies here ');
+    await userEvent.click(confirm);
+
+    expect(approve).toHaveBeenLastCalledWith({
+      variables: { id: 'app-2', sectionId: 'sec-1', overrideReason: 'Sibling studies here' },
+    });
+  });
+
   it('shows an error with retry, not the empty state, when the list fails to load', async () => {
     listState.failed = true;
     try {

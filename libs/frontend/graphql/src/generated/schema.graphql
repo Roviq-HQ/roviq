@@ -5306,6 +5306,11 @@ type Mutation {
     id: ID!
 
     """
+    Why the student is placed in a section at its hard maximum; needed only then, and only an institute that allows exemptions accepts it
+    """
+    overrideReason: String
+
+    """
     Section to place the student in; required unless the application has one
     """
     sectionId: ID

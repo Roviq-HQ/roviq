@@ -16,6 +16,8 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, gt, isNull, or } from 'drizzle-orm';
+import { lockSectionForPlacement } from '../../student/repositories/section-strength';
+import type { SectionCapacityRecord } from '../../student/repositories/types';
 import { APPLICATION_COLUMNS, toApplicationModel, toEnquiryModel } from '../admission-records';
 import { nextEnquiryNumber } from '../enquiry-number.sequence';
 import { AdmissionRepository } from './admission.repository';
@@ -250,5 +252,14 @@ export class AdmissionDrizzleRepository extends AdmissionRepository {
         .limit(1);
     });
     return section.length > 0;
+  }
+
+  async sectionCapacity(
+    tenantId: string,
+    sectionId: string,
+  ): Promise<SectionCapacityRecord | null> {
+    return withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), (tx) =>
+      lockSectionForPlacement(tx, sectionId),
+    );
   }
 }

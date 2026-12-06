@@ -24,6 +24,7 @@ import {
 } from '@temporalio/client';
 import { endOfInstituteDay, instituteDayOf } from '../../common/timezone';
 import { OwnInstituteRepository } from '../management/repositories/own-institute.repository';
+import { capacityOverrideReason } from '../student/section-norms';
 import { AdmissionReadRepository } from './admission-read.repository';
 import type {
   CreateApplicationInput,
@@ -499,7 +500,11 @@ export class AdmissionService {
    * ENROLLED — it sets status and `student_profile_id` together and publishes
    * `applicationStatusChanged` once the student exists.
    */
-  async approveAndEnroll(id: string, sectionId?: string): Promise<ApplicationModel> {
+  async approveAndEnroll(
+    id: string,
+    sectionId?: string,
+    overrideReason?: string | null,
+  ): Promise<ApplicationModel> {
     const tenantId = this.getTenantId();
     const actorId = this.getUserId();
 
@@ -524,6 +529,16 @@ export class AdmissionService {
         'Section does not belong to the class this application is for',
       );
     }
+    // The approver is told now, while they can give a reason or choose another section. The
+    // workflow applies the same rule again under the section's lock.
+    const capacity = await this.repository.sectionCapacity(tenantId, targetSectionId);
+    if (!capacity) {
+      throw new BusinessException(
+        ErrorCode.SECTION_STANDARD_MISMATCH,
+        'Section does not belong to the class this application is for',
+      );
+    }
+    const capacityOverride = capacityOverrideReason(capacity, overrideReason);
 
     if (targetSectionId !== current.sectionId) {
       const updated = await this.repository.updateApplicationIfStatus(
@@ -550,7 +565,7 @@ export class AdmissionService {
         taskQueue: STUDENT_ADMISSION_TASK_QUEUE,
         workflowId,
         workflowExecutionTimeout: '5 minutes',
-        args: [{ applicationId: id, tenantId, actorId }],
+        args: [{ applicationId: id, tenantId, actorId, overrideReason: capacityOverride }],
       });
       this.logger.log(`Started StudentAdmissionWorkflow: ${workflowId} for application ${id}`);
     } catch (err) {

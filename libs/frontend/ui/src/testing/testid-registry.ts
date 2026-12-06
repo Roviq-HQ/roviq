@@ -1230,6 +1230,7 @@ export const testIds = {
     approveSectionSelect: 'approve-section-select',
     approveSectionOption: (id: string) => `approve-section-option-${id}`,
     approveNoSections: 'approve-no-sections',
+    approveOverrideReasonInput: 'approve-override-reason-input',
     // Reject dialog
     rejectDialog: 'reject-application-dialog',
     rejectCancelBtn: 'reject-cancel-btn',

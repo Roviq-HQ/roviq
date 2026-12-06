@@ -9,7 +9,9 @@ import {
   AcademicStatus,
   AdmissionApplicationStatus,
   AdmissionType,
+  BusinessException,
   DefaultRoles,
+  ErrorCode,
   Gender,
   GuardianRelationship,
   SocialCategory,
@@ -45,7 +47,7 @@ import {
   findActiveGuardianByPhone,
 } from '../../../auth/tenant-user-profile';
 import { admitStudent as admitStudentInTx } from '../../student/repositories/admit-student';
-import { emitSectionCapacityWarning } from '../../student/section-norms';
+import { capacityOverrideReason, emitSectionCapacityWarning } from '../../student/section-norms';
 import type {
   ApplicationPayload,
   EnquiryPayload,
@@ -204,6 +206,15 @@ export function createStudentAdmissionActivities(
         admitted = await admitInInstitute();
       } catch (error) {
         await discardAccount(userId);
+        // The section filled up after the approval: a retry cannot fix it. The application
+        // stays FEE_PAID and the next approval tells the approver.
+        if (
+          error instanceof BusinessException &&
+          (error.code === ErrorCode.SECTION_CAPACITY_EXCEEDED ||
+            error.code === ErrorCode.SECTION_EXEMPTIONS_NOT_ALLOWED)
+        ) {
+          throw ApplicationFailure.nonRetryable(`Student not admitted: ${error.code}`);
+        }
         throw error;
       }
       if (admitted.kind !== 'ok') {
@@ -252,9 +263,10 @@ export function createStudentAdmissionActivities(
               academicYearId: input.academicYearId,
               standardId: input.standardId,
               sectionId: input.sectionId,
-              // The application was approved before this runs: nobody is here to give a reason
-              // or be told, so the hard maximum is not applied. The capacity warning still goes.
-              capacityOverride: () => null,
+              // The approver was asked at approval; this applies the rule again under the lock,
+              // for a section that filled up since.
+              capacityOverride: (capacity) =>
+                capacityOverrideReason(capacity, input.overrideReason),
               tenantProfile: {
                 ...name,
                 gender: (formData.gender as Gender) ?? null,

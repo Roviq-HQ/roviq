@@ -27,6 +27,7 @@ export const instituteConfigHelpSources = {
     'apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent',
     'apps/api-gateway/src/institute/student/workflows/bulk-student-import.activities.ts#rowFailure',
     'apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts',
+    'apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.approveAndEnroll',
     'apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockStudentSections',
     'apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.previewRollover',
   ],

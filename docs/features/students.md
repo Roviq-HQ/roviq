@@ -215,10 +215,14 @@ one reason for every selected student and lists each distinct refusal after the 
 longer than 500 code points is `VALIDATION_FAILED`. Bulk import has no reason, so a row for a full
 section is refused (`field: 'section_id'`).
 
-Three paths do not apply the rule:
+`approveApplication` applies the rule when the applicant is approved, while the approver can
+answer: it takes the same `overrideReason`, and the approve dialog asks for it only after the
+first refusal. The admission workflow carries the reason and applies the rule again under the
+section lock; when the section filled up after the approval and no reason covers it, the workflow
+fails without writing, the application stays `FEE_PAID`, and the next approval tells the approver.
 
-- the admission workflow runs after the application was approved, with nobody to answer, and
-  places the student;
+Two paths do not apply the rule:
+
 - the year rollover never blocks an activation (above);
 - a status change back to `ENROLLED` (`transitionStudentStatus`, `updateStudent` with
   `academicStatus`) counts the student again in the section they already hold, even past the hard

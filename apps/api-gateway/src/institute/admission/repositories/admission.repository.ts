@@ -1,4 +1,5 @@
 import type { AdmissionApplicationStatus } from '@roviq/common-types';
+import type { SectionCapacityRecord } from '../../student/repositories/types';
 import type {
   ApplicationOfferState,
   ApplicationRecord,
@@ -71,4 +72,9 @@ export abstract class AdmissionRepository {
     sectionId: string,
     standardId: string,
   ): Promise<boolean>;
+  /** The section's strength and the institute's norms as they are now; null when it is gone. */
+  abstract sectionCapacity(
+    tenantId: string,
+    sectionId: string,
+  ): Promise<SectionCapacityRecord | null>;
 }

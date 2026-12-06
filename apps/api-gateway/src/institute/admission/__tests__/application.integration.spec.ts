@@ -23,6 +23,7 @@ import {
   admissionApplications,
   type DrizzleDB,
   guardianProfiles,
+  instituteConfigs,
   memberships,
   mkAdminCtx,
   phoneNumbers,
@@ -30,9 +31,11 @@ import {
   SYSTEM_USER_ID,
   sections,
   standards,
+  studentAcademics,
   studentGuardianLinks,
   studentProfiles,
   tenantUserProfiles,
+  users,
   withAdmin,
 } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
@@ -260,8 +263,8 @@ const UPDATE_APPLICATION = /* GraphQL */ `
 `;
 
 const APPROVE_APPLICATION = /* GraphQL */ `
-  mutation ApproveApplication($id: ID!, $sectionId: ID) {
-    approveApplication(id: $id, sectionId: $sectionId) {
+  mutation ApproveApplication($id: ID!, $sectionId: ID, $overrideReason: String) {
+    approveApplication(id: $id, sectionId: $sectionId, overrideReason: $overrideReason) {
       id
       status
       sectionId
@@ -472,7 +475,9 @@ describe('Admission applications (integration)', () => {
       taskQueue: 'student-admission',
       workflowId: `student-admission-${fixture.feePaidApplicationId}`,
       workflowExecutionTimeout: '5 minutes',
-      args: [{ applicationId: fixture.feePaidApplicationId, tenantId, actorId }],
+      args: [
+        { applicationId: fixture.feePaidApplicationId, tenantId, actorId, overrideReason: null },
+      ],
     });
     const row = await loadApplication(fixture.feePaidApplicationId);
     expect(row.status).toBe(AdmissionApplicationStatus.FEE_PAID);
@@ -623,6 +628,7 @@ describe('Admission applications (integration)', () => {
       sectionId: null,
       formData,
       isRte: false,
+      overrideReason: null,
     });
     await activities.linkGuardians(tenantId, studentProfileId, formData, actorId, seed);
     // Temporal retries must not create a second guardian.
@@ -690,6 +696,7 @@ describe('Admission applications (integration)', () => {
       sectionId: null,
       formData,
       isRte: false,
+      overrideReason: null,
     });
 
     await activities.linkGuardians(tenantId, studentProfileId, formData, actorId, seed);
@@ -735,6 +742,7 @@ describe('Admission applications (integration)', () => {
         sectionId: null,
         formData,
         isRte: false,
+        overrideReason: null,
       });
       await activities.linkGuardians(tenantId, studentProfileId, formData, actorId, seed);
       return studentProfileId;
@@ -809,6 +817,7 @@ describe('Admission applications (integration)', () => {
         sectionId: null,
         formData,
         isRte: false,
+        overrideReason: null,
       });
       await activities.linkGuardians(tenantId, studentProfileId, formData, actorId, seed);
       return studentProfileId;
@@ -902,5 +911,159 @@ describe('Admission applications (integration)', () => {
     });
     expect(response.errors).toBeDefined();
     expect(response.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+  });
+
+  // Last: it sets the institute's norms and moves the fee-paid application to a full section.
+  describe('a section at its hard maximum', () => {
+    let fullSectionId: string;
+
+    const admin = <T>(fn: Parameters<typeof withAdmin<T>>[2]) =>
+      withAdmin(result.db, mkAdminCtx('test:application'), fn);
+
+    async function allowExemptions(exemptionAllowed: boolean) {
+      const sectionStrengthNorms = { optimal: 1, hardMax: 1, exemptionAllowed };
+      await admin(async (tx) => {
+        const updated = await tx
+          .update(instituteConfigs)
+          .set({ sectionStrengthNorms })
+          .where(eq(instituteConfigs.tenantId, tenantId))
+          .returning({ id: instituteConfigs.id });
+        if (updated.length === 0) {
+          await tx.insert(instituteConfigs).values({
+            tenantId,
+            sectionStrengthNorms,
+            createdBy: SYSTEM_USER_ID,
+            updatedBy: SYSTEM_USER_ID,
+          });
+        }
+      });
+    }
+
+    function approve(overrideReason?: string) {
+      return gqlRequest<ApproveApplicationResponse>(result.httpServer, {
+        query: APPROVE_APPLICATION,
+        token: instituteToken,
+        variables: { id: fixture.feePaidApplicationId, sectionId: fullSectionId, overrideReason },
+      });
+    }
+
+    function admit(seed: string, overrideReason: string | null) {
+      const activities = createStudentAdmissionActivities(
+        result.db,
+        createMock<EventBusService>(),
+        result.app.get(IdentityService),
+      );
+      return activities.admitStudent({
+        tenantId,
+        actorId,
+        seed,
+        academicYearId: fixture.academicYearId,
+        standardId: fixture.standardId,
+        sectionId: fullSectionId,
+        formData: { studentName: 'Late Applicant' },
+        isRte: false,
+        overrideReason,
+      });
+    }
+
+    beforeAll(async () => {
+      const [section] = await admin((tx) =>
+        tx
+          .insert(sections)
+          .values({
+            tenantId,
+            academicYearId: fixture.academicYearId,
+            standardId: fixture.standardId,
+            name: { en: `Full ${randomUUID().slice(0, 8)}` },
+            currentStrength: 1,
+            createdBy: SYSTEM_USER_ID,
+            updatedBy: SYSTEM_USER_ID,
+          })
+          .returning({ id: sections.id }),
+      );
+      assert(section);
+      fullSectionId = section.id;
+    });
+
+    it('approveApplication: refuses a full section when the institute allows no exemptions', async () => {
+      await allowExemptions(false);
+      const before = await loadApplication(fixture.feePaidApplicationId);
+
+      const response = await approve('The head of the institute asked for it');
+
+      expect(response.errors?.[0]?.extensions?.code).toBe('SECTION_EXEMPTIONS_NOT_ALLOWED');
+      expect(temporal.start).not.toHaveBeenCalled();
+      expect(await loadApplication(fixture.feePaidApplicationId)).toEqual(before);
+    });
+
+    it('approveApplication: asks for a reason when the institute allows exemptions', async () => {
+      await allowExemptions(true);
+      const before = await loadApplication(fixture.feePaidApplicationId);
+
+      const response = await approve();
+
+      expect(response.errors?.[0]?.extensions?.code).toBe('SECTION_CAPACITY_EXCEEDED');
+      expect(temporal.start).not.toHaveBeenCalled();
+      expect(await loadApplication(fixture.feePaidApplicationId)).toEqual(before);
+    });
+
+    it('admitStudent activity: fails for good and leaves no account when the section filled up', async () => {
+      await allowExemptions(true);
+      const seed = randomUUID();
+
+      await expect(admit(seed, null)).rejects.toMatchObject({
+        nonRetryable: true,
+        message: 'Student not admitted: SECTION_CAPACITY_EXCEEDED',
+      });
+
+      const accounts = await admin((tx) =>
+        tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, `admission-${seed}@roviq.placeholder`)),
+      );
+      expect(accounts).toEqual([]);
+    });
+
+    it('admitStudent activity: keeps the approver’s reason with the placement', async () => {
+      await allowExemptions(true);
+
+      const { studentProfileId } = await admit(randomUUID(), 'Sibling studies in this section');
+
+      const placements = await admin((tx) =>
+        tx
+          .select({
+            sectionId: studentAcademics.sectionId,
+            reason: studentAcademics.capacityOverrideReason,
+          })
+          .from(studentAcademics)
+          .where(eq(studentAcademics.studentProfileId, studentProfileId)),
+      );
+      expect(placements).toEqual([
+        { sectionId: fullSectionId, reason: 'Sibling studies in this section' },
+      ]);
+    });
+
+    it('approveApplication: starts the workflow with the reason given for a full section', async () => {
+      await allowExemptions(true);
+
+      const response = await approve('  Sibling studies in this section  ');
+
+      expect(response.errors).toBeUndefined();
+      expect(temporal.start).toHaveBeenCalledWith(
+        'StudentAdmissionWorkflow',
+        expect.objectContaining({
+          args: [
+            {
+              applicationId: fixture.feePaidApplicationId,
+              tenantId,
+              actorId,
+              overrideReason: 'Sibling studies in this section',
+            },
+          ],
+        }),
+      );
+      expect((await loadApplication(fixture.feePaidApplicationId)).sectionId).toBe(fullSectionId);
+    });
   });
 });
