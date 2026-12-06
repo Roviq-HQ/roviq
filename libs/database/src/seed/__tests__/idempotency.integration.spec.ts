@@ -105,6 +105,23 @@ describe('Seed tier idempotency + cumulative chaining', () => {
     });
   });
 
+  it('seedDemo reactivates a seeded institute that was suspended', async () => {
+    await withoutTouchingSharedRows(seedDemo, async (tx) => {
+      await tx
+        .update(institutes)
+        .set({ status: 'SUSPENDED', suspensionSource: 'BILLING' })
+        .where(eq(institutes.id, SEED_IDS.INSTITUTE_2));
+
+      await seedDemo(tx);
+
+      const [row] = await tx
+        .select({ status: institutes.status, suspensionSource: institutes.suspensionSource })
+        .from(institutes)
+        .where(eq(institutes.id, SEED_IDS.INSTITUTE_2));
+      expect(row).toEqual({ status: 'ACTIVE', suspensionSource: null });
+    });
+  });
+
   it('seedE2e invokes seedDemo — institute1 exists after seedE2e only', async () => {
     await seedE2e(db);
     const rows = await db
