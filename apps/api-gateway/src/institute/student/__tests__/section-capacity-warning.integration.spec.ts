@@ -571,6 +571,7 @@ describe('section capacity warning at the optimal crossing (ROV-361)', () => {
       sectionId,
       formData: { studentName: 'Admitted Child' },
       isRte: false,
+      overrideReason: null,
     });
 
     expect(await strengthOf(sectionId)).toBe(OPTIMAL);

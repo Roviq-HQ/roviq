@@ -427,6 +427,7 @@ describe('Per-institute profiles and phone numbers (integration)', () => {
           sectionId: null,
           formData,
           isRte: false,
+          overrideReason: null,
         });
         const { studentProfileId } = student;
         await activities.linkGuardians(tenantId, studentProfileId, formData, a.base.userId, seed);

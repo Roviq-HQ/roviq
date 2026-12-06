@@ -101,8 +101,8 @@ export const instituteConfigHelp = defineFieldHelp('instituteSettings.config', {
         hi: 'इम्पोर्ट में कारण नहीं होता, इसलिए भरे हुए सेक्शन वाली उसकी लाइनें नहीं बनतीं।',
       },
       {
-        en: 'A student admitted from an approved application joins the section even when it is full.',
-        hi: 'मंज़ूर हुई एप्लीकेशन से एडमिशन वाला स्टूडेंट भरे हुए सेक्शन में भी जुड़ जाता है।',
+        en: 'Approving an application for a full section follows the same rule: the approver writes the reason.',
+        hi: 'भरे हुए सेक्शन के लिए एप्लीकेशन अप्रूव करने पर भी यही नियम है: अप्रूव करने वाला कारण लिखता है।',
       },
       {
         en: 'A student whose status goes back to Enrolled keeps their place in the section, even when it is full.',

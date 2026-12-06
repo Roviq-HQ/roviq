@@ -45,6 +45,7 @@ export async function StudentAdmissionWorkflow(
     sectionId,
     formData,
     isRte,
+    overrideReason: input.overrideReason ?? null,
   });
 
   // 4. Link guardians from parent info — applicationId seed keeps placeholder

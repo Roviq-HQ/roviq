@@ -273,10 +273,11 @@
     }
   },
   "instituteSettings.config.hardMax": {
-    "reviewedReason": "Reviewed: adds the student returning to Enrolled; the reason limit and the locked admission do not change the copy",
+    "reviewedReason": "Approving an application now applies the hard maximum rule; the point about approved applications was rewritten in en and hi",
     "targets": {
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts#AcademicYearService.previewRollover": "f39ab29dea991fca",
-      "apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts": "aa62908d0ee100b2",
+      "apps/api-gateway/src/institute/admission/admission.service.ts#AdmissionService.approveAndEnroll": "5f3a646e99d50997",
+      "apps/api-gateway/src/institute/admission/workflows/student-admission.activities.ts": "c1617aaf33c096fa",
       "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "6956a36b934376c3",
       "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockStudentSections": "f4a41d4fe6a7c2f9",
       "apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason": "3760209b7cf84c8a",

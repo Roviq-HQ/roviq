@@ -89,8 +89,15 @@ export class ApplicationResolver {
       new ParseUUIDPipe({ optional: true }),
     )
     sectionId?: string,
+    @Args('overrideReason', {
+      type: () => String,
+      nullable: true,
+      description:
+        'Why the student is placed in a section at its hard maximum; needed only then, and only an institute that allows exemptions accepts it',
+    })
+    overrideReason?: string,
   ): Promise<ApplicationModel> {
-    return this.admissionService.approveAndEnroll(id, sectionId);
+    return this.admissionService.approveAndEnroll(id, sectionId, overrideReason);
   }
 
   @Mutation(() => ApplicationModel, {

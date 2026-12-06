@@ -368,18 +368,18 @@ export function useExtendApplicationOffer() {
 }
 
 const APPROVE_APPLICATION = gql`
-  mutation InstituteApproveApplication($id: ID!, $sectionId: ID) {
-    approveApplication(id: $id, sectionId: $sectionId) {
+  mutation InstituteApproveApplication($id: ID!, $sectionId: ID, $overrideReason: String) {
+    approveApplication(id: $id, sectionId: $sectionId, overrideReason: $overrideReason) {
       ${APPLICATION_FIELDS}
     }
   }
 `;
 
 export function useApproveApplication() {
-  return useMutation<{ approveApplication: ApplicationNode }, { id: string; sectionId: string }>(
-    APPROVE_APPLICATION,
-    { update: evictApplications },
-  );
+  return useMutation<
+    { approveApplication: ApplicationNode },
+    { id: string; sectionId: string; overrideReason?: string }
+  >(APPROVE_APPLICATION, { update: evictApplications });
 }
 
 const REJECT_APPLICATION = gql`

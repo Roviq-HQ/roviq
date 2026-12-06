@@ -1,5 +1,6 @@
 'use client';
 
+import { CAPACITY_OVERRIDE_REASON_MAX } from '@roviq/common-types';
 import { extractGraphQLErrorCode } from '@roviq/graphql';
 import { useI18nField } from '@roviq/i18n';
 import {
@@ -12,12 +13,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Field,
+  FieldDescription,
   FieldLabel,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@roviq/ui';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -60,20 +63,38 @@ export function ApproveApplicationDialog({
   );
   const sections = sectionsData?.sections ?? [];
   const [sectionId, setSectionId] = React.useState('');
+  // Asked for only after the server says the chosen section is at its hard maximum.
+  const [needsOverride, setNeedsOverride] = React.useState(false);
+  const [overrideReason, setOverrideReason] = React.useState('');
 
   React.useEffect(() => {
     setSectionId(open ? (application?.sectionId ?? '') : '');
+    setNeedsOverride(false);
+    setOverrideReason('');
   }, [open, application?.sectionId]);
 
-  const handleConfirm = async () => {
-    if (!application || !sectionId) return;
+  const canConfirm =
+    !loading && sectionId !== '' && (!needsOverride || overrideReason.trim() !== '');
+
+  const handleConfirm = async (event: React.MouseEvent) => {
+    // The dialog stays open until the server accepts: a refusal may ask for a reason here.
+    event.preventDefault();
+    if (!application || !canConfirm) return;
     try {
-      await approve({ variables: { id: application.id, sectionId } });
+      await approve({
+        variables: {
+          id: application.id,
+          sectionId,
+          overrideReason: needsOverride ? overrideReason.trim() : undefined,
+        },
+      });
       onApproved?.(application.id);
       onOpenChange(false);
     } catch (err) {
+      const code = extractGraphQLErrorCode(err);
+      if (code === 'SECTION_CAPACITY_EXCEEDED') setNeedsOverride(true);
       toast.error(t('applications.approveDialog.error'), {
-        description: t(`errors.${admissionErrorKey(extractGraphQLErrorCode(err))}`),
+        description: t(`errors.${admissionErrorKey(code)}`),
       });
     }
   };
@@ -92,7 +113,14 @@ export function ApproveApplicationDialog({
           <FieldLabel htmlFor="approve-section">
             {t('applications.approveDialog.sectionLabel')}
           </FieldLabel>
-          <Select value={sectionId} onValueChange={setSectionId} disabled={sectionsLoading}>
+          <Select
+            value={sectionId}
+            onValueChange={(id) => {
+              setSectionId(id);
+              setNeedsOverride(false);
+            }}
+            disabled={sectionsLoading}
+          >
             <SelectTrigger
               id="approve-section"
               data-testid={instituteAdmissionApplications.approveSectionSelect}
@@ -127,6 +155,24 @@ export function ApproveApplicationDialog({
           )}
         </Field>
 
+        {needsOverride && (
+          <Field>
+            <FieldLabel htmlFor="approve-override-reason">
+              {t('applications.approveDialog.overrideReasonLabel')}
+            </FieldLabel>
+            <Textarea
+              id="approve-override-reason"
+              value={overrideReason}
+              onChange={(e) => setOverrideReason(e.target.value)}
+              maxLength={CAPACITY_OVERRIDE_REASON_MAX}
+              data-testid={instituteAdmissionApplications.approveOverrideReasonInput}
+            />
+            <FieldDescription>
+              {t('applications.approveDialog.overrideReasonHelp')}
+            </FieldDescription>
+          </Field>
+        )}
+
         <AlertDialogFooter>
           <AlertDialogCancel
             disabled={loading}
@@ -135,7 +181,7 @@ export function ApproveApplicationDialog({
             {t('applications.approveDialog.cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
-            disabled={loading || !sectionId}
+            disabled={!canConfirm}
             onClick={handleConfirm}
             data-testid={instituteAdmissionApplications.approveConfirmBtn}
           >
