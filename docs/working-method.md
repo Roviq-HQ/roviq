@@ -90,6 +90,15 @@ The rest of this section is about the full gate.
 - **A stopped gate can leave its web server running.** Playwright would reuse it and test an old
   build (ChunkLoadError, chunks served as text/plain), so the gate refuses to start while this
   slot's e2e web port is taken and names the process to stop.
+- **The gate cleans up before it starts.** An e2e stack left half up by a restart is removed and
+  started again, and a dev infra container (PostgreSQL, Redis, NATS) made from an older
+  `docker/compose.infra.yaml` is recreated, so a changed setting reaches the test database.
+- **A failed test file gets one more run.** When the unit or integration step fails in five files
+  or fewer, the gate runs those files again on their own; Playwright retries a failed test once.
+  A test that passes the second time is reported as `flaky` in the step's line and listed at the
+  end: the push goes through, and the test is a bug to fix. A file that fails twice fails the gate.
+- **The first failed step stops the others.** Its output is printed and the remaining steps are
+  listed as `■ … stopped`; fix it and push again to see what comes after.
 - **The suites follow the change.** Integration and e2e API run for backend and shared paths,
   Playwright for web and shared paths; lint, typecheck, unit and the static gates always run
   (`scripts/ci-check.sh` lists the paths).
