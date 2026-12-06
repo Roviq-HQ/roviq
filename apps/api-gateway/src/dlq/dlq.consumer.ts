@@ -1,5 +1,6 @@
 import {
   AckPolicy,
+  type Consumer,
   type ConsumerMessages,
   type JetStreamClient,
   jetstream,
@@ -74,7 +75,12 @@ export class DlqConsumer implements OnModuleInit, OnModuleDestroy {
   async onModuleInit(): Promise<void> {
     this.js = jetstream(this.nc);
     await this.ensureConsumer();
-    this.consuming = this.startConsuming();
+    // Awaited here: a consumer that cannot be reached stops the boot, not a promise nobody reads.
+    const consumer = await this.js.consumers.get(
+      DEFAULT_DLQ_STREAM.name,
+      DLQ_READER_CONSUMER.durable_name,
+    );
+    this.consuming = this.consume(consumer);
   }
 
   /** Stops pulling and lets the message in hand finish; DlqModule closes the pool and NATS. */
@@ -99,12 +105,7 @@ export class DlqConsumer implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  private async startConsuming(): Promise<void> {
-    const consumer = await this.js.consumers.get(
-      DEFAULT_DLQ_STREAM.name,
-      DLQ_READER_CONSUMER.durable_name,
-    );
-
+  private async consume(consumer: Consumer): Promise<void> {
     try {
       const messages = await consumer.consume();
       this.consumerMessages = messages;

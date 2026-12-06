@@ -1,17 +1,20 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { DefaultRoles } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
   i18nDisplay,
   institutes,
+  membershipsLive,
   mkAdminCtx,
+  rolesLive,
   usersLive,
   withAdmin,
 } from '@roviq/database';
 import { plans, subscriptions } from '@roviq/ee-database';
-import { eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { BillingReadRepository } from './billing-read.repository';
-import type { SubscriptionDetails, UserIdRecord } from './types';
+import type { Recipient, SubscriptionDetails, UserIdRecord } from './types';
 
 @Injectable()
 export class BillingReadDrizzleRepository extends BillingReadRepository {
@@ -31,6 +34,7 @@ export class BillingReadDrizzleRepository extends BillingReadRepository {
           planName: plans.name,
           planAmount: plans.amount,
           planCurrency: plans.currency,
+          status: subscriptions.status,
         })
         .from(subscriptions)
         .innerJoin(plans, eq(subscriptions.planId, plans.id)) // allow-base-read: billing records keep their plan after it is deleted
@@ -51,6 +55,7 @@ export class BillingReadDrizzleRepository extends BillingReadRepository {
         planName: i18nDisplay(row.planName),
         planAmount: Number(row.planAmount),
         planCurrency: row.planCurrency,
+        isLive: row.status === 'ACTIVE' || row.status === 'TRIALING',
       };
     });
   }
@@ -65,5 +70,23 @@ export class BillingReadDrizzleRepository extends BillingReadRepository {
 
       return result[0] ?? null;
     });
+  }
+
+  async findInstituteAdmins(instituteId: string): Promise<Recipient[]> {
+    return withAdmin(this.db, mkAdminCtx('repository:billing-read'), async (tx) =>
+      tx
+        .select({ userId: membershipsLive.userId, membershipId: membershipsLive.id })
+        .from(membershipsLive)
+        .innerJoin(rolesLive, eq(rolesLive.id, membershipsLive.roleId))
+        .where(
+          and(
+            eq(membershipsLive.tenantId, instituteId),
+            eq(membershipsLive.status, 'ACTIVE'),
+            eq(rolesLive.tenantId, instituteId),
+            sql`${rolesLive.name}->>'en' = ${DefaultRoles.InstituteAdmin}`,
+          ),
+        )
+        .orderBy(asc(membershipsLive.createdAt), asc(membershipsLive.id)),
+    );
   }
 }

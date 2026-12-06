@@ -26,6 +26,12 @@ const LAPSE_COLUMNS = {
   endedAt: subscriptions.endedAt,
 };
 
+/**
+ * The end time as JavaScript reads it. PostgreSQL keeps microseconds and a `Date` only
+ * milliseconds: compared raw, a subscription's own end is later than the value read from it.
+ */
+const ENDED_AT_MS = sql<Date>`date_trunc('milliseconds', ${subscriptions.endedAt})`;
+
 /** A cancel asked for at period end leaves the subscription live with `cancelled_at` set. */
 const LIVE_STATUSES = ['TRIALING', 'ACTIVE', 'PAUSED', 'PAST_DUE'] as const;
 
@@ -112,13 +118,13 @@ export class SubscriptionLapseDrizzleRepository extends SubscriptionLapseReposit
             lte(subscriptions.endedAt, graceEndedBy),
             after
               ? or(
-                  gt(subscriptions.endedAt, after.endedAt),
-                  and(eq(subscriptions.endedAt, after.endedAt), gt(subscriptions.id, after.id)),
+                  gt(ENDED_AT_MS, after.endedAt),
+                  and(eq(ENDED_AT_MS, after.endedAt), gt(subscriptions.id, after.id)),
                 )
               : undefined,
           ),
         )
-        .orderBy(asc(subscriptions.endedAt), asc(subscriptions.id))
+        .orderBy(asc(ENDED_AT_MS), asc(subscriptions.id))
         .limit(limit),
     );
   }
@@ -128,7 +134,7 @@ export class SubscriptionLapseDrizzleRepository extends SubscriptionLapseReposit
       const [row] = await tx
         .select({ id: subscriptions.id })
         .from(subscriptions)
-        .where(and(eq(subscriptions.tenantId, tenantId), gt(subscriptions.endedAt, after)))
+        .where(and(eq(subscriptions.tenantId, tenantId), gt(ENDED_AT_MS, after)))
         .limit(1);
       return row !== undefined;
     });
@@ -157,6 +163,37 @@ export class SubscriptionLapseDrizzleRepository extends SubscriptionLapseReposit
         .update(subscriptions)
         .set({ graceHandledAt: at, updatedAt: at, updatedBy: SYSTEM_USER_ID })
         .where(and(eq(subscriptions.id, id), isNull(subscriptions.graceHandledAt)));
+    });
+  }
+
+  async findGraceEnding(
+    endedAfter: Date,
+    endedBy: Date,
+    limit: number,
+  ): Promise<LapseSubscription[]> {
+    return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) =>
+      tx
+        .select(LAPSE_COLUMNS)
+        .from(subscriptions)
+        .where(
+          and(
+            isNull(subscriptions.graceHandledAt),
+            isNull(subscriptions.graceWarnedAt),
+            gt(subscriptions.endedAt, endedAfter),
+            lte(subscriptions.endedAt, endedBy),
+          ),
+        )
+        .orderBy(asc(subscriptions.endedAt), asc(subscriptions.id))
+        .limit(limit),
+    );
+  }
+
+  async markGraceWarned(id: string, at: Date): Promise<void> {
+    await withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      await tx
+        .update(subscriptions)
+        .set({ graceWarnedAt: at, updatedAt: at, updatedBy: SYSTEM_USER_ID })
+        .where(and(eq(subscriptions.id, id), isNull(subscriptions.graceWarnedAt)));
     });
   }
 }

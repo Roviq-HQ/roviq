@@ -21,34 +21,10 @@ export class InvoiceRepository {
     return getRequestContext().userId || SYSTEM_USER_ID;
   }
 
-  /**
-   * Atomic invoice number generation: {RESELLER_CODE}-{YYYY}-{SEQUENCE}.
-   * Year rollover resets sequence to 0.
-   */
   async nextInvoiceNumber(resellerId: string, resellerCode: string): Promise<string> {
-    return withReseller(this.db, mkResellerCtx(resellerId, 'repository:invoice'), async (tx) => {
-      const year = new Date().getFullYear();
-
-      // Upsert: insert or reset on year change, then increment
-      const [row] = await tx
-        .insert(resellerInvoiceSequences)
-        .values({ resellerId, currentYear: year, lastSequence: 1 })
-        .onConflictDoUpdate({
-          target: resellerInvoiceSequences.resellerId,
-          set: {
-            lastSequence: sql`CASE
-              WHEN ${resellerInvoiceSequences.currentYear} = ${year}
-              THEN ${resellerInvoiceSequences.lastSequence} + 1
-              ELSE 1
-            END`,
-            currentYear: year,
-          },
-        })
-        .returning();
-
-      const seq = String(row.lastSequence).padStart(5, '0');
-      return `${resellerCode}-${year}-${seq}`;
-    });
+    return withReseller(this.db, mkResellerCtx(resellerId, 'repository:invoice'), (tx) =>
+      nextInvoiceNumberIn(tx, resellerId, resellerCode),
+    );
   }
 
   async create(resellerId: string, data: typeof invoices.$inferInsert) {
@@ -182,4 +158,32 @@ export class InvoiceRepository {
       };
     });
   }
+}
+
+/**
+ * Takes the reseller's next invoice number, {RESELLER_CODE}-{YYYY}-{SEQUENCE}, inside the
+ * caller's transaction. The sequence restarts at 1 each year.
+ */
+export async function nextInvoiceNumberIn(
+  tx: DrizzleDB,
+  resellerId: string,
+  resellerCode: string,
+): Promise<string> {
+  const year = new Date().getFullYear();
+  const [row] = await tx
+    .insert(resellerInvoiceSequences)
+    .values({ resellerId, currentYear: year, lastSequence: 1 })
+    .onConflictDoUpdate({
+      target: resellerInvoiceSequences.resellerId,
+      set: {
+        lastSequence: sql`CASE
+          WHEN ${resellerInvoiceSequences.currentYear} = ${year}
+          THEN ${resellerInvoiceSequences.lastSequence} + 1
+          ELSE 1
+        END`,
+        currentYear: year,
+      },
+    })
+    .returning({ lastSequence: resellerInvoiceSequences.lastSequence });
+  return `${resellerCode}-${year}-${String(row.lastSequence).padStart(5, '0')}`;
 }

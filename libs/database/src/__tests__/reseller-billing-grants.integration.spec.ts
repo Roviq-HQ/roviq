@@ -42,11 +42,32 @@ describe('reseller billing GRANTs', () => {
     expect(grants).toEqual(['INSERT', 'SELECT', 'UPDATE']);
   });
 
-  it('subscriptions: reseller has INSERT, UPDATE, SELECT', async () => {
-    const grants = await getResellerGrants('subscriptions');
-    expect(grants).toContain('SELECT');
-    expect(grants).toContain('INSERT');
-    expect(grants).toContain('UPDATE');
+  it('subscriptions: reseller has INSERT and SELECT, and UPDATE only on the columns it writes', async () => {
+    expect(await getResellerGrants('subscriptions')).toEqual(['INSERT', 'SELECT']);
+
+    const client = new pg.Client({ connectionString: DATABASE_URL });
+    await client.connect();
+    try {
+      const result = await client.query<{ column_name: string }>(
+        `SELECT column_name FROM information_schema.column_privileges
+         WHERE grantee = 'roviq_reseller' AND table_name = 'subscriptions'
+           AND privilege_type = 'UPDATE'
+         ORDER BY column_name`,
+      );
+      expect(result.rows.map((r) => r.column_name)).toEqual([
+        'cancel_reason',
+        'cancelled_at',
+        'metadata',
+        'pause_reason',
+        'paused_at',
+        'plan_id',
+        'status',
+        'updated_at',
+        'updated_by',
+      ]);
+    } finally {
+      await client.end();
+    }
   });
 
   it('invoices: reseller has INSERT, UPDATE, SELECT', async () => {

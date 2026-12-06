@@ -10,7 +10,10 @@ import { SYSTEM_USER_ID } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { requestContext } from '@roviq/request-context';
-import { SUBSCRIPTION_LAPSE_GRACE_DAYS } from '../workflows/billing.constants';
+import {
+  SUBSCRIPTION_LAPSE_GRACE_DAYS,
+  SUSPENSION_WARNING_DAYS,
+} from '../workflows/billing.constants';
 import {
   type GraceCursor,
   type LapseSubscription,
@@ -37,6 +40,8 @@ const COVERING_STATUSES: readonly SubscriptionStatus[] = ['TRIALING', 'ACTIVE'];
  *   the platform or the reseller) it stays unhandled: once they reactivate it without a plan, the
  *   next run suspends it as billing. A person who lifts billing's own suspension is not overruled.
  * - Paying an invoice restores only that invoice's subscription, and only from PAST_DUE.
+ * - SUSPENSION_WARNING_DAYS before the grace ends the institute is told once that it will be
+ *   suspended (`BILLING.subscription.suspension_scheduled`).
  * - A billing suspension is lifted when the institute has an active or trialing subscription
  *   again: on the payment or subscription event, and by the daily run as a repair.
  */
@@ -94,6 +99,41 @@ export class SubscriptionLapseService {
         after = { endedAt: last.endedAt, id: last.id };
       }
       return { handled, suspended };
+    });
+  }
+
+  /**
+   * Tells the institutes whose grace ends within SUSPENSION_WARNING_DAYS that billing is about
+   * to suspend them; each ended subscription is announced once, and only while nothing covers
+   * the institute and no later end has started a new grace.
+   */
+  async warnBeforeSuspension(now = new Date()): Promise<number> {
+    return asBilling(async () => {
+      const graceMs = SUBSCRIPTION_LAPSE_GRACE_DAYS * DAY_MS;
+      const endedAfter = new Date(now.getTime() - graceMs);
+      const endedBy = new Date(endedAfter.getTime() + SUSPENSION_WARNING_DAYS * DAY_MS);
+      let warned = 0;
+      for (;;) {
+        const page = await this.repo.findGraceEnding(endedAfter, endedBy, SWEEP_PAGE);
+        for (const sub of page) {
+          const covered =
+            (await this.repo.hasSubscriptionIn(sub.tenantId, LIVE_STATUSES)) ||
+            (sub.endedAt !== null && (await this.repo.hasEndAfter(sub.tenantId, sub.endedAt)));
+          if (!covered && sub.endedAt) {
+            this.eventBus.emit(EVENT_PATTERNS.BILLING.subscription.suspension_scheduled, {
+              subscriptionId: sub.id,
+              tenantId: sub.tenantId,
+              resellerId: sub.resellerId,
+              suspendsAt: new Date(sub.endedAt.getTime() + graceMs).toISOString(),
+            });
+            warned++;
+          }
+          // Marked either way, so the next page starts after it.
+          await this.repo.markGraceWarned(sub.id, now);
+        }
+        if (page.length < SWEEP_PAGE) break;
+      }
+      return warned;
     });
   }
 

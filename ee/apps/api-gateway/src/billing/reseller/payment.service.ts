@@ -579,7 +579,7 @@ export class PaymentService {
     await this.invoiceService.markPaid(resellerId, invoiceId, remainingPaise);
 
     // 6. If subscription was PAST_DUE → reactivate to ACTIVE (trust-first)
-    await this.reactivateIfPastDue(resellerId, invoice.tenantId);
+    await this.reactivateIfPastDue(resellerId, invoice.tenantId, invoice.subscriptionId);
 
     // 7. Emit event
     this.emitEvent(EVENT_PATTERNS.BILLING.payment.upi_p2p_submitted, {
@@ -679,11 +679,12 @@ export class PaymentService {
   // ---------------------------------------------------------------------------
 
   /**
-   * If the tenant's subscription is PAST_DUE, reactivate it to ACTIVE (trust-first).
+   * If the invoice's subscription is PAST_DUE, reactivate it to ACTIVE (trust-first).
    */
-  private async reactivateIfPastDue(resellerId: string, tenantId: string) {
+  private async reactivateIfPastDue(resellerId: string, tenantId: string, subscriptionId: string) {
     const sub = await this.subscriptionRepo.findActiveByTenant(resellerId, tenantId);
-    if (sub && sub.status === 'PAST_DUE') {
+    // Only the paid invoice's own subscription is restored.
+    if (sub && sub.id === subscriptionId && sub.status === 'PAST_DUE') {
       await this.subscriptionRepo.update(resellerId, sub.id, { status: 'ACTIVE' });
       this.logger.log(`Reactivated PAST_DUE subscription ${sub.id} for tenant ${tenantId}`);
     }
@@ -701,7 +702,7 @@ export class PaymentService {
     // An unpaid invoice only makes the subscription past due once its due date has passed.
     if (invoice.status !== 'PAID' && invoice.dueAt.getTime() < Date.now()) {
       const sub = await this.subscriptionRepo.findActiveByTenant(resellerId, tenantId);
-      if (sub && sub.status === 'ACTIVE') {
+      if (sub && sub.id === invoice.subscriptionId && sub.status === 'ACTIVE') {
         await this.subscriptionRepo.update(resellerId, sub.id, { status: 'PAST_DUE' });
         this.logger.log(`Reverted subscription ${sub.id} to PAST_DUE for tenant ${tenantId}`);
       }

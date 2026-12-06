@@ -23,6 +23,8 @@ export interface SubscriptionDetails {
   planName: string;
   planAmount: number;
   planCurrency: string;
+  /** True while the subscription gives the institute its plan (ACTIVE or TRIALING). */
+  isLive: boolean;
 }
 
 export interface UserIdRecord {

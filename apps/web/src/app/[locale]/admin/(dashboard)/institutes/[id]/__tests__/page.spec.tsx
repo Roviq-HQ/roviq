@@ -8,6 +8,7 @@ const instituteState = vi.hoisted(() => ({
   status: 'PENDING' as string,
   setupStatus: 'COMPLETED' as string,
   rejection: null as { reason: string; rejectedAt: string } | null,
+  suspensionSource: null as string | null,
 }));
 
 const mutation = vi.hoisted(() => [vi.fn(), { loading: false }] as const);
@@ -23,6 +24,7 @@ vi.mock('../../use-institutes', () => ({
         status: instituteState.status,
         setupStatus: instituteState.setupStatus,
         rejection: instituteState.rejection,
+        suspensionSource: instituteState.suspensionSource,
         structureFramework: 'TRADITIONAL',
         timezone: 'Asia/Kolkata',
         currency: 'INR',
@@ -111,6 +113,31 @@ describe('InstituteDetailPage — Activate', () => {
   ] as const)('does not offer Activate for a %s institute', (status) => {
     renderFor(status, 'COMPLETED');
     expect(activateButton()).not.toBeInTheDocument();
+  });
+});
+
+describe('InstituteDetailPage — suspension notice', () => {
+  const notice = () => screen.queryByTestId(testIds.adminInstituteDetail.suspension);
+
+  function renderSuspended(source: string | null) {
+    instituteState.suspensionSource = source;
+    renderFor('SUSPENDED', 'COMPLETED');
+    instituteState.suspensionSource = null;
+  }
+
+  it.each([
+    ['BILLING', /^Billing suspended this institute/],
+    ['RESELLER', /^The institute's reseller suspended it/],
+    ['PLATFORM', /^Roviq suspended this institute/],
+    [null, /^Roviq suspended this institute/],
+  ] as const)('says who suspended the institute when the source is %s', (source, text) => {
+    renderSuspended(source);
+    expect(notice()).toHaveTextContent(text);
+  });
+
+  it('shows no notice for an institute that is not suspended', () => {
+    renderFor('ACTIVE', 'COMPLETED');
+    expect(notice()).not.toBeInTheDocument();
   });
 });
 

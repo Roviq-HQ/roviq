@@ -296,10 +296,9 @@ grant  | roviq_reseller | standard_subjects | SELECT | *
 grant  | roviq_reseller | standards | SELECT | *
 grant  | roviq_reseller | subject_topics | SELECT | *
 grant  | roviq_reseller | subjects | SELECT | *
-grant  | roviq_reseller | subscriptions | DELETE | *
 grant  | roviq_reseller | subscriptions | INSERT | *
 grant  | roviq_reseller | subscriptions | SELECT | *
-grant  | roviq_reseller | subscriptions | UPDATE | *
+grant  | roviq_reseller | subscriptions | UPDATE | cancel_reason, cancelled_at, metadata, pause_reason, paused_at, plan_id, status, updated_at, updated_by
 grant  | roviq_reseller | tenant_sequences | SELECT | *
 grant  | roviq_reseller | timetable_day_overrides | SELECT | *
 grant  | roviq_reseller | timetable_entries | SELECT | *

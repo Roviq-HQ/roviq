@@ -8,6 +8,7 @@ export const BILLING_MESSAGE_KINDS = [
   'subscription-paused',
   'subscription-resumed',
   'subscription-ended',
+  'suspension-scheduled',
   'payment-received',
   'payment-failed',
 ] as const;
@@ -18,9 +19,14 @@ export interface BillingEventParams {
   kind: BillingMessageKind;
   subscriptionId: string;
   instituteId: string;
+  instituteName: string;
   planName: string;
   planAmount: number;
   planCurrency: string;
+  /** ISO time billing suspends the institute at; set for `suspension-scheduled` only. */
+  suspendsAt: string | null;
+  /** The page the in-app notice opens, in the reader's own portal. */
+  path: string;
 }
 
 interface Copy {
@@ -77,6 +83,18 @@ function copy(p: BillingEventParams, locale: Locale): Copy {
             subject: 'Subscription ended',
             body: `Your ${planName} subscription period has ended.`,
           };
+    case 'suspension-scheduled': {
+      const date = suspensionDate(p.suspendsAt, locale);
+      return hi
+        ? {
+            subject: `${date} को ${p.instituteName} सस्पेंड हो जाएगा`,
+            body: `${p.instituteName} का ${planName} प्लान खत्म हो चुका है और अभी कोई सब्सक्रिप्शन प्लान नहीं है। ${date} को Roviq इसे सस्पेंड कर देगा और प्लान लगने तक इसके यूज़र Roviq इस्तेमाल नहीं कर पाएँगे। उस तारीख से पहले अपने Roviq पार्टनर से प्लान लगवाएँ; प्लान ऐक्टिव होते ही सस्पेंशन हट जाता है।`,
+          }
+        : {
+            subject: `${p.instituteName} will be suspended on ${date}`,
+            body: `${p.instituteName} has had no subscription plan since its ${planName} plan ended. On ${date} Roviq will suspend it, and its users cannot use Roviq until a plan is assigned. Ask your Roviq partner to assign a plan before that date; the suspension is lifted as soon as a plan is active.`,
+          };
+    }
     case 'payment-received':
       return hi
         ? {
@@ -100,6 +118,17 @@ function copy(p: BillingEventParams, locale: Locale): Copy {
   }
 }
 
+/** The suspension day as institutes in India read it. */
+function suspensionDate(suspendsAt: string | null, locale: Locale): string {
+  if (!suspendsAt) return '';
+  return new Date(suspendsAt).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
 export const billingEventType: RegularNotificationType<BillingEventParams> = {
   key: 'BILLING_EVENT',
   secret: false,
@@ -114,7 +143,7 @@ export const billingEventType: RegularNotificationType<BillingEventParams> = {
       subscriptionId: p.subscriptionId,
       instituteId: p.instituteId,
       kind: p.kind,
-      path: `/admin/institutes/${p.instituteId}`,
+      path: p.path,
     },
   }),
   outsideCopy: (p, _channel, locale) => copy(p, locale),

@@ -482,11 +482,16 @@ describe('BillingService', () => {
         expect(repo.updateSubscription).toHaveBeenCalledWith('sub-1', {
           cancelledAt: expect.any(Date),
         });
-        expect(eventBus.emit).toHaveBeenCalledWith('BILLING.subscription.cancelled', {
+        // Still live until the period ends: the lapse run announces the cancellation then.
+        expect(eventBus.emit).toHaveBeenCalledWith('BILLING.subscription.status_changed', {
           subscriptionId: 'sub-1',
           tenantId: 'institute-1',
           resellerId: 'reseller-1',
         });
+        expect(eventBus.emit).not.toHaveBeenCalledWith(
+          'BILLING.subscription.cancelled',
+          expect.anything(),
+        );
       }));
 
     it('should cancel immediately — set status to CANCELED', () =>

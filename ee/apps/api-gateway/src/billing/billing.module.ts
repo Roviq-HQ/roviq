@@ -36,7 +36,6 @@ import { ResellerDeletionConsumer } from './reseller-deletion.consumer';
 import { SubscriptionReaderImpl } from './subscription-reader.impl';
 import { CashfreeWebhookController } from './webhook/cashfree-webhook.controller';
 import { RazorpayWebhookController } from './webhook/razorpay-webhook.controller';
-import { BillingScheduleService } from './workflows/billing.schedule';
 import { BillingWorkerService } from './workflows/billing.worker';
 
 // Global so the OSS EntitlementService can inject SUBSCRIPTION_READER without importing EE.
@@ -73,7 +72,6 @@ import { BillingWorkerService } from './workflows/billing.worker';
     InstituteBillingSubscriptions,
     ResellerBillingSubscriptions,
     BillingWorkerService,
-    BillingScheduleService,
   ],
   exports: [SUBSCRIPTION_READER],
 })

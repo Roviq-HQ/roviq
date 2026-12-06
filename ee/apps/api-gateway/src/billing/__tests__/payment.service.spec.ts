@@ -1166,6 +1166,7 @@ describe('PaymentService', () => {
         const { service, paymentRepo, invoiceRepo, subscriptionRepo } = createService();
         invoiceRepo.findById.mockResolvedValue({
           id: 'inv-1',
+          subscriptionId: 'sub-1',
           tenantId: 'tenant-1',
           totalAmount: 118000n,
           paidAmount: 0n,
@@ -1281,6 +1282,7 @@ describe('PaymentService', () => {
         // After reversal, invoice is no longer PAID
         invoiceRepo.findById.mockResolvedValue({
           id: 'inv-1',
+          subscriptionId: 'sub-1',
           status: 'OVERDUE',
           dueAt: new Date('2020-01-01T00:00:00.000Z'),
         });
@@ -1325,7 +1327,11 @@ describe('PaymentService', () => {
           amountPaise: 118000n,
           verificationStatus: 'PENDING_VERIFICATION',
         });
-        ctx.invoiceRepo.findById.mockResolvedValue({ id: 'inv-1', ...invoice });
+        ctx.invoiceRepo.findById.mockResolvedValue({
+          id: 'inv-1',
+          subscriptionId: 'sub-1',
+          ...invoice,
+        });
         ctx.subscriptionRepo.findActiveByTenant.mockResolvedValue({
           id: 'sub-1',
           status: 'ACTIVE',

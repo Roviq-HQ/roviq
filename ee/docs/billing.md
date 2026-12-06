@@ -152,6 +152,26 @@ Deleting a reseller (`adminDeleteReseller`) moves its institutes to Roviq Direct
 
 Rows are written with `updated_by = SYSTEM_USER_ID`. A second run changes nothing and reports zero counts. The cleanup runs only where `BILLING_WORKER_ENABLED=true`; without it the workflow waits in Temporal.
 
+## Daily runs
+
+The billing worker creates or updates five Temporal schedules when it starts (`BILLING_SCHEDULES` in `ee/apps/api-gateway/src/billing/workflows/billing.constants.ts`; overlap `SKIP`, catch-up window 24 hours). Each starts one workflow on the task queue `billing-automation`; the activities run as `roviq_admin` and write `updated_by = SYSTEM_USER_ID`. A run that repeats changes nothing.
+
+| Schedule | UTC | What the run does |
+|----------|-----|-------------------|
+| `billing-renewal-cron` | 00:00 | For each `ACTIVE` subscription with no cancel asked for whose period ends within `RENEWAL_LEAD_DAYS` (7): issues the invoice of the next period (status `SENT`, due in `INVOICE_DUE_DAYS` (15), 18% GST, a number from the reseller's sequence) and emits `BILLING.invoice.generated`. A plan of amount 0 gets no invoice. Once the period has ended, the subscription moves to the next period. One invoice per subscription and period (a unique index). The same run then cancels every subscription that has been `PAST_DUE` for `PAST_DUE_GRACE_DAYS` (7) (`BILLING.subscription.cancelled`) |
+| `billing-trial-expiry-cron` | 01:00 | A `TRIALING` subscription past `trial_ends_at` becomes `EXPIRED` (`BILLING.subscription.expired`) |
+| `billing-overdue-cron` | 02:00 | A `SENT` or `PARTIALLY_PAID` invoice past `due_at` becomes `OVERDUE`, and its subscription, when `ACTIVE`, becomes `PAST_DUE` (`BILLING.subscription.status_changed`). |
+| `billing-upi-expiry-cron` | 03:00 | A UPI payment whose proof nobody verified in time is reversed: the invoice is owed again, and its own subscription goes back to `PAST_DUE` only when the invoice is unpaid and past due |
+| `billing-subscription-lapse-cron` | 03:30 | "Suspension by billing" below |
+
+`subscriptions.past_due_since` holds when the subscription became `PAST_DUE`: a trigger sets it on that change and clears it on any other status, and a check keeps the two in step, so the 7 days count from the status change whoever made it. A payment of the overdue invoice returns the subscription to `ACTIVE` ("Suspension by billing" → "A payment").
+
+The reseller role updates only these columns of `subscriptions`: `status`, `plan_id`, `cancelled_at`, `cancel_reason`, `paused_at`, `pause_reason`, `metadata`, `updated_at`, `updated_by`. The period, trial, end and grace columns are written by the runs above and by the platform role, and no runtime role but the platform's deletes a subscription.
+
+### Notices
+
+The notification service sends each billing notice to the institute's active members with the institute admin role, in-app and on the channels the institute has configured: a subscription created, paused, cancelled or ended, a payment received or failed (from the gateway's webhook), and the suspension warning. A notice links to the institute portal's billing page. An issued or overdue invoice sends no notice: it shows on the billing page.
+
 ## Suspension by billing
 
 Billing suspends an institute only after its last subscription has ended and a grace has passed, and lifts only a suspension it set itself (`SubscriptionLapseService`, `ee/apps/api-gateway/src/billing/lapse/`).
@@ -159,11 +179,12 @@ Billing suspends an institute only after its last subscription has ended and a g
 - **When a subscription ends.** `subscriptions.ended_at` is set with the status `CANCELLED` or `EXPIRED` and only then (a check in the database; a trigger fills it with the time of the write when the writer leaves it out). A cancel made now ends now. A cancel asked for at period end (`cancelled_at` set on a live subscription) ends at the period end, or the trial end when there is no period, or when it was asked for when there is neither. Renewal invoices skip such a subscription. An expired trial ends at `trial_ends_at`.
 - **The grace.** The institute keeps working for `SUBSCRIPTION_LAPSE_GRACE_DAYS` (30) after `ended_at`. The product has no read-only mode for the grace.
 - **The daily run.** `subscriptionLapseWorkflow` runs on the schedule `billing-subscription-lapse-cron` (03:30 UTC), which the billing worker creates or updates when it starts. It ends the subscriptions whose period-end cancel is due, then takes each ended subscription whose grace is over and that billing has not handled (`grace_handled_at` is null). When the institute has no subscription in `TRIALING`, `ACTIVE`, `PAUSED` or `PAST_DUE`, no other subscription ended within the grace (the grace runs from the last end), and the institute is `ACTIVE`, it is suspended with the source `BILLING` and `INSTITUTE.suspended` (scope `billing`). The subscription is then marked handled, and also when the institute was covered, within a later grace, or already suspended by billing; a person who lifts billing's suspension is not overruled the next day. While a person holds the institute (`INACTIVE`, or suspended by the platform or the reseller) the subscription stays unhandled: once they reactivate it without a plan, the next run suspends it as billing. To let an institute keep working, assign it a plan. Last, the run lifts every billing suspension whose institute is covered again, in case the event below was missed.
+- **The warning.** `SUSPENSION_WARNING_DAYS` (7) before the grace ends, the same run emits `BILLING.subscription.suspension_scheduled` once for the ended subscription (`grace_warned_at`), with the date of the suspension, unless the institute is covered or a later end has started a new grace. The institute's admins get the notice.
 - **A payment.** When an invoice becomes fully paid (`BILLING.invoice.paid`), only the subscription of that invoice (of the same institute) goes from `PAST_DUE` to `ACTIVE`; a `CANCELLED` or `EXPIRED` subscription is never restored.
 - **Lifting.** After a payment or any subscription event (`BILLING.subscription.status_changed`), an institute that billing suspended and that has a `TRIALING` or `ACTIVE` subscription again goes back to `ACTIVE` (`INSTITUTE.activated`, scope `billing`).
 - **A person's suspension wins.** `institutes.suspension_source` says who suspended: `PLATFORM`, `RESELLER` or `BILLING` (a check allows it on a `SUSPENDED` institute only; a suspended row without a source counts as a person's). Billing never lifts a `PLATFORM` or `RESELLER` suspension and never suspends an institute that is not `ACTIVE`. When the platform or the reseller suspends an institute billing had suspended, the suspension becomes theirs (no new event), and a later payment leaves it in place. The platform may lift a billing suspension; the reseller may lift only a suspension it set (`resellerReactivateInstitute` answers `INVALID_STATE_TRANSITION` otherwise).
 
-The schedule runs only where `BILLING_WORKER_ENABLED=true`.
+The schedules run only where `BILLING_WORKER_ENABLED=true`.
 
 ## Environment Variables
 
@@ -178,7 +199,7 @@ The schedule runs only where `BILLING_WORKER_ENABLED=true`.
 | `CASHFREE_API_VERSION` | For Cashfree | API version (e.g., `2025-01-01`) |
 | `BILLING_RETURN_URL` | Yes (EE) | Institute portal URL that subscription checkout returns to (e.g., `http://localhost:4200/billing/subscriptions`). Its origin is also used for the Cashfree invoice return, `/billing/invoices/:id?order_id=…` |
 | `ROVIQ_EE` | Yes | Set to `true` to load BillingModule |
-| `BILLING_WORKER_ENABLED` | On one gateway (EE) | `true` runs the billing worker (task queue `billing-automation`), which runs the reseller deletion cleanup and the daily subscription lapse schedule |
+| `BILLING_WORKER_ENABLED` | On one gateway (EE) | `true` runs the billing worker (task queue `billing-automation`), which runs the reseller deletion cleanup and keeps the five daily schedules ("Daily runs") |
 
 ## Testing
 

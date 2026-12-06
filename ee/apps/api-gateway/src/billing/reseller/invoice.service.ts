@@ -5,12 +5,7 @@ import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { billingError } from '../billing.errors';
 import { InvoiceRepository } from '../repositories/invoice.repository';
-
-/** GST rate — 18% on software services (SAC 998393) */
-const GST_RATE = 18;
-const GST_SAC_CODE = '998393';
-/** Invoice due in 15 days from issue */
-const DUE_DAYS = 15;
+import { GST_RATE, GST_SAC_CODE, INVOICE_DUE_DAYS } from '../workflows/billing.constants';
 
 function periodAlreadyBilled(): never {
   billingError(
@@ -95,8 +90,7 @@ export class InvoiceService {
     // Generate invoice number
     const invoiceNumber = await this.invoiceRepo.nextInvoiceNumber(resellerId, resellerCode);
 
-    // Due date = issued + 15 days
-    const dueAt = new Date(now.getTime() + DUE_DAYS * 86_400_000);
+    const dueAt = new Date(now.getTime() + INVOICE_DUE_DAYS * 86_400_000);
 
     const created = await this.invoiceRepo.createForPeriod(resellerId, {
       tenantId: input.tenantId,

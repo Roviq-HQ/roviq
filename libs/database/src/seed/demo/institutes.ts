@@ -69,7 +69,12 @@ export async function seedInstitutes(tx: DrizzleDB) {
     })
     .onConflictDoUpdate({
       target: institutes.slug,
-      set: { status: 'ACTIVE', setupStatus: 'COMPLETED', updatedAt: new Date() },
+      set: {
+        status: 'ACTIVE',
+        suspensionSource: null,
+        setupStatus: 'COMPLETED',
+        updatedAt: new Date(),
+      },
     })
     .returning();
 
@@ -116,7 +121,12 @@ export async function seedInstitutes(tx: DrizzleDB) {
     })
     .onConflictDoUpdate({
       target: institutes.slug,
-      set: { status: 'ACTIVE', setupStatus: 'COMPLETED', updatedAt: new Date() },
+      set: {
+        status: 'ACTIVE',
+        suspensionSource: null,
+        setupStatus: 'COMPLETED',
+        updatedAt: new Date(),
+      },
     })
     .returning();
 

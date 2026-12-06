@@ -49,6 +49,13 @@ export const subscriptions = pgTable(
     endedAt: timestamp('ended_at', { withTimezone: true }),
     /** When billing acted on the end of the grace that follows `ended_at`; acted on once only. */
     graceHandledAt: timestamp('grace_handled_at', { withTimezone: true }),
+    /** When billing warned the institute that this grace is about to end; warned once only. */
+    graceWarnedAt: timestamp('grace_warned_at', { withTimezone: true }),
+    /**
+     * Since when the subscription has been PAST_DUE. A trigger sets it when the status becomes
+     * PAST_DUE and clears it when the status leaves it, on every write path.
+     */
+    pastDueSince: timestamp('past_due_since', { withTimezone: true }),
     pausedAt: timestamp('paused_at', { withTimezone: true }),
     pauseReason: text('pause_reason'),
     gatewaySubscriptionId: varchar('gateway_subscription_id', { length: 255 }),
@@ -75,6 +82,10 @@ export const subscriptions = pgTable(
       'subscriptions_ended_valid',
       sql`(${table.endedAt} IS NOT NULL) = (${table.status} IN ('CANCELLED', 'EXPIRED'))
       AND (${table.graceHandledAt} IS NULL OR ${table.endedAt} IS NOT NULL)`,
+    ),
+    check(
+      'subscriptions_past_due_since_valid',
+      sql`(${table.pastDueSince} IS NOT NULL) = (${table.status} = 'PAST_DUE')`,
     ),
     // App: read own institute's subscriptions
     pgPolicy('sub_app_read', {

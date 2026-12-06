@@ -33,7 +33,7 @@ import {
   type TestInstitute,
   type TestReseller,
 } from '@roviq/testing/integration';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures';
 import { AppModule } from '../app/app.module';
@@ -127,6 +127,7 @@ describe('Billing suspension of an institute (integration)', () => {
           status: subscriptions.status,
           endedAt: subscriptions.endedAt,
           graceHandledAt: subscriptions.graceHandledAt,
+          graceWarnedAt: subscriptions.graceWarnedAt,
         })
         .from(subscriptions)
         .where(eq(subscriptions.id, id)),
@@ -444,6 +445,87 @@ describe('Billing suspension of an institute (integration)', () => {
 
       expect(planArrived).toBe(true);
       expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+    });
+  });
+
+  describe('the warning a week before the grace ends', () => {
+    function warnings(emit: ReturnType<typeof vi.spyOn>, tenantId: string) {
+      return emit.mock.calls.filter(
+        ([pattern, data]) =>
+          pattern === EVENT_PATTERNS.BILLING.subscription.suspension_scheduled &&
+          (data as { tenantId?: string }).tenantId === tenantId,
+      );
+    }
+
+    it('tells an institute whose end time the database wrote itself, with microseconds', async () => {
+      const id = await newInstitute();
+      const subId = await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(24) });
+      await admin((tx) =>
+        tx
+          .update(subscriptions)
+          .set({ endedAt: sql`${subscriptions.endedAt} + interval '456 microseconds'` })
+          .where(eq(subscriptions.id, subId)),
+      );
+      const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+
+      await lapse.warnBeforeSuspension();
+
+      expect(warnings(emit, id)).toHaveLength(1);
+    });
+
+    it('tells the institute once, with the day it will be suspended', async () => {
+      const id = await newInstitute();
+      const endedAt = daysAgo(24);
+      const subId = await addSubscription(id, { status: 'CANCELLED', endedAt });
+      const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+
+      await lapse.warnBeforeSuspension();
+      await lapse.warnBeforeSuspension();
+
+      const sent = warnings(emit, id);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]?.[1]).toEqual({
+        subscriptionId: subId,
+        tenantId: id,
+        resellerId: reseller.resellerId,
+        suspendsAt: new Date(endedAt.getTime() + 30 * DAY).toISOString(),
+      });
+      expect((await subscription(subId)).graceWarnedAt).not.toBeNull();
+      // The warning suspends nothing.
+      expect(await institute(id)).toEqual({ status: 'ACTIVE', source: null });
+    });
+
+    it('says nothing while more than a week of the grace is left', async () => {
+      const id = await newInstitute();
+      const subId = await addSubscription(id, { status: 'EXPIRED', endedAt: daysAgo(22) });
+      const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+
+      await lapse.warnBeforeSuspension();
+
+      expect(warnings(emit, id)).toEqual([]);
+      expect((await subscription(subId)).graceWarnedAt).toBeNull();
+    });
+
+    it('says nothing to an institute that has a plan again', async () => {
+      const id = await newInstitute();
+      await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(24) });
+      await addSubscription(id, { status: 'ACTIVE' });
+      const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+
+      await lapse.warnBeforeSuspension();
+
+      expect(warnings(emit, id)).toEqual([]);
+    });
+
+    it('says nothing for an end that a later end has replaced', async () => {
+      const id = await newInstitute();
+      await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(24) });
+      await addSubscription(id, { status: 'CANCELLED', endedAt: daysAgo(5) });
+      const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
+
+      await lapse.warnBeforeSuspension();
+
+      expect(warnings(emit, id)).toEqual([]);
     });
   });
 
