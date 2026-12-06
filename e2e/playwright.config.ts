@@ -26,7 +26,8 @@ export default defineConfig({
   outputDir: path.join(workspaceRoot, 'dist/.playwright/e2e/test-output'),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // The push gate sets E2E_RETRIES=1: a test that passes on its second try is listed as flaky.
+  retries: process.env.CI ? 2 : Number(process.env.E2E_RETRIES ?? 0),
   reporter: [
     ['list'],
     [

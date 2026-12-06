@@ -78,6 +78,7 @@ declare global {
       GRAPHQL_MAX_ROOT_FIELDS?: string;
       TRUST_PROXY_HOPS?: string;
       E2E_API_PORT?: string;
+      E2E_RETRIES?: string;
       E2E_WEB_PORT?: string;
       E2E_POSTGRES_PORT?: string;
       E2E_NATS_PORT?: string;

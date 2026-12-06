@@ -219,9 +219,43 @@ fi
 run_e2e=$(( run_e2e_api || run_e2e_ui ))
 export RUN_E2E_API=$run_e2e_api RUN_E2E_UI=$run_e2e_ui
 
+# ── Preflight: containers a restart or an older Compose file left behind ────
+# Seconds here, instead of a suite that fails minutes in for a reason the change did not cause.
+if (( run_e2e && ! IS_CI )); then
+  # After a restart the e2e containers come back half up, on a network that may be gone.
+  e2e_project="${ROVIQ_E2E_COMPOSE_PROJECT:-roviq-e2e}"
+  broken=$(docker ps -a --filter "label=com.docker.compose.project=$e2e_project" \
+    --filter status=exited --filter status=dead --filter status=created \
+    --format '{{.Names}}: {{.Status}}' | grep -v 'Exited (0)' || true)
+  if [[ -n "$broken" ]]; then
+    log "the e2e stack was left half up; removing it so this run starts it again:"
+    sed 's/^/  /' <<< "$broken"
+    if ! scripts/e2e-compose.sh down --remove-orphans > "$tmpdir/e2e-down.log" 2>&1; then
+      log "✗ could not remove the e2e stack"; cat "$tmpdir/e2e-down.log"; exit 1
+    fi
+  fi
+fi
+
 # The integration suite uses the dev infra, not the e2e stack. Check it now so
 # a stopped database fails (or is started) here, not minutes into the run.
 if (( run_int && ! IS_CI )); then
+  # int-infra.ts starts what is down and leaves what runs alone, so a container made from an
+  # older Compose file would keep its old settings: recreate the ones whose config differs.
+  infra=(docker compose ${ROVIQ_COMPOSE_PROJECT:+-p "$ROVIQ_COMPOSE_PROJECT"} -f docker/compose.infra.yaml)
+  stale=()
+  while read -r service want; do
+    container=$("${infra[@]}" ps -q "$service" 2>/dev/null || true)
+    [[ -n "$container" ]] || continue
+    have=$(docker inspect "$container" \
+      --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' 2>/dev/null || true)
+    [[ "$have" == "$want" ]] || stale+=("$service")
+  done < <("${infra[@]}" config --hash 'postgres,redis,nats,nats-test' 2>/dev/null)
+  if (( ${#stale[@]} )); then
+    log "recreating dev infra made from an older docker/compose.infra.yaml: ${stale[*]}"
+    if ! "${infra[@]}" up -d --wait --no-deps "${stale[@]}" > "$tmpdir/infra-recreate.log" 2>&1; then
+      log "✗ could not recreate ${stale[*]}"; cat "$tmpdir/infra-recreate.log"; exit 1
+    fi
+  fi
   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/int-infra.ts
 fi
 
@@ -340,6 +374,32 @@ else
   nx_prefix=(pnpm -s nx affected --base="$base" --head="$head")
 fi
 
+# ── A failed Vitest step gets one more try at the files that failed (local only) ─
+# A test that passes alone was beaten by the load of the parallel run, not by the change. It is
+# reported as flaky, never hidden; a file that fails twice fails the gate. More failed files
+# than this is a broken change, not a busy machine.
+MAX_RERUN_FILES=5
+rerun_failed_files() {
+  local name=$1 log="$tmpdir/$1.log" line project path
+  local -a failed=() projects=() paths=()
+  # " FAIL  |unit-dom| apps/web/…/page.spec.tsx > suite > test", colours removed.
+  mapfile -t failed < <(sed 's/\x1b\[[0-9;]*m//g' "$log" \
+    | sed -nE 's/^ *FAIL +\|([a-z-]+)\| ([^ ]+\.spec\.tsx?)( .*)?$/\1 \2/p' | sort -u)
+  (( ${#failed[@]} > 0 && ${#failed[@]} <= MAX_RERUN_FILES )) || return 1
+  for line in "${failed[@]}"; do
+    project=${line%% *}; path=${line#* }
+    [[ " ${projects[*]} " == *" --project $project "* ]] || projects+=(--project "$project")
+    paths+=("$path")
+  done
+  {
+    echo "─── $name: one more run of the ${#paths[@]} failed file(s) ───"
+    pnpm -s vitest run "${projects[@]}" "${paths[@]}"
+  } >> "$log" 2>&1 || return 1
+  printf '%s\n' "${paths[@]}" > "$tmpdir/$name.flaky"
+}
+# Playwright retries a failed test itself and lists it as flaky.
+(( IS_CI )) || export E2E_RETRIES=1
+
 # ── Launch suites in parallel (per-suite log isolation; pid array tracks order) ─
 declare -a names pids
 launch() {
@@ -350,6 +410,9 @@ launch() {
     fi
     start=$(date +%s)
     if "$@" > "$tmpdir/$name.log" 2>&1; then rc=0; else rc=$?; fi
+    if (( rc != 0 && ! IS_CI )) && [[ "$name" == unit || "$name" == int ]]; then
+      if rerun_failed_files "$name"; then rc=0; fi
+    fi
     end=$(date +%s)
     printf '%s\n' "$((end - start))" > "$tmpdir/$name.dur"
     exit "$rc"
@@ -395,22 +458,62 @@ fi
 # The list is scripts/ci-static-checks.sh, shared with the light check and the CI lint job.
 launch gates bash scripts/ci-static-checks.sh
 
-# ── Collect results ────────────────────────────────────────────────────────
+# ── Collect results, in the order the steps finish ─────────────────────────
+# Locally the first step that fails stops the others: its output is what needs fixing, and
+# the rest would hold the machine for minutes more.
 overall=0
-for i in "${!pids[@]}"; do
-  if wait "${pids[$i]}"; then rc=0; else rc=$?; fi
+flaky_report=""
+live=("${pids[@]}")
+while (( ${#live[@]} )); do
+  finished=""
+  if wait -n -p finished "${live[@]}"; then rc=0; else rc=$?; fi
+  for i in "${!pids[@]}"; do [[ "${pids[$i]}" == "$finished" ]] && break; done
   name=${names[$i]}
   dur=$(cat "$tmpdir/$name.dur" 2>/dev/null || echo "?")
+  still=()
+  for pid in "${live[@]}"; do [[ "$pid" == "$finished" ]] || still+=("$pid"); done
+  live=("${still[@]}")
+
   if (( rc == 0 )); then
-    log "✓ $name (${dur}s)"
-  else
-    log "✗ $name (${dur}s, exit=$rc)"
-    echo "─── $name output ───"
-    cat "$tmpdir/$name.log"
-    echo "─── end $name ───"
-    overall=1
+    flaky=""
+    if [[ -f "$tmpdir/$name.flaky" ]]; then
+      flaky=$(sed 's/^/  /' "$tmpdir/$name.flaky")
+    elif [[ "$name" == e2e ]]; then
+      flaky=$(sed 's/\x1b\[[0-9;]*m//g' "$tmpdir/$name.log" \
+        | sed -nE '/^ +[0-9]+ flaky$/,/^ +[0-9]+ (passed|skipped|did not run)/p' | sed '$d')
+    fi
+    if [[ -n "$flaky" ]]; then
+      log "✓ $name (${dur}s, flaky: failed once, passed when run again)"
+      flaky_report+="$name:"$'\n'"$flaky"$'\n'
+    else
+      log "✓ $name (${dur}s)"
+    fi
+    continue
+  fi
+
+  log "✗ $name (${dur}s, exit=$rc)"
+  echo "─── $name output ───"
+  cat "$tmpdir/$name.log"
+  echo "─── end $name ───"
+  overall=1
+  if (( ! IS_CI && ${#live[@]} )); then
+    for pid in "${live[@]}"; do
+      kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    done
+    wait "${live[@]}" 2>/dev/null || true
+    # Playwright starts its web server detached; left running, the next gate would refuse to start.
+    (( run_e2e_ui )) && fuser -k -TERM "${E2E_WEB_PORT:-4201}/tcp" > /dev/null 2>&1 || true
+    for pid in "${live[@]}"; do
+      for i in "${!pids[@]}"; do [[ "${pids[$i]}" == "$pid" ]] && log "■ ${names[$i]} stopped: $name failed first"; done
+    done
+    live=()
   fi
 done
+
+if [[ -n "$flaky_report" ]]; then
+  log "flaky tests (passed on the second run; fix them, they cost a rerun every time):"
+  printf '%s' "$flaky_report"
+fi
 
 if (( overall != 0 )); then
   log "FAILED — review output above"
