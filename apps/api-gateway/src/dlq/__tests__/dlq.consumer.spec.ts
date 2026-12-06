@@ -1,5 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import { toDlqRow } from '../dlq.consumer';
+import type { NatsConnection } from '@nats-io/nats-core';
+import { createMock } from '@roviq/testing';
+import type pg from 'pg';
+import { describe, expect, it, vi } from 'vitest';
+import { DlqConsumer, toDlqRow } from '../dlq.consumer';
+
+const { consumerGet } = vi.hoisted(() => ({ consumerGet: vi.fn() }));
+
+vi.mock('@nats-io/jetstream', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@nats-io/jetstream')>()),
+  jetstream: () => ({ consumers: { get: consumerGet } }),
+  jetstreamManager: async () => ({ consumers: { info: vi.fn().mockResolvedValue({}) } }),
+}));
+
+describe('DlqConsumer start', () => {
+  it('should fail the boot when the consumer cannot be reached', async () => {
+    consumerGet.mockRejectedValueOnce(new Error('timeout'));
+    const consumer = new DlqConsumer(createMock<NatsConnection>(), createMock<pg.Pool>());
+
+    await expect(consumer.onModuleInit()).rejects.toThrow('timeout');
+  });
+});
 
 describe('toDlqRow', () => {
   it('maps a DlqMessage + stream seq to a dlq_messages row', () => {
