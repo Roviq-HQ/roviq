@@ -71,6 +71,7 @@ describe('seedDemo', () => {
       'guardian1',
       'reseller1',
       SEED_CREDENTIALS.SUBJECT_TEACHER.username,
+      SEED_CREDENTIALS.PRINCIPAL.username,
       SEED_CREDENTIALS.GUARDIAN_4.username,
       SEED_CREDENTIALS.STUDENT_6.username,
       SEED_CREDENTIALS.STUDENT_7.username,
@@ -82,6 +83,18 @@ describe('seedDemo', () => {
         .where(eq(users.username, username));
       expect(rows, `${username} must exist`).toHaveLength(1);
     }
+  });
+
+  it('gives principal1 the principal role and a staff profile in Institute 1', async () => {
+    const rows = await db
+      .select({ role: roles.name, staffProfileId: staffProfiles.id })
+      .from(memberships)
+      .innerJoin(roles, eq(roles.id, memberships.roleId))
+      .innerJoin(staffProfiles, eq(staffProfiles.membershipId, memberships.id))
+      .where(eq(memberships.id, SEED_IDS.MEMBERSHIP_PRINCIPAL_INST1));
+    expect(rows).toEqual([
+      { role: { en: 'principal' }, staffProfileId: SEED_IDS.STAFF_PROFILE_PRINCIPAL },
+    ]);
   });
 
   it('creates a staff_profile for teacher1 (demo gap fix)', async () => {

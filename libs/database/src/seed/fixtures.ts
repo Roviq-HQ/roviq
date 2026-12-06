@@ -31,6 +31,10 @@ export const SEED_SLUGS = {
 export const SEED_ADMIN_PHONE = { countryCode: '+91', number: '9876500001' } as const;
 
 export const SEED_PERSON_NAMES = {
+  PRINCIPAL: {
+    firstName: { en: 'Sudha', hi: 'सुधा' },
+    lastName: { en: 'Iyer', hi: 'अय्यर' },
+  },
   SUBJECT_TEACHER: {
     firstName: { en: 'Anjali', hi: 'अंजलि' },
     lastName: { en: 'Mehta', hi: 'मेहता' },

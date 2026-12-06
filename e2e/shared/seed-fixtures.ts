@@ -136,6 +136,7 @@ export const E2E_USERS = {
   STUDENT: SEED_CREDENTIALS.STUDENT,
   GUARDIAN: SEED_CREDENTIALS.GUARDIAN,
   SUBJECT_TEACHER: SEED_CREDENTIALS.SUBJECT_TEACHER,
+  PRINCIPAL: SEED_CREDENTIALS.PRINCIPAL,
   MULTI_CHILD_GUARDIAN: SEED_CREDENTIALS.GUARDIAN_4,
 } as const;
 
@@ -243,6 +244,14 @@ export const SEED_PEOPLE = {
       name: fullName(SEED_PERSON_NAMES.SUBJECT_TEACHER),
       employeeId: 'SVM/STAFF/004',
       designation: 'PRT Hindi',
+      employmentType: 'REGULAR',
+    },
+    {
+      id: SEED_IDS.USER_PRINCIPAL,
+      username: SEED_CREDENTIALS.PRINCIPAL.username,
+      name: fullName(SEED_PERSON_NAMES.PRINCIPAL),
+      employeeId: 'SVM/STAFF/005',
+      designation: 'Principal',
       employmentType: 'REGULAR',
     },
   ],
