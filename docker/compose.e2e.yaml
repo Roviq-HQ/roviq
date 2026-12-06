@@ -44,6 +44,8 @@ services:
       POSTGRES_DB: roviq
     volumes:
       - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    # The parallel integration and e2e suites open more than the default 100 connections.
+    command: ["postgres", "-c", "max_connections=300"]
     ports:
       - "${E2E_POSTGRES_PORT:-5435}:5432"
     healthcheck:
