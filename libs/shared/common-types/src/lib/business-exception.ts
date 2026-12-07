@@ -1,4 +1,6 @@
-import { HttpException } from '@nestjs/common';
+// The class file alone, not the package's main entry: the web app imports this library too, and
+// the main entry loads modules that cannot be bundled for a browser.
+import { HttpException } from '@nestjs/common/exceptions/http.exception';
 import { ERROR_STATUS, type ErrorCode } from './error-codes';
 
 /**

@@ -37,6 +37,7 @@
   "ignore": ["**/*.generated.ts", "**/generated/**"],
   "ignoreDependencies": [
     "@as-integrations/express5",
+    "@opentelemetry/core",
     "@tailwindcss/postcss",
     "axios",
     "lint-staged",

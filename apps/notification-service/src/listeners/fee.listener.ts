@@ -23,7 +23,7 @@ export class FeeListener {
     private readonly recipients: RecipientResolver,
   ) {}
 
-  @EventPattern('NOTIFICATION.fee.*', {
+  @EventPattern<string>('NOTIFICATION.fee.*', {
     stream: 'NOTIFICATION',
     durable: 'notification-fee',
   })

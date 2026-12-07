@@ -24,7 +24,7 @@ export class ApprovalListener {
     private readonly recipients: RecipientResolver,
   ) {}
 
-  @EventPattern('NOTIFICATION.approval.*', {
+  @EventPattern<string>('NOTIFICATION.approval.*', {
     stream: 'NOTIFICATION',
     durable: 'notification-approval',
   })

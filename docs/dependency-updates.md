@@ -60,9 +60,13 @@ These packages are held back on purpose, each by its range in `package.json`:
 - The `@graphql-codegen/*` packages stay on their current majors: the next ones refuse a
   document that puts a field list into the query text with `${…}` (44 documents in `apps/web`
   do); those documents have to use GraphQL fragments first.
+- `graphql` stays on 16: Apollo Server 5 accepts no other major.
 - The `@opentelemetry/*` packages move together, as one generation: the SDK, the exporters and
   the auto-instrumentations of one release line, with the `@opentelemetry/api` version that line
   names as its peer. A mix installs and passes every test, because tests run with telemetry off.
+  `@opentelemetry/core` is listed in the root `package.json` although no file imports it: the
+  auto-instrumentations and the payment provider's SDK need it as a peer, and without the entry
+  pnpm installs the newest release beside the one the SDK uses.
 
 Output is human-readable: colour-coded, padded columns, MAJOR tags, age
 ("2d old", "26h old"), and a footer that hints at the next command to run.

@@ -47,15 +47,6 @@ export const AUDIT_ALLOWLIST: Readonly<Record<string, AllowlistEntry>> = {
       'code imports: the web app loads firebase/app and firebase/messaging only.',
     reviewBy: '2027-02-28',
   },
-  'GHSA-7mx3-vvmw-hjmv': {
-    package: '@graphql-tools/utils',
-    reason:
-      'mergeDeep merging responses of two subgraphs (a gateway or stitched schema). The API ' +
-      'serves one schema; @graphql-tools/merge calls mergeDeep only while the schema is built ' +
-      'from our resolvers. @apollo/server 5.5.2 (latest) allows utils >=12.0.0 <12.0.2 and ' +
-      '@nestjs/graphql 13.4.5 pins 12.0.0.',
-    reviewBy: '2027-02-28',
-  },
   'GHSA-c4qx-w738-7hr3': {
     package: '@graphql-tools/utils',
     reason:

@@ -13,7 +13,7 @@ const original = new SyntaxError('payload shape changed');
 
 @Controller()
 class FailingConsumer {
-  @EventPattern(PATTERN)
+  @EventPattern<string>(PATTERN)
   onFailed(): never {
     throw original;
   }

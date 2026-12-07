@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus } from './http-status';
 
 /**
  * Machine-readable error codes surfaced to clients as GraphQL `extensions.code`.

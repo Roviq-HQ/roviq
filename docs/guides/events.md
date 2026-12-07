@@ -101,7 +101,8 @@ import { JetStreamContext } from '@roviq/nats-jetstream';
 
 @Controller()
 export class AttendanceListener {
-  @EventPattern('NOTIFICATION.attendance.absent', {
+  // `<string>` picks the decorator form whose handler may type its `@Ctx()` argument.
+  @EventPattern<string>('NOTIFICATION.attendance.absent', {
     stream: 'NOTIFICATION',
     durable: 'notification-attendance',
   })

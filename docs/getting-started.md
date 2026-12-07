@@ -46,7 +46,7 @@ Login requires only username + password — no Institute ID.
 > Ports and URLs here are the instance 0 (main checkout) values. In a parallel dev instance each is shifted by `slot × 20`; run `pnpm instance:ports` to see yours. See `docs/infrastructure.md` → "Parallel dev instances".
 
 ```bash
-# GraphQL playground
+# GraphiQL, the GraphQL editor (off when NODE_ENV=production)
 open http://localhost:3005/api/graphql
 
 # Health check

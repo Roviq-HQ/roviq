@@ -83,7 +83,7 @@ const gqlErrorLogger = new Logger('GraphqlErrorFormatter');
         formatError: createGraphqlErrorFormatter({
           onUnhandled: (thrown) => gqlErrorLogger.error({ err: thrown }, 'Unhandled GraphQL error'),
         }),
-        playground: config.get('NODE_ENV') !== 'production',
+        graphiql: config.get('NODE_ENV') !== 'production',
         introspection: config.get('NODE_ENV') !== 'production',
         // "Did you mean …?" spells out the schema; development keeps it for the developer.
         hideSchemaDetailsFromClientErrors: config.get('NODE_ENV') === 'production',
