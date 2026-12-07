@@ -127,6 +127,8 @@
     "primaryColorDescription": "Main accent colour used across the interface.",
     "secondaryColor": "Secondary Colour",
     "secondaryColorDescription": "Supporting colour for backgrounds and highlights.",
+    "primaryColorHex": "Primary colour, hex code",
+    "secondaryColorHex": "Secondary colour, hex code",
     "theme": "Theme",
     "themeDescription": "Visual theme preset for the institute portal.",
     "themeOptions": {
@@ -241,6 +243,8 @@
     "addressCityRequired": "Enter the city.",
     "addressDistrictRequired": "Enter the district.",
     "addressStateRequired": "Pick the state.",
-    "addressPostalCodeInvalid": "Enter the PIN code as 6 digits."
+    "addressPostalCodeInvalid": "Enter the PIN code as 6 digits.",
+    "addressLatitudeRange": "Enter a latitude between -90 and 90.",
+    "addressLongitudeRange": "Enter a longitude between -180 and 180."
   }
 }

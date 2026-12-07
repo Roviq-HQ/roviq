@@ -260,6 +260,19 @@ describe('InstituteInfoTab save', () => {
       expect(updateInfo).not.toHaveBeenCalled();
     });
 
+    it('latitude and longitude out of range', async () => {
+      renderTab();
+      const lat = await screen.findByLabelText(copy.latitude);
+      const lng = screen.getByLabelText(copy.longitude);
+      await userEvent.type(lat, '91');
+      await userEvent.type(lng, '-181');
+      await pressSave();
+
+      await waitFor(() => expectFieldError(lat, v.addressLatitudeRange));
+      expectFieldError(lng, v.addressLongitudeRange);
+      expect(updateInfo).not.toHaveBeenCalled();
+    });
+
     it('address line 1 left empty', async () => {
       renderTab();
       const line1 = await screen.findByLabelText(copy.line1);

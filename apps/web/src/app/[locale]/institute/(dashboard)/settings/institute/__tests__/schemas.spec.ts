@@ -105,6 +105,12 @@ describe('institute info schema', () => {
     expect(address({ postalCode: '12345' })).toEqual([
       ['address.postalCode', v.addressPostalCodeInvalid],
     ]);
+    expect(address({ coordinates: { lat: 91, lng: 0 } })).toEqual([
+      ['address.coordinates.lat', v.addressLatitudeRange],
+    ]);
+    expect(address({ coordinates: { lat: 0, lng: -181 } })).toEqual([
+      ['address.coordinates.lng', v.addressLongitudeRange],
+    ]);
   });
 
   it.each([

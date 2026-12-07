@@ -241,7 +241,7 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
                           <form.AppField name="primaryColor">
                             {(field) => (
                               <field.TextField
-                                label=""
+                                label={<span className="sr-only">{tb('primaryColorHex')}</span>}
                                 placeholder="#1e40af"
                                 testId="branding-primary-color-input"
                               />
@@ -265,7 +265,7 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
                           <form.AppField name="secondaryColor">
                             {(field) => (
                               <field.TextField
-                                label=""
+                                label={<span className="sr-only">{tb('secondaryColorHex')}</span>}
                                 placeholder="#e2e8f0"
                                 testId="branding-secondary-color-input"
                               />

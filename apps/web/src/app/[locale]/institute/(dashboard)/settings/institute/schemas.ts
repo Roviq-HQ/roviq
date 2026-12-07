@@ -81,6 +81,8 @@ export const buildInstituteInfoSchema = (t: SettingsTranslator, defaultLocale: s
       districtRequired: t('validation.addressDistrictRequired'),
       stateRequired: t('validation.addressStateRequired'),
       postalCodeInvalid: t('validation.addressPostalCodeInvalid'),
+      latitudeRange: t('validation.addressLatitudeRange'),
+      longitudeRange: t('validation.addressLongitudeRange'),
     }),
     timezone: z.string().optional(),
     currency: z.string().length(3).optional(),

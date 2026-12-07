@@ -152,4 +152,12 @@ describe('InstituteBrandingTab save', () => {
     await waitFor(() => expectFieldError(input, messages.validation.colorInvalid));
     expect(updateBranding).not.toHaveBeenCalled();
   });
+
+  it('names each colour code box by what it holds', async () => {
+    renderTab();
+    expect(await screen.findByRole('textbox', { name: copy.primaryColorHex })).toHaveValue(
+      '#1e40af',
+    );
+    expect(screen.getByRole('textbox', { name: copy.secondaryColorHex })).toHaveValue('#e2e8f0');
+  });
 });

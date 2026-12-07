@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { addressSchema, createAddressSchema, optionalAddressSchema } from '../address';
 
 describe('addressSchema', () => {
@@ -179,6 +180,42 @@ describe('createAddressSchema (i18n messages)', () => {
       expect(messages).toContain('CUSTOM_LINE1');
       expect(messages).toContain('CUSTOM_PIN');
     }
+  });
+});
+
+describe('createAddressSchema (coordinate messages)', () => {
+  const place = {
+    line1: '12 MG Road',
+    city: 'Jaipur',
+    district: 'Jaipur',
+    state: 'Rajasthan',
+    postalCode: '302001',
+  };
+  const issues = (schema: ReturnType<typeof createAddressSchema>, lat: number, lng: number) => {
+    const result = schema.safeParse({ ...place, coordinates: { lat, lng } });
+    return result.success ? [] : result.error.issues.map((i) => [i.path.join('.'), i.message]);
+  };
+
+  it('uses the given messages for a latitude or longitude out of range, above and below', () => {
+    const schema = createAddressSchema({
+      latitudeRange: 'CUSTOM_LAT',
+      longitudeRange: 'CUSTOM_LNG',
+    });
+    expect(issues(schema, 91, 0)).toEqual([['coordinates.lat', 'CUSTOM_LAT']]);
+    expect(issues(schema, -91, 0)).toEqual([['coordinates.lat', 'CUSTOM_LAT']]);
+    expect(issues(schema, 0, 181)).toEqual([['coordinates.lng', 'CUSTOM_LNG']]);
+    expect(issues(schema, 0, -181)).toEqual([['coordinates.lng', 'CUSTOM_LNG']]);
+  });
+
+  it('keeps Zod’s own messages when none are given', () => {
+    const zodMessage = (schema: z.ZodNumber, value: number) =>
+      schema.safeParse(value).error?.issues[0]?.message;
+    expect(issues(addressSchema, 91, 0)).toEqual([
+      ['coordinates.lat', zodMessage(z.number().max(90), 91)],
+    ]);
+    expect(issues(addressSchema, 0, -181)).toEqual([
+      ['coordinates.lng', zodMessage(z.number().min(-180), -181)],
+    ]);
   });
 });
 

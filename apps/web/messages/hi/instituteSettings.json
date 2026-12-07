@@ -127,6 +127,8 @@
     "primaryColorDescription": "इंटरफ़ेस में इस्तेमाल किया जाने वाला मुख्य एक्सेंट रंग।",
     "secondaryColor": "द्वितीयक रंग",
     "secondaryColorDescription": "बैकग्राउंड और हाइलाइट्स के लिए सहायक रंग।",
+    "primaryColorHex": "मुख्य रंग, हेक्स कोड",
+    "secondaryColorHex": "द्वितीयक रंग, हेक्स कोड",
     "theme": "थीम",
     "themeDescription": "संस्थान पोर्टल के लिए विज़ुअल थीम प्रीसेट।",
     "themeOptions": {
@@ -241,6 +243,8 @@
     "addressCityRequired": "शहर लिखें।",
     "addressDistrictRequired": "ज़िला लिखें।",
     "addressStateRequired": "राज्य चुनें।",
-    "addressPostalCodeInvalid": "पिन कोड 6 अंकों में लिखें।"
+    "addressPostalCodeInvalid": "पिन कोड 6 अंकों में लिखें।",
+    "addressLatitudeRange": "लैटिट्यूड -90 से 90 के बीच लिखें।",
+    "addressLongitudeRange": "लॉन्गिट्यूड -180 से 180 के बीच लिखें।"
   }
 }
