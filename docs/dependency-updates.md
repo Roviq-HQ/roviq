@@ -292,6 +292,20 @@ then pin the culprit in `package.json` and re-run `deps:update`.
 - **Cross-repo.** Each repo has its own `scripts/deps-*.ts`. Copy the
   three scripts + the lib file to bootstrap a new repo.
 
+## Unused and unlisted packages
+
+`pnpm check:unused` (knip, configured in [knip.json](../knip.json)) runs in the pre-push gate and
+in CI with the static checks. It fails on a package in a `package.json` that no source file,
+config or script uses, and on a package that is imported but not listed.
+
+- A package it cannot see being used (named only in a string, a peer another package needs, a
+  command) goes in `ignoreDependencies` in `knip.json`. The current entries: the Express 5
+  integration Apollo needs as a peer, `pino-pretty` (a transport named in a string), the PostCSS
+  and Tailwind plugin named in `apps/web/postcss.config.mjs`, `lint-staged` (run by the commit
+  hook), `tslib` (the helpers of compiled output) and `typescript-7` (the `tsc` command).
+- `pnpm knip` prints the full report, which also lists unused files and exports. That part is not
+  a gate.
+
 ## Security advisories
 
 `pnpm check:audit` ([scripts/check-audit.ts](../scripts/check-audit.ts)) runs in the pre-push
