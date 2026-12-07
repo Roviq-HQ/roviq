@@ -36,6 +36,7 @@ export default defineConfig({
           environment: 'node',
           globals: false,
           restoreMocks: true,
+          setupFiles: ['./libs/backend/testing/src/unit/silence-nest-logger.ts'],
           include: [
             'apps/api-gateway/src/**/*.spec.ts',
             'apps/notification-service/src/**/*.spec.ts',

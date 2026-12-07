@@ -256,6 +256,7 @@ TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and C
 ### Event Architecture
 
 - **EventBusService**: publishes to both NATS JetStream (for cross-service) and GraphQL PubSub (for subscriptions) in a single `emit()` call
+- **Event payloads**: a subject is declared in `EVENT_PATTERNS` (`libs/backend/nats-jetstream/src/streams/event-patterns.ts`) together with its Zod payload schema (`libs/backend/nats-jetstream/src/streams/event-schemas.ts`). `EventBusService.emit` takes the payload type from that schema and parses the payload before publishing, everywhere except when `NODE_ENV` is `production`; a payload that fails the parse throws and is not published. `NATS_VALIDATE_PAYLOADS=true` or `false` forces the check on or off.
 - **GraphQL Subscriptions**: 8 subscriptions across 3 scopes with tenant/reseller filtering via `graphql-ws`
 - **Temporal**: used for long-running workflows (institute setup pipeline, audit partition management)
 - **JetStream consumers**: `apps/notification-service` consumes the `NOTIFICATION` stream; `apps/api-gateway` connects `JetStreamServer` too and consumes `ACADEMIC_YEAR.activated`, `SECTION.deleted`, `STUDENT.*` and `GROUP.rules_updated` for the student year rollover and group invalidation (durables `gateway-<subject>`). Subject list and rules: `docs/guides/events.md` → "api-gateway consumers".

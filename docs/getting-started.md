@@ -15,7 +15,7 @@ pnpm tilt up
 ```
 
 Tilt handles everything automatically:
-- Creates `.env` from `.env.example` on first run
+- Creates `.env` from `.env.example` on first run. It sets `ROVIQ_EE=true` and `NEXT_PUBLIC_ROVIQ_EE=true`: the dev environment runs with the Enterprise Edition on, and `pnpm codegen` stops with a message when the gateway it reads runs without it
 - Installs dependencies (`pnpm install`)
 - Starts infra (Postgres, Redis, NATS, object storage (RustFS), Temporal) in Docker; OpenObserve (logs, metrics, traces) starts on demand (`pnpm tilt trigger observability`)
 - Pushes Drizzle schema to database and seeds test data
