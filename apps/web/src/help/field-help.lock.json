@@ -127,9 +127,9 @@
     }
   },
   "certificates.tc.clearanceNote": {
-    "reviewedReason": "recordTcClearance now answers the decision only and refuses an entry the principal cleared; the note rules are unchanged",
+    "reviewedReason": "recordTcClearance now refuses a role whose rule names no department; the copy speaks of the department's own staff and stays true",
     "targets": {
-      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance": "c5aa14097cf4fc92",
+      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance": "5c5f2cd1b03bd9e5",
       "apps/api-gateway/src/institute/certificate/dto/tc-clearance.input.ts#RecordTcClearanceInput": "901576141e0f11da"
     }
   },
@@ -318,10 +318,10 @@
     }
   },
   "instituteSettings.config.tcClearanceDepartments": {
-    "reviewedReason": "Checked: decisions and override unchanged in meaning; the departments fixed on a request still apply",
+    "reviewedReason": "recordTcClearance now refuses a role whose rule names no department; the copy speaks of the department's own staff and stays true",
     "targets": {
       "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.overrideTcClearance": "7c59cda847c214d5",
-      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance": "c5aa14097cf4fc92",
+      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance": "5c5f2cd1b03bd9e5",
       "apps/api-gateway/src/institute/certificate/workflows/tc-issuance.activities.ts": "5a8d4d4ed35a3bb9"
     }
   },
