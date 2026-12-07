@@ -1,4 +1,5 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
+import { assertGatewayEdition, GatewayEditionError } from './scripts/lib/codegen-edition';
 
 // The package script sources scripts/instance-env.sh, so API_GATEWAY_PORT is this instance's.
 const API_URL =
@@ -8,6 +9,16 @@ const LOCAL_SCHEMA = 'libs/frontend/graphql/src/generated/schema.graphql';
 
 // CI has no running gateway — use the committed schema.graphql file instead
 const SCHEMA_SOURCE = process.env.CI ? LOCAL_SCHEMA : LIVE_SCHEMA;
+
+// Codegen does not print an error thrown by a hook, so the message is printed here.
+async function requireEnterpriseGateway(): Promise<void> {
+  try {
+    await assertGatewayEdition(fetch, LIVE_SCHEMA);
+  } catch (err) {
+    if (err instanceof GatewayEditionError) console.error(`\n${err.message}\n`);
+    throw err;
+  }
+}
 
 const sharedConfig = {
   dedupeFragments: true,
@@ -33,6 +44,7 @@ const sharedConfig = {
 const config: CodegenConfig = {
   overwrite: true,
   schema: SCHEMA_SOURCE,
+  hooks: SCHEMA_SOURCE === LIVE_SCHEMA ? { afterStart: requireEnterpriseGateway } : {},
   documents: ['apps/web/src/**/*.{ts,tsx}'],
 
   generates: {
