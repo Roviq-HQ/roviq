@@ -30,7 +30,6 @@ export function createResellerColumns(
           )}
         </div>
       ),
-      enableSorting: true,
     },
     {
       accessorKey: 'slug',
@@ -90,7 +89,6 @@ export function createResellerColumns(
           {formatDate(new Date(row.original.createdAt))}
         </span>
       ),
-      enableSorting: true,
     },
   ];
 }

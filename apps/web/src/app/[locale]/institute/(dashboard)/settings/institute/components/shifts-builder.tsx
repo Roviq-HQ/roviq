@@ -4,6 +4,7 @@ import { Button, Field, FieldError, FieldLabel, fieldErrorMessages, Input } from
 import type { AnyFieldApi } from '@tanstack/react-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { fieldErrorId } from './field-error-id';
 
 // biome-ignore lint/suspicious/noExplicitAny: kit boundary is intentionally loose; runtime is constrained by useAppForm.
 type AnyForm = any;
@@ -43,8 +44,9 @@ export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
                         onBlur={field.handleBlur}
                         placeholder={t('shiftNamePlaceholder')}
                         aria-invalid={invalid || undefined}
+                        aria-describedby={fieldErrorId(field.name, invalid)}
                       />
-                      {invalid && <FieldError errors={errors} />}
+                      {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                     </Field>
                   );
                 }}
@@ -68,7 +70,9 @@ export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
                         onChange={(e) => field.handleChange(e.target.value)}
                         onBlur={field.handleBlur}
                         aria-invalid={invalid || undefined}
+                        aria-describedby={fieldErrorId(field.name, invalid)}
                       />
+                      {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                     </Field>
                   );
                 }}
@@ -92,7 +96,9 @@ export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
                         onChange={(e) => field.handleChange(e.target.value)}
                         onBlur={field.handleBlur}
                         aria-invalid={invalid || undefined}
+                        aria-describedby={fieldErrorId(field.name, invalid)}
                       />
+                      {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                     </Field>
                   );
                 }}

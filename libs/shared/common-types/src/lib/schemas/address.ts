@@ -31,23 +31,29 @@ export const INDIAN_PIN_CODE_REGEX = /^[0-9]{6}$/;
 const nanToUndefined = (v: unknown): unknown =>
   typeof v === 'number' && Number.isNaN(v) ? undefined : v;
 
-/** Latitude: -90..90, optional, NaN-safe. */
-export const latitudeSchema = z.preprocess(nanToUndefined, z.number().min(-90).max(90).optional());
+/** Latitude: -90..90, optional, NaN-safe. Without a message Zod's own is used. */
+const buildLatitudeSchema = (outOfRange?: string) =>
+  z.preprocess(nanToUndefined, z.number().min(-90, outOfRange).max(90, outOfRange).optional());
 
-/** Longitude: -180..180, optional, NaN-safe. */
-export const longitudeSchema = z.preprocess(
-  nanToUndefined,
-  z.number().min(-180).max(180).optional(),
-);
+/** Longitude: -180..180, optional, NaN-safe. Without a message Zod's own is used. */
+const buildLongitudeSchema = (outOfRange?: string) =>
+  z.preprocess(nanToUndefined, z.number().min(-180, outOfRange).max(180, outOfRange).optional());
 
 /** Optional coordinate pair. The whole object is optional; individual fields
  *  accept empty-as-NaN from RHF via the preprocess above. */
-export const coordinatesSchema = z
-  .object({
-    lat: latitudeSchema,
-    lng: longitudeSchema,
-  })
-  .optional();
+const buildCoordinatesSchema = (
+  messages: Pick<AddressSchemaMessages, 'latitudeRange' | 'longitudeRange'> = {},
+) =>
+  z
+    .object({
+      lat: buildLatitudeSchema(messages.latitudeRange),
+      lng: buildLongitudeSchema(messages.longitudeRange),
+    })
+    .optional();
+
+export const latitudeSchema = buildLatitudeSchema();
+export const longitudeSchema = buildLongitudeSchema();
+export const coordinatesSchema = buildCoordinatesSchema();
 
 /**
  * Error messages for the strict address schema. All are optional — English
@@ -60,15 +66,20 @@ export interface AddressSchemaMessages {
   districtRequired?: string;
   stateRequired?: string;
   postalCodeInvalid?: string;
+  /** Latitude outside -90..90. Defaults to Zod's own message. */
+  latitudeRange?: string;
+  /** Longitude outside -180..180. Defaults to Zod's own message. */
+  longitudeRange?: string;
 }
 
-const DEFAULT_MESSAGES: Required<AddressSchemaMessages> = {
-  line1Required: 'Address line 1 is required.',
-  cityRequired: 'City is required.',
-  districtRequired: 'District is required.',
-  stateRequired: 'State is required.',
-  postalCodeInvalid: 'PIN code must be exactly 6 digits.',
-};
+const DEFAULT_MESSAGES: Required<Omit<AddressSchemaMessages, 'latitudeRange' | 'longitudeRange'>> =
+  {
+    line1Required: 'Address line 1 is required.',
+    cityRequired: 'City is required.',
+    districtRequired: 'District is required.',
+    stateRequired: 'State is required.',
+    postalCodeInvalid: 'PIN code must be exactly 6 digits.',
+  };
 
 /**
  * Build a strict address schema where the core fields
@@ -88,7 +99,7 @@ export function createAddressSchema(messages: AddressSchemaMessages = {}) {
     state: z.string().min(1, m.stateRequired),
     postalCode: z.string().regex(INDIAN_PIN_CODE_REGEX, m.postalCodeInvalid),
     country: z.string().default('IN'),
-    coordinates: coordinatesSchema,
+    coordinates: buildCoordinatesSchema(messages),
   });
 }
 

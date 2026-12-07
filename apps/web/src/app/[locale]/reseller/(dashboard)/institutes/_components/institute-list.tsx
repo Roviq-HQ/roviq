@@ -33,6 +33,8 @@ interface InstituteListProps {
   emptyState: React.ReactNode;
   /** Off where every row is of the same group. */
   withGroup?: boolean;
+  /** Receives the loaded rows whenever they change, for a page-level export. */
+  onRowsChange?: (rows: ResellerInstituteNode[]) => void;
   'data-testid'?: string;
 }
 
@@ -41,6 +43,7 @@ export function InstituteList({
   filter,
   emptyState,
   withGroup = true,
+  onRowsChange,
   'data-testid': testId = resellerInstitutes.table,
 }: InstituteListProps) {
   const t = useTranslations('resellerInstitutes');
@@ -52,6 +55,10 @@ export function InstituteList({
   const { institutes, totalCount, hasNextPage, loading, error, loadMore, refetch, refresh } =
     useResellerInstitutes(filter);
   useLiveRefresh(refresh);
+
+  React.useEffect(() => {
+    onRowsChange?.(institutes);
+  }, [institutes, onRowsChange]);
 
   const handleLoadMore = async () => {
     setIsLoadingMore(true);

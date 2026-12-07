@@ -114,6 +114,20 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         icon: SlidersHorizontal,
         onSelect: openDisplaySettings,
       },
+      {
+        id: 'new-institute',
+        title: tQuick('newInstitute'),
+        icon: Building2,
+        href: '/institutes/new',
+        ability: { action: 'create', subject: 'Institute' },
+      },
+      {
+        id: 'add-reseller',
+        title: tQuick('addReseller'),
+        icon: Store,
+        href: '/resellers/new',
+        ability: { action: 'create', subject: 'Reseller' },
+      },
     ],
     navGroups: [
       {

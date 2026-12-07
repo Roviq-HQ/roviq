@@ -197,10 +197,12 @@ export const testIds = {
   // ── Admin: institutes list + filters + columns ─────────────────────────
   adminInstitutes: {
     page: 'institutes-page',
+    exportBtn: 'institutes-export-btn',
     deletedOpenBtn: 'institutes-deleted-open-btn',
     deletedDialog: 'institutes-deleted-dialog',
     deletedEmpty: 'institutes-deleted-empty',
     deletedRow: (id: string) => `institutes-deleted-row-${id}`,
+    resellerComboboxTrigger: 'reseller-combobox-trigger',
     deletedRestoreBtn: (id: string) => `institutes-deleted-restore-btn-${id}`,
     title: 'institutes-title',
     description: 'institutes-description',
@@ -333,6 +335,7 @@ export const testIds = {
     page: 'institute-groups-page',
     description: 'institute-groups-description',
     newBtn: 'institute-groups-new-btn',
+    exportBtn: 'institute-groups-export-btn',
     table: 'institute-groups-table',
     empty: 'institute-groups-empty',
     // Create form
@@ -386,6 +389,7 @@ export const testIds = {
 
   // ── Reseller: institute groups page (ROV-290) ─────────────────────────
   resellerGroups: {
+    exportBtn: 'reseller-groups-export-btn',
     row: (id: string) => `reseller-group-row-${id}`,
     link: (id: string) => `reseller-group-link-${id}`,
     detailTitle: 'reseller-group-detail-title',
@@ -1906,6 +1910,8 @@ export const testIds = {
     // Info tab
     infoRefreshBtn: 'settings-info-refresh-btn',
     infoCodeInput: 'settings-info-code-input',
+    contactPhone: (index: number) => `contact-phone-${index}`,
+    contactEmail: (index: number) => `contact-email-${index}`,
     // Branding tab
     brandingImageField: (name: string) => `branding-${name}-field`,
     brandingImageCurrent: (name: string) => `branding-${name}-current`,
@@ -2225,6 +2231,7 @@ export const testIds = {
   // ── Reseller: institutes list ──────────────────────────────────────────
   resellerInstitutes: {
     title: 'reseller-institutes-title',
+    exportBtn: 'reseller-institutes-export-btn',
     table: 'reseller-institutes-table',
     card: (id: string) => `reseller-institute-card-${id}`,
     nameCell: (id: string) => `institute-name-cell-${id}`,

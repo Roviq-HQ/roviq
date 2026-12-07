@@ -11,10 +11,12 @@ import {
   Input,
   Switch,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { type AnyFieldApi, useStore } from '@tanstack/react-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { InstituteInfoFormValues } from '../schemas';
+import { fieldErrorId } from './field-error-id';
 
 // The TanStack `useAppForm()` return type has many contravariant slots that
 // collapse to `never` under any narrower duck-type, rejecting structural
@@ -100,18 +102,19 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
                                 {t('phoneNumber')}
                               </FieldLabel>
                               <Input
-                                id={index === 0 ? 'contact-phone' : field.name}
+                                id={field.name}
                                 name={field.name}
                                 value={value}
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
-                                data-testid={`contact-phone-${index}`}
+                                data-testid={testIds.instituteSettings.contactPhone(index)}
                                 placeholder={t('phonePlaceholder')}
                                 inputMode="numeric"
                                 maxLength={10}
                                 aria-invalid={invalid || undefined}
+                                aria-describedby={fieldErrorId(field.name, invalid)}
                               />
-                              {invalid && <FieldError errors={errors} />}
+                              {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                             </Field>
                           );
                         }}
@@ -155,10 +158,12 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
 
                       <form.AppField name={`contact.phones[${index}].label`}>
                         {(field: AnyFieldApi) => {
+                          const errors = fieldErrorMessages(field);
+                          const invalid = errors.length > 0;
                           const value =
                             typeof field.state.value === 'string' ? field.state.value : '';
                           return (
-                            <Field>
+                            <Field data-invalid={invalid || undefined}>
                               <FieldLabel htmlFor={field.name} className="text-xs">
                                 {t('phoneLabel')}
                               </FieldLabel>
@@ -169,7 +174,10 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
                                 placeholder={t('phoneLabelPlaceholder')}
+                                aria-invalid={invalid || undefined}
+                                aria-describedby={fieldErrorId(field.name, invalid)}
                               />
+                              {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                             </Field>
                           );
                         }}
@@ -239,17 +247,18 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
                                 {t('emailAddress')}
                               </FieldLabel>
                               <Input
-                                id={index === 0 ? 'contact-email' : field.name}
+                                id={field.name}
                                 name={field.name}
                                 value={value}
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
-                                data-testid={`contact-email-${index}`}
+                                data-testid={testIds.instituteSettings.contactEmail(index)}
                                 type="email"
                                 placeholder={t('emailPlaceholder')}
                                 aria-invalid={invalid || undefined}
+                                aria-describedby={fieldErrorId(field.name, invalid)}
                               />
-                              {invalid && <FieldError errors={errors} />}
+                              {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                             </Field>
                           );
                         }}
@@ -275,10 +284,12 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
 
                       <form.AppField name={`contact.emails[${index}].label`}>
                         {(field: AnyFieldApi) => {
+                          const errors = fieldErrorMessages(field);
+                          const invalid = errors.length > 0;
                           const value =
                             typeof field.state.value === 'string' ? field.state.value : '';
                           return (
-                            <Field>
+                            <Field data-invalid={invalid || undefined}>
                               <FieldLabel htmlFor={field.name} className="text-xs">
                                 {t('emailLabel')}
                               </FieldLabel>
@@ -289,7 +300,10 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
                                 placeholder={t('emailLabelPlaceholder')}
+                                aria-invalid={invalid || undefined}
+                                aria-describedby={fieldErrorId(field.name, invalid)}
                               />
+                              {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                             </Field>
                           );
                         }}

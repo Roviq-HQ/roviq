@@ -13,6 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
@@ -60,6 +61,8 @@ export interface ResellerComboboxProps {
    * irrelevant).
    */
   onDefault?: (id: string) => void;
+  /** Fill an empty value with Roviq Direct (default true); false for filters, where empty means all. */
+  preselectSystem?: boolean;
   placeholder?: string;
   /** If true (default), the user cannot clear the selection. */
   required?: boolean;
@@ -68,13 +71,14 @@ export interface ResellerComboboxProps {
 }
 
 /**
- * Searchable combobox for picking a reseller. Default "Roviq Direct" (isSystem=true)
- * is preselected when the caller hasn't set a value.
+ * Searchable combobox for picking a reseller. Unless `preselectSystem` is false,
+ * "Roviq Direct" (isSystem=true) is preselected when the caller hasn't set a value.
  */
 export function ResellerCombobox({
   value,
   onChange,
   onDefault,
+  preselectSystem = true,
   placeholder,
   required = false,
   disabled,
@@ -98,11 +102,10 @@ export function ResellerCombobox({
   // `onChange` for non-form callers (filters, etc.) where touched-state is
   // irrelevant.
   React.useEffect(() => {
-    if (!value && options.length > 0) {
-      const system = options.find((o) => o.isSystem);
-      if (system) (onDefault ?? onChange)(system.id);
-    }
-  }, [value, options, onChange, onDefault]);
+    if (!preselectSystem || value || options.length === 0) return;
+    const system = options.find((o) => o.isSystem);
+    if (system) (onDefault ?? onChange)(system.id);
+  }, [preselectSystem, value, options, onChange, onDefault]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -115,7 +118,7 @@ export function ResellerCombobox({
           aria-label={placeholder ?? t('reseller')}
           disabled={disabled}
           className="w-full justify-between font-normal"
-          data-testid={testId ?? 'reseller-combobox-trigger'}
+          data-testid={testId ?? testIds.adminInstitutes.resellerComboboxTrigger}
         >
           <span className={selected ? '' : 'text-muted-foreground'}>
             {selected?.name ?? placeholder ?? t('resellerPlaceholder')}

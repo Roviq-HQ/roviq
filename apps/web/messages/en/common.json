@@ -54,7 +54,14 @@
     "todayTimetable": "Today’s timetable",
     "addStudent": "Add student",
     "addStaff": "Add staff",
+    "newInstitute": "New institute",
+    "addReseller": "Add reseller",
+    "requestInstitute": "Request new institute",
     "description": "Pick an action, or type to search pages."
+  },
+  "exportCsv": {
+    "label": "Export CSV",
+    "title": "Download the {count, plural, one {# row} other {# rows}} loaded below as a CSV file"
   },
   "copyId": {
     "label": "Copy {name}",

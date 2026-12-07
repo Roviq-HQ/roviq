@@ -936,10 +936,16 @@ export default function StudentsPage() {
               .filter(Boolean)
               .join(' · '),
             guardianName(s),
-            s.academicStatus,
-            s.gender ?? '',
-            s.socialCategory,
-            s.isRteAdmitted ? 'Yes' : 'No',
+            s.academicStatus
+              ? t(`academicStatuses.${s.academicStatus.toUpperCase()}`, {
+                  default: s.academicStatus,
+                })
+              : '',
+            s.gender ? t(`genders.${s.gender}`) : '',
+            s.socialCategory
+              ? t(`socialCategories.${s.socialCategory}`, { default: s.socialCategory })
+              : '',
+            s.isRteAdmitted ? t('detail.profile.yes') : t('detail.profile.no'),
             s.admissionDate,
           ].map((value) => value ?? ''),
         ),

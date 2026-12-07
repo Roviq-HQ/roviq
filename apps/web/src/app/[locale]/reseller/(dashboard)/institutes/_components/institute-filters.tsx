@@ -15,11 +15,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  useDebounce,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { UUID_REGEX } from '@web/components/audit/audit-utils';
 import { SearchCombobox } from '@web/components/pickers/search-combobox';
+import { useTypedFilter } from '@web/hooks/use-typed-filter';
 import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createParser, parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
@@ -172,27 +172,4 @@ export function ResellerInstituteFilters({
       )}
     </DataTableToolbar>
   );
-}
-
-/** A typed filter: the URL follows 300 ms after the last key, the box follows the URL. */
-function useTypedFilter(value: string | null, onChange: (value: string | null) => void) {
-  const [typed, setTyped] = React.useState(value ?? '');
-  const debounced = useDebounce(typed, 300);
-  const sent = React.useRef(value ?? '');
-  const send = React.useEffectEvent(onChange);
-
-  React.useEffect(() => {
-    if (debounced === sent.current) return;
-    sent.current = debounced;
-    send(debounced || null);
-  }, [debounced]);
-
-  React.useEffect(() => {
-    const next = value ?? '';
-    if (next === sent.current) return;
-    sent.current = next;
-    setTyped(next);
-  }, [value]);
-
-  return [typed, setTyped] as const;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ResellerInstituteFilterInput } from '@roviq/graphql/generated';
+import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   Button,
   ButtonGroup,
@@ -17,10 +18,13 @@ import {
   TabsTrigger,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { type CsvTable, ExportCsvButton } from '@web/components/export-csv-button';
+import { parseISO } from 'date-fns';
 import { Building2, FolderTree, List, Plus, SearchX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
+import * as React from 'react';
 import { GroupedInstitutes } from './_components/grouped-institutes';
 import {
   ResellerInstituteFilters,
@@ -28,6 +32,7 @@ import {
 } from './_components/institute-filters';
 import { InstituteList } from './_components/institute-list';
 import { LiveInstitutes } from './_components/live-institutes';
+import type { ResellerInstituteNode } from './use-reseller-institutes';
 
 const { resellerInstitutes } = testIds;
 
@@ -54,6 +59,10 @@ export default function ResellerInstitutesPage() {
     parseAsStringLiteral(['list', 'grouped']).withDefault('list'),
   );
   const filterState = useResellerInstituteFilters();
+  const [loadedRows, setLoadedRows] = React.useState<ResellerInstituteNode[]>([]);
+  const toCsv = useInstitutesCsv(loadedRows);
+  // The grouped view loads each group on its own; only a single list is exported.
+  const showsList = activeTab === 'pending' || view === 'list';
 
   return (
     <LiveInstitutes>
@@ -62,12 +71,25 @@ export default function ResellerInstitutesPage() {
           title={<span data-testid={resellerInstitutes.title}>{t('title')}</span>}
           description={t('description')}
           actions={
-            <Can I="create" a="Institute">
-              <Button title={t('requestInstitute')} onClick={() => router.push('/institutes/new')}>
-                <Plus className="size-4" />
-                {t('requestInstitute')}
-              </Button>
-            </Can>
+            <>
+              {showsList && (
+                <ExportCsvButton
+                  name={activeTab === 'pending' ? 'institutes-pending-approval' : 'institutes'}
+                  rowCount={loadedRows.length}
+                  toCsv={toCsv}
+                  data-testid={resellerInstitutes.exportBtn}
+                />
+              )}
+              <Can I="create" a="Institute">
+                <Button
+                  title={t('requestInstitute')}
+                  onClick={() => router.push('/institutes/new')}
+                >
+                  <Plus className="size-4" />
+                  {t('requestInstitute')}
+                </Button>
+              </Can>
+            </>
           }
         />
 
@@ -100,6 +122,7 @@ export default function ResellerInstitutesPage() {
             ) : (
               <InstituteList
                 filter={filterState.queryFilter}
+                onRowsChange={setLoadedRows}
                 emptyState={<NoInstitutes kind={filterState.hasFilters ? 'no_match' : 'none'} />}
               />
             )}
@@ -108,6 +131,7 @@ export default function ResellerInstitutesPage() {
           <TabsContent value="pending" className="mt-4 space-y-4">
             <InstituteList
               filter={{ status: 'PENDING_APPROVAL' }}
+              onRowsChange={setLoadedRows}
               emptyState={<NoInstitutes kind="none_pending" />}
             />
           </TabsContent>
@@ -115,6 +139,31 @@ export default function ResellerInstitutesPage() {
       </div>
     </LiveInstitutes>
   );
+}
+
+/** The loaded rows with the columns the list shows. */
+function useInstitutesCsv(rows: ResellerInstituteNode[]): () => CsvTable {
+  const t = useTranslations('resellerInstitutes');
+  const resolveI18n = useI18nField();
+  const { format } = useFormatDate();
+  return () => ({
+    headers: [
+      t('columns.name'),
+      t('columns.code'),
+      t('columns.type'),
+      t('columns.status'),
+      t('columns.group'),
+      t('columns.createdAt'),
+    ],
+    rows: rows.map((row) => [
+      resolveI18n(row.name),
+      row.code ?? '',
+      t(`types.${row.type}`),
+      t(`statuses.${row.status}`),
+      row.group?.name ?? '',
+      format(parseISO(row.createdAt), 'dd/MM/yyyy'),
+    ]),
+  });
 }
 
 function NoInstitutes({ kind }: { kind: 'none' | 'no_match' | 'none_pending' }) {

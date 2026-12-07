@@ -37,6 +37,7 @@ import {
   TableRow,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { type CsvTable, ExportCsvButton } from '@web/components/export-csv-button';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { Building2, FolderOpen, Loader2, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -103,6 +104,24 @@ export default function InstituteGroupsPage() {
 
   const groups = data?.resellerListInstituteGroups?.edges?.map((e) => e.node) ?? [];
 
+  // Only the loaded rows and the columns the table shows.
+  const toCsv = (): CsvTable => ({
+    headers: [
+      t('columns.name'),
+      t('columns.code'),
+      t('columns.type'),
+      t('registrationNumber'),
+      t('columns.count'),
+    ],
+    rows: groups.map((group) => [
+      group.name,
+      group.code ?? '',
+      t(`types.${group.type}`),
+      group.registrationNumber ?? '',
+      group.instituteCount ?? 0,
+    ]),
+  });
+
   const handleCreate = async () => {
     try {
       await createGroup({
@@ -143,12 +162,20 @@ export default function InstituteGroupsPage() {
           <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
           <p className="text-muted-foreground">{t('description')}</p>
         </div>
-        <Can I="create" a="InstituteGroup">
-          <Button onClick={() => setDialogOpen(true)}>
-            <Plus className="size-4" />
-            {t('createGroup')}
-          </Button>
-        </Can>
+        <div className="flex items-center gap-2">
+          <ExportCsvButton
+            name="institute-groups"
+            rowCount={groups.length}
+            toCsv={toCsv}
+            data-testid={resellerGroups.exportBtn}
+          />
+          <Can I="create" a="InstituteGroup">
+            <Button onClick={() => setDialogOpen(true)}>
+              <Plus className="size-4" />
+              {t('createGroup')}
+            </Button>
+          </Can>
+        </div>
       </div>
 
       {groups.length === 0 ? (

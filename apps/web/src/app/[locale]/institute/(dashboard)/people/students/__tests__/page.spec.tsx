@@ -16,6 +16,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import errorsEn from '../../../../../../../../messages/en/error.json';
 import messagesEn from '../../../../../../../../messages/en/students.json';
+import { parseCsv } from '../../../../../../../__test-utils__/parse-csv';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 
 // ── next/navigation mocks ─────────────────────────────────
@@ -61,9 +62,15 @@ vi.mock('nuqs', () => {
   };
 });
 
-const { updateSectionMock, toastError } = vi.hoisted(() => ({
+const { updateSectionMock, toastError, runExportQuery, downloadCsv } = vi.hoisted(() => ({
   updateSectionMock: vi.fn(),
   toastError: vi.fn(),
+  runExportQuery: vi.fn(),
+  downloadCsv: vi.fn(),
+}));
+vi.mock('@web/lib/csv', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@web/lib/csv')>()),
+  downloadCsv,
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: toastError } }));
 
@@ -116,7 +123,7 @@ vi.mock('../use-students', () => ({
       sections: [{ id: 'sec-2', name: { en: 'B' }, displayLabel: '5-B', currentStrength: 45 }],
     },
   }),
-  useStudentsExport: () => [vi.fn(async () => ({ data: undefined })), { loading: false }],
+  useStudentsExport: () => [runExportQuery, { loading: false }],
   useUpdateStudentAcademic: () => [vi.fn(), { loading: false }],
   useUpdateStudentSection: () => [updateSectionMock, { loading: false }],
   useSetPromotionDecisions: () => [vi.fn(), { loading: false }],
@@ -236,5 +243,49 @@ describe('StudentsPage (component)', () => {
     expect(toastError.mock.calls[0][1]).toEqual({
       description: errorsEn.SECTION_EXEMPTIONS_NOT_ALLOWED,
     });
+  });
+  it('exports status, gender, category and RTE in the words the list shows, not as codes', async () => {
+    const rteStudent = {
+      ...mockStudent,
+      id: 'stu-3',
+      admissionNumber: 'ADM-003',
+      gender: Gender.FEMALE,
+      socialCategory: SocialCategory.OBC,
+      academicStatus: AcademicStatus.TRANSFERRED_OUT,
+      isRteAdmitted: true,
+    };
+    runExportQuery.mockResolvedValue({
+      data: {
+        listStudents: { edges: [{ node: mockStudent }, { node: rteStudent }] },
+      },
+    });
+    renderPage();
+
+    await userEvent.click(screen.getByTestId(testIds.instituteStudents.exportBtn));
+
+    await vi.waitFor(() => expect(downloadCsv).toHaveBeenCalledOnce());
+    const [header, ...rows] = parseCsv(downloadCsv.mock.calls[0][1] as string);
+    const at = (column: string) => header.indexOf(column);
+    const columns = [
+      messagesEn.columns.status,
+      messagesEn.columns.gender,
+      messagesEn.columns.category,
+      messagesEn.columns.rte,
+    ];
+    expect(columns.map(at)).not.toContain(-1);
+    expect(rows.map((row) => columns.map((column) => row[at(column)]))).toEqual([
+      [
+        messagesEn.academicStatuses.ENROLLED,
+        messagesEn.genders.MALE,
+        messagesEn.socialCategories.GENERAL,
+        messagesEn.detail.profile.no,
+      ],
+      [
+        messagesEn.academicStatuses.TRANSFERRED_OUT,
+        messagesEn.genders.FEMALE,
+        messagesEn.socialCategories.OBC,
+        messagesEn.detail.profile.yes,
+      ],
+    ]);
   });
 });

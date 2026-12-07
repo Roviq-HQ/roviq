@@ -211,10 +211,42 @@ App-wide reusable components live in `apps/web/src/components/` (import via the 
 - `live-updates/LiveUpdatesBanner` and `live-updates/LiveConnectionIndicator` (`apps/web/src/components/`) — state of the live-updates socket, read with `useLiveConnection()` from `@roviq/graphql`. Every portal mounts the banner through `AdminLayout`'s `banner` prop and the indicator in `LayoutConfig.connectionIndicator`. The banner floats over the page (nothing shifts) and shows only while live changes are not arriving: reconnecting (after 2 seconds, so a short drop stays quiet), stopped (graphql-ws will not retry), offline, sign-in ended, or view-as ended. It offers Reconnect after `MANUAL_RECONNECT_AFTER` failed attempts, when stopped and when the sign-in ended; a polite live region announces each change once, without the attempt count. The indicator is a focusable control with a tooltip, in the theme's `success`, `warning` and `destructive` colours; its slot keeps its size on pages with no live data. After a reconnect the client refetches the queries on screen once, skipping a list already paged past its first page.
 - `notifications/NotificationBell` — the topbar bell of all three portals (passed to `AdminLayout` as `LayoutConfig.notificationBell`): unread badge, the signed-in user's notifications for the current scope with paging and live arrivals (`notificationReceived`), mark one on open and mark all; opens only a `data.path` inside the current portal (`notificationPath`); no mark controls while impersonating. `usePushNotifications()` returns `unregisterPushToken`, which each layout calls before logout.
 - `buildCsv(headers, rows)` + `downloadCsv(filename, csv)` (`@web/lib/csv`) — CSV export of what a table shows: every field quoted, UTF-8 with a BOM so Excel opens Hindi correctly. Pass translated headers and values, never ids.
+- `ExportCsvButton` (`@web/components/export-csv-button`) — "Export CSV" for a list that pages with Load more: writes only the rows loaded so far, with the columns the list shows (`toCsv`), to `<name>-<date>.csv`; disabled while no row is loaded. Used by the admin and reseller institute and group lists.
 - `useRoleName()` (`@web/hooks/use-role-name`) — display name for any role. System roles store their key as the name (`class_teacher`, matched by the server), so they get a translated label from the `roles` namespace; a role an institute named itself is shown as written. Use it wherever a role name is shown, never `useI18nField()` on a role name.
 - `useErrorCopy(namespace?)` (`@web/hooks/use-error-copy`) — translated copy for a failed request (see "Error messages"); use it for every error toast or inline error, never `err.message`.
 - `CopyIdButton` (`@web/components/copy-id-button`) — copies a full id where a list has no name to show (`value`, `name` for its "Copy …" label, `rowKey` for the row or place it sits in, which keeps its test id unique when an id repeats) and confirms with a "Copied!" toast; does not open the row it sits in. Show a name when one exists, never a shortened id.
 - `usePersonName()` (`@web/hooks/use-person-name`) — full name in the current language from i18n first and last names; `''` when there is none, so the caller shows its own translated fallback ("Unknown student").
+
+## Institute management pages
+
+Each portal has its own institute pages under `apps/web/src/app/[locale]/`, with its own columns,
+filters and GraphQL hooks beside them; the GraphQL operations differ by scope (`adminListInstitutes`,
+`resellerListInstitutes`, `myInstitute`).
+
+| Portal | Pages | Own code |
+|--------|-------|----------|
+| Admin | `/institutes`: tabs All and Pending approval (approve, reject with a reason), deleted institutes with restore, CSV export. `/institutes/new`: create. `/institutes/[id]`: Overview, Setup (while setup is not complete), Academic, Users, Config, Branding, Audit, Exports. `/institute-groups`: groups, CSV export; `/institute-groups/new` and `/institute-groups/[id]`. | `admin/(dashboard)/institutes/`: `institute-columns.tsx`, `institute-filters.tsx` (search, status, type, board, reseller, group, state, district, created range, all in the link), `use-institutes.ts` |
+| Reseller | `/institutes`: tabs All and Pending; a list or grouped-by-group view; CSV export of the list. `/institutes/new`: request an institute (`resellerCreateInstituteRequest`; it waits on the admin Pending approval tab). `/institutes/[id]`: Overview, Academic, Compliance, Users, Audit, suspend and reactivate. `/institute-groups`: groups, add or remove institutes, CSV export; `/institute-groups/[id]`: one group and its institutes. | `reseller/(dashboard)/institutes/`: `_components/institute-filters.tsx` (search, status, type, group, state, district in the link; an unknown value is dropped), `_components/institute-list.tsx`, `_components/grouped-institutes.tsx`, `_components/live-institutes.tsx` (live list updates), `use-reseller-institutes.ts`, `use-reseller-groups.ts` |
+| Institute | `/settings/institute`: tabs Info (name, contact, address), Branding (logo, favicon, cover, colours, theme) and Configuration (attendance, hours, shifts, terms, section strength, content languages). | `institute/(dashboard)/settings/institute/`: one file per tab, `schemas.ts` (the form rules), `components/` (contact, address, shifts and term builders, branding fields and preview, storage card), `use-institute-settings.ts` |
+
+Shared from `apps/web/src/components/`: `institute/FirstAdminCard` and `institute/RejectionNotice`
+(admin and reseller detail), `ExportCsvButton` (admin and reseller lists), the impersonation dialogs
+(Users tabs), `pickers/SearchCombobox` (reseller filters) and `file-upload` (branding images).
+
+**What a viewer sees** comes from their abilities, never from the portal alone ([auth.md](auth.md#casl-authorization)):
+
+- A reseller member's role is one of the three reseller roles, capped by the reseller's tier
+  (`RESELLER_TIER_ROLE`: Full management, Support management, Read only). Only
+  `reseller_full_admin` holds `create Institute` (Request new institute, its Quick action),
+  `suspend` / `activate Institute`, `manage InstituteGroup` (create a group, add or remove
+  institutes; only in groups the reseller owns, a platform group shows "Managed by platform") and
+  `read Standard` / `read AuditLog` (the Academic and Audit tabs). `read User` (the Users tab) is
+  held by the full and support admins. The viewer role reads the lists and the Overview and
+  Compliance tabs.
+- In the admin portal the Exports tab needs `read Export`; the add buttons and Quick actions need
+  `create Institute` and `create Reseller`.
+- In the institute portal every settings tab is shown; its form is editable only with
+  `update_info`, `update_branding` or `update_config Institute`, and read-only otherwise.
 
 ## Shared Libraries
 
@@ -404,7 +436,9 @@ The top-bar **Quick actions** button (and Ctrl/⌘+K) opens the command palette.
 optional `ability`, filtered with the nav items. The user's pinned pages follow, then every nav
 group; a pinned page that a quick action already opens is not listed twice. The institute portal
 lists Display settings, Take attendance, Today's timetable, Add student and Add staff; the admin
-and reseller portals list Display settings.
+portal lists Display settings, New institute and Add reseller; the reseller portal lists Display
+settings and Request new institute. An add entry opens the add page and carries the ability its
+list button checks. An add form that opens in a sheet on its list (New enquiry) has no entry.
 
 ### Space under the last control
 

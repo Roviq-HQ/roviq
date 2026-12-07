@@ -127,6 +127,8 @@
     "primaryColorDescription": "Main accent colour used across the interface.",
     "secondaryColor": "Secondary Colour",
     "secondaryColorDescription": "Supporting colour for backgrounds and highlights.",
+    "primaryColorHex": "Primary colour, hex code",
+    "secondaryColorHex": "Secondary colour, hex code",
     "theme": "Theme",
     "themeDescription": "Visual theme preset for the institute portal.",
     "themeOptions": {
@@ -215,5 +217,34 @@
     "nearLimit": "Your institute has used most of its storage. Delete files you no longer need, or ask about a larger plan.",
     "atLimit": "Your institute has used all its storage. New uploads are refused until files are deleted or the plan is upgraded.",
     "failed": "Storage usage could not be loaded."
+  },
+  "validation": {
+    "nameRequired": "Enter the institute's name.",
+    "phoneDigits": "Enter the phone number as 10 digits.",
+    "labelTooLong": "Keep the label to {max} characters.",
+    "emailInvalid": "Enter a valid email address.",
+    "phoneRequired": "Add at least one phone number.",
+    "primaryPhoneMissing": "Mark one phone as primary.",
+    "primaryPhoneMany": "Only one phone can be primary.",
+    "whatsappMissing": "Turn on WhatsApp for at least one phone.",
+    "colorInvalid": "Enter the colour as # and six letters or digits, e.g. #1A2B3C.",
+    "shiftNameRequired": "Enter the shift name.",
+    "shiftStartRequired": "Enter the start time.",
+    "shiftEndRequired": "Enter the end time.",
+    "termNameRequired": "Enter the term name.",
+    "termStartRequired": "Pick the start date.",
+    "termEndRequired": "Pick the end date.",
+    "dateInvalid": "Pick the date from the calendar.",
+    "termEndBeforeStart": "The end date must be after the start date.",
+    "wholeNumber": "Enter a whole number.",
+    "atLeastOne": "Enter 1 or more.",
+    "hardMaxBelowOptimal": "The hard maximum cannot be less than the optimal strength.",
+    "addressLine1Required": "Enter address line 1.",
+    "addressCityRequired": "Enter the city.",
+    "addressDistrictRequired": "Enter the district.",
+    "addressStateRequired": "Pick the state.",
+    "addressPostalCodeInvalid": "Enter the PIN code as 6 digits.",
+    "addressLatitudeRange": "Enter a latitude between -90 and 90.",
+    "addressLongitudeRange": "Enter a longitude between -180 and 180."
   }
 }
