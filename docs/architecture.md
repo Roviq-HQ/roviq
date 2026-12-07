@@ -242,7 +242,9 @@ TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and C
   `tsconfig.spec.json`, which includes the source and the spec files. The spec configs of the
   backend projects use `"moduleResolution": "bundler"`, because Vitest runs those files, not Node.
   `scripts/` is a project too and checks `scripts/tsconfig.json`, with bundler resolution because
-  `tsx` runs it.
+  `tsx` runs it. It imports from `web` and the libraries, so no buildable project may depend on
+  it: `libs/database` holds a spec that imports a script and declares `"!scripts"` under
+  `implicitDependencies`, or its build would also build `web`.
 - Every file in `patches/` must be listed under `pnpm.patchedDependencies` in `package.json`
   (`tests/patches-registered.spec.ts`): `pnpm patch-commit` can drop an entry it did not add.
 
