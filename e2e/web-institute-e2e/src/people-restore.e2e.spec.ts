@@ -1,8 +1,10 @@
 /**
  * Delete → Deleted list → Restore for a guardian (ROV-84).
  *
- * Each test creates its own guardian, so it never touches seed records.
+ * Each test creates its own guardian, so it never touches seed records. The tests run at the
+ * same time, so a name from the clock alone can be the same in both.
  */
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '../../shared/console-guardian';
 import { DeletedRecordsPanel } from './pages/DeletedRecordsPanel';
 import { GuardianCreatePage } from './pages/GuardianCreatePage';
@@ -10,7 +12,7 @@ import { GuardianCreatePage } from './pages/GuardianCreatePage';
 async function createGuardian(
   page: import('@playwright/test').Page,
 ): Promise<{ id: string; firstName: string }> {
-  const firstName = `Restore ${Date.now()}`;
+  const firstName = `Restore ${randomUUID().slice(0, 8)}`;
   const create = new GuardianCreatePage(page);
   await create.goto('en');
   await create.fillFirstNameEnglish(firstName);
