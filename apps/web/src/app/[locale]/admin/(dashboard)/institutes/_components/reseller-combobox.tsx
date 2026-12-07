@@ -13,6 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { Check, ChevronsUpDown, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
@@ -117,7 +118,7 @@ export function ResellerCombobox({
           aria-label={placeholder ?? t('reseller')}
           disabled={disabled}
           className="w-full justify-between font-normal"
-          data-testid={testId ?? 'reseller-combobox-trigger'}
+          data-testid={testId ?? testIds.adminInstitutes.resellerComboboxTrigger}
         >
           <span className={selected ? '' : 'text-muted-foreground'}>
             {selected?.name ?? placeholder ?? t('resellerPlaceholder')}

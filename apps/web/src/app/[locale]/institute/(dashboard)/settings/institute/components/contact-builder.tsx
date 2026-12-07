@@ -11,6 +11,7 @@ import {
   Input,
   Switch,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { type AnyFieldApi, useStore } from '@tanstack/react-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -106,7 +107,7 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
                                 value={value}
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
-                                data-testid={`contact-phone-${index}`}
+                                data-testid={testIds.instituteSettings.contactPhone(index)}
                                 placeholder={t('phonePlaceholder')}
                                 inputMode="numeric"
                                 maxLength={10}
@@ -251,7 +252,7 @@ export function ContactBuilder({ form }: ContactBuilderProps) {
                                 value={value}
                                 onChange={(e) => field.handleChange(e.target.value)}
                                 onBlur={field.handleBlur}
-                                data-testid={`contact-email-${index}`}
+                                data-testid={testIds.instituteSettings.contactEmail(index)}
                                 type="email"
                                 placeholder={t('emailPlaceholder')}
                                 aria-invalid={invalid || undefined}

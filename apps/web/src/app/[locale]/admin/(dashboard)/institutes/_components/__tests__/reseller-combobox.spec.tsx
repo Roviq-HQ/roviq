@@ -1,4 +1,5 @@
 import type { MockedResponse } from '@apollo/client/testing';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
@@ -116,6 +117,7 @@ describe('ResellerCombobox', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(onDefault).not.toHaveBeenCalled();
     expect(trigger()).toHaveTextContent(copy.resellerPlaceholder);
+    expect(screen.getByTestId(testIds.adminInstitutes.resellerComboboxTrigger)).toBe(trigger());
   });
 
   it('clears a chosen reseller and keeps it cleared when preselectSystem is false', async () => {

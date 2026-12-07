@@ -202,6 +202,7 @@ export const testIds = {
     deletedDialog: 'institutes-deleted-dialog',
     deletedEmpty: 'institutes-deleted-empty',
     deletedRow: (id: string) => `institutes-deleted-row-${id}`,
+    resellerComboboxTrigger: 'reseller-combobox-trigger',
     deletedRestoreBtn: (id: string) => `institutes-deleted-restore-btn-${id}`,
     title: 'institutes-title',
     description: 'institutes-description',
@@ -1909,6 +1910,8 @@ export const testIds = {
     // Info tab
     infoRefreshBtn: 'settings-info-refresh-btn',
     infoCodeInput: 'settings-info-code-input',
+    contactPhone: (index: number) => `contact-phone-${index}`,
+    contactEmail: (index: number) => `contact-email-${index}`,
     // Branding tab
     brandingImageField: (name: string) => `branding-${name}-field`,
     brandingImageCurrent: (name: string) => `branding-${name}-current`,

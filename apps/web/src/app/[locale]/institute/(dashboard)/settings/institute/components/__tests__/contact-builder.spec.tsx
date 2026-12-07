@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { zodValidator } from '@roviq/i18n';
 import { useAppForm } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useTranslations } from 'next-intl';
@@ -60,6 +61,17 @@ async function submitted(onSubmit: ReturnType<typeof setup>): Promise<Contact> {
   await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
   return onSubmit.mock.calls[0][0];
 }
+
+describe('ContactBuilder test ids', () => {
+  it('marks each phone and e-mail input with its registry id, by position', async () => {
+    setup({ phones: [OFFICE, { ...OFFICE, number: '9123456780', isPrimary: false }], emails: [] });
+    await userEvent.click(screen.getByRole('button', { name: copy.addEmail }));
+
+    expect(screen.getByTestId(testIds.instituteSettings.contactPhone(0))).toBe(phoneInputs()[0]);
+    expect(screen.getByTestId(testIds.instituteSettings.contactPhone(1))).toBe(phoneInputs()[1]);
+    expect(screen.getByTestId(testIds.instituteSettings.contactEmail(0))).toBe(emailInputs()[0]);
+  });
+});
 
 describe('ContactBuilder phones', () => {
   it('edits a phone number', async () => {
