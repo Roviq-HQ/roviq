@@ -141,7 +141,7 @@ reads the same value. Tenant context and audit consumers use this request value.
 | Cache     | Redis 7 (ioredis)                                          |
 | Messaging | NATS 2.10 JetStream                                        |
 | Monorepo  | NX 22, pnpm, Biome, TypeScript 7 (type-check) and 6 (emit) |
-| Testing   | Vitest 4, @nx/vitest                                       |
+| Testing   | Vitest 5, @nx/vitest                                       |
 
 ## Key Design Decisions
 

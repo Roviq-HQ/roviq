@@ -1,4 +1,4 @@
-import { type IntervalHistogram, monitorEventLoopDelay } from 'node:perf_hooks';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { type JetStreamManager, jetstreamManager } from '@nats-io/jetstream';
 import type { NatsConnection } from '@nats-io/nats-core';
 import {
@@ -217,7 +217,7 @@ export function healthFingerprint(snapshot: SystemHealth): string {
 @Injectable()
 export class SystemHealthService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SystemHealthService.name);
-  private readonly loopDelay: IntervalHistogram = monitorEventLoopDelay({ resolution: 20 });
+  private readonly loopDelay = monitorEventLoopDelay({ resolution: 20 });
   private timer: NodeJS.Timeout | null = null;
   private latest: SystemHealth | null = null;
   private lastFingerprint: string | null = null;

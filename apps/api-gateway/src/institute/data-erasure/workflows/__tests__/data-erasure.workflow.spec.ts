@@ -4,6 +4,7 @@ import {
   CancelledFailure,
   RetryState,
 } from '@temporalio/common';
+import type { ActivityOptions } from '@temporalio/workflow';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const activities = vi.hoisted(() => ({
@@ -14,11 +15,13 @@ const activities = vi.hoisted(() => ({
   announceErasure: vi.fn(),
   failErasure: vi.fn(),
 }));
-const proxied = vi.hoisted(() => vi.fn());
+// A plain list, not a mock: the workflow module asks for its activities once, when it loads,
+// and Vitest clears every mock's calls before each test.
+const proxyOptions = vi.hoisted((): ActivityOptions[] => []);
 vi.mock('@temporalio/workflow', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@temporalio/workflow')>()),
-  proxyActivities: (options: unknown) => {
-    proxied(options);
+  proxyActivities: (options: ActivityOptions) => {
+    proxyOptions.push(options);
     return activities;
   },
   log: { error: vi.fn() },
@@ -118,10 +121,11 @@ describe('eraseStudentData', () => {
   });
 
   it('should bound the attempts of the run, and not those that end it', () => {
-    const [run, end] = proxied.mock.calls.map(([options]) => options);
-    expect(run.retry.maximumAttempts).toBe(5);
-    expect(end.retry.maximumAttempts).toBeUndefined();
-    expect(end.retry).toMatchObject({ backoffCoefficient: 2, maximumInterval: '5 minutes' });
+    const [run, end] = proxyOptions;
+    expect(run?.retry?.maximumAttempts).toBe(5);
+    expect(end?.retry).toBeDefined();
+    expect(end?.retry?.maximumAttempts).toBeUndefined();
+    expect(end?.retry).toMatchObject({ backoffCoefficient: 2, maximumInterval: '5 minutes' });
   });
 
   it('should fail the request when its result could not be stored', async () => {

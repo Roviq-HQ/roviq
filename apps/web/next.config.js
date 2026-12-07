@@ -23,6 +23,9 @@ const nextConfig = {
   // Otherwise `next dev` writes an AGENTS.md into apps/web on every start.
   agentRules: false,
   experimental: {
+    // Otherwise a build writes upgrade reminders into apps/web/AGENTS.md. Updates and advisories
+    // are handled by `pnpm deps:check` and `pnpm check:audit`.
+    agentUpgrade: false,
     globalNotFound: true,
     // Persist Turbopack's computation graph (SWC transforms, RSC outputs,
     // module metadata) across `next build` runs. Wipe via
