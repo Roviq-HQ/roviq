@@ -1,4 +1,9 @@
-import type { AcademicStatus, CbseTcData, TcStatus } from '@roviq/common-types';
+import type {
+  AcademicStatus,
+  CbseTcData,
+  TcClearanceDepartment,
+  TcStatus,
+} from '@roviq/common-types';
 import type { I18nContent, InstituteAddress, TcClearances } from '@roviq/database';
 
 /** A `tc_register` row as read from `tc_register_live`. */
@@ -36,6 +41,48 @@ export interface TcDetailsRow {
   studentFirstName: I18nContent;
   studentLastName: I18nContent | null;
   standardName: I18nContent | null;
+  /** The institute's clearance departments today, in its order: the order clearances show in. */
+  departmentOrder: TcClearanceDepartment[] | null;
+}
+
+/** A TC as a clearance decision finds it, locked until the decision is written. */
+export interface LockedTcClearances {
+  status: TcStatus;
+  clearances: TcClearances;
+}
+
+/** What a clearance decision writes: every department's entry, and the status that follows. */
+export interface TcClearanceWrite {
+  clearances: TcClearances;
+  status: TcStatus;
+}
+
+/** A committed clearance decision: what the TC now holds, and the institute's department order. */
+export interface TcClearanceWritten extends TcClearanceWrite {
+  studentProfileId: string;
+  departmentOrder: TcClearanceDepartment[] | null;
+}
+
+/** A request on the clearance desk. Carries no `tc_data`. */
+export interface TcClearanceRequestRow {
+  id: string;
+  studentProfileId: string;
+  studentFirstName: I18nContent;
+  studentLastName: I18nContent | null;
+  admissionNumber: string;
+  standardName: I18nContent | null;
+  sectionName: I18nContent | null;
+  reason: string;
+  requestedAt: Date;
+  clearances: TcClearances | null;
+  departmentOrder: TcClearanceDepartment[] | null;
+}
+
+/** A person who recorded a clearance decision, by the institute's copy of their name. */
+export interface DeciderNameRow {
+  userId: string;
+  firstName: I18nContent;
+  lastName: I18nContent | null;
 }
 
 export interface TcListFilter {

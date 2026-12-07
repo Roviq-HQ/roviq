@@ -322,10 +322,11 @@ start or stops (Temporal restarted, connection lost) tries to start again every 
   It connects with `DATABASE_URL` and runs every query as the institute being exported
   (`roviq_app` with RLS). Needs `TEMPORAL_ADDRESS` and the object storage write access the
   gateway already has.
-- **`TC_ISSUANCE_WORKER_ENABLED`** (ROV-232): runs `TCIssuanceWorkflow` on task queue
-  `tc-issuance` (or `TEMPORAL_TC_TASK_QUEUE`, which the gateway that starts the workflow must
-  share). It moves a requested TC through clearance to `GENERATED`; without any instance running
-  it, a TC stays `REQUESTED` and can never be approved or issued. More than one instance is safe.
+- **`TC_ISSUANCE_WORKER_ENABLED`** (ROV-232): runs `TCIssuanceWorkflow` and
+  `TCDataPopulationWorkflow` on task queue `tc-issuance` (or `TEMPORAL_TC_TASK_QUEUE`, which the
+  gateway that starts them must share). They move a requested TC to department clearance, and a
+  cleared one to `GENERATED`; without any instance running them, a TC stays `REQUESTED` or
+  `CLEARANCE_COMPLETE` and can never be approved or issued. More than one instance is safe.
   It connects with `DATABASE_URL` and runs its queries as `roviq_app` (the TC's institute) and
   `roviq_admin`.
 - **`INSTITUTE_SETUP_WORKER_ENABLED`** (ROV-232): runs `InstituteSetupWorkflow` on task queue

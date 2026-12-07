@@ -116,6 +116,7 @@ function tcDetailsRow(overrides: Partial<TcDetailsRow> = {}): TcDetailsRow {
     studentFirstName: { en: 'Rajesh' },
     studentLastName: { en: 'Kumar' },
     standardName: { en: 'Class 5' },
+    departmentOrder: ['ACCOUNTS', 'LIBRARY'],
     ...overrides,
   };
 }
@@ -183,8 +184,8 @@ describe('CertificateService (unit)', () => {
 
       const result = await service.requestTC(ctx, input);
 
-      const { verificationToken: _token, ...rest } = tcDetailsRow();
-      expect(result).toEqual({ ...rest, verificationUrl: null, clearances: undefined });
+      const { verificationToken: _token, departmentOrder: _order, ...rest } = tcDetailsRow();
+      expect(result).toEqual({ ...rest, verificationUrl: null, clearances: [] });
       expect(tcs.findDetails).toHaveBeenCalledWith(ctx, 'tc-1');
     });
   });

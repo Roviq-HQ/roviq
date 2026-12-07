@@ -1,25 +1,55 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { CertificateStatus, type CertificateTemplateType, TcStatus } from '@roviq/common-types';
+import {
+  CertificateStatus,
+  type CertificateTemplateType,
+  TcClearanceDepartment,
+  TcStatus,
+} from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
 import GraphQLJSON from 'graphql-type-json';
 
-@ObjectType({ description: 'Department clearance record for TC workflow' })
-export class ClearanceEntryObject {
-  @Field({ description: 'Department name (e.g. accounts, library, lab, transport)' })
-  department!: string;
+registerEnumType(TcClearanceDepartment, {
+  name: 'TcClearanceDepartment',
+  description: 'A department that signs off before a Transfer Certificate is prepared',
+});
 
-  @Field({ description: 'Whether this department has cleared the student' })
+@ObjectType({ description: "One department's clearance of a Transfer Certificate request" })
+export class ClearanceEntryObject {
+  @Field(() => TcClearanceDepartment)
+  department!: TcClearanceDepartment;
+
+  @Field({ description: 'Whether the department (or the principal in its place) cleared it' })
   cleared!: boolean;
 
-  @Field({ nullable: true, description: 'User ID who cleared' })
-  by?: string;
+  @Field({
+    description: 'Whether anyone has decided yet; false with `cleared` false means waiting',
+  })
+  decided!: boolean;
 
-  @Field({ nullable: true, description: 'ISO timestamp when cleared' })
-  at?: string;
+  @Field({ description: "The principal cleared it in the department's place; `notes` is why" })
+  overridden!: boolean;
 
-  @Field({ nullable: true, description: 'Optional notes from the department' })
-  notes?: string;
+  @Field(() => String, { nullable: true, description: 'User id of the person who decided' })
+  by!: string | null;
+
+  @Field(() => I18nTextScalar, {
+    nullable: true,
+    description: "First name of the person who decided, from the institute's profile copy",
+  })
+  byFirstName!: I18nContent | null;
+
+  @Field(() => I18nTextScalar, { nullable: true })
+  byLastName!: I18nContent | null;
+
+  @Field(() => String, { nullable: true, description: 'ISO timestamp of the decision' })
+  at!: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: "What is pending (a hold), a remark (a clear), or the principal's reason",
+  })
+  notes!: string | null;
 }
 
 registerEnumType(TcStatus, { name: 'TcStatus' });
@@ -71,10 +101,10 @@ export class TCModel {
   tcData?: Record<string, unknown>;
 
   @Field(() => [ClearanceEntryObject], {
-    nullable: true,
-    description: 'Department clearance records',
+    description:
+      "The departments the request asks, in the institute's order; empty when none is asked",
   })
-  clearances?: ClearanceEntryObject[];
+  clearances!: ClearanceEntryObject[];
 
   /** Resolved into `pdf` by TcPdfResolver. */
   pdfFileId!: string | null;
@@ -99,6 +129,63 @@ export class TCModel {
 
   @Field(() => DateTimeScalar)
   createdAt!: Date;
+}
+
+@ObjectType({
+  description:
+    "A department's clearance decision as saved: the request's status and every department's entry, without the TC data",
+})
+export class TcClearanceDecisionModel {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => TcStatus)
+  status!: TcStatus;
+
+  @Field(() => [ClearanceEntryObject], {
+    description: "Every department of the request, in the institute's order",
+  })
+  clearances!: ClearanceEntryObject[];
+}
+
+@ObjectType({
+  description: 'A Transfer Certificate request waiting on the clearance desk; carries no TC data',
+})
+export class TcClearanceRequestModel {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => ID)
+  studentProfileId!: string;
+
+  @Field(() => I18nTextScalar)
+  studentFirstName!: I18nContent;
+
+  @Field(() => I18nTextScalar, { nullable: true })
+  studentLastName!: I18nContent | null;
+
+  @Field()
+  admissionNumber!: string;
+
+  @Field(() => I18nTextScalar, {
+    nullable: true,
+    description: "The student's standard in the TC's academic year",
+  })
+  standardName!: I18nContent | null;
+
+  @Field(() => I18nTextScalar, { nullable: true })
+  sectionName!: I18nContent | null;
+
+  @Field({ description: 'Why the student is leaving, as requested' })
+  reason!: string;
+
+  @Field(() => DateTimeScalar)
+  requestedAt!: Date;
+
+  @Field(() => [ClearanceEntryObject], {
+    description: "Every department of the request, in the institute's order",
+  })
+  clearances!: ClearanceEntryObject[];
 }
 
 @ObjectType({ description: 'One step of a certificate approval chain and its decision' })

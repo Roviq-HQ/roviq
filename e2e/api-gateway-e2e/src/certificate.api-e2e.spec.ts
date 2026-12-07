@@ -2,10 +2,12 @@
  * Certificate domain E2E tests — migrated from e2e/api-gateway-e2e/hurl/certificate/*.hurl
  *
  * The e2e api-gateway runs the TCIssuanceWorkflow worker (`TC_ISSUANCE_WORKER_ENABLED`,
- * ROV-232), so a requested TC moves through clearance to GENERATED on its own.
+ * ROV-232): it fixes the institute's clearance departments on a request, and once each department
+ * has cleared it by hand (ROV-274) snapshots tc_data.
  *
  *   01-request-tc             — requestTC returns a TC row in REQUESTED status
- *   02-tc-clearance           — the worker clears every department and snapshots tc_data
+ *   02-tc-clearance           — the request waits in CLEARANCE_PENDING until accounts and library
+ *                               clear it, then the worker snapshots tc_data
  *   03-tc-approve             — approveTC: GENERATED → APPROVED
  *   04-tc-issue               — issueTC: APPROVED → ISSUED, student → TRANSFERRED_OUT
  *   05-duplicate-tc           — requestDuplicateTC on the ISSUED TC, then issue it as <serial>-D1
@@ -61,7 +63,7 @@ const REQUEST_TC = /* GraphQL */ `
 interface TCDetails {
   id: string;
   status: TcStatus;
-  clearances: Array<{ department: string; cleared: boolean }> | null;
+  clearances: Array<{ department: string; cleared: boolean }>;
   tcData: Record<string, unknown> | null;
 }
 
@@ -79,6 +81,15 @@ const GET_TC = /* GraphQL */ `
         cleared
       }
       tcData
+    }
+  }
+`;
+
+const OVERRIDE_TC_CLEARANCE = /* GraphQL */ `
+  mutation OverrideTcClearance($input: OverrideTcClearanceInput!) {
+    overrideTcClearance(input: $input) {
+      id
+      status
     }
   }
 `;
@@ -352,7 +363,33 @@ describe('Certificate E2E', () => {
       assert(tcId);
       expect(requested.data?.requestTC.status).toBe(TcStatus.REQUESTED);
 
-      // 02 — the worker clears every department and snapshots the CBSE fields.
+      // 02 — the request waits for the institute's departments (by default accounts and library).
+      const pending = await vi.waitFor(
+        async () => {
+          const res = await gql<{ getTCDetails: TCDetails }>(GET_TC, { id: tcId }, adminToken);
+          expect(res.errors).toBeUndefined();
+          const tc = res.data?.getTCDetails;
+          assert(tc);
+          expect(tc.status).toBe(TcStatus.CLEARANCE_PENDING);
+          return tc;
+        },
+        { timeout: WORKFLOW_TIMEOUT_MS, interval: POLL_INTERVAL_MS },
+      );
+      expect(pending.clearances).toEqual([
+        { department: 'ACCOUNTS', cleared: false },
+        { department: 'LIBRARY', cleared: false },
+      ]);
+      for (const department of ['ACCOUNTS', 'LIBRARY']) {
+        // The admin's rule names no department: it clears in the department's place, with a reason.
+        const cleared = await gql<{ overrideTcClearance: { status: TcStatus } }>(
+          OVERRIDE_TC_CLEARANCE,
+          { input: { tcId, department, reason: 'The department has no staff in this institute' } },
+          adminToken,
+        );
+        expect(cleared.errors).toBeUndefined();
+      }
+
+      // The last clear starts the snapshot of the CBSE fields.
       const generated = await vi.waitFor(
         async () => {
           const res = await gql<{ getTCDetails: TCDetails }>(GET_TC, { id: tcId }, adminToken);
@@ -364,18 +401,15 @@ describe('Certificate E2E', () => {
         },
         { timeout: WORKFLOW_TIMEOUT_MS, interval: POLL_INTERVAL_MS },
       );
-      const clearances = generated.clearances ?? [];
-      expect(clearances.map((c) => c.department).sort()).toEqual([
-        'accounts',
-        'lab',
-        'library',
-        'transport',
+      expect(generated.clearances).toEqual([
+        { department: 'ACCOUNTS', cleared: true },
+        { department: 'LIBRARY', cleared: true },
       ]);
-      for (const clearance of clearances) expect(clearance.cleared).toBe(true);
       assert(generated.tcData);
       expect(generated.tcData.studentName).toBe('Tc Lifecycle');
       expect(generated.tcData.reasonForLeaving).toBe('Family relocated to another city');
-      expect(generated.tcData.feesPaidUpTo).toBe('Yes');
+      // Accounts was cleared in its place, so the field does not claim the fees are paid.
+      expect(generated.tcData.feesPaidUpTo).toBe('As per institute records');
       // The class by name, not the standard's id.
       expect(generated.tcData.classLastStudied).toBeTruthy();
       expect(generated.tcData.classLastStudied).not.toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/);

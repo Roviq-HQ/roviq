@@ -1,5 +1,5 @@
 import { Field, Float, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { AttendanceType } from '@roviq/common-types';
+import { AttendanceType, TcClearanceDepartment } from '@roviq/common-types';
 import { DateOnlyScalar } from '@roviq/nestjs-graphql';
 import GraphQLJSON from 'graphql-type-json';
 
@@ -97,4 +97,9 @@ export class InstituteConfigModel {
 
   @Field(() => AdmissionNumberConfigModel, { nullable: true })
   admissionNumberConfig?: AdmissionNumberConfigModel | null;
+
+  @Field(() => [TcClearanceDepartment], {
+    description: 'Departments that clear a new Transfer Certificate request, in display order',
+  })
+  tcClearanceDepartments!: TcClearanceDepartment[];
 }

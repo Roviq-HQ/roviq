@@ -1,7 +1,8 @@
 import { Field, Float, InputType } from '@nestjs/graphql';
-import { AttendanceType } from '@roviq/common-types';
+import { AttendanceType, TcClearanceDepartment } from '@roviq/common-types';
 import { Type } from 'class-transformer';
 import {
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -147,4 +148,15 @@ export class UpdateInstituteConfigInput {
   @Type(() => SectionStrengthNormsInput)
   @IsOptional()
   sectionStrengthNorms?: SectionStrengthNormsInput;
+
+  @Field(() => [TcClearanceDepartment], {
+    nullable: true,
+    description:
+      'Departments that clear a Transfer Certificate request, in display order; empty asks none. A request keeps the departments it started with.',
+  })
+  @IsArray()
+  @ArrayUnique()
+  @IsEnum(TcClearanceDepartment, { each: true })
+  @IsOptional()
+  tcClearanceDepartments?: TcClearanceDepartment[];
 }

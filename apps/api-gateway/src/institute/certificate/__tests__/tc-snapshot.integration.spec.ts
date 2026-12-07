@@ -199,7 +199,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
             studentProfileId: f.studentProfileId,
             academicYearId: f.yearId,
             tcSerialNumber: `TC-REQ-${randomUUID()}`,
-            status: 'CLEARANCE_PENDING',
+            status: 'CLEARANCE_COMPLETE',
             reason: 'Transfer',
             requestedBy: SYSTEM_USER_ID,
             ...BY,
@@ -533,7 +533,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
             studentProfileId: mine.studentProfileId,
             academicYearId: mine.yearId,
             tcSerialNumber: `TC-REQ-${randomUUID()}`,
-            status: 'CLEARANCE_PENDING',
+            status: 'CLEARANCE_COMPLETE',
             reason: 'Transfer',
             requestedBy: SYSTEM_USER_ID,
             ...BY,
@@ -548,7 +548,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
       tx
         .select({ id: tcRegister.id })
         .from(tcRegister)
-        .where(and(eq(tcRegister.id, tc.id), eq(tcRegister.status, 'CLEARANCE_PENDING'))),
+        .where(and(eq(tcRegister.id, tc.id), eq(tcRegister.status, 'CLEARANCE_COMPLETE'))),
     );
     expect(untouched).toHaveLength(1);
   });

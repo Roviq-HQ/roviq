@@ -40,14 +40,6 @@ export const TC_STATUS_ICON: Record<TcStatus, React.ComponentType<{ className?: 
   DUPLICATE_ISSUED: Award,
 };
 
-/** Departments the TC workflow clears; anything else is shown by its raw name. */
-export const TC_CLEARANCE_DEPARTMENTS = ['accounts', 'library', 'lab', 'transport'] as const;
-export type TcClearanceDepartment = (typeof TC_CLEARANCE_DEPARTMENTS)[number];
-
-export function isKnownDepartment(value: string): value is TcClearanceDepartment {
-  return (TC_CLEARANCE_DEPARTMENTS as readonly string[]).includes(value);
-}
-
 /** CBSE TC fields in the order they are printed on the certificate (see `CbseTcData`). */
 export const TC_DATA_FIELDS = [
   'studentName',

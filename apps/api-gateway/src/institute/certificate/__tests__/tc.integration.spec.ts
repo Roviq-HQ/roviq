@@ -500,12 +500,15 @@ describe('TCResolver (integration)', () => {
     );
     const activities = createTCIssuanceActivities(result.db);
 
-    const validated = await activities.validateRequest(tenantId, tc.id, fixture.studentProfileId);
-    const clearance = await activities.checkDepartmentClearance(tenantId, tc.id, 'accounts');
+    const validated = await activities.validateRequest(
+      tenantId,
+      tc.id,
+      fixture.studentProfileId,
+      false,
+    );
     const populated = await activities.populateTcData(tenantId, tc.id, fixture.studentProfileId);
 
-    expect(validated).toBe(false);
-    expect(clearance.cleared).toBe(false);
+    expect(validated).toBe('STOPPED');
     expect(populated).toBeNull();
     const rows = await withAdmin(result.db, mkAdminCtx('test:tc'), (tx) =>
       tx
@@ -520,11 +523,10 @@ describe('TCResolver (integration)', () => {
     );
     expect(rows[0]?.status).toBe(TcStatus.CANCELLED);
     expect(rows[0]?.tcData).toEqual({});
-    const clearances = rows[0]?.clearances as Record<string, unknown> | null;
-    expect(clearances?.accounts).toBeUndefined();
+    expect(rows[0]?.clearances).toEqual({});
   });
 
-  it('the workflow activities take a requested TC to generated', async () => {
+  it('the workflow activities take a request that skips clearance to generated', async () => {
     const [tc] = await withAdmin(result.db, mkAdminCtx('test:tc'), (tx) =>
       tx
         .insert(tcRegister)
@@ -543,11 +545,9 @@ describe('TCResolver (integration)', () => {
     );
     const activities = createTCIssuanceActivities(result.db);
 
-    expect(await activities.validateRequest(tenantId, tc.id, fixture.studentProfileId)).toBe(true);
-    for (const department of ['accounts', 'library', 'lab', 'transport']) {
-      const clearance = await activities.checkDepartmentClearance(tenantId, tc.id, department);
-      expect(clearance.cleared).toBe(true);
-    }
+    expect(await activities.validateRequest(tenantId, tc.id, fixture.studentProfileId, true)).toBe(
+      TcStatus.CLEARANCE_COMPLETE,
+    );
     const populated = await activities.populateTcData(tenantId, tc.id, fixture.studentProfileId);
 
     expect(populated?.tcData.classLastStudied).toBe('Class 5');

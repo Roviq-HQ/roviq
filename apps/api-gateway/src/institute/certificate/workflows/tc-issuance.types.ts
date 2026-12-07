@@ -1,12 +1,10 @@
 /**
- * Types for TCIssuanceWorkflow (ROV-161, PRD §5.1).
+ * Types for the TC workflows (ROV-161, ROV-274).
  *
- * 5-step Temporal workflow:
- *   1. Request validation
- *   2. Department clearances (parallel)
- *   3. TC data population (20 CBSE fields snapshot)
- *   4. Review + approval
- *   5. Issuance (PDF generation, S3 upload, student status update)
+ *   1. Request validation: the institute's clearance departments are fixed on the request
+ *   2. Department clearances: people record them (`recordTcClearance`), no workflow waits
+ *   3. TC data population (20 CBSE fields snapshot), started when the last department clears
+ *   4. Approval and 5. issuance are mutations
  */
 
 /**
@@ -24,7 +22,7 @@ export interface TCIssuanceInput {
   academicYearId: string;
   reason: string;
   requestedBy: string;
-  /** Skip clearance step for duplicate TCs */
+  /** Asks no department: the request goes straight on to data population. */
   skipClearance?: boolean;
 }
 
@@ -34,13 +32,25 @@ import type { CbseTcData } from '@roviq/common-types';
 
 export type { CbseTcData };
 
+/** Input of TCDataPopulationWorkflow, started once every department has cleared the TC. */
+export interface TCDataPopulationInput {
+  tenantId: string;
+  tcRegisterId: string;
+  studentProfileId: string;
+}
+
+/** The workflow id of a TC's data population: one run per TC, however often it is asked for. */
+export function tcDataPopulationWorkflowId(tcRegisterId: string): string {
+  return `tc-populate:${tcRegisterId}`;
+}
+
 // ── Activity results ──────────────────────────────────────
 
-export interface ClearanceResult {
-  department: string;
-  cleared: boolean;
-  notes?: string;
-}
+/**
+ * Where validation left the request. STOPPED: it was cancelled meanwhile. CLEARANCE_PENDING:
+ * departments decide by hand. CLEARANCE_COMPLETE: no department is asked.
+ */
+export type TCValidationOutcome = 'STOPPED' | 'CLEARANCE_PENDING' | 'CLEARANCE_COMPLETE';
 
 export interface TCPopulateResult {
   tcData: CbseTcData;
@@ -68,21 +78,16 @@ export interface TCIssuanceResult {
 
 export interface TCIssuanceActivities {
   /**
-   * Step 1: Validate student status and move tc_register to clearance_pending.
-   * False when the TC left REQUESTED meanwhile (cancelled): the workflow must stop.
+   * Step 1: Validate the student's status and fix the institute's clearance departments on the
+   * request, one undecided entry each. With none (or `skipClearance`) the request is
+   * CLEARANCE_COMPLETE at once.
    */
   validateRequest(
     tenantId: string,
     tcRegisterId: string,
     studentProfileId: string,
-  ): Promise<boolean>;
-
-  /** Step 2: Check clearance for a single department */
-  checkDepartmentClearance(
-    tenantId: string,
-    tcRegisterId: string,
-    department: string,
-  ): Promise<ClearanceResult>;
+    skipClearance: boolean,
+  ): Promise<TCValidationOutcome>;
 
   /** Step 3: Populate tc_data with all 20 CBSE fields. Null when the TC was cancelled meanwhile. */
   populateTcData(

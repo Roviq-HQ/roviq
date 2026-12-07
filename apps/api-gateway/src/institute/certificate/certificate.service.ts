@@ -7,10 +7,12 @@
  */
 
 import { randomBytes } from 'node:crypto';
+import { subject } from '@casl/ability';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AcademicStatus,
+  type AppAbility,
   BusinessException,
   CERTIFICATE_STATE_MACHINE,
   type CertificateApprovalRecord,
@@ -20,12 +22,15 @@ import {
   certificateParagraphs,
   certificatePlaceholders,
   ErrorCode,
+  holdsTcClearanceDepartment,
   type InstituteContext,
   isCertificateSystemField,
+  TC_CLEARANCE_DEPARTMENT_VALUES,
   TC_STATE_MACHINE,
+  type TcClearanceDepartment,
   TcStatus,
 } from '@roviq/common-types';
-import type { I18nContent } from '@roviq/database';
+import type { ClearanceRecord, I18nContent, TcClearances } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { TemporalClientService } from '@roviq/temporal';
@@ -40,15 +45,88 @@ import type {
   CertificateTemplateRow,
 } from './repositories/certificate.types';
 import { TcRepository } from './repositories/tc.repository';
-import type { TcDetailsRow, TcListFilter, TcRow } from './repositories/tc.types';
-import { DEFAULT_TC_TASK_QUEUE } from './workflows/tc-issuance.types';
+import type {
+  DeciderNameRow,
+  LockedTcClearances,
+  TcClearanceRequestRow,
+  TcClearanceWrite,
+  TcDetailsRow,
+  TcListFilter,
+  TcRow,
+} from './repositories/tc.types';
+import {
+  DEFAULT_TC_TASK_QUEUE,
+  type TCDataPopulationInput,
+  tcDataPopulationWorkflowId,
+} from './workflows/tc-issuance.types';
 
 /** A TC as the API returns it: clearances as a list instead of the stored department map. */
-export type TcRecord = Omit<TcDetailsRow, 'clearances' | 'verificationToken'> & {
-  clearances: ClearanceEntryObject[] | undefined;
+export type TcRecord = Omit<
+  TcDetailsRow,
+  'clearances' | 'verificationToken' | 'departmentOrder'
+> & {
+  clearances: ClearanceEntryObject[];
   /** The public page the TC's QR code opens; null until issued. */
   verificationUrl: string | null;
 };
+
+/** A request on the clearance desk, its clearances as a list. */
+export type TcClearanceRequestRecord = Omit<
+  TcClearanceRequestRow,
+  'clearances' | 'departmentOrder'
+> & { clearances: ClearanceEntryObject[] };
+
+/** A clearance decision as saved; a department role may not read the rest of the TC. */
+export interface TcClearanceDecision {
+  id: string;
+  status: TcStatus;
+  clearances: ClearanceEntryObject[];
+}
+
+type ClearanceChange = 'decide' | 'override';
+
+/**
+ * The write a clearance decision makes on a locked TC, or the refusal. The last department to
+ * clear it moves it on to CLEARANCE_COMPLETE.
+ */
+function applyClearance(
+  tc: LockedTcClearances,
+  department: TcClearanceDepartment,
+  decision: ClearanceRecord,
+  change: ClearanceChange,
+): TcClearanceWrite {
+  if (tc.status !== TcStatus.CLEARANCE_PENDING) {
+    throw new BusinessException(
+      ErrorCode.TC_NOT_AWAITING_CLEARANCE,
+      `A ${tc.status} TC waits for no department clearance`,
+    );
+  }
+  const current = tc.clearances[department];
+  if (!current) {
+    throw new BusinessException(
+      ErrorCode.TC_CLEARANCE_DEPARTMENT_NOT_ON_REQUEST,
+      `This TC request does not ask ${department} to clear it`,
+    );
+  }
+  if (change === 'override' && current.cleared) {
+    throw new BusinessException(
+      ErrorCode.TC_CLEARANCE_ALREADY_CLEARED,
+      `${department} has already cleared this TC`,
+    );
+  }
+  // The principal's override stands: a department decision would erase it.
+  if (change === 'decide' && current.overridden === true) {
+    throw new BusinessException(
+      ErrorCode.TC_CLEARANCE_ALREADY_CLEARED,
+      `The principal has already cleared ${department} for this TC`,
+    );
+  }
+  const clearances: TcClearances = { ...tc.clearances, [department]: decision };
+  const allCleared = Object.values(clearances).every((record) => record?.cleared === true);
+  const status = allCleared ? TcStatus.CLEARANCE_COMPLETE : TcStatus.CLEARANCE_PENDING;
+  if (status !== tc.status) TC_STATE_MACHINE.assertTransition(tc.status, status);
+  return { clearances, status };
+}
 
 /** A certificate as it would print, the Roviq facts its text uses, and those the record lacks. */
 export interface CertificatePreview {
@@ -264,27 +342,185 @@ export class CertificateService {
     return this.findCertificateById(ctx, certId);
   }
 
-  /** Clearances are stored as a department map; the API returns them as a list. */
-  private toRecord(row: TcDetailsRow): TcRecord {
-    const { clearances, verificationToken, ...rest } = row;
-    return {
+  /** Clearances are stored as a department map; the API lists them in the institute's order. */
+  private async tcRecords(
+    ctx: InstituteContext,
+    rows: readonly TcDetailsRow[],
+  ): Promise<TcRecord[]> {
+    const names = await this.deciderNames(
+      ctx,
+      rows.map((row) => row.clearances),
+    );
+    return rows.map(({ clearances, verificationToken, departmentOrder, ...rest }) => ({
       ...rest,
       verificationUrl: this.pdfs.verificationUrl(verificationToken),
-      clearances: clearances
-        ? Object.entries(clearances).map(([department, record]) => ({ department, ...record }))
-        : undefined,
-    };
+      clearances: clearanceList(clearances, departmentOrder, names),
+    }));
+  }
+
+  private async deciderNames(
+    ctx: InstituteContext,
+    maps: ReadonlyArray<TcClearances | null>,
+  ): Promise<ReadonlyMap<string, DeciderNameRow>> {
+    const ids = new Set<string>();
+    for (const map of maps) {
+      for (const record of Object.values(map ?? {})) if (record?.by) ids.add(record.by);
+    }
+    if (ids.size === 0) return new Map();
+    const rows = await this.tcs.findDeciderNames(ctx, [...ids]);
+    return new Map(rows.map((row) => [row.userId, row]));
   }
 
   async getTCDetails(ctx: InstituteContext, tcId: string): Promise<TcRecord> {
     const row = await this.tcs.findDetails(ctx, tcId);
     if (!row) throw new BusinessException(ErrorCode.TC_NOT_FOUND, 'TC not found');
-    return this.toRecord(row);
+    const [record] = await this.tcRecords(ctx, [row]);
+    return record;
   }
 
   async listTCs(ctx: InstituteContext, filter?: TcListFilter): Promise<TcRecord[]> {
-    const rows = await this.tcs.list(ctx, filter ?? {});
-    return rows.map((row) => this.toRecord(row));
+    return this.tcRecords(ctx, await this.tcs.list(ctx, filter ?? {}));
+  }
+
+  // ── Department clearance (ROV-274) ─────────────────────
+
+  /**
+   * A department clears the student or puts the request on hold, with a note saying what is
+   * pending. It may change its decision while the TC waits for clearance. The caller's rule
+   * names the departments it decides for.
+   */
+  async recordTcClearance(
+    ctx: InstituteContext,
+    ability: AppAbility,
+    input: {
+      tcId: string;
+      department: TcClearanceDepartment;
+      cleared: boolean;
+      note?: string | null;
+    },
+  ): Promise<TcClearanceDecision> {
+    // A blanket rule sees the desk but does not decide: its holder uses the override, with a reason.
+    if (
+      !this.seesDeskOf(ctx, ability, input.department) ||
+      !holdsTcClearanceDepartment(ability, input.department)
+    ) {
+      throw new BusinessException(
+        ErrorCode.FORBIDDEN,
+        `Not allowed to decide the ${input.department} clearance`,
+      );
+    }
+    const note = input.note?.trim();
+    return this.writeClearance(
+      ctx,
+      input.tcId,
+      input.department,
+      {
+        cleared: input.cleared,
+        by: ctx.userId,
+        at: new Date().toISOString(),
+        ...(note ? { notes: note } : {}),
+      },
+      'decide',
+    );
+  }
+
+  /**
+   * The principal clears a department's entry in its place, with the written reason. Unpaid fees
+   * never block a TC for good: this is always open to the principal.
+   */
+  async overrideTcClearance(
+    ctx: InstituteContext,
+    input: { tcId: string; department: TcClearanceDepartment; reason: string },
+  ): Promise<TcRecord> {
+    await this.writeClearance(
+      ctx,
+      input.tcId,
+      input.department,
+      {
+        cleared: true,
+        overridden: true,
+        by: ctx.userId,
+        at: new Date().toISOString(),
+        notes: input.reason.trim(),
+      },
+      'override',
+    );
+    return this.getTCDetails(ctx, input.tcId);
+  }
+
+  /** Requests waiting for a department the caller decides for, optionally one of them. */
+  async tcClearanceRequests(
+    ctx: InstituteContext,
+    ability: AppAbility,
+    department?: TcClearanceDepartment,
+  ): Promise<TcClearanceRequestRecord[]> {
+    const mine = TC_CLEARANCE_DEPARTMENT_VALUES.filter(
+      (candidate) =>
+        (department === undefined || candidate === department) &&
+        this.seesDeskOf(ctx, ability, candidate),
+    );
+    const rows = await this.tcs.listClearanceRequests(ctx, mine);
+    const names = await this.deciderNames(
+      ctx,
+      rows.map((row) => row.clearances),
+    );
+    return rows.map(({ clearances, departmentOrder, ...rest }) => ({
+      ...rest,
+      clearances: clearanceList(clearances, departmentOrder, names),
+    }));
+  }
+
+  private seesDeskOf(
+    ctx: InstituteContext,
+    ability: AppAbility,
+    department: TcClearanceDepartment,
+  ): boolean {
+    return ability.can('update', subject('TcClearance', { tenantId: ctx.tenantId, department }));
+  }
+
+  private async writeClearance(
+    ctx: InstituteContext,
+    tcId: string,
+    department: TcClearanceDepartment,
+    decision: ClearanceRecord,
+    change: ClearanceChange,
+  ): Promise<TcClearanceDecision> {
+    const written = await this.tcs.writeClearance(ctx, {
+      tcId,
+      actorId: ctx.userId,
+      decide: (tc) => applyClearance(tc, department, decision, change),
+    });
+    if (!written) throw new BusinessException(ErrorCode.TC_NOT_FOUND, 'TC not found');
+    if (written.status === TcStatus.CLEARANCE_COMPLETE) {
+      await this.startDataPopulation({
+        tenantId: ctx.tenantId,
+        tcRegisterId: tcId,
+        studentProfileId: written.studentProfileId,
+      });
+    }
+    const names = await this.deciderNames(ctx, [written.clearances]);
+    return {
+      id: tcId,
+      status: written.status,
+      clearances: clearanceList(written.clearances, written.departmentOrder, names),
+    };
+  }
+
+  /**
+   * The decision is committed by now, so a Temporal fault does not fail the mutation. The id is
+   * derived from the TC: a repeated start is refused by Temporal, not run twice.
+   */
+  private async startDataPopulation(input: TCDataPopulationInput): Promise<void> {
+    try {
+      await this.temporal.startWorkflowOnce('TCDataPopulationWorkflow', {
+        taskQueue: this.config.get<string>('TEMPORAL_TC_TASK_QUEUE', DEFAULT_TC_TASK_QUEUE),
+        workflowId: tcDataPopulationWorkflowId(input.tcRegisterId),
+        workflowExecutionTimeout: '1 day',
+        args: [input],
+      });
+    } catch (err) {
+      this.logger.error({ err }, `TC data population failed to start for TC ${input.tcRegisterId}`);
+    }
   }
 
   /**
@@ -716,6 +952,40 @@ h1{font-size:20px;margin:0 0 16px;text-align:center}p{margin:8px 0}</style></hea
       };
     });
   }
+}
+
+/**
+ * The departments of a request in the institute's order today; one it no longer asks comes after,
+ * in the enum's order. A stored key outside the enum is not shown.
+ */
+function clearanceList(
+  clearances: TcClearances | null,
+  order: readonly TcClearanceDepartment[] | null,
+  names: ReadonlyMap<string, DeciderNameRow>,
+): ClearanceEntryObject[] {
+  const configured = order ?? [];
+  const ordered = [
+    ...configured,
+    ...TC_CLEARANCE_DEPARTMENT_VALUES.filter((department) => !configured.includes(department)),
+  ];
+  return ordered.flatMap((department) => {
+    const record = clearances?.[department];
+    if (!record) return [];
+    const name = record.by ? names.get(record.by) : undefined;
+    return [
+      {
+        department,
+        cleared: record.cleared,
+        decided: Boolean(record.by),
+        overridden: record.overridden === true,
+        by: record.by ?? null,
+        byFirstName: name?.firstName ?? null,
+        byLastName: name?.lastName ?? null,
+        at: record.at ?? null,
+        notes: record.notes ?? null,
+      },
+    ];
+  });
 }
 
 /** The template as it stands now, to freeze on a certificate requested from it. */

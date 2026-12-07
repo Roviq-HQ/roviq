@@ -131,6 +131,8 @@ export const AppSubject = {
   HealthRecord: 'HealthRecord',
   /** Transfer Certificate — issue/approve for outgoing students */
   TC: 'TC',
+  /** One department's sign-off on a TC request; a role holds it for its own department */
+  TcClearance: 'TcClearance',
   /** Extracurricular activity or time-bound event */
   Activity: 'Activity',
   /** Fee structure, transactions, and concessions */
@@ -564,6 +566,8 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'manage', subject: 'GradingScheme' },
     { action: 'manage', subject: 'ReportCard' },
     { action: 'manage', subject: 'TC' },
+    // Sees every department's desk; clearing in a department's place is the override (manage TC).
+    { action: 'manage', subject: 'TcClearance' },
     // Reads certificates and signs off a step of a template's approval chain held by the role.
     { action: 'read', subject: 'Certificate' },
     { action: 'approve', subject: 'Certificate' },
@@ -661,6 +665,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'Fee' },
     { action: 'read', subject: 'TC' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'ACCOUNTS' } },
     { action: 'read', subject: 'Institute' },
     { action: 'read', subject: 'AcademicYear' },
   ],
@@ -762,6 +767,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     },
     { action: 'read', subject: 'Timetable' },
     { action: 'read', subject: 'Subject' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'LAB' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],
@@ -773,6 +779,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'LibraryTransaction' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'LIBRARY' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],
@@ -784,6 +791,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'BusRoute' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'TRANSPORT' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],
@@ -795,6 +803,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'HostelRoom' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'HOSTEL' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],
@@ -990,4 +999,20 @@ for (const role of new Set(Object.values(DefaultRoles))) {
   if (role !== DefaultRoles.Nurse && role !== DefaultRoles.Counselor) fields.push('medicalInfo');
   if (!DEMOGRAPHIC_READERS.has(role)) fields.push(...DEMOGRAPHIC_FIELDS);
   DEFAULT_ROLE_ABILITIES[role].push({ action: 'read', subject: 'Student', fields, inverted: true });
+}
+
+/**
+ * True when a rule of the ability names this department. A blanket rule (`manage all`,
+ * `manage TcClearance`) sees every desk but decides for none: its holder clears a department's
+ * entry only through the override, which keeps the reason.
+ */
+export function holdsTcClearanceDepartment(ability: AppAbility, department: string): boolean {
+  return ability
+    .rulesFor('update', 'TcClearance')
+    .some(
+      (rule) =>
+        !rule.inverted &&
+        rule.conditions !== undefined &&
+        rule.conditions.department === department,
+    );
 }

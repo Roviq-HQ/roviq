@@ -2,9 +2,12 @@ import {
   CLOSED_ENQUIRY_RETENTION_MONTHS,
   type DataRetention,
   DEFAULT_SECTION_STRENGTH_NORMS,
+  DEFAULT_TC_CLEARANCE_DEPARTMENTS,
   type ErasurePolicy,
   type GrievanceContact,
   NON_ADMITTED_APPLICATION_RETENTION_DAYS,
+  TC_CLEARANCE_DEPARTMENT_VALUES,
+  type TcClearanceDepartment,
 } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, jsonb, pgTable, time, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
@@ -111,6 +114,14 @@ export const instituteConfigs = pgTable(
     dataRetention: jsonb('data_retention').$type<DataRetention>(),
     /** What an erasure request erases here. NULL: not set up, and no request can be approved. */
     erasurePolicy: jsonb('erasure_policy').$type<ErasurePolicy>(),
+    /**
+     * The departments that sign off before a Transfer Certificate is prepared here, in the order
+     * they are shown. Empty: this institute asks for no clearance.
+     */
+    tcClearanceDepartments: jsonb('tc_clearance_departments')
+      .$type<TcClearanceDepartment[]>()
+      .notNull()
+      .default([...DEFAULT_TC_CLEARANCE_DEPARTMENTS]),
     ...tenantColumns,
   },
   (table) => [
@@ -136,6 +147,12 @@ export const instituteConfigs = pgTable(
     check(
       'chk_institute_configs_erasure_policy',
       sql`${table.erasurePolicy} IS NULL OR jsonb_typeof(${table.erasurePolicy}) = 'object'`,
+    ),
+    // Known departments only, for every role: a key no screen can show is never stored.
+    check(
+      'chk_institute_configs_tc_clearance_departments',
+      sql`jsonb_typeof(${table.tcClearanceDepartments}) = 'array'
+        AND ${table.tcClearanceDepartments} <@ ${sql.raw(`'${JSON.stringify(TC_CLEARANCE_DEPARTMENT_VALUES)}'::jsonb`)}`,
     ),
     ...tenantPolicies('institute_configs'),
   ],

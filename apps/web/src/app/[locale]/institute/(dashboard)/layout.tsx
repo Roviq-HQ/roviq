@@ -400,6 +400,13 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
             ability: { action: 'read', subject: 'Holiday' },
           },
           navItem(NAV_REGISTRY.tc),
+          {
+            title: t('tcClearance'),
+            href: '/certificates/tc-clearance',
+            icon: ShieldCheck,
+            // A department role holds it for its own department; most cannot open the TC list.
+            ability: { action: 'update', subject: 'TcClearance' },
+          },
           navItem(NAV_REGISTRY.certificates),
         ],
       },

@@ -80,6 +80,7 @@ export class InstituteDetailsDrizzleRepository extends InstituteDetailsRepositor
           termStructure: instituteConfigsLive.termStructure,
           sectionStrengthNorms: instituteConfigsLive.sectionStrengthNorms,
           admissionNumberConfig: instituteConfigsLive.admissionNumberConfig,
+          tcClearanceDepartments: instituteConfigsLive.tcClearanceDepartments,
         })
         .from(instituteConfigsLive)
         .where(eq(instituteConfigsLive.tenantId, instituteId));

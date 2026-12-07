@@ -1,0 +1,119 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "51ae87a1-8afb-422a-922c-10c8ad7f70f7",
+  "prevIds": [
+    "159aafed-153a-4791-be88-188725179b34"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "institute_configs_live"
+      ],
+      "writes": [
+        "s|view|public.institute_configs_live",
+        "n|view|public.institute_configs_live",
+        "e|view|public.institute_configs_live",
+        "n|rel|public.institute_configs_live",
+        "n|type|public.institute_configs_live"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "institute_configs",
+        "tc_clearance_departments"
+      ],
+      "writes": [
+        "s|col|public.institute_configs.tc_clearance_departments",
+        "n|col|public.institute_configs.tc_clearance_departments",
+        "e|col|public.institute_configs.tc_clearance_departments"
+      ],
+      "reads": [
+        "n|tbl|public.institute_configs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "institute_configs"
+      ],
+      "writes": [
+        "s|ck|public.institute_configs.chk_institute_configs_tc_clearance_departments",
+        "n|ck|public.institute_configs.chk_institute_configs_tc_clearance_departments",
+        "e|ck|public.institute_configs.chk_institute_configs_tc_clearance_departments",
+        "n|con|public.institute_configs.chk_institute_configs_tc_clearance_departments"
+      ],
+      "reads": [
+        "n|tbl|public.institute_configs",
+        "n|sch|public",
+        "n|col|public.institute_configs.tc_clearance_departments"
+      ]
+    },
+    {
+      "statementType": "create_view",
+      "statementTarget": [
+        "view",
+        "public",
+        "institute_configs_live"
+      ],
+      "writes": [
+        "s|view|public.institute_configs_live",
+        "n|view|public.institute_configs_live",
+        "e|view|public.institute_configs_live",
+        "n|rel|public.institute_configs_live",
+        "n|type|public.institute_configs_live"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "institute_configs",
+        "name": "tc_clearance_departments",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[\"ACCOUNTS\",\"LIBRARY\"]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "institute_configs",
+        "name": "chk_institute_configs_tc_clearance_departments",
+        "value": "jsonb_typeof(\"tc_clearance_departments\") = 'array'\n        AND \"tc_clearance_departments\" <@ '[\"ACCOUNTS\",\"LIBRARY\",\"LAB\",\"TRANSPORT\",\"HOSTEL\"]'::jsonb",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "views\u0000[\"public\",\"institute_configs_live\"]",
+      "set": {
+        "definition": "select \"id\", \"attendance_type\", \"opening_time\", \"closing_time\", \"shifts\", \"notification_preferences\", \"payroll_config\", \"grading_system\", \"term_structure\", \"section_strength_norms\", \"admission_number_config\", \"grievance_contact\", \"data_retention\", \"erasure_policy\", \"tc_clearance_departments\", \"tenant_id\", \"created_at\", \"updated_at\", \"created_by\", \"updated_by\", \"deleted_at\", \"deleted_by\", \"version\" from \"institute_configs\" where (\"institute_configs\".\"deleted_at\" is null)"
+      }
+    }
+  ]
+}

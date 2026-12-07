@@ -1,18 +1,21 @@
 /**
- * TCIssuanceWorkflow — the first three steps of TC issuance (ROV-161, PRD §5.1).
+ * The TC workflows (ROV-161, ROV-274, PRD §5.1).
  *
- * Step 1: Request validation → status='clearance_pending'
- * Step 2: Department clearances (parallel) → accounts, library, lab, transport
- * Step 3: Data population → snapshot 20 CBSE TC fields into tc_data JSONB
+ * TCIssuanceWorkflow: step 1, request validation, fixes the institute's clearance departments on
+ * the request. When no department is asked it goes on to step 3, data population. Otherwise it
+ * ends with the request in CLEARANCE_PENDING: each department records its decision by hand
+ * (`recordTcClearance`), which can take weeks, and the last one starts TCDataPopulationWorkflow.
  * Steps 4 (approval) and 5 (issue, PDF) are the approveTC and issueTC mutations.
  *
  * Task queue: tc-issuance
- * Workflow timeout: 7 days
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { TCIssuanceActivities, TCIssuanceInput, TCIssuanceResult } from './tc-issuance.types';
-
-const DEPARTMENTS = ['accounts', 'library', 'lab', 'transport'];
+import type {
+  TCDataPopulationInput,
+  TCIssuanceActivities,
+  TCIssuanceInput,
+  TCIssuanceResult,
+} from './tc-issuance.types';
 
 const activities = proxyActivities<TCIssuanceActivities>({
   startToCloseTimeout: '30 seconds',
@@ -23,48 +26,38 @@ const activities = proxyActivities<TCIssuanceActivities>({
   },
 });
 
+async function populate(input: TCDataPopulationInput): Promise<TCIssuanceResult> {
+  const { tenantId, tcRegisterId, studentProfileId } = input;
+  const populated = await activities.populateTcData(tenantId, tcRegisterId, studentProfileId);
+  // The principal approves (approveTC) and the office issues (issueTC); PRD §5.1 Step 4.
+  return {
+    status: populated ? 'GENERATED' : 'CANCELLED',
+    tcRegisterId,
+    tcSerialNumber: null,
+  };
+}
+
 export async function TCIssuanceWorkflow(input: TCIssuanceInput): Promise<TCIssuanceResult> {
   const { tenantId, tcRegisterId, studentProfileId, skipClearance } = input;
 
-  // ── Step 1: Request validation ─────────────────────────
-  const stopped: TCIssuanceResult = {
-    status: 'CANCELLED',
+  const outcome = await activities.validateRequest(
+    tenantId,
     tcRegisterId,
-    tcSerialNumber: null,
-  };
-  if (!(await activities.validateRequest(tenantId, tcRegisterId, studentProfileId))) {
-    return stopped;
+    studentProfileId,
+    skipClearance ?? false,
+  );
+  if (outcome === 'STOPPED') {
+    return { status: 'CANCELLED', tcRegisterId, tcSerialNumber: null };
   }
-
-  // ── Step 2: Department clearances (parallel) ───────────
-  if (!skipClearance) {
-    const clearanceResults = await Promise.all(
-      DEPARTMENTS.map((dept) => activities.checkDepartmentClearance(tenantId, tcRegisterId, dept)),
-    );
-
-    const deniedDepts = clearanceResults.filter((r) => !r.cleared);
-    if (deniedDepts.length > 0) {
-      return {
-        status: 'FAILED',
-        tcRegisterId,
-        tcSerialNumber: null,
-      };
-    }
+  if (outcome === 'CLEARANCE_PENDING') {
+    return { status: 'CLEARANCE_PENDING', tcRegisterId, tcSerialNumber: null };
   }
+  return populate({ tenantId, tcRegisterId, studentProfileId });
+}
 
-  // ── Step 3: Data population (20 CBSE fields) ──────────
-  const populated = await activities.populateTcData(tenantId, tcRegisterId, studentProfileId);
-  if (!populated) return stopped;
-
-  // Steps 4 (approval) and 5 (issuance) are resolver-driven:
-  // - Principal calls approveTC mutation → status='approved'
-  // - Admin calls issueTC mutation → generates PDF, marks student transferred_out
-  // The workflow completes after data population. This ensures only the principal
-  // can approve (PRD §5.1 Step 4: "ONLY principal — CBSE bye-law").
-
-  return {
-    status: 'GENERATED',
-    tcRegisterId,
-    tcSerialNumber: null,
-  };
+/** Step 3 alone, for a request whose last department has just cleared it. */
+export async function TCDataPopulationWorkflow(
+  input: TCDataPopulationInput,
+): Promise<TCIssuanceResult> {
+  return populate(input);
 }

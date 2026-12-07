@@ -1,4 +1,9 @@
-import type { BoardType, IndianState, InstituteSuspensionSource } from '@roviq/common-types';
+import type {
+  BoardType,
+  IndianState,
+  InstituteSuspensionSource,
+  TcClearanceDepartment,
+} from '@roviq/common-types';
 import type {
   I18nContent,
   InstituteAddress,
@@ -147,6 +152,7 @@ export interface UpdateInstituteConfigData {
   gradingSystem?: Record<string, unknown>;
   termStructure?: TermConfig[];
   sectionStrengthNorms?: SectionStrengthNorms;
+  tcClearanceDepartments?: TcClearanceDepartment[];
 }
 
 /** Platform-admin only: change reseller/group ownership of an institute. */
@@ -193,6 +199,7 @@ export type InstituteConfigRecord = Pick<
   | 'termStructure'
   | 'sectionStrengthNorms'
   | 'admissionNumberConfig'
+  | 'tcClearanceDepartments'
 >;
 
 export type InstituteIdentifierRecord = Pick<

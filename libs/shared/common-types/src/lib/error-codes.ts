@@ -415,6 +415,12 @@ export const ErrorCode = {
   TC_NOT_FOUND: 'TC_NOT_FOUND',
   /** The student already has a Transfer Certificate request in progress */
   TC_ALREADY_REQUESTED: 'TC_ALREADY_REQUESTED',
+  /** A clearance decision on a Transfer Certificate that is not waiting for its departments */
+  TC_NOT_AWAITING_CLEARANCE: 'TC_NOT_AWAITING_CLEARANCE',
+  /** The department is not one the Transfer Certificate request asks to clear it */
+  TC_CLEARANCE_DEPARTMENT_NOT_ON_REQUEST: 'TC_CLEARANCE_DEPARTMENT_NOT_ON_REQUEST',
+  /** The department has already cleared the Transfer Certificate: nothing to override */
+  TC_CLEARANCE_ALREADY_CLEARED: 'TC_CLEARANCE_ALREADY_CLEARED',
   /** A PDF could not be rendered because its text uses a script no bundled font covers */
   PDF_UNSUPPORTED_SCRIPT: 'PDF_UNSUPPORTED_SCRIPT',
   /** The PDF of this record has not been rendered yet; issue it or generate it first */
@@ -763,6 +769,9 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   SUBSCRIPTION_PLAN_NOT_FOUND: HttpStatus.NOT_FOUND,
   TC_NOT_FOUND: HttpStatus.NOT_FOUND,
   TC_ALREADY_REQUESTED: HttpStatus.CONFLICT,
+  TC_NOT_AWAITING_CLEARANCE: HttpStatus.UNPROCESSABLE_ENTITY,
+  TC_CLEARANCE_DEPARTMENT_NOT_ON_REQUEST: HttpStatus.UNPROCESSABLE_ENTITY,
+  TC_CLEARANCE_ALREADY_CLEARED: HttpStatus.CONFLICT,
   PDF_UNSUPPORTED_SCRIPT: HttpStatus.UNPROCESSABLE_ENTITY,
   PDF_NOT_READY: HttpStatus.CONFLICT,
   TEAM_MEMBER_NOT_FOUND: HttpStatus.NOT_FOUND,

@@ -126,12 +126,26 @@
       "libs/database/src/schema/admission/certificate-templates.ts#certificateTemplates": "4b2a76756f5ea82d"
     }
   },
+  "certificates.tc.clearanceNote": {
+    "reviewedReason": "recordTcClearance now refuses a role whose rule names no department; the copy speaks of the department's own staff and stays true",
+    "targets": {
+      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance": "5c5f2cd1b03bd9e5",
+      "apps/api-gateway/src/institute/certificate/dto/tc-clearance.input.ts#RecordTcClearanceInput": "901576141e0f11da"
+    }
+  },
   "certificates.tc.duplicateReason": {
     "reviewedReason": "Copy written in ROV-346 against these targets; each claim was checked against the code and wrong claims rewritten",
     "targets": {
       "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.requestDuplicateTC": "958119c6a9186332",
       "apps/api-gateway/src/institute/certificate/repositories/tc.drizzle-repository.ts#TcDrizzleRepository.createDuplicateRequest": "2997b1e4b8f7b6cd",
       "apps/api-gateway/src/pdf/templates/tc.template.ts": "97ccce15844364f0"
+    }
+  },
+  "certificates.tc.overrideReason": {
+    "reviewedReason": "Override answers the TC after the write; added that the department cannot change an overridden entry",
+    "targets": {
+      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.overrideTcClearance": "7c59cda847c214d5",
+      "apps/api-gateway/src/institute/certificate/workflows/tc-issuance.activities.ts#feesPaidText": "44944b6e295214a9"
     }
   },
   "certificates.tc.rejectReason": {
@@ -301,6 +315,14 @@
     "targets": {
       "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "6b742b981af5a34f",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
+    }
+  },
+  "instituteSettings.config.tcClearanceDepartments": {
+    "reviewedReason": "recordTcClearance now refuses a role whose rule names no department; the copy speaks of the department's own staff and stays true",
+    "targets": {
+      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.overrideTcClearance": "7c59cda847c214d5",
+      "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance": "5c5f2cd1b03bd9e5",
+      "apps/api-gateway/src/institute/certificate/workflows/tc-issuance.activities.ts": "5a8d4d4ed35a3bb9"
     }
   },
   "instituteSettings.dataRetention.closedEnquiryMonths": {

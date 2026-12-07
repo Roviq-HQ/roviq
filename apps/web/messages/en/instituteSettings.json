@@ -195,7 +195,16 @@
     "exemptionAllowed": "Allow Exemptions",
     "exemptionAllowedDescription": "Off: a full section takes no more students, even with a reason.",
     "notifications": "Notification Preferences",
-    "updatedByOther": "Configuration was updated by another admin"
+    "updatedByOther": "Configuration was updated by another admin",
+    "tcClearance": "Departments that clear a transfer certificate",
+    "tcClearanceDescription": "A TC request already made keeps the departments it was made with; a change here applies to new requests. With none ticked, a new request goes straight to the principal's approval.",
+    "tcClearanceOptions": {
+      "ACCOUNTS": "Accounts",
+      "LIBRARY": "Library",
+      "LAB": "Laboratory",
+      "TRANSPORT": "Transport",
+      "HOSTEL": "Hostel"
+    }
   },
   "languages": {
     "title": "Content languages",

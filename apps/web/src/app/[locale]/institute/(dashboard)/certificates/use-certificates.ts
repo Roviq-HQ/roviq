@@ -5,19 +5,36 @@ import type {
   AcademicYearModel,
   CertificateModel,
   CertificateTemplateModel,
+  ClearanceEntryObject,
   ListCertificateFilterInput,
   ListTcFilterInput,
+  OverrideTcClearanceInput,
   PreviewCertificateInput,
+  RecordTcClearanceInput,
   RequestCertificateInput,
   RequestDuplicateTcInput,
   RequestTcInput,
   StudentFilterInput,
   StudentModel,
+  TcClearanceDecisionModel,
+  TcClearanceRequestModel,
   TcModel,
 } from '@roviq/graphql/generated';
 import * as React from 'react';
 
 // ─── TC (Transfer Certificate) ──────────────────────────────────────────────
+
+const CLEARANCE_FIELDS = `
+  department
+  cleared
+  decided
+  overridden
+  by
+  byFirstName
+  byLastName
+  at
+  notes
+`;
 
 const TC_FIELDS = `
   id
@@ -36,7 +53,7 @@ const TC_FIELDS = `
   studentFirstName
   studentLastName
   standardName
-  clearances { department cleared by at notes }
+  clearances { ${CLEARANCE_FIELDS} }
   tcData
   createdAt
 `;
@@ -97,13 +114,17 @@ const ISSUE_TC_MUTATION = gql`
   }
 `;
 
+export type TcClearanceEntry = ClearanceEntryObject;
+
 export type TCNode = TcModel;
 export type TCListFilter = ListTcFilterInput;
 
-/** Statuses the issuance worker moves on by itself; the screen polls until the TC leaves them. */
+/**
+ * Statuses the issuance worker moves on by itself; the screen polls until the TC leaves them.
+ * CLEARANCE_PENDING waits for people, which can take weeks.
+ */
 const WORKER_ADVANCED_STATUSES: ReadonlySet<TcStatus> = new Set<TcStatus>([
   'REQUESTED',
-  'CLEARANCE_PENDING',
   'CLEARANCE_COMPLETE',
 ]);
 export const TC_POLL_INTERVAL_MS = 3000;
@@ -207,6 +228,99 @@ export function useIssueTC() {
   return useMutation<{ issueTC: TCNode }, { id: string }>(ISSUE_TC_MUTATION, {
     update: evictTcLists,
   });
+}
+
+// ─── TC department clearance ────────────────────────────────────────────────
+
+/** The fields a decision changes. */
+const CLEARED_TC_FIELDS = `
+  id
+  status
+  clearances { ${CLEARANCE_FIELDS} }
+`;
+
+const RECORD_TC_CLEARANCE_MUTATION = gql`
+  mutation RecordTcClearance($input: RecordTcClearanceInput!) {
+    recordTcClearance(input: $input) {
+      ${CLEARED_TC_FIELDS}
+    }
+  }
+`;
+
+const OVERRIDE_TC_CLEARANCE_MUTATION = gql`
+  mutation OverrideTcClearance($input: OverrideTcClearanceInput!) {
+    overrideTcClearance(input: $input) {
+      ${CLEARED_TC_FIELDS}
+    }
+  }
+`;
+
+const TC_CLEARANCE_REQUESTS_QUERY = gql`
+  query TcClearanceRequests($department: TcClearanceDepartment) {
+    tcClearanceRequests(department: $department) {
+      id
+      studentProfileId
+      studentFirstName
+      studentLastName
+      admissionNumber
+      standardName
+      sectionName
+      reason
+      requestedAt
+      clearances { ${CLEARANCE_FIELDS} }
+    }
+  }
+`;
+
+/** A request waiting on the clearance desk; carries no TC data. */
+export type TcClearanceRequestNode = TcClearanceRequestModel;
+
+type ClearedTc = Pick<TCNode, 'id' | 'status' | 'clearances'>;
+
+/**
+ * A decided request may leave the desk, and the TC lists and page may show a new status. The
+ * decision answer is not a TC (a department role may not read one), so the cached TC is dropped
+ * and the screens showing it fetch it again.
+ */
+function evictAfterDecision(cache: ApolloCache, tcId: string) {
+  cache.evict({ id: cache.identify({ __typename: 'TCModel', id: tcId }) });
+  cache.evict({ id: 'ROOT_QUERY', fieldName: 'tcClearanceRequests' });
+  evictTcLists(cache);
+}
+
+export function useTcClearanceRequests(options?: { skip?: boolean }) {
+  const query = useQuery<{ tcClearanceRequests: TcClearanceRequestNode[] }>(
+    TC_CLEARANCE_REQUESTS_QUERY,
+    { notifyOnNetworkStatusChange: true, skip: options?.skip },
+  );
+  return {
+    requests: query.data?.tcClearanceRequests ?? [],
+    loading: query.loading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useRecordTcClearance() {
+  return useMutation<
+    { recordTcClearance: TcClearanceDecisionModel },
+    { input: RecordTcClearanceInput }
+  >(RECORD_TC_CLEARANCE_MUTATION, {
+    update: (cache, _result, { variables }) => {
+      if (variables) evictAfterDecision(cache, variables.input.tcId);
+    },
+  });
+}
+
+export function useOverrideTcClearance() {
+  return useMutation<{ overrideTcClearance: ClearedTc }, { input: OverrideTcClearanceInput }>(
+    OVERRIDE_TC_CLEARANCE_MUTATION,
+    {
+      update: (cache, _result, { variables }) => {
+        if (variables) evictAfterDecision(cache, variables.input.tcId);
+      },
+    },
+  );
 }
 
 // ─── Certificates ────────────────────────────────────────────────────────────
