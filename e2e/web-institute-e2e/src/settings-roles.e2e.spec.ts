@@ -19,6 +19,7 @@
  */
 import path from 'node:path';
 import { test as baseTest, type Page } from '@playwright/test';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { persistSessionStorage } from '../../shared/auth-helpers';
 import { expect, test } from '../../shared/console-guardian';
 import { LoginPage } from '../../shared/pages/LoginPage';
@@ -61,9 +62,13 @@ async function loginAsInstituteUser(page: Page, username: string, password: stri
   const loginPage = new LoginPage(page);
   await loginPage.goto('/en/login');
   await loginPage.login(username, password);
-  await page.waitForURL(/\/(dashboard|select-institute)/, { timeout: 15_000 });
-  if (page.url().includes('/select-institute')) {
-    await page.locator(`[data-institute-name="${SEED.INSTITUTE_1.name}"]`).click();
+  // A person with several institutes chooses one in a dialog; one with a single institute goes on.
+  const choice = loginPage.instituteChoiceDialog();
+  await expect(choice.or(page.getByTestId(testIds.layout.topbar))).toBeVisible({
+    timeout: 15_000,
+  });
+  if (await choice.isVisible()) {
+    await loginPage.selectInstitute(SEED.INSTITUTE_1.name);
   }
   await loginPage.expectRedirectToDashboard();
 }

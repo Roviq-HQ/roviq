@@ -47,6 +47,8 @@ interface AuthContextValue extends AuthState {
   getAccessToken: () => string | null;
   getRefreshToken: () => string | null;
   selectInstitute: (membershipId: string) => Promise<void>;
+  /** Drops a sign-in that is waiting for the person to choose an institute. */
+  cancelInstituteSelection: () => void;
   switchInstitute: (membershipId: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   notifyImpersonationEnded: () => void;
@@ -329,12 +331,9 @@ export function AuthProvider({
           });
         });
     } else {
-      // No valid tokens — check for pending institute selection (multi-institute login in progress)
-      const storedMemberships = tokenStorage.getMemberships();
-      if (storedMemberships) {
-        setMemberships(storedMemberships);
-        setNeedsInstituteSelection(true);
-      }
+      // The selection token of an unfinished multi-institute sign-in lives only in memory, so a
+      // list left in storage without a session can never be chosen from.
+      tokenStorage.clearMemberships();
       setState((s) => ({ ...s, isLoading: false }));
     }
 
@@ -366,8 +365,7 @@ export function AuthProvider({
         });
         scheduleRefresh(result.accessToken);
       } else if (result.requiresInstituteSelection && result.memberships && result.selectionToken) {
-        // Multi-institute login — store memberships + selectionToken for institute picker
-        tokenStorage.setMemberships(result.memberships);
+        // Held in memory only: a reload drops the unfinished sign-in and shows the form again.
         setMemberships(result.memberships);
         setPendingSelectionToken(result.selectionToken);
         setNeedsInstituteSelection(true);
@@ -445,16 +443,22 @@ export function AuthProvider({
         throw new AuthRequestError('Session expired', 'SESSION_EXPIRED');
       }
       await applySelection(pendingSelectionToken, membershipId);
-      // Keep memberships in storage — needed by the institute switcher
-      // after page reload. Only clear the selection state.
+      // The institute switcher reads the memberships after a reload.
+      if (memberships) tokenStorage.setMemberships(memberships);
       setNeedsInstituteSelection(false);
       setPendingSelectionToken(null);
     },
-    [applySelection, pendingSelectionToken, clearAllState],
+    [applySelection, pendingSelectionToken, clearAllState, memberships, tokenStorage],
   );
 
+  const cancelInstituteSelection = React.useCallback(() => {
+    setNeedsInstituteSelection(false);
+    setPendingSelectionToken(null);
+    setMemberships(null);
+  }, []);
+
   // The selection token of a dialog re-login waiting for the person to pick an institute. Kept
-  // out of `pendingSelectionToken` so the app does not navigate to the institute picker page.
+  // out of `pendingSelectionToken`, which guarded pages treat as signed out.
   const reAuthSelectionRef = React.useRef<string | null>(null);
 
   const reAuthenticate = React.useCallback(
@@ -749,6 +753,7 @@ export function AuthProvider({
       getAccessToken,
       getRefreshToken,
       selectInstitute,
+      cancelInstituteSelection,
       switchInstitute,
       changePassword,
       notifyImpersonationEnded,
@@ -779,6 +784,7 @@ export function AuthProvider({
       getAccessToken,
       getRefreshToken,
       selectInstitute,
+      cancelInstituteSelection,
       switchInstitute,
       changePassword,
       notifyImpersonationEnded,

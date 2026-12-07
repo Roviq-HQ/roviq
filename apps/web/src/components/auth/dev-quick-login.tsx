@@ -31,8 +31,10 @@ export function DevQuickLogin() {
     try {
       await login({ username, password });
     } catch (err) {
-      setBusy(null);
       toast.error(resolveAuthErrorMessage(err, { ...errorLabels, generic: t('loginFailed') }));
+    } finally {
+      // A closed institute dialog leaves the page here, so the buttons must work again.
+      setBusy(null);
     }
   };
 

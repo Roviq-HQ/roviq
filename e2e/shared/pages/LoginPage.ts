@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 
 /**
  * Page object for the unified `/en/login` form.
@@ -30,17 +31,23 @@ export class LoginPage {
     await this.submit();
   }
 
+  /** The dialog a multi-institute person chooses an institute in, on the institute login page. */
+  instituteChoiceDialog() {
+    return this.page.getByTestId(testIds.instituteChoice.dialog);
+  }
+
+  /** One institute's row in the choice dialog, found by its display name. */
+  instituteChoice(instituteName: string) {
+    return this.instituteChoiceDialog().getByRole('button', { name: instituteName });
+  }
+
   /**
-   * Multi-institute institute-scoped users are redirected to `/select-institute`
-   * after login. Click the institute by its display name to complete the flow.
-   *
-   * Note: platform (admin) scope login uses the `adminLogin` mutation and does
-   * NOT go through institute selection — do not call this helper from the
-   * admin portal auth flow.
+   * A multi-institute person chooses an institute in a dialog on `/login` after signing in on
+   * the institute portal. Admin and reseller sign-in never asks for one.
    */
   async selectInstitute(instituteName: string) {
-    await this.page.waitForURL(/\/select-institute/, { timeout: 15_000 });
-    await this.page.locator(`[data-institute-name="${instituteName}"]`).click();
+    await expect(this.instituteChoiceDialog()).toBeVisible({ timeout: 15_000 });
+    await this.instituteChoice(instituteName).click();
   }
 
   async expectRedirectToDashboard() {

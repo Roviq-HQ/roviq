@@ -5,7 +5,6 @@ import { useAuth } from './auth-context';
 
 interface ProtectedRouteProps {
   loginPath?: string;
-  selectInstitutePath?: string;
   /** Where an account that must change its password is sent; every other page is withheld. */
   changePasswordPath?: string;
   children: React.ReactNode;
@@ -13,25 +12,17 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({
   loginPath = '/login',
-  selectInstitutePath = '/select-institute',
   changePasswordPath = '/change-password',
   children,
 }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, needsInstituteSelection, mustChangePassword } = useAuth();
+  const { isAuthenticated, isLoading, mustChangePassword } = useAuth();
 
   React.useEffect(() => {
     if (isLoading) return;
 
-    const currentPath = window.location.pathname + window.location.search;
-    const returnUrl = encodeURIComponent(currentPath);
-
-    if (needsInstituteSelection) {
-      // Preserve the requested page through institute selection.
-      window.location.href = `${selectInstitutePath}?returnUrl=${returnUrl}`;
-      return;
-    }
-
+    // A person still choosing an institute is not signed in yet: the choice is made on the login page.
     if (!isAuthenticated) {
+      const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
       window.location.href = `${loginPath}?returnUrl=${returnUrl}`;
       return;
     }
@@ -39,15 +30,7 @@ export function ProtectedRoute({
     if (mustChangePassword) {
       window.location.href = changePasswordPath;
     }
-  }, [
-    isAuthenticated,
-    isLoading,
-    needsInstituteSelection,
-    mustChangePassword,
-    loginPath,
-    selectInstitutePath,
-    changePasswordPath,
-  ]);
+  }, [isAuthenticated, isLoading, mustChangePassword, loginPath, changePasswordPath]);
 
   if (isLoading) {
     return (
@@ -58,7 +41,7 @@ export function ProtectedRoute({
   }
 
   // Nothing under the route renders, so no page query fires for these sessions.
-  if (!isAuthenticated || needsInstituteSelection || mustChangePassword) {
+  if (!isAuthenticated || mustChangePassword) {
     return null;
   }
 
