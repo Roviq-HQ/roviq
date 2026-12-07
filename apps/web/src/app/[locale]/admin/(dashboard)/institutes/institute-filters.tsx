@@ -10,15 +10,17 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  useDebounce,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { useTypedFilter } from '@web/hooks/use-typed-filter';
 import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { parseAsIsoDate, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { InstituteGroupCombobox } from './_components/institute-group-combobox';
 import { ResellerCombobox } from './_components/reseller-combobox';
+
+const BOARDS = ['cbse', 'bseh', 'rbse', 'icse'] as const;
 
 const filterParsers = {
   search: parseAsString,
@@ -33,20 +35,45 @@ const filterParsers = {
   createdBefore: parseAsIsoDate,
 };
 
-export function useInstituteFilters() {
-  return useQueryStates(filterParsers);
+const CHOICES = ['status', 'type', 'board'] as const;
+
+function known<T extends string>(values: readonly T[], value: string | null): T | null {
+  return values.find((known) => known === value) ?? null;
 }
-const BOARDS = ['cbse', 'bseh', 'rbse', 'icse'] as const;
+
+/**
+ * The filters in the link. A status, type or board the list does not offer is dropped from the
+ * filters and taken out of the link, so it is neither sent nor shared on.
+ */
+export function useInstituteFilters() {
+  const [linked, setFilters] = useQueryStates(filterParsers);
+  const filters = React.useMemo(
+    () => ({
+      ...linked,
+      status: known(INSTITUTE_STATUS_VALUES, linked.status),
+      type: known(INSTITUTE_TYPE_VALUES, linked.type),
+      board: known(BOARDS, linked.board),
+    }),
+    [linked],
+  );
+  React.useEffect(() => {
+    const drop: Partial<Record<(typeof CHOICES)[number], null>> = {};
+    for (const key of CHOICES) if (linked[key] !== null && filters[key] === null) drop[key] = null;
+    if (Object.keys(drop).length > 0) void setFilters(drop);
+  }, [linked, filters, setFilters]);
+  return [filters, setFilters] as const;
+}
 
 export function InstituteFilters() {
   const t = useTranslations('adminInstitutes');
   const [filters, setFilters] = useInstituteFilters();
-  const [searchInput, setSearchInput] = React.useState(filters.search ?? '');
-  const debouncedSearch = useDebounce(searchInput, 300);
-
-  React.useEffect(() => {
-    setFilters({ search: debouncedSearch || null });
-  }, [debouncedSearch, setFilters]);
+  const [searchInput, setSearchInput] = useTypedFilter(filters.search, (value) =>
+    setFilters({ search: value }),
+  );
+  const [state, setState] = useTypedFilter(filters.state, (value) => setFilters({ state: value }));
+  const [district, setDistrict] = useTypedFilter(filters.district, (value) =>
+    setFilters({ district: value }),
+  );
 
   const hasFilters = Object.values(filters).some(Boolean);
 
@@ -64,7 +91,7 @@ export function InstituteFilters() {
 
       <Select
         value={filters.status ?? '__all__'}
-        onValueChange={(v) => setFilters({ status: v === '__all__' ? null : v })}
+        onValueChange={(v) => setFilters({ status: known(INSTITUTE_STATUS_VALUES, v) })}
       >
         <SelectTrigger className="w-[160px]" aria-label={t('filters.allStatuses')}>
           <SelectValue placeholder={t('filters.allStatuses')} />
@@ -81,7 +108,7 @@ export function InstituteFilters() {
 
       <Select
         value={filters.type ?? '__all__'}
-        onValueChange={(v) => setFilters({ type: v === '__all__' ? null : v })}
+        onValueChange={(v) => setFilters({ type: known(INSTITUTE_TYPE_VALUES, v) })}
       >
         <SelectTrigger className="w-[140px]" aria-label={t('filters.allTypes')}>
           <SelectValue placeholder={t('filters.allTypes')} />
@@ -98,7 +125,7 @@ export function InstituteFilters() {
 
       <Select
         value={filters.board ?? '__all__'}
-        onValueChange={(v) => setFilters({ board: v === '__all__' ? null : v })}
+        onValueChange={(v) => setFilters({ board: known(BOARDS, v) })}
       >
         <SelectTrigger className="w-[130px]" aria-label={t('filters.allBoards')}>
           <SelectValue placeholder={t('filters.allBoards')} />
@@ -117,6 +144,7 @@ export function InstituteFilters() {
         <ResellerCombobox
           value={filters.resellerId}
           onChange={(v) => setFilters({ resellerId: v })}
+          preselectSystem={false}
           placeholder={t('filters.allResellers')}
           data-testid={testIds.adminInstitutes.filterReseller}
         />
@@ -132,16 +160,16 @@ export function InstituteFilters() {
       </div>
 
       <Input
-        value={filters.state ?? ''}
-        onChange={(e) => setFilters({ state: e.target.value || null })}
+        value={state}
+        onChange={(e) => setState(e.target.value)}
         placeholder={t('filters.state')}
         className="w-[140px]"
         aria-label={t('filters.state')}
       />
 
       <Input
-        value={filters.district ?? ''}
-        onChange={(e) => setFilters({ district: e.target.value || null })}
+        value={district}
+        onChange={(e) => setDistrict(e.target.value)}
         placeholder={t('filters.district')}
         className="w-[140px]"
         aria-label={t('filters.district')}
