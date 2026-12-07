@@ -73,7 +73,7 @@ export class BillingNotificationController {
     private readonly dispatcher: NotificationDispatcher,
   ) {}
 
-  @EventPattern('BILLING.subscription.*', {
+  @EventPattern<string>('BILLING.subscription.*', {
     stream: 'BILLING',
     durable: 'notification-billing-subscription',
   })
@@ -98,7 +98,7 @@ export class BillingNotificationController {
     await this.notify(kind, details, admins, null, ctx, data.suspendsAt ?? null);
   }
 
-  @EventPattern('BILLING.webhook.*', {
+  @EventPattern<string>('BILLING.webhook.*', {
     stream: 'BILLING',
     durable: 'notification-billing-webhook',
   })

@@ -22,7 +22,7 @@ export class LeaveListener {
     private readonly recipients: RecipientResolver,
   ) {}
 
-  @EventPattern(NOTIFICATION_SUBJECTS.LEAVE_DECIDED, {
+  @EventPattern<string>(NOTIFICATION_SUBJECTS.LEAVE_DECIDED, {
     stream: 'NOTIFICATION',
     durable: 'notification-leave',
   })

@@ -54,6 +54,8 @@ export const readFieldMiddleware: FieldMiddleware<
   Record<string, unknown>,
   unknown
 > = async ({ source, context, info }, next) => {
+  // Without the field's name nothing can be checked, so nothing is shown.
+  if (!info) return null;
   const linkedStudent = info.parentType.name === 'GuardianLinkedStudentModel';
   const linkedFields: Readonly<Record<string, string>> = {
     studentProfileId: 'id',

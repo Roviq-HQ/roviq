@@ -19,7 +19,7 @@ export class AttendanceListener {
     private readonly recipients: RecipientResolver,
   ) {}
 
-  @EventPattern(NOTIFICATION_SUBJECTS.ATTENDANCE_ABSENT, {
+  @EventPattern<string>(NOTIFICATION_SUBJECTS.ATTENDANCE_ABSENT, {
     stream: 'NOTIFICATION',
     durable: 'notification-attendance',
   })

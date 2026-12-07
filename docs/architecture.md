@@ -133,7 +133,7 @@ reads the same value. Tenant context and audit consumers use this request value.
 
 | Layer     | Technology                                                 |
 | --------- | ---------------------------------------------------------- |
-| Backend   | NestJS 11, GraphQL (Apollo Server 5), Drizzle ORM v1       |
+| Backend   | NestJS 12, GraphQL (Apollo Server 5), Drizzle ORM v1       |
 | Frontend  | Next.js 16 (App Router, Turbopack), React 19               |
 | UI        | Tailwind CSS v4, shadcn/ui, Radix UI, next-intl, date-fns  |
 | Auth      | JWT (argon2id), Passport, @casl/ability                    |

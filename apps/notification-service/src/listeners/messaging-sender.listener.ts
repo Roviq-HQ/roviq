@@ -21,7 +21,7 @@ export class MessagingSenderListener {
     private readonly usage: SenderUsageRepository,
   ) {}
 
-  @EventPattern(EVENT_PATTERNS.NOTIFICATION.MESSAGING_SENDER_USAGE_REACHED, {
+  @EventPattern<string>(EVENT_PATTERNS.NOTIFICATION.MESSAGING_SENDER_USAGE_REACHED, {
     stream: 'NOTIFICATION',
     durable: 'notification-messaging-sender',
   })

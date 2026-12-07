@@ -285,14 +285,14 @@
     }
   },
   "instituteSettings.config.optimalStrength": {
-    "reviewedReason": "Reviewed: only the hard-maximum rule and a missing section changed; the warning at the optimal is the same",
+    "reviewedReason": "only the decorator's type argument changed for NestJS 12; behaviour unchanged",
     "targets": {
       "apps/api-gateway/src/institute/student/repositories/admit-student.ts#admitStudent": "6956a36b934376c3",
       "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockSectionForPlacement": "37ca1a64a2a1d924",
       "apps/api-gateway/src/institute/student/repositories/section-strength.ts#lockStudentSections": "f4a41d4fe6a7c2f9",
       "apps/api-gateway/src/institute/student/section-norms.ts#sectionCapacityWarning": "8674a3b46ed2f6e6",
       "apps/api-gateway/src/institute/student/student-academic.service.ts#StudentAcademicService.enroll": "f7572855e4b27843",
-      "apps/notification-service/src/listeners/section.listener.ts#SectionListener.handleCapacityWarning": "d6576d020dd30c7a",
+      "apps/notification-service/src/listeners/section.listener.ts#SectionListener.handleCapacityWarning": "3920b919553a6bf0",
       "apps/notification-service/src/repositories/recipient-read.drizzle-repository.ts#RecipientReadDrizzleRepository.findSectionCapacityAudience": "7efc3493fcf23280"
     }
   },

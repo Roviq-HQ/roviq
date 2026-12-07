@@ -29,7 +29,7 @@ export class UserListener {
     private readonly portals: Portals,
   ) {}
 
-  @EventPattern(NOTIFICATION_SUBJECTS.USER_CREATED, {
+  @EventPattern<string>(NOTIFICATION_SUBJECTS.USER_CREATED, {
     stream: 'NOTIFICATION',
     durable: 'notification-user-created',
   })

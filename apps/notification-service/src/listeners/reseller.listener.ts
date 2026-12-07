@@ -27,7 +27,10 @@ export class ResellerListener {
     private readonly names: RecipientReadRepository,
   ) {}
 
-  @EventPattern(SUBJECT, { stream: 'NOTIFICATION', durable: 'notification-reseller-deleted' })
+  @EventPattern<string>(SUBJECT, {
+    stream: 'NOTIFICATION',
+    durable: 'notification-reseller-deleted',
+  })
   async handleDeleted(@Payload() data: unknown, @Ctx() ctx: JetStreamContext): Promise<void> {
     const event = eventPayloadSchemas[SUBJECT].parse(data);
     const { tenantId, resellerId, resellerName, deletedAt, adminMembershipIds } = event;

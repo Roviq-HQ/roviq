@@ -23,7 +23,7 @@ export class SectionListener {
     private readonly recipients: RecipientResolver,
   ) {}
 
-  @EventPattern(NOTIFICATION_SUBJECTS.SECTION_CAPACITY_WARNING, {
+  @EventPattern<string>(NOTIFICATION_SUBJECTS.SECTION_CAPACITY_WARNING, {
     stream: 'NOTIFICATION',
     durable: 'notification-section',
   })

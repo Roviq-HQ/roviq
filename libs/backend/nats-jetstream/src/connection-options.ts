@@ -22,9 +22,9 @@ import type { ConnectionOptions } from '@nats-io/nats-core';
  * - `reconnectTimeWait`: 1s between attempts — snappy enough for local dev,
  *   gentle enough for prod.
  */
-export const RESILIENT_NATS_OPTIONS: Partial<ConnectionOptions> = {
+export const RESILIENT_NATS_OPTIONS = {
   waitOnFirstConnect: true,
   reconnect: true,
   maxReconnectAttempts: -1,
   reconnectTimeWait: 1000,
-};
+} satisfies Partial<ConnectionOptions>;

@@ -52,7 +52,7 @@ export class AuthListener {
 
   constructor(private readonly dispatcher: NotificationDispatcher) {}
 
-  @EventPattern(NOTIFICATION_SUBJECTS.AUTH_SECURITY, {
+  @EventPattern<string>(NOTIFICATION_SUBJECTS.AUTH_SECURITY, {
     stream: 'NOTIFICATION',
     durable: 'notification-auth',
   })

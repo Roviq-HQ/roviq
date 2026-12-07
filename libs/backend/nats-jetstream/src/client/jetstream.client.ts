@@ -1,10 +1,8 @@
 import type { JetStreamClient as NatsJetStreamClient, PubAck } from '@nats-io/jetstream';
 import { jetstream } from '@nats-io/jetstream';
-import type { NatsConnection } from '@nats-io/nats-core';
 import { headers as natsHeaders } from '@nats-io/nats-core';
-import { connect } from '@nats-io/transport-node';
 import { Logger } from '@nestjs/common';
-import type { ReadPacket } from '@nestjs/microservices';
+import type { NatsOptions, ReadPacket } from '@nestjs/microservices';
 import { ClientNats } from '@nestjs/microservices';
 import { requestContext } from '@roviq/request-context';
 import { Observable, ReplaySubject } from 'rxjs';
@@ -26,17 +24,13 @@ export class JetStreamClient extends ClientNats {
   private jsClient!: NatsJetStreamClient;
 
   /**
-   * Override to use @nats-io/transport-node (v3) instead of the
-   * `nats` (v2) package that ClientNats uses via require('nats').
-   * This is required because @nats-io/jetstream v3 expects a v3 NatsConnection.
+   * Nest's client connects with these options: the resilient defaults, the caller's own, and a
+   * user and password taken from the server URL.
    */
-  override createClient(): Promise<NatsConnection> {
-    const options = this.options ?? {};
-    return connect({
-      servers: 'nats://localhost:4222',
+  constructor(options: Required<NatsOptions>['options'] = {}) {
+    super({
       ...RESILIENT_NATS_OPTIONS,
       ...options,
-      // A URL may carry the service's user and password; the client takes them as options.
       ...(options.servers && natsServerOptions(options.servers)),
     });
   }
