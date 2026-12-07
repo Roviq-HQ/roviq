@@ -24,18 +24,16 @@ describe('i18n search (real PostgreSQL)', () => {
     );
     expect(result.rows).toEqual([{ matches: true }]);
   });
-  it.each([
-    'zz',
-    'ta',
-    '%Lab',
-    "' OR true --",
-  ])('does not match locale keys or interpret patterns: %s', async (query) => {
-    const db = drizzle({ client: pool });
-    const result = await db.execute<{ matches: boolean }>(
-      sql`SELECT ${i18nNameSearch(sql`${JSON.stringify(name)}::jsonb`, query)} AS matches`,
-    );
-    expect(result.rows).toEqual([{ matches: false }]);
-  });
+  it.each(['zz', 'ta', '%Lab', "' OR true --"])(
+    'does not match locale keys or interpret patterns: %s',
+    async (query) => {
+      const db = drizzle({ client: pool });
+      const result = await db.execute<{ matches: boolean }>(
+        sql`SELECT ${i18nNameSearch(sql`${JSON.stringify(name)}::jsonb`, query)} AS matches`,
+      );
+      expect(result.rows).toEqual([{ matches: false }]);
+    },
+  );
   it('matches an exact translation in the requested locale', async () => {
     const db = drizzle({ client: pool });
     const column = sql`${JSON.stringify(name)}::jsonb`;

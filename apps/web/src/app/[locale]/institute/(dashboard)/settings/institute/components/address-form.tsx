@@ -74,7 +74,7 @@ async function lookupPincode(
     if (!res.ok) return null;
     const payload = (await res.json()) as PincodeApiResponse[];
     const first = payload[0];
-    if (!first || first.Status !== 'Success' || !first.PostOffice?.length) {
+    if (first?.Status !== 'Success' || !first.PostOffice?.length) {
       return null;
     }
     const office = first.PostOffice[0];

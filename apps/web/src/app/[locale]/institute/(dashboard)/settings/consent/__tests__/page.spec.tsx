@@ -142,17 +142,22 @@ describe('consent page and the privacy notice', () => {
   it.each([
     ['en', 'Asha Rao'],
     ['hi', 'Asha Rao'],
-  ] as const)('shows the notice in %s and sends the id of the text shown', async (locale, child) => {
-    renderPage([notice(1), grantMock(`v1-${locale}`)], locale);
-    await userEvent.click(await toggle(PURPOSE));
-    const dialog = within(await screen.findByTestId(instituteConsent.grantDialog));
-    expect(dialog.getByTestId(instituteConsent.grantNotice)).toHaveTextContent(`text 1 ${locale}`);
-    expect(dialog.getByText(new RegExp(child))).toBeInTheDocument();
-    expect(toast.success).not.toHaveBeenCalled();
-    await userEvent.click(dialog.getByTestId(instituteConsent.grantConfirm));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-    expect(screen.queryByTestId(instituteConsent.grantDialog)).not.toBeInTheDocument();
-  });
+  ] as const)(
+    'shows the notice in %s and sends the id of the text shown',
+    async (locale, child) => {
+      renderPage([notice(1), grantMock(`v1-${locale}`)], locale);
+      await userEvent.click(await toggle(PURPOSE));
+      const dialog = within(await screen.findByTestId(instituteConsent.grantDialog));
+      expect(dialog.getByTestId(instituteConsent.grantNotice)).toHaveTextContent(
+        `text 1 ${locale}`,
+      );
+      expect(dialog.getByText(new RegExp(child))).toBeInTheDocument();
+      expect(toast.success).not.toHaveBeenCalled();
+      await userEvent.click(dialog.getByTestId(instituteConsent.grantConfirm));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId(instituteConsent.grantDialog)).not.toBeInTheDocument();
+    },
+  );
 
   it('sends nothing when the guardian cancels', async () => {
     renderPage([notice(1)]);
@@ -191,24 +196,24 @@ describe('consent page and the privacy notice', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Consent granted'));
   });
 
-  it.each([
-    'PRIVACY_NOTICE_OUTDATED',
-    'PRIVACY_NOTICE_NOT_PUBLISHED',
-  ])('says the consent was not given when the new notice cannot be loaded after %s', async (code) => {
-    renderPage([
-      notice(1, 1),
-      grantMock('v1-en', code),
-      { request: { query: ACTIVE_PRIVACY_NOTICE }, error: new Error('offline') },
-    ]);
-    await userEvent.click(await toggle(PURPOSE));
-    await userEvent.click(await screen.findByTestId(instituteConsent.grantConfirm));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not grant consent'));
-    expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(toast.success).not.toHaveBeenCalled();
-    expect(screen.queryByTestId(instituteConsent.noticeChanged)).not.toBeInTheDocument();
-    // What was on the page stays, so the guardian can read it and try again.
-    expect(screen.getByTestId(instituteConsent.title)).toBeInTheDocument();
-  });
+  it.each(['PRIVACY_NOTICE_OUTDATED', 'PRIVACY_NOTICE_NOT_PUBLISHED'])(
+    'says the consent was not given when the new notice cannot be loaded after %s',
+    async (code) => {
+      renderPage([
+        notice(1, 1),
+        grantMock('v1-en', code),
+        { request: { query: ACTIVE_PRIVACY_NOTICE }, error: new Error('offline') },
+      ]);
+      await userEvent.click(await toggle(PURPOSE));
+      await userEvent.click(await screen.findByTestId(instituteConsent.grantConfirm));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not grant consent'));
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(screen.queryByTestId(instituteConsent.noticeChanged)).not.toBeInTheDocument();
+      // What was on the page stays, so the guardian can read it and try again.
+      expect(screen.getByTestId(instituteConsent.title)).toBeInTheDocument();
+    },
+  );
 
   it('closes the dialog and says so when no notice is published any more', async () => {
     renderPage([notice(1, 1), grantMock('v1-en', 'PRIVACY_NOTICE_NOT_PUBLISHED'), notice(null)]);

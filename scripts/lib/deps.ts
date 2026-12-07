@@ -50,11 +50,24 @@ export function parseMajor(version: string): number | null {
   return match ? Number.parseInt(match[1], 10) : null;
 }
 
+function parseMinor(version: string): number | null {
+  const match = version.match(/^\D*\d+\.(\d+)/);
+  return match ? Number.parseInt(match[1], 10) : null;
+}
+
+/**
+ * A breaking release by semver: a higher major, or below 1.0 a higher minor (`0.1` to `0.3`
+ * may break, which a caret range also assumes).
+ */
 export function isMajorBump(from: string, to: string): boolean {
   const fromMajor = parseMajor(from);
   const toMajor = parseMajor(to);
   if (fromMajor === null || toMajor === null) return false;
-  return toMajor > fromMajor;
+  if (toMajor > fromMajor) return true;
+  if (fromMajor !== 0 || toMajor !== 0) return false;
+  const fromMinor = parseMinor(from);
+  const toMinor = parseMinor(to);
+  return fromMinor !== null && toMinor !== null && toMinor > fromMinor;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -168,10 +181,18 @@ export function normalizeRepoUrl(meta: NpmPackageMeta | null): string | null {
 export function getOutdated(): Record<string, OutdatedEntry> {
   // pnpm outdated exits 1 when packages are outdated — stdout still has the JSON.
   const result = run('pnpm', ['outdated', '--format', 'json']);
-  const raw = result.stdout.trim();
-  if (!raw) return {};
+  return parseOutdated(result.stdout);
+}
+
+/** pnpm prints its warnings (a slow registry answer) to stdout, before the JSON. */
+export function parseOutdated(stdout: string): Record<string, OutdatedEntry> {
+  const start = stdout.search(/^\{/m);
+  if (start === -1) {
+    if (stdout.trim() === '') return {};
+    throw new Error(`pnpm outdated printed no JSON object: ${stdout.trim().slice(0, 200)}`);
+  }
   try {
-    return JSON.parse(raw) as Record<string, OutdatedEntry>;
+    return JSON.parse(stdout.slice(start)) as Record<string, OutdatedEntry>;
   } catch (err) {
     throw new Error(`Failed to parse pnpm outdated output as JSON: ${(err as Error).message}`);
   }

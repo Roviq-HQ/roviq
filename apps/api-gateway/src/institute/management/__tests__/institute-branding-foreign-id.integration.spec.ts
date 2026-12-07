@@ -96,27 +96,28 @@ describe('updateInstituteBranding: uploads of another institute (ROV-293)', () =
     await result?.close();
   });
 
-  it.each(
-    BRANDING_IMAGES.map(({ column }) => [column]),
-  )('should refuse %s of another institute and change neither institute', async (column) => {
-    const fileId = foreignFiles.get(column);
-    assert(fileId);
-    const before = {
-      own: await brandingOf(instA.tenantId),
-      other: await brandingOf(instB.tenantId),
-      files: await fileRows(),
-    };
+  it.each(BRANDING_IMAGES.map(({ column }) => [column]))(
+    'should refuse %s of another institute and change neither institute',
+    async (column) => {
+      const fileId = foreignFiles.get(column);
+      assert(fileId);
+      const before = {
+        own: await brandingOf(instA.tenantId),
+        other: await brandingOf(instB.tenantId),
+        files: await fileRows(),
+      };
 
-    const res = await request<{ updateInstituteBranding: { id: string } }>({
-      query: UPDATE_BRANDING,
-      variables: { input: { [column]: fileId } },
-      token: tokenA,
-    });
+      const res = await request<{ updateInstituteBranding: { id: string } }>({
+        query: UPDATE_BRANDING,
+        variables: { input: { [column]: fileId } },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.FILE_NOT_FOUND);
-    expect(res.data).toBeNull();
-    expect(await fileRows()).toEqual(before.files);
-    expect(await brandingOf(instB.tenantId)).toEqual(before.other);
-    expect(await brandingOf(instA.tenantId)).toEqual(before.own);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.FILE_NOT_FOUND);
+      expect(res.data).toBeNull();
+      expect(await fileRows()).toEqual(before.files);
+      expect(await brandingOf(instB.tenantId)).toEqual(before.other);
+      expect(await brandingOf(instA.tenantId)).toEqual(before.own);
+    },
+  );
 });

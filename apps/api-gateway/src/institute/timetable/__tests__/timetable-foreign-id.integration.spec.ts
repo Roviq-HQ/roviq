@@ -640,9 +640,12 @@ describe('timetable: another institute id (ROV-293)', () => {
     it.each([
       ['sectionId', () => ({ sectionId: b.sectionId })],
       ['timetableId', () => ({ sectionId: a.sectionId, timetableId: b.timetableId })],
-    ] as const)('sectionTimetablePdf should refuse %s of another institute and store nothing', async (_field, variables) => {
-      await refusesAndWritesNothing(SECTION_PDF, variables(), ErrorCode.TIMETABLE_NOT_FOUND);
-    });
+    ] as const)(
+      'sectionTimetablePdf should refuse %s of another institute and store nothing',
+      async (_field, variables) => {
+        await refusesAndWritesNothing(SECTION_PDF, variables(), ErrorCode.TIMETABLE_NOT_FOUND);
+      },
+    );
 
     it('sectionTimetablePdf should render its own section', async () => {
       const data = await query<{ sectionTimetablePdf: string }>(SECTION_PDF, {
@@ -692,13 +695,16 @@ describe('timetable: another institute id (ROV-293)', () => {
     it.each([
       ['a section of another institute', () => b.sectionId],
       ['a section that does not exist', () => randomUUID()],
-    ] as const)('timetableDaySchedule should refuse %s and store nothing', async (_what, sectionId) => {
-      await refusesAndWritesNothing(
-        DAY_SCHEDULE,
-        { sectionId: sectionId() },
-        ErrorCode.SECTION_NOT_FOUND,
-      );
-    });
+    ] as const)(
+      'timetableDaySchedule should refuse %s and store nothing',
+      async (_what, sectionId) => {
+        await refusesAndWritesNothing(
+          DAY_SCHEDULE,
+          { sectionId: sectionId() },
+          ErrorCode.SECTION_NOT_FOUND,
+        );
+      },
+    );
 
     it('timetableDaySchedule should show its own section', async () => {
       expect(await query(DAY_SCHEDULE, { sectionId: a.sectionId })).toEqual({
@@ -776,14 +782,17 @@ describe('timetable: another institute id (ROV-293)', () => {
         () => ({ academicYearId: a.yearId, sectionIds: [a.sectionId, b.sectionId] }),
         ErrorCode.SECTION_NOT_FOUND,
       ],
-    ] as const)('should refuse %s of another institute and write nothing', async (_field, variables, code) => {
-      // A name of its own each time: a create that wrongly succeeds keeps the name taken.
-      await refusesAndWritesNothing(
-        CREATE,
-        { ...variables(), name: { en: `Winter ${randomUUID().slice(0, 8)}` } },
-        code,
-      );
-    });
+    ] as const)(
+      'should refuse %s of another institute and write nothing',
+      async (_field, variables, code) => {
+        // A name of its own each time: a create that wrongly succeeds keeps the name taken.
+        await refusesAndWritesNothing(
+          CREATE,
+          { ...variables(), name: { en: `Winter ${randomUUID().slice(0, 8)}` } },
+          code,
+        );
+      },
+    );
   });
 
   it.each([
@@ -792,25 +801,34 @@ describe('timetable: another institute id (ROV-293)', () => {
     ['deactivateTimetable', status('deactivateTimetable'), () => b.timetableId],
     ['archiveTimetable', status('archiveTimetable'), () => b.timetableId],
     ['addTimetablePeriod', ADD_PERIOD, () => b.timetableId],
-  ] as const)('%s should refuse a timetable of another institute and change neither institute', async (operation, source, id) => {
-    const variables = operation === 'addTimetablePeriod' ? { timetableId: id() } : { id: id() };
-    await refusesAndWritesNothing(source, variables, ErrorCode.TIMETABLE_NOT_FOUND);
-  });
+  ] as const)(
+    '%s should refuse a timetable of another institute and change neither institute',
+    async (operation, source, id) => {
+      const variables = operation === 'addTimetablePeriod' ? { timetableId: id() } : { id: id() };
+      await refusesAndWritesNothing(source, variables, ErrorCode.TIMETABLE_NOT_FOUND);
+    },
+  );
 
   // The generic NOT_FOUND of `softDelete`, as for a timetable that does not exist.
   it.each([
     ['alone', () => [b.spareTimetableId]],
     ['after its own', () => [a.spareTimetableId, b.spareTimetableId]],
-  ] as const)('deleteTimetable should refuse a timetable of another institute %s and delete nothing', async (_case, ids) => {
-    await refusesAndWritesNothing(DELETE, { ids: ids() }, ErrorCode.TIMETABLE_NOT_FOUND);
-  });
+  ] as const)(
+    'deleteTimetable should refuse a timetable of another institute %s and delete nothing',
+    async (_case, ids) => {
+      await refusesAndWritesNothing(DELETE, { ids: ids() }, ErrorCode.TIMETABLE_NOT_FOUND);
+    },
+  );
 
   it.each([
     ['alone', () => [b.deletedTimetableId]],
     ['after its own', () => [a.deletedTimetableId, b.deletedTimetableId]],
-  ] as const)('restoreTimetable should refuse a timetable of another institute %s and restore nothing', async (_case, ids) => {
-    await refusesAndWritesNothing(RESTORE, { ids: ids() }, ErrorCode.TIMETABLE_NOT_FOUND);
-  });
+  ] as const)(
+    'restoreTimetable should refuse a timetable of another institute %s and restore nothing',
+    async (_case, ids) => {
+      await refusesAndWritesNothing(RESTORE, { ids: ids() }, ErrorCode.TIMETABLE_NOT_FOUND);
+    },
+  );
 
   describe('covered sections', () => {
     it('addTimetableSection should add its own section to its own timetable', async () => {
@@ -884,24 +902,30 @@ describe('timetable: another institute id (ROV-293)', () => {
       ['updateTimetablePeriod', UPDATE_PERIOD, ErrorCode.TIMETABLE_PERIOD_NOT_FOUND],
       // The generic NOT_FOUND of `softDelete`, as for a period that does not exist.
       ['removeTimetablePeriod', REMOVE_PERIOD, ErrorCode.NOT_FOUND],
-    ] as const)('%s should refuse a period of another institute and write nothing', async (_operation, source, code) => {
-      await refusesAndWritesNothing(
-        source,
-        { timetableId: a.timetableId, periodId: b.periodId },
-        code,
-      );
-    });
+    ] as const)(
+      '%s should refuse a period of another institute and write nothing',
+      async (_operation, source, code) => {
+        await refusesAndWritesNothing(
+          source,
+          { timetableId: a.timetableId, periodId: b.periodId },
+          code,
+        );
+      },
+    );
 
     it.each([
       ['updateTimetablePeriod', UPDATE_PERIOD],
       ['removeTimetablePeriod', REMOVE_PERIOD],
-    ] as const)('%s should refuse a timetable of another institute and write nothing', async (_operation, source) => {
-      await refusesAndWritesNothing(
-        source,
-        { timetableId: b.timetableId, periodId: a.periodId },
-        ErrorCode.TIMETABLE_NOT_FOUND,
-      );
-    });
+    ] as const)(
+      '%s should refuse a timetable of another institute and write nothing',
+      async (_operation, source) => {
+        await refusesAndWritesNothing(
+          source,
+          { timetableId: b.timetableId, periodId: a.periodId },
+          ErrorCode.TIMETABLE_NOT_FOUND,
+        );
+      },
+    );
   });
 
   describe('entries', () => {
@@ -987,9 +1011,12 @@ describe('timetable: another institute id (ROV-293)', () => {
           ]),
         ErrorCode.MEMBERSHIP_NOT_FOUND,
       ],
-    ] as const)('assignTimetableEntry should refuse %s of another institute and write nothing', async (_field, input, code) => {
-      await refusesAndWritesNothing(ASSIGN, { input: input() }, code);
-    });
+    ] as const)(
+      'assignTimetableEntry should refuse %s of another institute and write nothing',
+      async (_field, input, code) => {
+        await refusesAndWritesNothing(ASSIGN, { input: input() }, code);
+      },
+    );
 
     it('clearTimetableEntry should clear its own cell', async () => {
       await query(CLEAR, {
@@ -1021,9 +1048,12 @@ describe('timetable: another institute id (ROV-293)', () => {
         () => clearInput({ periodId: b.periodId }),
         ErrorCode.TIMETABLE_PERIOD_NOT_FOUND,
       ],
-    ] as const)('clearTimetableEntry should refuse %s of another institute and write nothing', async (_field, input, code) => {
-      await refusesAndWritesNothing(CLEAR, { input: input() }, code);
-    });
+    ] as const)(
+      'clearTimetableEntry should refuse %s of another institute and write nothing',
+      async (_field, input, code) => {
+        await refusesAndWritesNothing(CLEAR, { input: input() }, code);
+      },
+    );
   });
 
   describe('day overrides', () => {
@@ -1094,13 +1124,16 @@ describe('timetable: another institute id (ROV-293)', () => {
         () => ({ teacherId: b.teacherId }),
         ErrorCode.MEMBERSHIP_NOT_FOUND,
       ],
-    ] as const)('createTimetableDayOverride should refuse %s of another institute and write nothing', async (_field, date, foreign, code) => {
-      await refusesAndWritesNothing(
-        CREATE_OVERRIDE,
-        { input: overrideInput({ date, ...foreign() }) },
-        code,
-      );
-    });
+    ] as const)(
+      'createTimetableDayOverride should refuse %s of another institute and write nothing',
+      async (_field, date, foreign, code) => {
+        await refusesAndWritesNothing(
+          CREATE_OVERRIDE,
+          { input: overrideInput({ date, ...foreign() }) },
+          code,
+        );
+      },
+    );
 
     it('clearTimetableDayOverride should refuse an override of another institute and change neither institute', async () => {
       await refusesAndWritesNothing(

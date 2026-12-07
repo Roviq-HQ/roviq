@@ -519,13 +519,14 @@ describe('admin messaging senders (integration)', () => {
       expect(await counts()).toEqual(before);
     });
 
-    it.each(
-      operations.slice(1, 8),
-    )('should refuse a platform role without the ability on %s', async (_name, query, vars) => {
-      const before = await counts();
-      expect(code(await gql(query, supportToken, vars))).toBe('FORBIDDEN');
-      expect(await counts()).toEqual(before);
-    });
+    it.each(operations.slice(1, 8))(
+      'should refuse a platform role without the ability on %s',
+      async (_name, query, vars) => {
+        const before = await counts();
+        expect(code(await gql(query, supportToken, vars))).toBe('FORBIDDEN');
+        expect(await counts()).toEqual(before);
+      },
+    );
 
     it('should let a read-only platform role list senders and usage', async () => {
       expect((await gql(LIST, supportToken)).errors).toBeUndefined();
@@ -933,17 +934,12 @@ describe('admin messaging senders (integration)', () => {
       ]);
     });
 
-    it.each([
-      '2031-13',
-      '2031-1',
-      '2031-00',
-      '31-10',
-      '2031-10-01',
-      '',
-      'October',
-    ])('should refuse the month %j', async (month) => {
-      expect(code(await gql(USAGE, adminToken, { month }))).toBe('VALIDATION_FAILED');
-    });
+    it.each(['2031-13', '2031-1', '2031-00', '31-10', '2031-10-01', '', 'October'])(
+      'should refuse the month %j',
+      async (month) => {
+        expect(code(await gql(USAGE, adminToken, { month }))).toBe('VALIDATION_FAILED');
+      },
+    );
   });
 
   describe('adminSmsUsage', () => {
@@ -1103,17 +1099,12 @@ describe('admin messaging senders (integration)', () => {
       );
     });
 
-    it.each([
-      '2032-13',
-      '2032-3',
-      '2032-00',
-      '32-03',
-      '2032-03-01',
-      '',
-      'March',
-    ])('should refuse the month %j', async (month) => {
-      expect(code(await gql(SMS_USAGE, adminToken, { month }))).toBe('VALIDATION_FAILED');
-    });
+    it.each(['2032-13', '2032-3', '2032-00', '32-03', '2032-03-01', '', 'March'])(
+      'should refuse the month %j',
+      async (month) => {
+        expect(code(await gql(SMS_USAGE, adminToken, { month }))).toBe('VALIDATION_FAILED');
+      },
+    );
   });
 
   describe('WhatsApp templates (ROV-333)', () => {

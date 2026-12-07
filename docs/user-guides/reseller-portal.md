@@ -61,15 +61,15 @@ Use these links or the sidebar navigation to move around the portal.
 1. On the Institutes page, click **Request New Institute**.
 2. Fill in the required fields:
 
-   | Field | Description |
-   |-------|-------------|
-   | **Institute Name** | Enter the name in English. You can also provide it in Hindi. |
-   | **Institute Code** | A unique identifier (e.g. `DPS-GBN-01`). This cannot be changed later. |
-   | **Institute Type** | Select the type -- School, Coaching, or Library. |
-   | **Structure Framework** | Choose **NEP (5+3+3+4)** or **Traditional (10+2)**. |
-   | **Board** | Select the education board -- CBSE, ICSE, BSEH, RBSE, etc. |
-   | **Departments** | Tick the academic departments offered: Pre-Primary, Primary, Upper Primary, Secondary, Senior Secondary. |
-   | **Group** | Optionally pick one of the groups your reseller account manages (trust or chain). |
+   | Field                   | Description                                                                                              |
+   | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+   | **Institute Name**      | Enter the name in English. You can also provide it in Hindi.                                             |
+   | **Institute Code**      | A unique identifier (e.g. `DPS-GBN-01`). This cannot be changed later.                                   |
+   | **Institute Type**      | Select the type -- School, Coaching, or Library.                                                         |
+   | **Structure Framework** | Choose **NEP (5+3+3+4)** or **Traditional (10+2)**.                                                      |
+   | **Board**               | Select the education board -- CBSE, ICSE, BSEH, RBSE, etc.                                               |
+   | **Departments**         | Tick the academic departments offered: Pre-Primary, Primary, Upper Primary, Secondary, Senior Secondary. |
+   | **Group**               | Optionally pick one of the groups your reseller account manages (trust or chain).                        |
 
 3. Under **Contact Details**, add at least one phone number:
    - Select the country code (+91 for India).
@@ -86,7 +86,6 @@ Use these links or the sidebar navigation to move around the portal.
 
 1. Click on any institute row in the list to open its detail page.
 2. The detail page has five tabs:
-
    - **Overview** -- Identity (name, code, type, framework), Contact (phones, emails), and Address.
    - **Academic Structure** -- Standards and sections configured for the institute.
    - **Compliance Data** -- Read-only regulatory identifiers and board affiliations.
@@ -189,11 +188,11 @@ Configure how you accept payments from institutes.
 2. Click **Add Gateway**.
 3. Select the gateway type and fill in the required credentials:
 
-   | Gateway | Fields |
-   |---------|--------|
+   | Gateway        | Fields                            |
+   | -------------- | --------------------------------- |
    | **UPI_DIRECT** | VPA (UPI ID, e.g. `business@upi`) |
-   | **RAZORPAY** | Key ID, Key Secret |
-   | **CASHFREE** | (Follow the on-screen fields) |
+   | **RAZORPAY**   | Key ID, Key Secret                |
+   | **CASHFREE**   | (Follow the on-screen fields)     |
 
 4. Click **Save**.
 
@@ -237,11 +236,11 @@ The Team page (`/reseller/team`) lists the people from your organisation who can
 
 ### Roles
 
-| Role | Can do |
-|---|---|
-| Reseller admin | Manage institutes, billing and the team. |
+| Role             | Can do                                                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reseller admin   | Manage institutes, billing and the team.                                                                                                                                                                                                                                        |
 | Reseller support | See institutes, institute groups, institute statistics, their users, the billing dashboard, subscriptions and invoices; view as institute users **in view-only mode**; manage Support and Viewer members. No payment gateways, plans, payments, audit logs or reseller profile. |
-| Reseller viewer | See institutes, institute groups, institute statistics, the billing dashboard, subscriptions and invoices. No team, users, audit logs, payment gateways or reseller profile; under **Settings** only **Sessions**. |
+| Reseller viewer  | See institutes, institute groups, institute statistics, the billing dashboard, subscriptions and invoices. No team, users, audit logs, payment gateways or reseller profile; under **Settings** only **Sessions**.                                                              |
 
 You can give roles up to your own, and never above your organisation's plan tier. You cannot change members who hold a role above yours, and you cannot change your own role or status.
 

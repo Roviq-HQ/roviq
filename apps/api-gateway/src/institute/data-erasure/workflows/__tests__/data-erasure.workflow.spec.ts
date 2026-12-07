@@ -130,13 +130,12 @@ describe('eraseStudentData', () => {
     expect(activities.failErasure).toHaveBeenCalledExactlyOnceWith(INPUT, 'NOT_COMPLETED');
   });
 
-  it.each([
-    'eraseItem',
-    'purgeErasedFiles',
-    'storeErasureResult',
-  ] as const)('should end as failed, so it can be run again, when it is cancelled in %s', async (step) => {
-    activities[step].mockRejectedValue(new CancelledFailure('cancelled'));
-    await expect(eraseStudentData(INPUT)).rejects.toThrow('cancelled');
-    expect(activities.failErasure).toHaveBeenCalledExactlyOnceWith(INPUT, 'ERASE_FAILED');
-  });
+  it.each(['eraseItem', 'purgeErasedFiles', 'storeErasureResult'] as const)(
+    'should end as failed, so it can be run again, when it is cancelled in %s',
+    async (step) => {
+      activities[step].mockRejectedValue(new CancelledFailure('cancelled'));
+      await expect(eraseStudentData(INPUT)).rejects.toThrow('cancelled');
+      expect(activities.failErasure).toHaveBeenCalledExactlyOnceWith(INPUT, 'ERASE_FAILED');
+    },
+  );
 });

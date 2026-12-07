@@ -87,34 +87,34 @@ A test counts only if it attempts the forbidden action and expects a refusal. A 
 
 `DB` = `libs/database/src/__tests__/auth-invariants-db.integration.spec.ts` (rules enforced in the database), `RLS` = `libs/database/src/__tests__/security-invariants.integration.spec.ts`, `E2E` = `e2e/api-gateway-e2e/src/security-invariants.api-e2e.spec.ts`.
 
-| # | Invariant | Enforced by | Proven by |
-|---|---|---|---|
-| 1 | `roviq_pooler` cannot query without `SET LOCAL ROLE` | GRANTs | RLS 1 |
-| 2 | `roviq_app` cannot read `platform_memberships` | GRANTs | RLS 2 |
-| 3 | `roviq_app` cannot read `reseller_memberships` | GRANTs | RLS 3 |
-| 4 | `roviq_reseller` cannot read another reseller's institutes | RLS | RLS 4 |
-| 5 | `roviq_reseller` cannot write to tenant tables | GRANTs | RLS 5 |
-| 6 | `roviq_admin` sees all data | RLS | RLS 6 |
-| 7 | An impersonation token cannot be refreshed | `chk_refresh_token_membership_scope`; refresh tokens only for a live membership (`refresh_tokens_guard`) | DB; E2E 7, 8 |
-| 8 | An ended impersonation session stays ended | `impersonation_sessions_guard`; only `roviq_admin` writes sessions | DB; E2E 8 |
-| 9 | Reseller suspension revokes every staff session | `resellers_revoke_sessions` trigger | DB; `reseller-suspension.integration.spec.ts` |
-| 10 | Reseller suspension ends staff impersonations | `resellers_revoke_sessions` trigger | DB; `reseller-suspension.integration.spec.ts` |
-| 11 | A password change revokes every session | `users_revoke_sessions_on_password_change` trigger | DB; `password-change.api-e2e.spec.ts` |
-| 12 | A wrong portal is indistinguishable from a wrong password | application | E2E 12 |
-| 13 | Cross-tenant data isolation | RLS | RLS 13 |
-| 14 | A one-time impersonation code cannot be reused | Redis `GETDEL` | E2E 14 |
-| 15 | Intra-institute impersonation respects the role hierarchy | application; the database refuses an impersonator with no membership in the institute | E2E 15; DB |
-| 16 | Switching institute revokes the previous refresh token | application; a revoked token stays revoked (`refresh_tokens_guard`) | E2E 16; DB |
-| 17 | A reseller cannot delete institutes | no reseller DELETE policy or GRANT; `institutes_delete_admin_only` refuses a soft delete | DB; E2E 17; `reseller-system-roles.spec.ts` |
-| 18 | The system reseller cannot be suspended or deleted | `resellers_protect_system` trigger, which also stops the database superuser | DB; E2E 18 |
-| 19 | A ws-ticket is single-use and expires | Redis `GETDEL` and 30-second TTL | E2E 19; `ws-ticket.store.spec.ts` |
-| 20 | `revokeAllOtherSessions` keeps the current session | application | E2E 20 |
-| 21 | `selectInstitute` needs a valid selection token | application | E2E 21 |
-| 22 | A deactivated or deleted reseller team member loses their refresh tokens and reseller impersonation sessions; a reseller cannot deactivate another reseller's member | `reseller_memberships_revoke_sessions` trigger; `reseller_membership_own` policy | DB ("reseller member deactivation"); `reseller-team.integration.spec.ts` |
-| 23 | A reseller access token issued before a role change or deactivation is refused | application: `ResellerAccessGuard` reads `auth:reseller-member-access:<id>` | `reseller-access.guard.spec.ts`; `reseller-team.integration.spec.ts` |
-| 24 | A view-only impersonation session (reseller role below full admin, or platform support) cannot change anything | application: `ImpersonationSessionGuard` refuses mutations and non-GET HTTP on `impersonationReadOnly` | `impersonation-session.guard.spec.ts`; `impersonation.integration.spec.ts` |
-| 25 | A reseller can edit only its own record, and only the settings columns: never `slug`, `tier`, `status`, `is_system`, `is_active`, `custom_domain` or the delete columns | `reseller_own_update` policy; column-level `UPDATE` grant to `roviq_reseller` | DB ("reseller self-service profile"); `reseller-settings.integration.spec.ts` |
-| 26 | A reseller writes only files it owns itself: not a file of one of its institutes, not another reseller's, and it cannot hard-delete any. Only `roviq_admin` hard-deletes a file row: the file sweeper and `FileService.purge`, which never purge a file that any record still points at | `files_reseller_insert` / `files_reseller_update` policies; no DELETE grant | `files-rls.integration.spec.ts` ("reseller role"); `reseller-settings.integration.spec.ts`; `file-sweeper.integration.spec.ts` |
+| #   | Invariant                                                                                                                                                                                                                                                                               | Enforced by                                                                                              | Proven by                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `roviq_pooler` cannot query without `SET LOCAL ROLE`                                                                                                                                                                                                                                    | GRANTs                                                                                                   | RLS 1                                                                                                                          |
+| 2   | `roviq_app` cannot read `platform_memberships`                                                                                                                                                                                                                                          | GRANTs                                                                                                   | RLS 2                                                                                                                          |
+| 3   | `roviq_app` cannot read `reseller_memberships`                                                                                                                                                                                                                                          | GRANTs                                                                                                   | RLS 3                                                                                                                          |
+| 4   | `roviq_reseller` cannot read another reseller's institutes                                                                                                                                                                                                                              | RLS                                                                                                      | RLS 4                                                                                                                          |
+| 5   | `roviq_reseller` cannot write to tenant tables                                                                                                                                                                                                                                          | GRANTs                                                                                                   | RLS 5                                                                                                                          |
+| 6   | `roviq_admin` sees all data                                                                                                                                                                                                                                                             | RLS                                                                                                      | RLS 6                                                                                                                          |
+| 7   | An impersonation token cannot be refreshed                                                                                                                                                                                                                                              | `chk_refresh_token_membership_scope`; refresh tokens only for a live membership (`refresh_tokens_guard`) | DB; E2E 7, 8                                                                                                                   |
+| 8   | An ended impersonation session stays ended                                                                                                                                                                                                                                              | `impersonation_sessions_guard`; only `roviq_admin` writes sessions                                       | DB; E2E 8                                                                                                                      |
+| 9   | Reseller suspension revokes every staff session                                                                                                                                                                                                                                         | `resellers_revoke_sessions` trigger                                                                      | DB; `reseller-suspension.integration.spec.ts`                                                                                  |
+| 10  | Reseller suspension ends staff impersonations                                                                                                                                                                                                                                           | `resellers_revoke_sessions` trigger                                                                      | DB; `reseller-suspension.integration.spec.ts`                                                                                  |
+| 11  | A password change revokes every session                                                                                                                                                                                                                                                 | `users_revoke_sessions_on_password_change` trigger                                                       | DB; `password-change.api-e2e.spec.ts`                                                                                          |
+| 12  | A wrong portal is indistinguishable from a wrong password                                                                                                                                                                                                                               | application                                                                                              | E2E 12                                                                                                                         |
+| 13  | Cross-tenant data isolation                                                                                                                                                                                                                                                             | RLS                                                                                                      | RLS 13                                                                                                                         |
+| 14  | A one-time impersonation code cannot be reused                                                                                                                                                                                                                                          | Redis `GETDEL`                                                                                           | E2E 14                                                                                                                         |
+| 15  | Intra-institute impersonation respects the role hierarchy                                                                                                                                                                                                                               | application; the database refuses an impersonator with no membership in the institute                    | E2E 15; DB                                                                                                                     |
+| 16  | Switching institute revokes the previous refresh token                                                                                                                                                                                                                                  | application; a revoked token stays revoked (`refresh_tokens_guard`)                                      | E2E 16; DB                                                                                                                     |
+| 17  | A reseller cannot delete institutes                                                                                                                                                                                                                                                     | no reseller DELETE policy or GRANT; `institutes_delete_admin_only` refuses a soft delete                 | DB; E2E 17; `reseller-system-roles.spec.ts`                                                                                    |
+| 18  | The system reseller cannot be suspended or deleted                                                                                                                                                                                                                                      | `resellers_protect_system` trigger, which also stops the database superuser                              | DB; E2E 18                                                                                                                     |
+| 19  | A ws-ticket is single-use and expires                                                                                                                                                                                                                                                   | Redis `GETDEL` and 30-second TTL                                                                         | E2E 19; `ws-ticket.store.spec.ts`                                                                                              |
+| 20  | `revokeAllOtherSessions` keeps the current session                                                                                                                                                                                                                                      | application                                                                                              | E2E 20                                                                                                                         |
+| 21  | `selectInstitute` needs a valid selection token                                                                                                                                                                                                                                         | application                                                                                              | E2E 21                                                                                                                         |
+| 22  | A deactivated or deleted reseller team member loses their refresh tokens and reseller impersonation sessions; a reseller cannot deactivate another reseller's member                                                                                                                    | `reseller_memberships_revoke_sessions` trigger; `reseller_membership_own` policy                         | DB ("reseller member deactivation"); `reseller-team.integration.spec.ts`                                                       |
+| 23  | A reseller access token issued before a role change or deactivation is refused                                                                                                                                                                                                          | application: `ResellerAccessGuard` reads `auth:reseller-member-access:<id>`                              | `reseller-access.guard.spec.ts`; `reseller-team.integration.spec.ts`                                                           |
+| 24  | A view-only impersonation session (reseller role below full admin, or platform support) cannot change anything                                                                                                                                                                          | application: `ImpersonationSessionGuard` refuses mutations and non-GET HTTP on `impersonationReadOnly`   | `impersonation-session.guard.spec.ts`; `impersonation.integration.spec.ts`                                                     |
+| 25  | A reseller can edit only its own record, and only the settings columns: never `slug`, `tier`, `status`, `is_system`, `is_active`, `custom_domain` or the delete columns                                                                                                                 | `reseller_own_update` policy; column-level `UPDATE` grant to `roviq_reseller`                            | DB ("reseller self-service profile"); `reseller-settings.integration.spec.ts`                                                  |
+| 26  | A reseller writes only files it owns itself: not a file of one of its institutes, not another reseller's, and it cannot hard-delete any. Only `roviq_admin` hard-deletes a file row: the file sweeper and `FileService.purge`, which never purge a file that any record still points at | `files_reseller_insert` / `files_reseller_update` policies; no DELETE grant                              | `files-rls.integration.spec.ts` ("reseller role"); `reseller-settings.integration.spec.ts`; `file-sweeper.integration.spec.ts` |
 
 Further rules the database enforces, tested in DB:
 
@@ -189,13 +189,13 @@ CI runs the database and session specs as the named step **Auth Security Invaria
 
 The tables are in `e2e/api-gateway-e2e/src/two-institute-queries.ts`:
 
-| Table | Holds | The spec fails when |
-|---|---|---|
-| `KIND_BY_NAME`, `KIND_BY_PATH` | which table an id argument names | a required argument has no rule |
-| `VALUE_BY_PATH` | fixed values for required arguments that are not ids | the same |
-| `NOT_CALLED` | queries that cannot be called, with the reason | an entry names a query that no longer exists |
-| `WITHOUT_DATA` | queries that answer no caller with data, with the reason (mostly a kind the seed has no row of) | a query answers nobody with data and is not listed |
-| `EXPECTED_TO_FAIL` | queries whose check does not pass yet | a listed query passes |
+| Table                          | Holds                                                                                           | The spec fails when                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `KIND_BY_NAME`, `KIND_BY_PATH` | which table an id argument names                                                                | a required argument has no rule                    |
+| `VALUE_BY_PATH`                | fixed values for required arguments that are not ids                                            | the same                                           |
+| `NOT_CALLED`                   | queries that cannot be called, with the reason                                                  | an entry names a query that no longer exists       |
+| `WITHOUT_DATA`                 | queries that answer no caller with data, with the reason (mostly a kind the seed has no row of) | a query answers nobody with data and is not listed |
+| `EXPECTED_TO_FAIL`             | queries whose check does not pass yet                                                           | a listed query passes                              |
 
 A new query needs no entry when its id arguments use the names in `KIND_BY_NAME`.
 
@@ -213,15 +213,15 @@ A mutation is never called with the caller's own ids, so the spec leaves the see
 
 The tables are in `e2e/api-gateway-e2e/src/two-institute-mutations.ts`:
 
-| Table | Holds | The spec fails when |
-|---|---|---|
-| `KIND_BY_NAME`, `KIND_BY_PATH` | which table an id argument names (added to the query table's names) | an argument of type `ID` has no rule, required or not; a kind names no table |
-| `KINDS_WITHOUT_INSTITUTE` | kinds whose rows belong to a person or the platform, so an id of no row is always sent | — |
-| `VALUE_BY_PATH`, `VALUE_BY_TYPE` | values for arguments that are not ids | a required argument has no value |
-| `MUTATIONS_NOT_CALLED` | mutations with an id that are not called, with the reason | an entry names a mutation that no longer exists |
-| `MUTATIONS_REFUSED_AS_INVALID` | mutations refused as invalid input by every caller, with the reason | a mutation is refused that way and not listed, or is listed and no longer is |
-| `MUTATIONS_EXPECTED_TO_FAIL` | mutations whose check does not pass yet | a listed mutation passes |
-| `TABLES_NOT_COMPARED` | tables left out of the row comparison, with the reason | — |
+| Table                            | Holds                                                                                  | The spec fails when                                                          |
+| -------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `KIND_BY_NAME`, `KIND_BY_PATH`   | which table an id argument names (added to the query table's names)                    | an argument of type `ID` has no rule, required or not; a kind names no table |
+| `KINDS_WITHOUT_INSTITUTE`        | kinds whose rows belong to a person or the platform, so an id of no row is always sent | —                                                                            |
+| `VALUE_BY_PATH`, `VALUE_BY_TYPE` | values for arguments that are not ids                                                  | a required argument has no value                                             |
+| `MUTATIONS_NOT_CALLED`           | mutations with an id that are not called, with the reason                              | an entry names a mutation that no longer exists                              |
+| `MUTATIONS_REFUSED_AS_INVALID`   | mutations refused as invalid input by every caller, with the reason                    | a mutation is refused that way and not listed, or is listed and no longer is |
+| `MUTATIONS_EXPECTED_TO_FAIL`     | mutations whose check does not pass yet                                                | a listed mutation passes                                                     |
+| `TABLES_NOT_COMPARED`            | tables left out of the row comparison, with the reason                                 | —                                                                            |
 
 An id typed as `String` in the schema gets a kind only when it is listed by hand.
 
@@ -237,12 +237,12 @@ Set `TWO_INSTITUTE_REPORT=<file>` to write every call's result as JSON.
 
 A security test that cannot fail proves nothing, and nobody notices until an audit. `pnpm test:security-mutations` (`scripts/security-mutations.ts`) weakens one security rule at a time, runs the specs that should refuse the result, and requires at least one test to fail. It is slow, so it is not part of `pnpm ci:check`: run it after a change to a row policy, a grant, a trigger, the ability guard or the response check, and before a release.
 
-| Group | What is weakened | Found from | Specs that must notice |
-|---|---|---|---|
-| `policies` | The `USING` or the `WITH CHECK` expression of one row policy of `roviq_app`, `roviq_reseller` or `roviq_user` passes every row | the catalog (`pg_policies`), up to two mutations per policy | `row-policies-refuse-foreign-rows.integration.spec.ts`, then the whole integration project |
-| `keys` | One foreign key that carries `tenant_id` is dropped, or one trigger of the same-tenant-or-none rule is disabled | the catalog (`pg_constraint`, `pg_trigger`) | `same-tenant-foreign-keys.integration.spec.ts` |
-| `rules` | One trigger is disabled, one CHECK is dropped, or one privilege is granted | `RULE_MUTATIONS` in `scripts/security-mutations/mutations.ts` | the database specs, then the whole integration project |
-| `code` | One check is taken out of the application code by a patch | `CODE_MUTATIONS`, each a file in `scripts/security-mutations/patches/` | the specs named beside the patch |
+| Group      | What is weakened                                                                                                               | Found from                                                             | Specs that must notice                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `policies` | The `USING` or the `WITH CHECK` expression of one row policy of `roviq_app`, `roviq_reseller` or `roviq_user` passes every row | the catalog (`pg_policies`), up to two mutations per policy            | `row-policies-refuse-foreign-rows.integration.spec.ts`, then the whole integration project |
+| `keys`     | One foreign key that carries `tenant_id` is dropped, or one trigger of the same-tenant-or-none rule is disabled                | the catalog (`pg_constraint`, `pg_trigger`)                            | `same-tenant-foreign-keys.integration.spec.ts`                                             |
+| `rules`    | One trigger is disabled, one CHECK is dropped, or one privilege is granted                                                     | `RULE_MUTATIONS` in `scripts/security-mutations/mutations.ts`          | the database specs, then the whole integration project                                     |
+| `code`     | One check is taken out of the application code by a patch                                                                      | `CODE_MUTATIONS`, each a file in `scripts/security-mutations/patches/` | the specs named beside the patch                                                           |
 
 `privilege-manifest.integration.spec.ts` compares every policy and grant with a text file, so it fails on any database mutation. It is left out of every database mutation except the one that names it: the run asks for a spec that attempts the forbidden statement, not for one that sees the catalog changed.
 
@@ -279,12 +279,12 @@ Adding a mutation:
 
 Compose files live under `docker/` and are selected explicitly per use case — this project does not use named `--profile` flags.
 
-| File | What it starts | When to use |
-|---|---|---|
-| `compose.infra.yaml` | Postgres, Redis, NATS (infra only) | Local dev infrastructure — apps run via Tilt |
-| `compose.dev.yaml` | Full dev stack (infra + apps, port 3000) | Running the stack in Docker instead of Tilt |
-| `compose.e2e.yaml` | Migrated+seeded `roviq_test` stack on port 3004 (host 5435 for PG, 9004 for object storage (`E2E_STORAGE_PORT`)) | `pnpm test:e2e:api`, `pnpm test:e2e:ui`, CI `e2e-api`/`e2e-ui` jobs |
-| `compose.app.yaml` | Application-only bundle (no infra) | Compose-in-compose reuse |
+| File                 | What it starts                                                                                                   | When to use                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `compose.infra.yaml` | Postgres, Redis, NATS (infra only)                                                                               | Local dev infrastructure — apps run via Tilt                        |
+| `compose.dev.yaml`   | Full dev stack (infra + apps, port 3000)                                                                         | Running the stack in Docker instead of Tilt                         |
+| `compose.e2e.yaml`   | Migrated+seeded `roviq_test` stack on port 3004 (host 5435 for PG, 9004 for object storage (`E2E_STORAGE_PORT`)) | `pnpm test:e2e:api`, `pnpm test:e2e:ui`, CI `e2e-api`/`e2e-ui` jobs |
+| `compose.app.yaml`   | Application-only bundle (no infra)                                                                               | Compose-in-compose reuse                                            |
 
 Convenience scripts:
 
@@ -300,12 +300,12 @@ Every e2e compose call goes through `scripts/e2e-compose.sh`. It sets `E2E_WORKS
 
 **Database per test type:**
 
-| Test type | Database | Port | Connection |
-|---|---|---|---|
-| Unit | None (mocked) | — | — |
-| Integration | `roviq_test` | 5434 | `DATABASE_URL_TEST` in `.env` |
-| E2E (all) | `roviq_test` (Docker) | 5435 (host) → 5432 (container) | Docker Compose |
-| Dev runtime | `roviq` | 5434 | `DATABASE_URL` in `.env` |
+| Test type   | Database              | Port                           | Connection                    |
+| ----------- | --------------------- | ------------------------------ | ----------------------------- |
+| Unit        | None (mocked)         | —                              | —                             |
+| Integration | `roviq_test`          | 5434                           | `DATABASE_URL_TEST` in `.env` |
+| E2E (all)   | `roviq_test` (Docker) | 5435 (host) → 5432 (container) | Docker Compose                |
+| Dev runtime | `roviq`               | 5434                           | `DATABASE_URL` in `.env`      |
 
 ## E2E Architecture
 
@@ -333,21 +333,21 @@ Backend services share one toolchain-only image (`roviq-e2e-backend`, target `e2
 
 Each row is a decision with its reason. Evidence and timings: `docs/changelogs/testing-troubleshooting.md`, entries dated 2026-11-16.
 
-| Decision | Why | Do not |
-|---|---|---|
-| One toolchain-only image (`e2e` target) for all backend services; host checkout and `node_modules` bind-mounted | The old three ~2 GB images cost 4-8 minutes per CI job to install, build and export what the runner already had | Bake source or `node_modules` back into the e2e image |
-| Mount the checkout at its host path | pnpm's `.bin` shims hard-code the host path in `NODE_PATH`; at `/app` the gateway failed with `Cannot find module 'axios'` | Mount at `/app` |
-| Container `dist/` and `.nx/` live in git-ignored `.e2e/` | Keeps the host's `dist/` and Nx state untouched so Tilt's dev gateway and the e2e stack run together; CI can cache the folder directly | Point the mount at the host's `dist/` |
-| Containers run as the invoking user | Files written into the bind mount stay owned by the developer or the CI runner, so no `chmod`/`chown` steps | Hard-code a UID |
-| api-gateway is the only Nx builder; notification-service runs its output | Two Nx processes writing `dist/libs` at once race | Run `nx serve` in a second container on the same `dist` |
-| Only `migrate-and-seed` declares the image `build` | Several build definitions for one tag gave it a new ID on every `up --build`, recreating the containers | Add `build:` to another service using the shared tag |
-| Every compose call goes through `scripts/e2e-compose.sh` | It sets the workspace path and UID the compose file requires and creates the mount targets | Call `docker compose -f docker/compose.e2e.yaml` directly |
-| CI caches `.e2e/nx/cache` together with `.e2e/nx/workspace-data` | Nx ignores the cache folder without its index (`machine.db`) | Cache the cache folder alone |
-| CI runs the Nx test targets directly after `pnpm e2e:up` | `pnpm test:e2e:*` start and re-seed the stack a second time | Use `pnpm test:e2e:*` in CI steps |
-| Playwright uses its default worker count (no CI override) | One worker made the suite fully serial; tests are `fullyParallel`-safe | Reintroduce `workers: 1` to hide a flaky test |
-| Preflight polls 20s, prints the gateway log, then runs `e2e:up` | A single 1s probe misfired | Shorten it back to a single probe |
-| The gateway container builds once and runs that output with plain `node`. `scripts/e2e-compose.sh` puts a hash of the backend source in the backend containers' environment (`E2E_BACKEND_FINGERPRINT`), so `up` recreates them when that source changed; `ci:check` always recreates them (ROV-288) | `nx serve` in the container rebuilt only the app, never `dist/libs`, so a library change left it failing to compile; its restarts died with `EADDRINUSE` or failed unrelated Playwright tests mid-run | Put a watcher back in the e2e stack |
-| The UI target's cache hashes backend sources (`e2eStack`) | With the CI job paused, a backend-only change would otherwise replay a cached UI pass and never run the suite | Remove `e2eStack` from `e2eFrontend` while the CI job is paused |
+| Decision                                                                                                                                                                                                                                                                                             | Why                                                                                                                                                                                                   | Do not                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One toolchain-only image (`e2e` target) for all backend services; host checkout and `node_modules` bind-mounted                                                                                                                                                                                      | The old three ~2 GB images cost 4-8 minutes per CI job to install, build and export what the runner already had                                                                                       | Bake source or `node_modules` back into the e2e image           |
+| Mount the checkout at its host path                                                                                                                                                                                                                                                                  | pnpm's `.bin` shims hard-code the host path in `NODE_PATH`; at `/app` the gateway failed with `Cannot find module 'axios'`                                                                            | Mount at `/app`                                                 |
+| Container `dist/` and `.nx/` live in git-ignored `.e2e/`                                                                                                                                                                                                                                             | Keeps the host's `dist/` and Nx state untouched so Tilt's dev gateway and the e2e stack run together; CI can cache the folder directly                                                                | Point the mount at the host's `dist/`                           |
+| Containers run as the invoking user                                                                                                                                                                                                                                                                  | Files written into the bind mount stay owned by the developer or the CI runner, so no `chmod`/`chown` steps                                                                                           | Hard-code a UID                                                 |
+| api-gateway is the only Nx builder; notification-service runs its output                                                                                                                                                                                                                             | Two Nx processes writing `dist/libs` at once race                                                                                                                                                     | Run `nx serve` in a second container on the same `dist`         |
+| Only `migrate-and-seed` declares the image `build`                                                                                                                                                                                                                                                   | Several build definitions for one tag gave it a new ID on every `up --build`, recreating the containers                                                                                               | Add `build:` to another service using the shared tag            |
+| Every compose call goes through `scripts/e2e-compose.sh`                                                                                                                                                                                                                                             | It sets the workspace path and UID the compose file requires and creates the mount targets                                                                                                            | Call `docker compose -f docker/compose.e2e.yaml` directly       |
+| CI caches `.e2e/nx/cache` together with `.e2e/nx/workspace-data`                                                                                                                                                                                                                                     | Nx ignores the cache folder without its index (`machine.db`)                                                                                                                                          | Cache the cache folder alone                                    |
+| CI runs the Nx test targets directly after `pnpm e2e:up`                                                                                                                                                                                                                                             | `pnpm test:e2e:*` start and re-seed the stack a second time                                                                                                                                           | Use `pnpm test:e2e:*` in CI steps                               |
+| Playwright uses its default worker count (no CI override)                                                                                                                                                                                                                                            | One worker made the suite fully serial; tests are `fullyParallel`-safe                                                                                                                                | Reintroduce `workers: 1` to hide a flaky test                   |
+| Preflight polls 20s, prints the gateway log, then runs `e2e:up`                                                                                                                                                                                                                                      | A single 1s probe misfired                                                                                                                                                                            | Shorten it back to a single probe                               |
+| The gateway container builds once and runs that output with plain `node`. `scripts/e2e-compose.sh` puts a hash of the backend source in the backend containers' environment (`E2E_BACKEND_FINGERPRINT`), so `up` recreates them when that source changed; `ci:check` always recreates them (ROV-288) | `nx serve` in the container rebuilt only the app, never `dist/libs`, so a library change left it failing to compile; its restarts died with `EADDRINUSE` or failed unrelated Playwright tests mid-run | Put a watcher back in the e2e stack                             |
+| The UI target's cache hashes backend sources (`e2eStack`)                                                                                                                                                                                                                                            | With the CI job paused, a backend-only change would otherwise replay a cached UI pass and never run the suite                                                                                         | Remove `e2eStack` from `e2eFrontend` while the CI job is paused |
 
 Known gaps accepted with these decisions:
 
@@ -360,36 +360,36 @@ Known gaps accepted with these decisions:
 
 The seeders in `libs/database/src/seed/` use deterministic UUIDs (`SEED_IDS` in `libs/database/src/seed/ids.ts`) so E2E tests can reference entities directly without querying. Credentials come from `libs/database/src/seed/fixtures.ts`, exported to tests by `e2e/shared/seed-fixtures.ts`:
 
-| Entity | ID | Credentials |
-|---|---|---|
-| Saraswati Vidya Mandir (NEP + CBSE) | `00000000-0000-7000-a000-000000000101` | — |
-| Rajasthan Public School (Traditional + BSEH) | `00000000-0000-7000-a000-000000000102` | — |
-| Admin user | `00000000-0000-7000-a000-000000000201` | admin / admin123 |
-| Teacher user | `00000000-0000-7000-a000-000000000202` | teacher1 / teacher123 |
-| Student user | `00000000-0000-7000-a000-000000000203` | student1 / student123 |
-| Guardian user (student1; the e2e seed also links student2) | `00000000-0000-7000-a000-000000000205` | guardian1 / Guardian123 |
-| Principal user (`principal`) | `00000000-0000-7000-a000-000000000209` | principal1 / principal123 |
-| Subject teacher user (`subject_teacher`, Hindi periods) | `00000000-0000-7000-a000-000000000206` | subjectteacher1 / teacher123 |
-| Guardian user (two children: student6, student7) | `00000000-0000-7000-a000-000000000724` | guardian4 / guardian123 |
-| Students of guardian4 | `00000000-0000-7000-a000-000000000707`, `…0708` | student6, student7 / student123 |
-| E2e seed only: second reseller, sharing no account with Roviq Direct | `00000000-0000-7000-a000-000000000012` | reseller2 / reseller123 |
-| E2e seed only: Gyan Jyoti Vidyalaya, the second reseller's institute | `00000000-0000-7000-a000-000000000103` | admin3 / admin123 |
-| Free plan | `00000000-0000-7000-a000-000000000001` | — |
-| Pro plan | `00000000-0000-7000-a000-000000000002` | — |
+| Entity                                                               | ID                                              | Credentials                     |
+| -------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------- |
+| Saraswati Vidya Mandir (NEP + CBSE)                                  | `00000000-0000-7000-a000-000000000101`          | —                               |
+| Rajasthan Public School (Traditional + BSEH)                         | `00000000-0000-7000-a000-000000000102`          | —                               |
+| Admin user                                                           | `00000000-0000-7000-a000-000000000201`          | admin / admin123                |
+| Teacher user                                                         | `00000000-0000-7000-a000-000000000202`          | teacher1 / teacher123           |
+| Student user                                                         | `00000000-0000-7000-a000-000000000203`          | student1 / student123           |
+| Guardian user (student1; the e2e seed also links student2)           | `00000000-0000-7000-a000-000000000205`          | guardian1 / Guardian123         |
+| Principal user (`principal`)                                         | `00000000-0000-7000-a000-000000000209`          | principal1 / principal123       |
+| Subject teacher user (`subject_teacher`, Hindi periods)              | `00000000-0000-7000-a000-000000000206`          | subjectteacher1 / teacher123    |
+| Guardian user (two children: student6, student7)                     | `00000000-0000-7000-a000-000000000724`          | guardian4 / guardian123         |
+| Students of guardian4                                                | `00000000-0000-7000-a000-000000000707`, `…0708` | student6, student7 / student123 |
+| E2e seed only: second reseller, sharing no account with Roviq Direct | `00000000-0000-7000-a000-000000000012`          | reseller2 / reseller123         |
+| E2e seed only: Gyan Jyoti Vidyalaya, the second reseller's institute | `00000000-0000-7000-a000-000000000103`          | admin3 / admin123               |
+| Free plan                                                            | `00000000-0000-7000-a000-000000000001`          | —                               |
+| Pro plan                                                             | `00000000-0000-7000-a000-000000000002`          | —                               |
 
 Seeded students' admission numbers (`SEED_ADMISSIONS` in `libs/database/src/seed/fixtures.ts`) are built by the runtime's formatter from each institute's `admission_number_config`, the student's class and admission date, and the seed sets the counter of each series that holds a seeded student (`adm_no:N-`, `adm_no:`) to the highest seeded value. The next generated number in any class therefore never repeats a seeded one. A re-seed rewrites the seeded students' numbers and never lowers a counter, so a dev database that admitted Nursery students before this seed numbered its own needs `pnpm tilt trigger db-clean`: the rewrite would hit the unique admission-number index.
 
 ### What Goes Where
 
-| Test type | Tool | Location | Tests what |
-|---|---|---|---|
-| GraphQL queries/mutations | Vitest + fetch | `e2e/api-gateway-e2e/src/` | Auth flows, audit, RLS isolation |
-| HTTP flow (billing lifecycle) | Vitest | `e2e/api-gateway-e2e/src/` | Billing CRUD, subscription lifecycle |
-| RLS isolation | Vitest | `e2e/api-gateway-e2e/src/` | Cross-tenant data leakage prevention |
-| Audit trail | Vitest | `e2e/api-gateway-e2e/src/` | Mutation → NATS → audit log entry |
-| Notification email | Vitest | `e2e/api-gateway-e2e/src/` | Welcome email with the temporary password, read from Mailpit |
-| Paid billing | Vitest | `e2e/api-gateway-e2e/src/` | Paid plan assignment, gateway interaction |
-| Browser UI | Playwright | `e2e/<app>-e2e/src/` | Login flows, institute picker |
+| Test type                     | Tool           | Location                   | Tests what                                                   |
+| ----------------------------- | -------------- | -------------------------- | ------------------------------------------------------------ |
+| GraphQL queries/mutations     | Vitest + fetch | `e2e/api-gateway-e2e/src/` | Auth flows, audit, RLS isolation                             |
+| HTTP flow (billing lifecycle) | Vitest         | `e2e/api-gateway-e2e/src/` | Billing CRUD, subscription lifecycle                         |
+| RLS isolation                 | Vitest         | `e2e/api-gateway-e2e/src/` | Cross-tenant data leakage prevention                         |
+| Audit trail                   | Vitest         | `e2e/api-gateway-e2e/src/` | Mutation → NATS → audit log entry                            |
+| Notification email            | Vitest         | `e2e/api-gateway-e2e/src/` | Welcome email with the temporary password, read from Mailpit |
+| Paid billing                  | Vitest         | `e2e/api-gateway-e2e/src/` | Paid plan assignment, gateway interaction                    |
+| Browser UI                    | Playwright     | `e2e/<app>-e2e/src/`       | Login flows, institute picker                                |
 
 ## Test Structure
 
@@ -449,12 +449,12 @@ Operations live in `e2e/api-gateway-e2e/src/operations/*.graphql` (op names pref
 
 **Two-tier schema drift coverage:**
 
-| Tier | Job | Gate | What it catches |
-|---|---|---|---|
-| 1 (fast) | `lint` | `pnpm check:codegen-drift` | Stale `*.generated.ts` — a `.graphql` op file changed but the emitted `TypedDocumentNode` wasn't regenerated |
+| Tier         | Job       | Gate                                       | What it catches                                                                                                              |
+| ------------ | --------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1 (fast)     | `lint`    | `pnpm check:codegen-drift`                 | Stale `*.generated.ts` — a `.graphql` op file changed but the emitted `TypedDocumentNode` wasn't regenerated                 |
 | 2 (thorough) | `e2e-api` | `pnpm codegen` → `git diff schema.graphql` | Stale `schema.graphql` — a resolver `@Field`/`@Query` changed but `pnpm codegen` wasn't rerun, so the schema itself is wrong |
 
-Tier 2 runs the live api-gateway (already up in `e2e-api` at port 3004), introspects it, regenerates `schema.graphql`, and asserts `git diff` is clean. A resolver change shipped without `pnpm codegen` → tier 1 passes silently (generated files still match stale schema) but tier 2 fails with: *"schema.graphql is stale — run `pnpm codegen` locally and commit the update"*.
+Tier 2 runs the live api-gateway (already up in `e2e-api` at port 3004), introspects it, regenerates `schema.graphql`, and asserts `git diff` is clean. A resolver change shipped without `pnpm codegen` → tier 1 passes silently (generated files still match stale schema) but tier 2 fails with: _"schema.graphql is stale — run `pnpm codegen` locally and commit the update"_.
 
 Coverage:
 
@@ -477,17 +477,17 @@ A single `e2e/playwright.config.ts` drives all 3 portals plus cross-portal tests
 
 **Project groups** (Playwright `--project` filter):
 
-| Group | Portal | Auth | What it tests |
-|---|---|---|---|
-| `admin-setup` | admin | — | Produces `admin.json` storageState |
-| `institute-setup` | institute | — | Produces `institute.json` storageState |
-| `reseller-setup` | reseller | — | Produces `reseller.json` storageState |
-| `admin-login` | admin | none | Login form, validation, redirect |
-| `institute-login` | institute | none | Login form, institute picker |
-| `admin` | admin | admin | Dashboard, institutes, audit logs, navigation |
-| `institute` | institute | institute | Students, staff, guardians, academics, groups, settings |
-| `reseller` | reseller | reseller | Billing, plans, subscriptions |
-| `cross-portal` | all | all 3 | Multi-portal flows (e.g., institute visible to both admin and reseller) |
+| Group             | Portal    | Auth      | What it tests                                                           |
+| ----------------- | --------- | --------- | ----------------------------------------------------------------------- |
+| `admin-setup`     | admin     | —         | Produces `admin.json` storageState                                      |
+| `institute-setup` | institute | —         | Produces `institute.json` storageState                                  |
+| `reseller-setup`  | reseller  | —         | Produces `reseller.json` storageState                                   |
+| `admin-login`     | admin     | none      | Login form, validation, redirect                                        |
+| `institute-login` | institute | none      | Login form, institute picker                                            |
+| `admin`           | admin     | admin     | Dashboard, institutes, audit logs, navigation                           |
+| `institute`       | institute | institute | Students, staff, guardians, academics, groups, settings                 |
+| `reseller`        | reseller  | reseller  | Billing, plans, subscriptions                                           |
+| `cross-portal`    | all       | all 3     | Multi-portal flows (e.g., institute visible to both admin and reseller) |
 
 **Running subsets:**
 
@@ -508,6 +508,7 @@ Tests in `e2e/cross-portal/src/` verify flows that span multiple portals. They d
 Example: admin sees an institute → reseller portal also lists it.
 
 Pattern:
+
 1. Create context with admin storageState → navigate admin portal → assert
 2. Close admin context
 3. Create context with reseller storageState → navigate reseller portal → assert
@@ -539,10 +540,10 @@ Per-portal `visual-regression.e2e.spec.ts` files snapshot the login page, dashbo
 
 Lightweight grep-based checks that catch degradation in test hygiene:
 
-| Script | Enforces | Wired into CI |
-|---|---|---|
+| Script                                  | Enforces                                                                                                                                               | Wired into CI                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
 | `scripts/ci-check-integration-mocks.sh` | `*.integration.spec.ts` files cannot mock the database (Drizzle/Database/Pool). If a file needs a DB mock, it should be renamed to `*.spec.ts` (unit). | Yes — via `pnpm test:check-integration` |
-| `scripts/ci-check-skips.sh` | Every static `.skip()`/`.todo()` must include a `ROV-xxx` Linear reference. Runtime conditional skips (`test.skip(condition, 'reason')`) are allowed. | Yes — via `pnpm test:check-skips` |
+| `scripts/ci-check-skips.sh`             | Every static `.skip()`/`.todo()` must include a `ROV-xxx` Linear reference. Runtime conditional skips (`test.skip(condition, 'reason')`) are allowed.  | Yes — via `pnpm test:check-skips`       |
 
 The scripts are pure grep — fast enough to run in the `lint` job without extra install steps.
 
@@ -560,13 +561,13 @@ The scripts are pure grep — fast enough to run in the `lint` job without extra
 
 ## E2E Quick Reference
 
-| What | Value |
-|---|---|
-| E2E database | `roviq_test` (NOT `roviq`) |
-| E2E postgres port (host) | `5435` |
-| E2E API gateway port | `3004` |
-| Query from host | `psql -h localhost -p 5435 -U roviq -d roviq_test` |
-| Query from Docker | `docker exec roviq-e2e-postgres-1 psql -U roviq -d roviq_test` |
+| What                     | Value                                                          |
+| ------------------------ | -------------------------------------------------------------- |
+| E2E database             | `roviq_test` (NOT `roviq`)                                     |
+| E2E postgres port (host) | `5435`                                                         |
+| E2E API gateway port     | `3004`                                                         |
+| Query from host          | `psql -h localhost -p 5435 -U roviq -d roviq_test`             |
+| Query from Docker        | `docker exec roviq-e2e-postgres-1 psql -U roviq -d roviq_test` |
 
 These are the instance 0 values. In a parallel dev instance every port is shifted by `slot × 20` and the compose project is `roviq-e2e-<slot>`: see `docs/infrastructure.md` → "Parallel dev instances".
 | Full reset | `pnpm e2e:down && pnpm e2e:up` |

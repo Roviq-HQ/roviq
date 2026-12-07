@@ -7,48 +7,48 @@ institute chooses what that erases and decides each request.
 
 ## Screens
 
-| Route | Who | What |
-|-------|-----|------|
-| `/settings/privacy` ([page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/settings/privacy/page.tsx>)) | Every member | Reads the notice in force, in their language (English when there is no Hindi text) |
-| | `create PrivacyNotice` | Writes the next version, checks it as guardians will see it, publishes |
-| | `read PrivacyNotice` | Version history with the number of consent records per version |
-| | Every member | Whom to contact; raises a concern and reads the answers to their own |
-| | `update_config Institute` | Sets whom to contact |
-| | `update_config Institute` | Retention periods and what was erased so far |
-| | Guardians (`read DataErasureRequest` for linked children) | Asks to erase a child's data, sees what would be erased, follows the request, takes their own back |
-| | Staff (`read DataErasureRequest` for every student) | Every erasure request (filter by status or overdue); records a written one; approves, rejects or runs again with `approve` and `reject` |
-| | Staff; changed with `update_config Institute` | What an erasure request erases, the recommended setup, and what is always kept |
-| `/people/students/<id>` | Staff | A banner with a link when a completed request erased data of the student |
-| | `read Grievance`, `update Grievance` | Every concern of the institute (filter by status or overdue); start and answer |
-| `/settings/consent` ([page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/settings/consent/page.tsx>)) | Guardians | One card per linked child; turning a purpose on shows the notice first |
+| Route                                                                                                               | Who                                                       | What                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/settings/privacy` ([page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/settings/privacy/page.tsx>)) | Every member                                              | Reads the notice in force, in their language (English when there is no Hindi text)                                                      |
+|                                                                                                                     | `create PrivacyNotice`                                    | Writes the next version, checks it as guardians will see it, publishes                                                                  |
+|                                                                                                                     | `read PrivacyNotice`                                      | Version history with the number of consent records per version                                                                          |
+|                                                                                                                     | Every member                                              | Whom to contact; raises a concern and reads the answers to their own                                                                    |
+|                                                                                                                     | `update_config Institute`                                 | Sets whom to contact                                                                                                                    |
+|                                                                                                                     | `update_config Institute`                                 | Retention periods and what was erased so far                                                                                            |
+|                                                                                                                     | Guardians (`read DataErasureRequest` for linked children) | Asks to erase a child's data, sees what would be erased, follows the request, takes their own back                                      |
+|                                                                                                                     | Staff (`read DataErasureRequest` for every student)       | Every erasure request (filter by status or overdue); records a written one; approves, rejects or runs again with `approve` and `reject` |
+|                                                                                                                     | Staff; changed with `update_config Institute`             | What an erasure request erases, the recommended setup, and what is always kept                                                          |
+| `/people/students/<id>`                                                                                             | Staff                                                     | A banner with a link when a completed request erased data of the student                                                                |
+|                                                                                                                     | `read Grievance`, `update Grievance`                      | Every concern of the institute (filter by status or overdue); start and answer                                                          |
+| `/settings/consent` ([page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/settings/consent/page.tsx>)) | Guardians                                                 | One card per linked child; turning a purpose on shows the notice first                                                                  |
 
 Notice text is shown as plain text with its line breaks, never as HTML. The editor can insert
 section headings; it ships no legal text.
 
 ## Operations
 
-| Operation | Type | Guard |
-|-----------|------|-------|
-| `activePrivacyNotice` | Query | Any member of the institute |
-| `privacyNotices` | Query | `read PrivacyNotice` |
-| `publishPrivacyNotice` | Mutation | `create PrivacyNotice` |
-| `grantConsent`, `withdrawConsent` | Mutation | `create Consent` (rows: a guardian's linked children) |
-| `myConsentStatus`, `consentStatusForStudent` | Query | `read Consent` |
-| `privacyContact` | Query | Any member of the institute |
-| `updatePrivacyContact` | Mutation | `update_config Institute` |
-| `dataRetention`, `dataRetentionPreview` | Query | `update_config Institute` |
-| `updateDataRetention` | Mutation | `update_config Institute` |
-| `dataErasureAvailability` | Query | Any member of the institute |
-| `dataErasurePolicy` | Query | `read DataErasureRequest` |
-| `saveDataErasurePolicy` | Mutation | `update_config Institute` |
-| `dataErasurePreview`, `dataErasureRequests`, `dataErasureRequest` | Query | `read DataErasureRequest` (rows: a guardian's linked children) |
-| `requestDataErasure` | Mutation | `create DataErasureRequest` (rows: the same) |
-| `withdrawDataErasureRequest` | Mutation | `withdraw DataErasureRequest` (rows: a guardian's own request) |
-| `approveDataErasureRequest`, `retryDataErasureRequest` | Mutation | `approve DataErasureRequest` |
-| `rejectDataErasureRequest` | Mutation | `reject DataErasureRequest` |
-| `raiseGrievance`, `myGrievances` | Mutation, query | Any member; rows found by the token's membership |
-| `grievances`, `grievance` | Query | `read Grievance` |
-| `startGrievance`, `resolveGrievance` | Mutation | `update Grievance` |
+| Operation                                                         | Type            | Guard                                                          |
+| ----------------------------------------------------------------- | --------------- | -------------------------------------------------------------- |
+| `activePrivacyNotice`                                             | Query           | Any member of the institute                                    |
+| `privacyNotices`                                                  | Query           | `read PrivacyNotice`                                           |
+| `publishPrivacyNotice`                                            | Mutation        | `create PrivacyNotice`                                         |
+| `grantConsent`, `withdrawConsent`                                 | Mutation        | `create Consent` (rows: a guardian's linked children)          |
+| `myConsentStatus`, `consentStatusForStudent`                      | Query           | `read Consent`                                                 |
+| `privacyContact`                                                  | Query           | Any member of the institute                                    |
+| `updatePrivacyContact`                                            | Mutation        | `update_config Institute`                                      |
+| `dataRetention`, `dataRetentionPreview`                           | Query           | `update_config Institute`                                      |
+| `updateDataRetention`                                             | Mutation        | `update_config Institute`                                      |
+| `dataErasureAvailability`                                         | Query           | Any member of the institute                                    |
+| `dataErasurePolicy`                                               | Query           | `read DataErasureRequest`                                      |
+| `saveDataErasurePolicy`                                           | Mutation        | `update_config Institute`                                      |
+| `dataErasurePreview`, `dataErasureRequests`, `dataErasureRequest` | Query           | `read DataErasureRequest` (rows: a guardian's linked children) |
+| `requestDataErasure`                                              | Mutation        | `create DataErasureRequest` (rows: the same)                   |
+| `withdrawDataErasureRequest`                                      | Mutation        | `withdraw DataErasureRequest` (rows: a guardian's own request) |
+| `approveDataErasureRequest`, `retryDataErasureRequest`            | Mutation        | `approve DataErasureRequest`                                   |
+| `rejectDataErasureRequest`                                        | Mutation        | `reject DataErasureRequest`                                    |
+| `raiseGrievance`, `myGrievances`                                  | Mutation, query | Any member; rows found by the token's membership               |
+| `grievances`, `grievance`                                         | Query           | `read Grievance`                                               |
+| `startGrievance`, `resolveGrievance`                              | Mutation        | `update Grievance`                                             |
 
 No default role is granted a `PrivacyNotice` ability by name: `institute_admin` holds both through
 `manage all`. `Grievance` is held by `principal` (`manage`) and `institute_admin`.
@@ -151,19 +151,19 @@ A request is for one student and is decided by a person; nothing is erased witho
 preview, the approval and the run. A spec fails when a table that points at a person is in no row of
 it, or a column of the three profile tables is undecided (`erasure-coverage.spec.ts`), and a row without its eraser does not compile (`erasers.ts`).
 
-| Row | Where | Recommended: enrolled | Recommended: left |
-|-----|-------|-----|-----|
-| `PHOTO` | The institute's photo, photo documents of the student and of the application | yes | yes |
-| `AADHAAR_CARD_SCAN` | Aadhaar card documents of the student and of the application | yes | yes |
-| `OPTIONAL_IDENTITY_NUMBERS` | Aadhaar, PAN, passport, voter ID, family IDs, removed rows too | yes | yes |
-| `MEDICAL_NOTES` | `student_profiles.medical_info` | yes | yes |
-| `BLOOD_GROUP_MOTHER_TONGUE` | `tenant_user_profiles` | yes | yes |
-| `OTHER_DOCUMENTS` | Other uploaded documents of the student and of the application, not the birth certificate and the incoming transfer certificate | no | yes |
-| `ADDRESSES` | `user_addresses` | no | yes |
-| `LEAVE_REASONS` | `leaves.reason` becomes `[erased]`; attachments | no | yes |
-| `NOTIFICATIONS` | Text of in-app notifications becomes `[erased]`; the delivery log stays | no | yes |
-| `ENQUIRY_AND_APPLICATION` | Personal columns of the enquiry, `form_data` and rejection reason of the application that led to admission; its documents follow the document rows | no | yes |
-| `GUARDIAN_DETAILS` | Occupation, organisation, designation, income, education of the guardian the request came from | no | yes |
+| Row                         | Where                                                                                                                                              | Recommended: enrolled | Recommended: left |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ----------------- |
+| `PHOTO`                     | The institute's photo, photo documents of the student and of the application                                                                       | yes                   | yes               |
+| `AADHAAR_CARD_SCAN`         | Aadhaar card documents of the student and of the application                                                                                       | yes                   | yes               |
+| `OPTIONAL_IDENTITY_NUMBERS` | Aadhaar, PAN, passport, voter ID, family IDs, removed rows too                                                                                     | yes                   | yes               |
+| `MEDICAL_NOTES`             | `student_profiles.medical_info`                                                                                                                    | yes                   | yes               |
+| `BLOOD_GROUP_MOTHER_TONGUE` | `tenant_user_profiles`                                                                                                                             | yes                   | yes               |
+| `OTHER_DOCUMENTS`           | Other uploaded documents of the student and of the application, not the birth certificate and the incoming transfer certificate                    | no                    | yes               |
+| `ADDRESSES`                 | `user_addresses`                                                                                                                                   | no                    | yes               |
+| `LEAVE_REASONS`             | `leaves.reason` becomes `[erased]`; attachments                                                                                                    | no                    | yes               |
+| `NOTIFICATIONS`             | Text of in-app notifications becomes `[erased]`; the delivery log stays                                                                            | no                    | yes               |
+| `ENQUIRY_AND_APPLICATION`   | Personal columns of the enquiry, `form_data` and rejection reason of the application that led to admission; its documents follow the document rows | no                    | yes               |
+| `GUARDIAN_DETAILS`          | Occupation, organisation, designation, income, education of the guardian the request came from                                                     | no                    | yes               |
 
 - **The institute chooses**, per row, "while enrolled" and "after leaving"
   (`institute_configs.erasure_policy`). A row erased while enrolled is also erased after leaving. `NULL`
@@ -248,11 +248,11 @@ refused in an impersonation session (`IMPERSONATION_OWN_ACCOUNT`).
 The job runs once a day (`privacy-retention-daily`, workflow `applyDataRetention`, one activity per
 institute, so one institute's failure does not stop the others). Rows are kept, so counts stay right:
 
-| Row | Due, on the institute's calendar | What it holds afterwards |
-|-----|-----|--------------------------|
-| Enquiry in `LOST` or `DROPPED` | `closed_at` + the months | Student and parent name `[erased]`, phone `0000000000`; date of birth, e-mail, referrer, previous institute, sibling's admission number, special needs and notes empty |
-| Enquiry in any status but `ENROLLED`, with at least one application and all of them ended | The later of the last application's `closed_at` and the enquiry's own last change, + the days; no follow-up date from today on | The same |
-| Application in `REJECTED`, `WITHDRAWN` or `EXPIRED` | `closed_at` + the days | `form_data` `{}`, no rejection reason; its documents removed and their files purged |
+| Row                                                                                       | Due, on the institute's calendar                                                                                               | What it holds afterwards                                                                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enquiry in `LOST` or `DROPPED`                                                            | `closed_at` + the months                                                                                                       | Student and parent name `[erased]`, phone `0000000000`; date of birth, e-mail, referrer, previous institute, sibling's admission number, special needs and notes empty |
+| Enquiry in any status but `ENROLLED`, with at least one application and all of them ended | The later of the last application's `closed_at` and the enquiry's own last change, + the days; no follow-up date from today on | The same                                                                                                                                                               |
+| Application in `REJECTED`, `WITHDRAWN` or `EXPIRED`                                       | `closed_at` + the days                                                                                                         | `form_data` `{}`, no rejection reason; its documents removed and their files purged                                                                                    |
 
 - The second row exists because a conversion copies the enquiry into the application and leaves the
   enquiry in an open status. Its status is not changed.

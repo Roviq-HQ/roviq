@@ -88,32 +88,33 @@ describe('audit log pages (integration)', () => {
   };
   const operations = ['auditLogs', 'resellerAuditLogs', 'adminAuditLogs'] as const;
 
-  it.each(
-    operations,
-  )('%s returns every entry once and the same total on every page', async (operation) => {
-    const pages: Connection[] = [];
-    let after: string | null = null;
-    do {
-      const res: { data?: Record<string, Connection> | null; errors?: readonly unknown[] } =
-        await gqlRequest<Record<string, Connection>>(result.httpServer, {
-          query: `query ($filter: AuditLogFilterInput, $after: String) {
+  it.each(operations)(
+    '%s returns every entry once and the same total on every page',
+    async (operation) => {
+      const pages: Connection[] = [];
+      let after: string | null = null;
+      do {
+        const res: { data?: Record<string, Connection> | null; errors?: readonly unknown[] } =
+          await gqlRequest<Record<string, Connection>>(result.httpServer, {
+            query: `query ($filter: AuditLogFilterInput, $after: String) {
             ${operation}(filter: $filter, first: 2, after: $after) {
               totalCount
               pageInfo { hasNextPage endCursor }
               edges { node { id } }
             }
           }`,
-          variables: { filter: { entityId }, after },
-          token: tokens[operation](),
-        });
-      expect(res.errors).toBeUndefined();
-      const page = res.data?.[operation];
-      assert(page);
-      pages.push(page);
-      after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-    } while (after && pages.length < 5);
+            variables: { filter: { entityId }, after },
+            token: tokens[operation](),
+          });
+        expect(res.errors).toBeUndefined();
+        const page = res.data?.[operation];
+        assert(page);
+        pages.push(page);
+        after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+      } while (after && pages.length < 5);
 
-    expect(pages.flatMap((page) => page.edges.map((edge) => edge.node.id))).toEqual(rowIds);
-    expect(pages.map((page) => page.totalCount)).toEqual([5, 5, 5]);
-  });
+      expect(pages.flatMap((page) => page.edges.map((edge) => edge.node.id))).toEqual(rowIds);
+      expect(pages.map((page) => page.totalCount)).toEqual([5, 5, 5]);
+    },
+  );
 });

@@ -22,17 +22,17 @@ describe('reseller system roles', () => {
   });
 
   // ROV-284: explicit lists. Gateway configurations hold API keys.
-  it.each([
-    'reseller_support_admin',
-    'reseller_viewer',
-  ] as const)('%s cannot read payment gateway configurations, audit logs or payments', (name) => {
-    const ability = createMongoAbility(RESELLER_SYSTEM_ROLE_ABILITIES[name]);
+  it.each(['reseller_support_admin', 'reseller_viewer'] as const)(
+    '%s cannot read payment gateway configurations, audit logs or payments',
+    (name) => {
+      const ability = createMongoAbility(RESELLER_SYSTEM_ROLE_ABILITIES[name]);
 
-    expect(ability.can('read', 'PaymentGatewayConfig')).toBe(false);
-    expect(ability.can('read', 'AuditLog')).toBe(false);
-    expect(ability.can('read', 'Payment')).toBe(false);
-    expect(ability.can('read', 'all')).toBe(false);
-  });
+      expect(ability.can('read', 'PaymentGatewayConfig')).toBe(false);
+      expect(ability.can('read', 'AuditLog')).toBe(false);
+      expect(ability.can('read', 'Payment')).toBe(false);
+      expect(ability.can('read', 'all')).toBe(false);
+    },
+  );
 
   it('should let a viewer read institutes, statistics and billing, and nothing about people', () => {
     const ability = createMongoAbility(RESELLER_SYSTEM_ROLE_ABILITIES.reseller_viewer);

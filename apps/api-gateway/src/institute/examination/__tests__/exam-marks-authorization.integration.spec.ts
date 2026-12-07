@@ -2,6 +2,7 @@
  * ROV-339: a subject teacher enters marks and topic assessments only for the (section, subject)
  * pairs of their active timetable, and does not run exams; the roles that run exams keep both.
  */
+import assert from 'node:assert';
 import {
   type AbilityRule,
   DEFAULT_ROLE_ABILITIES,
@@ -469,7 +470,8 @@ describe('marks entry by subject and section (ROV-339)', () => {
         token,
       );
       expect(created.errors).toBeUndefined();
-      const { id } = created.data?.createExam as { id: string };
+      assert(created.data);
+      const { id } = created.data.createExam as { id: string };
       const paper = await send(
         'mutation ($input: CreateExamScheduleInput!) { addExamSchedule(input: $input) { id } }',
         {

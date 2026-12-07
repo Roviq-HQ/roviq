@@ -272,45 +272,45 @@ describe('ROV-151: user_identifiers', () => {
   });
 
   // ROV-173 compliance #1: DPDP requires Aadhaar/PAN to be encrypted at rest.
-  it.each([
-    UserIdentifierType.AADHAAR,
-    UserIdentifierType.PAN,
-  ])('%s stored only in value_plain → rejected by chk_identifier_sensitive_encrypted', async (type) => {
-    await inTransaction(async (client) => {
-      const err = await client
-        .query(
-          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_plain, created_by, updated_by) VALUES ('${SEED.INSTITUTE}', $1, $2, $3, '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
-          ['eeeeeeee-2005-0001-0001-000000000001', SEED.USER_ADMIN, type],
-        )
-        .catch((e: Error) => e);
+  it.each([UserIdentifierType.AADHAAR, UserIdentifierType.PAN])(
+    '%s stored only in value_plain → rejected by chk_identifier_sensitive_encrypted',
+    async (type) => {
+      await inTransaction(async (client) => {
+        const err = await client
+          .query(
+            `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_plain, created_by, updated_by) VALUES ('${SEED.INSTITUTE}', $1, $2, $3, '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
+            ['eeeeeeee-2005-0001-0001-000000000001', SEED.USER_ADMIN, type],
+          )
+          .catch((e: Error) => e);
 
-      expect(err).toBeInstanceOf(Error);
-      expect((err as Error).message).toMatch(/chk_identifier_sensitive_encrypted/);
-    });
-  });
+        expect(err).toBeInstanceOf(Error);
+        expect((err as Error).message).toMatch(/chk_identifier_sensitive_encrypted/);
+      });
+    },
+  );
 
-  it.each([
-    UserIdentifierType.AADHAAR,
-    UserIdentifierType.PAN,
-  ])('%s with encrypted path AND a plaintext copy → rejected', async (type) => {
-    await inTransaction(async (client) => {
-      const err = await client
-        .query(
-          `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, key_version, value_hash, value_masked, value_plain, created_by, updated_by)
+  it.each([UserIdentifierType.AADHAAR, UserIdentifierType.PAN])(
+    '%s with encrypted path AND a plaintext copy → rejected',
+    async (type) => {
+      await inTransaction(async (client) => {
+        const err = await client
+          .query(
+            `INSERT INTO user_identifiers (tenant_id, id, user_id, type, value_encrypted, key_version, value_hash, value_masked, value_plain, created_by, updated_by)
            VALUES ('${SEED.INSTITUTE}', $1, $2, $3, '\\x00', 1, $4, 'XXXX-XXXX-2346', '234123412346', '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')`,
-          [
-            'eeeeeeee-2006-0001-0001-000000000001',
-            SEED.USER_ADMIN,
-            type,
-            createHash('sha256').update('234123412346').digest('hex'),
-          ],
-        )
-        .catch((e: Error) => e);
+            [
+              'eeeeeeee-2006-0001-0001-000000000001',
+              SEED.USER_ADMIN,
+              type,
+              createHash('sha256').update('234123412346').digest('hex'),
+            ],
+          )
+          .catch((e: Error) => e);
 
-      expect(err).toBeInstanceOf(Error);
-      expect((err as Error).message).toMatch(/chk_identifier_sensitive_encrypted/);
-    });
-  });
+        expect(err).toBeInstanceOf(Error);
+        expect((err as Error).message).toMatch(/chk_identifier_sensitive_encrypted/);
+      });
+    },
+  );
 
   it('non-sensitive type (APAAR) may still use value_plain', async () => {
     await inTransaction(async (client) => {

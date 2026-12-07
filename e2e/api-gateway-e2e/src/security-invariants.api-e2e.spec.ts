@@ -190,15 +190,21 @@ describe('Security Invariant E2E Tests', () => {
       ['resellerLogin', E2E_USERS.TEACHER],
       ['adminLogin', E2E_USERS.TEACHER],
       ['instituteLogin', E2E_USERS.RESELLER],
-    ] as const)('%s with valid credentials of another portal fails exactly like a wrong password', async (mutation, user) => {
-      // Wrong password first: the correct password that follows resets the
-      // lockout counter of this shared seed user.
-      const wrongPassword = await loginFailure(mutation, user.username, randomUUID());
-      const wrongPortal = await loginFailure(mutation, user.username, user.password);
+    ] as const)(
+      '%s with valid credentials of another portal fails exactly like a wrong password',
+      async (mutation, user) => {
+        // Wrong password first: the correct password that follows resets the
+        // lockout counter of this shared seed user.
+        const wrongPassword = await loginFailure(mutation, user.username, randomUUID());
+        const wrongPortal = await loginFailure(mutation, user.username, user.password);
 
-      expect(wrongPortal).toEqual({ message: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
-      expect(wrongPortal).toEqual(wrongPassword);
-    });
+        expect(wrongPortal).toEqual({
+          message: 'Invalid credentials',
+          code: 'INVALID_CREDENTIALS',
+        });
+        expect(wrongPortal).toEqual(wrongPassword);
+      },
+    );
   });
 
   // ── 14. One-time impersonation code cannot be reused ────────────────

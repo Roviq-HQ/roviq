@@ -201,23 +201,33 @@ describe('report cards: a student and a parent read only their own (ROV-217)', (
   it.each([
     ['student', () => studentToken],
     ['parent', () => parentToken],
-  ])('should list to a %s only the report card that holds a published card of their own student', async (_who, token) => {
-    const res = await ask<{ reportCards: { id: string }[] }>(CARDS, { yearId: fx.yearId }, token());
-    expect(res.errors).toBeUndefined();
-    expect(res.data?.reportCards.map((row) => row.id)).toEqual([fx.draftCardId]);
-  });
+  ])(
+    'should list to a %s only the report card that holds a published card of their own student',
+    async (_who, token) => {
+      const res = await ask<{ reportCards: { id: string }[] }>(
+        CARDS,
+        { yearId: fx.yearId },
+        token(),
+      );
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.reportCards.map((row) => row.id)).toEqual([fx.draftCardId]);
+    },
+  );
 
   it.each([
     ['student', () => studentToken],
     ['parent', () => parentToken],
-  ])('should refuse a %s a report card with no published card of their own student', async (_who, token) => {
-    const own = await ask<{ reportCard: { id: string } }>(CARD, { id: fx.draftCardId }, token());
-    expect(own.data?.reportCard.id).toBe(fx.draftCardId);
+  ])(
+    'should refuse a %s a report card with no published card of their own student',
+    async (_who, token) => {
+      const own = await ask<{ reportCard: { id: string } }>(CARD, { id: fx.draftCardId }, token());
+      expect(own.data?.reportCard.id).toBe(fx.draftCardId);
 
-    const refused = await ask(CARD, { id: fx.generatedCardId }, token());
-    expect(refused.errors?.[0]?.extensions?.code).toBe(ErrorCode.REPORT_CARD_NOT_FOUND);
-    expect(refused.data).toBeNull();
-  });
+      const refused = await ask(CARD, { id: fx.generatedCardId }, token());
+      expect(refused.errors?.[0]?.extensions?.code).toBe(ErrorCode.REPORT_CARD_NOT_FOUND);
+      expect(refused.data).toBeNull();
+    },
+  );
 
   it.each([
     ['student', () => studentToken],

@@ -94,17 +94,17 @@ describe('useFormDraft — reading the stored draft', () => {
 });
 
 describe('useFormDraft — after the draft is cleared', () => {
-  it.each([
-    'clearDraft',
-    'discardDraft',
-  ] as const)('%s cancels the save that was waiting', (end) => {
-    const { result } = setupDraft();
-    act(() => result.current.form.setFieldValue('name', 'Saved already'));
-    act(() => result.current.draft[end]());
-    act(() => vi.advanceTimersByTime(5000));
+  it.each(['clearDraft', 'discardDraft'] as const)(
+    '%s cancels the save that was waiting',
+    (end) => {
+      const { result } = setupDraft();
+      act(() => result.current.form.setFieldValue('name', 'Saved already'));
+      act(() => result.current.draft[end]());
+      act(() => vi.advanceTimersByTime(5000));
 
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
-  });
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    },
+  );
 
   it('a form that only finished its submit writes no draft', async () => {
     const { result } = setupDraft();

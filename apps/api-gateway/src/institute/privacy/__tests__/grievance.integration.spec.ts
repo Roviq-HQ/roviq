@@ -739,36 +739,39 @@ describe('privacy contact and grievances (ROV-172)', () => {
     it.each([
       ['full', false, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
       ['view-only', true, ErrorCode.IMPERSONATION_READ_ONLY],
-    ])('should refuse every grievance operation of a %s session and store nothing', async (_kind, readOnly, writeCode) => {
-      const home = await family(a);
-      const mine = await raised(home.token);
-      const before = await rowsOf(a.tenantId);
-      const asGuardian = await actingAs(home, readOnly);
-      const asPrincipal = await actingAs(principal, readOnly);
-      const calls: [string, string, Record<string, unknown>, string][] = [
-        [asGuardian, RAISE, { input: { category: 'OTHER', grievanceText: TEXT } }, writeCode],
-        [asGuardian, MY, {}, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
-        [asPrincipal, LIST, {}, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
-        [asPrincipal, ONE, { id: mine.id }, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
-        [asPrincipal, START, { id: mine.id }, writeCode],
-        [asPrincipal, RESOLVE, { id: mine.id, response: 'No.' }, writeCode],
-      ];
-      for (const [token, query, variables, code] of calls) {
-        const res = await send(token, query, variables);
-        expect(codeOf(res)).toBe(code);
-        expect(res.data?.valueOf() ?? null).toSatisfy(
-          (data: unknown) =>
-            data === null || Object.values(data as object).every((v) => v === null),
-        );
-      }
-      expect(await rowsOf(a.tenantId)).toEqual(before);
-      const own = await send<{ myGrievances: Grievance[] }>(home.token, MY);
-      expect(own.data?.myGrievances).toEqual([mine]);
-      const staff = await send<{ grievance: Grievance }>(principal.token, ONE, { id: mine.id });
-      expect(staff.data?.grievance.id).toBe(mine.id);
-      // The contact is for everybody.
-      expect((await send(asGuardian, CONTACT)).errors).toBeUndefined();
-    });
+    ])(
+      'should refuse every grievance operation of a %s session and store nothing',
+      async (_kind, readOnly, writeCode) => {
+        const home = await family(a);
+        const mine = await raised(home.token);
+        const before = await rowsOf(a.tenantId);
+        const asGuardian = await actingAs(home, readOnly);
+        const asPrincipal = await actingAs(principal, readOnly);
+        const calls: [string, string, Record<string, unknown>, string][] = [
+          [asGuardian, RAISE, { input: { category: 'OTHER', grievanceText: TEXT } }, writeCode],
+          [asGuardian, MY, {}, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+          [asPrincipal, LIST, {}, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+          [asPrincipal, ONE, { id: mine.id }, ErrorCode.IMPERSONATION_OWN_ACCOUNT],
+          [asPrincipal, START, { id: mine.id }, writeCode],
+          [asPrincipal, RESOLVE, { id: mine.id, response: 'No.' }, writeCode],
+        ];
+        for (const [token, query, variables, code] of calls) {
+          const res = await send(token, query, variables);
+          expect(codeOf(res)).toBe(code);
+          expect(res.data?.valueOf() ?? null).toSatisfy(
+            (data: unknown) =>
+              data === null || Object.values(data as object).every((v) => v === null),
+          );
+        }
+        expect(await rowsOf(a.tenantId)).toEqual(before);
+        const own = await send<{ myGrievances: Grievance[] }>(home.token, MY);
+        expect(own.data?.myGrievances).toEqual([mine]);
+        const staff = await send<{ grievance: Grievance }>(principal.token, ONE, { id: mine.id });
+        expect(staff.data?.grievance.id).toBe(mine.id);
+        // The contact is for everybody.
+        expect((await send(asGuardian, CONTACT)).errors).toBeUndefined();
+      },
+    );
   });
 
   it('should keep the raised text and the answer out of every audit event', async () => {

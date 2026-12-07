@@ -652,17 +652,20 @@ describe('ImpersonationService', () => {
       ['institute_admin', MANAGE_ALL, 'principal', IMPERSONATE],
       ['institute_admin', MANAGE_ALL, 'accountant', []],
       ['institute_admin', MANAGE_ALL, 'custom_role', []],
-    ])('lets %s impersonate %3$s', async (actorRole, actorAbilities, targetRole, targetAbilities) => {
-      const { service } = arrange(
-        targetRole,
-        targetAbilities,
-        actorMembership(actorRole, actorAbilities),
-      );
+    ])(
+      'lets %s impersonate %3$s',
+      async (actorRole, actorAbilities, targetRole, targetAbilities) => {
+        const { service } = arrange(
+          targetRole,
+          targetAbilities,
+          actorMembership(actorRole, actorAbilities),
+        );
 
-      await expect(
-        service.startImpersonation(instituteActor, 'tgt-1', 'tenant-1', REASON_VALID),
-      ).resolves.toEqual({ code: FIXED_UUID });
-    });
+        await expect(
+          service.startImpersonation(instituteActor, 'tgt-1', 'tenant-1', REASON_VALID),
+        ).resolves.toEqual({ code: FIXED_UUID });
+      },
+    );
 
     it.each<[string, AbilityRule[], string, AbilityRule[]]>([
       // Same or higher rank.
@@ -681,19 +684,22 @@ describe('ImpersonationService', () => {
       ['principal', IMPERSONATE, 'custom_role', []],
       // A custom role ranks as staff, so it cannot reach teachers.
       ['custom_role', IMPERSONATE, 'class_teacher', []],
-    ])('refuses %s impersonating %3$s', async (actorRole, actorAbilities, targetRole, targetAbilities) => {
-      const { service, repo, redis } = arrange(
-        targetRole,
-        targetAbilities,
-        actorMembership(actorRole, actorAbilities),
-      );
+    ])(
+      'refuses %s impersonating %3$s',
+      async (actorRole, actorAbilities, targetRole, targetAbilities) => {
+        const { service, repo, redis } = arrange(
+          targetRole,
+          targetAbilities,
+          actorMembership(actorRole, actorAbilities),
+        );
 
-      await expect(
-        service.startImpersonation(instituteActor, 'tgt-1', 'tenant-1', REASON_VALID),
-      ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
-      expect(repo.createSession).not.toHaveBeenCalled();
-      expect(redis.set).not.toHaveBeenCalled();
-    });
+        await expect(
+          service.startImpersonation(instituteActor, 'tgt-1', 'tenant-1', REASON_VALID),
+        ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+        expect(repo.createSession).not.toHaveBeenCalled();
+        expect(redis.set).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('verifyOtp', () => {

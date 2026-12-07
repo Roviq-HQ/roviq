@@ -416,16 +416,19 @@ describe('attendance: another institute id (ROV-293)', () => {
       ['attendanceSession', SESSION, 'id'],
       ['attendanceEntries', ENTRIES, 'sessionId'],
       ['attendanceCounts', COUNTS, 'sessionId'],
-    ] as const)('%s should refuse a session of another institute and return none of it', async (_operation, source, key) => {
-      const res = await request({
-        query: source,
-        variables: { [key]: b.sessionId },
-        token: tokenA,
-      });
+    ] as const)(
+      '%s should refuse a session of another institute and return none of it',
+      async (_operation, source, key) => {
+        const res = await request({
+          query: source,
+          variables: { [key]: b.sessionId },
+          token: tokenA,
+        });
 
-      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ATTENDANCE_SESSION_NOT_FOUND);
-      expect(res.data).toBeNull();
-    });
+        expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ATTENDANCE_SESSION_NOT_FOUND);
+        expect(res.data).toBeNull();
+      },
+    );
 
     it('attendanceEntries and attendanceCounts should return the marks of its own session', async () => {
       expect(await query(ENTRIES, { sessionId: a.sessionId })).toEqual({
@@ -457,30 +460,36 @@ describe('attendance: another institute id (ROV-293)', () => {
     it.each([
       ['sectionId', 'sectionId'],
       ['academicYearId', 'yearId'],
-    ] as const)('attendanceCountsForDate should count its own %s and nothing of another institute', async (filter, key) => {
-      expect(await query(COUNTS_FOR_DATE, { date: TODAY, [filter]: a[key] })).toEqual({
-        attendanceCountsForDate: {
-          sessionCount: 1,
-          studentCount: 1,
-          counts: [{ status: 'ABSENT', count: 1 }],
-        },
-      });
-      expect(await query(COUNTS_FOR_DATE, { date: TODAY, [filter]: b[key] })).toEqual({
-        attendanceCountsForDate: { sessionCount: 0, studentCount: 0, counts: [] },
-      });
-    });
+    ] as const)(
+      'attendanceCountsForDate should count its own %s and nothing of another institute',
+      async (filter, key) => {
+        expect(await query(COUNTS_FOR_DATE, { date: TODAY, [filter]: a[key] })).toEqual({
+          attendanceCountsForDate: {
+            sessionCount: 1,
+            studentCount: 1,
+            counts: [{ status: 'ABSENT', count: 1 }],
+          },
+        });
+        expect(await query(COUNTS_FOR_DATE, { date: TODAY, [filter]: b[key] })).toEqual({
+          attendanceCountsForDate: { sessionCount: 0, studentCount: 0, counts: [] },
+        });
+      },
+    );
 
     it.each([
       ['sectionId', 'sectionId'],
       ['standardId', 'standardId'],
-    ] as const)('attendanceAbsenteesReport should report its own %s and nothing of another institute', async (filter, key) => {
-      expect(await query(ABSENTEES, { date: TODAY, [filter]: a[key] })).toEqual({
-        attendanceAbsenteesReport: [{ studentId: a.studentId, absentCount: 1 }],
-      });
-      expect(await query(ABSENTEES, { date: TODAY, [filter]: b[key] })).toEqual({
-        attendanceAbsenteesReport: [],
-      });
-    });
+    ] as const)(
+      'attendanceAbsenteesReport should report its own %s and nothing of another institute',
+      async (filter, key) => {
+        expect(await query(ABSENTEES, { date: TODAY, [filter]: a[key] })).toEqual({
+          attendanceAbsenteesReport: [{ studentId: a.studentId, absentCount: 1 }],
+        });
+        expect(await query(ABSENTEES, { date: TODAY, [filter]: b[key] })).toEqual({
+          attendanceAbsenteesReport: [],
+        });
+      },
+    );
 
     it('attendanceSectionDailyBreakdown should break down its own class and nothing of another institute class', async () => {
       expect(await query(BREAKDOWN, { date: TODAY, standardId: a.standardId })).toEqual({
@@ -635,9 +644,12 @@ describe('attendance: another institute id (ROV-293)', () => {
       ['academicYearId', 3, () => ({ academicYearId: b.yearId }), ErrorCode.SECTION_NOT_FOUND],
       ['subjectId', 4, () => ({ subjectId: b.subjectId }), ErrorCode.SUBJECT_NOT_FOUND],
       ['lecturerId', 5, () => ({ lecturerId: b.lecturerId }), ErrorCode.MEMBERSHIP_NOT_FOUND],
-    ] as const)('should refuse %s of another institute and write nothing', async (_field, period, foreign, code) => {
-      await refusesAndWritesNothing(OPEN, { input: input(period, foreign()) }, code);
-    });
+    ] as const)(
+      'should refuse %s of another institute and write nothing',
+      async (_field, period, foreign, code) => {
+        await refusesAndWritesNothing(OPEN, { input: input(period, foreign()) }, code);
+      },
+    );
   });
 
   describe('overrideAttendanceSession', () => {
@@ -683,9 +695,12 @@ describe('attendance: another institute id (ROV-293)', () => {
         () => ({ sessionId: a.sessionId, lecturerId: a.lecturerId, subjectId: b.subjectId }),
         ErrorCode.SUBJECT_NOT_FOUND,
       ],
-    ] as const)('should refuse %s of another institute and write nothing', async (_field, variables, code) => {
-      await refusesAndWritesNothing(OVERRIDE, variables(), code);
-    });
+    ] as const)(
+      'should refuse %s of another institute and write nothing',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(OVERRIDE, variables(), code);
+      },
+    );
   });
 
   describe('markAttendance', () => {
@@ -747,13 +762,16 @@ describe('attendance: another institute id (ROV-293)', () => {
     it.each([
       ['alone', () => [entry(b.studentId)]],
       ['after its own', () => [entry(a.studentId), entry(b.studentId)]],
-    ] as const)('should refuse a student of another institute %s and write nothing', async (_case, entries) => {
-      await refusesAndWritesNothing(
-        BULK_MARK,
-        { sessionId: a.sessionId, entries: entries() },
-        ErrorCode.STUDENT_NOT_FOUND,
-      );
-    });
+    ] as const)(
+      'should refuse a student of another institute %s and write nothing',
+      async (_case, entries) => {
+        await refusesAndWritesNothing(
+          BULK_MARK,
+          { sessionId: a.sessionId, entries: entries() },
+          ErrorCode.STUDENT_NOT_FOUND,
+        );
+      },
+    );
   });
 
   it('deleteAttendanceSession should refuse a session of another institute and change neither institute', async () => {

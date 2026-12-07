@@ -372,33 +372,38 @@ describe('user_identifiers: a removed row holds no value', () => {
     });
   });
 
-  it.each(
-    roles,
-  )('should refuse an already removed row that carries a value, as %s', async (_role, enter) => {
-    await inRolledBackTx(pool, async (client) => {
-      const own = await createInstitute(client);
-      await enter(client, own.tenantId);
-      const insert = (columns: string, values: string) =>
-        `INSERT INTO user_identifiers
+  it.each(roles)(
+    'should refuse an already removed row that carries a value, as %s',
+    async (_role, enter) => {
+      await inRolledBackTx(pool, async (client) => {
+        const own = await createInstitute(client);
+        await enter(client, own.tenantId);
+        const insert = (columns: string, values: string) =>
+          `INSERT INTO user_identifiers
            (tenant_id, user_id, type, deleted_at, created_by, updated_by, ${columns})
          VALUES ($1, $2, $3, now(), $4, $4, ${values})`;
-      const person = [own.tenantId, own.first];
-      for (const [type, columns, values] of [
-        ['AADHAAR', 'value_encrypted, key_version', "'\\x00', 1"],
-        ['AADHAAR', 'value_hash', `'${HASH}'`],
-        ['AADHAAR', 'value_masked', "'XXXX-XXXX-2346'"],
-        ['APAAR', 'value_plain', "'123456789012'"],
-      ]) {
-        await expectRefused(client, VALUE_RULE, insert(columns, values), [...person, type, SYSTEM]);
-      }
-      const cleared = await client.query(insert('value_plain', 'NULL'), [
-        ...person,
-        'APAAR',
-        SYSTEM,
-      ]);
-      expect(cleared.rowCount).toBe(1);
-    });
-  });
+        const person = [own.tenantId, own.first];
+        for (const [type, columns, values] of [
+          ['AADHAAR', 'value_encrypted, key_version', "'\\x00', 1"],
+          ['AADHAAR', 'value_hash', `'${HASH}'`],
+          ['AADHAAR', 'value_masked', "'XXXX-XXXX-2346'"],
+          ['APAAR', 'value_plain', "'123456789012'"],
+        ]) {
+          await expectRefused(client, VALUE_RULE, insert(columns, values), [
+            ...person,
+            type,
+            SYSTEM,
+          ]);
+        }
+        const cleared = await client.query(insert('value_plain', 'NULL'), [
+          ...person,
+          'APAAR',
+          SYSTEM,
+        ]);
+        expect(cleared.rowCount).toBe(1);
+      });
+    },
+  );
 
   it.each(roles)('should refuse a live row without a value, as %s', async (_role, enter) => {
     await inRolledBackTx(pool, async (client) => {
@@ -456,30 +461,30 @@ describe('user_identifiers: a row moved to another person or institute', () => {
 });
 
 describe('user_identifiers: one number, one person, in one institute', () => {
-  it.each([
-    'AADHAAR',
-    'PAN',
-  ])('should refuse the same %s for two people of an institute', async (type) => {
-    await inRolledBackTx(pool, async (client) => {
-      const own = await createInstitute(client);
-      const other = await createInstitute(client);
-      const hash = HASH;
-      const first = (
-        await client.query<{ id: string }>(SEALED, [own.tenantId, own.first, type, hash, SYSTEM])
-      ).rows[0].id;
-      await expectRefused(client, /uq_identifier_tenant_hash/, SEALED, [
-        own.tenantId,
-        own.second,
-        type,
-        hash,
-        SYSTEM,
-      ]);
-      // Another institute is not told, and a removed number is free again.
-      await client.query(SEALED, [other.tenantId, other.first, type, hash, SYSTEM]);
-      await client.query(REMOVE, [first]);
-      await client.query(SEALED, [own.tenantId, own.second, type, hash, SYSTEM]);
-    });
-  });
+  it.each(['AADHAAR', 'PAN'])(
+    'should refuse the same %s for two people of an institute',
+    async (type) => {
+      await inRolledBackTx(pool, async (client) => {
+        const own = await createInstitute(client);
+        const other = await createInstitute(client);
+        const hash = HASH;
+        const first = (
+          await client.query<{ id: string }>(SEALED, [own.tenantId, own.first, type, hash, SYSTEM])
+        ).rows[0].id;
+        await expectRefused(client, /uq_identifier_tenant_hash/, SEALED, [
+          own.tenantId,
+          own.second,
+          type,
+          hash,
+          SYSTEM,
+        ]);
+        // Another institute is not told, and a removed number is free again.
+        await client.query(SEALED, [other.tenantId, other.first, type, hash, SYSTEM]);
+        await client.query(REMOVE, [first]);
+        await client.query(SEALED, [own.tenantId, own.second, type, hash, SYSTEM]);
+      });
+    },
+  );
 
   it('should refuse a second live number of one type for a person', async () => {
     await inRolledBackTx(pool, async (client) => {

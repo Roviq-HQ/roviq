@@ -10,26 +10,26 @@ The Institute Service manages the tenant root entity and its academic structure.
 
 ### Core Tables
 
-| Table | Scope | RLS | Description |
-|-------|-------|-----|-------------|
-| `institutes` | Platform | Custom (an institute reads its row and edits its profile columns; a reseller reads its institutes and may clear `group_id`; the platform does the rest) | Tenant root entity |
-| `institute_branding` | Tenant | tenantPolicies | One-to-one: logo, colors, theme |
-| `institute_configs` | Tenant | tenantPolicies | One-to-one: attendance, shifts, norms |
-| `institute_identifiers` | Tenant | tenantPolicies | One-to-many: UDISE+, CBSE, BSEH codes |
-| `institute_affiliations` | Tenant | tenantPolicies | One-to-many: board affiliations |
-| `institute_groups` | Platform | Custom (admin/reseller/app) | Informational grouping (trust/society) |
-| `institute_group_branding` | Platform | Custom (admin writes; an institute reads its own group's row) | One-to-one with a group: logo, favicon, colors, theme |
+| Table                      | Scope    | RLS                                                                                                                                                     | Description                                           |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `institutes`               | Platform | Custom (an institute reads its row and edits its profile columns; a reseller reads its institutes and may clear `group_id`; the platform does the rest) | Tenant root entity                                    |
+| `institute_branding`       | Tenant   | tenantPolicies                                                                                                                                          | One-to-one: logo, colors, theme                       |
+| `institute_configs`        | Tenant   | tenantPolicies                                                                                                                                          | One-to-one: attendance, shifts, norms                 |
+| `institute_identifiers`    | Tenant   | tenantPolicies                                                                                                                                          | One-to-many: UDISE+, CBSE, BSEH codes                 |
+| `institute_affiliations`   | Tenant   | tenantPolicies                                                                                                                                          | One-to-many: board affiliations                       |
+| `institute_groups`         | Platform | Custom (admin/reseller/app)                                                                                                                             | Informational grouping (trust/society)                |
+| `institute_group_branding` | Platform | Custom (admin writes; an institute reads its own group's row)                                                                                           | One-to-one with a group: logo, favicon, colors, theme |
 
 ### Academic Structure Tables
 
-| Table | Scope | Description |
-|-------|-------|-------------|
-| `academic_years` | Tenant | Academic year with term structure |
-| `standards` | Tenant | Grade/class levels per academic year |
-| `sections` | Tenant | Divisions within standards (A, B, C) |
-| `subjects` | Tenant | Academic subjects per institute |
-| `standard_subjects` | Tenant | M:M junction: subject ↔ standard |
-| `section_subjects` | Tenant | M:M junction: subject ↔ section |
+| Table               | Scope  | Description                          |
+| ------------------- | ------ | ------------------------------------ |
+| `academic_years`    | Tenant | Academic year with term structure    |
+| `standards`         | Tenant | Grade/class levels per academic year |
+| `sections`          | Tenant | Divisions within standards (A, B, C) |
+| `subjects`          | Tenant | Academic subjects per institute      |
+| `standard_subjects` | Tenant | M:M junction: subject ↔ standard     |
+| `section_subjects`  | Tenant | M:M junction: subject ↔ section      |
 
 ### Key Schema Features
 
@@ -49,14 +49,14 @@ pending_approval → pending → active → inactive → active (reactivation)
                    rejected         suspended → active (un-suspend)
 ```
 
-| Status | Meaning |
-|--------|---------|
-| `PENDING_APPROVAL` | Reseller-created, awaiting platform admin review |
-| `PENDING` | Approved, Temporal setup workflow running |
-| `ACTIVE` | Operational, setup complete, logins enabled |
-| `INACTIVE` | Voluntarily deactivated, data preserved |
-| `SUSPENDED` | Blocked by the platform, the reseller or billing; `suspension_source` says which |
-| `REJECTED` | Terminal — admin denied the request; keeps the reason |
+| Status             | Meaning                                                                          |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `PENDING_APPROVAL` | Reseller-created, awaiting platform admin review                                 |
+| `PENDING`          | Approved, Temporal setup workflow running                                        |
+| `ACTIVE`           | Operational, setup complete, logins enabled                                      |
+| `INACTIVE`         | Voluntarily deactivated, data preserved                                          |
+| `SUSPENDED`        | Blocked by the platform, the reseller or billing; `suspension_source` says which |
+| `REJECTED`         | Terminal — admin denied the request; keeps the reason                            |
 
 A suspension records its source in `institutes.suspension_source`: `PLATFORM` (`adminSuspendInstitute`), `RESELLER` (`resellerSuspendInstitute`) or `BILLING` (the daily lapse run, `ee/docs/billing.md` → "Suspension by billing"). A check in the database allows it on a `SUSPENDED` institute only, and every move out of `SUSPENDED` clears it. Billing lifts only its own suspension; a platform or reseller suspension of an institute billing suspended takes the suspension over. `resellerReactivateInstitute` lifts only a `RESELLER` suspension (any other answers `INVALID_STATE_TRANSITION`); the platform's `adminActivateInstitute` lifts any.
 
@@ -79,78 +79,78 @@ PLANNING → ACTIVE → COMPLETING → ARCHIVED
 
 Located in `apps/api-gateway/src/admin/institute/`:
 
-| Resolver | CASL Action | Description |
-|----------|-------------|-------------|
-| `adminCreateInstitute` | `create:Institute` | Creates with status=pending, triggers Temporal |
-| `adminApproveInstitute` | `approve:Institute` | pending_approval → pending |
-| `adminActivateInstitute` | `activate:Institute` | pending/inactive/suspended → active |
-| `adminRejectInstitute` | `reject:Institute` | → rejected (terminal); the reason is required and kept |
-| `adminDeactivateInstitute` | `deactivate:Institute` | active → inactive |
-| `adminSuspendInstitute` | `suspend:Institute` | any → suspended with optional reason |
-| `adminListInstitutes` | `read:Institute` | Full-text search + filters |
-| `adminGetInstitute` | `read:Institute` | Full detail with nested data |
-| `adminDeleteInstitute` | `delete:Institute` | Soft delete (platform admin only) |
-| `adminListDeletedInstitutes` | `restore:Institute` | Deleted institutes, for the admin portal's Deleted institutes dialog |
-| `adminRestoreInstitute` | `restore:Institute` | Restore from trash; clears the access block the deletion wrote |
-| `adminInstituteStatistics` | `view_statistics:Institute` | Cross-tenant aggregate stats |
+| Resolver                     | CASL Action                 | Description                                                          |
+| ---------------------------- | --------------------------- | -------------------------------------------------------------------- |
+| `adminCreateInstitute`       | `create:Institute`          | Creates with status=pending, triggers Temporal                       |
+| `adminApproveInstitute`      | `approve:Institute`         | pending_approval → pending                                           |
+| `adminActivateInstitute`     | `activate:Institute`        | pending/inactive/suspended → active                                  |
+| `adminRejectInstitute`       | `reject:Institute`          | → rejected (terminal); the reason is required and kept               |
+| `adminDeactivateInstitute`   | `deactivate:Institute`      | active → inactive                                                    |
+| `adminSuspendInstitute`      | `suspend:Institute`         | any → suspended with optional reason                                 |
+| `adminListInstitutes`        | `read:Institute`            | Full-text search + filters                                           |
+| `adminGetInstitute`          | `read:Institute`            | Full detail with nested data                                         |
+| `adminDeleteInstitute`       | `delete:Institute`          | Soft delete (platform admin only)                                    |
+| `adminListDeletedInstitutes` | `restore:Institute`         | Deleted institutes, for the admin portal's Deleted institutes dialog |
+| `adminRestoreInstitute`      | `restore:Institute`         | Restore from trash; clears the access block the deletion wrote       |
+| `adminInstituteStatistics`   | `view_statistics:Institute` | Cross-tenant aggregate stats                                         |
 
 ### Reseller Scope (`@ResellerScope()`, `withReseller()`)
 
 Located in `apps/api-gateway/src/reseller/institute/`:
 
-| Resolver | CASL Action | Tier Required |
-|----------|-------------|---------------|
-| `resellerCreateInstituteRequest` | `create:Institute` | full_management |
-| `resellerListInstitutes` | `read:Institute` | all tiers |
-| `resellerGetInstitute` | `read:Institute` | all tiers |
-| `resellerInstituteAcademicTree` | `read:Standard` | full_management |
-| `resellerSuspendInstitute` | `suspend:Institute` | full_management |
-| `resellerReactivateInstitute` | `activate:Institute` | full_management |
-| `resellerInstituteStatistics` | `view_statistics:Institute` | all tiers |
+| Resolver                         | CASL Action                 | Tier Required   |
+| -------------------------------- | --------------------------- | --------------- |
+| `resellerCreateInstituteRequest` | `create:Institute`          | full_management |
+| `resellerListInstitutes`         | `read:Institute`            | all tiers       |
+| `resellerGetInstitute`           | `read:Institute`            | all tiers       |
+| `resellerInstituteAcademicTree`  | `read:Standard`             | full_management |
+| `resellerSuspendInstitute`       | `suspend:Institute`         | full_management |
+| `resellerReactivateInstitute`    | `activate:Institute`        | full_management |
+| `resellerInstituteStatistics`    | `view_statistics:Institute` | all tiers       |
 
 Reseller institute group resolvers in `apps/api-gateway/src/reseller/institute-group/`:
 
-| Resolver | CASL Action | Tier Required |
-|----------|-------------|---------------|
+| Resolver                       | CASL Action             | Tier Required   |
+| ------------------------------ | ----------------------- | --------------- |
 | `resellerCreateInstituteGroup` | `create:InstituteGroup` | full_management |
-| `resellerListInstituteGroups` | `read:InstituteGroup` | all tiers |
-| `resellerGetInstituteGroup` | `read:InstituteGroup` | all tiers |
+| `resellerListInstituteGroups`  | `read:InstituteGroup`   | all tiers       |
+| `resellerGetInstituteGroup`    | `read:InstituteGroup`   | all tiers       |
 
 ### Institute Scope (`@InstituteScope()`, `withTenant()`)
 
 Located in `apps/api-gateway/src/institute/management/`:
 
-| Resolver | CASL Action | Description |
-|----------|-------------|-------------|
-| `myInstitute` | `read:Institute` | Own institute with @ResolveField for branding/config/identifiers/affiliations |
-| `updateInstituteInfo` | `update_info:Institute` | Name, contact, address, timezone, currency + optimistic concurrency. The code is assigned by the platform and not editable here |
-| `updateInstituteBranding` | `update_branding:Institute` | Logo, colors, theme |
-| `updateInstituteConfig` | `update_config:Institute` | Attendance, shifts, grading, norms |
+| Resolver                  | CASL Action                 | Description                                                                                                                     |
+| ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `myInstitute`             | `read:Institute`            | Own institute with @ResolveField for branding/config/identifiers/affiliations                                                   |
+| `updateInstituteInfo`     | `update_info:Institute`     | Name, contact, address, timezone, currency + optimistic concurrency. The code is assigned by the platform and not editable here |
+| `updateInstituteBranding` | `update_branding:Institute` | Logo, colors, theme                                                                                                             |
+| `updateInstituteConfig`   | `update_config:Institute`   | Attendance, shifts, grading, norms                                                                                              |
 
 Academic structure resolvers in `apps/api-gateway/src/institute/`:
 
-| Module | Resolvers |
-|--------|-----------|
-| `standard/` | CRUD + filter by level/department/year |
-| `section/` | CRUD + `assignClassTeacher` |
-| `subject/` | CRUD + `assignToStandard` + `assignToSection` |
+| Module           | Resolvers                                             |
+| ---------------- | ----------------------------------------------------- |
+| `standard/`      | CRUD + filter by level/department/year                |
+| `section/`       | CRUD + `assignClassTeacher`                           |
+| `subject/`       | CRUD + `assignToStandard` + `assignToSection`         |
 | `academic-year/` | CRUD + `activateAcademicYear` + `archiveAcademicYear` |
 
 ## CASL Actions
 
 Granular actions defined in `AppAction`:
 
-| Action | Used For |
-|--------|----------|
-| `update_info` | Institute basic info (name, contact, address) |
-| `update_branding` | Visual branding (logo, colors) |
-| `update_config` | Operational config (attendance, shifts) |
-| `approve` | Approve a pending entity (e.g. institute approval) |
-| `activate` | Academic year activation |
-| `archive` | Academic year archival |
-| `assign_teacher` | Section teacher assignment |
-| `view_statistics` | Dashboard aggregate metrics |
-| `restore` | Restore soft-deleted entities |
+| Action            | Used For                                           |
+| ----------------- | -------------------------------------------------- |
+| `update_info`     | Institute basic info (name, contact, address)      |
+| `update_branding` | Visual branding (logo, colors)                     |
+| `update_config`   | Operational config (attendance, shifts)            |
+| `approve`         | Approve a pending entity (e.g. institute approval) |
+| `activate`        | Academic year activation                           |
+| `archive`         | Academic year archival                             |
+| `assign_teacher`  | Section teacher assignment                         |
+| `view_statistics` | Dashboard aggregate metrics                        |
+| `restore`         | Restore soft-deleted entities                      |
 
 ## RLS & GRANTs
 
@@ -172,34 +172,34 @@ Granular actions defined in `AppAction`:
 
 Published via `EventBusService` (NATS + GraphQL PubSub):
 
-| Event | Payload |
-|-------|---------|
-| `INSTITUTE.created` | instituteId, type |
-| `INSTITUTE.approved` | instituteId, resellerId |
-| `INSTITUTE.approval_requested` | instituteId, resellerId, requestedBy |
-| `INSTITUTE.activated` | instituteId, previousStatus |
-| `INSTITUTE.suspended` | instituteId, reason, scope |
-| `INSTITUTE.deleted` | instituteId |
-| `INSTITUTE.restored` | instituteId |
-| `INSTITUTE.branding_updated` | instituteId, branding |
-| `INSTITUTE.config_updated` | instituteId, changedFields |
-| `INSTITUTE.status_changed` | instituteId, resellerId, previousStatus, newStatus |
+| Event                          | Payload                                            |
+| ------------------------------ | -------------------------------------------------- |
+| `INSTITUTE.created`            | instituteId, type                                  |
+| `INSTITUTE.approved`           | instituteId, resellerId                            |
+| `INSTITUTE.approval_requested` | instituteId, resellerId, requestedBy               |
+| `INSTITUTE.activated`          | instituteId, previousStatus                        |
+| `INSTITUTE.suspended`          | instituteId, reason, scope                         |
+| `INSTITUTE.deleted`            | instituteId                                        |
+| `INSTITUTE.restored`           | instituteId                                        |
+| `INSTITUTE.branding_updated`   | instituteId, branding                              |
+| `INSTITUTE.config_updated`     | instituteId, changedFields                         |
+| `INSTITUTE.status_changed`     | instituteId, resellerId, previousStatus, newStatus |
 
 Academic events: `ACADEMIC_YEAR.created/activated/archived`, `STANDARD.created/updated/deleted`, `SECTION.created/updated/deleted/teacher_assigned`, `SUBJECT.created/deleted/assigned_to_standard/assigned_to_section/removed_from_standard/removed_from_section`
 
 ## GraphQL Subscriptions
 
-| Subscription | Scope | Filter |
-|-------------|-------|--------|
-| `instituteUpdated` | Institute | tenantId from JWT |
-| `instituteBrandingUpdated` | Institute | tenantId from JWT |
-| `instituteConfigUpdated` | Institute | tenantId from JWT |
-| `instituteSetupProgress` | Institute | tenantId from JWT |
-| `resellerInstituteCreated` | Reseller | `read:Institute`; resellerId from JWT |
-| `resellerInstituteStatusChanged` | Reseller | `read:Institute`; resellerId from JWT |
-| `resellerInstituteSetupProgress` | Reseller | `read:Institute`; the named institute, while it is the reseller's |
-| `adminInstituteApprovalRequested` | Platform | no filter |
-| `adminInstituteCreated` | Platform | no filter |
+| Subscription                      | Scope     | Filter                                                            |
+| --------------------------------- | --------- | ----------------------------------------------------------------- |
+| `instituteUpdated`                | Institute | tenantId from JWT                                                 |
+| `instituteBrandingUpdated`        | Institute | tenantId from JWT                                                 |
+| `instituteConfigUpdated`          | Institute | tenantId from JWT                                                 |
+| `instituteSetupProgress`          | Institute | tenantId from JWT                                                 |
+| `resellerInstituteCreated`        | Reseller  | `read:Institute`; resellerId from JWT                             |
+| `resellerInstituteStatusChanged`  | Reseller  | `read:Institute`; resellerId from JWT                             |
+| `resellerInstituteSetupProgress`  | Reseller  | `read:Institute`; the named institute, while it is the reseller's |
+| `adminInstituteApprovalRequested` | Platform  | no filter                                                         |
+| `adminInstituteCreated`           | Platform  | no filter                                                         |
 
 ## Temporal Setup Workflow
 
@@ -229,32 +229,34 @@ A person who may create subjects imports from them on a class's Subjects tab (`s
 
 Defined in `@roviq/common-types` `ErrorCode`:
 
-| Code | HTTP | Domain |
-|------|------|--------|
-| `INSTITUTE_NOT_FOUND` | 404 | |
-| `INSTITUTE_CODE_DUPLICATE` | 409 | |
-| `SETUP_NOT_COMPLETE` | 422 | Cannot activate before setup |
-| `CONCURRENT_MODIFICATION` | 409 | Version mismatch, or a status that changed meanwhile |
-| `ACADEMIC_YEAR_OVERLAP` | 400 | |
-| `INVALID_DATE_RANGE` | 400 | start >= end |
-| `YEAR_ALREADY_ACTIVE` | 409 | |
-| `ACADEMIC_YEAR_LABEL_DUPLICATE` | 409 | |
-| `STANDARD_NAME_DUPLICATE` | 409 | |
-| `STANDARD_ORDER_DUPLICATE` | 409 | |
-| `SECTION_NAME_DUPLICATE` | 409 | |
-| `STREAM_REQUIRED` | 400 | Senior secondary |
-| `SECTION_CAPACITY_EXCEEDED` | 422 | |
-| `SECTION_EXEMPTIONS_NOT_ALLOWED` | 422 | |
+| Code                             | HTTP | Domain                                               |
+| -------------------------------- | ---- | ---------------------------------------------------- |
+| `INSTITUTE_NOT_FOUND`            | 404  |                                                      |
+| `INSTITUTE_CODE_DUPLICATE`       | 409  |                                                      |
+| `SETUP_NOT_COMPLETE`             | 422  | Cannot activate before setup                         |
+| `CONCURRENT_MODIFICATION`        | 409  | Version mismatch, or a status that changed meanwhile |
+| `ACADEMIC_YEAR_OVERLAP`          | 400  |                                                      |
+| `INVALID_DATE_RANGE`             | 400  | start >= end                                         |
+| `YEAR_ALREADY_ACTIVE`            | 409  |                                                      |
+| `ACADEMIC_YEAR_LABEL_DUPLICATE`  | 409  |                                                      |
+| `STANDARD_NAME_DUPLICATE`        | 409  |                                                      |
+| `STANDARD_ORDER_DUPLICATE`       | 409  |                                                      |
+| `SECTION_NAME_DUPLICATE`         | 409  |                                                      |
+| `STREAM_REQUIRED`                | 400  | Senior secondary                                     |
+| `SECTION_CAPACITY_EXCEEDED`      | 422  |                                                      |
+| `SECTION_EXEMPTIONS_NOT_ALLOWED` | 422  |                                                      |
 
 ## Code Patterns
 
 ### Service Layer
+
 - Services ONLY talk to repositories — never import DB/Drizzle directly
 - Return `Record` types (not GraphQL Model) — GraphQL handles mapping via `@ObjectType`
 - Named domain mutations for status changes (`suspend()`, not `updateStatus('SUSPENDED')`)
 - `EventBusService` for publishing (NATS + PubSub in one call)
 
 ### Repository Layer
+
 - Abstract class → Drizzle implementation (DI via NestJS)
 - `withAdmin()` / `withReseller()` / `withTenant()` wrappers
 - Typed with pgEnum-derived types (`InstituteStatus`, `AcademicYearStatus`)

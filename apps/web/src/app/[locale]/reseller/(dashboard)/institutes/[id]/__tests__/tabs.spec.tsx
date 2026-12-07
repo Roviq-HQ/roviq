@@ -282,14 +282,14 @@ describe('audit log of a reseller’s institute (ROV-192)', () => {
 describe('a viewer without a tab’s right (ROV-192)', () => {
   const rules = ALL.slice(0, 1);
 
-  it.each([
-    'academic',
-    'audit',
-  ])('neither sees the %s tab nor opens it by its link', async (tab) => {
-    open(tab, { rules });
+  it.each(['academic', 'audit'])(
+    'neither sees the %s tab nor opens it by its link',
+    async (tab) => {
+      open(tab, { rules });
 
-    expect(screen.queryByTestId(ids.tab(tab))).not.toBeInTheDocument();
-    expect(screen.getByTestId(ids.tab('compliance'))).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText(texts.identity)).toBeVisible());
-  });
+      expect(screen.queryByTestId(ids.tab(tab))).not.toBeInTheDocument();
+      expect(screen.getByTestId(ids.tab('compliance'))).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByText(texts.identity)).toBeVisible());
+    },
+  );
 });

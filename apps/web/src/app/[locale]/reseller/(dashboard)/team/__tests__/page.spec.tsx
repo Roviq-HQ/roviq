@@ -32,6 +32,15 @@ if (typeof Element.prototype.scrollIntoView === 'undefined') {
   Element.prototype.scrollIntoView = () => {};
 }
 
+function ClientProbe({
+  onClient,
+}: {
+  onClient: (client: ReturnType<typeof useApolloClient>) => void;
+}) {
+  onClient(useApolloClient());
+  return null;
+}
+
 const FULL = 'role-full';
 const SUPPORT = 'role-support';
 const VIEWER = 'role-viewer';
@@ -178,13 +187,13 @@ describe('ResellerTeamPage', () => {
   it('keeps an open row menu open when a refetch of the list finishes', async () => {
     const user = userEvent.setup();
     let client: ReturnType<typeof useApolloClient> | undefined;
-    function ClientProbe() {
-      client = useApolloClient();
-      return null;
-    }
     renderWithProviders(
       <NuqsTestingAdapter>
-        <ClientProbe />
+        <ClientProbe
+          onClient={(probed) => {
+            client = probed;
+          }}
+        />
         <ResellerTeamPage />
       </NuqsTestingAdapter>,
       {

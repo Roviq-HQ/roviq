@@ -22,23 +22,19 @@ describe('institute_admin default abilities (ROV-290)', () => {
     expect(ability.can(action, 'Institute')).toBe(false);
   });
 
-  it.each([
-    'read',
-    'update_info',
-    'update_branding',
-    'update_config',
-  ] as const)('can %s its Institute', (action) => {
-    expect(ability.can(action, 'Institute')).toBe(true);
-  });
+  it.each(['read', 'update_info', 'update_branding', 'update_config'] as const)(
+    'can %s its Institute',
+    (action) => {
+      expect(ability.can(action, 'Institute')).toBe(true);
+    },
+  );
 
-  it.each([
-    'create',
-    'update',
-    'delete',
-    'manage',
-  ] as const)('cannot %s an InstituteGroup', (action) => {
-    expect(ability.can(action, 'InstituteGroup')).toBe(false);
-  });
+  it.each(['create', 'update', 'delete', 'manage'] as const)(
+    'cannot %s an InstituteGroup',
+    (action) => {
+      expect(ability.can(action, 'InstituteGroup')).toBe(false);
+    },
+  );
 
   it('can read an InstituteGroup', () => {
     expect(ability.can('read', 'InstituteGroup')).toBe(true);

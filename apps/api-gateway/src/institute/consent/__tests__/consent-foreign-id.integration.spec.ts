@@ -249,25 +249,28 @@ describe('consent: a student of another institute (ROV-293)', () => {
   it.each([
     ['grantConsent', GRANT],
     ['withdrawConsent', WITHDRAW],
-  ] as const)('%s should refuse a student of another institute and write no consent record', async (_operation, query) => {
-    const ownBefore = await consentsOf(instA.tenantId);
-    const otherBefore = await consentsOf(instB.tenantId);
-    const pointingBefore = await consentsPointingAtForeignStudent();
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    '%s should refuse a student of another institute and write no consent record',
+    async (_operation, query) => {
+      const ownBefore = await consentsOf(instA.tenantId);
+      const otherBefore = await consentsOf(instB.tenantId);
+      const pointingBefore = await consentsPointingAtForeignStudent();
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query,
-      variables: variablesFor(query, foreignStudentId),
-      token: tokenA,
-    });
+      const res = await request({
+        query,
+        variables: variablesFor(query, foreignStudentId),
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
-    expect(res.data).toBeNull();
-    expect(await consentsOf(instA.tenantId)).toEqual(ownBefore);
-    expect(await consentsOf(instB.tenantId)).toEqual(otherBefore);
-    expect(await consentsPointingAtForeignStudent()).toEqual(pointingBefore);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+      expect(res.data).toBeNull();
+      expect(await consentsOf(instA.tenantId)).toEqual(ownBefore);
+      expect(await consentsOf(instB.tenantId)).toEqual(otherBefore);
+      expect(await consentsPointingAtForeignStudent()).toEqual(pointingBefore);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 
   it('grantConsent should refuse the privacy notice of another institute and write no consent record (ROV-273)', async () => {
     const ownBefore = await consentsOf(instA.tenantId);

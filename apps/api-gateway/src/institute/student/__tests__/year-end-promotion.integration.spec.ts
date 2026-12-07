@@ -873,21 +873,24 @@ describe('Year-end promotion (integration)', () => {
     it.each([
       ['alone', ['transferred']],
       ['with undecided records', ['undecided', 'transferred', 'detained']],
-    ] as const)('should refuse a TRANSFERRED record %s with PROMOTION_DECISION_LOCKED and write nothing', async (_case, keys) => {
-      const ids = keys.map((key) => academic(school, key));
-      const before = await decisionRows(ids);
+    ] as const)(
+      'should refuse a TRANSFERRED record %s with PROMOTION_DECISION_LOCKED and write nothing',
+      async (_case, keys) => {
+        const ids = keys.map((key) => academic(school, key));
+        const before = await decisionRows(ids);
 
-      for (const status of ['PROMOTED', 'PENDING']) {
-        const response = await gql<{ setPromotionDecisions: number }>(
-          SET,
-          { input: { studentAcademicIds: ids, status } },
-          schoolToken,
-        );
-        expect(response.data).toBeNull();
-        expect(response.errors?.[0]?.extensions?.code).toBe('PROMOTION_DECISION_LOCKED');
-      }
-      expect(await decisionRows(ids)).toEqual(before);
-    });
+        for (const status of ['PROMOTED', 'PENDING']) {
+          const response = await gql<{ setPromotionDecisions: number }>(
+            SET,
+            { input: { studentAcademicIds: ids, status } },
+            schoolToken,
+          );
+          expect(response.data).toBeNull();
+          expect(response.errors?.[0]?.extensions?.code).toBe('PROMOTION_DECISION_LOCKED');
+        }
+        expect(await decisionRows(ids)).toEqual(before);
+      },
+    );
 
     it('should answer not found before locked when an id is of another institute', async () => {
       const ids = [academic(school, 'transferred'), academic(other, 'undecided')];

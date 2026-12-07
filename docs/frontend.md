@@ -15,11 +15,11 @@ One Next.js app (`apps/web`) serves three portals. `middleware.ts` picks the por
 
 > Ports and URLs here are the instance 0 (main checkout) values. In a parallel dev instance each is shifted by `slot × 20`; run `pnpm instance:ports` to see yours. See `docs/infrastructure.md` → "Parallel dev instances".
 
-| Portal | Local URL | Code | For |
-|--------|-----------|------|-----|
-| Admin | http://admin.localhost:4200 | `app/[locale]/admin/` | Platform staff: institutes, resellers, system health |
-| Reseller | http://reseller.localhost:4200 | `app/[locale]/reseller/` | Resellers: their institutes, billing, team |
-| Institute | http://localhost:4200 | `app/[locale]/institute/` | Institute staff, students and guardians |
+| Portal    | Local URL                      | Code                      | For                                                  |
+| --------- | ------------------------------ | ------------------------- | ---------------------------------------------------- |
+| Admin     | http://admin.localhost:4200    | `app/[locale]/admin/`     | Platform staff: institutes, resellers, system health |
+| Reseller  | http://reseller.localhost:4200 | `app/[locale]/reseller/`  | Resellers: their institutes, billing, team           |
+| Institute | http://localhost:4200          | `app/[locale]/institute/` | Institute staff, students and guardians              |
 
 The portals share components from `@roviq/ui`, auth from `@roviq/auth` and i18n from `@roviq/i18n`.
 
@@ -27,15 +27,15 @@ The portals share components from `@roviq/ui`, auth from `@roviq/auth` and i18n 
 
 Every page answers with a `Content-Security-Policy` header. `apps/web/src/middleware.ts` builds it per response, because it carries a fresh nonce; `apps/web/src/security/content-security-policy.ts` holds the rules.
 
-| Directive | Allowed | Why |
-|---|---|---|
-| `script-src` | this origin, the response's nonce; `'unsafe-eval'` in `next dev` only | Script files come from the app's own build. An inline script runs only with the nonce: Next.js puts it on its own, and the portal layouts pass it to the theme script. React and Turbopack use `eval` in development. |
-| `style-src` | this origin, `'unsafe-inline'` | React writes `style` attributes for the UI components (positions, sizes, colours), and the toast and theme libraries add `<style>` elements from script. Neither can carry a nonce. |
-| `img-src`, `media-src` | this origin, `data:`, `blob:`, the file store | Uploaded files, previews of a file being uploaded. |
-| `connect-src` | this origin, the API over HTTP and WebSocket, the file store, the services in `external-origins.ts` (the PIN code directory); the push service when web push is configured | GraphQL, live updates, uploads to a presigned link, the address forms' PIN lookup. |
-| `frame-src`, `worker-src` | this origin, `blob:` | A generated PDF is shown from a blob URL. |
-| `object-src`, `frame-ancestors` | none | No plugins; the app is never framed. |
-| `base-uri`, `form-action` | this origin | |
+| Directive                       | Allowed                                                                                                                                                                    | Why                                                                                                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `script-src`                    | this origin, the response's nonce; `'unsafe-eval'` in `next dev` only                                                                                                      | Script files come from the app's own build. An inline script runs only with the nonce: Next.js puts it on its own, and the portal layouts pass it to the theme script. React and Turbopack use `eval` in development. |
+| `style-src`                     | this origin, `'unsafe-inline'`                                                                                                                                             | React writes `style` attributes for the UI components (positions, sizes, colours), and the toast and theme libraries add `<style>` elements from script. Neither can carry a nonce.                                   |
+| `img-src`, `media-src`          | this origin, `data:`, `blob:`, the file store                                                                                                                              | Uploaded files, previews of a file being uploaded.                                                                                                                                                                    |
+| `connect-src`                   | this origin, the API over HTTP and WebSocket, the file store, the services in `external-origins.ts` (the PIN code directory); the push service when web push is configured | GraphQL, live updates, uploads to a presigned link, the address forms' PIN lookup.                                                                                                                                    |
+| `frame-src`, `worker-src`       | this origin, `blob:`                                                                                                                                                       | A generated PDF is shown from a blob URL.                                                                                                                                                                             |
+| `object-src`, `frame-ancestors` | none                                                                                                                                                                       | No plugins; the app is never framed.                                                                                                                                                                                  |
+| `base-uri`, `form-action`       | this origin                                                                                                                                                                |                                                                                                                                                                                                                       |
 
 - **Origins come from configuration**, never a host typed into the policy: the API from `NEXT_PUBLIC_API_URL` (and `NEXT_PUBLIC_WS_URL` when set), the file store from `S3_PUBLIC_ENDPOINT` and `S3_PUBLIC_BASE_URL`, read by the web server when it starts.
 - **A third-party service the browser calls** has its address in `apps/web/src/security/external-origins.ts`, and the call site imports it from there, so the policy and the call cannot drift apart.
@@ -55,12 +55,12 @@ Never show `error.message` from the API and never match on its text. Branch on t
 - **Labels** — `useAuthErrorLabels()` (`@web/hooks/use-auth-error-labels`) returns every `auth.errors.*` message; pass it as `labels.errors` to `LoginForm`, `PasskeyManager`, `PasswordChangeForm` and the session-expired dialog. A new auth code needs an entry in `AUTH_ERROR_CODES` (`libs/frontend/auth/src/lib/error-utils.ts`) and in both `auth.json` files.
 - **Where it shows** — an error the user must act on stays on the screen, beside what it is about (`role="alert"`). A toast is gone before a slow reader finishes it and leaves nothing on the form to act on.
 
-  | Failure | Where it shows |
-  |---------|----------------|
-  | A form submit failed because of one field (the server says a value is taken or invalid) | Under that field: `setServerFieldError`, and the form moves to the step or tab that holds the field. No toast as well |
-  | A form submit failed as a whole (connection, permission, conflict, unknown) | An alert directly above the submit button that stays until the next attempt: `setFormSubmitError` + `<form.SubmitError />` |
-  | An action inside a form that is not the submit (a preview, a lookup) failed | Beside the control that started it |
-  | Success, undo, and an action with no form (delete a row, download a file, a toggle) | Toast. A dropped connection gets a Retry action; a dismissed passkey prompt is an info toast, not an error |
+  | Failure                                                                                 | Where it shows                                                                                                             |
+  | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+  | A form submit failed because of one field (the server says a value is taken or invalid) | Under that field: `setServerFieldError`, and the form moves to the step or tab that holds the field. No toast as well      |
+  | A form submit failed as a whole (connection, permission, conflict, unknown)             | An alert directly above the submit button that stays until the next attempt: `setFormSubmitError` + `<form.SubmitError />` |
+  | An action inside a form that is not the submit (a preview, a lookup) failed             | Beside the control that started it                                                                                         |
+  | Success, undo, and an action with no form (delete a row, download a file, a toggle)     | Toast. A dropped connection gets a Retry action; a dismissed passkey prompt is an info toast, not an error                 |
 
   **`pnpm check:form-errors`** (`scripts/check-form-errors.ts`, in the pre-push gate) fails on a `toast.error` inside the `onSubmit` or `onSubmitInvalid` of a `useAppForm` call. Forms written before the rule are listed with their counts in `scripts/form-errors-baseline.json`; a count may only go down, and a form is converted when it is next changed.
 
@@ -97,59 +97,59 @@ Every Hindi string the app shows (message files, help topics, notification and e
 - One word for one concept, in every file. The words below are the ones the app uses; add a row when a new concept needs one.
 - Registered templates (WhatsApp, DLT SMS) keep the text they were approved with; a new Hindi text needs a new template name (`…_v2`).
 
-| Textbook word | Word to use |
-|---------------|-------------|
-| प्रवेश, प्रवेश संख्या | एडमिशन, एडमिशन नंबर |
-| सत्र, शैक्षणिक वर्ष | सेशन, एकेडमिक ईयर |
-| सत्रांश | टर्म |
-| कक्षा, मानक | क्लास |
-| अनुभाग | सेक्शन |
-| विद्यार्थी, छात्र | स्टूडेंट |
-| प्रमाणपत्र, जन्म प्रमाणपत्र | सर्टिफिकेट, बर्थ सर्टिफिकेट |
-| स्थानांतरण प्रमाणपत्र | TC |
-| स्थानांतरण, स्थानांतरित | ट्रांसफ़र |
-| रसीद | रिसीट |
-| शुल्क | फ़ीस |
-| चालान | इनवॉइस |
-| भुगतान | पेमेंट |
-| उपस्थिति, अनुपस्थित | अटेंडेंस, ऐब्सेंट |
-| कालांश, पाली | पीरियड, शिफ्ट |
-| समय-सारणी | टाइमटेबल |
-| कर्मचारी, शिक्षक | स्टाफ, टीचर |
-| अनुरोध, आवेदन | रिक्वेस्ट, ऐप्लिकेशन |
-| अनुमोदन, स्वीकृत, अस्वीकृत | अप्रूवल, अप्रूव, रिजेक्ट |
-| समूह, सदस्य | ग्रुप, मेंबर |
-| सदस्यता | सब्सक्रिप्शन (बिलिंग), मेंबरशिप (ग्रुप, रोल) |
-| उपयोगकर्ता, खाता | यूज़र, अकाउंट |
-| सूचना, संदेश | नोटिफ़िकेशन, मैसेज |
-| नामांकन | एनरोलमेंट |
-| पंजीकरण | रजिस्ट्रेशन |
-| निर्यात, आयात | एक्सपोर्ट, इम्पोर्ट |
-| सहेजें | सेव करें |
-| सक्रिय, निष्क्रिय | ऐक्टिव, इनऐक्टिव |
-| विफल, पुनः प्रयास | फ़ेल, दोबारा कोशिश |
-| अद्वितीय, पहचानकर्ता, प्रविष्टि | यूनिक, आईडी, एंट्री |
-| भूमिका | रोल |
-| प्रदाता, प्रेषक | प्रोवाइडर, सेंडर |
-| अवरुद्ध, प्रतिबंध | ब्लॉक, रोक |
-| समीक्षा, वितरण | रिव्यू, डिलीवरी |
-| संग्रहित, संग्रहीत (archive) | आर्काइव |
-| तिथि, प्रारंभ तिथि, समाप्ति तिथि | तारीख, शुरू की तारीख, आखिरी तारीख |
-| पूर्ववत | वापस (वापस लें, वापस नहीं किया जा सकता) |
-| प्रतिरूपण, प्रतिरूपित | इम्पर्सोनेशन, इम्पर्सोनेट किया |
-| विद्यालय, पुस्तकालय (institute type) | स्कूल, लाइब्रेरी |
-| वैकल्पिक, आवश्यक | ज़रूरी नहीं, ज़रूरी |
-| केवल, उपयोग | सिर्फ़, इस्तेमाल |
+| Textbook word                     | Word to use                          |
+| --------------------------------- | ------------------------------------ |
+| प्रवेश, प्रवेश संख्या                   | एडमिशन, एडमिशन नंबर                   |
+| सत्र, शैक्षणिक वर्ष                   | सेशन, एकेडमिक ईयर                      |
+| सत्रांश                             | टर्म                                  |
+| कक्षा, मानक                        | क्लास                                 |
+| अनुभाग                             | सेक्शन                                 |
+| विद्यार्थी, छात्र                    | स्टूडेंट                                 |
+| प्रमाणपत्र, जन्म प्रमाणपत्र            | सर्टिफिकेट, बर्थ सर्टिफिकेट               |
+| स्थानांतरण प्रमाणपत्र                 | TC                                   |
+| स्थानांतरण, स्थानांतरित               | ट्रांसफ़र                               |
+| रसीद                              | रिसीट                                |
+| शुल्क                               | फ़ीस                                  |
+| चालान                             | इनवॉइस                               |
+| भुगतान                             | पेमेंट                                  |
+| उपस्थिति, अनुपस्थित                  | अटेंडेंस, ऐब्सेंट                           |
+| कालांश, पाली                       | पीरियड, शिफ्ट                         |
+| समय-सारणी                         | टाइमटेबल                              |
+| कर्मचारी, शिक्षक                    | स्टाफ, टीचर                           |
+| अनुरोध, आवेदन                       | रिक्वेस्ट, ऐप्लिकेशन                      |
+| अनुमोदन, स्वीकृत, अस्वीकृत             | अप्रूवल, अप्रूव, रिजेक्ट                   |
+| समूह, सदस्य                         | ग्रुप, मेंबर                             |
+| सदस्यता                            | सब्सक्रिप्शन (बिलिंग), मेंबरशिप (ग्रुप, रोल) |
+| उपयोगकर्ता, खाता                   | यूज़र, अकाउंट                           |
+| सूचना, संदेश                         | नोटिफ़िकेशन, मैसेज                       |
+| नामांकन                            | एनरोलमेंट                              |
+| पंजीकरण                            | रजिस्ट्रेशन                             |
+| निर्यात, आयात                      | एक्सपोर्ट, इम्पोर्ट                      |
+| सहेजें                               | सेव करें                                |
+| सक्रिय, निष्क्रिय                    | ऐक्टिव, इनऐक्टिव                       |
+| विफल, पुनः प्रयास                   | फ़ेल, दोबारा कोशिश                     |
+| अद्वितीय, पहचानकर्ता, प्रविष्टि       | यूनिक, आईडी, एंट्री                     |
+| भूमिका                             | रोल                                  |
+| प्रदाता, प्रेषक                      | प्रोवाइडर, सेंडर                        |
+| अवरुद्ध, प्रतिबंध                     | ब्लॉक, रोक                            |
+| समीक्षा, वितरण                     | रिव्यू, डिलीवरी                        |
+| संग्रहित, संग्रहीत (archive)          | आर्काइव                               |
+| तिथि, प्रारंभ तिथि, समाप्ति तिथि     | तारीख, शुरू की तारीख, आखिरी तारीख      |
+| पूर्ववत                             | वापस (वापस लें, वापस नहीं किया जा सकता) |
+| प्रतिरूपण, प्रतिरूपित                 | इम्पर्सोनेशन, इम्पर्सोनेट किया             |
+| विद्यालय, पुस्तकालय (institute type) | स्कूल, लाइब्रेरी                         |
+| वैकल्पिक, आवश्यक                     | ज़रूरी नहीं, ज़रूरी                       |
+| केवल, उपयोग                        | सिर्फ़, इस्तेमाल                         |
 
 ## Field help
 
 Three kinds of text can sit around a form field. Forms stay short because only the instruction is always on screen.
 
-| Kind | Where | Shown |
-|------|-------|-------|
-| Instruction needed to fill the field: format, limit, a warning about a consequential choice, the error | `description` (or `<FieldDescription>`) and the error, **after** the input | Always |
-| Optional hint: one sentence, only where seeing it inline saves time | the topic's `hint`, under the label | Form help mode `ICON_AND_HINT` only |
-| Explanation: what the field is, why it is asked, what each choice changes | the topic's `body` in the ⓘ popover; an article for a field whose effects need more | On demand |
+| Kind                                                                                                   | Where                                                                               | Shown                               |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------------- |
+| Instruction needed to fill the field: format, limit, a warning about a consequential choice, the error | `description` (or `<FieldDescription>`) and the error, **after** the input          | Always                              |
+| Optional hint: one sentence, only where seeing it inline saves time                                    | the topic's `hint`, under the label                                                 | Form help mode `ICON_AND_HINT` only |
+| Explanation: what the field is, why it is asked, what each choice changes                              | the topic's `body` in the ⓘ popover; an article for a field whose effects need more | On demand                           |
 
 A simple field (name, mobile) gets a clear label and nothing else.
 
@@ -223,11 +223,11 @@ Each portal has its own institute pages under `apps/web/src/app/[locale]/`, with
 filters and GraphQL hooks beside them; the GraphQL operations differ by scope (`adminListInstitutes`,
 `resellerListInstitutes`, `myInstitute`).
 
-| Portal | Pages | Own code |
-|--------|-------|----------|
-| Admin | `/institutes`: tabs All and Pending approval (approve, reject with a reason), deleted institutes with restore, CSV export. `/institutes/new`: create. `/institutes/[id]`: Overview, Setup (while setup is not complete), Academic, Users, Config, Branding, Audit, Exports. `/institute-groups`: groups, CSV export; `/institute-groups/new` and `/institute-groups/[id]`. | `admin/(dashboard)/institutes/`: `institute-columns.tsx`, `institute-filters.tsx` (search, status, type, board, reseller, group, state, district, created range, all in the link), `use-institutes.ts` |
-| Reseller | `/institutes`: tabs All and Pending; a list or grouped-by-group view; CSV export of the list. `/institutes/new`: request an institute (`resellerCreateInstituteRequest`; it waits on the admin Pending approval tab). `/institutes/[id]`: Overview, Academic, Compliance, Users, Audit, suspend and reactivate. `/institute-groups`: groups, add or remove institutes, CSV export; `/institute-groups/[id]`: one group and its institutes. | `reseller/(dashboard)/institutes/`: `_components/institute-filters.tsx` (search, status, type, group, state, district in the link; an unknown value is dropped), `_components/institute-list.tsx`, `_components/grouped-institutes.tsx`, `_components/live-institutes.tsx` (live list updates), `use-reseller-institutes.ts`, `use-reseller-groups.ts` |
-| Institute | `/settings/institute`: tabs Info (name, contact, address), Branding (logo, favicon, cover, colours, theme) and Configuration (attendance, hours, shifts, terms, section strength, content languages). | `institute/(dashboard)/settings/institute/`: one file per tab, `schemas.ts` (the form rules), `components/` (contact, address, shifts and term builders, branding fields and preview, storage card), `use-institute-settings.ts` |
+| Portal    | Pages                                                                                                                                                                                                                                                                                                                                                                                                                                      | Own code                                                                                                                                                                                                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Admin     | `/institutes`: tabs All and Pending approval (approve, reject with a reason), deleted institutes with restore, CSV export. `/institutes/new`: create. `/institutes/[id]`: Overview, Setup (while setup is not complete), Academic, Users, Config, Branding, Audit, Exports. `/institute-groups`: groups, CSV export; `/institute-groups/new` and `/institute-groups/[id]`.                                                                 | `admin/(dashboard)/institutes/`: `institute-columns.tsx`, `institute-filters.tsx` (search, status, type, board, reseller, group, state, district, created range, all in the link), `use-institutes.ts`                                                                                                                                                 |
+| Reseller  | `/institutes`: tabs All and Pending; a list or grouped-by-group view; CSV export of the list. `/institutes/new`: request an institute (`resellerCreateInstituteRequest`; it waits on the admin Pending approval tab). `/institutes/[id]`: Overview, Academic, Compliance, Users, Audit, suspend and reactivate. `/institute-groups`: groups, add or remove institutes, CSV export; `/institute-groups/[id]`: one group and its institutes. | `reseller/(dashboard)/institutes/`: `_components/institute-filters.tsx` (search, status, type, group, state, district in the link; an unknown value is dropped), `_components/institute-list.tsx`, `_components/grouped-institutes.tsx`, `_components/live-institutes.tsx` (live list updates), `use-reseller-institutes.ts`, `use-reseller-groups.ts` |
+| Institute | `/settings/institute`: tabs Info (name, contact, address), Branding (logo, favicon, cover, colours, theme) and Configuration (attendance, hours, shifts, terms, section strength, content languages).                                                                                                                                                                                                                                      | `institute/(dashboard)/settings/institute/`: one file per tab, `schemas.ts` (the form rules), `components/` (contact, address, shifts and term builders, branding fields and preview, storage card), `use-institute-settings.ts`                                                                                                                       |
 
 Shared from `apps/web/src/components/`: `institute/FirstAdminCard` and `institute/RejectionNotice`
 (admin and reseller detail), `ExportCsvButton` (admin and reseller lists), the impersonation dialogs
@@ -251,7 +251,9 @@ Shared from `apps/web/src/components/`: `institute/FirstAdminCard` and `institut
 ## Shared Libraries
 
 ### @roviq/ui
+
 shadcn/ui components + layout shell. Key exports:
+
 - All shadcn primitives (Button, Input, Card, Dialog, Select, etc.)
 - `AdminLayout` — sidebar + topbar + command palette shell (accepts `LayoutConfig`)
 - `InstituteSwitcher` — dropdown for switching between institutes; the topbar renders its own when `LayoutConfig.instituteSwitcher` is set
@@ -263,7 +265,9 @@ shadcn/ui components + layout shell. Key exports:
 - `MultiSelect` — popover checkbox list for multi-value filters; pair with nuqs `parseAsArrayOf(parseAsString)`.
 
 ### @roviq/auth
+
 Client-side auth state management:
+
 - `AuthProvider` / `useAuth()` — login, logout, refresh, selectInstitute, switchInstitute
 - `ProtectedRoute` — redirects unauthenticated users to login, or to `/select-institute` when institute selection pending
 - `LoginForm` / `ReAuthForm` / `PasswordChangeForm` / `PasskeyManager` — built on the `@roviq/ui` form kit (`useAppForm` + `@tanstack/react-form`) with Zod validation. See [forms.md](guides/forms.md) for the kit API.
@@ -271,7 +275,9 @@ Client-side auth state management:
 - `needsInstituteSelection` / `memberships` — state for multi-institute picker flow
 
 ### @roviq/graphql
+
 Apollo Client setup:
+
 - HTTP + WebSocket split link
 - Auth link (injects Bearer token)
 - Error link: a 401 refreshes the session and retries. A query or subscription (any operation but a mutation) that cannot reach the server shows one translated toast (`error.networkTitle`, `error.network`, passed to `GraphQLProvider` as `networkErrorLabels`). A mutation that cannot reach the server shows nothing here: its caller reports the failure, in the form or in its own toast (`isNetworkError(error)` tells a lost connection from another failure)
@@ -279,7 +285,9 @@ Apollo Client setup:
 - Load-more pagination: every paginated query field needs a merge policy in `client.ts`, or `fetchMore` replaces page 1 instead of appending. Top-level `first`/`after` args use `relayStylePagination([...])`; connections that take the cursor inside `filter` (`adminListUsers`, `adminListResellers`, `adminListInstitutes`) use `filterCursorPagination()`
 
 ### @roviq/i18n
+
 Internationalization powered by next-intl and date-fns:
+
 - `locales`, `defaultLocale`, `localeLabels` — locale configuration (currently `en`, `hi`)
 - `routing` — next-intl routing definition with `localePrefix: 'always'`
 - `Link`, `redirect`, `usePathname`, `useRouter` — locale-aware navigation helpers
@@ -293,6 +301,7 @@ Internationalization powered by next-intl and date-fns:
 - RTL-ready: `rtlLocales` config array, `dir` attribute on `<html>`
 
 **Translation file structure** (per app):
+
 ```
 apps/<app>/messages/
 ├── en/
@@ -361,9 +370,18 @@ const config: LayoutConfig = {
     onSwitch: (tenantId) => switchInstitute(tenantId),
   },
   quickActions: [
-    { id: 'display-settings', title: t('displaySettings'), icon: SlidersHorizontal, onSelect: openDisplaySettings },
-    { id: 'add-student', title: t('addStudent'), href: '/people/students/new',
-      ability: { action: 'create', subject: 'Student' } },
+    {
+      id: 'display-settings',
+      title: t('displaySettings'),
+      icon: SlidersHorizontal,
+      onSelect: openDisplaySettings,
+    },
+    {
+      id: 'add-student',
+      title: t('addStudent'),
+      href: '/people/students/new',
+      ability: { action: 'create', subject: 'Student' },
+    },
   ],
 };
 
@@ -379,11 +397,11 @@ exact thresholds. Sidebar is always-on at desktop; below `xl` the same nav lives
 in a drawer triggered from the topbar hamburger and a phone-only bottom tab bar
 exposes 4 primary destinations.
 
-| Class   | Width      | Sidebar      | Topbar          | Bottom tab bar |
-| ------- | ---------- | ------------ | --------------- | -------------- |
-| Phone   | `<sm`      | Drawer       | Hamburger + crumbs + Quick actions + bell + avatar | Visible (4 slugs + More) |
-| Tablet  | `sm`–`xl`  | Drawer       | Hamburger + crumbs + Quick actions + bell + avatar | Visible        |
-| Desktop | `xl+` (1280+) | Always-on | Crumbs + Quick actions + bell + avatar | Hidden         |
+| Class   | Width         | Sidebar   | Topbar                                             | Bottom tab bar           |
+| ------- | ------------- | --------- | -------------------------------------------------- | ------------------------ |
+| Phone   | `<sm`         | Drawer    | Hamburger + crumbs + Quick actions + bell + avatar | Visible (4 slugs + More) |
+| Tablet  | `sm`–`xl`     | Drawer    | Hamburger + crumbs + Quick actions + bell + avatar | Visible                  |
+| Desktop | `xl+` (1280+) | Always-on | Crumbs + Quick actions + bell + avatar             | Hidden                   |
 
 ### LayoutConfig extension
 
@@ -397,8 +415,12 @@ const config: LayoutConfig = {
   // ...existing fields
   navRegistry: {
     dashboard: { href: '/dashboard', icon: LayoutDashboard, label: t('dashboard') },
-    students:  { href: '/students',  icon: Users,           label: t('students'),
-                 ability: { action: 'read', subject: 'Student' } },
+    students: {
+      href: '/students',
+      icon: Users,
+      label: t('students'),
+      ability: { action: 'read', subject: 'Student' },
+    },
     // ...
   },
   bottomNav: {
@@ -467,11 +489,11 @@ clicking any drawer link directly.
 Used when a role has no curated `primaryNavSlugs` (or the resolved list is
 empty after CASL filtering):
 
-| Portal    | defaultSlugs                                       |
-| --------- | -------------------------------------------------- |
-| Institute | `dashboard`, `students`, `enquiries`, `academics`  |
-| Reseller  | `dashboard`, `institutes`, `team`, `billing`       |
-| Admin     | `dashboard`, `resellers`, `institutes`, `audit`    |
+| Portal    | defaultSlugs                                      |
+| --------- | ------------------------------------------------- |
+| Institute | `dashboard`, `students`, `enquiries`, `academics` |
+| Reseller  | `dashboard`, `institutes`, `team`, `billing`      |
+| Admin     | `dashboard`, `resellers`, `institutes`, `audit`   |
 
 ### Tenant-admin customization
 

@@ -1,4 +1,5 @@
 ---
+
 name: testing-unit
 description: Use when writing, modifying, or reviewing unit tests (*.spec.ts) — which test type a file is, Vitest projects and commands, mocking with createMock, assertions, and the banned patterns shared by every test layer
 ---
@@ -9,13 +10,13 @@ Say "institute", never "school", in test names, fixtures and comments.
 
 ## Which test is it
 
-| Suffix | Type | Vitest project | Runs against | Skill |
-|---|---|---|---|---|
-| `*.spec.ts` | Unit | `unit-node` | Memory only | this one |
-| `*.spec.tsx` | Component | `unit-dom` | jsdom | `testing-frontend` |
-| `*.integration.spec.ts` | Integration | `integration` | Real PostgreSQL with RLS, NestJS in process | `testing-integration` |
-| `*.api-e2e.spec.ts` | E2E API | `e2e-api` | The running e2e stack | `testing-e2e` |
-| `*.e2e.spec.ts` | E2E UI | Playwright | The running e2e stack and a browser | `testing-frontend` |
+| Suffix                  | Type        | Vitest project | Runs against                                | Skill                 |
+| ----------------------- | ----------- | -------------- | ------------------------------------------- | --------------------- |
+| `*.spec.ts`             | Unit        | `unit-node`    | Memory only                                 | this one              |
+| `*.spec.tsx`            | Component   | `unit-dom`     | jsdom                                       | `testing-frontend`    |
+| `*.integration.spec.ts` | Integration | `integration`  | Real PostgreSQL with RLS, NestJS in process | `testing-integration` |
+| `*.api-e2e.spec.ts`     | E2E API     | `e2e-api`      | The running e2e stack                       | `testing-e2e`         |
+| `*.e2e.spec.ts`         | E2E UI      | Playwright     | The running e2e stack and a browser         | `testing-frontend`    |
 
 Unit, component and integration specs live in `__tests__/` beside the source. E2E API specs live in `e2e/api-gateway-e2e/src/`, E2E UI specs in `e2e/web-{admin,institute,reseller}-e2e/src/`.
 

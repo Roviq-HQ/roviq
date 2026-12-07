@@ -20,14 +20,15 @@ describe('Grievance default abilities', () => {
 
   // A parent, a student or a teacher sees only what they raised themselves: those operations
   // take the member from the token and need no ability, so no rule here may open the list.
-  it.each(
-    ROLES.filter((role) => !HANDLERS.includes(role)),
-  )('should give %s no ability on grievances', (role) => {
-    const ability = abilityOf(role);
-    for (const action of ACTIONS) {
-      expect(ability.can(action, 'Grievance'), `${role} ${action}`).toBe(false);
-    }
-  });
+  it.each(ROLES.filter((role) => !HANDLERS.includes(role)))(
+    'should give %s no ability on grievances',
+    (role) => {
+      const ability = abilityOf(role);
+      for (const action of ACTIONS) {
+        expect(ability.can(action, 'Grievance'), `${role} ${action}`).toBe(false);
+      }
+    },
+  );
 
   it('should hold no conditional Grievance rule: a condition would need a row-scoped operation', () => {
     const conditional = ROLES.flatMap((role) =>

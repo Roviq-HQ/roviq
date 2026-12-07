@@ -106,19 +106,18 @@ describe('IdentityCryptoService', () => {
     expect(() => service.decrypt(sealed, other)).toThrow(/unable to authenticate data/);
   });
 
-  it.each([
-    0,
-    2,
-    -1,
-    1.5,
-    Number.NaN,
-  ])('refuses key version %d, to seal and to open', (keyVersion) => {
-    const service = createService();
-    const sealed = service.encrypt('123456789012', BINDING);
-    const unknown = { ...BINDING, keyVersion };
-    expect(() => service.encrypt('123456789012', unknown)).toThrow(/Unknown identity key version/);
-    expect(() => service.decrypt(sealed, unknown)).toThrow(/Unknown identity key version/);
-  });
+  it.each([0, 2, -1, 1.5, Number.NaN])(
+    'refuses key version %d, to seal and to open',
+    (keyVersion) => {
+      const service = createService();
+      const sealed = service.encrypt('123456789012', BINDING);
+      const unknown = { ...BINDING, keyVersion };
+      expect(() => service.encrypt('123456789012', unknown)).toThrow(
+        /Unknown identity key version/,
+      );
+      expect(() => service.decrypt(sealed, unknown)).toThrow(/Unknown identity key version/);
+    },
+  );
 
   it('binds the key version into the value itself', () => {
     const service = createService();

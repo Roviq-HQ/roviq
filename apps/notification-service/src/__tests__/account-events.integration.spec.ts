@@ -575,53 +575,54 @@ describe('provider account and number events (integration)', () => {
   });
 
   describe('a limit the column cannot hold', () => {
-    it.each([
-      0.5, 0, 2_147_483_648, 1e300,
-    ])('%s writes none, and the report after it in the same call is read', async (limit) => {
-      const { id, numberId } = await addSender({
-        account: ACCOUNT_A,
-        tenantId: instituteA.tenantId,
-      });
-      expect(await send()).toBe('SENT');
-      const { rows } = await superPool.query<{ message_id: string }>(
-        `SELECT provider_message_id AS message_id FROM notification_deliveries WHERE sender_id = $1`,
-        [id],
-      );
-      const ignored = vi.spyOn(metrics, 'webhookIgnored');
+    it.each([0.5, 0, 2_147_483_648, 1e300])(
+      '%s writes none, and the report after it in the same call is read',
+      async (limit) => {
+        const { id, numberId } = await addSender({
+          account: ACCOUNT_A,
+          tenantId: instituteA.tenantId,
+        });
+        expect(await send()).toBe('SENT');
+        const { rows } = await superPool.query<{ message_id: string }>(
+          `SELECT provider_message_id AS message_id FROM notification_deliveries WHERE sender_id = $1`,
+          [id],
+        );
+        const ignored = vi.spyOn(metrics, 'webhookIgnored');
 
-      await expect(
-        post({
-          entry: [
-            {
-              id: ACCOUNT_A,
-              time: T0,
-              changes: [
-                {
-                  field: 'business_capability_update',
-                  value: { max_daily_conversations_per_business: limit },
-                },
-                {
-                  field: 'messages',
-                  value: {
-                    metadata: { phone_number_id: numberId },
-                    statuses: [{ id: rows[0]?.message_id, status: 'delivered' }],
+        await expect(
+          post({
+            entry: [
+              {
+                id: ACCOUNT_A,
+                time: T0,
+                changes: [
+                  {
+                    field: 'business_capability_update',
+                    value: { max_daily_conversations_per_business: limit },
                   },
-                },
-              ],
-            },
-          ],
-        }),
-      ).resolves.toBe('ok');
+                  {
+                    field: 'messages',
+                    value: {
+                      metadata: { phone_number_id: numberId },
+                      statuses: [{ id: rows[0]?.message_id, status: 'delivered' }],
+                    },
+                  },
+                ],
+              },
+            ],
+          }),
+        ).resolves.toBe('ok');
 
-      expect((await state(id)).limit).toBeNull();
-      expect(ignored.mock.calls).toEqual([['unparsed']]);
-      ignored.mockRestore();
-      const delivered = await superPool.query(
-        `SELECT 1 FROM notification_deliveries WHERE sender_id = $1 AND status = 'DELIVERED'`,
-        [id],
-      );
-      expect(delivered.rowCount).toBe(1);
-    });
+        expect((await state(id)).limit).toBeNull();
+        expect(ignored.mock.calls).toEqual([['unparsed']]);
+        ignored.mockRestore();
+        const delivered = await superPool.query(
+          `SELECT 1 FROM notification_deliveries WHERE sender_id = $1 AND status = 'DELIVERED'`,
+          [id],
+        );
+        expect(delivered.rowCount).toBe(1);
+      },
+    );
   });
 
   it('handles the rest of a call when one change fails in the database, and repeats safely', async () => {

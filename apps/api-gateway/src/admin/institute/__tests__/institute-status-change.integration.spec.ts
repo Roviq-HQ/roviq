@@ -93,27 +93,30 @@ describe('institute status change (integration)', () => {
     ['resellerReactivateInstitute', 'SUSPENDED', 'INACTIVE', 'ACTIVE', 'liftSuspension'],
   ];
 
-  it.each(
-    OPERATIONS,
-  )('%s writes nothing over a status set meanwhile', async (name, read, other, _to, method) => {
-    const { tenantId: id } = await createTestInstitute(app.db, { resellerId: reseller.resellerId });
-    await setStatus(id, read);
-    const repo = app.app.get(InstituteRepository, { strict: false });
-    const write = vi.spyOn(repo, method);
-    // The second call goes through the spy to the real method, against the changed row.
-    write.mockImplementationOnce(async (...args: unknown[]) => {
-      await setStatus(id, other);
-      return Reflect.apply(repo[method], repo, args);
-    });
-    const emit = vi.spyOn(app.app.get(EventBusService), 'emit');
+  it.each(OPERATIONS)(
+    '%s writes nothing over a status set meanwhile',
+    async (name, read, other, _to, method) => {
+      const { tenantId: id } = await createTestInstitute(app.db, {
+        resellerId: reseller.resellerId,
+      });
+      await setStatus(id, read);
+      const repo = app.app.get(InstituteRepository, { strict: false });
+      const write = vi.spyOn(repo, method);
+      // The second call goes through the spy to the real method, against the changed row.
+      write.mockImplementationOnce(async (...args: unknown[]) => {
+        await setStatus(id, other);
+        return Reflect.apply(repo[method], repo, args);
+      });
+      const emit = vi.spyOn(app.app.get(EventBusService), 'emit');
 
-    const res = await run(name, id);
+      const res = await run(name, id);
 
-    expect(res.errors?.[0]?.extensions?.code).toBe('CONCURRENT_MODIFICATION');
-    expect(write).toHaveBeenCalledTimes(2);
-    expect(await statusOf(id)).toBe(other);
-    expect(emit).not.toHaveBeenCalled();
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe('CONCURRENT_MODIFICATION');
+      expect(write).toHaveBeenCalledTimes(2);
+      expect(await statusOf(id)).toBe(other);
+      expect(emit).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(OPERATIONS)('%s is refused from a status it does not start from', async (name) => {
     const { tenantId: id } = await createTestInstitute(app.db, { resellerId: reseller.resellerId });

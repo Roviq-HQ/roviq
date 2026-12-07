@@ -663,15 +663,18 @@ describe('student roll numbers (ROV-406)', () => {
         () => ({ sectionId: a.sectionA, academicYearId: b.yearId }),
         ErrorCode.ACADEMIC_YEAR_NOT_FOUND,
       ],
-    ] as const)('refuses a %s of another institute and writes nothing', async (_field, input, code) => {
-      const before = await snapshot();
+    ] as const)(
+      'refuses a %s of another institute and writes nothing',
+      async (_field, input, code) => {
+        const before = await snapshot();
 
-      const res = await renumber(input());
+        const res = await renumber(input());
 
-      expect(res.errors?.[0]?.extensions?.code).toBe(code);
-      expect(res.data).toBeNull();
-      expect(await snapshot()).toEqual(before);
-    });
+        expect(res.errors?.[0]?.extensions?.code).toBe(code);
+        expect(res.data).toBeNull();
+        expect(await snapshot()).toEqual(before);
+      },
+    );
 
     it('refuses a section of another year of the institute', async () => {
       const res = await renumber({ sectionId: a.planningSection, academicYearId: a.yearId });
@@ -975,29 +978,29 @@ describe('student roll numbers (ROV-406)', () => {
         token: tokenA,
       });
 
-    it.each([
-      'rollNumber:asc',
-      'admissionNumber:desc',
-    ])('pages through the list ordered by %s without skipping or repeating a row', async (orderBy) => {
-      const whole = await listPage(orderBy);
-      const all = whole.data?.listStudents.edges.map((edge) => edge.node.id) ?? [];
-      expect(all.length).toBeGreaterThanOrEqual(3);
+    it.each(['rollNumber:asc', 'admissionNumber:desc'])(
+      'pages through the list ordered by %s without skipping or repeating a row',
+      async (orderBy) => {
+        const whole = await listPage(orderBy);
+        const all = whole.data?.listStudents.edges.map((edge) => edge.node.id) ?? [];
+        expect(all.length).toBeGreaterThanOrEqual(3);
 
-      const first = await listPage(orderBy, { first: 2 });
-      expect(first.errors).toBeUndefined();
-      const firstPage = first.data?.listStudents;
-      expect(firstPage?.edges.map((edge) => edge.node.id)).toEqual(all.slice(0, 2));
-      expect(firstPage?.pageInfo.hasNextPage).toBe(true);
+        const first = await listPage(orderBy, { first: 2 });
+        expect(first.errors).toBeUndefined();
+        const firstPage = first.data?.listStudents;
+        expect(firstPage?.edges.map((edge) => edge.node.id)).toEqual(all.slice(0, 2));
+        expect(firstPage?.pageInfo.hasNextPage).toBe(true);
 
-      const second = await listPage(orderBy, {
-        first: 2,
-        after: firstPage?.pageInfo.endCursor ?? '',
-      });
-      expect(second.errors).toBeUndefined();
-      const secondPage = second.data?.listStudents;
-      expect(secondPage?.edges.map((edge) => edge.node.id)).toEqual(all.slice(2, 4));
-      expect(secondPage?.pageInfo.hasNextPage).toBe(all.length > 4);
-    });
+        const second = await listPage(orderBy, {
+          first: 2,
+          after: firstPage?.pageInfo.endCursor ?? '',
+        });
+        expect(second.errors).toBeUndefined();
+        const secondPage = second.data?.listStudents;
+        expect(secondPage?.edges.map((edge) => edge.node.id)).toEqual(all.slice(2, 4));
+        expect(secondPage?.pageInfo.hasNextPage).toBe(all.length > 4);
+      },
+    );
 
     it('refuses a cursor that carries no position', async () => {
       const whole = await listPage('rollNumber:asc');

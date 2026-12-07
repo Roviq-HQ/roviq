@@ -247,23 +247,23 @@ describe('ROV-372: the institute role inserts a membership only for its own peop
 });
 
 describe('ROV-372: a membership stays with its user and institute', () => {
-  it.each([
-    'roviq_app',
-    'roviq_admin',
-  ] as const)('should refuse %s moving a membership to another user', async (role) => {
-    await withWorld(async (client, w) => {
-      const own = await insertUser(client, w.a.instituteId);
-      const other = await insertUser(client, w.a.instituteId);
-      const membershipId = await insertMembership(client, own, w.a);
-      if (role === 'roviq_app') await asInstitute(client, w.a.instituteId);
-      await expectRefused(
-        client,
-        /a membership cannot move to another user or institute/,
-        'UPDATE memberships SET user_id = $1 WHERE id = $2',
-        [other, membershipId],
-      );
-    });
-  });
+  it.each(['roviq_app', 'roviq_admin'] as const)(
+    'should refuse %s moving a membership to another user',
+    async (role) => {
+      await withWorld(async (client, w) => {
+        const own = await insertUser(client, w.a.instituteId);
+        const other = await insertUser(client, w.a.instituteId);
+        const membershipId = await insertMembership(client, own, w.a);
+        if (role === 'roviq_app') await asInstitute(client, w.a.instituteId);
+        await expectRefused(
+          client,
+          /a membership cannot move to another user or institute/,
+          'UPDATE memberships SET user_id = $1 WHERE id = $2',
+          [other, membershipId],
+        );
+      });
+    },
+  );
 
   it('should refuse the platform role moving a membership to another institute', async () => {
     await withWorld(async (client, w) => {

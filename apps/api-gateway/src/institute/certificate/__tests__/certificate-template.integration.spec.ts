@@ -720,15 +720,18 @@ describe('certificate templates and approvals (ROV-370)', () => {
     it.each([
       ['createCertificateTemplate', CREATE, () => ({ type: 'SPORTS_CERTIFICATE', ...content() })],
       ['updateCertificateTemplate', UPDATE, () => ({ id: a.templateId, version: 1, ...content() })],
-    ] as const)('%s refuses an approval step of its role and stores nothing', async (_op, source, input) => {
-      const before = await templateRows(a.inst.tenantId);
-      expect(
-        await errorCode(a.admin, source, {
-          input: { ...input(), approvalChain: [{ roleId: b.principal.roleId }] },
-        }),
-      ).toBe(ErrorCode.CERTIFICATE_APPROVER_ROLE_NOT_FOUND);
-      expect(await templateRows(a.inst.tenantId)).toEqual(before);
-    });
+    ] as const)(
+      '%s refuses an approval step of its role and stores nothing',
+      async (_op, source, input) => {
+        const before = await templateRows(a.inst.tenantId);
+        expect(
+          await errorCode(a.admin, source, {
+            input: { ...input(), approvalChain: [{ roleId: b.principal.roleId }] },
+          }),
+        ).toBe(ErrorCode.CERTIFICATE_APPROVER_ROLE_NOT_FOUND);
+        expect(await templateRows(a.inst.tenantId)).toEqual(before);
+      },
+    );
 
     it('approveCertificate and rejectCertificate refuse its certificate and change nothing', async () => {
       const { requestCertificate } = await call<{ requestCertificate: { id: string } }>(

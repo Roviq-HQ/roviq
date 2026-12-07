@@ -14,12 +14,12 @@ A single feature doc that covers the three tightly-coupled tenant modules: `atte
 
 ### Schema
 
-| Table | Purpose | Key columns | Tenant RLS |
-| --- | --- | --- | --- |
-| `attendance_sessions` | One row per `(section, date, period)` | `tenant_id`, `section_id`, `academic_year_id`, `date`, `period` (nullable), `subject_id` (nullable), `lecturer_id`, `override_check` | `tenantPolicies('attendance_sessions')` — roviq_app / roviq_reseller / roviq_admin read + write |
-| `attendance_entries` | One row per student per session | `tenant_id`, `session_id`, `student_id` (membership id), `status`, `mode`, `remarks`, `marked_at` | `tenantPolicies('attendance_entries')` |
-| `leaves` | Leave application | `tenant_id`, `user_id` (membership id — student or staff), `start_date`, `end_date`, `type`, `status`, `reason`, `file_urls` (JSONB), `decided_by` | `tenantPolicies('leaves')` |
-| `holidays` | Institute holiday calendar | `tenant_id`, `name` (i18n JSONB), `type`, `start_date`, `end_date`, `tags` (JSONB), `is_public` | `tenantPolicies('holidays')` |
+| Table                 | Purpose                               | Key columns                                                                                                                                        | Tenant RLS                                                                                      |
+| --------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `attendance_sessions` | One row per `(section, date, period)` | `tenant_id`, `section_id`, `academic_year_id`, `date`, `period` (nullable), `subject_id` (nullable), `lecturer_id`, `override_check`               | `tenantPolicies('attendance_sessions')` — roviq_app / roviq_reseller / roviq_admin read + write |
+| `attendance_entries`  | One row per student per session       | `tenant_id`, `session_id`, `student_id` (membership id), `status`, `mode`, `remarks`, `marked_at`                                                  | `tenantPolicies('attendance_entries')`                                                          |
+| `leaves`              | Leave application                     | `tenant_id`, `user_id` (membership id — student or staff), `start_date`, `end_date`, `type`, `status`, `reason`, `file_urls` (JSONB), `decided_by` | `tenantPolicies('leaves')`                                                                      |
+| `holidays`            | Institute holiday calendar            | `tenant_id`, `name` (i18n JSONB), `type`, `start_date`, `end_date`, `tags` (JSONB), `is_public`                                                    | `tenantPolicies('holidays')`                                                                    |
 
 **Enums**
 
@@ -43,11 +43,11 @@ Each module is a self-contained NestJS feature under `apps/api-gateway/src/insti
 
 All three modules use `@UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)` at the resolver class level.
 
-| Module | Queries | Mutations |
-| --- | --- | --- |
+| Module       | Queries                                                                                                                                                                                                             | Mutations                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `attendance` | `attendanceSession`, `attendanceSessionsForSection`, `attendanceEntries`, `attendanceCounts`, `attendanceCountsForDate`, `attendanceAbsenteesReport`, `attendanceSectionDailyBreakdown`, `attendanceStudentHistory` | `openAttendanceSession`, `overrideAttendanceSession`, `markAttendance`, `bulkMarkAttendance`, `deleteAttendanceSession` |
-| `leave` | `leaves`, `leave` | `applyLeave`, `updateLeave`, `approveLeave`, `rejectLeave`, `cancelLeave`, `deleteLeave` |
-| `holiday` | `holidays`, `holiday`, `holidaysOnDate` | `createHoliday`, `updateHoliday`, `deleteHoliday` |
+| `leave`      | `leaves`, `leave`                                                                                                                                                                                                   | `applyLeave`, `updateLeave`, `approveLeave`, `rejectLeave`, `cancelLeave`, `deleteLeave`                                |
+| `holiday`    | `holidays`, `holiday`, `holidaysOnDate`                                                                                                                                                                             | `createHoliday`, `updateHoliday`, `deleteHoliday`                                                                       |
 
 `attendanceAbsenteesReport` and `attendanceSectionDailyBreakdown` return the names the reports show: each student's name and admission number, and the lecturer's name, joined from the institute's own profile copies. A name the institute can no longer read comes back null, and the screen shows "Unknown student".
 
@@ -57,36 +57,36 @@ Platform admin also exposes one cross-tenant query (see [Admin cross-tenant view
 
 Services emit NATS JetStream events through the private `emitEvent(pattern, data)` helper on each service. Domain events are UPPERCASE-prefixed; notification triggers use the `NOTIFICATION.*` prefix.
 
-| Pattern | Emitted by | Purpose |
-| --- | --- | --- |
-| `ATTENDANCE_SESSION.opened` | `AttendanceService.openSession` | Downstream reporting, audit |
-| `ATTENDANCE_SESSION.overridden` | `AttendanceService.overrideSession` | Teacher substitution audit |
-| `ATTENDANCE_SESSION.bulk_marked` | `AttendanceService.bulkMark` | Bulk-mark audit |
-| `ATTENDANCE_SESSION.past_day_bulk_edited` | `AttendanceService.bulkMark` (override path) | Admin override audit |
-| `ATTENDANCE_SESSION.deleted` | `AttendanceService.deleteSession` | Soft-delete audit |
-| `ATTENDANCE_ENTRY.marked` | `AttendanceService.markAttendance` | Single-mark audit |
-| `ATTENDANCE_ENTRY.past_day_edited` | `AttendanceService.markAttendance` (override path) | Admin override audit |
-| `NOTIFICATION.attendance.absent` | `AttendanceService.markAttendance` (when status=ABSENT) | Fan-out to the `ATTENDANCE_ABSENT` notification |
-| `LEAVE.applied` / `LEAVE.updated` / `LEAVE.approved` / `LEAVE.rejected` / `LEAVE.cancelled` / `LEAVE.deleted` | `LeaveService` | Audit + downstream reporting |
-| `NOTIFICATION.leave.decided` | `LeaveService.approve` / `.reject` | Fan-out to the `LEAVE_DECIDED` notification |
-| `HOLIDAY.created` / `HOLIDAY.updated` / `HOLIDAY.deleted` | `HolidayService` | Calendar cache invalidation |
+| Pattern                                                                                                       | Emitted by                                              | Purpose                                         |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------- |
+| `ATTENDANCE_SESSION.opened`                                                                                   | `AttendanceService.openSession`                         | Downstream reporting, audit                     |
+| `ATTENDANCE_SESSION.overridden`                                                                               | `AttendanceService.overrideSession`                     | Teacher substitution audit                      |
+| `ATTENDANCE_SESSION.bulk_marked`                                                                              | `AttendanceService.bulkMark`                            | Bulk-mark audit                                 |
+| `ATTENDANCE_SESSION.past_day_bulk_edited`                                                                     | `AttendanceService.bulkMark` (override path)            | Admin override audit                            |
+| `ATTENDANCE_SESSION.deleted`                                                                                  | `AttendanceService.deleteSession`                       | Soft-delete audit                               |
+| `ATTENDANCE_ENTRY.marked`                                                                                     | `AttendanceService.markAttendance`                      | Single-mark audit                               |
+| `ATTENDANCE_ENTRY.past_day_edited`                                                                            | `AttendanceService.markAttendance` (override path)      | Admin override audit                            |
+| `NOTIFICATION.attendance.absent`                                                                              | `AttendanceService.markAttendance` (when status=ABSENT) | Fan-out to the `ATTENDANCE_ABSENT` notification |
+| `LEAVE.applied` / `LEAVE.updated` / `LEAVE.approved` / `LEAVE.rejected` / `LEAVE.cancelled` / `LEAVE.deleted` | `LeaveService`                                          | Audit + downstream reporting                    |
+| `NOTIFICATION.leave.decided`                                                                                  | `LeaveService.approve` / `.reject`                      | Fan-out to the `LEAVE_DECIDED` notification     |
+| `HOLIDAY.created` / `HOLIDAY.updated` / `HOLIDAY.deleted`                                                     | `HolidayService`                                        | Calendar cache invalidation                     |
 
 ## 3. Frontend
 
 Pages map 1:1 to modules, all under `apps/web/src/app/[locale]/`.
 
-| Route | Purpose |
-| --- | --- |
-| `/attendance` | Teacher's daily roster — open a session, mark the section |
-| `/attendance/reports` | Absentee and section reports |
-| `/attendance/history` | Per-student history over a date range; each row links to "Who was notified" for that session |
-| `/leave` | Leaves list + filters (staff-scoped or all, based on ability) |
-| `/leave/apply` | Submit a new leave |
-| `/leave/[id]` | Leave detail + approve/reject actions |
-| `/holiday` | Holiday calendar — list + range picker |
-| `/holiday/new` | Publish a new holiday |
-| `/holiday/[id]` | Edit / delete a holiday |
-| `/attendance` (platform portal) | Platform-admin cross-tenant attendance roll-up for a single date |
+| Route                           | Purpose                                                                                      |
+| ------------------------------- | -------------------------------------------------------------------------------------------- |
+| `/attendance`                   | Teacher's daily roster — open a session, mark the section                                    |
+| `/attendance/reports`           | Absentee and section reports                                                                 |
+| `/attendance/history`           | Per-student history over a date range; each row links to "Who was notified" for that session |
+| `/leave`                        | Leaves list + filters (staff-scoped or all, based on ability)                                |
+| `/leave/apply`                  | Submit a new leave                                                                           |
+| `/leave/[id]`                   | Leave detail + approve/reject actions                                                        |
+| `/holiday`                      | Holiday calendar — list + range picker                                                       |
+| `/holiday/new`                  | Publish a new holiday                                                                        |
+| `/holiday/[id]`                 | Edit / delete a holiday                                                                      |
+| `/attendance` (platform portal) | Platform-admin cross-tenant attendance roll-up for a single date                             |
 
 Admin attendance uses `useAdminAttendanceSummary(date)` (in `apps/web/src/app/[locale]/admin/(dashboard)/attendance/use-admin-attendance.ts`) to fetch the roll-up. The DataTable row click routes to `/admin/institutes/{instituteId}` for drill-down.
 
@@ -102,14 +102,14 @@ Below is the exact flow that ties the three modules together.
 
 **LEAVE → session seed precedence.** Before the bulk insert, the service calls `LeaveService.approvedOnDate(date, membershipIds)` and collects the student membership ids whose APPROVED leave range covers the session date. Those students are seeded with `LEAVE` instead of `PRESENT`. PENDING / REJECTED / CANCELLED leaves have no effect. A teacher can still override the mark post-seed.
 
-**HOLIDAY → session-creation blocker.** `openAttendanceSession` calls `HolidayService.onDate(date)` before inserting. If any holiday row spans the date, the service throws `ATTENDANCE_ON_HOLIDAY: <names>` and the transaction short-circuits. This is intentionally strict — there is no per-session override, because downstream reports assume holiday dates have zero sessions. The check runs *after* the idempotence check so re-opening a session that predates a later-added holiday still returns the existing record.
+**HOLIDAY → session-creation blocker.** `openAttendanceSession` calls `HolidayService.onDate(date)` before inserting. If any holiday row spans the date, the service throws `ATTENDANCE_ON_HOLIDAY: <names>` and the transaction short-circuits. This is intentionally strict — there is no per-session override, because downstream reports assume holiday dates have zero sessions. The check runs _after_ the idempotence check so re-opening a session that predates a later-added holiday still returns the existing record.
 
 **Notification fan-out.** The backend emits `NOTIFICATION.*` events on significant domain transitions. `apps/notification-service` consumes them via NATS listeners and sends notifications:
 
-| Event | Notification type |
-| --- | --- |
-| `NOTIFICATION.attendance.absent` | `ATTENDANCE_ABSENT` |
-| `NOTIFICATION.leave.decided` | `LEAVE_DECIDED` |
+| Event                                   | Notification type                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| `NOTIFICATION.attendance.absent`        | `ATTENDANCE_ABSENT`                                                                   |
+| `NOTIFICATION.leave.decided`            | `LEAVE_DECIDED`                                                                       |
 | `NOTIFICATION.section.capacity_warning` | `SECTION_CAPACITY_WARNING` (`docs/features/students.md` → "Section capacity warning") |
 
 The channels of each type and their order are its flow: `docs/architecture.md` → "Notifications". Who received an alert, and what happened on each channel, is on the institute's "Notification delivery" page (`/institute/settings/notifications/delivery`).
@@ -118,16 +118,16 @@ The channels of each type and their order are its flow: `docs/architecture.md` �
 
 Defaults come from `DEFAULT_ROLE_ABILITIES` in `libs/shared/common-types/src/lib/common-types.ts`. A tenant's `institute_admin` seed role gets `manage:all` and therefore has `manage` on every subject.
 
-| Role | Attendance | Leave | Holiday |
-| --- | --- | --- | --- |
-| `institute_admin` | `manage` (via `manage:all`) | `manage` | `manage` |
-| `principal` | `manage` | `manage` | `manage` |
-| `vice_principal` | `manage` | `manage` | `manage` |
-| `class_teacher` | `manage` where `sectionId ∈ user.assignedSections` | `read` | `read` |
-| `subject_teacher` | — | `create`, `read` and (while pending) `withdraw`, own leaves only | `read` |
-| `admin_clerk` | — | `create`, `read` | `read` |
-| `student` | `read` where `studentId = ${user.id}` | `create`, `read` where `userId = $user.sub` | `read` |
-| `parent` | `read` | `read` | `read` |
+| Role              | Attendance                                         | Leave                                                            | Holiday  |
+| ----------------- | -------------------------------------------------- | ---------------------------------------------------------------- | -------- |
+| `institute_admin` | `manage` (via `manage:all`)                        | `manage`                                                         | `manage` |
+| `principal`       | `manage`                                           | `manage`                                                         | `manage` |
+| `vice_principal`  | `manage`                                           | `manage`                                                         | `manage` |
+| `class_teacher`   | `manage` where `sectionId ∈ user.assignedSections` | `read`                                                           | `read`   |
+| `subject_teacher` | —                                                  | `create`, `read` and (while pending) `withdraw`, own leaves only | `read`   |
+| `admin_clerk`     | —                                                  | `create`, `read`                                                 | `read`   |
+| `student`         | `read` where `studentId = ${user.id}`              | `create`, `read` where `userId = $user.sub`                      | `read`   |
+| `parent`          | `read`                                             | `read`                                                           | `read`   |
 
 Guard enforcement order: `GqlAuthGuard` → `InstituteScopeGuard` (or `PlatformScopeGuard` for admin) → `AbilityGuard` (reads the `@CheckAbility` metadata). Field-level restrictions (e.g. Aadhaar visibility on Student) do not apply to Attendance/Leave/Holiday.
 
@@ -143,7 +143,7 @@ Guard enforcement order: `GqlAuthGuard` → `InstituteScopeGuard` (or `PlatformS
 
 **Audit pipeline.** Every write goes through the standard audit listener (see `docs/features/audit-logging.md`). Field diffs are recorded; past-day overrides additionally set `metadata.overrideReason`.
 
-**Admin cross-tenant view.** `adminAttendanceSummary(date)` aggregates every tenant's sessions via `withAdmin(db, tx => tx.execute(sql\`…\`))` — bypassing RLS is intentional for platform-admin reporting. The query joins `attendance_sessions` → `attendance_entries` → `institutes` and groups by `tenant_id + name`, emitting one row per institute with per-status counts + `sessionCount`. See `apps/api-gateway/src/admin/attendance/` for the implementation.
+**Admin cross-tenant view.** `adminAttendanceSummary(date)` aggregates every tenant's sessions via `withAdmin(db, tx => tx.execute(sql\`…\`))`— bypassing RLS is intentional for platform-admin reporting. The query joins`attendance_sessions`→`attendance_entries`→`institutes`and groups by`tenant_id + name`, emitting one row per institute with per-status counts + `sessionCount`. See `apps/api-gateway/src/admin/attendance/` for the implementation.
 
 ## 7. Current limits
 

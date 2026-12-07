@@ -599,13 +599,16 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
         () => ({ studentProfileId: a.studentIds[2], academicYearId: b.yearId }),
         ErrorCode.ACADEMIC_YEAR_NOT_FOUND,
       ],
-    ] as const)('requestTC should refuse %s of another institute and store nothing', async (_field, input, code) => {
-      await refusesAndWritesNothing(
-        REQUEST_TC,
-        { input: { ...input(), reason: 'Family relocating to another city' } },
-        code,
-      );
-    });
+    ] as const)(
+      'requestTC should refuse %s of another institute and store nothing',
+      async (_field, input, code) => {
+        await refusesAndWritesNothing(
+          REQUEST_TC,
+          { input: { ...input(), reason: 'Family relocating to another city' } },
+          code,
+        );
+      },
+    );
 
     it('approveTC should refuse a generated TC of another institute and change nothing', async () => {
       await refusesAndWritesNothing(
@@ -808,9 +811,12 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
         () => ({ templateId: a.templateId, studentProfileId: b.studentIds[0] }),
         ErrorCode.STUDENT_NOT_FOUND,
       ],
-    ] as const)('previewCertificate should refuse %s of another institute', async (_field, input, code) => {
-      await refusesAndWritesNothing(PREVIEW, { input: { ...input(), purpose: 'Visa' } }, code);
-    });
+    ] as const)(
+      'previewCertificate should refuse %s of another institute',
+      async (_field, input, code) => {
+        await refusesAndWritesNothing(PREVIEW, { input: { ...input(), purpose: 'Visa' } }, code);
+      },
+    );
   });
 
   describe('certificate mutations', () => {
@@ -876,13 +882,16 @@ describe('certificates and TCs: another institute id (ROV-293)', () => {
         () => ({ templateId: a.templateId, staffProfileId: b.staffProfileId }),
         ErrorCode.STAFF_NOT_FOUND,
       ],
-    ] as const)('requestCertificate should refuse %s of another institute and store nothing', async (_field, input, code) => {
-      await refusesAndWritesNothing(
-        REQUEST_CERTIFICATE,
-        { input: { ...input(), purpose: 'Visa' } },
-        code,
-      );
-    });
+    ] as const)(
+      'requestCertificate should refuse %s of another institute and store nothing',
+      async (_field, input, code) => {
+        await refusesAndWritesNothing(
+          REQUEST_CERTIFICATE,
+          { input: { ...input(), purpose: 'Visa' } },
+          code,
+        );
+      },
+    );
 
     it('requestCertificate should refuse a deactivated template of its own and store nothing', async () => {
       const [retired] = await asAdmin((tx) =>

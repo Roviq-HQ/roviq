@@ -1,4 +1,5 @@
 ---
+
 name: testing-e2e
 description: Use when writing, modifying, or reviewing E2E API tests (*.api-e2e.spec.ts) — Vitest against the running e2e stack: the gql() helper, auth helpers, seed data, subscriptions, Temporal workflows, payment webhooks, Mailpit email, and forbidden patterns
 ---
@@ -43,7 +44,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { loginAsInstituteAdmin } from './helpers/auth';
 import { gql } from './helpers/gql-client';
 
-interface StaffNode { id: string; employeeId: string; designation: string | null; }
+interface StaffNode {
+  id: string;
+  employeeId: string;
+  designation: string | null;
+}
 
 describe('Staff E2E', () => {
   let accessToken: string;
@@ -82,15 +87,15 @@ Pass credentials and IDs via `variables` — never string-interpolate them into 
 
 All live in `./helpers/auth` and read credentials from `E2E_USERS` (`e2e/shared/seed-fixtures.ts`).
 
-| Helper | Returns | Login path |
-|---|---|---|
-| `loginAsInstituteAdmin(instituteIndex = 0)` | `{ accessToken, refreshToken, tenantId }` | Two-step: `instituteLogin` → `selectInstitute` (admin is multi-institute) |
-| `loginAsInstituteAdminSecondInstitute()` | `{ accessToken, tenantId }` | Same, but selects index `1` — use for cross-tenant / RLS tests |
-| `loginAsPlatformAdmin()` | `{ accessToken, refreshToken }` | `adminLogin` |
-| `loginAsReseller()` | `{ accessToken, refreshToken }` | `resellerLogin` |
-| `loginAsTeacher()` | `{ accessToken, refreshToken }` | `instituteLogin` (single-institute, direct tokens) |
-| `loginAsStudent()` | `{ accessToken, refreshToken, userId }` | `instituteLogin` |
-| `loginAsGuardian()` | `{ accessToken, refreshToken, userId, membershipId }` | `instituteLogin` — `membershipId` is sourced from `SEED.GUARDIAN_USER.membershipId` so consent mutations that resolve the guardian profile off the membership work |
+| Helper                                      | Returns                                               | Login path                                                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `loginAsInstituteAdmin(instituteIndex = 0)` | `{ accessToken, refreshToken, tenantId }`             | Two-step: `instituteLogin` → `selectInstitute` (admin is multi-institute)                                                                                          |
+| `loginAsInstituteAdminSecondInstitute()`    | `{ accessToken, tenantId }`                           | Same, but selects index `1` — use for cross-tenant / RLS tests                                                                                                     |
+| `loginAsPlatformAdmin()`                    | `{ accessToken, refreshToken }`                       | `adminLogin`                                                                                                                                                       |
+| `loginAsReseller()`                         | `{ accessToken, refreshToken }`                       | `resellerLogin`                                                                                                                                                    |
+| `loginAsTeacher()`                          | `{ accessToken, refreshToken }`                       | `instituteLogin` (single-institute, direct tokens)                                                                                                                 |
+| `loginAsStudent()`                          | `{ accessToken, refreshToken, userId }`               | `instituteLogin`                                                                                                                                                   |
+| `loginAsGuardian()`                         | `{ accessToken, refreshToken, userId, membershipId }` | `instituteLogin` — `membershipId` is sourced from `SEED.GUARDIAN_USER.membershipId` so consent mutations that resolve the guardian profile off the membership work |
 
 Helpers unwrap GraphQL errors internally — if login returns errors or empty data, they throw a descriptive message instead of silently returning `undefined` tokens.
 
@@ -170,9 +175,9 @@ await simulatePaymentWebhook({
   invoiceId,
   tenantId,
   amountPaise: 99900,
-  status: 'captured',          // 'captured' | 'failed' | 'refunded'
+  status: 'captured', // 'captured' | 'failed' | 'refunded'
   gatewayPaymentId: 'pay_test_123',
-  gateway: 'razorpay',         // default — or 'cashfree'
+  gateway: 'razorpay', // default — or 'cashfree'
 });
 ```
 

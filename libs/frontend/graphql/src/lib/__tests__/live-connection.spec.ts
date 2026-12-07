@@ -123,17 +123,20 @@ describe('createLiveConnection', () => {
   it.each([
     ['connected', (live: ReturnType<typeof createLiveConnection>) => live.onConnected()],
     ['idle', () => {}],
-  ])('resume while %s changes nothing (a re-login with live updates working)', (status, arrange) => {
-    const live = createLiveConnection();
-    arrange(live);
-    const listener = vi.fn();
-    live.subscribe(listener);
+  ])(
+    'resume while %s changes nothing (a re-login with live updates working)',
+    (status, arrange) => {
+      const live = createLiveConnection();
+      arrange(live);
+      const listener = vi.fn();
+      live.subscribe(listener);
 
-    live.resume();
+      live.resume();
 
-    expect(live.getSnapshot().status).toBe(status);
-    expect(listener).not.toHaveBeenCalled();
-  });
+      expect(live.getSnapshot().status).toBe(status);
+      expect(listener).not.toHaveBeenCalled();
+    },
+  );
 
   it('skips the one wait graphql-ws asks for right after a resume, and only that one', async () => {
     const live = createLiveConnection();

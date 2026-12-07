@@ -217,11 +217,12 @@ describe('WhatsApp template registry', () => {
     for (const template of templatesOf()) expect(template.category).toBe('UTILITY');
   });
 
-  it.each(
-    templatesOf().map((t) => [t.name, t] as const),
-  )('%s has bodies the provider accepts in both languages', (_name, template) => {
-    expectApprovedBody(template);
-  });
+  it.each(templatesOf().map((t) => [t.name, t] as const))(
+    '%s has bodies the provider accepts in both languages',
+    (_name, template) => {
+      expectApprovedBody(template);
+    },
+  );
 });
 
 describe.each(WHATSAPP_KEYS.map((k) => [k] as const))('%s on WhatsApp', (key) => {
@@ -258,11 +259,12 @@ describe.each(WHATSAPP_KEYS.map((k) => [k] as const))('%s on WhatsApp', (key) =>
     );
   }
 
-  it.each(
-    LOCALES.map((l) => [l] as const),
-  )('should send the approved %s template with clean variables and the in-app path', (locale) => {
-    check(key, locale);
-  });
+  it.each(LOCALES.map((l) => [l] as const))(
+    'should send the approved %s template with clean variables and the in-app path',
+    (locale) => {
+      check(key, locale);
+    },
+  );
 });
 
 describe('whatsappTemplateFor', () => {

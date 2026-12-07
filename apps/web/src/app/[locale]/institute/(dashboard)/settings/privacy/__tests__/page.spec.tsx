@@ -72,20 +72,26 @@ describe('privacy notice page', () => {
   it.each([
     ['a teacher', TEACHER, false],
     ['a principal', [{ action: 'manage' as const, subject: 'Grievance' as const }], true],
-  ])('shows the concerns raised to %s only with the ability', async (_role, abilityRules, shown) => {
-    renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
-    expect(await screen.findByText('contact')).toBeInTheDocument();
-    expect(screen.queryAllByText('concerns raised')).toHaveLength(shown ? 1 : 0);
-  });
+  ])(
+    'shows the concerns raised to %s only with the ability',
+    async (_role, abilityRules, shown) => {
+      renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
+      expect(await screen.findByText('contact')).toBeInTheDocument();
+      expect(screen.queryAllByText('concerns raised')).toHaveLength(shown ? 1 : 0);
+    },
+  );
 
   it.each([
     ['a teacher', TEACHER, false],
     ['an admin', [{ action: 'update_config' as const, subject: 'Institute' as const }], true],
-  ])('shows the retention periods to %s only with the ability', async (_role, abilityRules, shown) => {
-    renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
-    expect(await screen.findByText('contact')).toBeInTheDocument();
-    expect(screen.queryAllByText('retention')).toHaveLength(shown ? 1 : 0);
-  });
+  ])(
+    'shows the retention periods to %s only with the ability',
+    async (_role, abilityRules, shown) => {
+      renderWithProviders(<PrivacyNoticePage />, { abilityRules, apolloMocks: [active(null)] });
+      expect(await screen.findByText('contact')).toBeInTheDocument();
+      expect(screen.queryAllByText('retention')).toHaveLength(shown ? 1 : 0);
+    },
+  );
 
   it.each([
     ['a teacher', TEACHER, []],

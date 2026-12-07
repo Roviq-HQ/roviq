@@ -165,36 +165,42 @@ describe('academic year: another institute id (ROV-293)', () => {
   it.each([
     ['academicYear', ACADEMIC_YEAR],
     ['academicYearRolloverPreview', ROLLOVER_PREVIEW],
-  ] as const)('%s should refuse another institute year and return none of it', async (_operation, query) => {
-    const res = await request({
-      query,
-      variables: { id: yearB },
-      token: tokenA,
-    });
+  ] as const)(
+    '%s should refuse another institute year and return none of it',
+    async (_operation, query) => {
+      const res = await request({
+        query,
+        variables: { id: yearB },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ACADEMIC_YEAR_NOT_FOUND);
-    expect(res.data).toBeNull();
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ACADEMIC_YEAR_NOT_FOUND);
+      expect(res.data).toBeNull();
+    },
+  );
 
   it.each([
     ['activateAcademicYear', ACTIVATE, () => yearB, ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
     ['archiveAcademicYear', ARCHIVE, () => completingYearB, ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
     ['deleteAcademicYear', DELETE, () => yearB, ErrorCode.NOT_FOUND],
-  ] as const)('%s should refuse another institute year and change neither institute', async (_operation, query, pick, code) => {
-    const foreignBefore = await yearsOf(instB.tenantId);
-    const ownBefore = await yearsOf(instA.tenantId);
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    '%s should refuse another institute year and change neither institute',
+    async (_operation, query, pick, code) => {
+      const foreignBefore = await yearsOf(instB.tenantId);
+      const ownBefore = await yearsOf(instA.tenantId);
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query,
-      variables: { id: pick() },
-      token: tokenA,
-    });
+      const res = await request({
+        query,
+        variables: { id: pick() },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(code);
-    expect(res.data).toBeNull();
-    expect(await yearsOf(instB.tenantId)).toEqual(foreignBefore);
-    expect(await yearsOf(instA.tenantId)).toEqual(ownBefore);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(code);
+      expect(res.data).toBeNull();
+      expect(await yearsOf(instB.tenantId)).toEqual(foreignBefore);
+      expect(await yearsOf(instA.tenantId)).toEqual(ownBefore);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 });

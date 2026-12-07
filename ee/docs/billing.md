@@ -11,28 +11,28 @@ ee/libs/backend/payments/            # @roviq/ee-payments — provider-agnostic 
 
 ### Feature module (`ee/apps/api-gateway/src/billing/`)
 
-| File | Purpose |
-|------|---------|
-| `billing.module.ts` | Wires the repositories, services, resolvers and webhook controllers; imports PaymentsModule |
-| `reseller/*.service.ts` | Business logic per area: plans, subscriptions, invoices, payments, gateway configs, dashboard |
-| `repositories/` | Drizzle queries through `withReseller()` / `withTenant()`; every read and write runs under RLS |
-| `reseller/`, `institute/`, `admin/` resolvers | Code-first GraphQL resolvers per scope — thin, delegate to the services |
-| `billing-subscriptions.resolver.ts` | GraphQL subscriptions (realtime), see "Realtime" below |
-| `webhook/` | REST `POST /webhooks/razorpay/:resellerId` and `POST /webhooks/cashfree/:resellerId` — verify signatures, delegate to `PaymentService` |
-| `dto/` | GraphQL input types with `class-validator` decorators |
-| `models/` | GraphQL object types (code-first) |
+| File                                          | Purpose                                                                                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `billing.module.ts`                           | Wires the repositories, services, resolvers and webhook controllers; imports PaymentsModule                                            |
+| `reseller/*.service.ts`                       | Business logic per area: plans, subscriptions, invoices, payments, gateway configs, dashboard                                          |
+| `repositories/`                               | Drizzle queries through `withReseller()` / `withTenant()`; every read and write runs under RLS                                         |
+| `reseller/`, `institute/`, `admin/` resolvers | Code-first GraphQL resolvers per scope — thin, delegate to the services                                                                |
+| `billing-subscriptions.resolver.ts`           | GraphQL subscriptions (realtime), see "Realtime" below                                                                                 |
+| `webhook/`                                    | REST `POST /webhooks/razorpay/:resellerId` and `POST /webhooks/cashfree/:resellerId` — verify signatures, delegate to `PaymentService` |
+| `dto/`                                        | GraphQL input types with `class-validator` decorators                                                                                  |
+| `models/`                                     | GraphQL object types (code-first)                                                                                                      |
 
 ### Payment gateway library (`ee/libs/backend/payments/`)
 
 Provider-agnostic abstraction over Razorpay and Cashfree.
 
-| File | Purpose |
-|------|---------|
-| `ports/payment-gateway.port.ts` | `PaymentGateway` interface — the contract all adapters implement |
-| `adapters/razorpay.adapter.ts` | Razorpay implementation |
-| `adapters/cashfree.adapter.ts` | Cashfree implementation |
+| File                                 | Purpose                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `ports/payment-gateway.port.ts`      | `PaymentGateway` interface — the contract all adapters implement                            |
+| `adapters/razorpay.adapter.ts`       | Razorpay implementation                                                                     |
+| `adapters/cashfree.adapter.ts`       | Cashfree implementation                                                                     |
 | `factory/payment-gateway.factory.ts` | `PaymentGatewayFactory` — resolves the correct adapter by provider name or institute config |
-| `payments.module.ts` | NestJS module exporting `PaymentGatewayFactory` |
+| `payments.module.ts`                 | NestJS module exporting `PaymentGatewayFactory`                                             |
 
 ## Data Model
 
@@ -47,6 +47,7 @@ Provider-agnostic abstraction over Razorpay and Cashfree.
 ### RLS
 
 All billing tables (except `subscription_plans`) have Row-Level Security:
+
 - `tenant_isolation_*` policies scope reads/writes by `institute_id` using `app.current_tenant_id`
 - `admin_platform_access_*` policies grant platform admins full access via `app.is_platform_admin`
 - `subscription_plans` has no RLS — plans are platform-level, visible to all
@@ -72,12 +73,14 @@ All billing tables (except `subscription_plans`) have Row-Level Security:
 ```
 
 ### Free plans (amount=0)
+
 - No payment gateway interaction
 - Subscription goes directly to ACTIVE
 - No checkout URL returned
 - Cancel sets CANCELED immediately (no proration)
 
 ### Paid plans
+
 - Gateway creates a provider plan + provider subscription
 - Returns a checkout URL for the institute to complete payment
 - Provider webhooks drive status transitions (activated → ACTIVE, halted → PAST_DUE, etc.)
@@ -114,6 +117,7 @@ Errors reach the page as codes (`ErrorCode`) and are shown with copy from `insti
 ## Event Bus
 
 All state changes emit NATS events via `ClientProxy`:
+
 - `billing.plan.created`, `billing.plan.updated`
 - `billing.subscription.created`, `.canceled`, `.paused`, `.resumed`
 - `billing.webhook.{provider}`
@@ -130,15 +134,15 @@ All state changes emit NATS events via `ClientProxy`:
 
 GraphQL subscriptions in `billing-subscriptions.resolver.ts`. Each event carries ids only; the client refetches what it shows (`useRefetchAfterEvent`: a query whose request is in flight when the event arrives is refetched once that request settles).
 
-| Scope | Subscription | Fires on | Payload |
-|-------|--------------|----------|---------|
-| institute | `mySubscriptionStatusChanged` | any change to the institute's subscription | `subscriptionId`, `tenantId` |
-| institute | `myInvoiceGenerated` | an invoice raised for the institute | `invoiceId`, `tenantId` |
-| institute | `myPaymentStatusChanged` | any change to one of its payments | `paymentId`, `invoiceId`, `tenantId` |
-| reseller | `resellerInvoiceGenerated` | an invoice raised for one of its institutes | `invoiceId`, `tenantId` |
-| reseller | `resellerPaymentReceived` | money captured or recorded | `paymentId`, `invoiceId`, `tenantId` |
-| reseller | `resellerPaymentStatusChanged` | every payment change, including a UPI proof waiting for verification | `paymentId`, `invoiceId`, `tenantId` |
-| reseller | `resellerSubscriptionChanged` | any change to a subscription of one of its institutes | `subscriptionId`, `tenantId` |
+| Scope     | Subscription                   | Fires on                                                             | Payload                              |
+| --------- | ------------------------------ | -------------------------------------------------------------------- | ------------------------------------ |
+| institute | `mySubscriptionStatusChanged`  | any change to the institute's subscription                           | `subscriptionId`, `tenantId`         |
+| institute | `myInvoiceGenerated`           | an invoice raised for the institute                                  | `invoiceId`, `tenantId`              |
+| institute | `myPaymentStatusChanged`       | any change to one of its payments                                    | `paymentId`, `invoiceId`, `tenantId` |
+| reseller  | `resellerInvoiceGenerated`     | an invoice raised for one of its institutes                          | `invoiceId`, `tenantId`              |
+| reseller  | `resellerPaymentReceived`      | money captured or recorded                                           | `paymentId`, `invoiceId`, `tenantId` |
+| reseller  | `resellerPaymentStatusChanged` | every payment change, including a UPI proof waiting for verification | `paymentId`, `invoiceId`, `tenantId` |
+| reseller  | `resellerSubscriptionChanged`  | any change to a subscription of one of its institutes                | `subscriptionId`, `tenantId`         |
 
 Delivery is filtered on the `tenantId` / `resellerId` inside the event, so the event schemas in `event-schemas.ts` require both ids on `BILLING.subscription.status_changed`, `BILLING.payment.status_changed`, `BILLING.payment.succeeded` and `BILLING.invoice.generated`. An event without them is delivered to nobody.
 
@@ -156,13 +160,13 @@ Rows are written with `updated_by = SYSTEM_USER_ID`. A second run changes nothin
 
 The billing worker creates or updates five Temporal schedules when it starts (`BILLING_SCHEDULES` in `ee/apps/api-gateway/src/billing/workflows/billing.constants.ts`; overlap `SKIP`, catch-up window 24 hours). Each starts one workflow on the task queue `billing-automation`; the activities run as `roviq_admin` and write `updated_by = SYSTEM_USER_ID`. A run that repeats changes nothing.
 
-| Schedule | UTC | What the run does |
-|----------|-----|-------------------|
-| `billing-renewal-cron` | 00:00 | For each `ACTIVE` subscription with no cancel asked for whose period ends within `RENEWAL_LEAD_DAYS` (7): issues the invoice of the next period (status `SENT`, due in `INVOICE_DUE_DAYS` (15), 18% GST, a number from the reseller's sequence) and emits `BILLING.invoice.generated`. A plan of amount 0 gets no invoice. Once the period has ended, the subscription moves to the next period. One invoice per subscription and period (a unique index). The same run then cancels every subscription that has been `PAST_DUE` for `PAST_DUE_GRACE_DAYS` (7) (`BILLING.subscription.cancelled`) |
-| `billing-trial-expiry-cron` | 01:00 | A `TRIALING` subscription past `trial_ends_at` becomes `EXPIRED` (`BILLING.subscription.expired`) |
-| `billing-overdue-cron` | 02:00 | A `SENT` or `PARTIALLY_PAID` invoice past `due_at` becomes `OVERDUE`, and its subscription, when `ACTIVE`, becomes `PAST_DUE` (`BILLING.subscription.status_changed`). |
-| `billing-upi-expiry-cron` | 03:00 | A UPI payment whose proof nobody verified in time is reversed: the invoice is owed again, and its own subscription goes back to `PAST_DUE` only when the invoice is unpaid and past due |
-| `billing-subscription-lapse-cron` | 03:30 | "Suspension by billing" below |
+| Schedule                          | UTC   | What the run does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `billing-renewal-cron`            | 00:00 | For each `ACTIVE` subscription with no cancel asked for whose period ends within `RENEWAL_LEAD_DAYS` (7): issues the invoice of the next period (status `SENT`, due in `INVOICE_DUE_DAYS` (15), 18% GST, a number from the reseller's sequence) and emits `BILLING.invoice.generated`. A plan of amount 0 gets no invoice. Once the period has ended, the subscription moves to the next period. One invoice per subscription and period (a unique index). The same run then cancels every subscription that has been `PAST_DUE` for `PAST_DUE_GRACE_DAYS` (7) (`BILLING.subscription.cancelled`) |
+| `billing-trial-expiry-cron`       | 01:00 | A `TRIALING` subscription past `trial_ends_at` becomes `EXPIRED` (`BILLING.subscription.expired`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `billing-overdue-cron`            | 02:00 | A `SENT` or `PARTIALLY_PAID` invoice past `due_at` becomes `OVERDUE`, and its subscription, when `ACTIVE`, becomes `PAST_DUE` (`BILLING.subscription.status_changed`).                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `billing-upi-expiry-cron`         | 03:00 | A UPI payment whose proof nobody verified in time is reversed: the invoice is owed again, and its own subscription goes back to `PAST_DUE` only when the invoice is unpaid and past due                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `billing-subscription-lapse-cron` | 03:30 | "Suspension by billing" below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 `subscriptions.past_due_since` holds when the subscription became `PAST_DUE`: a trigger sets it on that change and clears it on any other status, and a check keeps the two in step, so the 7 days count from the status change whoever made it. A payment of the overdue invoice returns the subscription to `ACTIVE` ("Suspension by billing" → "A payment").
 
@@ -188,18 +192,18 @@ The schedules run only where `BILLING_WORKER_ENABLED=true`.
 
 ## Environment Variables
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `RAZORPAY_KEY_ID` | For Razorpay | API key ID |
-| `RAZORPAY_KEY_SECRET` | For Razorpay | API key secret |
-| `RAZORPAY_WEBHOOK_SECRET` | For Razorpay | Webhook signature verification |
-| `CASHFREE_CLIENT_ID` | For Cashfree | Client ID |
-| `CASHFREE_CLIENT_SECRET` | For Cashfree | Client secret |
-| `CASHFREE_ENVIRONMENT` | For Cashfree | `SANDBOX` or `PRODUCTION` |
-| `CASHFREE_API_VERSION` | For Cashfree | API version (e.g., `2025-01-01`) |
-| `BILLING_RETURN_URL` | Yes (EE) | Institute portal URL that subscription checkout returns to (e.g., `http://localhost:4200/billing/subscriptions`). Its origin is also used for the Cashfree invoice return, `/billing/invoices/:id?order_id=…` |
-| `ROVIQ_EE` | Yes | Set to `true` to load BillingModule |
-| `BILLING_WORKER_ENABLED` | On one gateway (EE) | `true` runs the billing worker (task queue `billing-automation`), which runs the reseller deletion cleanup and keeps the five daily schedules ("Daily runs") |
+| Variable                  | Required            | Description                                                                                                                                                                                                   |
+| ------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RAZORPAY_KEY_ID`         | For Razorpay        | API key ID                                                                                                                                                                                                    |
+| `RAZORPAY_KEY_SECRET`     | For Razorpay        | API key secret                                                                                                                                                                                                |
+| `RAZORPAY_WEBHOOK_SECRET` | For Razorpay        | Webhook signature verification                                                                                                                                                                                |
+| `CASHFREE_CLIENT_ID`      | For Cashfree        | Client ID                                                                                                                                                                                                     |
+| `CASHFREE_CLIENT_SECRET`  | For Cashfree        | Client secret                                                                                                                                                                                                 |
+| `CASHFREE_ENVIRONMENT`    | For Cashfree        | `SANDBOX` or `PRODUCTION`                                                                                                                                                                                     |
+| `CASHFREE_API_VERSION`    | For Cashfree        | API version (e.g., `2025-01-01`)                                                                                                                                                                              |
+| `BILLING_RETURN_URL`      | Yes (EE)            | Institute portal URL that subscription checkout returns to (e.g., `http://localhost:4200/billing/subscriptions`). Its origin is also used for the Cashfree invoice return, `/billing/invoices/:id?order_id=…` |
+| `ROVIQ_EE`                | Yes                 | Set to `true` to load BillingModule                                                                                                                                                                           |
+| `BILLING_WORKER_ENABLED`  | On one gateway (EE) | `true` runs the billing worker (task queue `billing-automation`), which runs the reseller deletion cleanup and keeps the five daily schedules ("Daily runs")                                                  |
 
 ## Testing
 

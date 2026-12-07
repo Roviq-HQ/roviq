@@ -143,7 +143,6 @@ Rationale and the enforcing gate for each line: `docs/references/mistakes.md`. R
 - `docs/deployment.md` gets a section when a change needs something from production. `docs/changelogs/testing-troubleshooting.md` is append-only: after fixing a testing-infra problem append an entry, never edit an old one.
 - An infrastructure, convention or architecture change is recorded in a Linear issue or document as well as in `docs/`.
 
-
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
 
@@ -165,6 +164,5 @@ Rationale and the enforcing gate for each line: `docs/references/mistakes.md`. R
 - USE for: advanced config options, unfamiliar flags, migration guides, plugin configuration, edge cases
 - DON'T USE for: basic generator syntax (`nx g @nx/react:app`), standard commands, things you already know
 - The `nx-generate` skill handles generator discovery internally - don't call nx_docs just to look up generator syntax
-
 
 <!-- nx configuration end-->

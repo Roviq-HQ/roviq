@@ -146,7 +146,8 @@ services:
       # CLI against the container's own hostname (the server binds to that
       # IP, not 127.0.0.1, so nc/tctl against localhost fail). Longer retry
       # budget absorbs the 20-30s schema-init window.
-      test: ["CMD-SHELL", "temporal operator cluster describe --address temporal:7233 > /dev/null 2>&1"]
+      test:
+        ["CMD-SHELL", "temporal operator cluster describe --address temporal:7233 > /dev/null 2>&1"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -287,7 +288,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "curl -sf -X POST -H 'Content-Type: application/json' -d '{\"query\":\"{ __typename }\"}' http://localhost:3004/api/graphql | grep -q '\"Query\"'",
+          'curl -sf -X POST -H ''Content-Type: application/json'' -d ''{"query":"{ __typename }"}'' http://localhost:3004/api/graphql | grep -q ''"Query"''',
         ]
       interval: 5s
       timeout: 5s
@@ -336,7 +337,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "node -e \"fetch('http://localhost:3002/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+          'node -e "fetch(''http://localhost:3002/health'').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
         ]
       interval: 5s
       timeout: 5s
@@ -371,4 +372,3 @@ services:
       migrate-and-seed:
         condition: service_completed_successfully
     profiles: [rls]
-

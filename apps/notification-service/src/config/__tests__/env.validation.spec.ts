@@ -127,16 +127,16 @@ describe('notification-service env validation', () => {
       expect(validate(env)).toEqual(env);
     });
 
-    it.each([
-      'SMS_API_BASE_URL',
-      'SMS_API_KEY',
-      'SMS_TEMPLATE_IDS',
-      'SMS_WEBHOOK_SECRET',
-    ] as const)('should name %s when it is missing', (name) => {
-      const { [name]: _missing, ...env } = HTTP;
+    it.each(['SMS_API_BASE_URL', 'SMS_API_KEY', 'SMS_TEMPLATE_IDS', 'SMS_WEBHOOK_SECRET'] as const)(
+      'should name %s when it is missing',
+      (name) => {
+        const { [name]: _missing, ...env } = HTTP;
 
-      expect(() => validate(env)).toThrow(`${name} — required when NOTIFICATION_SMS_PROVIDER=http`);
-    });
+        expect(() => validate(env)).toThrow(
+          `${name} — required when NOTIFICATION_SMS_PROVIDER=http`,
+        );
+      },
+    );
 
     it('should name every missing setting at once', () => {
       expect(() => validate({ ...BASE, NOTIFICATION_SMS_PROVIDER: 'http' })).toThrow(

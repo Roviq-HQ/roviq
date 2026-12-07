@@ -692,23 +692,26 @@ describe('ROV-382 a membership ends with the last profile', () => {
             })
           ).id,
       ],
-    ] as const)('%s brings the ended membership back instead of adding a second one', async (_path, add) => {
-      const person = await formerMember();
-      const membershipId = await add(person);
-      expect(membershipId).toBe(person.membershipId);
-      expect(await membershipOf(person)).toEqual({
-        id: person.membershipId,
-        deletedAt: null,
-        deletedBy: null,
-      });
-      const rows = await withAdmin(result.db, mkAdminCtx(ORIGIN), (tx) =>
-        tx
-          .select({ id: memberships.id })
-          .from(memberships)
-          .where(eq(memberships.userId, person.userId)),
-      );
-      expect(rows).toHaveLength(1);
-    });
+    ] as const)(
+      '%s brings the ended membership back instead of adding a second one',
+      async (_path, add) => {
+        const person = await formerMember();
+        const membershipId = await add(person);
+        expect(membershipId).toBe(person.membershipId);
+        expect(await membershipOf(person)).toEqual({
+          id: person.membershipId,
+          deletedAt: null,
+          deletedBy: null,
+        });
+        const rows = await withAdmin(result.db, mkAdminCtx(ORIGIN), (tx) =>
+          tx
+            .select({ id: memberships.id })
+            .from(memberships)
+            .where(eq(memberships.userId, person.userId)),
+        );
+        expect(rows).toHaveLength(1);
+      },
+    );
 
     it('allows one record of a kind per membership, so a deleted person returns by restore', async () => {
       const person = await createPerson(result.db, institute.tenantId);

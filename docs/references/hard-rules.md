@@ -24,6 +24,7 @@ Scoring: +5 for every standard/proper approach, -5 for every simplest-but-not-pr
 A change is committed automatically once it is tested thoroughly in the browser and by automated tests. Both are the agent's job. Skipping the browser pass and handing back `git add` + `git commit` is not allowed: run the browser pass (`docs/working-method.md` → "Browser pass"), then commit. Output the full commands for copy-paste only when the browser pass is truly impossible, and name the blocker you tried and failed to remove. Push and merge only when the user asks for it.
 
 Commit message format:
+
 - Header ≤100 chars with detailed message
 - Lowercase subject (no sentence/start/pascal/upper case)
 - No trailing period
@@ -73,6 +74,7 @@ Linear issues, their comments and this repository are public; Linear documents a
 ### [RSBFC] Research Before Coding — NO EXCEPTIONS
 
 Before writing ANY code that uses a third-party library, tool, or framework:
+
 1. Do an online web search to get the latest this-month documentation
 2. Query Context7 MCP for current docs/examples
 
@@ -87,6 +89,7 @@ Your training data has outdated documentation about coding libraries. Use Contex
 ### [NTESC] No Type Escape Hatches
 
 Never put `any`, `as unknown`, or `as never` to silence type errors. Resolution order:
+
 1. Search codebase for similar patterns
 2. Use Context7 for library types
 3. Do online research
@@ -99,6 +102,7 @@ Never put `any`, `as unknown`, or `as never` to silence type errors. Resolution 
 ### [BFCMT] Before Commit
 
 Before committing, verify every touched code path, on your own initiative and without being asked:
+
 1. Browser-verify end-to-end with Playwright, following `docs/working-method.md` → "Browser pass". Backend-only changes count: drive the UI flows that reach the changed code
 2. Write/update unit + component + e2e tests
 3. Run `pnpm lint:fix` to fix formatting
@@ -116,6 +120,7 @@ There is no such thing as "pre-existing errors." If you encounter them, fix and 
 ### [NPENV] Process.env Restrictions
 
 Two restrictions:
+
 - Do not use `process.env['FOO']` for static keys (Biome lint error)
 - Do not use `process.env.FOO` until `FOO` is declared on the `ProcessEnv` interface (TypeScript error)
 
@@ -162,6 +167,7 @@ Comments must explain WHY, not WHAT. Add a comment only when a future reader can
 Skip the comment when the code is self-explanatory. Do not write long block comments, JSDoc paragraphs, or docstrings that restate what the code already says. Identifier names and types are the primary documentation; comments are reserved for context that does not fit there.
 
 Anti-patterns to avoid:
+
 - Restating the function signature in a docstring
 - Tagging code with the current task or PR ("added for ROV-123", "used by X flow") — that context belongs in the commit message and rots in the source
 - TODOs without an owner or removal condition
@@ -177,7 +183,7 @@ When a strict assertion (`toHaveBeenCalledWith({...})`, `toEqual({...})`, exact-
 
 The strict shape is the contract the test exists to enforce. Loosening hides regressions: a future change that drops the missing field silently passes. If a partial match is genuinely the intent (e.g. asserting only the relevant subset of an event payload), it must be a deliberate, commented choice — not a fallback because the strict assertion was inconvenient.
 
-This rule does not forbid `expect.objectContaining` everywhere — it forbids using it as a *shortcut* in response to a failing strict assertion. Choose the strictness deliberately when writing the test, not reactively when it breaks.
+This rule does not forbid `expect.objectContaining` everywhere — it forbids using it as a _shortcut_ in response to a failing strict assertion. Choose the strictness deliberately when writing the test, not reactively when it breaks.
 
 ---
 
@@ -224,16 +230,19 @@ When a single change spans multiple skill domains (e.g. a new service that ships
 This rule applies when the session runs on a Fable model. The work is split across three models.
 
 Fable:
+
 - plans the work, splits it into tasks and reviews the results
 - writes, by its own hand, everything security-sensitive: authentication, permissions, RLS, anything that decides who can see or change data, and security findings
 - writes every database migration
 
 Opus 5.5 or newer (`Agent` tool with `model: "opus"`):
+
 - feature code and new tests
 - debugging when the cause is not known yet
 - the browser pass
 
 Sonnet (`Agent` tool with `model: "sonnet"`) does work that is large in volume, simple in shape, and has a clear "done":
+
 - searches and inventories ("find every caller of X")
 - reading logs and test output
 - mechanical edits after an API change
@@ -243,6 +252,7 @@ Sonnet (`Agent` tool with `model: "sonnet"`) does work that is large in volume, 
 - lint fixes and type errors with one obvious fix
 
 Resume before you spawn:
+
 - Give a follow-up or a small task to an agent that already worked in that checkout (`SendMessage` to its id). A fresh agent first re-reads CLAUDE.md, the skills and the code, which costs more than the task itself when the task is small.
 - Spawn a new agent only when no existing agent has the context, the existing one is busy and the work can run beside it, or the task needs a different model.
 - Brief only what the user asked for, plus what keeps the checks green. Extra tests, sweeps or docs are proposed to the user, not added to the brief.
@@ -253,6 +263,7 @@ For a one-line change, the brief costs more than the work. Give it to the model 
 Why: Fable quota is limited. It is worth most on planning, review, and the work where a mistake is expensive: security and migrations. A second model that checks the work also catches mistakes the author misses. Sonnet saves quota on work that is easy to check.
 
 How to brief a subagent. Each brief is self-contained. It names:
+
 - the files the subagent may touch
 - the project rules that apply
 - how to verify the change
@@ -263,10 +274,12 @@ A browser brief also names the instance URLs, the logins and every workflow the 
 How Fable reviews. Fable checks each result against the diff, the test output and the browser evidence. Fable re-runs the tests itself. If the subagent skipped a workflow, Fable sends it back to drive that workflow. Fable never reports a claim it has not checked. Sonnet's results get a closer review than Opus's.
 
 Limits:
+
 - Subagents do not commit, push, or run Tilt or database commands. The main session does.
 - A fork runs on the parent's model, so forks are not used for development.
 
 Anti-patterns to avoid:
+
 - Fable writes feature code or runs the browser pass itself
 - A subagent writes a migration, an RLS policy or a permission check
 - Sonnet gets a task that needs judgment: a new permission test, a bug with an unknown cause, the browser pass

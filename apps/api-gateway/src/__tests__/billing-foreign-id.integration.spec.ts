@@ -526,21 +526,27 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
         () => ({ subscriptionId: billsA.subscriptionId, newPlanId: billsB.otherPlanId }),
         ErrorCode.PLAN_NOT_FOUND,
       ],
-    ] as const)('changePlan should refuse %s of another reseller', async (_field, variables, code) => {
-      await refusesAndWritesNothing(CHANGE_PLAN, variables(), code);
-    });
+    ] as const)(
+      'changePlan should refuse %s of another reseller',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(CHANGE_PLAN, variables(), code);
+      },
+    );
 
     it.each([
       ['pauseSubscription', PAUSE, (bills: ResellerBilling) => bills.subscriptionId],
       ['cancelSubscription', CANCEL, (bills: ResellerBilling) => bills.subscriptionId],
       ['resumeSubscription', RESUME, (bills: ResellerBilling) => bills.pausedSubscriptionId],
-    ] as const)('%s should refuse a subscription of another reseller', async (_operation, source, subscription) => {
-      await refusesAndWritesNothing(
-        source,
-        { id: subscription(billsB) },
-        ErrorCode.SUBSCRIPTION_NOT_FOUND,
-      );
-    });
+    ] as const)(
+      '%s should refuse a subscription of another reseller',
+      async (_operation, source, subscription) => {
+        await refusesAndWritesNothing(
+          source,
+          { id: subscription(billsB) },
+          ErrorCode.SUBSCRIPTION_NOT_FOUND,
+        );
+      },
+    );
   });
 
   describe('invoices and payments', () => {
@@ -571,9 +577,12 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
         () => ({ tenantId: b[0].tenantId, subscriptionId: billsA.subscriptionId }),
         ErrorCode.INSTITUTE_NOT_FOUND,
       ],
-    ] as const)('generateInvoice should refuse %s of another reseller and bill nothing', async (_field, variables, code) => {
-      await refusesAndWritesNothing(GENERATE_INVOICE, variables(), code);
-    });
+    ] as const)(
+      'generateInvoice should refuse %s of another reseller and bill nothing',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(GENERATE_INVOICE, variables(), code);
+      },
+    );
 
     it('recordManualPayment should refuse an invoice of another reseller', async () => {
       await refusesAndWritesNothing(
@@ -640,13 +649,16 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
         ['the same reseller, deactivated', () => addMember(resellerA, { isActive: false })],
         ['the same reseller, removed', () => addMember(resellerA, { deletedAt: new Date() })],
         ['nobody', () => Promise.resolve(randomUUID())],
-      ] as const)('should be refused when they belong to %s, with nothing written', async (_label, member) => {
-        await refusesAndWritesNothing(
-          COLLECTED_PAYMENT,
-          { id: billsA.otherInvoiceId, method: 'CASH', collectedById: await member() },
-          ErrorCode.COLLECTOR_NOT_FOUND,
-        );
-      });
+      ] as const)(
+        'should be refused when they belong to %s, with nothing written',
+        async (_label, member) => {
+          await refusesAndWritesNothing(
+            COLLECTED_PAYMENT,
+            { id: billsA.otherInvoiceId, method: 'CASH', collectedById: await member() },
+            ErrorCode.COLLECTOR_NOT_FOUND,
+          );
+        },
+      );
 
       it('should answer a deactivated member exactly like an unknown id', async () => {
         const answer = async (collectedById: string) =>
@@ -791,26 +803,28 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
       );
     });
 
-    it.each(
-      invoiceCases,
-    )('generateInvoicePdf should refuse an invoice of %s', async (_label, invoice) => {
-      await refusesAndWritesNothing(
-        INVOICE_PDF,
-        { id: invoice() },
-        ErrorCode.INVOICE_NOT_FOUND,
-        instituteToken,
-      );
-    });
+    it.each(invoiceCases)(
+      'generateInvoicePdf should refuse an invoice of %s',
+      async (_label, invoice) => {
+        await refusesAndWritesNothing(
+          INVOICE_PDF,
+          { id: invoice() },
+          ErrorCode.INVOICE_NOT_FOUND,
+          instituteToken,
+        );
+      },
+    );
 
-    it.each(
-      invoiceCases,
-    )('submitUpiProof should refuse an invoice of %s', async (_label, invoice) => {
-      await refusesAndWritesNothing(
-        SUBMIT_UPI,
-        { id: invoice(), utr: `${Date.now()}`.padEnd(14, '7') },
-        ErrorCode.INVOICE_NOT_FOUND,
-        instituteToken,
-      );
-    });
+    it.each(invoiceCases)(
+      'submitUpiProof should refuse an invoice of %s',
+      async (_label, invoice) => {
+        await refusesAndWritesNothing(
+          SUBMIT_UPI,
+          { id: invoice(), utr: `${Date.now()}`.padEnd(14, '7') },
+          ErrorCode.INVOICE_NOT_FOUND,
+          instituteToken,
+        );
+      },
+    );
   });
 });

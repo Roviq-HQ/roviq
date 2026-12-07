@@ -376,14 +376,17 @@ describe('ChannelSender', () => {
     it.each([
       ['skips', 'over' as const],
       ['holds', { deferUntil: new Date('2026-11-24T01:30:00.000Z') }],
-    ])("should have the sender's usage checked when a full sender %s the message", async (_what, full) => {
-      route.capacity.mockResolvedValue(full);
+    ])(
+      "should have the sender's usage checked when a full sender %s the message",
+      async (_what, full) => {
+        route.capacity.mockResolvedValue(full);
 
-      await sender.attempt(whatsappAttempt());
+        await sender.attempt(whatsappAttempt());
 
-      expect(whatsappSend).not.toHaveBeenCalled();
-      expect(usage.check).toHaveBeenCalledExactlyOnceWith(SENDER.id, INSTITUTE.tenantId);
-    });
+        expect(whatsappSend).not.toHaveBeenCalled();
+        expect(usage.check).toHaveBeenCalledExactlyOnceWith(SENDER.id, INSTITUTE.tenantId);
+      },
+    );
 
     it("should skip as no_template, before the provider, when the sender's account has not approved it", async () => {
       route.approvedTemplate.mockResolvedValue(null);
@@ -486,29 +489,32 @@ describe('ChannelSender', () => {
     it.each([
       ['quiet hours', 'quietUntil'],
       ['a full sender', 'capacity'],
-    ] as const)('should record sender_cap instead of deferring through %s on the last try', async (_case, check) => {
-      const until = new Date('2026-11-24T01:30:00.000Z');
-      if (check === 'quietUntil') route.quietUntil.mockResolvedValue(until);
-      else route.capacity.mockResolvedValue({ deferUntil: until });
+    ] as const)(
+      'should record sender_cap instead of deferring through %s on the last try',
+      async (_case, check) => {
+        const until = new Date('2026-11-24T01:30:00.000Z');
+        if (check === 'quietUntil') route.quietUntil.mockResolvedValue(until);
+        else route.capacity.mockResolvedValue({ deferUntil: until });
 
-      const outcome = await sender.attempt(whatsappAttempt({ deferrable: false }));
+        const outcome = await sender.attempt(whatsappAttempt({ deferrable: false }));
 
-      const expected = { status: 'SKIPPED', provider: null, skipReason: 'sender_cap' };
-      expect(outcome).toEqual(expected);
-      expect(whatsappSend).not.toHaveBeenCalled();
-      expect(writes.recordDelivery).toHaveBeenCalledTimes(1);
-      expect(writes.recordDeferral).not.toHaveBeenCalled();
-      expect(writes.recordDelivery).toHaveBeenCalledWith({
-        audience: INSTITUTE,
-        notificationId: 'notification-1',
-        recipientUserId: 'user-guardian-1',
-        type: 'FEE_REMINDER',
-        channel: 'WHATSAPP',
-        attempt: 1,
-        outcome: expected,
-        flowId: 'notification-flow:key-1',
-      });
-    });
+        const expected = { status: 'SKIPPED', provider: null, skipReason: 'sender_cap' };
+        expect(outcome).toEqual(expected);
+        expect(whatsappSend).not.toHaveBeenCalled();
+        expect(writes.recordDelivery).toHaveBeenCalledTimes(1);
+        expect(writes.recordDeferral).not.toHaveBeenCalled();
+        expect(writes.recordDelivery).toHaveBeenCalledWith({
+          audience: INSTITUTE,
+          notificationId: 'notification-1',
+          recipientUserId: 'user-guardian-1',
+          type: 'FEE_REMINDER',
+          channel: 'WHATSAPP',
+          attempt: 1,
+          outcome: expected,
+          flowId: 'notification-flow:key-1',
+        });
+      },
+    );
 
     it('should skip as sender_cap when the sender is over its cap', async () => {
       route.capacity.mockResolvedValue('over');
@@ -608,17 +614,20 @@ describe('ChannelSender', () => {
       ['en', 'en'],
       ['ta', 'en'],
       [null, 'en'],
-    ] as const)('should ask for the template in the locale of preference %s as %s', async (preferred, locale) => {
-      contacts.findContact.mockResolvedValue({
-        email: 'guardian@example.in',
-        phone: '+919000000001',
-        preferredLocale: preferred,
-      });
+    ] as const)(
+      'should ask for the template in the locale of preference %s as %s',
+      async (preferred, locale) => {
+        contacts.findContact.mockResolvedValue({
+          email: 'guardian@example.in',
+          phone: '+919000000001',
+          preferredLocale: preferred,
+        });
 
-      await sender.attempt(whatsappAttempt());
+        await sender.attempt(whatsappAttempt());
 
-      expect(template.mock.calls).toEqual([[locale]]);
-    });
+        expect(template.mock.calls).toEqual([[locale]]);
+      },
+    );
   });
 
   describe('failover between the providers of one channel', () => {
@@ -1024,18 +1033,21 @@ describe('ChannelSender', () => {
       [false, false, false],
       [true, false, true],
       [true, true, false],
-    ])('should take a token with digest %s and critical %s reserving %s', async (digest, critical, reserve) => {
-      whatsappSend.mockResolvedValue({ providerMessageId: 'wamid.1' });
+    ])(
+      'should take a token with digest %s and critical %s reserving %s',
+      async (digest, critical, reserve) => {
+        whatsappSend.mockResolvedValue({ providerMessageId: 'wamid.1' });
 
-      await sender.attempt(attempt({ ...whatsappAttempt(), digest, critical }));
+        await sender.attempt(attempt({ ...whatsappAttempt(), digest, critical }));
 
-      expect(rate.take).toHaveBeenCalledWith({
-        senderId: 'sender-1',
-        messagesPerSecond: 10,
-        phone: '+919000000001',
-        reserve,
-      });
-    });
+        expect(rate.take).toHaveBeenCalledWith({
+          senderId: 'sender-1',
+          messagesPerSecond: 10,
+          phone: '+919000000001',
+          reserve,
+        });
+      },
+    );
 
     it("should defer until the provider's Retry-After and throttle the sender, without a FAILED row", async () => {
       const until = new Date('2026-11-24T10:00:02.000Z');

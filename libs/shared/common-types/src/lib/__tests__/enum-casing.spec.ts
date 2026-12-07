@@ -29,17 +29,19 @@ describe('enum value casing', () => {
     );
   });
 
-  it.each(
-    tuples.filter(([name]) => !(name in EXCEPTIONS)),
-  )('%s holds only UPPER_SNAKE values', (_name, values) => {
-    expect(values.filter((v) => !UPPER_SNAKE.test(String(v)))).toEqual([]);
-  });
+  it.each(tuples.filter(([name]) => !(name in EXCEPTIONS)))(
+    '%s holds only UPPER_SNAKE values',
+    (_name, values) => {
+      expect(values.filter((v) => !UPPER_SNAKE.test(String(v)))).toEqual([]);
+    },
+  );
 
-  it.each(
-    Object.keys(EXCEPTIONS),
-  )('exception %s still exists and still needs to be one', (name) => {
-    const values = tuples.find(([n]) => n === name)?.[1];
-    expect(values).toBeDefined();
-    expect(values?.some((v) => !UPPER_SNAKE.test(String(v)))).toBe(true);
-  });
+  it.each(Object.keys(EXCEPTIONS))(
+    'exception %s still exists and still needs to be one',
+    (name) => {
+      const values = tuples.find(([n]) => n === name)?.[1];
+      expect(values).toBeDefined();
+      expect(values?.some((v) => !UPPER_SNAKE.test(String(v)))).toBe(true);
+    },
+  );
 });

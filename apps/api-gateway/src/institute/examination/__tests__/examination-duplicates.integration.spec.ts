@@ -153,26 +153,29 @@ describe('examination writes that repeat a unique value (ROV-358)', () => {
         {},
         ErrorCode.REPORT_CARD_NAME_DUPLICATE,
       ],
-    ] as const)('refuses a repeated %s name, on create and on rename, and allows it in another year', async (_label, createOp, createType, updateOp, updateType, extra, code) => {
-      const input = (academicYearId: string, name: string) => ({
-        academicYearId,
-        name: { en: name },
-        ...extra,
-      });
-      idOf(await createIn(gqlA, createOp, createType, input(yearId, 'Term 1')));
-      expect(codeOf(await createIn(gqlA, createOp, createType, input(yearId, 'Term 1')))).toBe(
-        code,
-      );
+    ] as const)(
+      'refuses a repeated %s name, on create and on rename, and allows it in another year',
+      async (_label, createOp, createType, updateOp, updateType, extra, code) => {
+        const input = (academicYearId: string, name: string) => ({
+          academicYearId,
+          name: { en: name },
+          ...extra,
+        });
+        idOf(await createIn(gqlA, createOp, createType, input(yearId, 'Term 1')));
+        expect(codeOf(await createIn(gqlA, createOp, createType, input(yearId, 'Term 1')))).toBe(
+          code,
+        );
 
-      const second = idOf(await createIn(gqlA, createOp, createType, input(yearId, 'Term 2')));
-      const renamed = await gqlA(update(updateOp, updateType), {
-        id: second,
-        input: { name: { en: 'Term 1' } },
-      });
-      expect(codeOf(renamed)).toBe(code);
+        const second = idOf(await createIn(gqlA, createOp, createType, input(yearId, 'Term 2')));
+        const renamed = await gqlA(update(updateOp, updateType), {
+          id: second,
+          input: { name: { en: 'Term 1' } },
+        });
+        expect(codeOf(renamed)).toBe(code);
 
-      idOf(await createIn(gqlA, createOp, createType, input(otherYearId, 'Term 1')));
-    });
+        idOf(await createIn(gqlA, createOp, createType, input(otherYearId, 'Term 1')));
+      },
+    );
   });
 
   describe('names kept unique per institute', () => {

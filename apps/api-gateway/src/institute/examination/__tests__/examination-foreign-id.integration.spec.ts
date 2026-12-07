@@ -316,13 +316,16 @@ describe('examination: another institute id (ROV-293)', () => {
         () => ({ academicYearId: a.yearId, gradingSchemeId: b.schemeId }),
         ErrorCode.GRADING_SCHEME_NOT_FOUND,
       ],
-    ] as const)('createExam should refuse %s of another institute and store nothing', async (_field, refs, code) => {
-      await refusesAndWritesNothing(
-        CREATE_EXAM,
-        { input: { ...refs(), name: unique('Exam'), type: 'UNIT_TEST' } },
-        code,
-      );
-    });
+    ] as const)(
+      'createExam should refuse %s of another institute and store nothing',
+      async (_field, refs, code) => {
+        await refusesAndWritesNothing(
+          CREATE_EXAM,
+          { input: { ...refs(), name: unique('Exam'), type: 'UNIT_TEST' } },
+          code,
+        );
+      },
+    );
 
     it('updateExam should set its own term and scheme', async () => {
       const data = await query<{ updateExam: { id: string } }>(UPDATE_EXAM, {
@@ -345,9 +348,12 @@ describe('examination: another institute id (ROV-293)', () => {
         () => ({ id: a.draftExamId, input: { gradingSchemeId: b.schemeId } }),
         ErrorCode.GRADING_SCHEME_NOT_FOUND,
       ],
-    ] as const)('updateExam should refuse %s of another institute and change nothing', async (_field, variables, code) => {
-      await refusesAndWritesNothing(UPDATE_EXAM, variables(), code);
-    });
+    ] as const)(
+      'updateExam should refuse %s of another institute and change nothing',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(UPDATE_EXAM, variables(), code);
+      },
+    );
 
     it.each([
       ['scheduleExam', (f: ExamFixture) => f.draftExamId],
@@ -357,9 +363,12 @@ describe('examination: another institute id (ROV-293)', () => {
       ['archiveExam', (f: ExamFixture) => f.publishedExamId],
       ['unarchiveExam', (f: ExamFixture) => f.archivedExamId],
       ['restoreExam', (f: ExamFixture) => f.deletedExamId],
-    ] as const)('%s should refuse an exam of another institute and change nothing', async (operation, exam) => {
-      await refusesAndWritesNothing(byId(operation), { id: exam(b) }, ErrorCode.EXAM_NOT_FOUND);
-    });
+    ] as const)(
+      '%s should refuse an exam of another institute and change nothing',
+      async (operation, exam) => {
+        await refusesAndWritesNothing(byId(operation), { id: exam(b) }, ErrorCode.EXAM_NOT_FOUND);
+      },
+    );
 
     it('deleteExam should refuse an exam of another institute', async () => {
       await refusesAndWritesNothing(DELETE_EXAM, { id: b.spareExamId }, ErrorCode.NOT_FOUND);
@@ -387,27 +396,30 @@ describe('examination: another institute id (ROV-293)', () => {
     it.each([
       ['sectionId', () => ({ sectionId: b.sectionId })],
       ['staffId', () => ({ staffId: b.teacherMembershipId })],
-    ] as const)('examDatesheetPdf should print nothing for %s of another institute', async (_field, filter) => {
-      const labels = vi.spyOn(ExaminationDrizzleRepository.prototype, 'resolveLabels');
-      const before = await snapshot();
+    ] as const)(
+      'examDatesheetPdf should print nothing for %s of another institute',
+      async (_field, filter) => {
+        const labels = vi.spyOn(ExaminationDrizzleRepository.prototype, 'resolveLabels');
+        const before = await snapshot();
 
-      const data = await query<{ examDatesheetPdf: string }>(DATESHEET_PDF, {
-        examId: a.marksExamId,
-        ...filter(),
-      });
+        const data = await query<{ examDatesheetPdf: string }>(DATESHEET_PDF, {
+          examId: a.marksExamId,
+          ...filter(),
+        });
 
-      expect(
-        Buffer.from(data?.examDatesheetPdf ?? '', 'base64')
-          .subarray(0, 5)
-          .toString(),
-      ).toBe('%PDF-');
-      // Printed twice: for the other institute's id and for an id of no row.
-      expect(labels.mock.calls.map(([input]) => input)).toEqual([
-        { subjectIds: [], sectionIds: [], studentMembershipIds: [], staffMembershipIds: [] },
-        { subjectIds: [], sectionIds: [], studentMembershipIds: [], staffMembershipIds: [] },
-      ]);
-      expect(await snapshot()).toEqual(before);
-    });
+        expect(
+          Buffer.from(data?.examDatesheetPdf ?? '', 'base64')
+            .subarray(0, 5)
+            .toString(),
+        ).toBe('%PDF-');
+        // Printed twice: for the other institute's id and for an id of no row.
+        expect(labels.mock.calls.map(([input]) => input)).toEqual([
+          { subjectIds: [], sectionIds: [], studentMembershipIds: [], staffMembershipIds: [] },
+          { subjectIds: [], sectionIds: [], studentMembershipIds: [], staffMembershipIds: [] },
+        ]);
+        expect(await snapshot()).toEqual(before);
+      },
+    );
 
     it('addExamSchedule should add a row with its own exam, section, subject and invigilator', async () => {
       const data = await query<{ addExamSchedule: { id: string } }>(ADD_SCHEDULE, {
@@ -451,13 +463,16 @@ describe('examination: another institute id (ROV-293)', () => {
         }),
         ErrorCode.MEMBERSHIP_NOT_FOUND,
       ],
-    ] as const)('addExamSchedule should refuse %s of another institute and store nothing', async (_field, refs, code) => {
-      await refusesAndWritesNothing(
-        ADD_SCHEDULE,
-        { input: { component: 'THEORY', maxMarks: 50, ...refs() } },
-        code,
-      );
-    });
+    ] as const)(
+      'addExamSchedule should refuse %s of another institute and store nothing',
+      async (_field, refs, code) => {
+        await refusesAndWritesNothing(
+          ADD_SCHEDULE,
+          { input: { component: 'THEORY', maxMarks: 50, ...refs() } },
+          code,
+        );
+      },
+    );
 
     it('updateExamSchedule should refuse a row of another institute', async () => {
       await refusesAndWritesNothing(
@@ -546,9 +561,12 @@ describe('examination: another institute id (ROV-293)', () => {
         }),
         ErrorCode.STUDENT_NOT_FOUND,
       ],
-    ] as const)('enterExamMarks should refuse %s of another institute and store nothing', async (_field, input, code) => {
-      await refusesAndWritesNothing(ENTER_MARKS, { input: input() }, code);
-    });
+    ] as const)(
+      'enterExamMarks should refuse %s of another institute and store nothing',
+      async (_field, input, code) => {
+        await refusesAndWritesNothing(ENTER_MARKS, { input: input() }, code);
+      },
+    );
 
     it('enterExamMarks should refuse its own student who does not sit the paper', async () => {
       await refusesAndWritesNothing(
@@ -612,13 +630,16 @@ describe('examination: another institute id (ROV-293)', () => {
         () => ({ subjectId: a.subjectId, standardId: b.standardId }),
         ErrorCode.STANDARD_NOT_FOUND,
       ],
-    ] as const)('createSubjectTopic should refuse %s of another institute', async (_field, refs, code) => {
-      await refusesAndWritesNothing(
-        CREATE_TOPIC,
-        { input: { ...refs(), name: unique('Topic') } },
-        code,
-      );
-    });
+    ] as const)(
+      'createSubjectTopic should refuse %s of another institute',
+      async (_field, refs, code) => {
+        await refusesAndWritesNothing(
+          CREATE_TOPIC,
+          { input: { ...refs(), name: unique('Topic') } },
+          code,
+        );
+      },
+    );
 
     it('deleteSubjectTopic should refuse a topic of another institute', async () => {
       await refusesAndWritesNothing(DELETE_TOPIC, { id: b.spareTopicId }, ErrorCode.NOT_FOUND);
@@ -673,9 +694,16 @@ describe('examination: another institute id (ROV-293)', () => {
         ],
         ErrorCode.NOT_FOUND,
       ],
-    ] as const)('enterTopicAssessments should refuse %s of another institute', async (_field, assessments, code) => {
-      await refusesAndWritesNothing(ENTER_TOPICS, { input: { assessments: assessments() } }, code);
-    });
+    ] as const)(
+      'enterTopicAssessments should refuse %s of another institute',
+      async (_field, assessments, code) => {
+        await refusesAndWritesNothing(
+          ENTER_TOPICS,
+          { input: { assessments: assessments() } },
+          code,
+        );
+      },
+    );
 
     it('enterTopicAssessments should refuse its own student who does not sit the paper', async () => {
       await refusesAndWritesNothing(
@@ -750,8 +778,11 @@ describe('examination: another institute id (ROV-293)', () => {
         ],
         ErrorCode.STUDENT_NOT_FOUND,
       ],
-    ] as const)('enterCoScholasticAssessments should refuse %s of another institute', async (_field, assessments, code) => {
-      await refusesAndWritesNothing(ENTER_CO, { input: { assessments: assessments() } }, code);
-    });
+    ] as const)(
+      'enterCoScholasticAssessments should refuse %s of another institute',
+      async (_field, assessments, code) => {
+        await refusesAndWritesNothing(ENTER_CO, { input: { assessments: assessments() } }, code);
+      },
+    );
   });
 });

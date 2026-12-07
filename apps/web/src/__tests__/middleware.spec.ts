@@ -228,13 +228,12 @@ describe('middleware: content security policy', () => {
     ).toContain("script-src 'self' 'nonce-");
   });
 
-  it.each([
-    '/_next/static/chunk.js',
-    '/api/e2e-ready',
-    '/favicon.ico',
-  ])('should leave %s alone', (path) => {
-    const response = visit('localhost:4200', path);
-    expect(response.headers.get(REWRITE)).toBeNull();
-    expect(response.headers.get('content-security-policy')).toBeNull();
-  });
+  it.each(['/_next/static/chunk.js', '/api/e2e-ready', '/favicon.ico'])(
+    'should leave %s alone',
+    (path) => {
+      const response = visit('localhost:4200', path);
+      expect(response.headers.get(REWRITE)).toBeNull();
+      expect(response.headers.get('content-security-policy')).toBeNull();
+    },
+  );
 });

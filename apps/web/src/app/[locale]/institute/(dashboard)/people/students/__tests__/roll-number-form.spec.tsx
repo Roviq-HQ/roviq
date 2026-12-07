@@ -128,21 +128,20 @@ describe('RollNumberForm', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'ACADEMIC_YEAR_CLOSED',
-    'CONCURRENT_MODIFICATION',
-    'FORBIDDEN',
-  ] as const)('shows the copy for %s above the save button, not in a toast', async (code) => {
-    updateMock.mockRejectedValue(graphQLError(code));
-    const input = renderForm();
+  it.each(['ACADEMIC_YEAR_CLOSED', 'CONCURRENT_MODIFICATION', 'FORBIDDEN'] as const)(
+    'shows the copy for %s above the save button, not in a toast',
+    async (code) => {
+      updateMock.mockRejectedValue(graphQLError(code));
+      const input = renderForm();
 
-    await typeAndSave(input, '3');
+      await typeAndSave(input, '3');
 
-    expect(await screen.findByText(copy.errors[code].body)).toBeInTheDocument();
-    expect(screen.queryByText('raw server text')).toBeNull();
-    expect(screen.queryByTestId(ids.detailRollNumberHolder)).toBeNull();
-    expect(toast.error).not.toHaveBeenCalled();
-  });
+      expect(await screen.findByText(copy.errors[code].body)).toBeInTheDocument();
+      expect(screen.queryByText('raw server text')).toBeNull();
+      expect(screen.queryByTestId(ids.detailRollNumberHolder)).toBeNull();
+      expect(toast.error).not.toHaveBeenCalled();
+    },
+  );
 
   it('shows the general copy for a code it has none for', async () => {
     updateMock.mockRejectedValue(graphQLError('INTERNAL_SERVER_ERROR'));

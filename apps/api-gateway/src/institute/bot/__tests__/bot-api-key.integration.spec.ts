@@ -221,21 +221,24 @@ describe('bot operations: another institute id (ROV-293)', () => {
   it.each([
     ['rotateBotApiKey', ROTATE_BOT_KEY_BY_ID],
     ['updateBot', UPDATE_BOT],
-  ] as const)('%s should refuse a bot of another institute and change neither institute', async (_operation, query) => {
-    const before = await botState(foreignBotId);
-    const ownBefore = await botsOf(instA.tenantId);
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    '%s should refuse a bot of another institute and change neither institute',
+    async (_operation, query) => {
+      const before = await botState(foreignBotId);
+      const ownBefore = await botsOf(instA.tenantId);
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query,
-      variables: { id: foreignBotId },
-      token: tokenA,
-    });
+      const res = await request({
+        query,
+        variables: { id: foreignBotId },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe('BOT_NOT_FOUND');
-    expect(res.data).toBeNull();
-    expect(await botState(foreignBotId)).toEqual(before);
-    expect(await botsOf(instA.tenantId)).toEqual(ownBefore);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe('BOT_NOT_FOUND');
+      expect(res.data).toBeNull();
+      expect(await botState(foreignBotId)).toEqual(before);
+      expect(await botsOf(instA.tenantId)).toEqual(ownBefore);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 });

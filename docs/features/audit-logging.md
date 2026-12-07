@@ -18,15 +18,15 @@ Service side-effects → AuditEmitter → NATS JetStream (AUDIT.log)
 
 ## Components
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| `audit_logs` table | `libs/database/src/schema/audit/audit-logs.ts` | 20-column partitioned table with RLS |
-| `AuditInterceptor` | `apps/api-gateway/src/audit/audit.interceptor.ts` | Gateway mutation capture (Layer 1) |
-| `AuditEmitter` | `libs/backend/audit/src/audit-emitter.ts` | Service-level event emission (Layer 2) |
-| `AuditConsumer` | `apps/api-gateway/src/audit/audit.consumer.ts` | Batched raw SQL writes from NATS |
-| Resolvers | `apps/api-gateway/src/{admin,reseller,institute}/audit/*-audit.resolver.ts` | `adminAuditLogs`, `adminAuthEvents` (platform), `resellerAuditLogs` (reseller), `auditLogs`, `entityAuditTimeline` (institute) |
-| Decorators | `libs/backend/audit/src/decorators/` | `@AuditMask()`, `@NoAudit()`, `@AuditInstitute()`, `@AuditEntity()` |
-| Partition workflow | `apps/api-gateway/src/audit/workflows/` | Temporal cron for monthly partition management |
+| Component          | Location                                                                    | Purpose                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `audit_logs` table | `libs/database/src/schema/audit/audit-logs.ts`                              | 20-column partitioned table with RLS                                                                                           |
+| `AuditInterceptor` | `apps/api-gateway/src/audit/audit.interceptor.ts`                           | Gateway mutation capture (Layer 1)                                                                                             |
+| `AuditEmitter`     | `libs/backend/audit/src/audit-emitter.ts`                                   | Service-level event emission (Layer 2)                                                                                         |
+| `AuditConsumer`    | `apps/api-gateway/src/audit/audit.consumer.ts`                              | Batched raw SQL writes from NATS                                                                                               |
+| Resolvers          | `apps/api-gateway/src/{admin,reseller,institute}/audit/*-audit.resolver.ts` | `adminAuditLogs`, `adminAuthEvents` (platform), `resellerAuditLogs` (reseller), `auditLogs`, `entityAuditTimeline` (institute) |
+| Decorators         | `libs/backend/audit/src/decorators/`                                        | `@AuditMask()`, `@NoAudit()`, `@AuditInstitute()`, `@AuditEntity()`                                                            |
+| Partition workflow | `apps/api-gateway/src/audit/workflows/`                                     | Temporal cron for monthly partition management                                                                                 |
 
 ## Database Schema
 
@@ -43,12 +43,12 @@ Service side-effects → AuditEmitter → NATS JetStream (AUDIT.log)
 
 ## RLS Policies (5 roles)
 
-| Role | SELECT | INSERT | UPDATE | DELETE |
-|------|--------|--------|--------|--------|
-| `roviq_app` | scope='institute' + tenant match, or `subject_tenant_id` = tenant | **Denied** (no privilege) | **Denied** | **Denied** |
-| `roviq_reseller` | their institutes + own reseller entries | **Denied** (no privilege) | **Denied** | **Denied** |
-| `roviq_admin` | All | All | All | All |
-| `roviq_pooler` | **Denied** (NOINHERIT) | — | — | — |
+| Role             | SELECT                                                            | INSERT                    | UPDATE     | DELETE     |
+| ---------------- | ----------------------------------------------------------------- | ------------------------- | ---------- | ---------- |
+| `roviq_app`      | scope='institute' + tenant match, or `subject_tenant_id` = tenant | **Denied** (no privilege) | **Denied** | **Denied** |
+| `roviq_reseller` | their institutes + own reseller entries                           | **Denied** (no privilege) | **Denied** | **Denied** |
+| `roviq_admin`    | All                                                               | All                       | All        | All        |
+| `roviq_pooler`   | **Denied** (NOINHERIT)                                            | —                         | —          | —          |
 
 ### Platform and reseller actions about an institute (ROV-311)
 
@@ -98,6 +98,7 @@ npx ts-node apps/api-gateway/src/audit/workflows/partition.schedule.ts
 ## CASL Authorization
 
 `read:AuditLog` ability required. Granted to:
+
 - `platform_admin`, `platform_support` (via `manage:all` / `read:all`)
 - `reseller_full_admin`
 - `institute_admin` (via `manage:all`)
@@ -112,10 +113,10 @@ Not granted to: `teacher`, `student`, `parent`
 
 ## Environment Variables
 
-| Variable | Purpose | Example |
-|----------|---------|---------|
+| Variable             | Purpose                                                                                                                    | Example                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `DATABASE_URL_AUDIT` | pg Pool of the audit and dead-letter consumers, as `roviq_audit_writer` (INSERT into `audit_logs` and `dlq_messages` only) | `postgresql://roviq_audit_writer:roviq_audit_writer_dev@localhost:5434/roviq` |
-| `TEMPORAL_ADDRESS` | Temporal server for partition workflow | `localhost:7233` |
+| `TEMPORAL_ADDRESS`   | Temporal server for partition workflow                                                                                     | `localhost:7233`                                                              |
 
 ## Institute Portal (ROV-76)
 
@@ -134,13 +135,13 @@ Route: `apps/web/src/app/[locale]/institute/(dashboard)/audit/`
 
 ### OTel Metrics
 
-| Metric | Type | Labels | Location |
-|--------|------|--------|----------|
+| Metric                         | Type    | Labels                     | Location         |
+| ------------------------------ | ------- | -------------------------- | ---------------- |
 | `audit_events_published_total` | Counter | scope, source, entity_type | AuditInterceptor |
-| `audit_events_error_total` | Counter | error_type | AuditInterceptor |
-| `audit_impersonation_total` | Counter | scope | AuditInterceptor |
-| `audit_events_consumed_total` | Counter | — | AuditConsumer |
-| `audit_events_dlq_total` | Counter | error_type | AuditConsumer |
+| `audit_events_error_total`     | Counter | error_type                 | AuditInterceptor |
+| `audit_impersonation_total`    | Counter | scope                      | AuditInterceptor |
+| `audit_events_consumed_total`  | Counter | —                          | AuditConsumer    |
+| `audit_events_dlq_total`       | Counter | error_type                 | AuditConsumer    |
 
 ### Dashboard
 
@@ -148,6 +149,7 @@ File: `docker/openobserve/dashboards/audit-logging.json`, loaded by `pnpm observ
 (`docs/infrastructure.md` → "Observability").
 
 9 panels in 3 rows:
+
 1. Pipeline health: throughput (by scope), consumer lag, dead-lettered events
 2. Errors and scope: error rate, events by scope, events by source
 3. Impersonation and entities: impersonated actions, top entity types, events published
@@ -156,13 +158,13 @@ File: `docker/openobserve/dashboards/audit-logging.json`, loaded by `pnpm observ
 
 Files: `docker/openobserve/alerts/` (the five `audit_*.json` files)
 
-| Alert | Condition | Severity |
-|-------|-----------|----------|
-| `audit_dlq_depth` | `sum(audit_events_dlq_total) > 0` for 1 min | critical |
-| `audit_consumer_lag` | `jetstream_consumer_num_pending` of `audit-log-writer` > 30 for 5 min | warning |
-| `audit_event_spike` | events in the last hour > 3x the 7-day hourly average, for 5 min | warning |
-| `audit_impersonation_volume` | more than 10 impersonated actions in one scope in an hour | info |
-| `audit_partition_creation` | no event consumed and the day of the month is 28 or later, for 1 hour | warning |
+| Alert                        | Condition                                                             | Severity |
+| ---------------------------- | --------------------------------------------------------------------- | -------- |
+| `audit_dlq_depth`            | `sum(audit_events_dlq_total) > 0` for 1 min                           | critical |
+| `audit_consumer_lag`         | `jetstream_consumer_num_pending` of `audit-log-writer` > 30 for 5 min | warning  |
+| `audit_event_spike`          | events in the last hour > 3x the 7-day hourly average, for 5 min      | warning  |
+| `audit_impersonation_volume` | more than 10 impersonated actions in one scope in an hour             | info     |
+| `audit_partition_creation`   | no event consumed and the day of the month is 28 or later, for 1 hour | warning  |
 
 ## Testing
 

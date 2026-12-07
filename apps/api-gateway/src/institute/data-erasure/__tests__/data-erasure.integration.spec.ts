@@ -1517,44 +1517,43 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
     expect((await fx.requestRow(id)).status).toBe('COMPLETED');
   });
 
-  it.each([
-    'PENDING',
-    'REJECTED',
-    'WITHDRAWN',
-  ] as const)('should not run a request that is %s', async (status) => {
-    const made = await home();
-    const id = await fx.asAdmin(async (tx) => {
-      const [row] = await tx
-        .insert(dataErasureRequests)
-        .values({
-          tenantId: inst.tenantId,
-          studentProfileId: made.child.id,
-          requestedByMembershipId: made.membershipId,
-          channel: 'PORTAL',
-          dueAt: new Date(Date.now() + 86_400_000),
-          ...BY,
-        })
-        .returning({ id: dataErasureRequests.id });
-      if (status !== 'PENDING') {
-        await tx
-          .update(dataErasureRequests)
-          .set(
-            status === 'REJECTED'
-              ? {
-                  status,
-                  rejectionReason: 'Not now, the student studies here.',
-                  decidedAt: new Date(),
-                  decidedByMembershipId: inst.membershipId,
-                }
-              : { status },
-          )
-          .where(eq(dataErasureRequests.id, row.id));
-      }
-      return row.id;
-    });
-    expect(await run(id)).toBeNull();
-    expect((await fx.requestRow(id)).status).toBe(status);
-  });
+  it.each(['PENDING', 'REJECTED', 'WITHDRAWN'] as const)(
+    'should not run a request that is %s',
+    async (status) => {
+      const made = await home();
+      const id = await fx.asAdmin(async (tx) => {
+        const [row] = await tx
+          .insert(dataErasureRequests)
+          .values({
+            tenantId: inst.tenantId,
+            studentProfileId: made.child.id,
+            requestedByMembershipId: made.membershipId,
+            channel: 'PORTAL',
+            dueAt: new Date(Date.now() + 86_400_000),
+            ...BY,
+          })
+          .returning({ id: dataErasureRequests.id });
+        if (status !== 'PENDING') {
+          await tx
+            .update(dataErasureRequests)
+            .set(
+              status === 'REJECTED'
+                ? {
+                    status,
+                    rejectionReason: 'Not now, the student studies here.',
+                    decidedAt: new Date(),
+                    decidedByMembershipId: inst.membershipId,
+                  }
+                : { status },
+            )
+            .where(eq(dataErasureRequests.id, row.id));
+        }
+        return row.id;
+      });
+      expect(await run(id)).toBeNull();
+      expect((await fx.requestRow(id)).status).toBe(status);
+    },
+  );
 
   it('should tell the audit log and the event ids and counts only', async () => {
     const made = await home('WITHDRAWN');
@@ -1902,17 +1901,20 @@ describe('ROV-173 compliance #6: erasure run (ROV-271)', () => {
           await addApplication({ enquiryId: made.enquiryId, status: 'SUBMITTED' });
         },
       ],
-    ] as const)('should name what the report names, and nothing after the erasure: %s', async (_label, arrange) => {
-      const made = await home('WITHDRAWN');
-      await arrange(made);
-      const before = await fx.tally(inst, made.child, made.guardianProfileId);
-      expect(before.filter((item) => item.erased + item.kept === 0)).toEqual([]);
-      const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
-      await run(id);
-      expect((await fx.requestRow(id)).report?.items).toEqual(before);
-      expect(await fx.tally(inst, made.child, made.guardianProfileId)).toEqual(
-        before.map((item) => ({ ...item, erased: 0 })),
-      );
-    });
+    ] as const)(
+      'should name what the report names, and nothing after the erasure: %s',
+      async (_label, arrange) => {
+        const made = await home('WITHDRAWN');
+        await arrange(made);
+        const before = await fx.tally(inst, made.child, made.guardianProfileId);
+        expect(before.filter((item) => item.erased + item.kept === 0)).toEqual([]);
+        const id = await approved(made.child, made, EVERYTHING, 'WITHDRAWN');
+        await run(id);
+        expect((await fx.requestRow(id)).report?.items).toEqual(before);
+        expect(await fx.tally(inst, made.child, made.guardianProfileId)).toEqual(
+          before.map((item) => ({ ...item, erased: 0 })),
+        );
+      },
+    );
   });
 });

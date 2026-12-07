@@ -277,25 +277,25 @@ describe('StudentAcademicService (unit)', () => {
       });
     }
 
-    it.each([
-      'ACTIVE',
-      'PLANNING',
-    ] as const)('should renumber a section of a %s year', async (status) => {
-      renumberAt({ ...PLACE, academicYearStatus: status });
+    it.each(['ACTIVE', 'PLANNING'] as const)(
+      'should renumber a section of a %s year',
+      async (status) => {
+        renumberAt({ ...PLACE, academicYearStatus: status });
 
-      await expect(service.renumberSection(RENUMBER, access([updateAll]))).resolves.toBe(3);
-    });
+        await expect(service.renumberSection(RENUMBER, access([updateAll]))).resolves.toBe(3);
+      },
+    );
 
-    it.each([
-      'COMPLETING',
-      'ARCHIVED',
-    ] as const satisfies readonly AcademicYearStatus[])('should refuse a section of a %s year', async (status) => {
-      renumberAt({ ...PLACE, academicYearStatus: status });
+    it.each(['COMPLETING', 'ARCHIVED'] as const satisfies readonly AcademicYearStatus[])(
+      'should refuse a section of a %s year',
+      async (status) => {
+        renumberAt({ ...PLACE, academicYearStatus: status });
 
-      await expect(service.renumberSection(RENUMBER, access([updateAll]))).rejects.toMatchObject({
-        code: ErrorCode.ACADEMIC_YEAR_CLOSED,
-      });
-    });
+        await expect(service.renumberSection(RENUMBER, access([updateAll]))).rejects.toMatchObject({
+          code: ErrorCode.ACADEMIC_YEAR_CLOSED,
+        });
+      },
+    );
 
     it('should refuse a section outside the role condition before looking at the year', async () => {
       renumberAt({ ...PLACE, academicYearStatus: 'ARCHIVED' });
@@ -339,20 +339,18 @@ describe('StudentAcademicService (unit)', () => {
       expect(repository.updateRollNumber.mock.calls[0]?.[1].rollNumber).toBeNull();
     });
 
-    it.each([
-      'A-1',
-      '12 3',
-      '12345678901',
-      'रोल',
-    ])('should refuse %j before reaching the repository', async (typed) => {
-      await expect(
-        service.updateRollNumber(
-          { studentAcademicId: 'sa-1', rollNumber: typed, version: 2 },
-          access([updateAll]),
-        ),
-      ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
-      expect(repository.updateRollNumber).not.toHaveBeenCalled();
-    });
+    it.each(['A-1', '12 3', '12345678901', 'रोल'])(
+      'should refuse %j before reaching the repository',
+      async (typed) => {
+        await expect(
+          service.updateRollNumber(
+            { studentAcademicId: 'sa-1', rollNumber: typed, version: 2 },
+            access([updateAll]),
+          ),
+        ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
+        expect(repository.updateRollNumber).not.toHaveBeenCalled();
+      },
+    );
 
     it('should name the holder of a taken number in the error details', async () => {
       repository.updateRollNumber.mockResolvedValue({

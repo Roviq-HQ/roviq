@@ -42,11 +42,21 @@ Queries `pnpm outdated --format json`, then hits the npm registry in
 parallel (`https://registry.npmjs.org/<pkg>`) to look up each latest
 version's publish time. Buckets the results into:
 
-| Bucket | Meaning |
-|---|---|
-| **Eligible** | ≥24h old (≥7d for majors). Safe to apply. |
-| **Too new, wait** | Exists on npm but below the minimum age — supply-chain safety hold. |
-| **Publish time unknown** | Registry didn't return a `time` entry. Rare, but we don't guess. |
+| Bucket                   | Meaning                                                             |
+| ------------------------ | ------------------------------------------------------------------- |
+| **Eligible**             | ≥24h old (≥7d for majors). Safe to apply.                           |
+| **Too new, wait**        | Exists on npm but below the minimum age — supply-chain safety hold. |
+| **Publish time unknown** | Registry didn't return a `time` entry. Rare, but we don't guess.    |
+
+A **major** is a higher major version, or below 1.0 a higher minor (`0.1` to `0.3`): semver lets
+both break, so both wait seven days and go through `deps:upgrade`, never through `deps:update`.
+
+Two packages are held back on purpose, each by its range in `package.json`:
+
+- `@tanstack/react-form` stays on 1.29 (`~1.29.0`): with 1.33 an array field does not show its
+  rows after `form.reset()` brings them, which `institute-config-tab.spec.tsx` catches. The
+  versions between were not tried.
+- `@ucast/sql` stays on 0.1: 0.3 needs `@ucast/core` 2, which belongs with the CASL 7 upgrade.
 
 Output is human-readable: colour-coded, padded columns, MAJOR tags, age
 ("2d old", "26h old"), and a footer that hints at the next command to run.
@@ -58,7 +68,7 @@ No side effects. Safe to run any time, even on a dirty tree.
 Applies every **non-major** eligible update in a single commit. The contract:
 
 1. **Refuse to run unless the git working tree is completely clean**
-   (tracked *and* untracked). Every run records the starting HEAD so you
+   (tracked _and_ untracked). Every run records the starting HEAD so you
    always know where to roll back to if something goes sideways.
 2. Query eligibility, filter to `!isMajor`.
 3. Validate every `<pkg>@<version>` spec against a strict regex before
@@ -68,9 +78,9 @@ Applies every **non-major** eligible update in a single commit. The contract:
 6. If the update produced no file changes, exit cleanly (nothing to commit).
 7. Run, in order:
    - `pnpm lint:fix`
-   - `pnpm typecheck`  (every project with its spec files)
-   - `pnpm build`      (`nx run-many -t build`, uses NX cache)
-   - `pnpm test`       (unit + integration)
+   - `pnpm typecheck` (every project with its spec files)
+   - `pnpm build` (`nx run-many -t build`, uses NX cache)
+   - `pnpm test` (unit + integration)
 8. On **any** failure → **preserve the working tree as-is**, print the
    dirty paths + `preSha` rollback hint, exit 1. The script never
    auto-rollbacks; a half-bumped tree is often easier to bisect than a
@@ -174,14 +184,14 @@ A gnarly one with lots of migration may approach the cap. Raise it with
 
 Both `deps:update` and `deps:upgrade` maintain the same invariants:
 
-| Invariant | Enforced by |
-|---|---|
-| Working tree clean **before** apply | `git status --porcelain` must be empty at start |
-| No partial failures **committed** | On failure we halt without committing the broken state |
-| Failure **preserves** the working tree | No auto-rollback — human decides what to keep |
-| Manual rollback is always available | `preSha` is printed on every failure: `git reset --hard <preSha> && git clean -fd` |
-| Only valid package specs run | Strict regex in `isValidSpec()` before child-process exit |
-| Dry run is always safe | `--dry-run` skips the clean-tree gate and makes zero mutations |
+| Invariant                              | Enforced by                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------- |
+| Working tree clean **before** apply    | `git status --porcelain` must be empty at start                                    |
+| No partial failures **committed**      | On failure we halt without committing the broken state                             |
+| Failure **preserves** the working tree | No auto-rollback — human decides what to keep                                      |
+| Manual rollback is always available    | `preSha` is printed on every failure: `git reset --hard <preSha> && git clean -fd` |
+| Only valid package specs run           | Strict regex in `isValidSpec()` before child-process exit                          |
+| Dry run is always safe                 | `--dry-run` skips the clean-tree gate and makes zero mutations                     |
 
 For `deps:upgrade` specifically, we have one extra check: the new commit
 must actually touch `package.json` or `pnpm-lock.yaml`. If Claude's
@@ -191,21 +201,21 @@ it, or reset past it.
 
 ## When to use what
 
-| Situation | Command |
-|---|---|
-| Friday afternoon, want to see what's piled up | `pnpm deps:check` |
-| Routine weekly bump of everything safe | `pnpm deps:update` |
-| One specific major bump you want AI help with | `pnpm deps:upgrade --only=<pkg> --yes` |
-| Clearing out all eligible majors | `pnpm deps:upgrade --yes` (prefer `--only` one at a time) |
+| Situation                                            | Command                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| Friday afternoon, want to see what's piled up        | `pnpm deps:check`                                                        |
+| Routine weekly bump of everything safe               | `pnpm deps:update`                                                       |
+| One specific major bump you want AI help with        | `pnpm deps:upgrade --only=<pkg> --yes`                                   |
+| Clearing out all eligible majors                     | `pnpm deps:upgrade --yes` (prefer `--only` one at a time)                |
 | Supply-chain incident — need a bump younger than 24h | Temporarily lower `MIN_AGE_MS` in `scripts/lib/deps.ts` or do it by hand |
-| CI / Renovate bot style nightly PR | **Not supported.** This is a local-only workflow by design. |
+| CI / Renovate bot style nightly PR                   | **Not supported.** This is a local-only workflow by design.              |
 
 ## Tuning
 
 All knobs live in [scripts/lib/deps.ts](../scripts/lib/deps.ts):
 
 ```ts
-export const MIN_AGE_MS = 24 * 60 * 60 * 1000;        // non-major minimum
+export const MIN_AGE_MS = 24 * 60 * 60 * 1000; // non-major minimum
 export const MAJOR_MIN_AGE_MS = 7 * 24 * 60 * 60 * 1000; // major minimum
 ```
 

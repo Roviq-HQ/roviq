@@ -943,17 +943,16 @@ describe('FileService', () => {
       });
     });
 
-    it.each([
-      'PENDING',
-      'REJECTED',
-      'DELETED',
-    ] as const)('should answer not found for a %s file', async (status) => {
-      findById.mockResolvedValue(buildFile({ status }));
+    it.each(['PENDING', 'REJECTED', 'DELETED'] as const)(
+      'should answer not found for a %s file',
+      async (status) => {
+        findById.mockResolvedValue(buildFile({ status }));
 
-      await expect(service.downloadUrl(user, FILE_ID)).rejects.toMatchObject({
-        code: ErrorCode.FILE_NOT_FOUND,
-      });
-    });
+        await expect(service.downloadUrl(user, FILE_ID)).rejects.toMatchObject({
+          code: ErrorCode.FILE_NOT_FOUND,
+        });
+      },
+    );
 
     it('should answer not found, not forbidden, when the user lacks the ability', async () => {
       findById.mockResolvedValue(buildFile({ status: 'READY', purpose: 'STAFF_CERTIFICATE' }));

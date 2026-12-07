@@ -61,15 +61,14 @@ describe('api-gateway env validation: MESSAGING_ENCRYPTION_KEY', () => {
     expect(validate(PROD).MESSAGING_ENCRYPTION_KEY).toBe(REAL_KEY);
   });
 
-  it.each([
-    'production',
-    'staging',
-    undefined,
-  ])('should require the key when NODE_ENV is %s', (nodeEnv) => {
-    expect(() => validate({ ...BASE, NODE_ENV: nodeEnv })).toThrow(
-      'MESSAGING_ENCRYPTION_KEY — required unless NODE_ENV is development or test',
-    );
-  });
+  it.each(['production', 'staging', undefined])(
+    'should require the key when NODE_ENV is %s',
+    (nodeEnv) => {
+      expect(() => validate({ ...BASE, NODE_ENV: nodeEnv })).toThrow(
+        'MESSAGING_ENCRYPTION_KEY — required unless NODE_ENV is development or test',
+      );
+    },
+  );
 
   it('should refuse the all-zero development key outside development and test', () => {
     expect(() =>
@@ -88,17 +87,16 @@ describe('api-gateway env validation: MESSAGING_ENCRYPTION_KEY', () => {
     expect(validate({ ...PROD, NODE_ENV: 'production' }).MESSAGING_ENCRYPTION_KEY).toBe(REAL_KEY);
   });
 
-  it.each([
-    'development',
-    'test',
-    'production',
-  ])('should refuse a malformed key when NODE_ENV is %s', (nodeEnv) => {
-    for (const key of ['', 'abc', 'g'.repeat(64), '0'.repeat(63)]) {
-      expect(() => validate({ ...BASE, NODE_ENV: nodeEnv, MESSAGING_ENCRYPTION_KEY: key })).toThrow(
-        'MESSAGING_ENCRYPTION_KEY — must be 64 hex characters',
-      );
-    }
-  });
+  it.each(['development', 'test', 'production'])(
+    'should refuse a malformed key when NODE_ENV is %s',
+    (nodeEnv) => {
+      for (const key of ['', 'abc', 'g'.repeat(64), '0'.repeat(63)]) {
+        expect(() =>
+          validate({ ...BASE, NODE_ENV: nodeEnv, MESSAGING_ENCRYPTION_KEY: key }),
+        ).toThrow('MESSAGING_ENCRYPTION_KEY — must be 64 hex characters');
+      }
+    },
+  );
 });
 
 describe('api-gateway env validation: IDENTITY_ENCRYPTION_KEY', () => {
@@ -115,16 +113,15 @@ describe('api-gateway env validation: IDENTITY_ENCRYPTION_KEY', () => {
     expect(validate({ ...PROD, NODE_ENV: 'production' }).IDENTITY_ENCRYPTION_KEY).toBe(REAL_KEY);
   });
 
-  it.each([
-    'production',
-    'staging',
-    undefined,
-  ])('should require the key when NODE_ENV is %s', (nodeEnv) => {
-    const { IDENTITY_ENCRYPTION_KEY: _removed, ...withoutKey } = PROD;
-    expect(() => validate({ ...withoutKey, NODE_ENV: nodeEnv })).toThrow(
-      'IDENTITY_ENCRYPTION_KEY — required unless NODE_ENV is development or test',
-    );
-  });
+  it.each(['production', 'staging', undefined])(
+    'should require the key when NODE_ENV is %s',
+    (nodeEnv) => {
+      const { IDENTITY_ENCRYPTION_KEY: _removed, ...withoutKey } = PROD;
+      expect(() => validate({ ...withoutKey, NODE_ENV: nodeEnv })).toThrow(
+        'IDENTITY_ENCRYPTION_KEY — required unless NODE_ENV is development or test',
+      );
+    },
+  );
 
   it('should refuse the all-zero development key outside development and test', () => {
     for (const nodeEnv of ['production', 'staging', undefined]) {
@@ -138,17 +135,16 @@ describe('api-gateway env validation: IDENTITY_ENCRYPTION_KEY', () => {
     }
   });
 
-  it.each([
-    'development',
-    'test',
-    'production',
-  ])('should refuse a malformed key when NODE_ENV is %s', (nodeEnv) => {
-    for (const key of ['', 'abc', 'g'.repeat(64), '0'.repeat(63)]) {
-      expect(() => validate({ ...PROD, NODE_ENV: nodeEnv, IDENTITY_ENCRYPTION_KEY: key })).toThrow(
-        'IDENTITY_ENCRYPTION_KEY — must be 64 hex characters',
-      );
-    }
-  });
+  it.each(['development', 'test', 'production'])(
+    'should refuse a malformed key when NODE_ENV is %s',
+    (nodeEnv) => {
+      for (const key of ['', 'abc', 'g'.repeat(64), '0'.repeat(63)]) {
+        expect(() =>
+          validate({ ...PROD, NODE_ENV: nodeEnv, IDENTITY_ENCRYPTION_KEY: key }),
+        ).toThrow('IDENTITY_ENCRYPTION_KEY — must be 64 hex characters');
+      }
+    },
+  );
 });
 
 describe('api-gateway env validation: telemetry variables', () => {
@@ -197,14 +193,14 @@ describe('api-gateway env validation: object storage outside development and tes
     ).not.toThrow();
   });
 
-  it.each([
-    'S3_PUBLIC_ENDPOINT',
-    'S3_PUBLIC_BASE_URL',
-  ] as const)('should refuse a plain http %s', (name) => {
-    expect(() => validate({ ...PRODUCTION, [name]: 'http://storage.example.test' })).toThrow(
-      `${name} — must be https outside development and test`,
-    );
-  });
+  it.each(['S3_PUBLIC_ENDPOINT', 'S3_PUBLIC_BASE_URL'] as const)(
+    'should refuse a plain http %s',
+    (name) => {
+      expect(() => validate({ ...PRODUCTION, [name]: 'http://storage.example.test' })).toThrow(
+        `${name} — must be https outside development and test`,
+      );
+    },
+  );
 
   it('should refuse a plain http server endpoint on a public host', () => {
     expect(() =>
@@ -212,23 +208,23 @@ describe('api-gateway env validation: object storage outside development and tes
     ).toThrow('S3_ENDPOINT — must be https unless it is a private host');
   });
 
-  it.each([
-    'S3_PUBLIC_ENDPOINT',
-    'S3_PUBLIC_BASE_URL',
-  ] as const)('should refuse %s on a portal host', (name) => {
-    expect(() =>
-      validate({ ...PRODUCTION, [name]: 'https://admin.app.example.test/files' }),
-    ).toThrow(`${name} — must not be a portal host from ALLOWED_ORIGINS`);
-  });
+  it.each(['S3_PUBLIC_ENDPOINT', 'S3_PUBLIC_BASE_URL'] as const)(
+    'should refuse %s on a portal host',
+    (name) => {
+      expect(() =>
+        validate({ ...PRODUCTION, [name]: 'https://admin.app.example.test/files' }),
+      ).toThrow(`${name} — must not be a portal host from ALLOWED_ORIGINS`);
+    },
+  );
 
-  it.each([
-    'S3_PUBLIC_ENDPOINT',
-    'S3_PUBLIC_BASE_URL',
-  ] as const)('should refuse %s on a subdomain of a portal host', (name) => {
-    expect(() => validate({ ...PRODUCTION, [name]: 'https://files.app.example.test' })).toThrow(
-      `${name} — must not be a portal host from ALLOWED_ORIGINS or its subdomain`,
-    );
-  });
+  it.each(['S3_PUBLIC_ENDPOINT', 'S3_PUBLIC_BASE_URL'] as const)(
+    'should refuse %s on a subdomain of a portal host',
+    (name) => {
+      expect(() => validate({ ...PRODUCTION, [name]: 'https://files.app.example.test' })).toThrow(
+        `${name} — must not be a portal host from ALLOWED_ORIGINS or its subdomain`,
+      );
+    },
+  );
 
   it('should refuse a portal host even when the portal origin names a port', () => {
     expect(() =>

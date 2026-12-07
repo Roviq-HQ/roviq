@@ -39,11 +39,12 @@ describe('ADMISSION_APPLICATION_STATE_MACHINE', () => {
     [S.FEE_PAID, S.ENROLLED],
     [S.WAITLISTED, S.OFFER_MADE],
     [S.OFFER_MADE, S.EXPIRED],
-  ] as Array<
-    [AdmissionApplicationStatus, AdmissionApplicationStatus]
-  >)('%s → %s is allowed', (from, to) => {
-    expect(ADMISSION_APPLICATION_STATE_MACHINE.canTransition(from, to)).toBe(true);
-  });
+  ] as Array<[AdmissionApplicationStatus, AdmissionApplicationStatus]>)(
+    '%s → %s is allowed',
+    (from, to) => {
+      expect(ADMISSION_APPLICATION_STATE_MACHINE.canTransition(from, to)).toBe(true);
+    },
+  );
 
   it.each([
     [S.DRAFT, S.ENROLLED],
@@ -55,11 +56,12 @@ describe('ADMISSION_APPLICATION_STATE_MACHINE', () => {
     [S.WITHDRAWN, S.SUBMITTED],
     [S.EXPIRED, S.OFFER_ACCEPTED],
     [S.WAITLISTED, S.ENROLLED],
-  ] as Array<
-    [AdmissionApplicationStatus, AdmissionApplicationStatus]
-  >)('%s → %s is rejected', (from, to) => {
-    expect(ADMISSION_APPLICATION_STATE_MACHINE.canTransition(from, to)).toBe(false);
-  });
+  ] as Array<[AdmissionApplicationStatus, AdmissionApplicationStatus]>)(
+    '%s → %s is rejected',
+    (from, to) => {
+      expect(ADMISSION_APPLICATION_STATE_MACHINE.canTransition(from, to)).toBe(false);
+    },
+  );
 
   it('terminal statuses have no outgoing transitions', () => {
     for (const terminal of TERMINAL_STATUSES) {

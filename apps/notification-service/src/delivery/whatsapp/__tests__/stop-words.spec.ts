@@ -65,18 +65,12 @@ describe('isStopRequest', () => {
     expect(isStopRequest(`  ${word.toUpperCase()}!! `)).toBe(true);
   });
 
-  it.each([
-    'STOP!',
-    ' stop. ',
-    'Stop',
-    'sToP?',
-    'बंद करें।',
-    'Stop   All',
-    'UNSUBSCRIBE.',
-    '"stop"',
-  ])('should take %j as a stop request', (text) => {
-    expect(isStopRequest(text)).toBe(true);
-  });
+  it.each(['STOP!', ' stop. ', 'Stop', 'sToP?', 'बंद करें।', 'Stop   All', 'UNSUBSCRIBE.', '"stop"'])(
+    'should take %j as a stop request',
+    (text) => {
+      expect(isStopRequest(text)).toBe(true);
+    },
+  );
 
   it.each([...NEITHER, ...START_WORDS])('should not take %j as a stop request', (text) => {
     expect(isStopRequest(text)).toBe(false);
@@ -92,17 +86,12 @@ describe('isStartRequest', () => {
     expect(isStartRequest(`  ${word.toUpperCase()}!! `)).toBe(true);
   });
 
-  it.each([
-    'START!',
-    ' start. ',
-    'Start',
-    'sTaRt?',
-    'शुरू करें।',
-    'Chalu   Karo',
-    '"resume"',
-  ])('should take %j as a start request', (text) => {
-    expect(isStartRequest(text)).toBe(true);
-  });
+  it.each(['START!', ' start. ', 'Start', 'sTaRt?', 'शुरू करें।', 'Chalu   Karo', '"resume"'])(
+    'should take %j as a start request',
+    (text) => {
+      expect(isStartRequest(text)).toBe(true);
+    },
+  );
 
   it.each([...NEITHER, ...STOP_WORDS])('should not take %j as a start request', (text) => {
     expect(isStartRequest(text)).toBe(false);

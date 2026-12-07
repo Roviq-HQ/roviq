@@ -17,16 +17,16 @@ Tilt UI: http://localhost:10350
 Run apps, migrations, seeds and resets through Tilt, always as `pnpm tilt …` (the wrapper targets
 this checkout's Tilt).
 
-| Command | What it does |
-|---|---|
-| `pnpm tilt trigger db-push` | Push the schema |
-| `pnpm tilt trigger db-seed` | Seed data |
-| `pnpm tilt trigger db-clean` | Reset the database and re-seed |
-| `pnpm tilt trigger api-gateway` | Restart the API |
-| `pnpm tilt trigger web` | Restart the web app |
-| `pnpm tilt trigger e2e-gateway` | Run the API e2e tests |
-| `pnpm tilt trigger e2e-ui` | Run the Playwright UI tests for all 3 e2e projects (web-admin-e2e, web-institute-e2e, web-reseller-e2e) |
-| `pnpm tilt logs <resource>` | Read a resource's output, e.g. `db-clean`, `api-gateway`, `typecheck`, `codegen` |
+| Command                         | What it does                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `pnpm tilt trigger db-push`     | Push the schema                                                                                         |
+| `pnpm tilt trigger db-seed`     | Seed data                                                                                               |
+| `pnpm tilt trigger db-clean`    | Reset the database and re-seed                                                                          |
+| `pnpm tilt trigger api-gateway` | Restart the API                                                                                         |
+| `pnpm tilt trigger web`         | Restart the web app                                                                                     |
+| `pnpm tilt trigger e2e-gateway` | Run the API e2e tests                                                                                   |
+| `pnpm tilt trigger e2e-ui`      | Run the Playwright UI tests for all 3 e2e projects (web-admin-e2e, web-institute-e2e, web-reseller-e2e) |
+| `pnpm tilt logs <resource>`     | Read a resource's output, e.g. `db-clean`, `api-gateway`, `typecheck`, `codegen`                        |
 
 The app resources (api-gateway, notification-service, web) restart on file changes, so a trigger
 is only for the manual resources. The test commands (`pnpm e2e:up`, `pnpm test:e2e:api`,
@@ -53,7 +53,7 @@ Check these before debugging the code:
    off. After a web restart the first request to each route compiles again, which takes a few
    seconds; after a type-check restart both apps are checked from scratch. Turbopack's disk
    cache is off in dev, because a start loads all of it into memory.
-5. **Schema behind the branch.** `pnpm tilt logs db-push`; `pnpm tilt trigger db-clean` resets and
+6. **Schema behind the branch.** `pnpm tilt logs db-push`; `pnpm tilt trigger db-clean` resets and
    re-seeds this instance's own database.
 
 ### How the backend apps run in dev
@@ -83,16 +83,16 @@ To run more than one dev environment at once, see [Parallel dev instances](#para
 
 ## Docker Services
 
-| Service | Port | Purpose |
-|---------|------|---------|
-| PostgreSQL 18 | 5434 | Primary database with RLS |
-| Redis 7 | 6379 | Access markers, sessions, codes, caches; needs the dev password |
-| NATS 2.10 | 4222 (client), 8222 (monitoring) | Inter-service messaging (JetStream); needs a user |
-| Object storage (RustFS) | 9002 (API), 9003 (console), 9004 (e2e API) | S3-compatible object storage |
-| Temporal | 7233 (gRPC) | Workflow orchestration |
-| Temporal UI | 8233 | Temporal dashboard |
-| Mailpit | 1025 (SMTP), 8025 (web/API), 8026 (e2e API) | Catches every email the notification service sends in dev and e2e |
-| OpenObserve v1.1.2 | 5080 (UI and API), 5081 (OTLP gRPC) | Logs, metrics, traces, dashboards and alerts in one container. Off by default: see [Observability](#observability) |
+| Service                 | Port                                        | Purpose                                                                                                            |
+| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| PostgreSQL 18           | 5434                                        | Primary database with RLS                                                                                          |
+| Redis 7                 | 6379                                        | Access markers, sessions, codes, caches; needs the dev password                                                    |
+| NATS 2.10               | 4222 (client), 8222 (monitoring)            | Inter-service messaging (JetStream); needs a user                                                                  |
+| Object storage (RustFS) | 9002 (API), 9003 (console), 9004 (e2e API)  | S3-compatible object storage                                                                                       |
+| Temporal                | 7233 (gRPC)                                 | Workflow orchestration                                                                                             |
+| Temporal UI             | 8233                                        | Temporal dashboard                                                                                                 |
+| Mailpit                 | 1025 (SMTP), 8025 (web/API), 8026 (e2e API) | Catches every email the notification service sends in dev and e2e                                                  |
+| OpenObserve v1.1.2      | 5080 (UI and API), 5081 (OTLP gRPC)         | Logs, metrics, traces, dashboards and alerts in one container. Off by default: see [Observability](#observability) |
 
 Redis and NATS ask for credentials in every stack. The development values are fixed and public (`docker/compose.infra.yaml`, `docker/nats.conf`) and already in `.env.example`: `REDIS_URL=redis://:roviq_redis_dev@…` and `NATS_URL=nats://gateway:roviq_nats_gateway_dev@…`. A checkout whose `.env` was made before that needs those two lines updated (the ports stay as they are) and its `redis` and `nats` containers recreated, which Tilt does when the compose file changes. Temporal connects to PostgreSQL as its own role; the `temporal-db` resource creates it and hands over Temporal's databases on every start. The isolated `nats-test` broker for transport tests keeps no credentials: it holds nothing but the streams a test creates.
 
@@ -138,12 +138,12 @@ cd ../roviq-1
 pnpm tilt up                                       # its own Tilt on port 10370
 ```
 
-| Command | What it does |
-|---------|--------------|
+| Command                                    | What it does                                                                                                                                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm instance:new <slot> <branch> [path]` | Creates the worktree (new branches start from the current HEAD), copies this checkout's `.env` re-targeted at the slot, sets `TILT_PORT` for Claude Code sessions in `.claude/settings.local.json`, runs `pnpm install` |
-| `pnpm instance:env <slot>` | Re-targets the current checkout's `.env` at a slot. Safe to re-run; slot 0 restores the defaults |
-| `pnpm instance:ports [slot]` | Prints every port of the slot and whether it is in use |
-| `pnpm tilt <args>` | Runs `tilt` against this checkout's Tilt port |
+| `pnpm instance:env <slot>`                 | Re-targets the current checkout's `.env` at a slot. Safe to re-run; slot 0 restores the defaults                                                                                                                        |
+| `pnpm instance:ports [slot]`               | Prints every port of the slot and whether it is in use                                                                                                                                                                  |
+| `pnpm tilt <args>`                         | Runs `tilt` against this checkout's Tilt port                                                                                                                                                                           |
 
 How it works:
 
@@ -214,6 +214,7 @@ gateway and admin portal ◀──HTTP queries── OpenObserve (5080) ──al
 ## Database
 
 ### Roles
+
 - `roviq` — bootstrap superuser, owns all tables. Used for **migrations only** (`DATABASE_URL_MIGRATE`), never at runtime.
 - `roviq_pooler` — NOINHERIT login role used by the connection pool (`DATABASE_URL`). Assumes one of the four runtime roles below via `SET LOCAL ROLE` per request.
 - `roviq_app` — institute-scoped runtime role (NOLOGIN, RLS enforced via `app.current_tenant_id`).
@@ -223,7 +224,9 @@ gateway and admin portal ◀──HTTP queries── OpenObserve (5080) ──al
 - `roviq_audit_writer` — NOINHERIT login role of the audit and dead-letter consumers (`DATABASE_URL_AUDIT`). It may INSERT into `audit_logs` and `dlq_messages`, read only their conflict keys and the two `institutes` columns the audit trigger checks, and nothing else (SF-082).
 
 ### RLS Policies
+
 Tenant-scoped tables (`memberships`, `roles`, `refresh_tokens`, `profiles`, `student_guardians`) have:
+
 - `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`
 - Tenant isolation policy: `tenant_id = current_setting('app.current_tenant_id', true)::uuid`
 - Admin bypass policy: `current_setting('app.is_platform_admin', true) = 'true'`
@@ -266,12 +269,12 @@ privilege from each child and forces RLS with no policies. Never create a partit
 
 ## NATS JetStream Streams
 
-| Stream | Subjects | Retention |
-|--------|----------|-----------|
-| INSTITUTE | INSTITUTE.> | workqueue |
-| ADMIN | ADMIN.> | workqueue |
+| Stream       | Subjects       | Retention |
+| ------------ | -------------- | --------- |
+| INSTITUTE    | INSTITUTE.>    | workqueue |
+| ADMIN        | ADMIN.>        | workqueue |
 | NOTIFICATION | NOTIFICATION.> | workqueue |
-| DLQ | *.DLQ, *.*.DLQ | limits |
+| DLQ          | *.DLQ, _._.DLQ | limits    |
 
 Messages carry `correlation-id` and `tenant-id` in NATS headers.
 Failed messages (after max retries) are published to `{subject}.DLQ` with full error context.
@@ -281,50 +284,50 @@ Max delivery attempts are configured at the consumer level, not the stream level
 
 Environment variables live in `.env` (gitignored). Copy `.env.example` to `.env` on first setup.
 
-| Variable | Purpose |
-|----------|---------|
-| DATABASE_URL | Application runtime (roviq_pooler, which assumes roviq_app, roviq_reseller or roviq_admin per request) |
-| DATABASE_URL_AUDIT | Audit and dead-letter consumers (roviq_audit_writer, insert only) |
-| DATABASE_URL_MIGRATE | Migrations, seeds and test fixtures only (roviq owner, schema changes) |
-| REDIS_URL | Redis, with its password: `redis://:<password>@host:port` (the dev stack's is in `.env.example`) |
-| NATS_URL | NATS JetStream server, with the service's user and password: `nats://<user>:<password>@host:port` |
-| JWT_SECRET | Access token signing |
-| JWT_REFRESH_SECRET | Refresh token signing (must differ from JWT_SECRET) |
-| JWT_EXPIRATION | Access token TTL (e.g. 15m) |
-| JWT_REFRESH_EXPIRATION | Refresh token TTL (e.g. 7d) |
-| S3_ENDPOINT | Object storage endpoint the server uses |
-| S3_PUBLIC_ENDPOINT | Object storage endpoint the browser can reach; presigned URLs are signed for it |
-| S3_REGION | Object storage region |
-| S3_ACCESS_KEY | Object storage access key |
-| S3_SECRET_KEY | Object storage secret key |
-| S3_BUCKET_PRIVATE | Bucket for files served through signed URLs |
-| S3_BUCKET_PUBLIC | Bucket for files readable without sign-in (branding) |
-| S3_PUBLIC_BASE_URL | Stable base URL of the public bucket (a CDN in production) |
-| TEMPORAL_ADDRESS | Temporal server (host:port) |
-| FILE_SWEEPER_WORKER_ENABLED | `true` runs the hourly file sweeper worker in this gateway and creates its Temporal schedule (ROV-300). Unset or anything else: off |
-| STUDENT_ADMISSION_WORKER_ENABLED | `true` runs the student admission worker (task queue `student-admission`) in this gateway and keeps the `admission-offer-expiry` schedule (ROV-270). Unset or anything else: off, approved applicants are not enrolled and overdue offers stay `OFFER_MADE` |
-| COMPLIANCE_EXPORT_WORKER_ENABLED | `true` runs the compliance export worker (task queue `compliance-export`) in this gateway (ROV-296). Unset or anything else: off, and requested exports stay PENDING |
-| TC_ISSUANCE_WORKER_ENABLED | `true` runs the TC issuance worker (task queue `tc-issuance`, or `TEMPORAL_TC_TASK_QUEUE`) in this gateway (ROV-232). Unset or anything else: off, and a requested TC stays REQUESTED |
-| INSTITUTE_SETUP_WORKER_ENABLED | `true` runs the institute setup worker (task queue `institute-setup`) in this gateway (ROV-232). Unset or anything else: off, and an approved institute request never finishes setup |
-| BILLING_WORKER_ENABLED | EE: `true` runs the billing worker (task queue `billing-automation`) in this gateway and keeps the five daily billing schedules (`ee/docs/billing.md` → "Daily runs"). Unset or anything else: off, and neither a deleted reseller's billing cleanup nor a daily billing run executes |
-| AUDIT_PARTITION_WORKER_ENABLED | `true` runs the audit partition worker (task queue `audit-maintenance`) in this gateway and creates or updates its `audit-partition-cron` schedule (ROV-232). Unset or anything else: off, and audit partitions past retention are never detached |
-| DATA_ERASURE_EXECUTION | `enabled` lets an approved erasure request erase data for good (ROV-271). Unset or `disabled`: off; any other value stops the gateway |
-| DATA_ERASURE_WORKER_ENABLED | `true` runs the data erasure worker (task queue `data-erasure`: erasure requests and retention) in this gateway and keeps the `privacy-retention-daily` schedule (ROV-172, ROV-271). Unset or anything else: off, and nothing is erased even where an institute has set a retention period |
-| STRIPE_SECRET_KEY | Stripe API key (use sk_test_... for dev) |
-| STRIPE_WEBHOOK_SECRET | Validates incoming Stripe webhook signatures |
-| SENTRY_DSN | Sentry error tracking (leave empty to disable) |
-| ALLOWED_ORIGINS | Comma-separated allowed origins for CORS and WebAuthn |
-| API_GATEWAY_PORT | API Gateway port (optional, defaults to 3005) |
-| WEB_PORT | Web app port (optional, defaults to 4200) |
-| API_GATEWAY_INSPECT_PORT, NOTIFICATION_SERVICE_INSPECT_PORT | Node inspector ports of the Tilt-run gateway and notification service (defaults 9229, 9230). Per-instance, so parallel instances do not fight over 9229 |
-| ROVIQ_INSTANCE, ROVIQ_COMPOSE_PROJECT, ROVIQ_E2E_COMPOSE_PROJECT, DEV_*_PORT, E2E_*_PORT, TILT_PORT | Generated by `pnpm instance:new` / `instance:env` for slots other than 0. See "Parallel dev instances" |
-| OTEL_EXPORTER_OTLP_ENDPOINT | OTLP gRPC endpoint of OpenObserve; unset turns telemetry off. Leave unset in dev: Tilt's `observability` sets it |
-| OTEL_EXPORTER_OTLP_HEADERS | gRPC metadata for the exporters: `authorization=Basic <base64 of user:password>,organization=<org>,stream-name=default` |
-| OPENOBSERVE_URL, OPENOBSERVE_ORG, OPENOBSERVE_USER, OPENOBSERVE_PASSWORD | Where the gateway and `pnpm observability:load` query OpenObserve, and as whom. The web app does not read them |
-| OPENOBSERVE_ALERT_EMAILS | Comma-separated recipients of alert emails, each an OpenObserve user (default: OPENOBSERVE_USER) |
-| OTEL_SERVICE_NAME | Service name reported in traces and metrics |
-| OTEL_SERVICE_VERSION | Service version reported in traces and metrics |
-| LOG_LEVEL | Pino log level (default: info) |
-| RESPONSE_SCOPE_CHECK | What the API does with a result that carries another institute's or reseller's id: `refuse` (default), `report` or `off`. See `docs/architecture.md` → "Response scope check" |
-| NEXT_PUBLIC_API_URL | Public API base URL for browser-side requests (default: http://localhost:3005) |
-| NEXT_PUBLIC_OPENOBSERVE_URL | Browser-reachable OpenObserve URL for the admin portal's "Open in OpenObserve" links (default: http://localhost:5080) |
+| Variable                                                                                            | Purpose                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| DATABASE_URL                                                                                        | Application runtime (roviq_pooler, which assumes roviq_app, roviq_reseller or roviq_admin per request)                                                                                                                                                                                     |
+| DATABASE_URL_AUDIT                                                                                  | Audit and dead-letter consumers (roviq_audit_writer, insert only)                                                                                                                                                                                                                          |
+| DATABASE_URL_MIGRATE                                                                                | Migrations, seeds and test fixtures only (roviq owner, schema changes)                                                                                                                                                                                                                     |
+| REDIS_URL                                                                                           | Redis, with its password: `redis://:<password>@host:port` (the dev stack's is in `.env.example`)                                                                                                                                                                                           |
+| NATS_URL                                                                                            | NATS JetStream server, with the service's user and password: `nats://<user>:<password>@host:port`                                                                                                                                                                                          |
+| JWT_SECRET                                                                                          | Access token signing                                                                                                                                                                                                                                                                       |
+| JWT_REFRESH_SECRET                                                                                  | Refresh token signing (must differ from JWT_SECRET)                                                                                                                                                                                                                                        |
+| JWT_EXPIRATION                                                                                      | Access token TTL (e.g. 15m)                                                                                                                                                                                                                                                                |
+| JWT_REFRESH_EXPIRATION                                                                              | Refresh token TTL (e.g. 7d)                                                                                                                                                                                                                                                                |
+| S3_ENDPOINT                                                                                         | Object storage endpoint the server uses                                                                                                                                                                                                                                                    |
+| S3_PUBLIC_ENDPOINT                                                                                  | Object storage endpoint the browser can reach; presigned URLs are signed for it                                                                                                                                                                                                            |
+| S3_REGION                                                                                           | Object storage region                                                                                                                                                                                                                                                                      |
+| S3_ACCESS_KEY                                                                                       | Object storage access key                                                                                                                                                                                                                                                                  |
+| S3_SECRET_KEY                                                                                       | Object storage secret key                                                                                                                                                                                                                                                                  |
+| S3_BUCKET_PRIVATE                                                                                   | Bucket for files served through signed URLs                                                                                                                                                                                                                                                |
+| S3_BUCKET_PUBLIC                                                                                    | Bucket for files readable without sign-in (branding)                                                                                                                                                                                                                                       |
+| S3_PUBLIC_BASE_URL                                                                                  | Stable base URL of the public bucket (a CDN in production)                                                                                                                                                                                                                                 |
+| TEMPORAL_ADDRESS                                                                                    | Temporal server (host:port)                                                                                                                                                                                                                                                                |
+| FILE_SWEEPER_WORKER_ENABLED                                                                         | `true` runs the hourly file sweeper worker in this gateway and creates its Temporal schedule (ROV-300). Unset or anything else: off                                                                                                                                                        |
+| STUDENT_ADMISSION_WORKER_ENABLED                                                                    | `true` runs the student admission worker (task queue `student-admission`) in this gateway and keeps the `admission-offer-expiry` schedule (ROV-270). Unset or anything else: off, approved applicants are not enrolled and overdue offers stay `OFFER_MADE`                                |
+| COMPLIANCE_EXPORT_WORKER_ENABLED                                                                    | `true` runs the compliance export worker (task queue `compliance-export`) in this gateway (ROV-296). Unset or anything else: off, and requested exports stay PENDING                                                                                                                       |
+| TC_ISSUANCE_WORKER_ENABLED                                                                          | `true` runs the TC issuance worker (task queue `tc-issuance`, or `TEMPORAL_TC_TASK_QUEUE`) in this gateway (ROV-232). Unset or anything else: off, and a requested TC stays REQUESTED                                                                                                      |
+| INSTITUTE_SETUP_WORKER_ENABLED                                                                      | `true` runs the institute setup worker (task queue `institute-setup`) in this gateway (ROV-232). Unset or anything else: off, and an approved institute request never finishes setup                                                                                                       |
+| BILLING_WORKER_ENABLED                                                                              | EE: `true` runs the billing worker (task queue `billing-automation`) in this gateway and keeps the five daily billing schedules (`ee/docs/billing.md` → "Daily runs"). Unset or anything else: off, and neither a deleted reseller's billing cleanup nor a daily billing run executes      |
+| AUDIT_PARTITION_WORKER_ENABLED                                                                      | `true` runs the audit partition worker (task queue `audit-maintenance`) in this gateway and creates or updates its `audit-partition-cron` schedule (ROV-232). Unset or anything else: off, and audit partitions past retention are never detached                                          |
+| DATA_ERASURE_EXECUTION                                                                              | `enabled` lets an approved erasure request erase data for good (ROV-271). Unset or `disabled`: off; any other value stops the gateway                                                                                                                                                      |
+| DATA_ERASURE_WORKER_ENABLED                                                                         | `true` runs the data erasure worker (task queue `data-erasure`: erasure requests and retention) in this gateway and keeps the `privacy-retention-daily` schedule (ROV-172, ROV-271). Unset or anything else: off, and nothing is erased even where an institute has set a retention period |
+| STRIPE_SECRET_KEY                                                                                   | Stripe API key (use sk_test_... for dev)                                                                                                                                                                                                                                                   |
+| STRIPE_WEBHOOK_SECRET                                                                               | Validates incoming Stripe webhook signatures                                                                                                                                                                                                                                               |
+| SENTRY_DSN                                                                                          | Sentry error tracking (leave empty to disable)                                                                                                                                                                                                                                             |
+| ALLOWED_ORIGINS                                                                                     | Comma-separated allowed origins for CORS and WebAuthn                                                                                                                                                                                                                                      |
+| API_GATEWAY_PORT                                                                                    | API Gateway port (optional, defaults to 3005)                                                                                                                                                                                                                                              |
+| WEB_PORT                                                                                            | Web app port (optional, defaults to 4200)                                                                                                                                                                                                                                                  |
+| API_GATEWAY_INSPECT_PORT, NOTIFICATION_SERVICE_INSPECT_PORT                                         | Node inspector ports of the Tilt-run gateway and notification service (defaults 9229, 9230). Per-instance, so parallel instances do not fight over 9229                                                                                                                                    |
+| ROVIQ_INSTANCE, ROVIQ_COMPOSE_PROJECT, ROVIQ_E2E_COMPOSE_PROJECT, DEV___PORT, E2E___PORT, TILT_PORT | Generated by `pnpm instance:new` / `instance:env` for slots other than 0. See "Parallel dev instances"                                                                                                                                                                                     |
+| OTEL_EXPORTER_OTLP_ENDPOINT                                                                         | OTLP gRPC endpoint of OpenObserve; unset turns telemetry off. Leave unset in dev: Tilt's `observability` sets it                                                                                                                                                                           |
+| OTEL_EXPORTER_OTLP_HEADERS                                                                          | gRPC metadata for the exporters: `authorization=Basic <base64 of user:password>,organization=<org>,stream-name=default`                                                                                                                                                                    |
+| OPENOBSERVE_URL, OPENOBSERVE_ORG, OPENOBSERVE_USER, OPENOBSERVE_PASSWORD                            | Where the gateway and `pnpm observability:load` query OpenObserve, and as whom. The web app does not read them                                                                                                                                                                             |
+| OPENOBSERVE_ALERT_EMAILS                                                                            | Comma-separated recipients of alert emails, each an OpenObserve user (default: OPENOBSERVE_USER)                                                                                                                                                                                           |
+| OTEL_SERVICE_NAME                                                                                   | Service name reported in traces and metrics                                                                                                                                                                                                                                                |
+| OTEL_SERVICE_VERSION                                                                                | Service version reported in traces and metrics                                                                                                                                                                                                                                             |
+| LOG_LEVEL                                                                                           | Pino log level (default: info)                                                                                                                                                                                                                                                             |
+| RESPONSE_SCOPE_CHECK                                                                                | What the API does with a result that carries another institute's or reseller's id: `refuse` (default), `report` or `off`. See `docs/architecture.md` → "Response scope check"                                                                                                              |
+| NEXT_PUBLIC_API_URL                                                                                 | Public API base URL for browser-side requests (default: http://localhost:3005)                                                                                                                                                                                                             |
+| NEXT_PUBLIC_OPENOBSERVE_URL                                                                         | Browser-reachable OpenObserve URL for the admin portal's "Open in OpenObserve" links (default: http://localhost:5080)                                                                                                                                                                      |

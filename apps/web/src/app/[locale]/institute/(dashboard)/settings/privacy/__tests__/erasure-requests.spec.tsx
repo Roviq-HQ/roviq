@@ -325,13 +325,16 @@ describe('erasure requests of the institute', () => {
       { ...preview(), result: refusal('INTERNAL_ERROR') },
       'Could not load',
     ],
-  ])('disables approving with the reason when %s, and leaves rejecting open', async (_label, row, previewMock, text) => {
-    staff([list([row]), one(row), previewMock]);
-    await open();
-    await waitFor(() => expect(screen.getByTestId(ids.approveBlocked)).toHaveTextContent(text));
-    expect(screen.getByTestId(ids.approveBtn)).toBeDisabled();
-    expect(screen.getByTestId(ids.rejectBtn)).toBeEnabled();
-  });
+  ])(
+    'disables approving with the reason when %s, and leaves rejecting open',
+    async (_label, row, previewMock, text) => {
+      staff([list([row]), one(row), previewMock]);
+      await open();
+      await waitFor(() => expect(screen.getByTestId(ids.approveBlocked)).toHaveTextContent(text));
+      expect(screen.getByTestId(ids.approveBtn)).toBeDisabled();
+      expect(screen.getByTestId(ids.rejectBtn)).toBeEnabled();
+    },
+  );
 
   it('warns when the guardian who asked has no access any more, in the dialog too', async () => {
     const row = request({ requesterStillLinked: false });
@@ -456,19 +459,22 @@ describe('erasure requests of the institute', () => {
   it.each([
     ['EXECUTION_OFF', 'switched off on the server'],
     ['SOMETHING_NEW', 'The run stopped'],
-  ])('explains a run that stopped with %s and offers to run it again', async (failureCode, text) => {
-    const failed = request({
-      status: 'FAILED',
-      failureCode,
-      studentState: 'LEFT',
-      policyVersion: 1,
-      eraseItems: ['PHOTO'],
-    });
-    staff([list([failed]), one(failed)]);
-    await open();
-    expect(await screen.findByTestId(ids.failure)).toHaveTextContent(text);
-    expect(screen.getByTestId(ids.retryBtn)).toHaveTextContent('Run it again');
-  });
+  ])(
+    'explains a run that stopped with %s and offers to run it again',
+    async (failureCode, text) => {
+      const failed = request({
+        status: 'FAILED',
+        failureCode,
+        studentState: 'LEFT',
+        policyVersion: 1,
+        eraseItems: ['PHOTO'],
+      });
+      staff([list([failed]), one(failed)]);
+      await open();
+      expect(await screen.findByTestId(ids.failure)).toHaveTextContent(text);
+      expect(screen.getByTestId(ids.retryBtn)).toHaveTextContent('Run it again');
+    },
+  );
 
   it('shows the result with what was kept and why', async () => {
     const done = request({
@@ -675,27 +681,30 @@ describe('a guardian asks to erase a child’s data', () => {
       'इसमें से कुछ रह सकता है, अगर संस्थान में किसी और रिकॉर्ड में उसकी ज़रूरत है।',
       'पते',
     ],
-  ] as const)('lists without numbers what is covered while asking (%s)', async (locale, title, note, addresses) => {
-    renderWithProviders(<MyErasureCard />, {
-      locale,
-      apolloMocks: [
-        list([]),
-        profile,
-        preview(true, {
-          items: [
-            previewItem('ADDRESSES', true, null, null, null),
-            previewItem('PHOTO', false, null, null, 'SETUP'),
-          ],
-        }),
-      ] as never[],
-    });
-    await pick();
-    const shown = await screen.findByTestId(ids.previewMayStay);
-    expect(shown.textContent).toBe(note);
-    expect(screen.getByTestId(ids.preview)).toHaveTextContent(title);
-    expect(screen.getByTestId(ids.previewRow('ADDRESSES')).textContent).toBe(addresses);
-    expect(screen.getByTestId(ids.previewRow('PHOTO'))).not.toHaveTextContent(/\d/);
-  });
+  ] as const)(
+    'lists without numbers what is covered while asking (%s)',
+    async (locale, title, note, addresses) => {
+      renderWithProviders(<MyErasureCard />, {
+        locale,
+        apolloMocks: [
+          list([]),
+          profile,
+          preview(true, {
+            items: [
+              previewItem('ADDRESSES', true, null, null, null),
+              previewItem('PHOTO', false, null, null, 'SETUP'),
+            ],
+          }),
+        ] as never[],
+      });
+      await pick();
+      const shown = await screen.findByTestId(ids.previewMayStay);
+      expect(shown.textContent).toBe(note);
+      expect(screen.getByTestId(ids.preview)).toHaveTextContent(title);
+      expect(screen.getByTestId(ids.previewRow('ADDRESSES')).textContent).toBe(addresses);
+      expect(screen.getByTestId(ids.previewRow('PHOTO'))).not.toHaveTextContent(/\d/);
+    },
+  );
 
   it('shows who decides every count and reason without the note', async () => {
     staff([list([request()]), one(request()), preview()]);
@@ -807,17 +816,17 @@ describe('a guardian asks to erase a child’s data', () => {
     await waitFor(() => expect(screen.queryByTestId(ids.mineMoreBtn)).not.toBeInTheDocument());
   });
 
-  it.each([
-    'PENDING',
-    'APPROVED',
-    'IN_PROGRESS',
-    'FAILED',
-  ] as const)('shows the answer date of a request that is %s', async (status) => {
-    renderWithProviders(<MyErasureCard />, {
-      apolloMocks: [list([request({ status })])] as never[],
-    });
-    expect(await screen.findByTestId(ids.mineItem('r1'))).toHaveTextContent('Answer by 28/02/2027');
-  });
+  it.each(['PENDING', 'APPROVED', 'IN_PROGRESS', 'FAILED'] as const)(
+    'shows the answer date of a request that is %s',
+    async (status) => {
+      renderWithProviders(<MyErasureCard />, {
+        apolloMocks: [list([request({ status })])] as never[],
+      });
+      expect(await screen.findByTestId(ids.mineItem('r1'))).toHaveTextContent(
+        'Answer by 28/02/2027',
+      );
+    },
+  );
 
   it('can be closed when no child is linked', async () => {
     renderWithProviders(<MyErasureCard />, {

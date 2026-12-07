@@ -464,16 +464,15 @@ describe('Admission enquiries (integration)', () => {
       expect(await statusOf(id)).toBe(EnquiryStatus.LOST);
     });
 
-    it.each([
-      EnquiryStatus.NEW,
-      EnquiryStatus.CONTACTED,
-      EnquiryStatus.ENROLLED,
-    ])('is not moved to %s', async (status) => {
-      const id = await add(EnquiryStatus.LOST);
-      const res = await move(id, { status });
-      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ENQUIRY_ERASED);
-      expect(await statusOf(id)).toBe(EnquiryStatus.LOST);
-    });
+    it.each([EnquiryStatus.NEW, EnquiryStatus.CONTACTED, EnquiryStatus.ENROLLED])(
+      'is not moved to %s',
+      async (status) => {
+        const id = await add(EnquiryStatus.LOST);
+        const res = await move(id, { status });
+        expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.ENQUIRY_ERASED);
+        expect(await statusOf(id)).toBe(EnquiryStatus.LOST);
+      },
+    );
 
     it('may be closed, keep its status and change another field', async () => {
       const id = await add(EnquiryStatus.APPLICATION_SUBMITTED);

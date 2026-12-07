@@ -1,4 +1,5 @@
 ---
+
 name: frontend-ux
 description: Use when working on any frontend code, UI components, pages, forms, data tables, layouts, navigation, dashboards, or anything in the Next.js web app — covers UX patterns, accessibility, i18n, responsive design, real-time updates, and Indian user context
 ---
@@ -22,7 +23,7 @@ Users are Indian institute admins, clerks, teachers, parents — non-technical, 
 - [DCACD] TS strict, ES2026. Exports top, privates bottom. >2 params → object. Export only what's used externally
 - [DFHTL] Action buttons must have native `title` for hover help. `<Tooltip>` only when custom styling needed
 - [TSTID] Every testable element (form field, action button, row, dialog, empty/error/loading state) gets a testid from the typed registry: `data-testid={testIds.<group>.<key>}` from `@roviq/ui/testing/testid-registry`, one source for app code and tests. Add new ids to the registry first. A literal `data-testid="…"` fails `pnpm check:testids`
-- [GQLCG] GraphQL operations are `gql\`…\`` literals with generated types (`*.generated.ts` beside the file). After changing an operation or a resolver, regenerate (`pnpm tilt logs codegen`, or `pnpm codegen` with the gateway up) and commit the generated files; `pnpm check:codegen-drift` fails otherwise
+- [GQLCG] GraphQL operations are `gql\`…\`` literals with generated types (`*.generated.ts` beside the file). After changing an operation or a resolver, regenerate (`pnpm tilt logs codegen`, or `pnpm codegen`with the gateway up) and commit the generated files;`pnpm check:codegen-drift` fails otherwise
 - [ERRCP] Errors show translated copy chosen by `extensions.code` (`extractGraphQLErrorCode`, `isAppError`), never `err.message`. Every code an operation can return has copy in both `en` and `hi`
 - [MUTRF] After a mutation the screen shows the new state without a reload: refetch the queries that list the changed data, or update the cache. Name refetched queries exactly as their operations are named
 - [PRBMS] A message that reports a problem (alert, banner, failed or skipped status, "unavailable" state) says what happened, which one, who is affected now, one to three first steps, where to take them (button or link) and how it ends: `docs/frontend.md` → "Messages that report a problem"

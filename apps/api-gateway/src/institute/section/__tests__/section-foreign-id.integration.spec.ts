@@ -228,23 +228,26 @@ describe('section: another institute id (ROV-293)', () => {
   it.each([
     ['sections', SECTIONS, 'standardId', 'standardId'],
     ['sectionsByAcademicYear', SECTIONS_BY_YEAR, 'academicYearId', 'yearId'],
-  ] as const)('%s should list its own section and nothing of another institute', async (operation, query, variable, key) => {
-    const own = await request<Record<string, { id: string }[]>>({
-      query,
-      variables: { [variable]: a[key] },
-      token: tokenA,
-    });
-    const foreign = await request<Record<string, { id: string }[]>>({
-      query,
-      variables: { [variable]: b[key] },
-      token: tokenA,
-    });
+  ] as const)(
+    '%s should list its own section and nothing of another institute',
+    async (operation, query, variable, key) => {
+      const own = await request<Record<string, { id: string }[]>>({
+        query,
+        variables: { [variable]: a[key] },
+        token: tokenA,
+      });
+      const foreign = await request<Record<string, { id: string }[]>>({
+        query,
+        variables: { [variable]: b[key] },
+        token: tokenA,
+      });
 
-    expect(own.errors).toBeUndefined();
-    expect(own.data?.[operation]).toEqual([{ id: a.sectionId }]);
-    expect(foreign.errors).toBeUndefined();
-    expect(foreign.data?.[operation]).toEqual([]);
-  });
+      expect(own.errors).toBeUndefined();
+      expect(own.data?.[operation]).toEqual([{ id: a.sectionId }]);
+      expect(foreign.errors).toBeUndefined();
+      expect(foreign.data?.[operation]).toEqual([]);
+    },
+  );
 
   it('createSection should create a section with its own class, year and class teacher', async () => {
     const res = await request<{ createSection: { id: string } }>({
@@ -281,27 +284,34 @@ describe('section: another institute id (ROV-293)', () => {
     ['standardId', ErrorCode.STANDARD_NOT_FOUND],
     ['academicYearId', ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
     ['classTeacherId', ErrorCode.MEMBERSHIP_NOT_FOUND],
-  ] as const)('createSection should refuse %s of another institute and store no reference to it', async (field, code) => {
-    const own = { standardId: a.standardId, academicYearId: a.yearId, classTeacherId: a.teacherId };
-    const foreign = {
-      standardId: b.standardId,
-      academicYearId: b.yearId,
-      classTeacherId: b.teacherId,
-    };
-    const before = await snapshot();
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    'createSection should refuse %s of another institute and store no reference to it',
+    async (field, code) => {
+      const own = {
+        standardId: a.standardId,
+        academicYearId: a.yearId,
+        classTeacherId: a.teacherId,
+      };
+      const foreign = {
+        standardId: b.standardId,
+        academicYearId: b.yearId,
+        classTeacherId: b.teacherId,
+      };
+      const before = await snapshot();
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query: CREATE,
-      variables: { input: sectionInput({ ...own, [field]: foreign[field] }) },
-      token: tokenA,
-    });
+      const res = await request({
+        query: CREATE,
+        variables: { input: sectionInput({ ...own, [field]: foreign[field] }) },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(code);
-    expect(res.data).toBeNull();
-    expect(await snapshot()).toEqual(before);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(code);
+      expect(res.data).toBeNull();
+      expect(await snapshot()).toEqual(before);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 
   it('assignClassTeacher should set its own staff member on its own section', async () => {
     const res = await request<{ assignClassTeacher: { classTeacherId: string } }>({
@@ -331,21 +341,24 @@ describe('section: another institute id (ROV-293)', () => {
       () => ({ sectionId: a.sectionId, classTeacherId: b.teacherId }),
       ErrorCode.MEMBERSHIP_NOT_FOUND,
     ],
-  ] as const)('assignClassTeacher should refuse %s of another institute and store no reference to it', async (_field, variables, code) => {
-    const before = await snapshot();
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    'assignClassTeacher should refuse %s of another institute and store no reference to it',
+    async (_field, variables, code) => {
+      const before = await snapshot();
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query: ASSIGN_TEACHER,
-      variables: variables(),
-      token: tokenA,
-    });
+      const res = await request({
+        query: ASSIGN_TEACHER,
+        variables: variables(),
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(code);
-    expect(res.data).toBeNull();
-    expect(await snapshot()).toEqual(before);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(code);
+      expect(res.data).toBeNull();
+      expect(await snapshot()).toEqual(before);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 
   it.each([
     ['id', () => ({ id: b.sectionId, input: { room: 'Room 9' } }), ErrorCode.SECTION_NOT_FOUND],
@@ -354,21 +367,24 @@ describe('section: another institute id (ROV-293)', () => {
       () => ({ id: a.sectionId, input: { classTeacherId: b.teacherId } }),
       ErrorCode.MEMBERSHIP_NOT_FOUND,
     ],
-  ] as const)('updateSection should refuse %s of another institute and store no reference to it', async (_field, variables, code) => {
-    const before = await snapshot();
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    'updateSection should refuse %s of another institute and store no reference to it',
+    async (_field, variables, code) => {
+      const before = await snapshot();
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query: UPDATE,
-      variables: variables(),
-      token: tokenA,
-    });
+      const res = await request({
+        query: UPDATE,
+        variables: variables(),
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(code);
-    expect(res.data).toBeNull();
-    expect(await snapshot()).toEqual(before);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(code);
+      expect(res.data).toBeNull();
+      expect(await snapshot()).toEqual(before);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 
   it('deleteSection should refuse a section of another institute and change neither institute', async () => {
     const before = await snapshot();

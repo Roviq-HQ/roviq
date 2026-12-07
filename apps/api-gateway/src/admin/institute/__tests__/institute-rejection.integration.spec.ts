@@ -121,36 +121,36 @@ describe('institute rejection (integration)', () => {
       token: resellerToken(of),
     });
 
-  it.each([
-    'PENDING_APPROVAL',
-    'PENDING',
-  ] as const)('keeps reason, time and person (%s)', async (status) => {
-    await setStatus(status);
-    const emit = vi.spyOn(app.app.get(EventBusService), 'emit');
-    const before = Date.now();
+  it.each(['PENDING_APPROVAL', 'PENDING'] as const)(
+    'keeps reason, time and person (%s)',
+    async (status) => {
+      await setStatus(status);
+      const emit = vi.spyOn(app.app.get(EventBusService), 'emit');
+      const before = Date.now();
 
-    const res = await reject(`  ${REASON}  `);
+      const res = await reject(`  ${REASON}  `);
 
-    expect(res.errors).toBeUndefined();
-    expect(res.data?.adminRejectInstitute).toMatchObject({
-      status: 'REJECTED',
-      rejection: { reason: REASON },
-    });
-    const row = await stored();
-    expect(row).toMatchObject({ status: 'REJECTED', reason: REASON, by: SEED_IDS.USER_ADMIN });
-    assert(row.at);
-    expect(Math.abs(row.at.getTime() - before)).toBeLessThan(60_000);
-    const payload = (pattern: string) => emit.mock.calls.find(([name]) => name === pattern)?.[1];
-    expect(payload('INSTITUTE.rejected')).toEqual({
-      instituteId: institute.tenantId,
-      tenantId: institute.tenantId,
-      previousStatus: status,
-      reason: REASON,
-      scope: 'platform',
-    });
-    expect(payload('INSTITUTE.status_changed')).toMatchObject({ newStatus: 'REJECTED' });
-    expect(JSON.stringify(payload('INSTITUTE.status_changed'))).not.toContain(REASON);
-  });
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.adminRejectInstitute).toMatchObject({
+        status: 'REJECTED',
+        rejection: { reason: REASON },
+      });
+      const row = await stored();
+      expect(row).toMatchObject({ status: 'REJECTED', reason: REASON, by: SEED_IDS.USER_ADMIN });
+      assert(row.at);
+      expect(Math.abs(row.at.getTime() - before)).toBeLessThan(60_000);
+      const payload = (pattern: string) => emit.mock.calls.find(([name]) => name === pattern)?.[1];
+      expect(payload('INSTITUTE.rejected')).toEqual({
+        instituteId: institute.tenantId,
+        tenantId: institute.tenantId,
+        previousStatus: status,
+        reason: REASON,
+        scope: 'platform',
+      });
+      expect(payload('INSTITUTE.status_changed')).toMatchObject({ newStatus: 'REJECTED' });
+      expect(JSON.stringify(payload('INSTITUTE.status_changed'))).not.toContain(REASON);
+    },
+  );
 
   it.each([
     ['empty', ''],

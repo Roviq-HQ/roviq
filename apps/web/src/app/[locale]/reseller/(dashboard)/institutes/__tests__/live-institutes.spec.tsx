@@ -49,6 +49,30 @@ function Rows() {
   );
 }
 
+function Groups() {
+  const { groups: rows, loadMore, refresh } = useResellerGroupPages();
+  useLiveRefresh(refresh);
+  return (
+    <>
+      <ul>
+        {rows.map((group) => (
+          <li key={group.id}>{group.name}</li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => void loadMore()}>
+        more
+      </button>
+    </>
+  );
+}
+
+function Both() {
+  const { groups: paged } = useResellerGroupPages();
+  const { data } = useResellerInstituteGroups();
+  const all = data?.resellerListInstituteGroups.edges.length ?? 0;
+  return <p>{`${paged.length} of ${all}`}</p>;
+}
+
 async function open(abilityRules?: Parameters<typeof renderWithProviders>[1]) {
   const server = controlledLink();
   renderWithProviders(
@@ -172,23 +196,6 @@ describe('live groups of a reseller (ROV-190)', () => {
   const numbered = (from: number, count: number) =>
     Array.from({ length: count }, (_, index) => `g${from + index}`);
 
-  function Groups() {
-    const { groups: rows, loadMore, refresh } = useResellerGroupPages();
-    useLiveRefresh(refresh);
-    return (
-      <>
-        <ul>
-          {rows.map((group) => (
-            <li key={group.id}>{group.name}</li>
-          ))}
-        </ul>
-        <button type="button" onClick={() => void loadMore()}>
-          more
-        </button>
-      </>
-    );
-  }
-
   it('keeps the loaded groups when an event arrives', async () => {
     const server = controlledLink();
     renderWithProviders(
@@ -219,12 +226,6 @@ describe('live groups of a reseller (ROV-190)', () => {
 
   it('keeps the list of the groups page apart from the paged one', async () => {
     const server = controlledLink();
-    function Both() {
-      const { groups: paged } = useResellerGroupPages();
-      const { data } = useResellerInstituteGroups();
-      const all = data?.resellerListInstituteGroups.edges.length ?? 0;
-      return <p>{`${paged.length} of ${all}`}</p>;
-    }
     const cache = createApolloCache();
     renderWithProviders(<Both />, { apolloLink: server.link, apolloCache: cache });
     await waitFor(() => expect(server.count(ALL)).toBe(1));

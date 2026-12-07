@@ -68,9 +68,7 @@ Headers (`correlation-id`, `tenant-id`, `actor-id`, `impersonator-id`) are **aut
 ```typescript
 import { lastValueFrom } from 'rxjs';
 
-const pubAck = await lastValueFrom(
-  this.client.emit('AUDIT.log', event),
-);
+const pubAck = await lastValueFrom(this.client.emit('AUDIT.log', event));
 // pubAck contains { stream: 'AUDIT', seq: 42 }
 ```
 
@@ -186,17 +184,17 @@ The gateway consumes some of its own events (ROV-316). Its `main.ts` connects th
 `connectJetStreamMicroservice` (`inheritAppConfig: false`), so the HTTP/GraphQL global guards, exception filter and audit
 interceptor do not run for event deliveries (they read a request an event does not have).
 
-| Subject | Handlers | Effect |
-| ------- | -------- | ------ |
-| `ACADEMIC_YEAR.activated` | `StudentEventHandler`, `GroupInvalidationHandler` | Continuing students get a row in the new year by the year-end promotion rule below; dynamic groups are invalidated |
-| `SECTION.updated` | `GroupInvalidationHandler` | Groups whose rules use `shift` or `medium` get `resolved_at = NULL` |
-| `SECTION.deleted` | `StudentEventHandler`, `GroupInvalidationHandler` | The deleted section's `student_academics` rows are soft-deleted; section-based groups are invalidated |
-| `STUDENT.enrolled`, `STUDENT.section_changed`, `STUDENT.promoted`, `STUDENT.statusChanged`, `STUDENT.left` | `GroupInvalidationHandler` | Groups whose rules use the changed dimension get `resolved_at = NULL` (`academic_status` for `STUDENT.statusChanged`) |
-| `STUDENT.admitted` | `GroupInvalidationHandler` | Every group whose rule uses a student dimension gets `resolved_at = NULL` (emitted by `createStudent`, the admission workflow and bulk import) |
-| `STUDENT.updated` | `GroupInvalidationHandler` | Groups whose rules use a field the update set (`changedFields`, `gender` → `gender`, `isRteAdmitted` → `is_rte_admitted`) get `resolved_at = NULL`; fields no rule can name invalidate nothing |
-| `STUDENT.removed_from_year` | `GroupInvalidationHandler` | Every dynamic and hybrid group of the institute gets `resolved_at = NULL` (emitted by `removeStudentFromYear`) |
-| `GROUP.rules_updated` | `GroupInvalidationHandler` | That group gets `resolved_at = NULL` |
-| `RESELLER.status_changed` (EE) | `ResellerDeletionConsumer` | On `newStatus: DELETED`, starts `resellerDeletionCleanupWorkflow` (workflow id `reseller-deletion-cleanup-<resellerId>-<deletedAt in ms>`, one per deletion): the reseller's billing moves to Roviq Direct (`ee/docs/billing.md` → "Reseller deletion") |
+| Subject                                                                                                    | Handlers                                          | Effect                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ACADEMIC_YEAR.activated`                                                                                  | `StudentEventHandler`, `GroupInvalidationHandler` | Continuing students get a row in the new year by the year-end promotion rule below; dynamic groups are invalidated                                                                                                                                      |
+| `SECTION.updated`                                                                                          | `GroupInvalidationHandler`                        | Groups whose rules use `shift` or `medium` get `resolved_at = NULL`                                                                                                                                                                                     |
+| `SECTION.deleted`                                                                                          | `StudentEventHandler`, `GroupInvalidationHandler` | The deleted section's `student_academics` rows are soft-deleted; section-based groups are invalidated                                                                                                                                                   |
+| `STUDENT.enrolled`, `STUDENT.section_changed`, `STUDENT.promoted`, `STUDENT.statusChanged`, `STUDENT.left` | `GroupInvalidationHandler`                        | Groups whose rules use the changed dimension get `resolved_at = NULL` (`academic_status` for `STUDENT.statusChanged`)                                                                                                                                   |
+| `STUDENT.admitted`                                                                                         | `GroupInvalidationHandler`                        | Every group whose rule uses a student dimension gets `resolved_at = NULL` (emitted by `createStudent`, the admission workflow and bulk import)                                                                                                          |
+| `STUDENT.updated`                                                                                          | `GroupInvalidationHandler`                        | Groups whose rules use a field the update set (`changedFields`, `gender` → `gender`, `isRteAdmitted` → `is_rte_admitted`) get `resolved_at = NULL`; fields no rule can name invalidate nothing                                                          |
+| `STUDENT.removed_from_year`                                                                                | `GroupInvalidationHandler`                        | Every dynamic and hybrid group of the institute gets `resolved_at = NULL` (emitted by `removeStudentFromYear`)                                                                                                                                          |
+| `GROUP.rules_updated`                                                                                      | `GroupInvalidationHandler`                        | That group gets `resolved_at = NULL`                                                                                                                                                                                                                    |
+| `RESELLER.status_changed` (EE)                                                                             | `ResellerDeletionConsumer`                        | On `newStatus: DELETED`, starts `resellerDeletionCleanupWorkflow` (workflow id `reseller-deletion-cleanup-<resellerId>-<deletedAt in ms>`, one per deletion): the reseller's billing moves to Roviq Direct (`ee/docs/billing.md` → "Reseller deletion") |
 
 - **Durable naming**: `gateway-<subject in kebab case>` (e.g. `gateway-academic-year-activated`),
   with an explicit `stream`, both from `gatewayConsumer(pattern)` in `@roviq/nats-jetstream`
@@ -221,12 +219,12 @@ statement shared by the consumer (`write: true`) and the `academicYearRolloverPr
 `student_academics` row of the previous year whose student is still ENROLLED, PROMOTED, DETAINED
 or RE_ENROLLED, the row's `promotion_status` decides the target level (`numeric_order`):
 
-| `promotion_status` | Target level |
-| ------------------ | ------------ |
-| `PROMOTED` with `promoted_to_standard_id` | That standard's level |
+| `promotion_status`                                                        | Target level                                                                                                                                                           |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMOTED` with `promoted_to_standard_id`                                 | That standard's level                                                                                                                                                  |
 | `PROMOTED` without a target; `PENDING` or none (not a COACHING institute) | The next level: the smallest order above the current one among the live standards of either year, so a class added only in the new year receives last year's top class |
-| `PENDING` or none in a COACHING institute; `DETAINED` | The same level |
-| `GRADUATED`, `TRANSFERRED` | No row (`notCarried`) |
+| `PENDING` or none in a COACHING institute; `DETAINED`                     | The same level                                                                                                                                                         |
+| `GRADUATED`, `TRANSFERRED`                                                | No row (`notCarried`)                                                                                                                                                  |
 
 The target level is matched to the new year's standard with that `numeric_order`. The section
 in that standard is chosen in this order:
@@ -253,16 +251,16 @@ next level), `notCarried`, `noClassInNewYear` (no standard or section at the tar
 ### JetStreamContext API
 
 ```typescript
-ctx.getSubject()         // 'NOTIFICATION.approval.requested'
-ctx.getStream()          // 'NOTIFICATION'
-ctx.getDurableName()     // 'notification-approval'
-ctx.getDeliveryCount()   // 1 (1-based)
-ctx.getSequence()        // { stream: 42, consumer: 7 }
-ctx.getCorrelationId()   // from headers
-ctx.getTenantId()        // from headers, or undefined
-ctx.getHeaders()         // raw NATS headers object
-ctx.signal               // AbortSignal for cooperative cancellation (optional)
-ctx.setNakDelay(5000)    // override backoff delay for this message
+ctx.getSubject(); // 'NOTIFICATION.approval.requested'
+ctx.getStream(); // 'NOTIFICATION'
+ctx.getDurableName(); // 'notification-approval'
+ctx.getDeliveryCount(); // 1 (1-based)
+ctx.getSequence(); // { stream: 42, consumer: 7 }
+ctx.getCorrelationId(); // from headers
+ctx.getTenantId(); // from headers, or undefined
+ctx.getHeaders(); // raw NATS headers object
+ctx.signal; // AbortSignal for cooperative cancellation (optional)
+ctx.setNakDelay(5000); // override backoff delay for this message
 ```
 
 ### Cooperative cancellation
@@ -304,14 +302,14 @@ async handle(@Payload() event: HeavyEvent, @Ctx() ctx: JetStreamContext) {
 
 Streams are defined in `STREAMS` constant and auto-created on server startup:
 
-| Stream | Subjects | Retention | maxDeliver | Purpose |
-|---|---|---|---|---|
-| INSTITUTE | `INSTITUTE.>` | workqueue | 3 | Institute domain events |
-| ADMIN | `ADMIN.>` | workqueue | 3 | Platform admin events |
-| NOTIFICATION | `NOTIFICATION.>` | interest | 5 | User notifications |
-| AUDIT | `AUDIT.>` | limits | 5 | Audit log events |
-| BILLING | `BILLING.>` | workqueue | 3 | Billing/payment events |
-| DLQ | `DLQ.>` | limits | 1 | Dead Letter Queue |
+| Stream       | Subjects         | Retention | maxDeliver | Purpose                 |
+| ------------ | ---------------- | --------- | ---------- | ----------------------- |
+| INSTITUTE    | `INSTITUTE.>`    | workqueue | 3          | Institute domain events |
+| ADMIN        | `ADMIN.>`        | workqueue | 3          | Platform admin events   |
+| NOTIFICATION | `NOTIFICATION.>` | interest  | 5          | User notifications      |
+| AUDIT        | `AUDIT.>`        | limits    | 5          | Audit log events        |
+| BILLING      | `BILLING.>`      | workqueue | 3          | Billing/payment events  |
+| DLQ          | `DLQ.>`          | limits    | 1          | Dead Letter Queue       |
 
 ### Adding a new stream
 
@@ -347,10 +345,11 @@ Delivery 4 → nak(8s)
 Override per-message via `ctx.setNakDelay(ms)`.
 
 Configure globally via server options:
+
 ```typescript
 new JetStreamServer({
   retry: { baseDelay: 1_000, maxDelay: 60_000 },
-})
+});
 ```
 
 ### Failure log
@@ -365,6 +364,7 @@ Handler failed for "GROUP.rules_updated" (delivery 2/3), nak with 2000ms delay: 
 ### Dead Letter Queue (DLQ)
 
 After `maxDeliver` retries exhausted:
+
 1. Message published to `DLQ.<ORIGIN_STREAM>` (e.g. `DLQ.NOTIFICATION`)
 2. Original message terminated
 
@@ -386,6 +386,7 @@ Malformed payloads (can't parse JSON) are immediately sent to DLQ and terminated
 Default: 25s (`handlerTimeout`). Must be less than NATS `ack_wait` (default 30s).
 
 On timeout:
+
 - AbortSignal fires (cooperative cancellation)
 - Message nak'd with backoff
 - **Handler continues running** — timeout only frees the consumer slot
@@ -428,17 +429,21 @@ The audit consumer (`audit.consumer.ts`) does batched pull consumption (50 msgs 
 ## Troubleshooting
 
 ### `void client.emit(...)` silently drops events
+
 This was the old `ClientProxy.emit()` behavior (cold Observable). `JetStreamClient.emit()` is hot — it fires immediately. If you still see dropped events, check that the client is connected (`await client.connect()` in the provider factory).
 
 ### Missing request context warning
+
 ```
 JetStreamClient: No request context (cron/Temporal/onModuleInit?)
 ```
 You're publishing outside a request handler. Use `NatsRecordBuilder` with explicit headers.
 
 ### Config drift on rolling deploys
+
 If you change a stream's subjects or maxDeliver and do a rolling deploy, old instances may have old config. The server handles this with `streams.add()` → fallback to `streams.update()`. **Immutable fields** (retention, storage) cannot be auto-updated — require manual migration.
 
 ### Consumer not receiving messages
+
 Run `pnpm check:event-handlers`: the handler class must be in a module's `controllers` (not `providers`) and the app's `main.ts` must call `connectJetStreamMicroservice()`.
 Check that the `filter_subject` matches your published subject. Wildcard `*` matches one token, `>` matches one or more. The server uses the `@EventPattern` subject as the `filter_subject`.

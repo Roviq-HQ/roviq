@@ -71,20 +71,19 @@ afterAll(async () => {
 });
 
 describe('notification tables: row-level security is forced', () => {
-  it.each([
-    'notifications',
-    'notification_deliveries',
-    'device_tokens',
-  ])('%s has RLS enabled and forced', async (table) => {
-    await inTx(async (client) => {
-      const { rows } = await client.query<{ enabled: boolean; forced: boolean }>(
-        `SELECT relrowsecurity AS enabled, relforcerowsecurity AS forced
+  it.each(['notifications', 'notification_deliveries', 'device_tokens'])(
+    '%s has RLS enabled and forced',
+    async (table) => {
+      await inTx(async (client) => {
+        const { rows } = await client.query<{ enabled: boolean; forced: boolean }>(
+          `SELECT relrowsecurity AS enabled, relforcerowsecurity AS forced
            FROM pg_class WHERE oid = $1::regclass`,
-        [table],
-      );
-      expect(rows[0]).toEqual({ enabled: true, forced: true });
-    });
-  });
+          [table],
+        );
+        expect(rows[0]).toEqual({ enabled: true, forced: true });
+      });
+    },
+  );
 });
 
 describe('notifications', () => {

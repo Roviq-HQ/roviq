@@ -47,12 +47,19 @@ export function CreateStudentForm() {
       <FieldSet>
         <FieldLegend>{t('sections.personal')}</FieldLegend>
         <FieldGroup>
-          <I18nField form={form} name="firstName" label={t('fields.firstName')} testId="student-first-name" />
+          <I18nField
+            form={form}
+            name="firstName"
+            label={t('fields.firstName')}
+            testId="student-first-name"
+          />
           <form.AppField name="phone">
             {(field) => <field.PhoneField label={t('fields.phone')} testId="student-phone-input" />}
           </form.AppField>
           <form.AppField name="age">
-            {(field) => <field.NumberField label={t('fields.age')} min={0} testId="student-age-input" />}
+            {(field) => (
+              <field.NumberField label={t('fields.age')} min={0} testId="student-age-input" />
+            )}
           </form.AppField>
         </FieldGroup>
       </FieldSet>
@@ -81,17 +88,17 @@ export function CreateStudentForm() {
 
 Call inside `<form.AppField name="fieldPath">{(field) => <field.X … />}</form.AppField>`.
 
-| Component | Emits | Notes |
-|---|---|---|
-| `TextField` | `string \| undefined` | `type` in text/email/url/tel/password, `autoComplete`, `inputMode`, `maxLength` |
-| `TextareaField` | `string \| undefined` | `rows`, `maxLength` |
-| `NumberField` | `number \| undefined` | Empty input → `undefined`; pair with `optionalInt` or plain `z.number()` |
-| `DateField` | `string \| undefined` (`YYYY-MM-DD`) | Native `<input type="date">`; pair with `dateSchema()` + `emptyStringToUndefined()` for optional |
-| `SelectField<TValue>` | `TValue \| undefined` | `options: Array<{ value, label, disabled? }>`; `optional: false` for required selects; `onValueChange` hook for cascading |
-| `CheckboxField` / `SwitchField` | `boolean \| undefined` | Renders horizontally with `<FieldContent>` for description |
-| `PhoneField` | `string \| undefined` (raw 10 digits) | `+91` visual prefix per [GZUFW]; pair with `phoneSchema()` |
-| `MoneyField` | `number \| undefined` (rupees) | `₹` prefix + Indian-formatted preview in description per [HVJED]; convert to paise BIGINT in `onSubmit` |
-| `I18nField` | `{ [locale]: string }` | Standalone (not under `form.AppField`); takes `form` prop; spawns one row per supported locale |
+| Component                       | Emits                                 | Notes                                                                                                                     |
+| ------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `TextField`                     | `string \| undefined`                 | `type` in text/email/url/tel/password, `autoComplete`, `inputMode`, `maxLength`                                           |
+| `TextareaField`                 | `string \| undefined`                 | `rows`, `maxLength`                                                                                                       |
+| `NumberField`                   | `number \| undefined`                 | Empty input → `undefined`; pair with `optionalInt` or plain `z.number()`                                                  |
+| `DateField`                     | `string \| undefined` (`YYYY-MM-DD`)  | Native `<input type="date">`; pair with `dateSchema()` + `emptyStringToUndefined()` for optional                          |
+| `SelectField<TValue>`           | `TValue \| undefined`                 | `options: Array<{ value, label, disabled? }>`; `optional: false` for required selects; `onValueChange` hook for cascading |
+| `CheckboxField` / `SwitchField` | `boolean \| undefined`                | Renders horizontally with `<FieldContent>` for description                                                                |
+| `PhoneField`                    | `string \| undefined` (raw 10 digits) | `+91` visual prefix per [GZUFW]; pair with `phoneSchema()`                                                                |
+| `MoneyField`                    | `number \| undefined` (rupees)        | `₹` prefix + Indian-formatted preview in description per [HVJED]; convert to paise BIGINT in `onSubmit`                   |
+| `I18nField`                     | `{ [locale]: string }`                | Standalone (not under `form.AppField`); takes `form` prop; spawns one row per supported locale                            |
 
 **All field components accept**: `label`, `description?`, `testId?`, `errorTestId?`, `disabled?`. `TextField` also accepts `required?` and `placeholder?`.
 
@@ -113,13 +120,17 @@ import { FieldArray } from '@roviq/ui';
           <form.AppField name={`contacts[${index}].value` as const}>
             {(field) => <field.TextField label={t('value')} />}
           </form.AppField>
-          <Button type="button" onClick={() => remove(index)}>Remove</Button>
+          <Button type="button" onClick={() => remove(index)}>
+            Remove
+          </Button>
         </div>
       ))}
-      <Button type="button" onClick={() => push({ label: '', value: '' })}>Add</Button>
+      <Button type="button" onClick={() => push({ label: '', value: '' })}>
+        Add
+      </Button>
     </>
   )}
-</FieldArray>
+</FieldArray>;
 ```
 
 The wrapper adds no runtime behaviour over raw `<form.Field mode="array">` — its only job is to present a stable `{ rows, push, remove, move, swap }` API so array-builder components read the same way across the codebase.
@@ -164,6 +175,7 @@ const academicYearId = useStore(form.store, (s) => (s.values as MyForm).academic
 - `dateSchema(message)` — `YYYY-MM-DD` regex
 - `optionalInt` — NaN → undefined, `z.number().int().min(0).optional()`
 - `zodValidator(schema)` — wrap a Zod schema into a plain validator function. **Required** when the schema uses `.default()`, `.preprocess()`, or `.coerce()` and fails to assign to `FormValidateOrFn<TFormData>` (upstream issue: [colinhacks/zod#4938](https://github.com/colinhacks/zod/issues/4938), [TanStack/form#1957](https://github.com/TanStack/form/issues/1957)). Usage:
+
   ```ts
   validators: { onChange: zodValidator(schema), onSubmit: zodValidator(schema) }
   ```
@@ -194,12 +206,12 @@ Must be wrapped in `<form.AppForm>`:
 <form.AppForm>
   <form.SubmitButton
     testId="kebab-id"
-    disabled={extraCondition}           // e.g. !isDirty on edit forms
+    disabled={extraCondition} // e.g. !isDirty on edit forms
     submittingLabel={t('saving')}
   >
     {t('save')}
   </form.SubmitButton>
-</form.AppForm>
+</form.AppForm>;
 ```
 
 It is disabled only while submitting (or by `disabled`, for "no changes yet"), never because the form is invalid. A submit attempt marks every field touched, so each field shows its error, and `useAppForm` moves focus to the first field showing one (`[aria-invalid="true"]`, in page order) in the form that holds that form's `SubmitButton` (the button carries the form's id; focus is no guide, since Safari does not focus a clicked button), so a page form and a dialog form sharing a field name do not mix. A form without a `SubmitButton` falls back to the first invalid field's id. A field shows its error once it is touched or after a submit attempt, never before. A custom field that should take that focus sets `aria-invalid` on its control. It subscribes to `isSubmitting` only, so the surrounding form does not re-render per keystroke.

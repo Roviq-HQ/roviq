@@ -239,21 +239,20 @@ describe('ResellerTeamService', () => {
       expect(identity.createMembership).not.toHaveBeenCalled();
     });
 
-    it.each([
-      'ambiguous',
-      'deleted',
-      'username_taken',
-    ] as const)('answers an unusable address (%s) with one code', async (reason) => {
-      vi.mocked(identity.findOrCreateUserByEmail).mockResolvedValue({
-        kind: 'unavailable',
-        reason,
-      });
-      await expectBusinessError(
-        service.invite(actor(admin), { email: 'x@team.test', roleId: VIEWER }),
-        ErrorCode.TEAM_MEMBER_EMAIL_UNAVAILABLE,
-      );
-      expect(identity.createMembership).not.toHaveBeenCalled();
-    });
+    it.each(['ambiguous', 'deleted', 'username_taken'] as const)(
+      'answers an unusable address (%s) with one code',
+      async (reason) => {
+        vi.mocked(identity.findOrCreateUserByEmail).mockResolvedValue({
+          kind: 'unavailable',
+          reason,
+        });
+        await expectBusinessError(
+          service.invite(actor(admin), { email: 'x@team.test', roleId: VIEWER }),
+          ErrorCode.TEAM_MEMBER_EMAIL_UNAVAILABLE,
+        );
+        expect(identity.createMembership).not.toHaveBeenCalled();
+      },
+    );
 
     it('checks the role before touching any account', async () => {
       await expectBusinessError(

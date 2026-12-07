@@ -225,14 +225,15 @@ describe('support_staff', () => {
 
 // The student list filters by class and section: a role that lists students must read them.
 describe('class structure for student readers', () => {
-  it.each(
-    Object.keys(DEFAULT_ROLE_ABILITIES) as (keyof typeof DEFAULT_ROLE_ABILITIES)[],
-  )('%s reads standards and sections when it reads students', (role) => {
-    const ability = abilityForRole(role);
-    if (!ability.can('read', 'Student')) return;
-    expect(ability.can('read', 'Standard')).toBe(true);
-    expect(ability.can('read', 'Section')).toBe(true);
-  });
+  it.each(Object.keys(DEFAULT_ROLE_ABILITIES) as (keyof typeof DEFAULT_ROLE_ABILITIES)[])(
+    '%s reads standards and sections when it reads students',
+    (role) => {
+      const ability = abilityForRole(role);
+      if (!ability.can('read', 'Student')) return;
+      expect(ability.can('read', 'Standard')).toBe(true);
+      expect(ability.can('read', 'Section')).toBe(true);
+    },
+  );
 });
 
 // ── 18: cross-tenant isolation ────────────────────────────
@@ -278,9 +279,10 @@ describe('all roles compile', () => {
     expect(Object.keys(DEFAULT_ROLE_ABILITIES).length).toBe(22);
   });
 
-  it.each(
-    Object.keys(DEFAULT_ROLE_ABILITIES),
-  )('role "%s" builds ability without error', (roleName) => {
-    expect(() => abilityForRole(roleName)).not.toThrow();
-  });
+  it.each(Object.keys(DEFAULT_ROLE_ABILITIES))(
+    'role "%s" builds ability without error',
+    (roleName) => {
+      expect(() => abilityForRole(roleName)).not.toThrow();
+    },
+  );
 });

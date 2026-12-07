@@ -423,49 +423,52 @@ describe('student identity numbers (ROV-272)', () => {
       ['AADHAAR', AADHAAR],
       ['PAN', 'LMNOP1234Q'],
       ['APAAR', '121212121212'],
-    ])('should clear a removed %s and keep the record of the removal', async (type, identityNumber) => {
-      const inst = await createTestInstitute(result.db);
-      const token = tokenOf(inst);
-      const child = await student(inst);
-      const second = await student(inst);
-      const input = {
-        type,
-        identityNumber,
-        issuingAuthority: 'Issuer',
-        validFrom: '2026-01-01',
-        validTo: '2026-12-31',
-      };
-      expect((await set(token, child.id, input)).errors).toBeUndefined();
-      const [before] = await rowsOf(child.userId);
-      const started = Date.now();
-      expect((await remove(token, child.id, type)).data?.removeStudentIdentifier).toBe(true);
-      const [after, ...more] = await rowsOf(child.userId);
-      expect(more).toEqual([]);
-      expect(after).toEqual({
-        ...before,
-        valueEncrypted: null,
-        keyVersion: null,
-        valueHash: null,
-        valueMasked: null,
-        valuePlain: null,
-        deletedAt: after.deletedAt,
-        deletedBy: inst.userId,
-        version: before.version + 1,
-      });
-      expect(after).toMatchObject({
-        type,
-        issuingAuthority: 'Issuer',
-        validFrom: '2026-01-01',
-        validTo: '2026-12-31',
-      });
-      expect(after.deletedAt?.getTime()).toBeGreaterThanOrEqual(started);
+    ])(
+      'should clear a removed %s and keep the record of the removal',
+      async (type, identityNumber) => {
+        const inst = await createTestInstitute(result.db);
+        const token = tokenOf(inst);
+        const child = await student(inst);
+        const second = await student(inst);
+        const input = {
+          type,
+          identityNumber,
+          issuingAuthority: 'Issuer',
+          validFrom: '2026-01-01',
+          validTo: '2026-12-31',
+        };
+        expect((await set(token, child.id, input)).errors).toBeUndefined();
+        const [before] = await rowsOf(child.userId);
+        const started = Date.now();
+        expect((await remove(token, child.id, type)).data?.removeStudentIdentifier).toBe(true);
+        const [after, ...more] = await rowsOf(child.userId);
+        expect(more).toEqual([]);
+        expect(after).toEqual({
+          ...before,
+          valueEncrypted: null,
+          keyVersion: null,
+          valueHash: null,
+          valueMasked: null,
+          valuePlain: null,
+          deletedAt: after.deletedAt,
+          deletedBy: inst.userId,
+          version: before.version + 1,
+        });
+        expect(after).toMatchObject({
+          type,
+          issuingAuthority: 'Issuer',
+          validFrom: '2026-01-01',
+          validTo: '2026-12-31',
+        });
+        expect(after.deletedAt?.getTime()).toBeGreaterThanOrEqual(started);
 
-      expect((await set(token, second.id, input)).errors).toBeUndefined();
-      // Recorded again for the first student as well, as a row of its own.
-      await remove(token, second.id, type);
-      expect((await set(token, child.id, input)).errors).toBeUndefined();
-      expect(await rowsOf(child.userId)).toContainEqual(after);
-    });
+        expect((await set(token, second.id, input)).errors).toBeUndefined();
+        // Recorded again for the first student as well, as a row of its own.
+        await remove(token, second.id, type);
+        expect((await set(token, child.id, input)).errors).toBeUndefined();
+        expect(await rowsOf(child.userId)).toContainEqual(after);
+      },
+    );
 
     it('should leave no number in a removed row when removals and recordings cross', async () => {
       const inst = await createTestInstitute(result.db);
@@ -650,21 +653,21 @@ describe('student identity numbers (ROV-272)', () => {
       await remove(adminToken, child.id);
     });
 
-    it.each<DefaultRole>([
-      'admin_clerk',
-      'principal',
-    ])('should let a %s see the masks', async (role) => {
-      const staff = await member(a, role);
-      const child = await student(a);
-      await set(adminToken, child.id, {
-        type: 'PAN',
-        identityNumber: `${role === 'principal' ? 'PRINC' : 'CLERK'}1234P`,
-      });
-      const read = await list(staff.token, child.id);
-      expect(read.data?.listStudentIdentifiers.map(({ displayValue }) => displayValue)).toEqual([
-        'XXXXXX234P',
-      ]);
-    });
+    it.each<DefaultRole>(['admin_clerk', 'principal'])(
+      'should let a %s see the masks',
+      async (role) => {
+        const staff = await member(a, role);
+        const child = await student(a);
+        await set(adminToken, child.id, {
+          type: 'PAN',
+          identityNumber: `${role === 'principal' ? 'PRINC' : 'CLERK'}1234P`,
+        });
+        const read = await list(staff.token, child.id);
+        expect(read.data?.listStudentIdentifiers.map(({ displayValue }) => displayValue)).toEqual([
+          'XXXXXX234P',
+        ]);
+      },
+    );
 
     it.each<DefaultRole>([
       'student',
@@ -849,17 +852,17 @@ describe('student identity numbers (ROV-272)', () => {
       return res.data?.listStudentIdentifiers.map(({ type }) => type) ?? codeOf(res);
     };
 
-    it.each<DefaultRole>([
-      'nurse',
-      'receptionist',
-    ])('should refuse every number to a %s, whose rule lists its fields', async (role) => {
-      const child = await student(a);
-      await set(adminToken, child.id, { type: 'PEN', identityNumber: 'PEN-1' });
-      const person = await member(a, role);
-      const res = await list(person.token, child.id);
-      expect(codeOf(res)).toBe(ErrorCode.FORBIDDEN);
-      expect(JSON.stringify(res)).not.toContain('PEN-1');
-    });
+    it.each<DefaultRole>(['nurse', 'receptionist'])(
+      'should refuse every number to a %s, whose rule lists its fields',
+      async (role) => {
+        const child = await student(a);
+        await set(adminToken, child.id, { type: 'PEN', identityNumber: 'PEN-1' });
+        const person = await member(a, role);
+        const res = await list(person.token, child.id);
+        expect(codeOf(res)).toBe(ErrorCode.FORBIDDEN);
+        expect(JSON.stringify(res)).not.toContain('PEN-1');
+      },
+    );
 
     it('should refuse writes to a role that updates students with listed fields only', async () => {
       const child = await student(a);
@@ -897,23 +900,21 @@ describe('student identity numbers (ROV-272)', () => {
       expect(await rowsOf(child.userId)).toEqual(before);
     });
 
-    it.each<DefaultRole>([
-      'institute_admin',
-      'principal',
-      'vice_principal',
-      'admin_clerk',
-    ])('should let a %s, who updates students, record and remove', async (role) => {
-      const staff = await member(a, role);
-      const child = await student(a);
-      const input = { type: 'PEN', identityNumber: 'PEN-1' };
-      expect((await set(staff.token, child.id, input)).errors).toBeUndefined();
-      expect((await remove(staff.token, child.id, 'PEN')).errors).toBeUndefined();
-      const pan = await set(staff.token, child.id, {
-        type: 'PAN',
-        identityNumber: `${role.replace(/_/g, '').slice(0, 5)}4321R`,
-      });
-      expect(codeOf(pan)).toBe(role === 'vice_principal' ? ErrorCode.FORBIDDEN : undefined);
-    });
+    it.each<DefaultRole>(['institute_admin', 'principal', 'vice_principal', 'admin_clerk'])(
+      'should let a %s, who updates students, record and remove',
+      async (role) => {
+        const staff = await member(a, role);
+        const child = await student(a);
+        const input = { type: 'PEN', identityNumber: 'PEN-1' };
+        expect((await set(staff.token, child.id, input)).errors).toBeUndefined();
+        expect((await remove(staff.token, child.id, 'PEN')).errors).toBeUndefined();
+        const pan = await set(staff.token, child.id, {
+          type: 'PAN',
+          identityNumber: `${role.replace(/_/g, '').slice(0, 5)}4321R`,
+        });
+        expect(codeOf(pan)).toBe(role === 'vice_principal' ? ErrorCode.FORBIDDEN : undefined);
+      },
+    );
 
     it('should show a class teacher the numbers of the own section only, without Aadhaar', async () => {
       const { inst, token, one, two, sectionIds, assign } = await sections2();

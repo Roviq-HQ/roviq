@@ -78,14 +78,14 @@ describe('PlanFieldResolver', () => {
     expect(await resolver.resolveActiveSubscriberCount(plan(PLAN_A), reseller)).toBe(0);
   });
 
-  it.each([
-    'institute',
-    'platform',
-  ] as const)('should give a caller of the %s scope no count', async (scope) => {
-    const { resolver, countByPlanIds } = setup(new Map([[PLAN_A, counted(3)]]));
+  it.each(['institute', 'platform'] as const)(
+    'should give a caller of the %s scope no count',
+    async (scope) => {
+      const { resolver, countByPlanIds } = setup(new Map([[PLAN_A, counted(3)]]));
 
-    expect(await resolver.resolveSubscriberCount(plan(PLAN_A), caller(scope))).toBeNull();
-    expect(await resolver.resolveActiveSubscriberCount(plan(PLAN_A), caller(scope))).toBeNull();
-    expect(countByPlanIds).not.toHaveBeenCalled();
-  });
+      expect(await resolver.resolveSubscriberCount(plan(PLAN_A), caller(scope))).toBeNull();
+      expect(await resolver.resolveActiveSubscriberCount(plan(PLAN_A), caller(scope))).toBeNull();
+      expect(countByPlanIds).not.toHaveBeenCalled();
+    },
+  );
 });

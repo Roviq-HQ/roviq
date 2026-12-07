@@ -195,34 +195,36 @@ describe('platform type copy', () => {
 describe('regular type copy', () => {
   const samples: RegularPayload[] = Object.values(SAMPLES);
 
-  it.each(
-    samples.map((s) => [s.type, s] as const),
-  )('%s has English and Hindi in-app copy', (_key, sample) => {
-    const copy = composeInApp(sample);
+  it.each(samples.map((s) => [s.type, s] as const))(
+    '%s has English and Hindi in-app copy',
+    (_key, sample) => {
+      const copy = composeInApp(sample);
 
-    expect(copy.title.en).not.toBe('');
-    expect(copy.body.en).not.toBe('');
-    expect(copy.title.hi).toMatch(DEVANAGARI);
-    expect(copy.body.hi).toMatch(DEVANAGARI);
-    expect(typeof copy.data.path).toBe('string');
-  });
+      expect(copy.title.en).not.toBe('');
+      expect(copy.body.en).not.toBe('');
+      expect(copy.title.hi).toMatch(DEVANAGARI);
+      expect(copy.body.hi).toMatch(DEVANAGARI);
+      expect(typeof copy.data.path).toBe('string');
+    },
+  );
 
-  it.each(
-    samples.map((s) => [s.type, s] as const),
-  )('%s has outside copy for each of its channels in both locales', (_key, sample) => {
-    for (const channel of channelsOf(REGULAR_TYPES[sample.type].flow)) {
-      const en = composeOutside(sample, channel, 'en');
-      const hi = composeOutside(sample, channel, 'hi');
+  it.each(samples.map((s) => [s.type, s] as const))(
+    '%s has outside copy for each of its channels in both locales',
+    (_key, sample) => {
+      for (const channel of channelsOf(REGULAR_TYPES[sample.type].flow)) {
+        const en = composeOutside(sample, channel, 'en');
+        const hi = composeOutside(sample, channel, 'hi');
 
-      expect(en.body).not.toBe('');
-      // A push body may be only names and tenant text; its title carries the Hindi.
-      expect(`${hi.subject} ${hi.body}`).toMatch(DEVANAGARI);
-      if (channel === 'EMAIL') {
-        expect(en.subject).not.toBe('');
-        expect(hi.subject).not.toBe('');
+        expect(en.body).not.toBe('');
+        // A push body may be only names and tenant text; its title carries the Hindi.
+        expect(`${hi.subject} ${hi.body}`).toMatch(DEVANAGARI);
+        if (channel === 'EMAIL') {
+          expect(en.subject).not.toBe('');
+          expect(hi.subject).not.toBe('');
+        }
       }
-    }
-  });
+    },
+  );
 
   it('should word a single absence for the guardian in each locale', () => {
     const sample = SAMPLES.ATTENDANCE_ABSENT;

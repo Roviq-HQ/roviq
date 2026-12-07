@@ -322,7 +322,7 @@ export class AuthService {
 
   async instituteLoginByUserId(userId: string, meta?: RequestMeta): Promise<InstituteLoginResult> {
     const user = await this.userRepo.findById(userId);
-    if (!user || user.status !== 'ACTIVE') {
+    if (user?.status !== 'ACTIVE') {
       this.emitPasskeyLoginFailed(user?.id, 'ACCOUNT_INACTIVE', meta);
       throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
     }
@@ -415,12 +415,12 @@ export class AuthService {
     }
 
     const membership = await this.membershipRepo.findByIdAndUser(membershipId, userId);
-    if (!membership || membership.status !== 'ACTIVE') {
+    if (membership?.status !== 'ACTIVE') {
       throw new BusinessException(ErrorCode.NO_ACTIVE_MEMBERSHIP, 'No active membership found');
     }
 
     const user = await this.userRepo.findById(userId);
-    if (!user || user.status !== 'ACTIVE') {
+    if (user?.status !== 'ACTIVE') {
       throw new BusinessException(ErrorCode.ACCOUNT_INACTIVE, 'User not found or inactive');
     }
 
@@ -500,7 +500,7 @@ export class AuthService {
     }
 
     const membership = await this.membershipRepo.findByIdAndUser(targetMembershipId, userId);
-    if (!membership || membership.status !== 'ACTIVE') {
+    if (membership?.status !== 'ACTIVE') {
       throw new BusinessException(
         ErrorCode.NO_ACTIVE_MEMBERSHIP,
         'No active membership for target institute',
@@ -508,7 +508,7 @@ export class AuthService {
     }
 
     const user = await this.userRepo.findById(userId);
-    if (!user || user.status !== 'ACTIVE') {
+    if (user?.status !== 'ACTIVE') {
       throw new BusinessException(ErrorCode.ACCOUNT_INACTIVE, 'User not found or inactive');
     }
 

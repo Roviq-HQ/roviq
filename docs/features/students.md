@@ -6,38 +6,38 @@ The student management module (Linear issue **ROV-167**) provides the institute-
 
 ## Routes
 
-| Route | Component | Purpose | CASL ability |
-|-------|-----------|---------|--------------|
-| `/institute/people/students` | [page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/page.tsx>) | Student list with filters, search, bulk actions | `read Student` |
-| `/institute/people/students/new` | [new/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx>) | Admit new student wizard | `create Student` |
-| `/institute/people/students/[id]` | [[id]/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/[id]/page.tsx>) | Student detail tabs (Profile, Academics, Guardians, Documents, Fees, Audit) | `read Student` |
-| `/institute/people/students/import` | [import/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/import/page.tsx>) | Import students from a CSV file | `create Student` |
+| Route                               | Component                                                                                                  | Purpose                                                                     | CASL ability     |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------- |
+| `/institute/people/students`        | [page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/page.tsx>)               | Student list with filters, search, bulk actions                             | `read Student`   |
+| `/institute/people/students/new`    | [new/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/new/page.tsx>)       | Admit new student wizard                                                    | `create Student` |
+| `/institute/people/students/[id]`   | [[id]/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/[id]/page.tsx>)     | Student detail tabs (Profile, Academics, Guardians, Documents, Fees, Audit) | `read Student`   |
+| `/institute/people/students/import` | [import/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/students/import/page.tsx>) | Import students from a CSV file                                             | `create Student` |
 
 ## GraphQL surface
 
-| Operation | Type | Returns | CASL guard |
-|-----------|------|---------|------------|
-| `listStudents` | Query | `StudentConnection` | `read Student` |
-| `getStudent` | Query | `Student` | `read Student` |
-| `createStudent` | Mutation | `Student` | `create Student` |
-| `updateStudent` | Mutation | `Student` | `update Student` |
-| `deleteStudent` | Mutation | `Boolean` | `delete Student` |
-| `transitionStudentStatus` | Mutation | `Student` | `update Student` |
-| `listStudentAcademics` | Query | `[StudentAcademic!]!` | `read Student` |
-| `listStudentGuardians` | Query | `[Guardian!]!` | `read Student` |
-| `listStudentDocuments` | Query | `[UserDocument!]!` | `read Student` |
-| `listStudentIdentifiers` | Query | `[StudentIdentifierModel!]!` | `read Student` |
-| `setStudentIdentifier` | Mutation | `StudentIdentifierModel` | `update Student` |
-| `removeStudentIdentifier` | Mutation | `Boolean` | `update Student` |
-| `enrollStudent` | Mutation | `StudentAcademic` | `update Student` |
-| `updateStudentSection` | Mutation | `StudentAcademic` | `update Student` |
-| `setPromotionDecisions` | Mutation | `Int` (rows updated) | `update Student` |
-| `changeStudentClass` | Mutation | `ID` (the year record) | `update Student` |
-| `removeStudentFromYear` | Mutation | `Boolean` | `update Student` |
-| `renumberSectionRollNumbers` | Mutation | `Int` (students numbered) | `update Student` (rows) |
-| `updateStudentRollNumber` | Mutation | `StudentAcademic` | `update Student` (rows) |
-| `studentStatistics` | Query | `StudentStatistics` | `read Student` |
-| `studentUpdated` | Subscription | `Student` | `read Student` |
+| Operation                    | Type         | Returns                      | CASL guard              |
+| ---------------------------- | ------------ | ---------------------------- | ----------------------- |
+| `listStudents`               | Query        | `StudentConnection`          | `read Student`          |
+| `getStudent`                 | Query        | `Student`                    | `read Student`          |
+| `createStudent`              | Mutation     | `Student`                    | `create Student`        |
+| `updateStudent`              | Mutation     | `Student`                    | `update Student`        |
+| `deleteStudent`              | Mutation     | `Boolean`                    | `delete Student`        |
+| `transitionStudentStatus`    | Mutation     | `Student`                    | `update Student`        |
+| `listStudentAcademics`       | Query        | `[StudentAcademic!]!`        | `read Student`          |
+| `listStudentGuardians`       | Query        | `[Guardian!]!`               | `read Student`          |
+| `listStudentDocuments`       | Query        | `[UserDocument!]!`           | `read Student`          |
+| `listStudentIdentifiers`     | Query        | `[StudentIdentifierModel!]!` | `read Student`          |
+| `setStudentIdentifier`       | Mutation     | `StudentIdentifierModel`     | `update Student`        |
+| `removeStudentIdentifier`    | Mutation     | `Boolean`                    | `update Student`        |
+| `enrollStudent`              | Mutation     | `StudentAcademic`            | `update Student`        |
+| `updateStudentSection`       | Mutation     | `StudentAcademic`            | `update Student`        |
+| `setPromotionDecisions`      | Mutation     | `Int` (rows updated)         | `update Student`        |
+| `changeStudentClass`         | Mutation     | `ID` (the year record)       | `update Student`        |
+| `removeStudentFromYear`      | Mutation     | `Boolean`                    | `update Student`        |
+| `renumberSectionRollNumbers` | Mutation     | `Int` (students numbered)    | `update Student` (rows) |
+| `updateStudentRollNumber`    | Mutation     | `StudentAcademic`            | `update Student` (rows) |
+| `studentStatistics`          | Query        | `StudentStatistics`          | `read Student`          |
+| `studentUpdated`             | Subscription | `Student`                    | `read Student`          |
 
 Resolvers live under [apps/api-gateway/src/institute/student/](<../../apps/api-gateway/src/institute/student/>) and are decorated with `@InstituteScope()`.
 

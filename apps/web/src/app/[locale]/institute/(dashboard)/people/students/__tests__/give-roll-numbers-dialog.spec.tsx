@@ -100,23 +100,21 @@ describe('GiveRollNumbersDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it.each([
-    'ROLL_NUMBER_TAKEN',
-    'ACADEMIC_YEAR_CLOSED',
-    'FORBIDDEN',
-    'SECTION_NOT_FOUND',
-  ] as const)('shows the copy for %s in the dialog, not in a toast', async (code) => {
-    renumberMock.mockRejectedValue(graphQLError(code));
-    const { onOpenChange } = renderDialog();
+  it.each(['ROLL_NUMBER_TAKEN', 'ACADEMIC_YEAR_CLOSED', 'FORBIDDEN', 'SECTION_NOT_FOUND'] as const)(
+    'shows the copy for %s in the dialog, not in a toast',
+    async (code) => {
+      renumberMock.mockRejectedValue(graphQLError(code));
+      const { onOpenChange } = renderDialog();
 
-    await userEvent.click(screen.getByTestId(ids.giveRollNumbersConfirmBtn));
+      await userEvent.click(screen.getByTestId(ids.giveRollNumbersConfirmBtn));
 
-    const alert = await screen.findByTestId(ids.giveRollNumbersError);
-    expect(alert).toHaveTextContent(copy.errors[code].body);
-    expect(alert).not.toHaveTextContent('raw server text');
-    expect(toast.error).not.toHaveBeenCalled();
-    expect(onOpenChange).not.toHaveBeenCalledWith(false);
-  });
+      const alert = await screen.findByTestId(ids.giveRollNumbersError);
+      expect(alert).toHaveTextContent(copy.errors[code].body);
+      expect(alert).not.toHaveTextContent('raw server text');
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    },
+  );
 
   it('shows the general copy for a code it has none for', async () => {
     renumberMock.mockRejectedValue(graphQLError('INTERNAL_SERVER_ERROR'));

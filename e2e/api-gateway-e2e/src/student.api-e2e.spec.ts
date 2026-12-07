@@ -682,11 +682,14 @@ describe('Student E2E', () => {
       ['UKG', -1, 0],
       ['Class 1', 1, 0],
       ['Class 5', 5, SEED_ADMISSIONS.STUDENT_5.value],
-    ])('admits into %s of Institute 1 past every seeded number', async (_label, order, seededMax) => {
-      const number = await admitAndDelete(accessToken, SEED_IDS.ACADEMIC_YEAR_INST1, order);
-      expect(seededNumbers.has(number)).toBe(false);
-      expect(Number(/(\d+)$/.exec(number)?.[1])).toBeGreaterThan(seededMax);
-    });
+    ])(
+      'admits into %s of Institute 1 past every seeded number',
+      async (_label, order, seededMax) => {
+        const number = await admitAndDelete(accessToken, SEED_IDS.ACADEMIC_YEAR_INST1, order);
+        expect(seededNumbers.has(number)).toBe(false);
+        expect(Number(/(\d+)$/.exec(number)?.[1])).toBeGreaterThan(seededMax);
+      },
+    );
 
     it('admits into Institute 2 with a number no seeded student holds', async () => {
       const second = await loginAsInstituteAdminSecondInstitute();

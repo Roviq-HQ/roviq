@@ -52,8 +52,8 @@ All provider errors are wrapped in `PaymentGatewayError`:
 
 ```typescript
 class PaymentGatewayError extends Error {
-  provider: string;       // 'RAZORPAY' | 'CASHFREE'
-  statusCode?: number;    // HTTP status from provider
+  provider: string; // 'RAZORPAY' | 'CASHFREE'
+  statusCode?: number; // HTTP status from provider
   providerError?: unknown; // Raw error from provider SDK
 }
 ```
