@@ -11,6 +11,7 @@ import {
   Button,
   Can,
   DataTable,
+  type DataTableColumn,
   DataTableToolbar,
   Empty,
   EmptyDescription,
@@ -28,7 +29,6 @@ import {
   SelectValue,
   useDebounce,
 } from '@roviq/ui';
-import type { ColumnDef } from '@tanstack/react-table';
 import {
   Activity,
   BookOpen,
@@ -181,7 +181,7 @@ export default function GroupsListPage() {
   const totalCount = filteredGroups.length;
   const hasNextPage = (pageIndex + 1) * filters.size < totalCount;
 
-  const columns = React.useMemo<ColumnDef<GroupNode>[]>(
+  const columns = React.useMemo<DataTableColumn<GroupNode>[]>(
     () => [
       {
         accessorKey: 'name',

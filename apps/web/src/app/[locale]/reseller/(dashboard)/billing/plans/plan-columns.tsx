@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Can,
+  type DataTableColumn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -12,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { Archive, MoreHorizontal, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { SubscriptionPlanNode } from './use-plans';
 
@@ -30,7 +30,7 @@ export function createPlanColumns(
   formatCurrency: (amount: number) => string,
   ti: (field: Record<string, string> | string | null | undefined) => string,
   onAction?: (action: PlanAction) => void,
-): ColumnDef<SubscriptionPlanNode, unknown>[] {
+): DataTableColumn<SubscriptionPlanNode, unknown>[] {
   return [
     {
       accessorKey: 'name',

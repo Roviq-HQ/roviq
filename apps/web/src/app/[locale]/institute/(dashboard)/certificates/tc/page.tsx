@@ -9,6 +9,7 @@ import {
   Button,
   Can,
   DataTable,
+  type DataTableColumn,
   DataTableToolbar,
   Dialog,
   DialogContent,
@@ -39,7 +40,6 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
-import type { ColumnDef } from '@tanstack/react-table';
 import { tcHelp } from '@web/help/certificates/tc.help';
 import {
   ChevronDown,
@@ -122,7 +122,7 @@ export default function TCListPage() {
   const totalCount = filteredTcs.length;
   const hasNextPage = (pageIndex + 1) * filters.size < totalCount;
 
-  const columns = React.useMemo<ColumnDef<TCNode>[]>(
+  const columns = React.useMemo<DataTableColumn<TCNode>[]>(
     () => [
       {
         accessorKey: 'tcSerialNumber',

@@ -6,6 +6,7 @@ import {
   Button,
   Can,
   DataCard,
+  type DataTableColumn,
   DataTableToolbar,
   Empty,
   EmptyDescription,
@@ -21,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@roviq/ui';
-import type { ColumnDef } from '@tanstack/react-table';
 import { usePersonName } from '@web/hooks/use-person-name';
 import { ArrowRightCircle, Inbox, LayoutGrid, List, Plus, Search, SearchX, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -121,7 +121,7 @@ export default function EnquiriesPage() {
   const namesOf = useEnquiryNames();
 
   // ─── Columns for the table view ─────────────────────────────────────────
-  const columns = React.useMemo<ColumnDef<EnquiryNode>[]>(
+  const columns = React.useMemo<DataTableColumn<EnquiryNode>[]>(
     () => [
       {
         accessorKey: 'studentName',

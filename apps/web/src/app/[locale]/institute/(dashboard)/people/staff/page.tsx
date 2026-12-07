@@ -8,6 +8,7 @@ import {
   Can,
   Checkbox,
   DataCard,
+  type DataTableColumn,
   DataTableToolbar,
   Empty,
   EmptyDescription,
@@ -26,7 +27,6 @@ import {
   useDebounce,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { DeletedRecordsButton } from '@web/components/people/deleted-records';
 import { useRoleName } from '@web/hooks/use-role-name';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
@@ -163,7 +163,7 @@ export default function StaffPage() {
     [resolveI18n],
   );
 
-  const columns = React.useMemo<ColumnDef<StaffListNode>[]>(
+  const columns = React.useMemo<DataTableColumn<StaffListNode>[]>(
     () => [
       {
         id: 'select',

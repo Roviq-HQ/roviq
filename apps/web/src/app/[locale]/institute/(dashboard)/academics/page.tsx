@@ -7,7 +7,9 @@ import {
   Badge,
   Button,
   Can,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -31,7 +33,6 @@ import {
   useAppForm,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { AcademicYearSelector } from '@web/components/pickers/academic-year-picker';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { Check, GraduationCap, Layers, List, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -151,9 +152,9 @@ export default function AcademicsPage() {
     return acc;
   }, {});
 
-  const columnHelper = createColumnHelper<Standard>();
+  const columnHelper = createDataTableColumnHelper<Standard>();
 
-  const columns: ColumnDef<Standard, unknown>[] = [
+  const columns: DataTableColumn<Standard, unknown>[] = [
     columnHelper.accessor('name', {
       header: t('name'),
       cell: ({ row }) => (
@@ -165,11 +166,11 @@ export default function AcademicsPage() {
           {resolveI18n(row.original.name)}
         </Link>
       ),
-    }) as ColumnDef<Standard, unknown>,
+    }) as DataTableColumn<Standard, unknown>,
     columnHelper.accessor('numericOrder', {
       header: t('numericOrder'),
       cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span>,
-    }) as ColumnDef<Standard, unknown>,
+    }) as DataTableColumn<Standard, unknown>,
     columnHelper.accessor('level', {
       header: t('level'),
       cell: ({ getValue }) => {
@@ -184,7 +185,7 @@ export default function AcademicsPage() {
           </Badge>
         );
       },
-    }) as ColumnDef<Standard, unknown>,
+    }) as DataTableColumn<Standard, unknown>,
     columnHelper.accessor('department', {
       header: t('department'),
       cell: ({ getValue }) => {
@@ -196,15 +197,15 @@ export default function AcademicsPage() {
           </Badge>
         );
       },
-    }) as ColumnDef<Standard, unknown>,
+    }) as DataTableColumn<Standard, unknown>,
     columnHelper.accessor('isBoardExamClass', {
       header: t('isBoardExam'),
       cell: ({ getValue }) => (getValue() ? <Check className="size-4 text-emerald-600" /> : null),
-    }) as ColumnDef<Standard, unknown>,
+    }) as DataTableColumn<Standard, unknown>,
     columnHelper.accessor('streamApplicable', {
       header: t('streamApplicable'),
       cell: ({ getValue }) => (getValue() ? <Check className="size-4 text-blue-600" /> : null),
-    }) as ColumnDef<Standard, unknown>,
+    }) as DataTableColumn<Standard, unknown>,
     columnHelper.display({
       id: 'actions',
       cell: ({ row }) => (
@@ -234,7 +235,7 @@ export default function AcademicsPage() {
           </Can>
         </div>
       ),
-    }) as ColumnDef<Standard, unknown>,
+    }) as DataTableColumn<Standard, unknown>,
   ];
 
   if (!yearId) {

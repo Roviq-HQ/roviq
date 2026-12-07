@@ -6,6 +6,7 @@ import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   Badge,
   Button,
+  type DataTableColumn,
   DataTablePagination,
   DataTableToolbar,
   Empty,
@@ -24,7 +25,6 @@ import {
   Switch,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
 import {
   AlertTriangle,
@@ -95,7 +95,7 @@ export function DeliveryLog() {
     [format],
   );
 
-  const columns = React.useMemo<ColumnDef<DeliveryLogEntry, unknown>[]>(
+  const columns = React.useMemo<DataTableColumn<DeliveryLogEntry, unknown>[]>(
     () => [
       {
         id: 'time',
@@ -122,7 +122,7 @@ export function DeliveryLog() {
         ),
       },
       ...DELIVERY_CHANNELS.map(
-        (channel): ColumnDef<DeliveryLogEntry, unknown> => ({
+        (channel): DataTableColumn<DeliveryLogEntry, unknown> => ({
           id: channel,
           header: copy.channelName(channel),
           cell: ({ row }) => (

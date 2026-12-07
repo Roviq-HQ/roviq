@@ -1,9 +1,13 @@
 'use client';
 
 import type { useI18nField } from '@roviq/i18n';
-import { Badge, ImpersonationBadge, type ImpersonationBadgeLabels } from '@roviq/ui';
+import {
+  Badge,
+  type DataTableColumn,
+  ImpersonationBadge,
+  type ImpersonationBadgeLabels,
+} from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { CopyIdButton } from '@web/components/copy-id-button';
 import Link from 'next/link';
 import {
@@ -59,8 +63,8 @@ export function createAuditLogColumns({
   formatDate,
   resolveI18n,
   impersonationLabels,
-}: AuditLogColumnsOptions): ColumnDef<AuditLogRow, unknown>[] {
-  const all: Record<AuditColumnKey, ColumnDef<AuditLogRow, unknown>> = {
+}: AuditLogColumnsOptions): DataTableColumn<AuditLogRow, unknown>[] {
+  const all: Record<AuditColumnKey, DataTableColumn<AuditLogRow, unknown>> = {
     createdAt: {
       accessorKey: 'createdAt',
       header: t('columns.timestamp'),

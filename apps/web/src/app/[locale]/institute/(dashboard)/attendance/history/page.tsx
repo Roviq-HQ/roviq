@@ -13,7 +13,9 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Empty,
   EmptyHeader,
   EmptyMedia,
@@ -27,7 +29,6 @@ import {
   useDebounce,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { usePersonName } from '@web/hooks/use-person-name';
 import { ArrowLeft, Check, ChevronsUpDown, ClipboardList, MailCheck, User } from 'lucide-react';
 import Link from 'next/link';
@@ -314,8 +315,8 @@ function HistoryResults({
     return counts;
   }, [rows]);
 
-  const columnHelper = createColumnHelper<HistoryRow>();
-  const columns: ColumnDef<HistoryRow, unknown>[] = [
+  const columnHelper = createDataTableColumnHelper<HistoryRow>();
+  const columns: DataTableColumn<HistoryRow, unknown>[] = [
     columnHelper.accessor('date', {
       header: t('history.date'),
       cell: ({ getValue, row }) => (
@@ -326,7 +327,7 @@ function HistoryResults({
           {format(parseIsoDateLocal(getValue()), 'dd MMM yyyy')}
         </span>
       ),
-    }) as ColumnDef<HistoryRow, unknown>,
+    }) as DataTableColumn<HistoryRow, unknown>,
     columnHelper.accessor('period', {
       header: t('history.period'),
       cell: ({ getValue }) => {
@@ -337,11 +338,11 @@ function HistoryResults({
           </span>
         );
       },
-    }) as ColumnDef<HistoryRow, unknown>,
+    }) as DataTableColumn<HistoryRow, unknown>,
     columnHelper.accessor('subjectId', {
       header: t('history.subject'),
       cell: ({ getValue }) => <span className="text-muted-foreground">{getValue() ?? '—'}</span>,
-    }) as ColumnDef<HistoryRow, unknown>,
+    }) as DataTableColumn<HistoryRow, unknown>,
     columnHelper.accessor('status', {
       header: t('history.status'),
       cell: ({ getValue, row }) => {
@@ -356,7 +357,7 @@ function HistoryResults({
           </Badge>
         );
       },
-    }) as ColumnDef<HistoryRow, unknown>,
+    }) as DataTableColumn<HistoryRow, unknown>,
     columnHelper.accessor('remarks', {
       header: t('history.remarks'),
       cell: ({ getValue }) => {
@@ -367,7 +368,7 @@ function HistoryResults({
           <span className="text-xs text-muted-foreground">—</span>
         );
       },
-    }) as ColumnDef<HistoryRow, unknown>,
+    }) as DataTableColumn<HistoryRow, unknown>,
     ...(canReadDelivery
       ? [
           {
@@ -390,7 +391,7 @@ function HistoryResults({
                 </Link>
               </Button>
             ),
-          } satisfies ColumnDef<HistoryRow, unknown>,
+          } satisfies DataTableColumn<HistoryRow, unknown>,
         ]
       : []),
   ];

@@ -8,6 +8,7 @@ import {
   Button,
   Can,
   DataTable,
+  type DataTableColumn,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -15,7 +16,6 @@ import {
   EmptyTitle,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { AlertCircle, ArrowLeft, FileText, Pencil, Plus, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -51,7 +51,7 @@ function TemplateList() {
   const { data, loading, error, refetch } = useAllCertificateTemplates();
   const templates = data?.certificateTemplatesForEditing ?? [];
 
-  const columns = React.useMemo<ColumnDef<CertificateTemplateListNode>[]>(
+  const columns = React.useMemo<DataTableColumn<CertificateTemplateListNode>[]>(
     () => [
       {
         id: 'name',

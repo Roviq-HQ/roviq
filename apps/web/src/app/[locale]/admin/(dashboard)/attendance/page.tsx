@@ -8,9 +8,8 @@
  * roll-up into a single institute's attendance history.
  */
 import { useI18nField } from '@roviq/i18n';
-import { Button, Can, DataTable, Input, Label } from '@roviq/ui';
+import { Button, Can, DataTable, type DataTableColumn, Input, Label } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { ClipboardCheck, SearchX } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -47,7 +46,7 @@ export default function AdminAttendancePage() {
     router.push(`/institutes/${row.instituteId}`);
   };
 
-  const columns = React.useMemo<ColumnDef<AdminAttendanceSummaryNode, unknown>[]>(
+  const columns = React.useMemo<DataTableColumn<AdminAttendanceSummaryNode, unknown>[]>(
     () => [
       {
         id: 'institute',

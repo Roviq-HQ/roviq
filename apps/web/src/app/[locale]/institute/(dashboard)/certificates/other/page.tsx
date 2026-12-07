@@ -14,6 +14,7 @@ import {
   Button,
   Can,
   DataTable,
+  type DataTableColumn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -40,7 +41,6 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
-import type { ColumnDef } from '@tanstack/react-table';
 import { otherCertificateHelp } from '@web/help/certificates/other-certificate.help';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { usePersonName } from '@web/hooks/use-person-name';
@@ -251,7 +251,7 @@ function CertificateTypeTable({ type }: { type: CertificateType }) {
     [t, roleName],
   );
 
-  const columns = React.useMemo<ColumnDef<CertificateNode>[]>(
+  const columns = React.useMemo<DataTableColumn<CertificateNode>[]>(
     () => [
       {
         accessorKey: 'serialNumber',

@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
+import { Cashfree } from 'cashfree-pg';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CashfreeAdapter } from '../cashfree.adapter';
@@ -59,6 +60,20 @@ describe('CashfreeAdapter', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     adapter = new CashfreeAdapter(createMockConfig());
+  });
+
+  describe('the client', () => {
+    it('should be created with the SDK error reporting switched off', () => {
+      expect(vi.mocked(Cashfree)).toHaveBeenCalledExactlyOnceWith(
+        1,
+        'cf_test_123',
+        'cf_secret_123',
+        undefined,
+        undefined,
+        undefined,
+        false,
+      );
+    });
   });
 
   describe('createPlan', () => {

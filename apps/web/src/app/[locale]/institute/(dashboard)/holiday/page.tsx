@@ -15,7 +15,9 @@ import {
   Can,
   Card,
   CardContent,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Empty,
   EmptyHeader,
   EmptyMedia,
@@ -28,7 +30,6 @@ import {
   SelectValue,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
@@ -264,8 +265,8 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
     }
   }
 
-  const columnHelper = createColumnHelper<HolidayRecord>();
-  const columns: ColumnDef<HolidayRecord, unknown>[] = [
+  const columnHelper = createDataTableColumnHelper<HolidayRecord>();
+  const columns: DataTableColumn<HolidayRecord, unknown>[] = [
     columnHelper.accessor('name', {
       header: t('fields.name'),
       cell: ({ getValue, row }) => {
@@ -279,7 +280,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
           </span>
         );
       },
-    }) as ColumnDef<HolidayRecord, unknown>,
+    }) as DataTableColumn<HolidayRecord, unknown>,
     columnHelper.accessor('type', {
       header: t('fields.type'),
       cell: ({ getValue, row }) => {
@@ -290,7 +291,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
           </Badge>
         );
       },
-    }) as ColumnDef<HolidayRecord, unknown>,
+    }) as DataTableColumn<HolidayRecord, unknown>,
     columnHelper.display({
       id: 'dateRange',
       header: `${t('fields.startDate')} – ${t('fields.endDate')}`,
@@ -303,7 +304,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
           </span>
         );
       },
-    }) as ColumnDef<HolidayRecord, unknown>,
+    }) as DataTableColumn<HolidayRecord, unknown>,
     columnHelper.accessor('isPublic', {
       header: t('fields.isPublic'),
       cell: ({ getValue, row }) => {
@@ -322,7 +323,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
           </Badge>
         );
       },
-    }) as ColumnDef<HolidayRecord, unknown>,
+    }) as DataTableColumn<HolidayRecord, unknown>,
     columnHelper.accessor('tags', {
       header: t('fields.tags'),
       cell: ({ getValue, row }) => {
@@ -338,7 +339,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
           </div>
         );
       },
-    }) as ColumnDef<HolidayRecord, unknown>,
+    }) as DataTableColumn<HolidayRecord, unknown>,
     columnHelper.display({
       id: 'actions',
       header: '',
@@ -377,7 +378,7 @@ function HolidaysTable({ holidays, loading, onChanged }: HolidaysTableProps) {
           </div>
         );
       },
-    }) as ColumnDef<HolidayRecord, unknown>,
+    }) as DataTableColumn<HolidayRecord, unknown>,
   ];
 
   if (!loading && holidays.length === 0) {

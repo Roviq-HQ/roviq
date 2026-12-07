@@ -10,6 +10,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  type DataTableColumn,
   DataTablePagination,
   Empty,
   EmptyDescription,
@@ -24,7 +25,6 @@ import {
   SelectValue,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
@@ -100,7 +100,7 @@ function ConcernList() {
     }
   };
 
-  const columns: ColumnDef<Concern, unknown>[] = [
+  const columns: DataTableColumn<Concern, unknown>[] = [
     {
       id: 'number',
       header: t('raised.number'),

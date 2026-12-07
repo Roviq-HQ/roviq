@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { dataTableFeatures } from '@roviq/ui';
+import { FlexRender, useTable } from '@tanstack/react-table';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createResellerColumns } from '../reseller-columns';
@@ -40,14 +41,16 @@ function makeReseller(overrides: Partial<ResellerNode> = {}): ResellerNode {
 
 function TestTable({ rows }: { rows: ResellerNode[] }) {
   const columns = createResellerColumns(t, formatDate);
-  const table = useReactTable({ columns, data: rows, getCoreRowModel: getCoreRowModel() });
+  const table = useTable({ features: dataTableFeatures, columns, data: rows });
   return (
     <table>
       <tbody>
         {table.getRowModel().rows.map((row) => (
           <tr key={row.id}>
-            {row.getVisibleCells().map((cell) => (
-              <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+            {row.getAllCells().map((cell) => (
+              <td key={cell.id}>
+                <FlexRender cell={cell} />
+              </td>
             ))}
           </tr>
         ))}

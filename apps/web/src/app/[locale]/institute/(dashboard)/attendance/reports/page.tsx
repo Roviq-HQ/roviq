@@ -7,7 +7,9 @@ import {
   Can,
   Card,
   CardContent,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -29,7 +31,6 @@ import {
   TabsTrigger,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { usePersonName } from '@web/hooks/use-person-name';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
 import { ArrowLeft, BarChart3, CalendarDays, Download, History, Users } from 'lucide-react';
@@ -196,9 +197,9 @@ function AbsenteesByStudentTab() {
     });
   }, [rows, personName, t]);
 
-  const columnHelper = createColumnHelper<AbsenteeRow>();
+  const columnHelper = createDataTableColumnHelper<AbsenteeRow>();
 
-  const columns: ColumnDef<AbsenteeRow, unknown>[] = [
+  const columns: DataTableColumn<AbsenteeRow, unknown>[] = [
     columnHelper.accessor('studentName', {
       header: t('student'),
       cell: ({ row }) => (
@@ -206,31 +207,31 @@ function AbsenteesByStudentTab() {
           {row.original.studentName}
         </span>
       ),
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('admissionNumber', {
       header: t('admissionNumber'),
       cell: ({ getValue }) => <span className="text-muted-foreground">{getValue()}</span>,
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('totalSessions', {
       header: t('reports.totalSessions'),
       cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span>,
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('presentCount', {
       header: t('reports.presentCount'),
       cell: ({ getValue }) => <span className="tabular-nums text-emerald-700">{getValue()}</span>,
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('absentCount', {
       header: t('reports.absentCount'),
       cell: ({ getValue }) => <span className="tabular-nums text-rose-700">{getValue()}</span>,
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('leaveCount', {
       header: t('reports.leaveCount'),
       cell: ({ getValue }) => <span className="tabular-nums text-amber-700">{getValue()}</span>,
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('lateCount', {
       header: t('reports.lateCount'),
       cell: ({ getValue }) => <span className="tabular-nums text-sky-700">{getValue()}</span>,
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('absentPct', {
       header: t('reports.absentPct'),
       cell: ({ row }) => (
@@ -246,11 +247,11 @@ function AbsenteesByStudentTab() {
           {row.original.absentPct}%
         </Badge>
       ),
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.accessor('absentDates', {
       header: t('reports.absentDates'),
       cell: ({ row }) => <AbsentDatesCell dates={row.original.absentDates} />,
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
     columnHelper.display({
       id: 'actions',
       header: '',
@@ -272,7 +273,7 @@ function AbsenteesByStudentTab() {
           </Link>
         </Button>
       ),
-    }) as ColumnDef<AbsenteeRow, unknown>,
+    }) as DataTableColumn<AbsenteeRow, unknown>,
   ];
 
   function handleExport() {

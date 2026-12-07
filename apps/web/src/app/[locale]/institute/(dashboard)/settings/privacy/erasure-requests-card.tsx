@@ -11,6 +11,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  type DataTableColumn,
   DataTablePagination,
   Empty,
   EmptyDescription,
@@ -25,7 +26,6 @@ import {
   SelectValue,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { FilePlus2, Inbox } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs';
@@ -88,7 +88,7 @@ export function ErasureRequestsCard() {
     }
   };
   // Kept between renders: a new cell function would mount every cell again, under a click too.
-  const columns = useMemo<ColumnDef<ErasureRequest, unknown>[]>(
+  const columns = useMemo<DataTableColumn<ErasureRequest, unknown>[]>(
     () => [
       {
         id: 'student',

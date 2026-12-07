@@ -1,6 +1,6 @@
+import type { DataTableColumn } from '../data-table-features';
 import '@testing-library/jest-dom/vitest';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,7 @@ interface TestRow {
   name: string;
 }
 
-const columns: ColumnDef<TestRow, unknown>[] = [
+const columns: DataTableColumn<TestRow, unknown>[] = [
   { accessorKey: 'id', header: 'ID' },
   { accessorKey: 'name', header: 'Name' },
 ];

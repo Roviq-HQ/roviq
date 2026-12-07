@@ -7,6 +7,7 @@ import {
   Button,
   Can,
   DataTable,
+  type DataTableColumn,
   DataTablePagination,
   DataTableToolbar,
   DropdownMenu,
@@ -29,7 +30,6 @@ import {
   useDebounce,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useMemberName } from '@web/hooks/use-member-name';
 import { MoreHorizontal, Search, SearchX, UserPlus, Users, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -93,7 +93,7 @@ function ResellerTeamContent() {
   const { members, totalCount, hasNextPage, loading, error, loadMore } =
     useTeamMembers(queryFilter);
 
-  const columns = React.useMemo<ColumnDef<TeamMember>[]>(
+  const columns = React.useMemo<DataTableColumn<TeamMember>[]>(
     () => [
       {
         id: 'name',

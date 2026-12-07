@@ -9,7 +9,9 @@ import {
   Can,
   Card,
   CardContent,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Empty,
   EmptyContent,
   EmptyHeader,
@@ -27,7 +29,6 @@ import {
   TabsTrigger,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import {
   AlertTriangle,
   CalendarOff,
@@ -375,8 +376,8 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
     }
   }
 
-  const columnHelper = createColumnHelper<LeaveRecord>();
-  const columns: ColumnDef<LeaveRecord, unknown>[] = [
+  const columnHelper = createDataTableColumnHelper<LeaveRecord>();
+  const columns: DataTableColumn<LeaveRecord, unknown>[] = [
     columnHelper.accessor('userId', {
       header: t('fields.userId'),
       cell: ({ row }) => {
@@ -391,7 +392,7 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
           </span>
         );
       },
-    }) as ColumnDef<LeaveRecord, unknown>,
+    }) as DataTableColumn<LeaveRecord, unknown>,
     columnHelper.accessor('type', {
       header: t('fields.type'),
       cell: ({ getValue, row }) => {
@@ -402,7 +403,7 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
           </Badge>
         );
       },
-    }) as ColumnDef<LeaveRecord, unknown>,
+    }) as DataTableColumn<LeaveRecord, unknown>,
     columnHelper.display({
       id: 'dateRange',
       header: t('columns.dates'),
@@ -415,7 +416,7 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
           </span>
         );
       },
-    }) as ColumnDef<LeaveRecord, unknown>,
+    }) as DataTableColumn<LeaveRecord, unknown>,
     columnHelper.accessor('status', {
       header: t('columns.status'),
       cell: ({ getValue, row }) => {
@@ -430,7 +431,7 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
           </Badge>
         );
       },
-    }) as ColumnDef<LeaveRecord, unknown>,
+    }) as DataTableColumn<LeaveRecord, unknown>,
     columnHelper.accessor('reason', {
       header: t('fields.reason'),
       cell: ({ getValue, row }) => {
@@ -445,7 +446,7 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
           </span>
         );
       },
-    }) as ColumnDef<LeaveRecord, unknown>,
+    }) as DataTableColumn<LeaveRecord, unknown>,
     columnHelper.display({
       id: 'actions',
       header: '',
@@ -497,7 +498,7 @@ function LeavesTable({ leaves, loading, failed, onRetry }: LeavesTableProps) {
           </div>
         );
       },
-    }) as ColumnDef<LeaveRecord, unknown>,
+    }) as DataTableColumn<LeaveRecord, unknown>,
   ];
 
   if (failed && leaves.length === 0) {

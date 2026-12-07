@@ -1,5 +1,5 @@
+import type { DataTableColumn } from '../data-table-features';
 import '@testing-library/jest-dom/vitest';
-import type { ColumnDef } from '@tanstack/react-table';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,7 +11,7 @@ interface TestRow {
   note: string | null;
 }
 
-const columns: ColumnDef<TestRow, unknown>[] = [{ accessorKey: 'name', header: 'Name' }];
+const columns: DataTableColumn<TestRow, unknown>[] = [{ accessorKey: 'name', header: 'Name' }];
 
 const alice: TestRow = { id: 'a', name: 'Alice', note: 'Note for Alice' };
 const bob: TestRow = { id: 'b', name: 'Bob', note: null };

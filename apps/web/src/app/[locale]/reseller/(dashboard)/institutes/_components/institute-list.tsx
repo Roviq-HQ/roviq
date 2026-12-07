@@ -5,6 +5,7 @@ import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   Button,
   DataCard,
+  type DataTableColumn,
   DataTablePagination,
   Empty,
   EmptyContent,
@@ -15,7 +16,6 @@ import {
   ResponsiveDataTable,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { CircleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -135,8 +135,8 @@ function useInstituteColumns(withGroup: boolean) {
   const resolveI18n = useI18nField();
   const { formatDistance } = useFormatDate();
 
-  return React.useMemo<ColumnDef<ResellerInstituteNode>[]>(() => {
-    const group: ColumnDef<ResellerInstituteNode> = {
+  return React.useMemo<DataTableColumn<ResellerInstituteNode>[]>(() => {
+    const group: DataTableColumn<ResellerInstituteNode> = {
       id: 'group',
       header: t('group'),
       cell: ({ row }) => (

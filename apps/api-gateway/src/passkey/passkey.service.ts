@@ -11,7 +11,7 @@ import {
 import { REDIS_CLIENT } from '@roviq/redis';
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
+  AuthenticatorTransport,
   PublicKeyCredentialCreationOptionsJSON,
   RegistrationResponseJSON,
 } from '@simplewebauthn/server';
@@ -90,7 +90,7 @@ export class PasskeyService {
           const pd = toProviderData(p.providerData);
           return {
             id: p.providerUserId as string,
-            transports: pd.transports as AuthenticatorTransportFuture[],
+            transports: pd.transports as AuthenticatorTransport[],
           };
         }),
       authenticatorSelection: {
@@ -192,7 +192,7 @@ export class PasskeyService {
   }
 
   async generateAuthOptions(username?: string): Promise<PasskeyAuthOptions> {
-    let allowCredentials: { id: string; transports: AuthenticatorTransportFuture[] }[] | undefined;
+    let allowCredentials: { id: string; transports: AuthenticatorTransport[] }[] | undefined;
 
     if (username) {
       const passkeys = await this.authProviderRepo.findByActiveUsername(username);
@@ -207,7 +207,7 @@ export class PasskeyService {
           const pd = toProviderData(p.providerData);
           return {
             id: p.providerUserId as string,
-            transports: pd.transports as AuthenticatorTransportFuture[],
+            transports: pd.transports as AuthenticatorTransport[],
           };
         });
     }
@@ -267,7 +267,7 @@ export class PasskeyService {
         id: passkey.providerUserId as string,
         publicKey: new Uint8Array(publicKeyBytes),
         counter: data.counter,
-        transports: data.transports as AuthenticatorTransportFuture[],
+        transports: data.transports as AuthenticatorTransport[],
       },
     }).catch((error: unknown) => {
       this.logger.warn(

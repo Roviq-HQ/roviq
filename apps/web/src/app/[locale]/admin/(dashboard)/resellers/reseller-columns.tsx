@@ -1,7 +1,6 @@
 'use client';
 
-import { Badge } from '@roviq/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+import { Badge, type DataTableColumn } from '@roviq/ui';
 import { Lock } from 'lucide-react';
 import { STATUS_CLASS, STATUS_VARIANT, TIER_CLASS } from './reseller-badge-styles';
 import type { ResellerNode } from './types';
@@ -9,7 +8,7 @@ import type { ResellerNode } from './types';
 export function createResellerColumns(
   t: (key: string) => string,
   formatDate: (date: Date) => string,
-): ColumnDef<ResellerNode>[] {
+): DataTableColumn<ResellerNode>[] {
   return [
     {
       accessorKey: 'name',

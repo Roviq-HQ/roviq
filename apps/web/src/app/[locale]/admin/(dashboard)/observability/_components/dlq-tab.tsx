@@ -15,6 +15,7 @@ import {
   Button,
   Can,
   DataTable,
+  type DataTableColumn,
   DataTablePagination,
   DataTableToolbar,
   DropdownMenu,
@@ -41,7 +42,6 @@ import {
   Spinner,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { CopyIdButton } from '@web/components/copy-id-button';
 import {
   Ban,
@@ -117,7 +117,7 @@ export function DlqTab() {
     [format],
   );
 
-  const columns = React.useMemo<ColumnDef<DlqMessageNode, unknown>[]>(
+  const columns = React.useMemo<DataTableColumn<DlqMessageNode, unknown>[]>(
     () => [
       {
         accessorKey: 'originStream',
