@@ -263,6 +263,7 @@ shadcn/ui components + layout shell. Key exports:
 - `ResponsiveDataTable` — the table from `sm` up and one card per row below it (`mobileCard`; `mobileHeader` for a line above the cards such as "Select all"). Both are in the DOM, so a card's test ids differ from its row's and a test scopes to `testIds.responsiveDataTable.mobile` or to the table. The empty state is rendered once. A card opens its row with its own link; `onRowClick` belongs to the table.
 - `DataCard` — what `mobileCard` returns: title, subtitle, badge, label and value lines, `href` (the whole card opens it), `selection` and `actions` (outside the link). Show only what the row's columns show to that viewer, and offer the row's actions and checkbox.
 - `MultiSelect` — popover checkbox list for multi-value filters; pair with nuqs `parseAsArrayOf(parseAsString)`.
+- `Field`, `FieldSet` — the root of every form field. From a primary mouse-down (or tap) until its click, every mounted field except the pressed one keeps its height (`useHoldLayoutDuringPress`), so an error line that the blur validation adds or removes cannot move the pressed button from under the pointer. A release without a click lets go too.
 
 ### @roviq/auth
 

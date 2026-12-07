@@ -1,13 +1,15 @@
 import { Label } from '@roviq/ui/components/ui/label';
 import { Separator } from '@roviq/ui/components/ui/separator';
-
+import { useHoldLayoutDuringPress } from '@roviq/ui/lib/hold-layout-during-press';
 import { cn } from '@roviq/ui/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useMemo } from 'react';
 
-function FieldSet({ className, ...props }: React.ComponentProps<'fieldset'>) {
+function FieldSet({ className, ref, ...props }: React.ComponentProps<'fieldset'>) {
+  const holdRef = useHoldLayoutDuringPress(ref);
   return (
     <fieldset
+      ref={holdRef}
       data-slot="field-set"
       className={cn(
         'flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3',
@@ -67,10 +69,13 @@ const fieldVariants = cva('group/field flex w-full gap-2 data-[invalid=true]:tex
 function Field({
   className,
   orientation = 'vertical',
+  ref,
   ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof fieldVariants>) {
+  const holdRef = useHoldLayoutDuringPress(ref);
   return (
     <div
+      ref={holdRef}
       role="group"
       data-slot="field"
       data-orientation={orientation}
