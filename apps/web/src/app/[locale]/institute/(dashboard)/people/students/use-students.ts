@@ -7,6 +7,7 @@ import type {
   EnrollStudentInput,
   GuardianModel,
   ListGuardiansFilterInput,
+  RenumberSectionRollNumbersInput,
   SectionModel,
   SetPromotionDecisionsInput,
   StandardModel,
@@ -17,6 +18,7 @@ import type {
   StudentModel,
   TcModel,
   UpdateStudentInput,
+  UpdateStudentRollNumberInput,
   UpdateStudentSectionInput,
   UploadStudentDocumentInput,
 } from '@roviq/graphql/generated';
@@ -41,6 +43,7 @@ const STUDENT_LIST_FIELDS = `
   currentSectionId
   currentStandardName
   currentSectionName
+  rollNumber
   promotionStatus
   primaryGuardianProfileId
   primaryGuardianFirstName
@@ -268,6 +271,7 @@ const STUDENT_ACADEMICS_QUERY = gql`
       sectionName
       rollNumber
       promotionStatus
+      version
       createdAt
       updatedAt
     }
@@ -652,6 +656,71 @@ export function useRemoveStudentFromYear() {
     { removeStudentFromYear: boolean },
     { studentAcademicId: string; reason: string }
   >(REMOVE_STUDENT_FROM_YEAR, { refetchQueries: PLACEMENT_REFETCH });
+}
+
+// ─── Roll numbers (ROV-406) ───────────────────────────────────────────────
+
+const SECTION_ENROLLED_COUNT = gql`
+  query InstituteSectionEnrolledCount($filter: StudentFilterInput) {
+    listStudents(filter: $filter) {
+      totalCount
+    }
+  }
+`;
+
+/** How many students a renumber gives a number: the section's ENROLLED students of the year. */
+export function useSectionEnrolledCount(
+  sectionId: string,
+  academicYearId: string,
+  options: { skip?: boolean } = {},
+) {
+  const { data, loading } = useQuery<{ listStudents: { totalCount: number } }>(
+    SECTION_ENROLLED_COUNT,
+    {
+      variables: {
+        filter: { sectionId, academicYearId, academicStatus: ['ENROLLED'], first: 1 },
+      },
+      skip: options.skip,
+      fetchPolicy: 'network-only',
+    },
+  );
+  return { count: data?.listStudents.totalCount ?? null, loading };
+}
+
+const RENUMBER_SECTION_ROLL_NUMBERS = gql`
+  mutation RenumberSectionRollNumbers($input: RenumberSectionRollNumbersInput!) {
+    renumberSectionRollNumbers(input: $input)
+  }
+`;
+
+export function useRenumberSectionRollNumbers() {
+  return useMutation<
+    { renumberSectionRollNumbers: number },
+    { input: RenumberSectionRollNumbersInput }
+  >(RENUMBER_SECTION_ROLL_NUMBERS, { refetchQueries: ['InstituteStudents'] });
+}
+
+const UPDATE_STUDENT_ROLL_NUMBER = gql`
+  mutation UpdateStudentRollNumber($input: UpdateStudentRollNumberInput!) {
+    updateStudentRollNumber(input: $input) {
+      id
+      rollNumber
+      version
+      updatedAt
+    }
+  }
+`;
+
+export function useUpdateStudentRollNumber() {
+  return useMutation<
+    {
+      updateStudentRollNumber: Pick<
+        StudentAcademicHistoryModel,
+        'id' | 'rollNumber' | 'version' | 'updatedAt'
+      >;
+    },
+    { input: UpdateStudentRollNumberInput }
+  >(UPDATE_STUDENT_ROLL_NUMBER, { refetchQueries: PLACEMENT_REFETCH });
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────

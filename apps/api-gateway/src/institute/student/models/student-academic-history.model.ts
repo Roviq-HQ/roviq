@@ -1,4 +1,4 @@
-import { Field, ID, ObjectType } from '@nestjs/graphql';
+import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
 
@@ -54,6 +54,10 @@ export class StudentAcademicHistoryModel {
    */
   @Field(() => String, { nullable: true })
   promotionStatus?: string | null;
+
+  /** Sent back with `updateStudentRollNumber` to detect a change made meanwhile. */
+  @Field(() => Int)
+  version!: number;
 
   @Field(() => DateTimeScalar)
   createdAt!: Date;

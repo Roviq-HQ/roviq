@@ -18,6 +18,8 @@ export interface StructuredError {
   message: string;
   code: string;
   statusCode: number;
+  /** `BusinessException.details`; never overrides `code` or `statusCode`. */
+  details: Readonly<Record<string, string>>;
 }
 
 function readMessage(exception: HttpException): string {
@@ -34,6 +36,7 @@ export function toStructuredError(exception: unknown): StructuredError {
       message: INTERNAL_MESSAGE,
       code: ErrorCode.INTERNAL_ERROR,
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+      details: {},
     };
   }
 
@@ -46,7 +49,8 @@ export function toStructuredError(exception: unknown): StructuredError {
           ? ErrorCode.INTERNAL_ERROR
           : ErrorCode.BAD_REQUEST));
 
-  return { message: readMessage(exception), code, statusCode };
+  const details = exception instanceof BusinessException ? exception.details : {};
+  return { message: readMessage(exception), code, statusCode, details };
 }
 
 /** True when the failure is a server fault whose details must be logged, not shown. */
@@ -58,9 +62,9 @@ export function isServerFault(exception: unknown): boolean {
 }
 
 export function toGraphQLError(exception: unknown): GraphQLError {
-  const { message, code, statusCode } = toStructuredError(exception);
+  const { message, code, statusCode, details } = toStructuredError(exception);
   return new GraphQLError(message, {
-    extensions: { code, statusCode },
+    extensions: { ...details, code, statusCode },
     // Keeps the throw site in dev stacktraces; never serialized to clients.
     originalError: exception instanceof Error ? exception : undefined,
   });
@@ -96,13 +100,13 @@ export function createGraphqlErrorFormatter({ onUnhandled }: GraphqlErrorFormatt
 
     if (isServerFault(thrown)) onUnhandled(thrown);
 
-    const { message, code, statusCode } = toStructuredError(thrown);
+    const { message, code, statusCode, details } = toStructuredError(thrown);
     const stacktrace = formatted.extensions?.stacktrace;
     return {
       message,
       ...(formatted.locations ? { locations: formatted.locations } : {}),
       ...(formatted.path ? { path: formatted.path } : {}),
-      extensions: { code, statusCode, ...(stacktrace ? { stacktrace } : {}) },
+      extensions: { ...details, code, statusCode, ...(stacktrace ? { stacktrace } : {}) },
     };
   };
 }

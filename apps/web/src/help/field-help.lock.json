@@ -659,5 +659,14 @@
       "apps/api-gateway/src/institute/certificate/exports/shala-darpan.export.ts": "d3fb24649fabde8c",
       "apps/api-gateway/src/institute/certificate/exports/udise-dcf.export.ts": "950128e751701bad"
     }
+  },
+  "students.rollNumber.rollNumber": {
+    "reviewedReason": "New topic: checked the pattern, trim and empty rule, next-number rule and section change rule against the code",
+    "targets": {
+      "apps/api-gateway/src/institute/student/repositories/roll-number.ts#nextRollNumber": "180a8e577d2a4fd2",
+      "apps/api-gateway/src/institute/student/repositories/student-academic.drizzle-repository.ts#StudentAcademicDrizzleRepository.rollNumberInNewSection": "fe9a03aded7ea05d",
+      "apps/api-gateway/src/institute/student/student-academic.service.ts#parseRollNumber": "0e7b52108d2e478c",
+      "libs/shared/common-types/src/lib/enums/user-profile.ts#ROLL_NUMBER_PATTERN": "c19515fbdd6a0a0d"
+    }
   }
 }

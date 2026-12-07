@@ -64,6 +64,7 @@ const history = (id: string, academicYearId: string, label: string, isCurrentYea
   sectionName: { en: 'A' },
   rollNumber: null,
   promotionStatus: null,
+  version: 3,
   createdAt: '2025-04-01T00:00:00Z',
   updatedAt: '2025-04-01T00:00:00Z',
 });
@@ -94,6 +95,7 @@ vi.mock('../use-students', () => ({
   useEnrollStudent: () => [vi.fn(), { loading: false }],
   useChangeStudentClass: () => [vi.fn(), { loading: false }],
   useRemoveStudentFromYear: () => [vi.fn(), { loading: false }],
+  useUpdateStudentRollNumber: () => [vi.fn(), { loading: false }],
 }));
 
 vi.mock('../../guardians/use-guardians', () => ({
@@ -140,11 +142,12 @@ describe('StudentDetailPage › academic history actions', () => {
     ];
   });
 
-  it('should offer Change class and Remove only once, on the active year', async () => {
+  it('should offer Change class, Remove and the roll number field only once, on the active year', async () => {
     await openAcademics();
 
     expect(screen.getAllByTestId(ids.detailChangeClassBtn)).toHaveLength(1);
     expect(screen.getAllByTestId(ids.detailRemoveFromYearBtn)).toHaveLength(1);
+    expect(screen.getAllByTestId(ids.detailRollNumberInput)).toHaveLength(1);
     expect(screen.queryByTestId(ids.detailEnrolBtn)).not.toBeInTheDocument();
   });
 
@@ -161,7 +164,7 @@ describe('StudentDetailPage › academic history actions', () => {
     );
   });
 
-  it('should hide Change class and Remove without update Student', async () => {
+  it('should hide Change class, Remove and the roll number field without update Student', async () => {
     await openAcademics([
       { action: 'read', subject: 'Student' },
       { action: 'create', subject: 'Student' },
@@ -169,6 +172,7 @@ describe('StudentDetailPage › academic history actions', () => {
 
     expect(screen.queryByTestId(ids.detailChangeClassBtn)).not.toBeInTheDocument();
     expect(screen.queryByTestId(ids.detailRemoveFromYearBtn)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(ids.detailRollNumberInput)).not.toBeInTheDocument();
   });
 
   it('should offer Enrol in this year when the student has no row in the active year', async () => {

@@ -4,13 +4,20 @@
  * Focuses on the capacity-check branch of `enroll` / `changeSection`.
  */
 
-import { ErrorCode } from '@roviq/common-types';
+import { createMongoAbility, type RawRuleOf } from '@casl/ability';
+import {
+  type AcademicYearStatus,
+  type AppAbility,
+  ErrorCode,
+  type InstituteContext,
+} from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudentAcademicRepository } from '../repositories/student-academic.repository';
 import type {
   ChangeSectionResult,
+  RollNumberPlace,
   SectionCapacityRecord,
   SectionStrengthChange,
 } from '../repositories/types';
@@ -244,6 +251,124 @@ describe('StudentAcademicService (unit)', () => {
         service.changeSection({ studentAcademicId: 'sa-1', newSectionId: 'sec-new' }),
       ).rejects.toMatchObject({ code });
       expect(eventBus.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('roll numbers (ROV-406)', () => {
+    const PLACE: RollNumberPlace = {
+      sectionId: 'sec-1',
+      standardId: 'std-1',
+      academicYearId: 'ay-1',
+      academicYearStatus: 'ACTIVE',
+      student: null,
+    };
+    const updateAll = { action: 'update', subject: 'Student' } as const;
+    const access = (rules: RawRuleOf<AppAbility>[]) => ({
+      user: createMock<InstituteContext>({ tenantId: 'tenant-1', userId: 'user-1' }),
+      ability: createMongoAbility<AppAbility>(rules),
+    });
+    const RENUMBER = { sectionId: 'sec-1', academicYearId: 'ay-1', order: 'NAME' } as const;
+
+    /** The repository applies the rules to the place it read, then numbers the section. */
+    function renumberAt(place: RollNumberPlace) {
+      repository.renumberSection.mockImplementation(async (_tenantId, _data, rules) => {
+        rules.assertMayChange(place);
+        return { kind: 'ok', numbered: 3 };
+      });
+    }
+
+    it.each([
+      'ACTIVE',
+      'PLANNING',
+    ] as const)('should renumber a section of a %s year', async (status) => {
+      renumberAt({ ...PLACE, academicYearStatus: status });
+
+      await expect(service.renumberSection(RENUMBER, access([updateAll]))).resolves.toBe(3);
+    });
+
+    it.each([
+      'COMPLETING',
+      'ARCHIVED',
+    ] as const satisfies readonly AcademicYearStatus[])('should refuse a section of a %s year', async (status) => {
+      renumberAt({ ...PLACE, academicYearStatus: status });
+
+      await expect(service.renumberSection(RENUMBER, access([updateAll]))).rejects.toMatchObject({
+        code: ErrorCode.ACADEMIC_YEAR_CLOSED,
+      });
+    });
+
+    it('should refuse a section outside the role condition before looking at the year', async () => {
+      renumberAt({ ...PLACE, academicYearStatus: 'ARCHIVED' });
+      const limited = access([
+        { action: 'update', subject: 'Student', conditions: { sectionId: 'sec-2' } },
+      ]);
+
+      await expect(service.renumberSection(RENUMBER, limited)).rejects.toMatchObject({
+        code: ErrorCode.FORBIDDEN,
+      });
+    });
+
+    it('should save a typed number trimmed', async () => {
+      repository.updateRollNumber.mockResolvedValue({ kind: 'not_found' });
+
+      await expect(
+        service.updateRollNumber(
+          { studentAcademicId: 'sa-1', rollNumber: ' 12A ', version: 2 },
+          access([updateAll]),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.STUDENT_ACADEMIC_NOT_FOUND });
+
+      expect(repository.updateRollNumber.mock.calls[0]?.[1]).toEqual({
+        studentAcademicId: 'sa-1',
+        rollNumber: '12A',
+        version: 2,
+        actorId: 'user-1',
+      });
+    });
+
+    it.each(['', '   '])('should remove the number when %j is typed', async (typed) => {
+      repository.updateRollNumber.mockResolvedValue({ kind: 'not_found' });
+
+      await expect(
+        service.updateRollNumber(
+          { studentAcademicId: 'sa-1', rollNumber: typed, version: 2 },
+          access([updateAll]),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.STUDENT_ACADEMIC_NOT_FOUND });
+
+      expect(repository.updateRollNumber.mock.calls[0]?.[1].rollNumber).toBeNull();
+    });
+
+    it.each([
+      'A-1',
+      '12 3',
+      '12345678901',
+      'रोल',
+    ])('should refuse %j before reaching the repository', async (typed) => {
+      await expect(
+        service.updateRollNumber(
+          { studentAcademicId: 'sa-1', rollNumber: typed, version: 2 },
+          access([updateAll]),
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
+      expect(repository.updateRollNumber).not.toHaveBeenCalled();
+    });
+
+    it('should name the holder of a taken number in the error details', async () => {
+      repository.updateRollNumber.mockResolvedValue({
+        kind: 'taken',
+        holderStudentProfileId: 'student-9',
+      });
+
+      await expect(
+        service.updateRollNumber(
+          { studentAcademicId: 'sa-1', rollNumber: '3', version: 2 },
+          access([updateAll]),
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.ROLL_NUMBER_TAKEN,
+        details: { holderStudentProfileId: 'student-9' },
+      });
     });
   });
 });

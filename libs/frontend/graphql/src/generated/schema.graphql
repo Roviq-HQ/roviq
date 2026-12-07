@@ -5703,6 +5703,11 @@ type Mutation {
   removeSubjectFromStandard(standardId: ID!, subjectId: ID!): SubjectModel!
   removeTimetablePeriod(periodId: ID!, timetableId: ID!): Boolean!
   removeTimetableSection(sectionId: ID!, timetableId: ID!): Boolean!
+
+  """
+  Gives the section's ENROLLED students of the year the roll numbers 1, 2, 3 … in the chosen order, replacing the section's numbers; other students lose theirs. Returns how many were numbered. The next number given in the section continues after the last one. ACADEMIC_YEAR_CLOSED in a completing or archived year.
+  """
+  renumberSectionRollNumbers(input: RenumberSectionRollNumbersInput!): Int!
   replaceGradeBands(input: ReplaceGradeBandsInput!): [GradeBandModel!]!
 
   """Request a certificate from template — auto-populates fields"""
@@ -5994,6 +5999,11 @@ type Mutation {
 
   """Update student profile (optimistic concurrency)"""
   updateStudent(id: ID!, input: UpdateStudentInput!): StudentModel!
+
+  """
+  Sets or removes one student's roll number in one year. ROLL_NUMBER_TAKEN names the holder in the `holderStudentProfileId` extension; ACADEMIC_YEAR_CLOSED in a completing or archived year.
+  """
+  updateStudentRollNumber(input: UpdateStudentRollNumberInput!): StudentAcademicHistoryModel!
 
   """Change student section with capacity check"""
   updateStudentSection(input: UpdateStudentSectionInput!): ID!
@@ -7408,6 +7418,14 @@ input RejectUpiInput {
   reason: String!
 }
 
+"""Gives a section's students of one academic year roll numbers 1, 2, 3 …"""
+input RenumberSectionRollNumbersInput {
+  """The year the section belongs to; it must be active or planned."""
+  academicYearId: ID!
+  order: RollNumberOrder! = NAME
+  sectionId: ID!
+}
+
 """Replace all bands of a grade scheme."""
 input ReplaceGradeBandsInput {
   bands: [GradeBandInputDto!]!
@@ -8079,6 +8097,16 @@ type Role {
 }
 
 """
+Order of a section's roll numbers: NAME (institute's first language), ADMISSION_NUMBER, GIRLS_FIRST or BOYS_FIRST (each then by name).
+"""
+enum RollNumberOrder {
+  ADMISSION_NUMBER
+  BOYS_FIRST
+  GIRLS_FIRST
+  NAME
+}
+
+"""
 A section of the year being activated and what the rollover would add to it.
 """
 type RolloverSectionLoad {
@@ -8613,6 +8641,7 @@ type StudentAcademicHistoryModel {
   standardName: I18nText
   studentProfileId: String!
   updatedAt: DateTime!
+  version: Int!
 }
 
 type StudentConnection {
@@ -8684,7 +8713,9 @@ input StudentFilterInput {
   """
   notPlacedInYearId: ID
 
-  """Sort directive (e.g. admissionNumber:asc)"""
+  """
+  Sort directive `field:asc|desc` on createdAt, admissionNumber, admissionDate, academicStatus or rollNumber (digit-only roll numbers compared as numbers, students without one last).
+  """
   orderBy: String
 
   """Full-text search on name + admission number"""
@@ -10123,6 +10154,22 @@ input UpdateStudentInput {
   tcReason: String
 
   """Expected version for optimistic concurrency"""
+  version: Int!
+}
+
+"""Sets or removes one student's roll number in one academic year."""
+input UpdateStudentRollNumberInput {
+  """
+  1 to 10 letters and digits after trimming; null or blank removes the number. Refused with ROLL_NUMBER_TAKEN (extension `holderStudentProfileId`) when another student of the section holds it in that year.
+  """
+  rollNumber: String
+
+  """The year record (StudentAcademicHistory.id)."""
+  studentAcademicId: ID!
+
+  """
+  The version read with the record; CONCURRENT_MODIFICATION when it changed.
+  """
   version: Int!
 }
 

@@ -107,6 +107,10 @@ export const studentAcademics = pgTable(
     uniqueIndex('uq_student_academic_year')
       .on(table.studentProfileId, table.academicYearId)
       .where(sql`${table.deletedAt} IS NULL`),
+    /** A roll number is held by one live student of a section in a year; rows without one are free. */
+    uniqueIndex('uq_student_academics_section_roll')
+      .on(table.tenantId, table.academicYearId, table.sectionId, table.rollNumber)
+      .where(sql`${table.deletedAt} IS NULL AND ${table.rollNumber} IS NOT NULL`),
     /** Section roster lookup: all students in a section for an academic year */
     index('idx_student_academics_section')
       .on(table.tenantId, table.academicYearId, table.sectionId)

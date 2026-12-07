@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "uq_student_academics_section_roll" ON "student_academics" ("tenant_id","academic_year_id","section_id","roll_number") WHERE "deleted_at" IS NULL AND "roll_number" IS NOT NULL;

@@ -633,6 +633,9 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   removeStudentFromYear: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
   },
+  renumberSectionRollNumbers: {
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-roll-numbers.integration.spec.ts',
+  },
   restoreStudent: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
   },
@@ -647,6 +650,9 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   },
   updateStudent: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',
+  },
+  updateStudentRollNumber: {
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-roll-numbers.integration.spec.ts',
   },
   updateStudentSection: {
     spec: 'apps/api-gateway/src/institute/student/__tests__/student-foreign-id.integration.spec.ts',

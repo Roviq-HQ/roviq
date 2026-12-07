@@ -4,7 +4,6 @@ import {
   rolesLive,
   studentAcademics,
   studentProfiles,
-  tenantSequences,
   uniqueViolationConstraint,
 } from '@roviq/database';
 import { and, eq, sql } from 'drizzle-orm';
@@ -15,6 +14,7 @@ import {
 } from '../../../auth/tenant-user-profile';
 import { nextAdmissionNumber, recordSuppliedAdmissionNumber } from '../admission-number.sequence';
 import { findYearAndClass, findYearAndStandard } from './class-lookup';
+import { nextRollNumber } from './roll-number';
 import { type LockedSection, lockSectionForPlacement, strengthChange } from './section-strength';
 import type {
   AdmissionClassData,
@@ -206,23 +206,4 @@ export async function findStudentRoleId(tx: DrizzleDB, tenantId: string): Promis
     )
     .limit(1);
   return role?.id ?? null;
-}
-
-/** The next roll number of a section in a year, from the tenant's sequence for it. */
-async function nextRollNumber(
-  tx: DrizzleDB,
-  tenantId: string,
-  sectionId: string,
-  academicYearId: string,
-): Promise<string> {
-  const sequenceName = `roll_no:${sectionId}:${academicYearId}`;
-  await tx
-    .insert(tenantSequences)
-    .values({ tenantId, sequenceName, currentValue: 0n, formatTemplate: '{value:04d}' })
-    .onConflictDoNothing();
-  const result = await tx.execute<{ next_val: string; formatted: string }>(
-    sql`SELECT * FROM next_sequence_value(${tenantId}::uuid, ${sequenceName})`,
-  );
-  const row = result.rows[0] as { next_val: string; formatted: string };
-  return row.formatted || String(row.next_val);
 }

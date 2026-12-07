@@ -147,6 +147,32 @@ export const AcademicStatus = Object.fromEntries(ACADEMIC_STATUS_VALUES.map((v) 
 };
 
 /**
+ * The order in which a section's students are given roll numbers 1, 2, 3 …
+ *
+ * Consumed by:
+ *   - `apps/api-gateway` → `registerEnumType(RollNumberOrder)` + `@IsEnum(RollNumberOrder)`
+ *   - `apps/web` → the order choice of the "Give roll numbers" dialog
+ */
+export const ROLL_NUMBER_ORDER_VALUES = [
+  // First name, then last name, in the institute's first language
+  'NAME',
+  // Admission number, digits compared as numbers
+  'ADMISSION_NUMBER',
+  // Girls first, each group by name
+  'GIRLS_FIRST',
+  // Boys first, each group by name
+  'BOYS_FIRST',
+] as const;
+
+export type RollNumberOrder = (typeof ROLL_NUMBER_ORDER_VALUES)[number];
+export const RollNumberOrder = Object.fromEntries(ROLL_NUMBER_ORDER_VALUES.map((v) => [v, v])) as {
+  readonly [K in RollNumberOrder]: K;
+};
+
+/** A roll number as staff type it, after trimming: 1 to 10 letters and digits. */
+export const ROLL_NUMBER_PATTERN = /^[A-Za-z0-9]{1,10}$/;
+
+/**
  * How the student was admitted to the institute.
  *
  * RTE is intentionally NOT a value here — RTE status is an orthogonal

@@ -14,10 +14,13 @@ import { ERROR_STATUS, type ErrorCode } from './error-codes';
  */
 export class BusinessException extends HttpException {
   readonly code: ErrorCode;
+  /** Ids the client needs to explain the refusal; sent as GraphQL error extensions beside `code`. */
+  readonly details: Readonly<Record<string, string>>;
 
-  constructor(code: ErrorCode, message: string) {
+  constructor(code: ErrorCode, message: string, details: Readonly<Record<string, string>> = {}) {
     const status = ERROR_STATUS[code];
     super({ statusCode: status, error: code, message }, status);
     this.code = code;
+    this.details = details;
   }
 }

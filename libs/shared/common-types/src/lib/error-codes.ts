@@ -164,6 +164,10 @@ export const ErrorCode = {
   STUDENT_YEAR_HAS_RECORDS: 'STUDENT_YEAR_HAS_RECORDS',
   /** A selected year record is TRANSFERRED: only the transfer certificate flow sets that result */
   PROMOTION_DECISION_LOCKED: 'PROMOTION_DECISION_LOCKED',
+  /** Another live student of the section holds this roll number in that year (`holderStudentProfileId`) */
+  ROLL_NUMBER_TAKEN: 'ROLL_NUMBER_TAKEN',
+  /** The academic year is completing or archived: its placements and roll numbers are fixed */
+  ACADEMIC_YEAR_CLOSED: 'ACADEMIC_YEAR_CLOSED',
 
   // ── Student ────────────────────────────────────────────
   /** Cannot mark a student TRANSFERRED_OUT before issuing a Transfer Certificate */
@@ -656,6 +660,8 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   SECTION_NAME_DUPLICATE: HttpStatus.CONFLICT,
   HAS_ACTIVE_ENROLLMENTS: HttpStatus.UNPROCESSABLE_ENTITY,
   ADMISSION_NUMBER_TAKEN: HttpStatus.UNPROCESSABLE_ENTITY,
+  ROLL_NUMBER_TAKEN: HttpStatus.CONFLICT,
+  ACADEMIC_YEAR_CLOSED: HttpStatus.UNPROCESSABLE_ENTITY,
   ADMISSION_NUMBER_SERIES_EXHAUSTED: HttpStatus.UNPROCESSABLE_ENTITY,
   HAS_RECORDED_ASSESSMENTS: HttpStatus.UNPROCESSABLE_ENTITY,
   TC_REQUIRED_FOR_TRANSFER: HttpStatus.UNPROCESSABLE_ENTITY,

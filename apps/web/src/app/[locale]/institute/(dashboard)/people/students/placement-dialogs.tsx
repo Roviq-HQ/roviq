@@ -44,7 +44,7 @@ function useErrorMessage() {
 }
 
 /** Rule [QIGCL]: Dialog on desktop, bottom Sheet below 1024px. */
-function ResponsiveDialog({
+export function ResponsiveDialog({
   open,
   onOpenChange,
   title,

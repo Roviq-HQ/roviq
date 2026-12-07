@@ -8,6 +8,7 @@ import {
   type DrizzleDB,
   guardianProfilesLive,
   mkInstituteCtx,
+  numericTextOrder,
   sectionsLive,
   standardsLive,
   studentAcademicsLive,
@@ -34,7 +35,10 @@ import {
 } from 'drizzle-orm';
 import { alias, QueryBuilder } from 'drizzle-orm/pg-core';
 import { nameStartsWith } from '../../common/name-search';
-import { decodeCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
+import {
+  decodeOffsetCursor,
+  encodeOffsetCursor,
+} from '../../common/pagination/relay-pagination.model';
 import { loadUserDocumentFiles } from '../../files/user-document-files';
 import type { StudentFilterInput } from './dto/student-filter.input';
 import type { StudentStatisticsModel } from './models/student-statistics.model';
@@ -216,17 +220,10 @@ export class StudentReadRepository {
         )
       : eq(studentAcademicsLive.studentProfileId, studentProfilesLive.id);
 
-    // Cursor decode
-    let cursorCondition: ReturnType<typeof sql> | undefined;
-    if (filter.after) {
-      const decoded = decodeCursor(filter.after);
-      cursorCondition = sql`${studentProfilesLive.id} > ${decoded.id}`;
-    }
+    // The order may be on a column that is not unique, so the cursor is the row's position.
+    const offset = filter.after ? decodeOffsetCursor(filter.after) + 1 : 0;
 
-    const where = and(
-      ...(conditions.length > 0 ? conditions : []),
-      ...(cursorCondition ? [cursorCondition] : []),
-    );
+    const where = conditions.length > 0 ? and(...conditions) : undefined;
 
     // Whitelisted sort columns — prevents injection via orderBy string.
     const ORDER_COLUMNS = {
@@ -234,33 +231,36 @@ export class StudentReadRepository {
       admissionNumber: studentProfilesLive.admissionNumber,
       admissionDate: studentProfilesLive.admissionDate,
       academicStatus: studentProfilesLive.academicStatus,
+      rollNumber: studentAcademicsLive.rollNumber,
     } as const;
     type OrderKey = keyof typeof ORDER_COLUMNS;
-    let orderColumn: (typeof ORDER_COLUMNS)[OrderKey] = studentProfilesLive.createdAt;
+    let orderKey: OrderKey = 'createdAt';
     let orderDir: 'asc' | 'desc' = 'desc';
     if (filter.orderBy) {
       const [field, dir] = filter.orderBy.split(':');
       if (field && field in ORDER_COLUMNS) {
-        orderColumn = ORDER_COLUMNS[field as OrderKey];
+        orderKey = field as OrderKey;
       }
       if (dir === 'asc' || dir === 'desc') {
         orderDir = dir;
       }
     }
-    const orderExpr = orderDir === 'asc' ? asc(orderColumn) : desc(orderColumn);
+    // Roll numbers sort as the exam roster does: 2 before 10.
+    const orderExprs =
+      orderKey === 'rollNumber'
+        ? numericTextOrder(ORDER_COLUMNS.rollNumber, orderDir)
+        : [orderDir === 'asc' ? asc(ORDER_COLUMNS[orderKey]) : desc(ORDER_COLUMNS[orderKey])];
 
     // The primary guardian's name is a second join on the institute's profile copies.
     const guardianTenantProfiles = alias(tenantUserProfilesLive, 'guardian_tenant_user_profiles');
 
     return withTenant(this.db, ctx, async (tx) => {
-      // Count total (without cursor)
-      const countWhere = conditions.length > 0 ? and(...conditions) : undefined;
       const [{ total }] = await tx
         .select({ total: count() })
         .from(studentProfilesLive)
         .innerJoin(tenantUserProfilesLive, studentProfileJoin())
         .leftJoin(studentAcademicsLive, academicJoin)
-        .where(countWhere);
+        .where(where);
 
       // Fetch rows
       const rows = await tx
@@ -338,15 +338,16 @@ export class StudentReadRepository {
           ),
         )
         .where(where)
-        .orderBy(orderExpr, asc(studentProfilesLive.id))
-        .limit(limit + 1); // +1 for hasNextPage
+        .orderBy(...orderExprs, asc(studentProfilesLive.id))
+        .limit(limit + 1) // +1 for hasNextPage
+        .offset(offset);
 
       const hasNextPage = rows.length > limit;
       if (hasNextPage) rows.pop();
 
-      const edges = rows.map((row) => ({
+      const edges = rows.map((row, index) => ({
         node: row,
-        cursor: encodeCursor({ id: row.id }),
+        cursor: encodeOffsetCursor(row.id, offset + index),
       }));
 
       return {

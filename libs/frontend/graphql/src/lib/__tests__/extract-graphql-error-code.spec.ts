@@ -1,6 +1,10 @@
 import { CombinedGraphQLErrors, ServerError } from '@apollo/client/errors';
 import { describe, expect, it } from 'vitest';
-import { extractGraphQLErrorCode, isNetworkError } from '../extract-graphql-error';
+import {
+  extractGraphQLErrorCode,
+  extractGraphQLErrorDetail,
+  isNetworkError,
+} from '../extract-graphql-error';
 import { NetworkFetchError } from '../network-fetch';
 
 describe('extractGraphQLErrorCode', () => {
@@ -17,6 +21,31 @@ describe('extractGraphQLErrorCode', () => {
 
     expect(extractGraphQLErrorCode(error)).toBeNull();
     expect(extractGraphQLErrorCode(new Error('network'))).toBeNull();
+  });
+});
+
+describe('extractGraphQLErrorDetail', () => {
+  it('should return a string extension of the first error', () => {
+    const error = new CombinedGraphQLErrors({
+      errors: [
+        {
+          message: 'taken',
+          extensions: { code: 'ROLL_NUMBER_TAKEN', holderStudentProfileId: 'student-1' },
+        },
+      ],
+    });
+
+    expect(extractGraphQLErrorDetail(error, 'holderStudentProfileId')).toBe('student-1');
+  });
+
+  it('should return null for a missing or non-string extension and for other errors', () => {
+    const error = new CombinedGraphQLErrors({
+      errors: [{ message: 'taken', extensions: { code: 'ROLL_NUMBER_TAKEN', statusCode: 422 } }],
+    });
+
+    expect(extractGraphQLErrorDetail(error, 'holderStudentProfileId')).toBeNull();
+    expect(extractGraphQLErrorDetail(error, 'statusCode')).toBeNull();
+    expect(extractGraphQLErrorDetail(new Error('network'), 'code')).toBeNull();
   });
 });
 

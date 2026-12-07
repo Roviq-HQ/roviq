@@ -1,4 +1,12 @@
-import { BusinessException, ErrorCode, PromotionStatus } from '@roviq/common-types';
+import { subject } from '@casl/ability';
+import type { InstituteReadAccess } from '@roviq/casl';
+import {
+  AcademicYearStatus,
+  BusinessException,
+  ErrorCode,
+  PromotionStatus,
+  ROLL_NUMBER_PATTERN,
+} from '@roviq/common-types';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 /**
  * Student enrollment + section change service (ROV-154).
@@ -12,15 +20,27 @@ import { EventBusService } from '@roviq/event-bus';
 import { getRequestContext } from '@roviq/request-context';
 import type { ChangeStudentClassInput } from './dto/change-student-class.input';
 import type { EnrollStudentInput, UpdateStudentSectionInput } from './dto/enroll-student.input';
+import type {
+  RenumberSectionRollNumbersInput,
+  UpdateStudentRollNumberInput,
+} from './dto/roll-number.input';
 import type { SetPromotionDecisionsInput } from './dto/set-promotion-decisions.input';
 import { StudentAcademicRepository } from './repositories/student-academic.repository';
 import type {
   ClassLookupFailure,
   PreviousYearResultRecord,
   PreviousYearResultUpdate,
+  RollNumberRules,
   SectionStrengthChange,
+  StudentAcademicHistoryRecord,
 } from './repositories/types';
 import { capacityOverrideReason, emitSectionCapacityWarning } from './section-norms';
+
+/** Roll numbers change only in the year being run or prepared; a closing year's are fixed. */
+const ROLL_NUMBER_YEAR_STATUSES: ReadonlySet<AcademicYearStatus> = new Set([
+  AcademicYearStatus.PLANNING,
+  AcademicYearStatus.ACTIVE,
+]);
 
 @Injectable()
 export class StudentAcademicService {
@@ -276,6 +296,109 @@ export class StudentAcademicService {
     }
   }
 
+  // ── ROLL NUMBERS ──────────────────────────────────────────
+
+  /** Numbers the section's ENROLLED students 1, 2, 3 …; returns how many were numbered. */
+  async renumberSection(
+    input: RenumberSectionRollNumbersInput,
+    access: InstituteReadAccess,
+  ): Promise<number> {
+    const tenantId = this.getTenantId();
+    const actorId = this.getUserId();
+
+    const result = await this.repository.renumberSection(
+      tenantId,
+      { ...input, actorId },
+      this.rollNumberRules(access),
+    );
+    switch (result.kind) {
+      case 'year_not_found':
+        throw new BusinessException(ErrorCode.ACADEMIC_YEAR_NOT_FOUND, 'Academic year not found');
+      case 'section_not_found':
+        throw new BusinessException(ErrorCode.SECTION_NOT_FOUND, 'Section not found');
+      case 'taken':
+        throw new BusinessException(
+          ErrorCode.ROLL_NUMBER_TAKEN,
+          'A roll number in this section was given meanwhile; nothing was renumbered',
+        );
+      case 'ok':
+        this.logger.log(
+          `Section ${input.sectionId} renumbered (${input.order}): ${result.numbered} students`,
+        );
+        return result.numbered;
+    }
+  }
+
+  async updateRollNumber(
+    input: UpdateStudentRollNumberInput,
+    access: InstituteReadAccess,
+  ): Promise<StudentAcademicHistoryRecord> {
+    const tenantId = this.getTenantId();
+    const actorId = this.getUserId();
+    const rollNumber = parseRollNumber(input.rollNumber ?? null);
+
+    const result = await this.repository.updateRollNumber(
+      tenantId,
+      {
+        studentAcademicId: input.studentAcademicId,
+        rollNumber,
+        version: input.version,
+        actorId,
+      },
+      this.rollNumberRules(access),
+    );
+    switch (result.kind) {
+      case 'not_found':
+        return this.throwAcademicNotFound();
+      case 'version_mismatch':
+        throw new BusinessException(
+          ErrorCode.CONCURRENT_MODIFICATION,
+          'The year record was changed meanwhile; reload it and try again',
+        );
+      case 'taken':
+        throw new BusinessException(
+          ErrorCode.ROLL_NUMBER_TAKEN,
+          `Roll number ${rollNumber} is held by another student of the section`,
+          result.holderStudentProfileId
+            ? { holderStudentProfileId: result.holderStudentProfileId }
+            : {},
+        );
+      case 'ok':
+        return result.record;
+    }
+  }
+
+  /** Who may change numbers in a section: the caller's row condition, then the year. */
+  private rollNumberRules(access: InstituteReadAccess): RollNumberRules {
+    return {
+      assertMayChange: (place) => {
+        const record = subject('Student', {
+          tenantId: access.user.tenantId,
+          sectionId: place.sectionId,
+          standardId: place.standardId,
+          academicYearId: place.academicYearId,
+          ...(place.student && {
+            id: place.student.id,
+            userId: place.student.userId,
+            membershipId: place.student.membershipId,
+          }),
+        });
+        if (!access.ability.can('update', record)) {
+          throw new BusinessException(
+            ErrorCode.FORBIDDEN,
+            "Not allowed to change this section's roll numbers",
+          );
+        }
+        if (!ROLL_NUMBER_YEAR_STATUSES.has(place.academicYearStatus)) {
+          throw new BusinessException(
+            ErrorCode.ACADEMIC_YEAR_CLOSED,
+            'Roll numbers can change only in the active or a planned academic year',
+          );
+        }
+      },
+    };
+  }
+
   // ── PRIVATE HELPERS ───────────────────────────────────────
 
   private throwAcademicNotFound(): never {
@@ -303,4 +426,17 @@ export class StudentAcademicService {
       strength,
     );
   }
+}
+
+/** Trimmed; blank removes the number. */
+function parseRollNumber(raw: string | null): string | null {
+  const value = raw?.trim() ?? '';
+  if (value === '') return null;
+  if (!ROLL_NUMBER_PATTERN.test(value)) {
+    throw new BusinessException(
+      ErrorCode.VALIDATION_FAILED,
+      'A roll number is 1 to 10 letters and digits',
+    );
+  }
+  return value;
 }

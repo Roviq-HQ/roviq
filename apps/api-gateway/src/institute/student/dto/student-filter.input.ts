@@ -91,7 +91,11 @@ export class StudentFilterInput {
    * Sort directive. Accepts `field:direction`, e.g. `admissionNumber:asc`,
    * `createdAt:desc`. Whitelisted columns only — see student.service list().
    */
-  @Field({ nullable: true, description: 'Sort directive (e.g. admissionNumber:asc)' })
+  @Field({
+    nullable: true,
+    description:
+      'Sort directive `field:asc|desc` on createdAt, admissionNumber, admissionDate, academicStatus or rollNumber (digit-only roll numbers compared as numbers, students without one last).',
+  })
   @IsOptional()
   @IsString()
   orderBy?: string;

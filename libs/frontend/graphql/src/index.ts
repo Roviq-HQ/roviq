@@ -10,6 +10,7 @@ export { type ApolloClientConfig, createApolloCache, createApolloClient } from '
 export {
   extractGraphQLError,
   extractGraphQLErrorCode,
+  extractGraphQLErrorDetail,
   isNetworkError,
 } from './lib/extract-graphql-error';
 export {

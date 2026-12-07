@@ -1,0 +1,78 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9aa7c0e4-b293-47aa-8bdd-2d211f809a69",
+  "prevIds": ["16682f63-7a66-4917-9924-ddca7d5180cc"],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "student_academics",
+        "uq_student_academics_section_roll"
+      ],
+      "writes": [
+        "s|idx|public.uq_student_academics_section_roll",
+        "n|idx|public.uq_student_academics_section_roll",
+        "e|idx|public.uq_student_academics_section_roll",
+        "n|rel|public.uq_student_academics_section_roll"
+      ],
+      "reads": [
+        "n|tbl|public.student_academics",
+        "n|sch|public",
+        "n|col|public.student_academics.tenant_id",
+        "n|col|public.student_academics.academic_year_id",
+        "n|col|public.student_academics.section_id",
+        "n|col|public.student_academics.roll_number"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "student_academics",
+        "name": "uq_student_academics_section_roll",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "tenant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "academic_year_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "section_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "roll_number",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" IS NULL AND \"roll_number\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

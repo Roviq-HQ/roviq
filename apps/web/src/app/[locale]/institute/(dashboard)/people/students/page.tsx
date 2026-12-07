@@ -60,6 +60,7 @@ import {
   ClipboardCheck,
   Download,
   GraduationCap,
+  ListOrdered,
   MoveRight,
   Plus,
   Search,
@@ -83,6 +84,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { useMediaQuery } from '../../../../../../hooks/use-media-query';
 import { PersonNameLink } from '../person-detail-dialog';
+import { GiveRollNumbersDialog } from './give-roll-numbers-dialog';
 import { EnrolStudentDialog } from './placement-dialogs';
 import {
   type SectionPickerNode,
@@ -150,6 +152,7 @@ const SORTABLE_COLUMNS = [
   'admissionDate',
   'academicStatus',
   'createdAt',
+  'rollNumber',
 ] as const;
 type SortableColumn = (typeof SORTABLE_COLUMNS)[number];
 
@@ -519,6 +522,15 @@ export default function StudentsPage() {
   const effectiveYearId = filters.academicYearId ?? activeYear?.id ?? null;
   const effectiveYearLabel = academicYears.find((y) => y.id === effectiveYearId)?.label ?? '';
   const notPlaced = filters.notPlaced === true;
+  // Roll numbers are per section: shown, sortable and given only once a class and section are chosen.
+  const rollSection = React.useMemo(
+    () =>
+      !notPlaced && filters.standardId && filters.sectionId && effectiveYearId
+        ? { sectionId: filters.sectionId, academicYearId: effectiveYearId }
+        : null,
+    [notPlaced, filters.standardId, filters.sectionId, effectiveYearId],
+  );
+  const [giveRollNumbersOpen, setGiveRollNumbersOpen] = React.useState(false);
 
   const queryFilter = React.useMemo<StudentListFilter>(() => {
     const f: StudentListFilter = { first: filters.size };
@@ -555,6 +567,14 @@ export default function StudentsPage() {
   const standardsList = standardsData?.standards ?? [];
   const { data: filterSectionsData } = useSectionsForStandard(filters.standardId);
   const filterSections = filterSectionsData?.sections ?? [];
+  const rollSectionStandard = standardsList.find((s) => s.id === filters.standardId);
+  const rollSectionRow = filterSections.find((s) => s.id === filters.sectionId);
+  const rollSectionLabel = [
+    resolveI18n(rollSectionStandard?.name),
+    rollSectionRow ? (rollSectionRow.displayLabel ?? resolveI18n(rollSectionRow.name)) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   // ── Sort state (derived from filters.orderBy) ───────────────────────────
   const sort = React.useMemo(() => parseSortDirective(filters.orderBy), [filters.orderBy]);
@@ -750,6 +770,28 @@ export default function StudentsPage() {
           </span>
         ),
       },
+      ...(rollSection
+        ? [
+            {
+              accessorKey: 'rollNumber',
+              header: () => (
+                <SortableHeader
+                  column="rollNumber"
+                  label={t('columns.rollNumber')}
+                  testId={testIds.instituteStudents.sortRollNumberBtn}
+                />
+              ),
+              cell: ({ row }) => (
+                <span
+                  className="tabular-nums text-sm"
+                  data-testid={testIds.instituteStudents.rollNumberCell(row.original.id)}
+                >
+                  {row.original.rollNumber ?? '—'}
+                </span>
+              ),
+            } satisfies ColumnDef<StudentListNode>,
+          ]
+        : []),
       {
         accessorKey: 'firstName',
         header: t('columns.name'),
@@ -889,6 +931,7 @@ export default function StudentsPage() {
     ],
     [
       notPlaced,
+      rollSection,
       t,
       fullName,
       guardianName,
@@ -1002,6 +1045,19 @@ export default function StudentsPage() {
                         : t('export.buttonAll')}
                   </Button>
                   <DeletedRecordsButton kind="student" />
+                  {rollSection && (
+                    <Can I="update" a="Student">
+                      <Button
+                        variant="outline"
+                        onClick={() => setGiveRollNumbersOpen(true)}
+                        title={t('rollNumbers.giveButtonHint')}
+                        data-testid={testIds.instituteStudents.giveRollNumbersBtn}
+                      >
+                        <ListOrdered aria-hidden="true" className="size-4" />
+                        {t('rollNumbers.giveButton')}
+                      </Button>
+                    </Can>
+                  )}
                   <Can I="create" a="Student">
                     <Button
                       variant="outline"
@@ -1059,6 +1115,16 @@ export default function StudentsPage() {
                 academicYearId={effectiveYearId}
                 yearLabel={effectiveYearLabel}
                 onSuccess={() => refetch()}
+              />
+            )}
+
+            {rollSection && (
+              <GiveRollNumbersDialog
+                open={giveRollNumbersOpen}
+                onOpenChange={setGiveRollNumbersOpen}
+                sectionId={rollSection.sectionId}
+                academicYearId={rollSection.academicYearId}
+                sectionLabel={rollSectionLabel}
               />
             )}
 

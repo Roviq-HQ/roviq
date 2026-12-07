@@ -178,7 +178,7 @@ describe('bulk import insertBatch: one transaction per row (ROV-275)', () => {
     expect(after.copies).toHaveLength(before.copies.length + 2);
     expect(after.profiles).toHaveLength(before.profiles.length + 2);
     // Roll numbers come from the same transaction: the failed row used none.
-    expect(after.academics.map((a) => a.rollNumber).sort()).toEqual(['0001', '0002']);
+    expect(after.academics.map((a) => a.rollNumber).sort()).toEqual(['1', '2']);
     expect(after.academics.every((a) => a.sectionId === liveSectionId)).toBe(true);
   });
 

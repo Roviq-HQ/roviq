@@ -120,7 +120,8 @@
     "primaryGuardian": "Primary Guardian",
     "standard": "Class",
     "section": "Section",
-    "notAssigned": "Not assigned"
+    "notAssigned": "Not assigned",
+    "rollNumber": "Roll No."
   },
   "academicStatuses": {
     "ENROLLED": "Enrolled",
@@ -538,5 +539,77 @@
     "removeConfirm": "Remove",
     "removing": "Removing…",
     "removeSuccess": "Removed from {year}"
+  },
+  "rollNumbers": {
+    "giveButton": "Give roll numbers",
+    "giveButtonHint": "Number this section's students 1, 2, 3 … in the order you choose",
+    "dialogTitle": "Give roll numbers to {section}",
+    "dialogDescription": "Every enrolled student of the section gets a number, starting at 1, in the order you choose.",
+    "orderLabel": "Order",
+    "orders": {
+      "NAME": "By name (A to Z)",
+      "ADMISSION_NUMBER": "By admission number",
+      "GIRLS_FIRST": "Girls first, then boys, each by name",
+      "BOYS_FIRST": "Boys first, then girls, each by name"
+    },
+    "counting": "Counting the students…",
+    "count": "{count, plural, =0 {No student of this section is enrolled, so nobody gets a number.} one {# enrolled student gets a number.} other {# enrolled students get numbers 1 to #.}}",
+    "replaces": "The section's present roll numbers are replaced. Students who are not enrolled lose their number. A student moved into the section later, or added by import, gets the next number.",
+    "confirm": "Give roll numbers",
+    "saving": "Giving numbers…",
+    "cancel": "Cancel",
+    "success": "{count, plural, =0 {No student of {section} was numbered.} one {# student of {section} has a roll number.} other {# students of {section} have roll numbers 1 to #.}}",
+    "errors": {
+      "ROLL_NUMBER_TAKEN": {
+        "title": "Roll numbers of {section} were not changed",
+        "body": "Someone gave a roll number in this section at the same moment, so no number was changed. Close this window, check the list, and give the numbers again. The list shows the new numbers once it works."
+      },
+      "ACADEMIC_YEAR_CLOSED": {
+        "title": "{section} belongs to a closed academic year",
+        "body": "Roll numbers change only in the active year or a year being planned; this one is completing or archived, so nothing was changed. Choose the active year in the year filter, or open Academic years to check the year's status."
+      },
+      "FORBIDDEN": {
+        "title": "You cannot give roll numbers in {section}",
+        "body": "Your role may change students only in its own sections, so nothing was changed. Ask the institute admin to give the numbers, or to give your role this section."
+      },
+      "SECTION_NOT_FOUND": {
+        "title": "{section} is no longer in this academic year",
+        "body": "The section was deleted or moved meanwhile, so nothing was changed. Reload the page and choose the class and section again."
+      },
+      "UNKNOWN": {
+        "title": "Roll numbers of {section} were not changed",
+        "body": "Something went wrong on our side and nothing was changed. Try again in a minute; if it keeps failing, tell the institute admin. The list shows the new numbers once it works."
+      }
+    },
+    "field": {
+      "label": "Roll number",
+      "description": "1 to 10 letters and digits. Leave empty to remove the number.",
+      "invalid": "Use 1 to 10 letters and digits, without spaces or symbols.",
+      "taken": "Roll number {rollNumber} is already given to another student of this section in this year, so it was not saved.",
+      "holderPrefix": "It belongs to",
+      "holderFallback": "another student",
+      "holderSteps": "Type a different number, or open that student and change their number first.",
+      "save": "Save roll number",
+      "saved": "Roll number {rollNumber} saved",
+      "removed": "Roll number removed",
+      "errors": {
+        "ACADEMIC_YEAR_CLOSED": {
+          "title": "The roll number of this closed year cannot change",
+          "body": "This academic year is completing or archived, so its roll numbers are fixed and nothing was saved. Roll numbers can change only in the active year or a year being planned."
+        },
+        "CONCURRENT_MODIFICATION": {
+          "title": "This year record changed while you were typing",
+          "body": "Someone else changed the student's class, section or roll number, so nothing was saved. Reload the page to see the latest record, then type the number again."
+        },
+        "FORBIDDEN": {
+          "title": "You cannot change this student's roll number",
+          "body": "Your role may change students only in its own sections, so nothing was saved. Ask the institute admin to change the number."
+        },
+        "UNKNOWN": {
+          "title": "The roll number was not saved",
+          "body": "Something went wrong on our side and nothing was saved. Try again in a minute; if it keeps failing, tell the institute admin. The field shows the saved number once it works."
+        }
+      }
+    }
   }
 }

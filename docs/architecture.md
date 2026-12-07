@@ -278,7 +278,7 @@ TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and C
 
 ### Error Handling (ROV-83)
 
-Every GraphQL error reaches the client as `{ message, extensions: { code, statusCode } }` — nothing else. No `originalError`; a `stacktrace` only when `NODE_ENV=development`.
+Every GraphQL error reaches the client as `{ message, extensions: { code, statusCode } }` — nothing else, except the string `details` a `BusinessException` names in its third argument (`ROLL_NUMBER_TAKEN` carries `holderStudentProfileId`), which are copied into `extensions` and cannot replace `code` or `statusCode`. The frontend reads one with `extractGraphQLErrorDetail(error, key)` from `@roviq/graphql`. No `originalError`; a `stacktrace` only when `NODE_ENV=development`.
 
 - **Codes** live in `ErrorCode` (`libs/shared/common-types/src/lib/error-codes.ts`); `ERROR_STATUS` maps each to one HTTP status. Throw `new BusinessException(ErrorCode.X, message)`. The message is English and for logs/developers — the frontend translates the code.
 - **`GraphqlExceptionFilter`** (`apps/api-gateway/src/common/filters/`, registered as `APP_FILTER`) converts whatever a guard, pipe, interceptor or resolver throws into that shape, on HTTP and graphql-ws alike. Non-GraphQL routes keep Nest's default HTTP error body.
