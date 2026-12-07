@@ -17,6 +17,7 @@ import {
   type TestInstitute,
   type TestReseller,
 } from '@roviq/testing/integration';
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
 import { AppModule } from '../../app/app.module';
@@ -117,4 +118,74 @@ describe('audit log pages (integration)', () => {
       expect(pages.map((page) => page.totalCount)).toEqual([5, 5, 5]);
     },
   );
+
+  it.each(operations)(
+    '%s pages entries written in the same millisecond and at the same instant',
+    async (operation) => {
+      const sameMsEntity = randomUUID();
+      // Ids sorted, so the order on created_at, then id, is not the order of the ids alone.
+      const [a, b, c, d] = Array.from({ length: 4 }, () => randomUUID()).sort();
+      // This month's partition exists; all four fall in one millisecond of it.
+      const at = (micros: number) =>
+        sql`date_trunc('second', now()) + ${micros}::int * interval '1 microsecond'`;
+      const rows = [
+        { id: a, createdAt: at(123900) },
+        { id: b, createdAt: at(123100) },
+        { id: c, createdAt: at(123500) },
+        { id: d, createdAt: at(123500) },
+      ];
+      await withAdmin(result.db, mkAdminCtx('test:audit-paging'), (tx) =>
+        tx.insert(auditLogs).values(
+          rows.map(({ id, createdAt }) => ({
+            id,
+            scope: 'institute',
+            tenantId: institute.tenantId,
+            userId: institute.userId,
+            actorId: institute.userId,
+            action: 'updateStudent',
+            actionType: 'UPDATE',
+            entityType: 'Student',
+            entityId: sameMsEntity,
+            correlationId: randomUUID(),
+            source: 'GATEWAY',
+            createdAt,
+          })),
+        ),
+      );
+
+      const seen: string[] = [];
+      let after: string | null = null;
+      for (let pageNo = 0; pageNo < 6; pageNo++) {
+        const res: { data?: Record<string, Connection> | null; errors?: readonly unknown[] } =
+          await gqlRequest<Record<string, Connection>>(result.httpServer, {
+            query: `query ($filter: AuditLogFilterInput, $after: String) {
+            ${operation}(filter: $filter, first: 1, after: $after) {
+              totalCount
+              pageInfo { hasNextPage endCursor }
+              edges { node { id } }
+            }
+          }`,
+            variables: { filter: { entityId: sameMsEntity }, after },
+            token: tokens[operation](),
+          });
+        expect(res.errors).toBeUndefined();
+        const page = res.data?.[operation];
+        assert(page);
+        seen.push(...page.edges.map((edge) => edge.node.id));
+        if (!page.pageInfo.hasNextPage) break;
+        after = page.pageInfo.endCursor;
+      }
+
+      expect(seen).toEqual([a, d, c, b]);
+    },
+  );
+
+  it('refuses a cursor of another shape', async () => {
+    const res = await gqlRequest(result.httpServer, {
+      query: `query ($after: String) { auditLogs(first: 1, after: $after) { totalCount } }`,
+      variables: { after: Buffer.from(JSON.stringify({ id: randomUUID() })).toString('base64url') },
+      token: tokens.auditLogs(),
+    });
+    expect(res.errors?.[0]?.extensions?.code).toBe('VALIDATION_FAILED');
+  });
 });

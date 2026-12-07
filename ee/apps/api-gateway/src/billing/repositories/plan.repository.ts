@@ -13,7 +13,8 @@ import {
 import { PlanStatus } from '@roviq/ee-billing-types';
 import { plans, plansLive, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, count, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm';
+import { olderThanRow } from './older-than-row';
 import { PLAN_COLUMNS, usedPlan } from './plan-usage';
 
 // The service checks the code first; only a second create running at once gets here.
@@ -82,18 +83,8 @@ export class PlanRepository {
       if (params.deleted === 'none') conditions.push(isNull(plans.deletedAt));
       if (params.deleted === 'only') conditions.push(isNotNull(plans.deletedAt));
 
-      if (params.after) {
-        const [cursor] = await tx
-          .select({ createdAt: plans.createdAt, id: plans.id })
-          .from(plans) // allow-base-read: the cursor may be a deleted plan of the trash view
-          .where(eq(plans.id, params.after))
-          .limit(1);
-        if (cursor) {
-          conditions.push(
-            sql`(${plans.createdAt}, ${plans.id}) < (${cursor.createdAt}, ${cursor.id})`,
-          );
-        }
-      }
+      // The base table: a cursor may be a deleted plan of the trash view.
+      if (params.after) conditions.push(await olderThanRow(tx, plans, params.after));
 
       const where = and(...conditions);
       const items = await tx

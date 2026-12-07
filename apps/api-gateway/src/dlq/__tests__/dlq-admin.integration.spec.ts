@@ -110,9 +110,23 @@ describe('DLQ admin reader (integration)', () => {
     expect(page1.pageInfo.hasPreviousPage).toBe(false);
 
     const page2 = await list({ originStream, first: 1, after: page1.pageInfo.endCursor });
+    expect(page2.totalCount).toBe(2);
     expect(page2.edges.map((e) => e.node.id)).toEqual([ids[0]]);
     expect(page2.pageInfo.hasNextPage).toBe(false);
     expect(page2.pageInfo.hasPreviousPage).toBe(true);
+  });
+
+  it.each([
+    ['not base64 JSON', 'not-a-cursor'],
+    ['a cursor without an id', Buffer.from('{}').toString('base64url')],
+    ['an id that is not a uuid', Buffer.from('{"id":"x"}').toString('base64url')],
+  ])('should refuse %s as a cursor', async (_, after) => {
+    const res = await gqlRequest<ListResult>(result.httpServer, {
+      query: LIST,
+      token,
+      variables: { filter: { originStream, first: 1, after } },
+    });
+    expect(res.errors?.[0]?.extensions?.code).toBe('VALIDATION_FAILED');
   });
 
   it("should name each message's institute, and none for a deleted institute or no institute (ROV-360)", async () => {

@@ -39,7 +39,11 @@ import {
   sql,
 } from 'drizzle-orm';
 import { toPrefixTsQuery } from '../../../common/name-search';
-import { decodeCursor, encodeCursor } from '../../../common/pagination/relay-pagination.model';
+import {
+  cursorTimestamp,
+  decodeCreatedAtCursor,
+  encodeCursor,
+} from '../../../common/pagination/relay-pagination.model';
 import { fileLiveColumns } from '../../../files/repositories/file-columns';
 import type { FileRecord } from '../../../files/repositories/types';
 import { loadUserDocumentFiles } from '../../../files/user-document-files';
@@ -57,8 +61,7 @@ import type {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Postgres text form keeps microseconds; a JS Date would round them away and skip rows. */
-const createdAtText = sql<string>`${usersLive.createdAt}::text`;
+const createdAtText = cursorTimestamp(usersLive.createdAt);
 
 @Injectable()
 export class AdminUserDrizzleRepository extends AdminUserRepository {
@@ -239,16 +242,12 @@ export class AdminUserDrizzleRepository extends AdminUserRepository {
       ];
       const where = and(...filters);
 
-      let pageWhere = where;
-      if (query.after) {
-        const cursor = decodeCursor(query.after);
-        if (typeof cursor.createdAt === 'string' && typeof cursor.id === 'string') {
-          pageWhere = and(
-            where,
-            sql`(${usersLive.createdAt}, ${usersLive.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`,
-          );
-        }
-      }
+      const cursor = query.after ? decodeCreatedAtCursor(query.after) : undefined;
+      const pageWhere = and(
+        where,
+        cursor &&
+          sql`(${usersLive.createdAt}, ${usersLive.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`,
+      );
 
       const [totalRows, rows] = await Promise.all([
         tx

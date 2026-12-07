@@ -2,6 +2,8 @@ import type { ResellerStatus, ResellerSystemRoleName, ResellerTier } from '@rovi
 import type { resellerMemberships, resellers, roles, userProfiles, users } from '@roviq/database';
 
 export type ResellerRecord = typeof resellers.$inferSelect;
+/** A row of the list with its cursor (`withCreatedAtCursor`). */
+export type ResellerListRecord = ResellerRecord & { cursor: string };
 export type ResellerPatch = Partial<typeof resellers.$inferInsert>;
 export type ResellerSystemRoleIds = Record<ResellerSystemRoleName, string>;
 

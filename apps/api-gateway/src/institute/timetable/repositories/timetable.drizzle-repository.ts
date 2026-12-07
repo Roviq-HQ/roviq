@@ -399,7 +399,8 @@ export class TimetableDrizzleRepository extends TimetableRepository {
         .select(timetableLiveColumns)
         .from(timetablesLive)
         .where(where)
-        .orderBy(desc(timetablesLive.createdAt))
+        // Rows made in one transaction share created_at; id keeps each on one page.
+        .orderBy(desc(timetablesLive.createdAt), desc(timetablesLive.id))
         .limit(query.perPage)
         .offset((query.page - 1) * query.perPage)) as TimetableRecord[];
 

@@ -465,6 +465,20 @@ describe('Admin user queries (integration)', () => {
     ]).toEqual([instituteB.userId, instituteA.userId]);
   });
 
+  it.each([
+    ['not base64 JSON', 'not-a-cursor'],
+    ['an id-only cursor', Buffer.from(JSON.stringify({ id: randomUUID() })).toString('base64url')],
+    [
+      'a date that does not exist',
+      Buffer.from(
+        JSON.stringify({ createdAt: '2026-02-30T00:00:00.000000Z', id: randomUUID() }),
+      ).toString('base64url'),
+    ],
+  ])('refuses %s as a cursor', async (_, after) => {
+    const res = await gql<ListResult>(LIST_USERS, { filter: { first: 1, after } });
+    expect(res.errors?.[0]?.extensions?.code).toBe('VALIDATION_FAILED');
+  });
+
   it('pages through users created in one transaction (identical microsecond timestamps)', async () => {
     const prefix = `twin_${run}_`;
     const twins = await withAdmin(result.db, mkAdminCtx('test:admin-user'), (tx) =>

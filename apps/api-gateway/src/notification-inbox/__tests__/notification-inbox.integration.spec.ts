@@ -753,6 +753,59 @@ describe('Notification inbox (integration)', () => {
       expect(none.data?.adminNotificationDeliveries.totalCount).toBe(0);
     });
 
+    it('pages newest first, each row once, with the same total on every page', async () => {
+      const type = `PAGING_${randomUUID()}`;
+      const rows = await admin((tx) =>
+        tx
+          .insert(notificationDeliveries)
+          .values(
+            [1, 2, 3].map(() => ({
+              scope: 'platform',
+              recipientUserId: SEED_IDS.USER_ADMIN,
+              type,
+              channel: 'EMAIL' as const,
+              provider: 'log',
+              status: 'SENT' as const,
+            })),
+          )
+          .returning({ id: notificationDeliveries.id }),
+      );
+      interface Page {
+        totalCount: number;
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        edges: { node: { id: string } }[];
+      }
+      const pages: Page[] = [];
+      let after: string | null = null;
+      do {
+        const response: GqlResponse<{ adminNotificationDeliveries: Page }> = await gql<{
+          adminNotificationDeliveries: Page;
+        }>(
+          `query($filter: NotificationDeliveryFilterInput, $after: String) {
+            adminNotificationDeliveries(filter: $filter, first: 2, after: $after) {
+              totalCount
+              pageInfo { hasNextPage endCursor }
+              edges { node { id } }
+            }
+          }`,
+          platformToken,
+          { filter: { type }, after },
+        );
+        const page = response.data?.adminNotificationDeliveries;
+        assert(page);
+        pages.push(page);
+        after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+      } while (after && pages.length < 4);
+
+      expect(pages.flatMap((page) => page.edges.map((edge) => edge.node.id))).toEqual(
+        rows
+          .map((row) => row.id)
+          .sort()
+          .reverse(),
+      );
+      expect(pages.map((page) => page.totalCount)).toEqual([3, 3]);
+    });
+
     it.each([
       ['an institute', () => tokenX],
       ['a reseller', () => tokenReseller],
