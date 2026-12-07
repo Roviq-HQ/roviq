@@ -12,6 +12,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import messagesEn from '../../../../../../../../messages/en/staff.json';
+import { parseCsv } from '../../../../../../../__test-utils__/parse-csv';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 
 // ── next/navigation mocks ─────────────────────────────────
@@ -42,6 +43,12 @@ vi.mock('nuqs', () => ({
   parseAsString: { withDefault: () => ({}) },
   parseAsInteger: { withDefault: () => ({}) },
   parseAsBoolean: { withDefault: () => ({}) },
+}));
+
+const downloadCsv = vi.hoisted(() => vi.fn());
+vi.mock('@web/lib/csv', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@web/lib/csv')>()),
+  downloadCsv,
 }));
 
 // ── use-staff hook mock ──────────────────────────────────
@@ -124,6 +131,7 @@ describe('StaffPage (component)', () => {
 
     afterEach(() => {
       listed.staff = [];
+      downloadCsv.mockClear();
     });
 
     it('shows the role of a staff member in words, not as its key', () => {
@@ -168,6 +176,30 @@ describe('StaffPage (component)', () => {
       await userEvent.click(screen.getByTestId(instituteStaff.cardSelectAll));
       expect(screen.getByTestId(instituteStaff.cardSelect('s2'))).toBeChecked();
       expect(screen.getByTestId(instituteStaff.bulkBar)).toHaveTextContent('2');
+    });
+
+    it('exports employment type and class teacher in the words the list shows', async () => {
+      listed.staff = [
+        makeStaff(),
+        makeStaff({ id: 's2', employmentType: 'PART_TIME', isClassTeacher: true }),
+        makeStaff({ id: 's3', employmentType: null }),
+      ];
+      renderPage();
+
+      await userEvent.click(
+        screen.getAllByRole('button', { name: messagesEn.export.buttonAll })[0],
+      );
+
+      expect(downloadCsv).toHaveBeenCalledOnce();
+      const [header, ...rows] = parseCsv(downloadCsv.mock.calls[0][1] as string);
+      const columns = [messagesEn.columns.employmentType, messagesEn.columns.isClassTeacher];
+      const at = (column: string) => header.indexOf(column);
+      expect(columns.map(at)).not.toContain(-1);
+      expect(rows.map((row) => columns.map((column) => row[at(column)]))).toEqual([
+        [messagesEn.employmentTypes.REGULAR, messagesEn.classTeacher.no],
+        [messagesEn.employmentTypes.PART_TIME, messagesEn.classTeacher.yes],
+        ['', messagesEn.classTeacher.no],
+      ]);
     });
   });
 });

@@ -303,8 +303,8 @@ export default function StaffPage() {
           fullName(s),
           s.designation ?? '',
           s.department ?? '',
-          s.employmentType ?? '',
-          s.isClassTeacher ? 'Yes' : 'No',
+          s.employmentType ? t(`employmentTypes.${s.employmentType}`) : '',
+          s.isClassTeacher ? t('classTeacher.yes') : t('classTeacher.no'),
         ]),
       );
       downloadCsv(`staff-${new Date().toISOString().slice(0, 10)}.csv`, csv);
