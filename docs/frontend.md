@@ -269,10 +269,11 @@ shadcn/ui components + layout shell. Key exports:
 Client-side auth state management:
 
 - `AuthProvider` / `useAuth()` — login, logout, refresh, selectInstitute, switchInstitute
-- `ProtectedRoute` — redirects unauthenticated users to login, or to `/select-institute` when institute selection pending
+- `ProtectedRoute` — sends a person who is not signed in, including one who has not chosen an institute yet, to login with a `returnUrl`; withholds every page from an account that must change its password
 - `LoginForm` / `ReAuthForm` / `PasswordChangeForm` / `PasskeyManager` — built on the `@roviq/ui` form kit (`useAppForm` + `@tanstack/react-form`) with Zod validation. See [forms.md](guides/forms.md) for the kit API.
 - `tokenStorage` — sessionStorage (access token, platform token) + localStorage (refresh token, user, memberships)
-- `needsInstituteSelection` / `memberships` — state for multi-institute picker flow
+- `needsInstituteSelection` / `memberships` / `cancelInstituteSelection()` — a sign-in waiting for the person to choose an institute. The selection token stays in memory only, so a reload drops it and shows the login form; the memberships are stored once an institute is chosen, for the institute switcher
+- `InstituteChoiceList` — the institutes of a person as rows (logo or initial, name, role), with the spinner of the one being opened, an error alert and an empty state; used by the institute login dialog (`apps/web/src/components/auth/institute-choice-dialog.tsx`) and by `ReAuthForm`
 
 ### @roviq/graphql
 
@@ -309,7 +310,7 @@ apps/<app>/messages/
 │   ├── nav.json       # Sidebar navigation labels
 │   ├── auth.json      # Login/logout, user menu
 │   ├── dashboard.json # Dashboard page content
-│   ├── selectOrg.json # Institute picker page
+│   ├── selectInstitute.json # Institute choice dialog on the institute login page
 │   └── locale.json    # Language names (for switcher)
 └── hi/
     └── ... (same structure)
@@ -329,7 +330,7 @@ apps/<app>/messages/
 
 1. User visits `/login` — sees username + password fields (no institute ID)
 2. **Single institute:** auto-redirected to `/dashboard`
-3. **Multi institute:** redirected to `/select-institute` — picks an institute → `/dashboard`
+3. **Multi institute:** a dialog on `/login` lists the institutes; choosing one opens the sanitized `returnUrl`, else `/dashboard`. Closing it drops the unfinished sign-in and leaves the typed username in the form; a reload does the same. Passkey sign-in opens the same dialog
 4. **Institute switching:** topbar dropdown calls `switchInstitute()` — swaps tokens without re-login
 
 ## Styling

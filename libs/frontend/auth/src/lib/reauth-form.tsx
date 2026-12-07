@@ -8,7 +8,8 @@ import { z } from 'zod';
 import { type ReAuthOutcome, useAuth } from './auth-context';
 import { presentAuthError } from './auth-error-feedback';
 import { type AuthErrorLabels, isPasskeySupported } from './error-utils';
-import type { MembershipInfo } from './types';
+import { InstituteChoiceList } from './institute-choice-list';
+import type { I18nContent, MembershipInfo } from './types';
 
 export interface ReAuthFormLabels {
   password?: string;
@@ -22,11 +23,15 @@ export interface ReAuthFormLabels {
   switchAccount?: string;
   /** Heading over the institutes to pick when the last one is not among the person's any more. */
   chooseInstitute?: string;
+  role?: string;
+  noInstitutes?: string;
+  /** Display name of a membership's role; by default the name in the current language. */
+  roleName?: (name: I18nContent) => string;
   /** Translated copy per error code / client failure; `loginFailed` covers unknown codes. */
   errors?: AuthErrorLabels;
 }
 
-const DEFAULT_LABELS: Required<Omit<ReAuthFormLabels, 'errors'>> = {
+const DEFAULT_LABELS: Required<Omit<ReAuthFormLabels, 'errors' | 'roleName'>> = {
   password: 'Password',
   enterPassword: 'Enter your password',
   signIn: 'Sign in',
@@ -37,6 +42,8 @@ const DEFAULT_LABELS: Required<Omit<ReAuthFormLabels, 'errors'>> = {
   loginFailed: 'Login failed. Please try again.',
   switchAccount: 'Switch account',
   chooseInstitute: 'Choose an institute to continue',
+  role: 'Role',
+  noInstitutes: 'No institute is open to you now.',
 };
 
 interface ReAuthFormProps {
@@ -124,13 +131,17 @@ export function ReAuthForm({ username, onSuccess, onSwitchAccount, labels }: ReA
 
   if (choices) {
     return (
-      <InstituteChoices
-        choices={choices}
-        heading={l.chooseInstitute}
-        error={error}
-        choosing={choosing}
-        onChoose={(membershipId) => void choose(membershipId)}
-      />
+      <div className="space-y-3">
+        <p className="text-sm font-medium">{l.chooseInstitute}</p>
+        <ReAuthInstituteChoices
+          memberships={choices}
+          choosing={choosing}
+          error={error}
+          onChoose={(membershipId) => void choose(membershipId)}
+          roleName={labels?.roleName}
+          labels={{ role: l.role, noInstitutes: l.noInstitutes }}
+        />
+      </div>
     );
   }
 
@@ -217,47 +228,13 @@ export function ReAuthForm({ username, onSuccess, onSwitchAccount, labels }: ReA
   );
 }
 
-function InstituteChoices({
-  choices,
-  heading,
-  error,
-  choosing,
-  onChoose,
-}: {
-  choices: MembershipInfo[];
-  heading: string;
-  error: string | null;
-  choosing: string | null;
-  onChoose: (membershipId: string) => void;
+/** Falls back to the role's name in the current language when the app passes no `roleName`. */
+function ReAuthInstituteChoices({
+  roleName,
+  ...props
+}: Omit<React.ComponentProps<typeof InstituteChoiceList>, 'roleName'> & {
+  roleName: ((name: I18nContent) => string) | undefined;
 }) {
   const ti = useI18nField();
-  return (
-    <div className="space-y-3">
-      <p className="text-sm font-medium">{heading}</p>
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
-          {error}
-        </div>
-      )}
-      <div className="space-y-2">
-        {choices.map((m) => (
-          <Button
-            key={m.membershipId}
-            type="button"
-            variant="outline"
-            className="w-full justify-start"
-            disabled={choosing !== null}
-            onClick={() => onChoose(m.membershipId)}
-            data-institute-name={ti(m.instituteName)}
-          >
-            {choosing === m.membershipId && <Loader2 className="size-4 animate-spin" />}
-            {ti(m.instituteName)}
-          </Button>
-        ))}
-      </div>
-    </div>
-  );
+  return <InstituteChoiceList {...props} roleName={roleName ?? ti} />;
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import { LoginForm, sanitizeReturnUrl, useAuth } from '@roviq/auth';
+import { LoginForm, sanitizeReturnUrl } from '@roviq/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@roviq/ui';
+import { InstituteChoiceDialog } from '@web/components/auth/institute-choice-dialog';
 import { useAuthErrorLabels } from '@web/hooks/use-auth-error-labels';
 import { useLiveSession } from '@web/hooks/use-live-session';
 import dynamic from 'next/dynamic';
@@ -9,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
-const { auth } = testIds;
+const { auth, instituteChoice } = testIds;
 
 // The branch is fixed at build time, so a production bundle holds no seeded password.
 const DevQuickLogin =
@@ -19,29 +20,20 @@ const DevQuickLogin =
 
 export default function LoginPage() {
   const t = useTranslations('auth');
+  const tChoice = useTranslations('selectInstitute');
   const errorLabels = useAuthErrorLabels();
-  const { needsInstituteSelection } = useAuth();
   const liveSession = useLiveSession();
   const router = useRouter();
+  const [choiceExpired, setChoiceExpired] = React.useState(false);
 
   React.useEffect(() => {
-    const returnUrl = sanitizeReturnUrl(
-      new URLSearchParams(window.location.search).get('returnUrl'),
-    );
-    if (needsInstituteSelection) {
-      // Carry the post-login target through institute selection so the user lands
-      // on the page they originally requested, not a hardcoded dashboard.
-      router.replace(
-        returnUrl
-          ? `/select-institute?returnUrl=${encodeURIComponent(returnUrl)}`
-          : '/select-institute',
-      );
-      return;
-    }
     if (liveSession) {
+      const returnUrl = sanitizeReturnUrl(
+        new URLSearchParams(window.location.search).get('returnUrl'),
+      );
       router.replace(returnUrl ?? '/dashboard');
     }
-  }, [liveSession, needsInstituteSelection, router]);
+  }, [liveSession, router]);
 
   const labels = {
     username: t('username'),
@@ -70,14 +62,27 @@ export default function LoginPage() {
               {t('loginDescription')}
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            {/* Post-login navigation (incl. multi-institute selection + returnUrl) is
-                handled by the effect above, which reacts to the auth state reliably. */}
-            <LoginForm scope="institute" labels={labels} />
+          <CardContent className="space-y-4">
+            {choiceExpired && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                data-testid={instituteChoice.expired}
+              >
+                {tChoice('expired')}
+              </div>
+            )}
+            <LoginForm
+              scope="institute"
+              labels={labels}
+              onSuccess={() => setChoiceExpired(false)}
+              onError={() => setChoiceExpired(false)}
+            />
           </CardContent>
         </Card>
         {DevQuickLogin && <DevQuickLogin />}
       </div>
+      <InstituteChoiceDialog onExpired={() => setChoiceExpired(true)} />
     </div>
   );
 }

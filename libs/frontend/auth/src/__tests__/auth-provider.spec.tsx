@@ -171,14 +171,15 @@ describe('AuthProvider — session restore from storage', () => {
     expect(result.current.isAuthenticated).toBe(false);
   });
 
-  it('sets needsInstituteSelection when memberships are stored but no valid tokens', async () => {
+  it('drops a stored membership list that has no session instead of asking for a choice', async () => {
     localStorage.setItem('roviq-institute-memberships', JSON.stringify(MOCK_MEMBERSHIPS));
 
     const { result } = renderUseAuth();
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.needsInstituteSelection).toBe(true);
-    expect(result.current.memberships).toEqual(MOCK_MEMBERSHIPS);
+    expect(result.current.needsInstituteSelection).toBe(false);
+    expect(result.current.memberships).toBeNull();
+    expect(localStorage.getItem('roviq-institute-memberships')).toBeNull();
   });
 });
 
@@ -226,6 +227,8 @@ describe('AuthProvider — login flow', () => {
     expect(result.current.needsInstituteSelection).toBe(true);
     expect(result.current.memberships).toEqual(MOCK_MEMBERSHIPS);
     expect(result.current.isAuthenticated).toBe(false);
+    // A reload must not find an unfinished sign-in to resume.
+    expect(localStorage.getItem('roviq-institute-memberships')).toBeNull();
   });
 });
 
@@ -260,6 +263,38 @@ describe('AuthProvider — selectInstitute', () => {
     expect(result.current.isAuthenticated).toBe(true);
     expect(result.current.needsInstituteSelection).toBe(false);
     expect(props.selectInstituteMutation).toHaveBeenCalledWith('sel-token', 'm1');
+    // The institute switcher reads them after a reload.
+    expect(JSON.parse(localStorage.getItem('roviq-institute-memberships') ?? 'null')).toEqual(
+      MOCK_MEMBERSHIPS,
+    );
+  });
+
+  it('drops the waiting sign-in when the choice is cancelled', async () => {
+    const props = makeDefaultProps();
+    props.loginMutation.mockResolvedValue({
+      requiresInstituteSelection: true,
+      selectionToken: 'sel-token',
+      memberships: MOCK_MEMBERSHIPS,
+    });
+
+    const { result } = renderUseAuth(props);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      await result.current.login({ username: 'multi', password: 'pass' });
+    });
+    expect(result.current.needsInstituteSelection).toBe(true);
+
+    act(() => result.current.cancelInstituteSelection());
+
+    expect(result.current.needsInstituteSelection).toBe(false);
+    expect(result.current.memberships).toBeNull();
+    expect(result.current.isAuthenticated).toBe(false);
+    await expect(
+      act(async () => {
+        await result.current.selectInstitute('m1');
+      }),
+    ).rejects.toThrow('Session expired');
+    expect(props.selectInstituteMutation).not.toHaveBeenCalled();
   });
 
   it('throws when selectInstitute is called without a pending selectionToken', async () => {

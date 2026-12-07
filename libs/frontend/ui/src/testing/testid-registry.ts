@@ -2264,9 +2264,15 @@ export const testIds = {
     myReportCardDownloadBtn: (id: string) => `my-report-card-download-${id}-btn`,
   },
 
-  // ── Institute: select institute ────────────────────────────────────────
-  instituteSelectInstitute: {
-    title: 'select-institute-title',
+  // ── Institute: choose an institute after sign-in, and in the session-expired dialog ──
+  instituteChoice: {
+    dialog: 'institute-choice-dialog',
+    title: 'institute-choice-title',
+    option: (membershipId: string) => `institute-choice-option-${membershipId}`,
+    error: 'institute-choice-error',
+    empty: 'institute-choice-empty',
+    expired: 'institute-choice-expired',
+    backBtn: 'institute-choice-back-btn',
   },
 
   // ── Reseller: institutes list ──────────────────────────────────────────

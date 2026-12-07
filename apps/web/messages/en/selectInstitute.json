@@ -1,8 +1,9 @@
 {
-  "title": "Select Institute",
-  "description": "Choose an institute to continue",
-  "noInstitutes": "No institutes found for your account.",
-  "selectButton": "Select",
+  "title": "Choose an institute",
+  "description": "Your Roviq ID works in more than one institute. Choose the one to open now; you can switch to another later from the top bar.",
+  "noInstitutes": "None of your institutes can be opened right now. Ask your institute's admin to check your access, then sign in again.",
   "role": "Role",
-  "selectFailed": "Failed to select institute. Please try again."
+  "selectFailed": "This institute could not be opened. Check your internet connection and choose it again.",
+  "expired": "You took too long to choose an institute, so the sign-in was ended. Sign in again below to continue.",
+  "back": "Back to sign-in"
 }

@@ -15,6 +15,7 @@ import { TooltipProvider } from '@roviq/ui/components/ui/tooltip';
 import { AccountLocaleSync } from '@web/components/account-locale-sync';
 import { RefetchAfterReLogin } from '@web/components/auth/refetch-after-re-login';
 import { useAuthErrorLabels } from '@web/hooks/use-auth-error-labels';
+import { useRoleName } from '@web/hooks/use-role-name';
 import { useTranslations } from 'next-intl';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import * as React from 'react';
@@ -113,6 +114,8 @@ interface ProvidersProps {
 
 export function Providers({ scope = 'institute', nonce, children }: ProvidersProps) {
   const t = useTranslations('auth');
+  const tChoice = useTranslations('selectInstitute');
+  const roleName = useRoleName();
   const errorLabels = useAuthErrorLabels();
   const scopedStorage = React.useMemo(() => createScopedTokenStorage(scope), [scope]);
 
@@ -131,9 +134,12 @@ export function Providers({ scope = 'institute', nonce, children }: ProvidersPro
         errors: errorLabels,
         switchAccount: t('switchAccount'),
         chooseInstitute: t('reAuthChooseInstitute'),
+        role: tChoice('role'),
+        noInstitutes: tChoice('noInstitutes'),
+        roleName,
       },
     }),
-    [t, errorLabels],
+    [t, tChoice, roleName, errorLabels],
   );
 
   const loginMutation = React.useMemo(() => getScopedLoginMutation(scope), [scope]);

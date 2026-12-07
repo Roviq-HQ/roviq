@@ -11,6 +11,8 @@ export {
   isRefreshRefused,
   resolveAuthErrorMessage,
 } from './lib/error-utils';
+export type { InstituteChoiceListLabels } from './lib/institute-choice-list';
+export { InstituteChoiceList } from './lib/institute-choice-list';
 export { checkIsImpersonated, decodeJwt, isTokenExpired } from './lib/jwt-decode';
 export type { LoginFormProps } from './lib/login-form';
 export { LoginForm } from './lib/login-form';

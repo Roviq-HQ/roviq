@@ -60,8 +60,8 @@ Three separate login mutations, one per portal:
 1. Verifies credentials
 2. Looks up active `memberships` (institute-scoped) for user. None → `INVALID_CREDENTIALS`, as above
 3. **Single membership:** issues scope=institute access token (15min TTL) + refresh token
-4. **Multiple memberships:** returns `requiresInstituteSelection: true` + membership list for picker
-5. User calls `selectInstitute(membershipId)` → issues scoped tokens
+4. **Multiple memberships:** returns `requiresInstituteSelection: true`, a selection token and the membership list
+5. The login page shows the list in a dialog; choosing calls `selectInstitute(membershipId)` → issues scoped tokens. The web app keeps the selection token in memory only: a reload or closing the dialog drops it, and the person signs in again
 
 ### Institute Switching
 
