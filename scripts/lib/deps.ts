@@ -168,10 +168,18 @@ export function normalizeRepoUrl(meta: NpmPackageMeta | null): string | null {
 export function getOutdated(): Record<string, OutdatedEntry> {
   // pnpm outdated exits 1 when packages are outdated — stdout still has the JSON.
   const result = run('pnpm', ['outdated', '--format', 'json']);
-  const raw = result.stdout.trim();
-  if (!raw) return {};
+  return parseOutdated(result.stdout);
+}
+
+/** pnpm prints its warnings (a slow registry answer) to stdout, before the JSON. */
+export function parseOutdated(stdout: string): Record<string, OutdatedEntry> {
+  const start = stdout.search(/^\{/m);
+  if (start === -1) {
+    if (stdout.trim() === '') return {};
+    throw new Error(`pnpm outdated printed no JSON object: ${stdout.trim().slice(0, 200)}`);
+  }
   try {
-    return JSON.parse(raw) as Record<string, OutdatedEntry>;
+    return JSON.parse(stdout.slice(start)) as Record<string, OutdatedEntry>;
   } catch (err) {
     throw new Error(`Failed to parse pnpm outdated output as JSON: ${(err as Error).message}`);
   }
