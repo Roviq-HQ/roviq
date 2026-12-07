@@ -95,10 +95,10 @@ COPY --chown=node:node apps/notification-service ./apps/notification-service
 
 # apps/web: project metadata only. The Nx graph in the api-gateway container
 # discovers e2e/web-*-e2e/project.json (baked via e2e/), which declares
-# implicitDependencies: ["web"]. Without web's project.json + next.config.js
-# the @nx/next plugin errors with "implicitDependencies point to non-existent
-# project". Source code (apps/web/src) intentionally NOT copied — it's a
-# frontend, not part of the backend runtime.
+# implicitDependencies: ["web"]. Without web's project.json Nx errors with
+# "implicitDependencies point to non-existent project". Source code
+# (apps/web/src) intentionally NOT copied — it's a frontend, not part of the
+# backend runtime.
 COPY --chown=node:node apps/web/project.json apps/web/next.config.js apps/web/tsconfig.json ./apps/web/
 
 # Workspace libraries — bind-mounted at runtime, baked for non-mount uses.
@@ -116,7 +116,7 @@ USER node
 
 # ── Build: production artifacts ──────────────────────────────
 # `nx run-many` resolves the project graph across every workspace project,
-# including apps/web's @nx/next plugin and root vitest configs. Splitting
+# including apps/web's project.json and root vitest configs. Splitting
 # the COPY breaks graph resolution — keep full-tree COPY here. The
 # `.dockerignore` still trims apps/web/.next, dist/, .nx/cache, docs, etc.,
 # so this stage isn't carrying obvious bloat. Cache mount on .nx/cache lets

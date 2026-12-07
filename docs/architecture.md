@@ -216,8 +216,13 @@ Row security covers PostgreSQL only. Every other store is scoped by the name or 
 ### NestJS Build: @nx/js:tsc (not webpack)
 
 - NestJS apps use `@nx/js:tsc` executor for builds
-- Next.js apps use Turbopack via `@nx/next/plugin`
-- No webpack anywhere in the workspace
+- The web app runs `next build`, `next dev` and `next start` (Turbopack) through plain targets in
+  `apps/web/project.json`; no Nx plugin wraps Next.js, and `next.config.js` is a plain Next config
+- The workspace builds nothing with webpack; the one installed copy belongs to the Temporal
+  worker, which bundles workflow code with it
+- The only Nx plugins are `@nx/js` (builds), `@nx/vitest` and `@nx/playwright` (inferred `test`
+  and `e2e` targets). They bring `@nx/eslint`, `@nx/jest` and ESLint as their own dependencies;
+  nothing in the repository runs them
 
 ### TypeScript: two compilers
 
@@ -245,8 +250,9 @@ TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and C
   `tsx` runs it. It imports from `web` and the libraries, so no buildable project may depend on
   it: `libs/database` holds a spec that imports a script and declares `"!scripts"` under
   `implicitDependencies`, or its build would also build `web`.
-- Every file in `patches/` must be listed under `pnpm.patchedDependencies` in `package.json`
-  (`tests/patches-registered.spec.ts`): `pnpm patch-commit` can drop an entry it did not add.
+- Every file in `patches/` is listed under `pnpm.patchedDependencies` in `package.json`, and
+  nowhere else (`tests/patches-registered.spec.ts`): with a second list in `pnpm-workspace.yaml`,
+  `pnpm patch-commit` dropped an entry it did not add.
 
 ### GraphQL Schema: In-Memory
 

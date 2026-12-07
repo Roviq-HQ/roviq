@@ -36,6 +36,7 @@ pnpm check:static                 # every static check, as the gate and the CI l
 pnpm ci:queue                     # whether a gate is running on this machine, and whose
 pnpm check:migration-chain        # each migration's parent is the one before it (no fork after a rebase)
 pnpm check:audit                  # no unlisted high/critical advisory in production dependencies (docs/dependency-updates.md)
+pnpm check:unused                 # no installed package that nothing uses, none used but not listed (docs/dependency-updates.md)
 
 # Coverage
 pnpm test:coverage                # unit-node + unit-dom with v8 coverage

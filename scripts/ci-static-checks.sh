@@ -29,6 +29,7 @@ checks=(
   check:store-keys
   check:log-messages
   check:audit
+  check:unused
   check:service-db-access
   check:event-handlers
   check:docs
