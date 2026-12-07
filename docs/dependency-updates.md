@@ -51,12 +51,18 @@ version's publish time. Buckets the results into:
 A **major** is a higher major version, or below 1.0 a higher minor (`0.1` to `0.3`): semver lets
 both break, so both wait seven days and go through `deps:upgrade`, never through `deps:update`.
 
-Two packages are held back on purpose, each by its range in `package.json`:
+These packages are held back on purpose, each by its range in `package.json`:
 
 - `@tanstack/react-form` stays on 1.29 (`~1.29.0`): with 1.33 an array field does not show its
   rows after `form.reset()` brings them, which `institute-config-tab.spec.tsx` catches. The
   versions between were not tried.
 - `@ucast/sql` stays on 0.1: 0.3 needs `@ucast/core` 2, which belongs with the CASL 7 upgrade.
+- The `@graphql-codegen/*` packages stay on their current majors: the next ones refuse a
+  document that puts a field list into the query text with `${…}` (44 documents in `apps/web`
+  do); those documents have to use GraphQL fragments first.
+- The `@opentelemetry/*` packages move together, as one generation: the SDK, the exporters and
+  the auto-instrumentations of one release line, with the `@opentelemetry/api` version that line
+  names as its peer. A mix installs and passes every test, because tests run with telemetry off.
 
 Output is human-readable: colour-coded, padded columns, MAJOR tags, age
 ("2d old", "26h old"), and a footer that hints at the next command to run.
