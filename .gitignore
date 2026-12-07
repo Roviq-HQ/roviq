@@ -55,3 +55,4 @@ docs/composer-reviews
 
 .pnpm-store
 vitest.config.*.timestamp*
+.vitest
