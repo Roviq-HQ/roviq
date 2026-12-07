@@ -26,7 +26,9 @@ function setup() {
   return { service: new GatewayConfigService(repo, crypto, config), repo };
 }
 
-const row = (provider: string) => ({
+type ConfigRow = NonNullable<Awaited<ReturnType<GatewayConfigRepository['findById']>>>;
+
+const row = (provider: string): ConfigRow => ({
   id: 'cfg-1',
   resellerId: 'reseller-1',
   provider,
@@ -36,8 +38,14 @@ const row = (provider: string) => ({
   testMode: false,
   supportedMethods: [],
   credentials: 'encrypted',
+  webhookSecret: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
+  createdBy: 'user-1',
+  updatedBy: 'user-1',
+  deletedAt: null,
+  deletedBy: null,
+  version: 1,
 });
 
 async function errorOf(promise: Promise<unknown>) {

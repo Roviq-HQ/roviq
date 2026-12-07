@@ -13,7 +13,8 @@
         "tsConfig": "ee/libs/shared/billing-types/tsconfig.lib.json",
         "assets": ["ee/libs/shared/billing-types/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": ["scope:ee"]
 }

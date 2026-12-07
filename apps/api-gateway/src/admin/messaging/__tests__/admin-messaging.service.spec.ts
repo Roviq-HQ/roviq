@@ -37,6 +37,8 @@ function sender(overrides: Partial<MessagingSenderRecord> = {}): MessagingSender
     dailyCap: 100,
     instituteDailyCap: null,
     messagesPerSecond: 10,
+    qualityRating: null,
+    providerDailyLimit: null,
     createdAt: new Date('2026-11-01T00:00:00Z'),
     updatedAt: new Date('2026-11-01T00:00:00Z'),
     ...overrides,

@@ -13,7 +13,8 @@
         "tsConfig": "libs/backend/audit/tsconfig.lib.json",
         "assets": ["libs/backend/audit/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": []
 }

@@ -420,15 +420,25 @@ launch() {
   pids+=("$!"); names+=("$name")
 }
 
+# Generated GraphQL types are git-ignored: the type-check and the web build read them. Phase 1
+# regenerated them when Playwright runs.
+if (( run_typecheck && ! run_e2e_ui )) && ! CI=true pnpm -s codegen > "$tmpdir/codegen.log" 2>&1; then
+  log "✗ codegen failed"
+  cat "$tmpdir/codegen.log"
+  exit 1
+fi
+
 # Biome (full repo, matches CI's `pnpm lint`) — catches diagnostics the nx eslint target misses.
 launch lint pnpm -s lint
-# Type errors surface in `build` (no project has a separate type-check target). Web is left
-# out: with Playwright in the run, phase 1 built it and the test server serves that build.
+# `typecheck` checks every project with its spec files; `build` emits the backend through the
+# TypeScript 6 API, which reports its own errors. Web is left out of `build`: with Playwright
+# in the run, phase 1 built it and the test server serves that build.
 if (( run_typecheck )); then
-  launch typecheck "${nx_prefix[@]}" -t build --parallel=3 --exclude=web
+  launch typecheck "${nx_prefix[@]}" -t typecheck --parallel=3
+  launch build "${nx_prefix[@]}" -t build --parallel=3 --exclude=web
   # Nx prints the list one name per line, or as a JSON array when its output is not a terminal.
   if (( ! run_e2e_ui )) && grep -qE '(^|")web("|$)' <<< "$affected"; then
-    launch web-build bash -c 'CI=true pnpm -s codegen && cd apps/web && pnpm exec next build'
+    launch web-build bash -c 'cd apps/web && pnpm exec next build'
   fi
 fi
 # Full unit suite (vitest unit-node + unit-dom); pre-commit no longer runs it.

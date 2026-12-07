@@ -78,6 +78,7 @@ describe('WhatsAppWebhookService', () => {
       tenantId: '019a0000-0000-7000-8000-000000000001',
       status: 'ACTIVE',
       providerNumberId: NUMBER_ID,
+      providerAccountId: null,
       dailyCap: 1000,
       instituteDailyCap: null,
       providerDailyLimit: null,

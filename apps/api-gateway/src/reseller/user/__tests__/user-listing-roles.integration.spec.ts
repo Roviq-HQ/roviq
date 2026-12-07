@@ -49,6 +49,7 @@ interface UserRow {
   id: string;
   memberships: MembershipRow[];
 }
+type UserConnection = { edges: { node: UserRow }[] };
 
 describe('User listings return role names (integration)', () => {
   let result: IntegrationAppResult;
@@ -96,16 +97,14 @@ describe('User listings return role names (integration)', () => {
   });
 
   it('gives the platform admin each membership’s role name in every language', async () => {
-    const response = await gqlRequest(result.httpServer, {
+    const response = await gqlRequest<{ adminListUsers: UserConnection }>(result.httpServer, {
       query: ADMIN_USERS,
       variables: { tenantId: institute.tenantId },
       token: platformToken,
     });
 
     expect(response.errors).toBeUndefined();
-    const users: UserRow[] = response.data?.adminListUsers.edges.map(
-      (edge: { node: UserRow }) => edge.node,
-    );
+    const users = response.data?.adminListUsers.edges.map((edge) => edge.node);
     expect(teacherMembership(users)).toEqual({
       tenantId: institute.tenantId,
       roleId: teacher.roleId,
@@ -114,21 +113,19 @@ describe('User listings return role names (integration)', () => {
   });
 
   it('gives the owning reseller the same role name', async () => {
-    const response = await gqlRequest(result.httpServer, {
+    const response = await gqlRequest<{ resellerListUsers: UserConnection }>(result.httpServer, {
       query: RESELLER_USERS,
       variables: { instituteId: institute.tenantId },
       token: resellerToken(owner),
     });
 
     expect(response.errors).toBeUndefined();
-    const users: UserRow[] = response.data?.resellerListUsers.edges.map(
-      (edge: { node: UserRow }) => edge.node,
-    );
+    const users = response.data?.resellerListUsers.edges.map((edge) => edge.node);
     expect(teacherMembership(users)?.roleName).toEqual(teacherRoleName);
   });
 
   it('shows another reseller nobody from this institute', async () => {
-    const response = await gqlRequest(result.httpServer, {
+    const response = await gqlRequest<{ resellerListUsers: UserConnection }>(result.httpServer, {
       query: RESELLER_USERS,
       variables: { instituteId: institute.tenantId },
       token: resellerToken(otherReseller),

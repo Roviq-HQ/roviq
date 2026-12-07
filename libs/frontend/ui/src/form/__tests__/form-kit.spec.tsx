@@ -151,17 +151,21 @@ describe('fieldErrorMessages', () => {
 
 // ─── Field components (shape + wiring) ────────────────────────────────────
 
+function useValueForm<T>(defaultValue: T) {
+  return useAppForm({
+    defaultValues: { value: defaultValue },
+    onSubmit: () => {},
+  });
+}
+
 function FieldHarness<T>({
   defaultValue,
   render,
 }: {
   defaultValue: T;
-  render: (form: ReturnType<typeof useAppForm<{ value: T }, never>>) => React.ReactNode;
+  render: (form: ReturnType<typeof useValueForm<T>>) => React.ReactNode;
 }) {
-  const form = useAppForm({
-    defaultValues: { value: defaultValue },
-    onSubmit: () => {},
-  });
+  const form = useValueForm(defaultValue);
   return <form noValidate>{render(form)}</form>;
 }
 

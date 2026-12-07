@@ -48,7 +48,9 @@
         "command": "drizzle-kit studio --config=drizzle.config.ts",
         "cwd": "libs/database"
       }
-    }
+    },
+    "typecheck": {}
   },
+  "implicitDependencies": ["!scripts"],
   "tags": []
 }

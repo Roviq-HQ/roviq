@@ -33,7 +33,8 @@ const CLIENT_CLAIMS = '10.1.2.3';
 async function bootWith(hops: string | undefined): Promise<IntegrationAppResult> {
   const result = await createIntegrationApp({ modules: [AppModule] });
   const app = result.app as NestExpressApplication;
-  applyTrustProxy(app, new ConfigService(hops === undefined ? {} : { TRUST_PROXY_HOPS: hops }));
+  const config = new ConfigService(hops === undefined ? {} : { TRUST_PROXY_HOPS: hops });
+  applyTrustProxy(app, config);
   return result;
 }
 

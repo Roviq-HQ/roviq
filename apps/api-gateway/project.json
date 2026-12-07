@@ -12,7 +12,11 @@
         "main": "apps/api-gateway/src/main.ts",
         "tsConfig": "apps/api-gateway/tsconfig.app.json",
         "assets": [
-          { "input": "apps/api-gateway/src/assets", "glob": "**/*", "output": "src/assets" }
+          {
+            "input": "apps/api-gateway/src/assets",
+            "glob": "**/*",
+            "output": "src/assets"
+          }
         ]
       }
     },
@@ -39,7 +43,8 @@
           "buildTarget": "api-gateway:build"
         }
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": [],
   "implicitDependencies": ["ee-gateway"]

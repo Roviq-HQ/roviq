@@ -340,7 +340,7 @@ describe('TC Data Snapshot — All 20 CBSE Fields', () => {
     expect(tc.dateOfIssue).toBeNull();
 
     // Verify ALL 20 field keys exist
-    const allKeys: (keyof CbseTcData)[] = [
+    const allKeys: Extract<keyof CbseTcData, string>[] = [
       'studentName',
       'motherName',
       'fatherOrGuardianName',

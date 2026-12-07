@@ -694,7 +694,11 @@ describe('privacy contact and grievances (ROV-172)', () => {
   });
 
   it('should refuse a platform token on every operation', async () => {
-    const token = createPlatformToken({ sub: SEED_IDS.USER_ADMIN, membershipId: randomUUID() });
+    const token = createPlatformToken({
+      sub: SEED_IDS.USER_ADMIN,
+      membershipId: randomUUID(),
+      roleId: SEED_IDS.ROLE_PLATFORM_ADMIN,
+    });
     for (const [query, variables] of [
       [RAISE, { input: { category: 'OTHER', grievanceText: TEXT } }],
       [MY, {}],
@@ -806,7 +810,7 @@ describe('privacy contact and grievances (ROV-172)', () => {
     await asAdmin((tx) =>
       tx
         .update(memberships)
-        .set({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID, isActive: false })
+        .set({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID })
         .where(eq(memberships.id, teacher.membershipId)),
     );
     const res = await send<{ grievance: Grievance }>(principal.token, ONE, { id });

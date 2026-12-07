@@ -259,7 +259,11 @@ describe('retention periods (ROV-172)', () => {
   });
 
   it('should refuse a token of another scope', async () => {
-    const as = createPlatformToken({ sub: randomUUID(), membershipId: randomUUID() });
+    const as = createPlatformToken({
+      sub: randomUUID(),
+      membershipId: randomUUID(),
+      roleId: randomUUID(),
+    });
     for (const request of [
       { query: READ },
       { query: UPDATE, variables: { input: ON, current: {} } },

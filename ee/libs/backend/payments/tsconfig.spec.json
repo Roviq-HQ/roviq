@@ -3,7 +3,8 @@
   "compilerOptions": {
     "types": ["vitest/globals", "node"],
     "target": "es2021",
-    "moduleResolution": "node16"
+    "moduleResolution": "bundler",
+    "module": "esnext"
   },
   "include": ["src/**/*.spec.ts", "src/**/__tests__/**/*.ts", "src/**/*.ts"]
 }

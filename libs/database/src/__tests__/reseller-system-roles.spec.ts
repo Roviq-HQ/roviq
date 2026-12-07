@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createMongoAbility } from '@casl/ability';
 import { describe, expect, it } from 'vitest';
 import {
@@ -51,6 +52,7 @@ describe('reseller system roles', () => {
     const ability = createMongoAbility(RESELLER_SYSTEM_ROLE_ABILITIES.reseller_support_admin);
 
     for (const rule of RESELLER_SYSTEM_ROLE_ABILITIES.reseller_viewer) {
+      assert(typeof rule.action === 'string');
       expect(ability.can(rule.action, rule.subject)).toBe(true);
     }
     expect(ability.can('read', 'User')).toBe(true);

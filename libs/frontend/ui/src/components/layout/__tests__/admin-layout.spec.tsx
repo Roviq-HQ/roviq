@@ -129,6 +129,7 @@ describe('AdminLayout', () => {
   describe('nav item abilities', () => {
     const gatedConfig: LayoutConfig = {
       appName: 'Roviq',
+      onLocaleChange: vi.fn(),
       navGroups: [
         {
           title: 'Main',

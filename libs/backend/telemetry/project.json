@@ -19,7 +19,8 @@
         "tsConfig": "libs/backend/telemetry/tsconfig.lib.json",
         "assets": ["libs/backend/telemetry/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": []
 }

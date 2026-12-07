@@ -207,11 +207,12 @@ describe('AdmissionReadRepository.statistics() (unit)', () => {
 
     const tx = {
       select: vi.fn(() => {
-        const promise: Promise<unknown[]> & {
+        const promise: Promise<QueryBatch> & {
           from: (..._a: unknown[]) => typeof promise;
           groupBy: (..._a: unknown[]) => typeof promise;
           where: (..._a: unknown[]) => typeof promise;
           leftJoin: (..._a: unknown[]) => typeof promise;
+          innerJoin: (..._a: unknown[]) => typeof promise;
         } = Object.assign(Promise.resolve([{ totalEnq: 0, totalApp: 0 }]), {
           from: vi.fn(() => promise),
           groupBy: vi.fn(() => promise),
@@ -220,6 +221,7 @@ describe('AdmissionReadRepository.statistics() (unit)', () => {
             return promise;
           }),
           leftJoin: vi.fn(() => promise),
+          innerJoin: vi.fn(() => promise),
         });
         return promise;
       }),
@@ -247,11 +249,12 @@ describe('AdmissionReadRepository.statistics() (unit)', () => {
     const whereSpy = vi.fn();
     const tx = {
       select: vi.fn(() => {
-        const promise: Promise<unknown[]> & {
+        const promise: Promise<QueryBatch> & {
           from: (..._a: unknown[]) => typeof promise;
           groupBy: (..._a: unknown[]) => typeof promise;
           where: (..._a: unknown[]) => typeof promise;
           leftJoin: (..._a: unknown[]) => typeof promise;
+          innerJoin: (..._a: unknown[]) => typeof promise;
         } = Object.assign(Promise.resolve([{ totalEnq: 0, totalApp: 0 }]), {
           from: vi.fn(() => promise),
           groupBy: vi.fn(() => promise),
@@ -260,6 +263,7 @@ describe('AdmissionReadRepository.statistics() (unit)', () => {
             return promise;
           }),
           leftJoin: vi.fn(() => promise),
+          innerJoin: vi.fn(() => promise),
         });
         return promise;
       }),

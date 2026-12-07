@@ -140,7 +140,7 @@ reads the same value. Tenant context and audit consumers use this request value.
 | Database  | PostgreSQL 18 with Row Level Security                        |
 | Cache     | Redis 7 (ioredis)                                            |
 | Messaging | NATS 2.10 JetStream                                          |
-| Monorepo  | NX 22, pnpm, Biome                                           |
+| Monorepo  | NX 22, pnpm, Biome, TypeScript 7 (type-check) and 6 (emit)   |
 | Testing   | Vitest 4, @nx/vitest                                         |
 
 ## Key Design Decisions
@@ -218,6 +218,35 @@ Row security covers PostgreSQL only. Every other store is scoped by the name or 
 - NestJS apps use `@nx/js:tsc` executor for builds
 - Next.js apps use Turbopack via `@nx/next/plugin`
 - No webpack anywhere in the workspace
+
+### TypeScript: two compilers
+
+Two TypeScript packages are installed, under two names in the root `package.json`:
+
+| Name | Package | Used by |
+|------|---------|---------|
+| `typescript-7` | `typescript` 7 (the native compiler) | The `tsc` command: every `typecheck` target, `pnpm typecheck`, `pnpm typecheck:watch` |
+| `typescript` | `@typescript/typescript6` (the TypeScript 6 JavaScript API; its command is `tsc6`) | Tools that load the compiler as a library: `@nx/js:tsc` builds, `next build`, GraphQL codegen's config loader, the `scripts/check-*.ts` checks that parse source |
+
+TypeScript 7 has no JavaScript compiler API under the name `typescript`, so a tool that calls
+`require('typescript')` needs the TypeScript 6 package. A project's code is therefore checked by
+TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and CI run both.
+
+- `tsconfig.base.json` has no `baseUrl` (TypeScript 7 removed it): `paths` resolve against the
+  base file's own folder. Two tools that load source through those aliases resolved them against
+  the project's tsconfig instead, so each carries a one-line patch in `patches/`:
+  `@swc-node/register` (the from-source dev servers) and `drizzle-kit` (schema loading).
+- `tsconfig.base.json` sets `rootDir` to the workspace root: the `paths` aliases point at library
+  sources, so every project compiles the sources of the libraries it imports.
+- Every project has a `typecheck` target (`nx.json` → `targetDefaults`): `tsc --noEmit` on its
+  `tsconfig.spec.json`, which includes the source and the spec files. The spec configs of the
+  backend projects use `"moduleResolution": "bundler"`, because Vitest runs those files, not Node.
+  `scripts/` is a project too and checks `scripts/tsconfig.json`, with bundler resolution because
+  `tsx` runs it. It imports from `web` and the libraries, so no buildable project may depend on
+  it: `libs/database` holds a spec that imports a script and declares `"!scripts"` under
+  `implicitDependencies`, or its build would also build `web`.
+- Every file in `patches/` must be listed under `pnpm.patchedDependencies` in `package.json`
+  (`tests/patches-registered.spec.ts`): `pnpm patch-commit` can drop an entry it did not add.
 
 ### GraphQL Schema: In-Memory
 

@@ -20,7 +20,8 @@
         "tsConfig": "libs/backend/nats-jetstream/tsconfig.lib.json",
         "assets": ["libs/backend/nats-jetstream/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": []
 }

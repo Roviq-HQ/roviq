@@ -45,7 +45,16 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { AppModule } from '../../../app/app.module';
 import { GroupInvalidationHandler } from '../../group/group-invalidation.handler';
 
@@ -460,7 +469,7 @@ describe('Student status changes and dynamic groups (integration)', () => {
     return row;
   };
 
-  const emitted = (spy: ReturnType<typeof vi.spyOn>, pattern: string) =>
+  const emitted = (spy: MockInstance<EventBusService['emit']>, pattern: string) =>
     spy.mock.calls.filter(([p]) => p === pattern).map(([, payload]) => payload);
 
   beforeAll(async () => {

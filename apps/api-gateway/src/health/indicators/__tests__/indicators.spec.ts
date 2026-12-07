@@ -2,7 +2,7 @@ import type { NatsConnection } from '@nats-io/nats-core';
 import { Logger } from '@nestjs/common';
 import { HealthIndicatorService } from '@nestjs/terminus';
 import type { DrizzleDB } from '@roviq/database';
-import { FakeStorageClient } from '@roviq/storage';
+import { FakeStorageClient, type StorageBucket, type StorageClient } from '@roviq/storage';
 import { createMock } from '@roviq/testing';
 import type Redis from 'ioredis';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -123,7 +123,10 @@ describe('NatsHealthIndicator', () => {
 describe('StorageHealthIndicator', () => {
   function storageWith(buckets: { private: boolean; public: boolean }): FakeStorageClient {
     const storage = new FakeStorageClient();
-    vi.spyOn(storage, 'bucketExists').mockImplementation(async (bucket) => buckets[bucket]);
+    const client: StorageClient = storage;
+    vi.spyOn(client, 'bucketExists').mockImplementation(
+      async (bucket: StorageBucket) => buckets[bucket],
+    );
     return storage;
   }
 

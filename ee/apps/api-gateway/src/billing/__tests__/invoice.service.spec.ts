@@ -1,6 +1,9 @@
 import { requestContext } from '@roviq/request-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InvoiceRepository } from '../repositories/invoice.repository';
 import { InvoiceService } from '../reseller/invoice.service';
+
+type CreateForPeriodResult = Awaited<ReturnType<InvoiceRepository['createForPeriod']>>;
 
 const TEST_CTX: import('@roviq/request-context').RequestContext = {
   userId: 'test-user-1',
@@ -18,10 +21,15 @@ function createMockInvoiceRepo() {
     create,
     // No invoice for the period yet, and the insert goes through `create`.
     hasLiveInvoiceForPeriod: vi.fn().mockResolvedValue(false),
-    createForPeriod: vi.fn(async (resellerId: string, data: Record<string, unknown>) => ({
-      kind: 'ok' as const,
-      invoice: await create(resellerId, data),
-    })),
+    createForPeriod: vi.fn(
+      async (
+        resellerId: string,
+        data: Record<string, unknown>,
+      ): Promise<CreateForPeriodResult> => ({
+        kind: 'ok',
+        invoice: await create(resellerId, data),
+      }),
+    ),
     findById: vi.fn(),
     updateStatus: vi.fn(),
     findByResellerId: vi.fn(),

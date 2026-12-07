@@ -13,7 +13,8 @@
         "tsConfig": "libs/backend/groups/tsconfig.lib.json",
         "assets": ["libs/backend/groups/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": []
 }

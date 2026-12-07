@@ -238,7 +238,7 @@ local_resource(
 
 # Type-checks api-gateway and notification-service (with the library sources they import) in
 # watch mode, without emitting. The dev servers skip type-checking, so errors show up here.
-# The full gate stays `pnpm typecheck` (build-all below).
+# The full gate stays `pnpm typecheck` and the builds (build-all below).
 local_resource(
   'typecheck',
   serve_cmd='pnpm run typecheck:watch',

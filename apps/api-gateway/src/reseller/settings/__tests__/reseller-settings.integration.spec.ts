@@ -61,8 +61,11 @@ describe('Reseller settings (integration)', () => {
   const admin = <T>(fn: Parameters<typeof withAdmin<T>>[2]) =>
     withAdmin(result.db, mkAdminCtx('test:reseller-settings'), fn);
 
-  const gql = (query: string, variables: Record<string, unknown> | undefined, token: string) =>
-    gqlRequest(result.httpServer, { query, variables, token });
+  const gql = <T = unknown>(
+    query: string,
+    variables: Record<string, unknown> | undefined,
+    token: string,
+  ) => gqlRequest<T>(result.httpServer, { query, variables, token });
 
   const codeOf = (response: Awaited<ReturnType<typeof gql>>) =>
     response.errors?.[0]?.extensions?.code;
@@ -92,7 +95,7 @@ describe('Reseller settings (integration)', () => {
   };
 
   async function currentProfile(token: string): Promise<Profile> {
-    const response = await gql(MY_PROFILE, undefined, token);
+    const response = await gql<{ resellerMyProfile: Profile }>(MY_PROFILE, undefined, token);
     expect(response.errors).toBeUndefined();
     return response.data?.resellerMyProfile as Profile;
   }
@@ -137,7 +140,7 @@ describe('Reseller settings (integration)', () => {
       const token = await tokenAs('reseller_full_admin');
       const before = await currentProfile(token);
 
-      const response = await gql(
+      const response = await gql<{ resellerUpdateProfile: Profile }>(
         UPDATE_PROFILE,
         {
           input: {
@@ -354,7 +357,7 @@ describe('Reseller settings (integration)', () => {
     it('accepts null for a logo and favicon that are not set', async () => {
       const token = await tokenAs('reseller_full_admin');
       const before = await currentProfile(token);
-      const response = await gql(
+      const response = await gql<{ resellerUpdateBranding: Profile }>(
         UPDATE_BRANDING,
         { input: { version: before.version, logoFileId: null, faviconFileId: null } },
         token,

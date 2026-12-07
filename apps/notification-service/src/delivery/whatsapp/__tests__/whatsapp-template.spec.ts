@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buttonPathOf, clipVariable, nameList } from '../template-variables';
 import {
   cleanVariable,
+  OPEN_ROVIQ,
   placeholdersOf,
   renderTemplate,
   toTemplateSend,
@@ -49,6 +50,8 @@ describe('toTemplateSend', () => {
     body: { en: 'Hello {{1}}.', hi: 'नमस्ते {{1}}।' },
     variables: (p, locale) => [locale === 'hi' ? `${p.name} जी` : p.name],
     buttonPath: () => 'institute/dashboard',
+    buttonLabel: OPEN_ROVIQ,
+    example: { name: 'Asha' },
   };
 
   it('should name the template, language, category, variables and button path', () => {

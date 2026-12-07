@@ -24,6 +24,8 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../app/app.module';
 
+type TeacherOptionsData = { teacherOptions: { membershipId: string }[] };
+
 describe('teacherOptions access', () => {
   let result: IntegrationAppResult;
   let tenant: TestInstitute;
@@ -71,7 +73,7 @@ describe('teacherOptions access', () => {
   });
 
   it('teacher can read teacherOptions (has read:Timetable)', async () => {
-    const response = await gqlRequest(result.httpServer, {
+    const response = await gqlRequest<TeacherOptionsData>(result.httpServer, {
       query: `query { teacherOptions { membershipId firstName lastName } }`,
       token: teacherToken,
     });
@@ -80,7 +82,7 @@ describe('teacherOptions access', () => {
   });
 
   it('admin can read teacherOptions', async () => {
-    const response = await gqlRequest(result.httpServer, {
+    const response = await gqlRequest<TeacherOptionsData>(result.httpServer, {
       query: `query { teacherOptions { membershipId } }`,
       token: adminToken,
     });

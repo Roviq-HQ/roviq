@@ -1,6 +1,7 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
+import type { FileService } from '../../../files/file.service';
 import { AdminUserService } from '../admin-user.service';
 import { AdminUserRepository } from '../repositories/admin-user.repository';
 import type { AdminUserRecord } from '../repositories/types';
@@ -30,7 +31,7 @@ describe('AdminUserService', () => {
       const repo = createMock<AdminUserRepository>({
         list: vi.fn().mockResolvedValue({ edges, hasNextPage: true, totalCount: 42 }),
       });
-      const service = new AdminUserService(repo);
+      const service = new AdminUserService(repo, createMock<FileService>());
 
       const result = await service.list({ status: [] });
 
@@ -46,7 +47,7 @@ describe('AdminUserService', () => {
       const repo = createMock<AdminUserRepository>({
         list: vi.fn().mockResolvedValue({ edges: [], hasNextPage: false, totalCount: 0 }),
       });
-      const service = new AdminUserService(repo);
+      const service = new AdminUserService(repo, createMock<FileService>());
 
       const result = await service.list({ first: 5, after: 'abc' });
 
@@ -65,7 +66,7 @@ describe('AdminUserService', () => {
       const repo = createMock<AdminUserRepository>({
         findDetail: vi.fn().mockResolvedValue(null),
       });
-      const service = new AdminUserService(repo);
+      const service = new AdminUserService(repo, createMock<FileService>());
 
       const error = await service.getUser('019a0000-0000-7000-8000-000000000009').catch((e) => e);
 
@@ -81,7 +82,7 @@ describe('AdminUserService', () => {
       const repo = createMock<AdminUserRepository>({
         statistics: vi.fn().mockResolvedValue(stats),
       });
-      const service = new AdminUserService(repo);
+      const service = new AdminUserService(repo, createMock<FileService>());
 
       await expect(service.statistics()).resolves.toEqual(stats);
       expect(repo.statistics).toHaveBeenCalledWith(new Date('2026-11-18T12:00:00.000Z'));

@@ -71,6 +71,22 @@ const SESSION = `
   }
 `;
 
+interface StartResult {
+  code: string;
+  requiresOtp: boolean;
+  sessionId: string;
+}
+type StartData = { adminStartImpersonation: StartResult };
+type ExchangeData = { exchangeImpersonationCode: { accessToken: string } };
+type MyInstituteData = { myInstitute: { id: string } };
+type SessionsData<Row> = { adminImpersonationSessions: Row[] };
+interface SessionRow {
+  id: string;
+  status: string;
+  endedReason: string | null;
+  otpVerifiedAt: string | null;
+}
+
 interface Claims {
   sub: string;
   scope: string;
@@ -106,7 +122,7 @@ describe('Impersonation (integration)', () => {
 
   /** Platform admin opens a session as `targetUserId` and returns the impersonation token. */
   async function impersonate(targetUserId: string): Promise<{ token: string; claims: Claims }> {
-    const start = await gqlRequest(result.httpServer, {
+    const start = await gqlRequest<StartData>(result.httpServer, {
       query: ADMIN_START,
       variables: { targetUserId, targetTenantId: tenant.tenantId, reason: REASON },
       token: platformAdminToken,
@@ -114,7 +130,10 @@ describe('Impersonation (integration)', () => {
     expect(start.errors).toBeUndefined();
     const code = start.data?.adminStartImpersonation.code;
     assert(code);
-    const exchange = await gqlRequest(result.httpServer, { query: EXCHANGE, variables: { code } });
+    const exchange = await gqlRequest<ExchangeData>(result.httpServer, {
+      query: EXCHANGE,
+      variables: { code },
+    });
     expect(exchange.errors).toBeUndefined();
     const token = exchange.data?.exchangeImpersonationCode.accessToken;
     assert(token);
@@ -122,7 +141,7 @@ describe('Impersonation (integration)', () => {
   }
 
   async function sessionRow(sessionId: string) {
-    const response = await gqlRequest(result.httpServer, {
+    const response = await gqlRequest<SessionsData<SessionRow>>(result.httpServer, {
       query: SESSION,
       variables: { sessionId },
       token: platformAdminToken,
@@ -194,7 +213,10 @@ describe('Impersonation (integration)', () => {
       expect(claims.impersonatorId).toBe(SEED_IDS.USER_ADMIN);
       expect(claims.exp - claims.iat).toBe(900);
 
-      const mine = await gqlRequest(result.httpServer, { query: MY_INSTITUTE, token });
+      const mine = await gqlRequest<MyInstituteData>(result.httpServer, {
+        query: MY_INSTITUTE,
+        token,
+      });
       expect(mine.errors).toBeUndefined();
       expect(mine.data?.myInstitute.id).toBe(tenant.tenantId);
 
@@ -207,7 +229,7 @@ describe('Impersonation (integration)', () => {
     });
 
     it('accepts a one-time code only once', async () => {
-      const start = await gqlRequest(result.httpServer, {
+      const start = await gqlRequest<StartData>(result.httpServer, {
         query: ADMIN_START,
         variables: {
           targetUserId: teacher.userId,
@@ -263,7 +285,7 @@ describe('Impersonation (integration)', () => {
 
     it('issues no token for a code whose session was ended before the exchange', async () => {
       const first = await impersonate(teacher.userId);
-      const start = await gqlRequest(result.httpServer, {
+      const start = await gqlRequest<StartData>(result.httpServer, {
         query: ADMIN_START,
         variables: {
           targetUserId: teacher.userId,
@@ -275,10 +297,13 @@ describe('Impersonation (integration)', () => {
       const code = start.data?.adminStartImpersonation.code;
       assert(code);
       // Find the pending session through the list, newest first.
-      const list = await gqlRequest(result.httpServer, {
-        query: `query { adminImpersonationSessions(activeOnly: true, first: 100) { id targetUserId } }`,
-        token: platformAdminToken,
-      });
+      const list = await gqlRequest<SessionsData<{ id: string; targetUserId: string }>>(
+        result.httpServer,
+        {
+          query: `query { adminImpersonationSessions(activeOnly: true, first: 100) { id targetUserId } }`,
+          token: platformAdminToken,
+        },
+      );
       const pending = list.data?.adminImpersonationSessions.find(
         (row: { id: string; targetUserId: string }) =>
           row.targetUserId === teacher.userId && row.id !== first.claims.impersonationSessionId,
@@ -305,13 +330,17 @@ describe('Impersonation (integration)', () => {
       const expired = await impersonate(teacher.userId);
       await expireNow(expired.claims.impersonationSessionId);
 
-      const list = await gqlRequest(result.httpServer, {
-        query: `query { adminImpersonationSessions(activeOnly: true, first: 100) { id status } }`,
-        token: platformAdminToken,
-      });
+      const list = await gqlRequest<SessionsData<{ id: string; status: string }>>(
+        result.httpServer,
+        {
+          query: `query { adminImpersonationSessions(activeOnly: true, first: 100) { id status } }`,
+          token: platformAdminToken,
+        },
+      );
 
       expect(list.errors).toBeUndefined();
-      const rows: { id: string; status: string }[] = list.data?.adminImpersonationSessions;
+      const rows = list.data?.adminImpersonationSessions;
+      assert(rows);
       expect(rows.map((row) => row.id)).toContain(live.claims.impersonationSessionId);
       expect(rows.map((row) => row.id)).not.toContain(expired.claims.impersonationSessionId);
       expect(new Set(rows.map((row) => row.status))).toEqual(new Set(['ACTIVE']));
@@ -461,7 +490,7 @@ describe('Impersonation (integration)', () => {
     });
 
     it('a platform support session reads and refuses a write; a platform admin session writes', async () => {
-      const start = await gqlRequest(result.httpServer, {
+      const start = await gqlRequest<StartData>(result.httpServer, {
         query: ADMIN_START,
         variables: {
           targetUserId: teacher.userId,
@@ -475,7 +504,7 @@ describe('Impersonation (integration)', () => {
         }),
       });
       expect(start.errors).toBeUndefined();
-      const exchange = await gqlRequest(result.httpServer, {
+      const exchange = await gqlRequest<ExchangeData>(result.httpServer, {
         query: EXCHANGE,
         variables: { code: start.data?.adminStartImpersonation.code },
       });
@@ -705,27 +734,33 @@ describe('Impersonation (integration)', () => {
         membershipId: reseller.membershipId,
         roleId,
       });
-      const start = await gqlRequest(result.httpServer, {
-        query: RESELLER_START,
-        variables: {
-          targetUserId: ownedTeacher.userId,
-          targetTenantId: owned.tenantId,
-          reason: REASON,
+      const start = await gqlRequest<{ resellerStartImpersonation: StartResult }>(
+        result.httpServer,
+        {
+          query: RESELLER_START,
+          variables: {
+            targetUserId: ownedTeacher.userId,
+            targetTenantId: owned.tenantId,
+            reason: REASON,
+          },
+          token,
         },
-        token,
-      });
+      );
       expect(start.errors).toBeUndefined();
       expect(start.data?.resellerStartImpersonation.requiresOtp).toBe(true);
       const requestId = start.data?.resellerStartImpersonation.sessionId;
       const pending = await redis.get(`impersonation-otp:${requestId}`);
       assert(pending);
-      const verify = await gqlRequest(result.httpServer, {
-        query: RESELLER_VERIFY,
-        variables: { sessionId: requestId, otp: JSON.parse(pending).otp },
-        token,
-      });
+      const verify = await gqlRequest<{ resellerVerifyImpersonationOtp: { code: string } }>(
+        result.httpServer,
+        {
+          query: RESELLER_VERIFY,
+          variables: { sessionId: requestId, otp: JSON.parse(pending).otp },
+          token,
+        },
+      );
       expect(verify.errors).toBeUndefined();
-      const exchange = await gqlRequest(result.httpServer, {
+      const exchange = await gqlRequest<ExchangeData>(result.httpServer, {
         query: EXCHANGE,
         variables: { code: verify.data?.resellerVerifyImpersonationOtp.code },
       });
@@ -738,14 +773,17 @@ describe('Impersonation (integration)', () => {
       const { accessToken, claims } = await impersonateAs('reseller_support_admin');
       expect(claims.impersonationReadOnly).toBe(true);
 
-      const read = await gqlRequest(result.httpServer, { query: MY_INSTITUTE, token: accessToken });
+      const read = await gqlRequest<MyInstituteData>(result.httpServer, {
+        query: MY_INSTITUTE,
+        token: accessToken,
+      });
       expect(read.errors).toBeUndefined();
       expect(read.data?.myInstitute.id).toBe(owned.tenantId);
 
       const write = await gqlRequest(result.httpServer, { query: WRITE, token: accessToken });
       expect(write.errors?.[0]?.extensions?.code).toBe('IMPERSONATION_READ_ONLY');
 
-      const end = await gqlRequest(result.httpServer, {
+      const end = await gqlRequest<{ endImpersonation: boolean }>(result.httpServer, {
         query: END,
         variables: { id: claims.impersonationSessionId },
         token: accessToken,
@@ -758,7 +796,9 @@ describe('Impersonation (integration)', () => {
       const before = Date.now();
       const { claims } = await impersonateAs('reseller_full_admin');
 
-      const response = await gqlRequest(result.httpServer, {
+      const response = await gqlRequest<
+        SessionsData<{ otpVerifiedAt: string; otpVerifiedByName: string | null }>
+      >(result.httpServer, {
         query: `query($sessionId: String!) {
           adminImpersonationSessions(sessionId: $sessionId) { otpVerifiedAt otpVerifiedByName }
         }`,
@@ -767,6 +807,7 @@ describe('Impersonation (integration)', () => {
       });
       expect(response.errors).toBeUndefined();
       const row = response.data?.adminImpersonationSessions[0];
+      assert(row);
       const verifiedAt = new Date(row.otpVerifiedAt).getTime();
       expect(verifiedAt).toBeGreaterThanOrEqual(before);
       expect(verifiedAt).toBeLessThanOrEqual(Date.now());
@@ -798,7 +839,7 @@ describe('Impersonation (integration)', () => {
 
     it('tells the institute admin whom they can view as, by the rule startImpersonation applies', async () => {
       const can = async (id: string) => {
-        const response = await gqlRequest(result.httpServer, {
+        const response = await gqlRequest<{ canImpersonateUser: boolean }>(result.httpServer, {
           query: CAN,
           variables: { id },
           token: instituteAdminToken,
@@ -823,7 +864,7 @@ describe('Impersonation (integration)', () => {
     });
 
     it('lets the institute admin impersonate a teacher without OTP', async () => {
-      const start = await gqlRequest(result.httpServer, {
+      const start = await gqlRequest<{ impersonateUser: { code: string } }>(result.httpServer, {
         query: IMPERSONATE_USER,
         variables: { targetUserId: teacher.userId, reason: REASON },
         token: instituteAdminToken,
@@ -832,11 +873,13 @@ describe('Impersonation (integration)', () => {
       const code = start.data?.impersonateUser.code;
       assert(code);
 
-      const exchange = await gqlRequest(result.httpServer, {
+      const exchange = await gqlRequest<ExchangeData>(result.httpServer, {
         query: EXCHANGE,
         variables: { code },
       });
-      const claims = claimsOf(exchange.data?.exchangeImpersonationCode.accessToken);
+      const accessToken = exchange.data?.exchangeImpersonationCode.accessToken;
+      assert(accessToken);
+      const claims = claimsOf(accessToken);
       expect(claims.sub).toBe(teacher.userId);
       expect(claims.impersonatorId).toBe(tenant.userId);
       expect(claims.tenantId).toBe(tenant.tenantId);

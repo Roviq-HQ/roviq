@@ -1,5 +1,5 @@
 import { subject } from '@casl/ability';
-import { DEFAULT_ROLE_ABILITIES } from '@roviq/common-types';
+import { type AbilityRule, DEFAULT_ROLE_ABILITIES } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import type Redis from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,7 +51,7 @@ describe('AbilityFactory', () => {
     });
 
     it('should fetch from DB and cache when not in Redis', async () => {
-      const dbAbilities = [{ action: 'manage', subject: 'all' }];
+      const dbAbilities: AbilityRule[] = [{ action: 'manage', subject: 'all' }];
       mockRedis.get.mockResolvedValue(null);
       mockRoleRepo.findAbilities.mockResolvedValue({
         abilities: dbAbilities,
@@ -227,7 +227,7 @@ describe('AbilityFactory', () => {
 
     it('should combine role abilities and user abilities', async () => {
       const roleAbilities = [{ action: 'read', subject: 'Student' }];
-      const userAbilities = [{ action: 'create', subject: 'Timetable' }];
+      const userAbilities: AbilityRule[] = [{ action: 'create', subject: 'Timetable' }];
 
       mockRedis.get.mockResolvedValue(JSON.stringify(roleAbilities));
       mockMembershipAbilityRepo.findAbilities.mockResolvedValue({

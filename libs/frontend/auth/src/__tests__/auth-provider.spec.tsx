@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../lib/auth-context';
 import { AuthRequestError } from '../lib/error-utils';
@@ -74,7 +75,9 @@ function makeDefaultProps() {
   };
 }
 
-function renderUseAuth(props = makeDefaultProps()) {
+function renderUseAuth(
+  props: Omit<ComponentProps<typeof AuthProvider>, 'children'> = makeDefaultProps(),
+) {
   return renderHook(() => useAuth(), {
     wrapper: ({ children }) => <AuthProvider {...props}>{children}</AuthProvider>,
   });

@@ -18,7 +18,7 @@ function graphqlHost(): ArgumentsHost {
   return createMock<ArgumentsHost>({
     getType: () => 'graphql',
     getArgs: () => args,
-    getArgByIndex: (index: number) => args[index],
+    getArgByIndex: vi.fn().mockImplementation((index: number) => args[index]),
   });
 }
 

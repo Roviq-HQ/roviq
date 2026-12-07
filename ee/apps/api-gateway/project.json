@@ -13,7 +13,8 @@
         "tsConfig": "ee/apps/api-gateway/tsconfig.lib.json",
         "assets": []
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": ["scope:ee"]
 }

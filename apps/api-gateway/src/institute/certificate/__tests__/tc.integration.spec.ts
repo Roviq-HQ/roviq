@@ -1017,7 +1017,7 @@ describe('TCResolver (integration)', () => {
         }),
       };
       const codeFor = async (token: string) => {
-        const download = await gqlRequest(result.httpServer, {
+        const download = await gqlRequest<{ fileDownloadUrl: string }>(result.httpServer, {
           query: DOWNLOAD,
           token,
           variables: { id: fileId },
@@ -1120,7 +1120,7 @@ describe('TCResolver (integration)', () => {
           .values({
             tenantId,
             type: 'BONAFIDE_CERTIFICATE',
-            name: 'Bonafide',
+            name: { en: 'Bonafide' },
             // Markup and Typst code in institute-authored text must print as text.
             templateContent:
               '<p>Certified that <b>{{studentName}}</b> is a student here.</p><p>#panic("x") {{purpose}}</p>',

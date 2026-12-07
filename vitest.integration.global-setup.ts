@@ -4,6 +4,7 @@
 import 'dotenv/config';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import pg from 'pg';
 import { ensureIntegrationInfra } from './scripts/int-infra';
 
 export async function setup(): Promise<void> {
@@ -50,5 +51,26 @@ export async function setup(): Promise<void> {
         `drizzle-kit migrate failed against ${target.host}${target.pathname}, and so did the rebuild (exit ${rebuild.status}) — the output is above`,
       );
     }
+  }
+
+  await retireLeftoverPlatformSenders(url);
+}
+
+// A stopped run (the gate stops the other suites at the first failure) never reaches its
+// `afterAll`. Only one live platform sender may exist per channel, so one it left behind
+// fails every spec that creates its own.
+async function retireLeftoverPlatformSenders(url: string): Promise<void> {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const retired = await client.query(
+      `UPDATE messaging_senders SET deleted_at = now()
+       WHERE scope = 'platform' AND deleted_at IS NULL`,
+    );
+    if (retired.rowCount) {
+      console.warn(`retired ${retired.rowCount} platform sender(s) left by a stopped test run`);
+    }
+  } finally {
+    await client.end();
   }
 }

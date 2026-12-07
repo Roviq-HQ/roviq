@@ -1001,7 +1001,7 @@ describe('retention job (ROV-172)', () => {
 
     it('should remove the other files when one fails, and fail at the end', async () => {
       const id = await addApplication(side, LONG_AGO);
-      const documents = [];
+      const documents: Awaited<ReturnType<typeof addDocument>>[] = [];
       for (let i = 0; i < 4; i++) documents.push(await addDocument(side, id));
       const real = storage.delete.bind(storage);
       const broken = vi.spyOn(storage, 'delete').mockImplementation(async (bucket, keys) => {

@@ -36,6 +36,7 @@ function student(overrides: Partial<StudentRow> = {}): StudentRow {
     standardId: 'std-5',
     standardName: { en: 'Class 5' },
     udiseClassCode: 5,
+    sectionId: 'section-a',
     sectionName: { en: 'A' },
     mediumOfInstruction: null,
     ...overrides,

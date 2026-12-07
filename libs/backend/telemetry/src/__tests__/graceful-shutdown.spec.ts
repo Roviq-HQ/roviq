@@ -35,7 +35,7 @@ function fakeDeps(owners: HookOwner[] = []) {
 function fakeApp(calls: string[], close: () => Promise<void>, listening = true) {
   const server = createMock<Server>({
     listening,
-    close: vi.fn(() => {
+    close: vi.fn((): Server => {
       calls.push('server.close');
       return server;
     }),
@@ -212,7 +212,7 @@ describe('trackLifecycleHooks', () => {
 });
 
 describe('enableGracefulShutdown', () => {
-  let before: Record<'SIGTERM' | 'SIGINT', ReturnType<typeof process.listeners>>;
+  let before: Record<'SIGTERM' | 'SIGINT', NodeJS.SignalsListener[]>;
 
   beforeEach(() => {
     before = { SIGTERM: process.listeners('SIGTERM'), SIGINT: process.listeners('SIGINT') };

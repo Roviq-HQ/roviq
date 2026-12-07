@@ -19,7 +19,8 @@
         "tsConfig": "libs/backend/resilience/tsconfig.lib.json",
         "assets": ["libs/backend/resilience/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": []
 }

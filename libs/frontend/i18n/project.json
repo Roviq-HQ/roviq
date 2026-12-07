@@ -4,5 +4,7 @@
   "sourceRoot": "libs/frontend/i18n/src",
   "projectType": "library",
   "tags": [],
-  "targets": {}
+  "targets": {
+    "typecheck": {}
+  }
 }

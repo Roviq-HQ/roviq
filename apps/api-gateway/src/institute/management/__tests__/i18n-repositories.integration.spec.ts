@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { createDrizzleDb } from '@roviq/database';
 import { withTestContext } from '@roviq/request-context';
+import { createInMemoryRedis } from '@roviq/testing/integration';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SEED } from '../../../../../../e2e/shared/seed-fixtures';
@@ -31,7 +32,7 @@ interface NamedRow {
 
 describe('multilingual repository searches', () => {
   it('finds institutes using their Hindi name', async () => {
-    const repo = new InstituteDrizzleRepository(createDrizzleDb(runtime));
+    const repo = new InstituteDrizzleRepository(createDrizzleDb(runtime), createInMemoryRedis());
     const records = await repo.searchByName(SEED.INSTITUTE_1.nameHi);
     expect(records.map((record) => record.id)).toContain(SEED.INSTITUTE_1.id);
   });

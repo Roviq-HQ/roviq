@@ -30,7 +30,7 @@ async function submitCredentials() {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText('Username'), 'review-user');
   await user.type(screen.getByLabelText('Password'), 'WrongPassword!');
-  await user.click(screen.getByRole('button', { name: 'Sign in', exact: true }));
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
 beforeEach(() => {
@@ -49,8 +49,7 @@ describe('LoginForm submission', () => {
     await user.type(screen.getByLabelText('Username'), 'review-user');
     await user.type(screen.getByLabelText('Password'), 'ReviewPassword!');
 
-    if (method === 'button')
-      await user.click(screen.getByRole('button', { name: 'Sign in', exact: true }));
+    if (method === 'button') await user.click(screen.getByRole('button', { name: 'Sign in' }));
     else await user.keyboard('{Enter}');
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
@@ -106,7 +105,7 @@ describe('LoginForm submission', () => {
 
   it('should validate required fields before calling login', async () => {
     const { login } = setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in', exact: true }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByText('Username is required')).toBeVisible();
     expect(await screen.findByText('Password is required')).toBeVisible();
@@ -118,7 +117,7 @@ describe('LoginForm submission', () => {
 
     expect(screen.getByLabelText('Username')).toBeDisabled();
     expect(screen.getByLabelText('Password')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Sign in with passkey' })).toBeDisabled();
   });
 });

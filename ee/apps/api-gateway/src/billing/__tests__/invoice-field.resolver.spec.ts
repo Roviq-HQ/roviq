@@ -9,7 +9,7 @@ const RESELLER_ID = 'reseller-1';
 
 type Config = Awaited<ReturnType<GatewayConfigRepository['findByResellerId']>>[number];
 
-function upiConfig(overrides: Partial<Config> = {}) {
+function upiConfig(overrides: Partial<Config> = {}): Partial<Config> {
   return { provider: 'UPI_DIRECT', status: 'ACTIVE', credentials: 'encrypted', ...overrides };
 }
 

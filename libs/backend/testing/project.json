@@ -3,6 +3,8 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/backend/testing/src",
   "projectType": "library",
-  "targets": {},
+  "targets": {
+    "typecheck": {}
+  },
   "tags": ["scope:test-utilities"]
 }

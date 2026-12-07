@@ -1,22 +1,25 @@
+import type { ClientProxy } from '@nestjs/microservices';
 import { EventBusService } from '@roviq/event-bus';
-import { EVENT_PATTERNS, type JetStreamClient } from '@roviq/nats-jetstream';
+import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { createMock } from '@roviq/testing';
-import type { Redis } from 'ioredis';
+import type { Redis, RedisKey } from 'ioredis';
 import { EMPTY } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntitlementCacheConsumer } from '../entitlement-cache.consumer';
 
+type RedisDel = (...keys: (RedisKey | RedisKey[])[]) => Promise<number>;
+
 const TENANT_ID = '00000000-0000-7000-a000-000000000001';
 
 describe('EntitlementCacheConsumer', () => {
-  let del: ReturnType<typeof vi.fn<(key: string) => Promise<number>>>;
+  let del: ReturnType<typeof vi.fn<RedisDel>>;
   let eventBus: EventBusService;
 
   beforeEach(() => {
-    del = vi.fn<(key: string) => Promise<number>>().mockResolvedValue(1);
+    del = vi.fn<RedisDel>().mockResolvedValue(1);
     new EntitlementCacheConsumer(createMock<Redis>({ del })).onModuleInit();
     // The real bus, so the test breaks if the shape it publishes ever changes.
-    eventBus = new EventBusService(createMock<JetStreamClient>({ emit: vi.fn(() => EMPTY) }));
+    eventBus = new EventBusService(createMock<ClientProxy>({ emit: vi.fn(() => EMPTY) }));
   });
 
   it("should drop the institute's cached entitlements when its subscription changes", async () => {

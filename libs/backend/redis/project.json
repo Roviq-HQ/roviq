@@ -13,7 +13,8 @@
         "tsConfig": "libs/backend/redis/tsconfig.lib.json",
         "assets": ["libs/backend/redis/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": []
 }

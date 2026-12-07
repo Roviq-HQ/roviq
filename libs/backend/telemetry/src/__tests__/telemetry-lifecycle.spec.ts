@@ -1,4 +1,6 @@
 import { metrics } from '@opentelemetry/api';
+import type { NodeSDK } from '@opentelemetry/sdk-node';
+import { createMock } from '@roviq/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   isTelemetryActive,
@@ -15,7 +17,7 @@ const OPTIONS: TelemetryOptions = {
 };
 
 function fakeSdkModule() {
-  const sdk = { start: vi.fn(), shutdown: vi.fn(async () => undefined) };
+  const sdk = createMock<NodeSDK>({ start: vi.fn(), shutdown: vi.fn(async () => undefined) });
   const createTelemetrySdk = vi.fn(() => sdk);
   return { sdk, load: vi.fn(() => ({ createTelemetrySdk })), createTelemetrySdk };
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { IMAGE_VARIANT_PX, type ImageStoragePolicy } from '@roviq/common-types';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import {
   ImageProcessor,
   InvalidImageError,
@@ -72,7 +72,7 @@ export class SharpImageProcessor extends ImageProcessor {
 
   // Re-encoding drops EXIF (including GPS) and anything appended to the image data.
   private async encode(
-    image: sharp.Sharp,
+    image: Sharp,
     px: number,
     fit: 'cover' | 'inside',
   ): Promise<Omit<ProcessedVariant, 'name'>> {
@@ -83,7 +83,7 @@ export class SharpImageProcessor extends ImageProcessor {
     return { data, width: info.width, height: info.height };
   }
 
-  private open(input: Buffer): sharp.Sharp {
+  private open(input: Buffer): Sharp {
     return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, autoOrient: true });
   }
 

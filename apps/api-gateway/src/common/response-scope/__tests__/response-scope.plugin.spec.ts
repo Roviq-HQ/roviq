@@ -3,7 +3,7 @@ import type { GraphQLRequestContextWillSendResponse } from '@apollo/server';
 import type { ConfigService } from '@nestjs/config';
 import type { AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import type { GraphQLResolveInfo } from 'graphql';
+import { type GraphQLResolveInfo, OperationTypeNode } from 'graphql';
 import { describe, expect, it, vi } from 'vitest';
 import { ResponseScopePlugin } from '../response-scope.plugin';
 import { ResponseScopeGauge } from '../response-scope-gauge';
@@ -37,7 +37,7 @@ async function run(options: {
   mode?: string;
   user?: AuthUser;
   fields: Resolved[];
-  operation?: 'query' | 'mutation' | 'subscription';
+  operation?: OperationTypeNode;
   smallLimit?: boolean;
 }) {
   const gauge = new ResponseScopeGauge();
@@ -46,7 +46,8 @@ async function run(options: {
     ? new SmallLimitPlugin(config, gauge)
     : new ResponseScopePlugin(config, gauge);
   const contextValue: Context = { req: { user: options.user } };
-  const sent = { kind: 'single' as const, singleResult: { data: { some: 'data' } as unknown } };
+  const data: Record<string, unknown> = { some: 'data' };
+  const sent = { kind: 'single' as const, singleResult: { data } };
   const listener = await plugin.requestDidStart();
   const execution = await listener.executionDidStart?.(createMock());
 
@@ -61,7 +62,10 @@ async function run(options: {
       path,
       fieldName,
       parentType: { name: resolved.path.length === 1 ? 'Query' : 'Row' },
-      operation: { operation: options.operation ?? 'query', name: { value: 'TestOperation' } },
+      operation: {
+        operation: options.operation ?? OperationTypeNode.QUERY,
+        name: { value: 'TestOperation' },
+      },
     });
     const done = execution?.willResolveField?.({
       source: resolved.source,
@@ -189,9 +193,9 @@ describe('ResponseScopePlugin', () => {
     const fields = [{ path: ['rows'], result: [{ tenantId: OTHER, resellerId: OTHER }] }];
     expect((await run({ user: platform, fields })).sent).toEqual(UNTOUCHED);
     expect((await run({ fields })).sent).toEqual(UNTOUCHED);
-    expect((await run({ user: institute, fields, operation: 'subscription' })).sent).toEqual(
-      UNTOUCHED,
-    );
+    expect(
+      (await run({ user: institute, fields, operation: OperationTypeNode.SUBSCRIPTION })).sent,
+    ).toEqual(UNTOUCHED);
   });
 
   it('should not check an operation on the allowed list, nor the fields under it', async () => {

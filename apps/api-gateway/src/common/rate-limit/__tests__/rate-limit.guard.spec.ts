@@ -11,7 +11,8 @@ import { RateLimitGuard } from '../rate-limit.guard';
 import type { RateLimitStore } from '../rate-limit.store';
 
 const SECRET = 'unit-test-secret';
-const LIMITS: RateLimits = rateLimitsFrom(new ConfigService({}));
+const configOf = (values: Record<string, string>) => new ConfigService(values);
+const LIMITS: RateLimits = rateLimitsFrom(configOf({}));
 
 function httpContext(
   request: { ip?: string; originalUrl?: string; headers?: Record<string, string> },
@@ -23,7 +24,7 @@ function httpContext(
     getType: () => 'http',
     // An HTTP handler's arguments are (req, res, next): there is no GraphQL context among them.
     getArgs: () => [],
-    getArgByIndex: () => undefined,
+    getArgByIndex: vi.fn(),
     getHandler: () => handler,
     getClass: () => class Controller {},
     switchToHttp: () => ({ getRequest: () => ({ headers: {}, ...request }) }),
@@ -153,11 +154,11 @@ describe('RateLimitGuard', () => {
 
 describe('rateLimitsFrom', () => {
   it('should give the written defaults when no multiplier is set', () => {
-    expect(rateLimitsFrom(new ConfigService({}))).toEqual(RATE_LIMIT_BUCKETS);
+    expect(rateLimitsFrom(configOf({}))).toEqual(RATE_LIMIT_BUCKETS);
   });
 
   it('should multiply every limit and keep every window', () => {
-    const limits = rateLimitsFrom(new ConfigService({ RATE_LIMIT_MULTIPLIER: '2.5' }));
+    const limits = rateLimitsFrom(configOf({ RATE_LIMIT_MULTIPLIER: '2.5' }));
 
     expect(limits.signIn).toEqual({ limit: 150, windowSeconds: 60 });
     expect(limits.password).toEqual({ limit: 25, windowSeconds: 60 });
