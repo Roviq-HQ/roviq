@@ -9,11 +9,11 @@
 // Exclusions (not violations):
 //   - `*.generated.ts` and `__generated__/` — codegen output uses this pattern
 //     intentionally for DocumentNode casts; that is a known-correct use.
-//   - `node_modules/` — third-party code.
+//   - anything git ignores (`node_modules/`, build output).
 //
 // Run via `pnpm check:no-double-cast`.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 
 const ROOT = process.cwd();
 
@@ -33,28 +33,27 @@ function isCommentLine(line: string): boolean {
   return trimmed.startsWith('//') || trimmed.startsWith('*');
 }
 
-function scan(dir: string, violations: { file: string; line: number; text: string }[]) {
-  for (const entry of readdirSync(dir)) {
-    // Not only excluded but not walked: an installed package may hold a dangling link.
-    if (entry === 'node_modules') continue;
-    const full = join(dir, entry);
-    const stat = statSync(full);
-    if (stat.isDirectory()) {
-      scan(full, violations);
-    } else if ((full.endsWith('.ts') || full.endsWith('.tsx')) && !isExcluded(full)) {
-      const lines = readFileSync(full, 'utf8').split('\n');
-      for (let i = 0; i < lines.length; i++) {
-        if (!isCommentLine(lines[i]) && DOUBLE_CAST_RE.test(lines[i])) {
-          violations.push({ file: relative(ROOT, full), line: i + 1, text: lines[i].trim() });
-        }
-        DOUBLE_CAST_RE.lastIndex = 0;
-      }
-    }
-  }
+// Tracked and new files only: build output (dist/, .next/, .e2e/) changes while a build runs.
+function sourceFiles(): string[] {
+  const listed = execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.ts', '*.tsx'],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  );
+  return listed.split('\0').filter((file) => file !== '' && existsSync(file));
 }
 
 const violations: { file: string; line: number; text: string }[] = [];
-scan(ROOT, violations);
+for (const file of sourceFiles()) {
+  if (isExcluded(file)) continue;
+  const lines = readFileSync(file, 'utf8').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (!isCommentLine(lines[i]) && DOUBLE_CAST_RE.test(lines[i])) {
+      violations.push({ file, line: i + 1, text: lines[i].trim() });
+    }
+    DOUBLE_CAST_RE.lastIndex = 0;
+  }
+}
 
 if (violations.length > 0) {
   console.error(`\n✖ check:no-double-cast — ${violations.length} violation(s) found:\n`);
