@@ -96,7 +96,6 @@ describe('caslToSqlWhere', () => {
     expect(new PgDialect().sqlToQuery(result)).toEqual({
       sql: '"student_profiles_live"."section_id" in($1, $2)',
       params: ['a', 'b'],
-      typings: ['none', 'none'],
     });
   });
 

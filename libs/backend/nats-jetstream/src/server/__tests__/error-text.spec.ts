@@ -30,7 +30,7 @@ describe('deadLetterErrorText', () => {
 
     const text = deadLetterErrorText(wrapped);
 
-    expect(text).toBe('Error: duplicate key value violates unique constraint "uq_x"');
+    expect(text).toBe('DrizzleQueryError: duplicate key value violates unique constraint "uq_x"');
     expect(text).not.toContain('Failed query');
     expect(text).not.toContain('0199aaaa-secret-tenant');
   });

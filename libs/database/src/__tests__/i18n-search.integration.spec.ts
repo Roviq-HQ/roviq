@@ -19,7 +19,7 @@ describe('i18n search (real PostgreSQL)', () => {
   const name = { en: 'Science 100%_Lab', hi: 'विज्ञान', ta: 'அறிவியல்' };
   it.each(['science', 'विज्ञान', 'அறிவியல்', '100%_'])('finds translation text %s', async (query) => {
     const db = drizzle({ client: pool });
-    const result = await db.execute(
+    const result = await db.execute<{ matches: boolean }>(
       sql`SELECT ${i18nNameSearch(sql`${JSON.stringify(name)}::jsonb`, query)} AS matches`,
     );
     expect(result.rows).toEqual([{ matches: true }]);
@@ -31,7 +31,7 @@ describe('i18n search (real PostgreSQL)', () => {
     "' OR true --",
   ])('does not match locale keys or interpret patterns: %s', async (query) => {
     const db = drizzle({ client: pool });
-    const result = await db.execute(
+    const result = await db.execute<{ matches: boolean }>(
       sql`SELECT ${i18nNameSearch(sql`${JSON.stringify(name)}::jsonb`, query)} AS matches`,
     );
     expect(result.rows).toEqual([{ matches: false }]);
@@ -39,7 +39,7 @@ describe('i18n search (real PostgreSQL)', () => {
   it('matches an exact translation in the requested locale', async () => {
     const db = drizzle({ client: pool });
     const column = sql`${JSON.stringify(name)}::jsonb`;
-    const result = await db.execute(
+    const result = await db.execute<{ exact: boolean; wrong_locale: boolean }>(
       sql`SELECT ${i18nLocaleEquals(column, 'ta', name.ta)} AS exact, ${i18nLocaleEquals(column, 'hi', name.ta)} AS wrong_locale`,
     );
     expect(result.rows).toEqual([{ exact: true, wrong_locale: false }]);

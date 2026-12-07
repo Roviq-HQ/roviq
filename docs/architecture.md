@@ -238,9 +238,10 @@ TypeScript 7 has no JavaScript compiler API under the name `typescript`, so a to
 TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and CI run both.
 
 - `tsconfig.base.json` has no `baseUrl` (TypeScript 7 removed it): `paths` resolve against the
-  base file's own folder. Two tools that load source through those aliases resolved them against
-  the project's tsconfig instead, so each carries a one-line patch in `patches/`:
-  `@swc-node/register` (the from-source dev servers) and `drizzle-kit` (schema loading).
+  base file's own folder. `@swc-node/register` (the from-source dev servers) resolved them against
+  the project's tsconfig instead, so it carries a one-line patch in `patches/`.
+- The CommonJS projects compile with `"module": "node20"`: `drizzle-orm` ships ES modules only,
+  and from `node20` on TypeScript lets a CommonJS file `require()` one, as Node 24 does at run time.
 - `tsconfig.base.json` sets `rootDir` to the workspace root: the `paths` aliases point at library
   sources, so every project compiles the sources of the libraries it imports.
 - Every project has a `typecheck` target (`nx.json` → `targetDefaults`): `tsc --noEmit` on its

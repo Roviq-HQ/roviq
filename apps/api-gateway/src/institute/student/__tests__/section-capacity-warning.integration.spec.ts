@@ -406,7 +406,7 @@ describe('section capacity warning at the optimal crossing (ROV-361)', () => {
   async function waitForLockWait(): Promise<void> {
     for (let attempt = 0; attempt < 200; attempt++) {
       const waiting = await asAdmin((tx) =>
-        tx.execute(
+        tx.execute<{ n: string }>(
           sql`SELECT count(*) AS n FROM pg_locks WHERE NOT granted AND locktype = 'transactionid'`,
         ),
       );
@@ -419,7 +419,7 @@ describe('section capacity warning at the optimal crossing (ROV-361)', () => {
   /** Whether another transaction could lock the section right now. */
   const sectionIsFree = (sectionId: string) =>
     asAdmin(async (tx) => {
-      const rows = await tx.execute(
+      const rows = await tx.execute<{ id: string }>(
         sql`SELECT id FROM sections WHERE id = ${sectionId} FOR NO KEY UPDATE SKIP LOCKED`,
       );
       return rows.rows.length === 1;

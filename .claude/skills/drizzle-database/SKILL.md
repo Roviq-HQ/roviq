@@ -5,7 +5,7 @@ description: Use when working with database schema, Drizzle ORM, migrations, RLS
 
 # Database
 
-PostgreSQL 18 with row-level security, Drizzle ORM **v1 beta** (`drizzle-orm@beta`, `drizzle-kit@beta`). Stable v0.x APIs and examples do not apply; check the installed version's docs (Context7) before using an API you have not seen in this repo.
+PostgreSQL 18 with row-level security, Drizzle ORM **v1 release candidate** (`drizzle-orm@rc`, `drizzle-kit@rc`, pinned to one tagged version; the 1.0 line has no stable release). Stable v0.x APIs and examples do not apply; check the installed version's docs (Context7) before using an API you have not seen in this repo.
 
 ## Roles and wrappers
 
@@ -71,6 +71,8 @@ withUser(db, user: SignedInUser, 'PERSON_ONLY', async (tx) => { … })
 - **A raw `sql\`\`` fragment inside a single-table `select` loses table names**: `${a.userId} = ${b.id}` renders as `"user_id" = "id"` and a correlated `EXISTS` then matches nothing (ROV-315). Use a join, a second statement with `inArray`, or the query builder's `exists(...)` with aliased tables, and cover it with an integration test.
 - A self-join or a correlated subquery over the same view needs `alias(view, 'name')`.
 - One statement per `tx.execute()`: PostgreSQL rejects several commands in a prepared statement.
+- Give `tx.execute<Row>()` its row type: without one the result is a union that has no `rows`. A `date` or timestamp column of a raw query arrives as text (`createDrizzleDb` sets the parsers on the pool; `raw-execute-types.integration.spec.ts`), so build every `DrizzleDB` through `createDrizzleDb`.
+- A failed query's error names the statement and holds no parameter values (`paramsInErrors` is off). Do not switch it on.
 - Optimistic concurrency: `WHERE version = expected` and `version = version + 1`.
 
 ## Changing the schema

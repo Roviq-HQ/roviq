@@ -1269,7 +1269,8 @@ describe('student identity numbers (ROV-272)', () => {
     ]);
     const error = JSON.stringify(events()[2].metadata);
     expect(error).toContain('Failed query: insert into');
-    expect(error).toContain('[values not logged]');
+    // Drizzle puts no parameter values in the error, so there is nothing to hide.
+    expect(error).not.toContain('params:');
     for (const text of [JSON.stringify(events()), JSON.stringify(failed)]) {
       for (const secret of [AADHAAR, 'Issuer 4711', 'q'.repeat(65), AADHAAR_MASK]) {
         expect(text).not.toContain(secret);
