@@ -89,4 +89,58 @@ export const tcHelp = defineFieldHelp('certificates.tc', {
       hi: 'असली TC खो गया; 14 मार्च 2025 को FIR 048291 दर्ज की गई।',
     },
   },
+  clearanceNote: {
+    title: { en: 'Clearance note', hi: 'क्लीयरेंस नोट' },
+    body: {
+      en: "Your department's word on this request, kept with your name and the time.",
+      hi: 'इस रिक्वेस्ट पर आपके डिपार्टमेंट की बात, आपके नाम और समय के साथ रखी जाती है।',
+    },
+    points: [
+      {
+        en: 'For a hold, say exactly what the student must return or pay, so the office can tell the parents.',
+        hi: 'होल्ड के लिए साफ़ लिखें कि स्टूडेंट को क्या लौटाना या जमा करना है, ताकि ऑफ़िस पेरेंट्स को बता सके।',
+      },
+      {
+        en: 'A hold can be cleared later by your department, or by the principal with a reason.',
+        hi: 'होल्ड बाद में आपका डिपार्टमेंट क्लीयर कर सकता है, या प्रिंसिपल कारण लिखकर।',
+      },
+      {
+        en: 'Roviq does not check fees or books itself: this decision is the record.',
+        hi: 'Roviq फ़ीस या किताबें खुद नहीं जाँचता: यही फ़ैसला रिकॉर्ड है।',
+      },
+    ],
+    example: {
+      en: 'Two library books not returned: LIB-2891, LIB-3044.',
+      hi: 'लाइब्रेरी की दो किताबें वापस नहीं हुईं: LIB-2891, LIB-3044।',
+    },
+  },
+  overrideReason: {
+    title: { en: 'Reason for clearing as principal', hi: 'प्रिंसिपल के रूप में क्लीयर करने का कारण' },
+    body: {
+      en: "Why the principal clears this department's entry in its place.",
+      hi: 'प्रिंसिपल इस डिपार्टमेंट की जगह क्यों क्लीयर कर रहे हैं।',
+    },
+    points: [
+      {
+        en: 'Unpaid fees never stop a TC; the institute recovers them separately.',
+        hi: 'बकाया फ़ीस से TC कभी नहीं रुकता; संस्थान उसे अलग से वसूल करता है।',
+      },
+      {
+        en: 'The reason is kept on the request and shown on its page.',
+        hi: 'कारण रिक्वेस्ट के साथ रखा जाता है और उसके पेज पर दिखता है।',
+      },
+      {
+        en: 'The department can no longer change an entry cleared this way.',
+        hi: 'इस तरह क्लीयर हुई एंट्री डिपार्टमेंट फिर नहीं बदल सकता।',
+      },
+      {
+        en: 'When the accounts entry is cleared this way, the TC prints "As per institute records" for fees paid.',
+        hi: 'जब अकाउंट्स इस तरह क्लीयर होता है, तो TC पर फ़ीस जमा के आगे "As per institute records" छपता है।',
+      },
+    ],
+    example: {
+      en: 'Family moving after a job loss; dues waived by the managing committee on 2 December.',
+      hi: 'नौकरी जाने के बाद परिवार शिफ़्ट हो रहा है; मैनेजिंग कमेटी ने 2 दिसंबर को बकाया माफ़ किया।',
+    },
+  },
 });

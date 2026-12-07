@@ -1818,22 +1818,36 @@ input ClearTimetableEntryInput {
   timetableId: ID!
 }
 
-"""Department clearance record for TC workflow"""
+"""One department's clearance of a Transfer Certificate request"""
 type ClearanceEntryObject {
-  """ISO timestamp when cleared"""
+  """ISO timestamp of the decision"""
   at: String
 
-  """User ID who cleared"""
+  """User id of the person who decided"""
   by: String
 
-  """Whether this department has cleared the student"""
+  """
+  First name of the person who decided, from the institute's profile copy
+  """
+  byFirstName: I18nText
+  byLastName: I18nText
+
+  """Whether the department (or the principal in its place) cleared it"""
   cleared: Boolean!
 
-  """Department name (e.g. accounts, library, lab, transport)"""
-  department: String!
+  """
+  Whether anyone has decided yet; false with `cleared` false means waiting
+  """
+  decided: Boolean!
+  department: TcClearanceDepartment!
 
-  """Optional notes from the department"""
+  """
+  What is pending (a hold), a remark (a clear), or the principal's reason
+  """
   notes: String
+
+  """The principal cleared it in the department's place; `notes` is why"""
+  overridden: Boolean!
 }
 
 """A configurable co-scholastic domain."""
@@ -4428,6 +4442,11 @@ type InstituteConfigModel {
   payrollConfig: JSON
   sectionStrengthNorms: SectionStrengthNormsModel
   shifts: [ShiftConfigModel!]
+
+  """
+  Departments that clear a new Transfer Certificate request, in display order
+  """
+  tcClearanceDepartments: [TcClearanceDepartment!]!
   termStructure: [TermConfigModel!]
 }
 
@@ -5629,6 +5648,11 @@ type Mutation {
   Override an existing attendance session — replaces lecturer and/or subject. Past-dated sessions require the AttendanceOverride permission.
   """
   overrideAttendanceSession(lecturerId: ID!, sessionId: ID!, subjectId: ID): AttendanceSessionModel!
+
+  """
+  The principal clears a department's entry in its place with a written reason; refused for an entry already cleared
+  """
+  overrideTcClearance(input: OverrideTcClearanceInput!): TCModel!
   pauseSubscription(input: PauseSubscriptionInput!): SubscriptionModel!
   publishExamResults(id: ID!): ExamModel!
 
@@ -5645,6 +5669,11 @@ type Mutation {
   """
   raiseGrievance(input: RaiseGrievanceInput!): MyGrievance!
   recordManualPayment(input: ManualPaymentInput!, invoiceId: ID!): InvoiceModel!
+
+  """
+  A department clears the student or puts the request on hold (a note says what is pending). Only while the TC is CLEARANCE_PENDING, for a department the request asks and the caller's rule covers, and not on an entry the principal cleared; the last clear starts the TC data.
+  """
+  recordTcClearance(input: RecordTcClearanceInput!): TcClearanceDecisionModel!
   refreshToken(token: String!): AuthPayload!
 
   """Registers this device for the signed-in user's push messages."""
@@ -6416,6 +6445,15 @@ enum NotificationModule {
   INSTITUTE
   LEAVE
   PLATFORM
+}
+
+"""The principal clears a department's entry in its place"""
+input OverrideTcClearanceInput {
+  department: TcClearanceDepartment!
+
+  """Why the principal clears it, 10 to 500 characters, trimmed"""
+  reason: String!
+  tcId: ID!
 }
 
 type PageInfo {
@@ -7321,6 +7359,11 @@ type Query {
   subscriptions(after: String, first: Int = 20, status: String): [SubscriptionModel!]!
 
   """
+  The clearance desk: requests in CLEARANCE_PENDING that ask a department the caller decides for, oldest first
+  """
+  tcClearanceRequests(department: TcClearanceDepartment): [TcClearanceRequestModel!]!
+
+  """
   Staff id + display name for timetable grids and assignment dropdowns. Readable with Timetable read so teachers can label cells without Staff-directory access.
   """
   teacherOptions: [TeacherOptionModel!]!
@@ -7360,6 +7403,19 @@ input RaiseGrievanceInput {
   The student it concerns: the caller's linked child, or the caller's own profile
   """
   studentProfileId: ID
+}
+
+"""A department's decision on a Transfer Certificate request"""
+input RecordTcClearanceInput {
+  """True clears the student; false puts the request on hold"""
+  cleared: Boolean!
+  department: TcClearanceDepartment!
+
+  """
+  What is pending, required for a hold; a remark, optional for a clear. 3 to 500 characters, trimmed.
+  """
+  note: String
+  tcId: ID!
 }
 
 input RefundInput {
@@ -9136,8 +9192,10 @@ type SystemHealth {
 type TCModel {
   academicYearId: String!
 
-  """Department clearance records"""
-  clearances: [ClearanceEntryObject!]
+  """
+  The departments the request asks, in the institute's order; empty when none is asked
+  """
+  clearances: [ClearanceEntryObject!]!
   createdAt: DateTime!
   id: ID!
   isCounterSigned: Boolean
@@ -9171,6 +9229,47 @@ type TCModel {
 
   """Public page the QR code on the TC opens; null until the TC is issued"""
   verificationUrl: String
+}
+
+"""
+A department's clearance decision as saved: the request's status and every department's entry, without the TC data
+"""
+type TcClearanceDecisionModel {
+  """Every department of the request, in the institute's order"""
+  clearances: [ClearanceEntryObject!]!
+  id: ID!
+  status: TcStatus!
+}
+
+"""A department that signs off before a Transfer Certificate is prepared"""
+enum TcClearanceDepartment {
+  ACCOUNTS
+  HOSTEL
+  LAB
+  LIBRARY
+  TRANSPORT
+}
+
+"""
+A Transfer Certificate request waiting on the clearance desk; carries no TC data
+"""
+type TcClearanceRequestModel {
+  admissionNumber: String!
+
+  """Every department of the request, in the institute's order"""
+  clearances: [ClearanceEntryObject!]!
+  id: ID!
+
+  """Why the student is leaving, as requested"""
+  reason: String!
+  requestedAt: DateTime!
+  sectionName: I18nText
+
+  """The student's standard in the TC's academic year"""
+  standardName: I18nText
+  studentFirstName: I18nText!
+  studentLastName: I18nText
+  studentProfileId: ID!
 }
 
 enum TcStatus {
@@ -9786,6 +9885,11 @@ input UpdateInstituteConfigInput {
   payrollConfig: JSON
   sectionStrengthNorms: SectionStrengthNormsInput
   shifts: [ShiftConfigInput!]
+
+  """
+  Departments that clear a Transfer Certificate request, in display order; empty asks none. A request keeps the departments it started with.
+  """
+  tcClearanceDepartments: [TcClearanceDepartment!]
   termStructure: [TermConfigInput!]
 }
 

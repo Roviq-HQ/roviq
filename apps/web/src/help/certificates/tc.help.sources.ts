@@ -20,4 +20,12 @@ export const tcHelpSources = {
     'apps/api-gateway/src/institute/certificate/repositories/tc.drizzle-repository.ts#TcDrizzleRepository.createDuplicateRequest',
     'apps/api-gateway/src/pdf/templates/tc.template.ts',
   ],
+  clearanceNote: [
+    'apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance',
+    'apps/api-gateway/src/institute/certificate/dto/tc-clearance.input.ts#RecordTcClearanceInput',
+  ],
+  overrideReason: [
+    'apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.overrideTcClearance',
+    'apps/api-gateway/src/institute/certificate/workflows/tc-issuance.activities.ts#feesPaidText',
+  ],
 } satisfies HelpSources<typeof tcHelp>;

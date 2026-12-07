@@ -69,6 +69,7 @@ const INSTITUTE_FIELDS = gql`
         prefixes
         noPrefixFromClass
       }
+      tcClearanceDepartments
     }
     identifiers {
       id

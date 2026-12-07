@@ -4,6 +4,8 @@ import {
   ATTENDANCE_TYPE_VALUES,
   AttendanceType,
   DEFAULT_SECTION_STRENGTH_NORMS,
+  DEFAULT_TC_CLEARANCE_DEPARTMENTS,
+  TC_CLEARANCE_DEPARTMENT_VALUES,
 } from '@roviq/common-types';
 import { zodValidator } from '@roviq/i18n';
 import {
@@ -14,14 +16,19 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  Checkbox,
   FieldDescription,
   FieldGroup,
   FieldHelpButton,
+  FieldLabel,
+  FieldLegend,
   FieldSeparator,
+  FieldSet,
   Skeleton,
   setFormSubmitError,
   useAppForm,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
 import { instituteConfigHelp } from '@web/help/institute-settings/institute-config.help';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
@@ -47,6 +54,7 @@ const DEFAULT_VALUES: InstituteConfigFormValues = {
   shifts: [],
   termStructure: [],
   sectionStrengthNorms: { ...DEFAULT_SECTION_STRENGTH_NORMS },
+  tcClearanceDepartments: [...DEFAULT_TC_CLEARANCE_DEPARTMENTS],
 };
 
 const ATTENDANCE_OPTION_VALUES = ATTENDANCE_TYPE_VALUES;
@@ -77,6 +85,7 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
               shifts: value.shifts,
               termStructure: value.termStructure,
               sectionStrengthNorms: value.sectionStrengthNorms,
+              tcClearanceDepartments: value.tcClearanceDepartments,
             },
           },
         });
@@ -115,6 +124,7 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
               exemptionAllowed: config.sectionStrengthNorms.exemptionAllowed,
             }
           : { ...DEFAULT_SECTION_STRENGTH_NORMS },
+        tcClearanceDepartments: [...config.tcClearanceDepartments],
       },
       { keepDefaultValues: true },
     );
@@ -252,6 +262,46 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
                         />
                       )}
                     </form.AppField>
+
+                    <form.Field name="tcClearanceDepartments">
+                      {(field) => (
+                        <FieldSet className="gap-1">
+                          <FieldLegend variant="label" className="mb-0">
+                            <span className="inline-flex items-center gap-1.5">
+                              {tc('tcClearance')}
+                              <FieldHelpButton
+                                topic={instituteConfigHelp.tcClearanceDepartments}
+                                fieldLabel={tc('tcClearance')}
+                              />
+                            </span>
+                          </FieldLegend>
+                          {TC_CLEARANCE_DEPARTMENT_VALUES.map((department) => {
+                            const id = `tc-clearance-department-${department}`;
+                            return (
+                              <div key={department} className="flex min-h-11 items-center gap-2">
+                                <Checkbox
+                                  id={id}
+                                  checked={field.state.value.includes(department)}
+                                  onCheckedChange={(checked) =>
+                                    field.handleChange((current) => {
+                                      const others = current.filter((d) => d !== department);
+                                      return checked === true ? [...others, department] : others;
+                                    })
+                                  }
+                                  data-testid={testIds.instituteSettings.tcClearanceDepartment(
+                                    department,
+                                  )}
+                                />
+                                <FieldLabel htmlFor={id} className="cursor-pointer font-normal">
+                                  {tc(`tcClearanceOptions.${department}`)}
+                                </FieldLabel>
+                              </div>
+                            );
+                          })}
+                          <FieldDescription>{tc('tcClearanceDescription')}</FieldDescription>
+                        </FieldSet>
+                      )}
+                    </form.Field>
 
                     <FieldSeparator>{tc('notifications')}</FieldSeparator>
                     <div className="rounded-lg border border-dashed p-6 text-center">

@@ -45,9 +45,7 @@ import { parseISO } from 'date-fns';
 import {
   ArrowLeft,
   Award,
-  CheckCircle2,
   CheckCircle as CheckCircleFilled,
-  Clock,
   ExternalLink,
   FileDown,
   Printer,
@@ -62,10 +60,10 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { TcAccessDenied } from '../../tc-access-denied';
+import { TcClearances } from '../../tc-clearances';
 import { tcErrorKey } from '../../tc-errors';
 import {
   isIsoCalendarDate,
-  isKnownDepartment,
   TC_DATA_FIELDS,
   TC_DATE_FIELDS,
   TC_STATUS_CLASS,
@@ -177,7 +175,7 @@ export default function TCDetailPage() {
 
   const status: TcStatus = tc.status;
   const StatusIcon = TC_STATUS_ICON[status];
-  const clearances = tc.clearances ?? [];
+  const clearances = tc.clearances;
   const tcData = readTcData(tc.tcData);
   const busy = approving || issuing;
 
@@ -285,35 +283,7 @@ export default function TCDetailPage() {
                 {clearances.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t('tc.noClearances')}</p>
                 ) : (
-                  <ul className="space-y-2">
-                    {clearances.map(({ department, cleared, notes }) => {
-                      const Icon = cleared ? CheckCircle2 : Clock;
-                      const color = cleared ? 'text-emerald-600' : 'text-amber-600';
-                      return (
-                        <li
-                          key={department}
-                          className="flex items-start justify-between gap-3 rounded border p-2"
-                        >
-                          <div className="flex items-start gap-2">
-                            <Icon className={`mt-0.5 size-4 ${color}`} />
-                            <div>
-                              <p className="text-sm font-medium">
-                                {isKnownDepartment(department)
-                                  ? t(`tc.departments.${department}`)
-                                  : department}
-                              </p>
-                              {notes && <p className="text-xs text-muted-foreground">{notes}</p>}
-                            </div>
-                          </div>
-                          <span className={`text-xs font-medium ${color}`}>
-                            {t(
-                              cleared ? 'tc.clearanceStatus.cleared' : 'tc.clearanceStatus.pending',
-                            )}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <TcClearances tcId={tc.id} status={status} clearances={clearances} />
                 )}
               </CardContent>
             </Card>

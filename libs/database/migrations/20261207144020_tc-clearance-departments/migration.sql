@@ -1,0 +1,5 @@
+DROP VIEW "institute_configs_live";--> statement-breakpoint
+ALTER TABLE "institute_configs" ADD COLUMN "tc_clearance_departments" jsonb DEFAULT '["ACCOUNTS","LIBRARY"]' NOT NULL;--> statement-breakpoint
+ALTER TABLE "institute_configs" ADD CONSTRAINT "chk_institute_configs_tc_clearance_departments" CHECK (jsonb_typeof("tc_clearance_departments") = 'array'
+        AND "tc_clearance_departments" <@ '["ACCOUNTS","LIBRARY","LAB","TRANSPORT","HOSTEL"]'::jsonb);--> statement-breakpoint
+CREATE VIEW "institute_configs_live" WITH (security_invoker = true) AS (select "id", "attendance_type", "opening_time", "closing_time", "shifts", "notification_preferences", "payroll_config", "grading_system", "term_structure", "section_strength_norms", "admission_number_config", "grievance_contact", "data_retention", "erasure_policy", "tc_clearance_departments", "tenant_id", "created_at", "updated_at", "created_by", "updated_by", "deleted_at", "deleted_by", "version" from "institute_configs" where ("institute_configs"."deleted_at" is null));

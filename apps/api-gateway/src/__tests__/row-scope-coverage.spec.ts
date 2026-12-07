@@ -152,6 +152,8 @@ const EVALUATORS: Readonly<
   Consent: { fields: ['studentProfileId'] },
   // `ExaminationMarksService.assertMayEnterMarks` checks `subject('Exam', { sectionSubject })`.
   Exam: { fields: ['sectionSubject'] },
+  // `CertificateService.decidesFor` checks `subject('TcClearance', { tenantId, department })`.
+  TcClearance: { fields: ['tenantId', 'department'] },
 };
 
 /** Subjects whose conditional rules no institute operation is guarded by; see the test below. */

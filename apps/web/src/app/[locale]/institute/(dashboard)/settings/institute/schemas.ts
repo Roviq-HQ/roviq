@@ -1,4 +1,8 @@
-import { ATTENDANCE_TYPE_VALUES, createAddressSchema } from '@roviq/common-types';
+import {
+  ATTENDANCE_TYPE_VALUES,
+  createAddressSchema,
+  TC_CLEARANCE_DEPARTMENT_VALUES,
+} from '@roviq/common-types';
 import { buildI18nTextSchema } from '@roviq/i18n';
 import type { useTranslations } from 'next-intl';
 import { z } from 'zod';
@@ -182,6 +186,7 @@ export const buildInstituteConfigSchema = (t: SettingsTranslator) =>
     shifts: z.array(shiftSchema(t)).default([]),
     termStructure: z.array(termSchema(t)).default([]),
     sectionStrengthNorms: sectionStrengthNormsSchema(t),
+    tcClearanceDepartments: z.array(z.enum(TC_CLEARANCE_DEPARTMENT_VALUES)),
   });
 
 export type InstituteConfigFormValues = z.infer<ReturnType<typeof buildInstituteConfigSchema>>;

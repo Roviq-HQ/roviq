@@ -1,4 +1,4 @@
-import type { AttendanceType } from '@roviq/common-types';
+import type { AttendanceType, TcClearanceDepartment } from '@roviq/common-types';
 import { defineFieldHelp, helpOptions } from '@roviq/ui';
 
 export const instituteConfigHelp = defineFieldHelp('instituteSettings.config', {
@@ -130,5 +130,51 @@ export const instituteConfigHelp = defineFieldHelp('instituteSettings.config', {
         hi: 'बंद: भरा हुआ सेक्शन कोई और स्टूडेंट नहीं लेता, कारण हो या न हो। जगह वाला सेक्शन चुनें, या अधिकतम सीमा बढ़ाएँ।',
       },
     ],
+  },
+  tcClearanceDepartments: {
+    title: {
+      en: 'Departments that clear a transfer certificate',
+      hi: 'TC क्लीयर करने वाले डिपार्टमेंट',
+    },
+    body: {
+      en: 'Each department ticked here must clear a new TC request before the TC is prepared.',
+      hi: 'यहाँ चुने गए हर डिपार्टमेंट के क्लीयर करने के बाद ही नई TC रिक्वेस्ट का TC तैयार होता है।',
+    },
+    points: [
+      {
+        en: "A department's own staff record each decision by hand on the TC clearance page; Roviq does not check fees or books itself.",
+        hi: 'हर डिपार्टमेंट का स्टाफ़ TC क्लीयरेंस पेज पर अपना फ़ैसला खुद दर्ज करता है; Roviq फ़ीस या किताबें खुद नहीं जाँचता।',
+      },
+      {
+        en: 'The principal can clear any department in its place with a written reason. Unpaid fees never stop a TC.',
+        hi: 'प्रिंसिपल लिखित कारण के साथ किसी भी डिपार्टमेंट की जगह क्लीयर कर सकते हैं। बकाया फ़ीस से TC कभी नहीं रुकता।',
+      },
+      {
+        en: 'A request keeps the departments it was made with: a change here applies to new requests only.',
+        hi: 'हर रिक्वेस्ट उन्हीं डिपार्टमेंट के साथ चलती है जो उसके बनते समय थे: यहाँ का बदलाव सिर्फ़ नई रिक्वेस्ट पर लागू होता है।',
+      },
+    ],
+    options: helpOptions<TcClearanceDepartment>({
+      ACCOUNTS: {
+        en: 'The accounts desk confirms the fees are settled.',
+        hi: 'अकाउंट्स डेस्क कन्फ़र्म करता है कि फ़ीस का हिसाब पूरा है।',
+      },
+      LIBRARY: {
+        en: 'The librarian confirms every book is returned.',
+        hi: 'लाइब्रेरियन कन्फ़र्म करता है कि सारी किताबें वापस आ गईं।',
+      },
+      LAB: {
+        en: 'The lab in-charge confirms no equipment is due.',
+        hi: 'लैब इंचार्ज कन्फ़र्म करता है कि कोई सामान बाकी नहीं है।',
+      },
+      TRANSPORT: {
+        en: 'The transport in-charge confirms the bus pass and dues.',
+        hi: 'ट्रांसपोर्ट इंचार्ज बस पास और बकाया कन्फ़र्म करता है।',
+      },
+      HOSTEL: {
+        en: 'The hostel warden confirms the room is handed back.',
+        hi: 'हॉस्टल वार्डन कन्फ़र्म करता है कि कमरा वापस मिल गया।',
+      },
+    }),
   },
 });

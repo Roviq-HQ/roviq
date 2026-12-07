@@ -4,7 +4,7 @@ import assert from 'node:assert';
  *
  * Tests:
  * 1. TC data snapshot populates all 20 CBSE fields
- * 2. Clearance JSONB update logic
+ * 2. What the accounts clearance prints as fees paid
  * 3. Status transitions: requested → clearance_pending → ... → issued
  * 4. dateToWords conversion
  * 5. Student status updated to transferred_out after issuance
@@ -282,7 +282,7 @@ describe('TC Data Snapshot — All 20 CBSE Fields', () => {
     queueResult([
       {
         reason: 'Transfer to another city',
-        clearances: { accounts: { cleared: true } },
+        clearances: { ACCOUNTS: { cleared: true, by: 'accountant-1' } },
       },
     ]);
     // 6. tc_register update (persist snapshot) — returns void-like
@@ -419,6 +419,43 @@ describe('TC Data Snapshot — All 20 CBSE Fields', () => {
   });
 });
 
+describe('Fees paid on the TC (field 12)', () => {
+  beforeEach(() => {
+    resetQueue();
+    record.classSubjects.mockResolvedValue({ standard: [], section: [] });
+    record.lastPublishedExam.mockResolvedValue(null);
+    record.attendanceDays.mockResolvedValue({ working: 0, present: 0 });
+  });
+
+  async function feesPaidWith(clearances: Record<string, unknown>) {
+    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities');
+    const activities = createTCIssuanceActivities(createMock<DrizzleDB>());
+    queueResult([{ id: 'sp1', userId: 'u1', socialCategory: 'GENERAL', isRteAdmitted: false }]);
+    queueResult([{ firstName: { en: 'Riya' }, lastName: null, dateOfBirth: null }]);
+    queueResult([]);
+    queueResult([]);
+    queueResult([{ reason: 'Transfer', clearances }]);
+    queueResult([{ id: 'tc-1' }]);
+    const result = await activities.populateTcData('tenant-1', 'tc-1', 'sp1');
+    assert(result);
+    return result.tcData.feesPaidUpTo;
+  }
+
+  it('should not claim the fees are paid when the principal cleared accounts in its place', async () => {
+    expect(
+      await feesPaidWith({
+        ACCOUNTS: { cleared: true, overridden: true, by: 'principal-1', notes: 'Hardship' },
+      }),
+    ).toBe('As per institute records');
+  });
+
+  it('should not claim the fees are paid when the institute asks no accounts clearance', async () => {
+    expect(await feesPaidWith({ LIBRARY: { cleared: true, by: 'librarian-1' } })).toBe(
+      'As per institute records',
+    );
+  });
+});
+
 describe('TC Status Transitions', () => {
   it('validateRequest throws if student not enrolled', async () => {
     resetQueue();
@@ -427,7 +464,7 @@ describe('TC Status Transitions', () => {
 
     queueResult([{ academicStatus: 'transferred_out' }]); // student not enrolled
 
-    await expect(activities.validateRequest('tenant-1', 'tc-1', 'sp1')).rejects.toThrow(
+    await expect(activities.validateRequest('tenant-1', 'tc-1', 'sp1', false)).rejects.toThrow(
       'not enrolled',
     );
   });
@@ -439,7 +476,7 @@ describe('TC Status Transitions', () => {
 
     queueResult([]); // student not found
 
-    await expect(activities.validateRequest('tenant-1', 'tc-1', 'sp1')).rejects.toThrow(
+    await expect(activities.validateRequest('tenant-1', 'tc-1', 'sp1', false)).rejects.toThrow(
       'not found',
     );
   });

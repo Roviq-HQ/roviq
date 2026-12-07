@@ -5,6 +5,7 @@ import {
   ErrorCode,
   type InstituteContext,
   TC_STATE_MACHINE,
+  type TcClearanceDepartment,
   TcStatus,
 } from '@roviq/common-types';
 import {
@@ -13,7 +14,9 @@ import {
   type DrizzleDB,
   instituteAffiliationsLive,
   instituteBrandingLive,
+  instituteConfigsLive,
   institutesLive,
+  sectionsLive,
   standardsLive,
   studentAcademicsLive,
   studentProfiles,
@@ -23,17 +26,22 @@ import {
   tenantUserProfilesLive,
   withTenant,
 } from '@roviq/database';
-import { and, asc, count, desc, eq, isNull, type SQL, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
 import { markFilesReady } from '../../../files/file-attachment';
 import { nextTcSerialNumber } from '../tc-serial';
 import { TcRepository } from './tc.repository';
 import type {
   CreateDuplicateTcData,
   CreateTcRequestData,
+  DeciderNameRow,
   InstituteLetterheadRow,
   IssuedOriginalTc,
   IssueTcData,
+  LockedTcClearances,
   StudentStatusRow,
+  TcClearanceRequestRow,
+  TcClearanceWrite,
+  TcClearanceWritten,
   TcDetailsRow,
   TcListFilter,
   TcRow,
@@ -72,6 +80,21 @@ const detailsColumns = {
   studentLastName: tenantUserProfilesLive.lastName,
   // The student's standard in the TC's academic year
   standardName: standardsLive.name,
+  departmentOrder: instituteConfigsLive.tcClearanceDepartments,
+} as const;
+
+const clearanceRequestColumns = {
+  id: tcRegisterLive.id,
+  studentProfileId: tcRegisterLive.studentProfileId,
+  studentFirstName: tenantUserProfilesLive.firstName,
+  studentLastName: tenantUserProfilesLive.lastName,
+  admissionNumber: studentProfilesLive.admissionNumber,
+  standardName: standardsLive.name,
+  sectionName: sectionsLive.name,
+  reason: tcRegisterLive.reason,
+  requestedAt: tcRegisterLive.requestedAt,
+  clearances: tcRegisterLive.clearances,
+  departmentOrder: instituteConfigsLive.tcClearanceDepartments,
 } as const;
 
 /** `jsonb_set` keeps the snapshot and adds the issue date to it. */
@@ -380,6 +403,106 @@ export class TcDrizzleRepository extends TcRepository {
     return this.selectDetails(ctx, conditions.length > 0 ? and(...conditions) : undefined, 50);
   }
 
+  writeClearance(
+    ctx: InstituteContext,
+    data: { tcId: string; actorId: string; decide: (tc: LockedTcClearances) => TcClearanceWrite },
+  ): Promise<TcClearanceWritten | null> {
+    return withTenant(this.db, ctx, async (tx) => {
+      // Two decisions on one TC wait for each other, so neither overwrites the other's entry.
+      const [locked] = await tx
+        .select({
+          status: tcRegisterLive.status,
+          clearances: tcRegisterLive.clearances,
+          studentProfileId: tcRegisterLive.studentProfileId,
+        })
+        .from(tcRegisterLive)
+        .where(eq(tcRegisterLive.id, data.tcId))
+        .limit(1)
+        .for('no key update');
+      if (!locked) return null;
+      const next = data.decide({ status: locked.status, clearances: locked.clearances ?? {} });
+      await tx
+        .update(tcRegister)
+        .set({ clearances: next.clearances, status: next.status, updatedBy: data.actorId })
+        .where(eq(tcRegister.id, data.tcId));
+      const [config] = await tx
+        .select({ departmentOrder: instituteConfigsLive.tcClearanceDepartments })
+        .from(instituteConfigsLive)
+        .where(eq(instituteConfigsLive.tenantId, ctx.tenantId))
+        .limit(1);
+      return {
+        status: next.status,
+        clearances: next.clearances,
+        studentProfileId: locked.studentProfileId,
+        departmentOrder: config?.departmentOrder ?? null,
+      };
+    });
+  }
+
+  async listClearanceRequests(
+    ctx: InstituteContext,
+    departments: readonly TcClearanceDepartment[],
+  ): Promise<TcClearanceRequestRow[]> {
+    if (departments.length === 0) return [];
+    const asked = sql.join(
+      departments.map((department) => sql`${department}`),
+      sql`, `,
+    );
+    return withTenant(this.db, ctx, (tx) =>
+      tx
+        .select(clearanceRequestColumns)
+        .from(tcRegisterLive)
+        .innerJoin(studentProfilesLive, eq(studentProfilesLive.id, tcRegisterLive.studentProfileId))
+        .innerJoin(
+          tenantUserProfilesLive,
+          and(
+            eq(tenantUserProfilesLive.userId, studentProfilesLive.userId),
+            eq(tenantUserProfilesLive.tenantId, studentProfilesLive.tenantId),
+          ),
+        )
+        .leftJoin(
+          studentAcademicsLive,
+          and(
+            eq(studentAcademicsLive.studentProfileId, tcRegisterLive.studentProfileId),
+            eq(studentAcademicsLive.academicYearId, tcRegisterLive.academicYearId),
+          ),
+        )
+        .leftJoin(standardsLive, eq(standardsLive.id, studentAcademicsLive.standardId))
+        .leftJoin(sectionsLive, eq(sectionsLive.id, studentAcademicsLive.sectionId))
+        .leftJoin(instituteConfigsLive, eq(instituteConfigsLive.tenantId, tcRegisterLive.tenantId))
+        .where(
+          and(
+            eq(tcRegisterLive.status, TcStatus.CLEARANCE_PENDING),
+            sql`${tcRegisterLive.clearances} ?| array[${asked}]::text[]`,
+          ),
+        )
+        .orderBy(asc(tcRegisterLive.requestedAt))
+        .limit(200),
+    );
+  }
+
+  async findDeciderNames(
+    ctx: InstituteContext,
+    userIds: readonly string[],
+  ): Promise<DeciderNameRow[]> {
+    if (userIds.length === 0) return [];
+    return withTenant(this.db, ctx, (tx) =>
+      tx
+        .select({
+          userId: tenantUserProfilesLive.userId,
+          firstName: tenantUserProfilesLive.firstName,
+          lastName: tenantUserProfilesLive.lastName,
+        })
+        .from(tenantUserProfilesLive)
+        .where(
+          and(
+            eq(tenantUserProfilesLive.tenantId, ctx.tenantId),
+            inArray(tenantUserProfilesLive.userId, [...userIds]),
+          ),
+        ),
+    );
+  }
+
   private selectDetails(ctx: InstituteContext, where: SQL | undefined, limit: number) {
     return withTenant(this.db, ctx, (tx) =>
       tx
@@ -401,6 +524,7 @@ export class TcDrizzleRepository extends TcRepository {
           ),
         )
         .leftJoin(standardsLive, eq(standardsLive.id, studentAcademicsLive.standardId))
+        .leftJoin(instituteConfigsLive, eq(instituteConfigsLive.tenantId, tcRegisterLive.tenantId))
         .where(where)
         .orderBy(desc(tcRegisterLive.createdAt))
         .limit(limit),

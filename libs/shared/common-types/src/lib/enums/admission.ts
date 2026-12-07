@@ -283,6 +283,33 @@ export const TcStatus = Object.fromEntries(TC_STATUS_VALUES.map((v) => [v, v])) 
 // ---------------------------------------------------------------------------
 
 /**
+ * A department that signs off before a Transfer Certificate is prepared. An institute chooses
+ * which of them it uses (`institute_configs.tc_clearance_departments`); the values are also the
+ * keys of `tc_register.clearances`.
+ */
+export const TC_CLEARANCE_DEPARTMENT_VALUES = [
+  'ACCOUNTS',
+  'LIBRARY',
+  'LAB',
+  'TRANSPORT',
+  'HOSTEL',
+] as const;
+
+export type TcClearanceDepartment = (typeof TC_CLEARANCE_DEPARTMENT_VALUES)[number];
+
+export const TcClearanceDepartment = Object.fromEntries(
+  TC_CLEARANCE_DEPARTMENT_VALUES.map((v) => [v, v]),
+) as { readonly [K in TcClearanceDepartment]: K };
+
+/** What a new institute starts with: most have no formal lab, transport or hostel sign-off. */
+export const DEFAULT_TC_CLEARANCE_DEPARTMENTS: readonly TcClearanceDepartment[] = [
+  'ACCOUNTS',
+  'LIBRARY',
+];
+
+// ---------------------------------------------------------------------------
+
+/**
  * Certificate template type — kind of official document the template produces.
  *
  * Consumed by:

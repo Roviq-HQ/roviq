@@ -11,6 +11,9 @@ const TC_ERROR_KEYS = {
   [ErrorCode.FORBIDDEN]: 'forbidden',
   [ErrorCode.PDF_UNSUPPORTED_SCRIPT]: 'unsupportedScript',
   [ErrorCode.PDF_NOT_READY]: 'pdfNotReady',
+  [ErrorCode.TC_NOT_AWAITING_CLEARANCE]: 'notAwaitingClearance',
+  [ErrorCode.TC_CLEARANCE_DEPARTMENT_NOT_ON_REQUEST]: 'departmentNotOnRequest',
+  [ErrorCode.TC_CLEARANCE_ALREADY_CLEARED]: 'alreadyCleared',
 } as const;
 
 export type TcErrorKey = (typeof TC_ERROR_KEYS)[keyof typeof TC_ERROR_KEYS] | 'generic';

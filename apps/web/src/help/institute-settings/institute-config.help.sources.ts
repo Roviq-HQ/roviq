@@ -34,4 +34,9 @@ export const instituteConfigHelpSources = {
   exemptionAllowed: [
     'apps/api-gateway/src/institute/student/section-norms.ts#capacityOverrideReason',
   ],
+  tcClearanceDepartments: [
+    'apps/api-gateway/src/institute/certificate/workflows/tc-issuance.activities.ts',
+    'apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.recordTcClearance',
+    'apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.overrideTcClearance',
+  ],
 } satisfies HelpSources<typeof instituteConfigHelp>;

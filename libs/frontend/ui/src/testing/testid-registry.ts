@@ -1418,6 +1418,31 @@ export const testIds = {
     originalLink: 'tc-original-link',
     duplicatesCard: 'tc-duplicates-card',
     duplicateLink: (id: string) => `tc-duplicate-link-${id}`,
+    // Department clearances, on the detail page and the clearance desk
+    clearanceList: (tcId: string) => `tc-clearance-list-${tcId}`,
+    clearanceItem: (tcId: string, department: string) => `tc-clearance-${tcId}-${department}`,
+    clearanceState: (tcId: string, department: string) =>
+      `tc-clearance-state-${tcId}-${department}`,
+    clearBtn: (tcId: string, department: string) => `tc-clearance-clear-btn-${tcId}-${department}`,
+    holdBtn: (tcId: string, department: string) => `tc-clearance-hold-btn-${tcId}-${department}`,
+    overrideBtn: (tcId: string, department: string) =>
+      `tc-clearance-override-btn-${tcId}-${department}`,
+    clearanceDialog: 'tc-clearance-dialog',
+    clearanceNoteInput: 'tc-clearance-note-input',
+    clearanceSubmitBtn: 'tc-clearance-submit-btn',
+    clearanceCancelBtn: 'tc-clearance-cancel-btn',
+  },
+
+  // ── Institute: certificates → TC clearance desk ──────────────────────
+  instituteTcClearanceDesk: {
+    title: 'tc-clearance-desk-title',
+    loading: 'tc-clearance-desk-loading',
+    empty: 'tc-clearance-desk-empty',
+    loadError: 'tc-clearance-desk-load-error',
+    retryBtn: 'tc-clearance-desk-retry-btn',
+    accessDenied: 'tc-clearance-desk-access-denied',
+    request: (tcId: string) => `tc-clearance-desk-request-${tcId}`,
+    openTcLink: (tcId: string) => `tc-clearance-desk-open-tc-${tcId}`,
   },
 
   // ── Institute: certificates → other ───────────────────────────────────
@@ -1919,6 +1944,7 @@ export const testIds = {
   // ── Institute: settings → institute info/branding/config ──────────────
   instituteSettings: {
     storageCard: 'settings-storage-card',
+    tcClearanceDepartment: (department: string) => `settings-tc-clearance-${department}`,
     storageUsed: 'settings-storage-used',
     storageBar: 'settings-storage-bar',
     storageWarning: 'settings-storage-warning',

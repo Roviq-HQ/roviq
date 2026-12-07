@@ -1,4 +1,4 @@
-import { type CbseTcData, TcStatus } from '@roviq/common-types';
+import { type CbseTcData, type TcClearanceDepartment, TcStatus } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -24,16 +24,22 @@ import { studentProfiles } from '../user-profiles/student-profiles';
 
 // ── JSONB type definitions ─────────────────────────────
 
-/** Department clearance record within tc_register.clearances */
+/**
+ * One department's decision on a TC request. `cleared: false` without `by` means nobody has
+ * decided yet; with `by` it is a hold, and `notes` says what is pending.
+ */
 export type ClearanceRecord = {
   cleared: boolean;
+  /** The user who decided. */
   by?: string;
   at?: string;
   notes?: string;
+  /** The principal cleared it in the department's place; `notes` holds the written reason. */
+  overridden?: boolean;
 };
 
-/** Clearances JSONB: { accounts, library, lab, transport, hostel, ... } */
-export type TcClearances = Record<string, ClearanceRecord>;
+/** Keyed by the departments the institute used when the TC was requested. */
+export type TcClearances = Partial<Record<TcClearanceDepartment, ClearanceRecord>>;
 
 /**
  * Transfer Certificate register — tracks the full TC lifecycle from request
@@ -58,7 +64,7 @@ export const tcRegister = pgTable(
     /**
      * TC lifecycle state:
      * - `requested`: guardian/admin initiated TC request
-     * - `clearance_pending`: awaiting department clearances (accounts, library, lab, transport)
+     * - `clearance_pending`: awaiting the departments fixed on the request when it was made
      * - `clearance_complete`: all departments have cleared the student
      * - `generated`: TC document auto-generated from student record snapshot
      * - `review_pending`: awaiting class teacher / section head review
@@ -87,8 +93,8 @@ export const tcRegister = pgTable(
     /** Reason for TC request — shown on the TC document */
     reason: varchar('reason', { length: 200 }).notNull(),
     /**
-     * Department clearances — each key is a department, value tracks cleared status:
-     * `{ accounts: { cleared: true, by: 'uuid', at: 'timestamp' }, library: { cleared: false }, ... }`
+     * Department clearances: one key per department the request asks, each a recorded decision:
+     * `{ ACCOUNTS: { cleared: true, by: 'uuid', at: 'timestamp' }, LIBRARY: { cleared: false }, ... }`
      */
     clearances: jsonb('clearances').$type<TcClearances>().default({}),
     generatedAt: timestamp('generated_at', { withTimezone: true }),

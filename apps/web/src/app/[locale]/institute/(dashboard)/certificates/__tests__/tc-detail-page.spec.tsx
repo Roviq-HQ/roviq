@@ -1,5 +1,5 @@
 /**
- * TC detail page: clearances arrive as `[{ department, cleared }]` and every TcStatus the API
+ * TC detail page: clearances arrive as a list in the institute's order and every TcStatus the API
  * can return has copy in both locales (the provider throws on a missing message).
  */
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
@@ -46,8 +46,28 @@ function tcNode(status: string) {
     studentLastName: null,
     standardName: null,
     clearances: [
-      { department: 'accounts', cleared: true, by: null, at: '2026-11-20T10:00:00Z', notes: null },
-      { department: 'library', cleared: false, by: null, at: null, notes: 'Two books due' },
+      {
+        department: 'ACCOUNTS',
+        cleared: true,
+        decided: true,
+        overridden: false,
+        by: 'user-9',
+        byFirstName: { en: 'Meena' },
+        byLastName: { en: 'Rao' },
+        at: '2026-11-20T10:00:00Z',
+        notes: null,
+      },
+      {
+        department: 'LIBRARY',
+        cleared: false,
+        decided: true,
+        overridden: false,
+        by: 'user-8',
+        byFirstName: { en: 'Kiran' },
+        byLastName: null,
+        at: '2026-11-21T10:00:00Z',
+        notes: 'Two books due',
+      },
     ],
     tcData: tcState.tcData,
     createdAt: '2026-11-20T09:00:00Z',
@@ -84,6 +104,8 @@ vi.mock('../use-certificates', () => ({
   useGenerateTCPdf: () => generatePdf,
   useRejectTC: () => other,
   useRequestDuplicateTC: () => other,
+  useRecordTcClearance: () => other,
+  useOverrideTcClearance: () => other,
 }));
 
 vi.mock('@web/components/file-upload/file-download-button', () => ({
@@ -305,7 +327,8 @@ describe('TCDetailPage (component)', () => {
     expect(within(items[0]).getByText('Accounts')).toBeInTheDocument();
     expect(within(items[0]).getByText('Cleared')).toBeInTheDocument();
     expect(within(items[1]).getByText('Library')).toBeInTheDocument();
-    expect(within(items[1]).getByText('Pending')).toBeInTheDocument();
+    expect(within(items[0]).getByText('Meena Rao on 20/11/2026')).toBeInTheDocument();
+    expect(within(items[1]).getByText('On hold')).toBeInTheDocument();
     expect(within(items[1]).getByText('Two books due')).toBeInTheDocument();
   });
 
@@ -313,7 +336,7 @@ describe('TCDetailPage (component)', () => {
     tcState.status = 'GENERATED';
     renderWithProviders(<TCDetailPage />, { locale: 'hi' });
 
-    expect(screen.getByText('लेखा')).toBeInTheDocument();
+    expect(screen.getByText('अकाउंट्स')).toBeInTheDocument();
     expect(screen.getByText('लाइब्रेरी')).toBeInTheDocument();
   });
 

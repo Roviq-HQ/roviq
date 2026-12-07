@@ -196,6 +196,12 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   previewCertificate: {
     spec: 'apps/api-gateway/src/institute/certificate/__tests__/certificate-foreign-id.integration.spec.ts',
   },
+  overrideTcClearance: {
+    spec: 'apps/api-gateway/src/institute/certificate/__tests__/tc-clearance.integration.spec.ts',
+  },
+  recordTcClearance: {
+    spec: 'apps/api-gateway/src/institute/certificate/__tests__/tc-clearance.integration.spec.ts',
+  },
   rejectTC: {
     spec: 'apps/api-gateway/src/institute/certificate/__tests__/certificate-foreign-id.integration.spec.ts',
   },

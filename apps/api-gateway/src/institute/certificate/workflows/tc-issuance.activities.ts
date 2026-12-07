@@ -1,5 +1,5 @@
 /**
- * Activities for TCIssuanceWorkflow (ROV-161, PRD §5.1-5.2).
+ * Activities of the TC workflows (ROV-161, ROV-274, PRD §5.1-5.2).
  *
  * Each activity is idempotent. DrizzleDB + EventBusService injected via closure.
  * The populateTcData activity snapshots all 20 CBSE TC fields.
@@ -7,6 +7,7 @@
 import { Logger } from '@nestjs/common';
 import {
   AcademicStatus,
+  DEFAULT_TC_CLEARANCE_DEPARTMENTS,
   GuardianRelationship,
   PromotionStatus,
   type ResultStatus,
@@ -15,19 +16,22 @@ import {
 } from '@roviq/common-types';
 import {
   academicYearsLive,
+  type ClearanceRecord,
   type DrizzleDB,
   guardianProfilesLive,
+  instituteConfigsLive,
   mkInstituteCtx,
   standardsLive,
   studentAcademicsLive,
   studentGuardianLinksLive,
   studentProfilesLive,
+  type TcClearances,
   tcRegister,
   tcRegisterLive,
   tenantUserProfilesLive,
   withTenant,
 } from '@roviq/database';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { dateToWords } from '../date-words';
 import { publishedResult } from '../exam-result';
 import { type ClassSubjects, classSubjects, subjectsTaken } from '../repositories/class-subjects';
@@ -123,6 +127,15 @@ function examText(exam: PublishedExam | null): string {
   return exam && text ? `${resolveI18n(exam.name)} (${exam.yearLabel}): ${text}` : NOT_IN_ROVIQ;
 }
 
+/**
+ * Field 12. The accounts desk clears by hand; the principal's override does not say the fees are
+ * paid, and an institute that asks no accounts clearance has not recorded it.
+ */
+function feesPaidText(accounts: ClearanceRecord | undefined): string {
+  if (!accounts || accounts.overridden) return NOT_IN_ROVIQ;
+  return accounts.cleared ? 'Yes' : 'No';
+}
+
 /** Build the immutable 20-field CBSE TC data snapshot */
 function buildCbseTcData(params: {
   userProfile:
@@ -202,129 +215,62 @@ function buildCbseTcData(params: {
 
 export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities {
   return {
-    async validateRequest(tenantId, tcRegisterId, studentProfileId) {
+    async validateRequest(tenantId, tcRegisterId, studentProfileId, skipClearance) {
       logger.log(`Validating TC request: ${tcRegisterId} for student ${studentProfileId}`);
+      const ctx = mkInstituteCtx(tenantId, 'workflow:tc-issuance.activities');
 
-      // Verify student is enrolled
-      const student = await withTenant(
-        db,
-        mkInstituteCtx(tenantId, 'workflow:tc-issuance.activities'),
-        async (tx) => {
-          return tx
-            .select({ academicStatus: studentProfilesLive.academicStatus })
-            .from(studentProfilesLive)
-            .where(eq(studentProfilesLive.id, studentProfileId))
-            .limit(1);
-        },
-      );
+      return withTenant(db, ctx, async (tx) => {
+        const [student] = await tx
+          .select({ academicStatus: studentProfilesLive.academicStatus })
+          .from(studentProfilesLive)
+          .where(eq(studentProfilesLive.id, studentProfileId))
+          .limit(1);
+        if (!student) throw new Error('Student profile not found');
+        if (student.academicStatus !== AcademicStatus.ENROLLED) {
+          throw new Error(`Student is not enrolled (status: ${student.academicStatus})`);
+        }
 
-      if (student.length === 0) throw new Error('Student profile not found');
-      if (student[0].academicStatus !== AcademicStatus.ENROLLED) {
-        throw new Error(`Student is not enrolled (status: ${student[0].academicStatus})`);
-      }
-
-      // Conditional on the status: a TC cancelled meanwhile must stay cancelled.
-      const moved = await withTenant(
-        db,
-        mkInstituteCtx(tenantId, 'workflow:tc-issuance.activities'),
-        async (tx) => {
-          return tx
-            .update(tcRegister)
-            .set({
-              status: TcStatus.CLEARANCE_PENDING,
-              clearances: {
-                accounts: { cleared: false },
-                library: { cleared: false },
-                lab: { cleared: false },
-                transport: { cleared: false },
-              },
-            })
-            .where(
-              and(
-                eq(tcRegister.id, tcRegisterId),
-                // CLEARANCE_PENDING too, so a retried activity is not read as a cancellation.
-                inArray(tcRegister.status, [TcStatus.REQUESTED, TcStatus.CLEARANCE_PENDING]),
-              ),
-            )
-            .returning({ id: tcRegister.id });
-        },
-      );
-      if (moved.length === 0) {
-        logger.warn(`TC ${tcRegisterId} is no longer awaiting validation; stopping`);
-        return false;
-      }
-
-      logger.log(`TC ${tcRegisterId}: status → clearance_pending`);
-      return true;
-    },
-
-    async checkDepartmentClearance(tenantId, tcRegisterId, department) {
-      logger.log(`Checking ${department} clearance for TC ${tcRegisterId}`);
-
-      // TODO: Real clearance checks via NATS to Finance/Library/Lab/Transport services
-      // For now, auto-clear all departments (stub)
-      const cleared = true;
-      const now = new Date().toISOString();
-
-      // Update the specific department in clearances JSONB using parameterized values
-      const clearanceValue = JSON.stringify({ cleared, at: now });
-      const jsonPath = `{${department}}`;
-      const recorded = await withTenant(
-        db,
-        mkInstituteCtx(tenantId, 'workflow:tc-issuance.activities'),
-        async (tx) => {
-          return tx.execute<{ id: string }>(
-            sql`UPDATE tc_register SET clearances = jsonb_set(
-            COALESCE(clearances, '{}'),
-            ${jsonPath}::text[],
-            ${clearanceValue}::jsonb
-          ) WHERE id = ${tcRegisterId}
-            AND status IN (${TcStatus.CLEARANCE_PENDING}, ${TcStatus.CLEARANCE_COMPLETE})
-          RETURNING id`,
-          );
-        },
-      );
-      if (recorded.rows.length === 0) {
-        logger.warn(`TC ${tcRegisterId} is no longer in clearance; ${department} not recorded`);
-        return { department, cleared: false, notes: 'TC is no longer in clearance' };
-      }
-
-      // Check if all departments are now cleared
-      const tc = await withTenant(
-        db,
-        mkInstituteCtx(tenantId, 'workflow:tc-issuance.activities'),
-        async (tx) => {
-          return tx
-            .select({ clearances: tcRegisterLive.clearances })
-            .from(tcRegisterLive)
-            .where(eq(tcRegisterLive.id, tcRegisterId))
-            .limit(1);
-        },
-      );
-
-      const clearances = (tc[0]?.clearances ?? {}) as Record<string, { cleared: boolean }>;
-      const allCleared = Object.values(clearances).every((c) => c.cleared);
-
-      if (allCleared) {
-        await withTenant(
-          db,
-          mkInstituteCtx(tenantId, 'workflow:tc-issuance.activities'),
-          async (tx) => {
-            await tx
-              .update(tcRegister)
-              .set({ status: TcStatus.CLEARANCE_COMPLETE })
-              .where(
-                and(
-                  eq(tcRegister.id, tcRegisterId),
-                  eq(tcRegister.status, TcStatus.CLEARANCE_PENDING),
-                ),
-              );
-          },
+        const [config] = await tx
+          .select({ departments: instituteConfigsLive.tcClearanceDepartments })
+          .from(instituteConfigsLive)
+          .where(eq(instituteConfigsLive.tenantId, tenantId))
+          .limit(1);
+        // An institute without a configuration row has the column's default.
+        const departments = skipClearance
+          ? []
+          : (config?.departments ?? DEFAULT_TC_CLEARANCE_DEPARTMENTS);
+        const clearances: TcClearances = Object.fromEntries(
+          departments.map((department) => [department, { cleared: false }]),
         );
-        logger.log(`TC ${tcRegisterId}: all departments cleared → clearance_complete`);
-      }
+        const outcome =
+          departments.length > 0 ? TcStatus.CLEARANCE_PENDING : TcStatus.CLEARANCE_COMPLETE;
 
-      return { department, cleared, notes: cleared ? 'Auto-cleared (stub)' : 'Dues pending' };
+        // Only from REQUESTED: a retry must not wipe a decision recorded meanwhile, and a TC
+        // cancelled meanwhile must stay cancelled.
+        const moved = await tx
+          .update(tcRegister)
+          .set({ status: outcome, clearances })
+          .where(and(eq(tcRegister.id, tcRegisterId), eq(tcRegister.status, TcStatus.REQUESTED)))
+          .returning({ id: tcRegister.id });
+        if (moved.length > 0) {
+          logger.log(`TC ${tcRegisterId}: status → ${outcome}`);
+          return outcome;
+        }
+
+        const [current] = await tx
+          .select({ status: tcRegisterLive.status })
+          .from(tcRegisterLive)
+          .where(eq(tcRegisterLive.id, tcRegisterId))
+          .limit(1);
+        if (
+          current?.status === TcStatus.CLEARANCE_PENDING ||
+          current?.status === TcStatus.CLEARANCE_COMPLETE
+        ) {
+          return current.status;
+        }
+        logger.warn(`TC ${tcRegisterId} is no longer awaiting validation; stopping`);
+        return 'STOPPED';
+      });
     },
 
     async populateTcData(tenantId, tcRegisterId, studentProfileId) {
@@ -457,7 +403,7 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
 
       // Build snapshot using extracted helpers
       const { fatherName, motherName } = extractGuardianNames(guardianLinks);
-      const clearances = (tcRow[0]?.clearances ?? {}) as Record<string, { cleared: boolean }>;
+      const accounts = tcRow[0]?.clearances?.ACCOUNTS;
 
       const tcData = buildCbseTcData({
         userProfile: up[0],
@@ -470,7 +416,7 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
         lastExamResult: examText(record.exam),
         attendance: record.attendance,
         nccScoutGuide: extractNccScoutDetails(latestAcademic?.classRoles),
-        allDuesPaid: clearances.accounts?.cleared ? 'Yes' : 'No',
+        allDuesPaid: feesPaidText(accounts),
         reason: tcRow[0]?.reason ?? 'Transfer',
       });
 
@@ -489,12 +435,8 @@ export function createTCIssuanceActivities(db: DrizzleDB): TCIssuanceActivities 
             .where(
               and(
                 eq(tcRegister.id, tcRegisterId),
-                // CLEARANCE_PENDING: clearance is skipped for some requests. GENERATED: a retry.
-                inArray(tcRegister.status, [
-                  TcStatus.CLEARANCE_PENDING,
-                  TcStatus.CLEARANCE_COMPLETE,
-                  TcStatus.GENERATED,
-                ]),
+                // Only once every department cleared it. GENERATED: a retry.
+                inArray(tcRegister.status, [TcStatus.CLEARANCE_COMPLETE, TcStatus.GENERATED]),
               ),
             )
             .returning({ id: tcRegister.id });

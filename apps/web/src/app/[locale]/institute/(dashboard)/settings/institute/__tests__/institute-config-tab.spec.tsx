@@ -78,6 +78,7 @@ const INSTITUTE: MyInstituteData['myInstitute'] = {
       exemptionAllowed: true,
     },
     admissionNumberConfig: null,
+    tcClearanceDepartments: ['ACCOUNTS', 'LIBRARY'],
     gradingSystem: null,
     notificationPreferences: null,
     payrollConfig: null,
@@ -121,6 +122,49 @@ describe('InstituteConfigTab', () => {
       shifts: [{ name: 'Morning', start: '07:30', end: '14:00' }],
       termStructure: [{ label: 'Term 1', startDate: '2026-04-01', endDate: '2026-09-30' }],
       sectionStrengthNorms: { optimal: 30, hardMax: 45, exemptionAllowed: true },
+    });
+  });
+
+  describe('departments that clear a transfer certificate', () => {
+    const box = (department: string) =>
+      screen.getByTestId(testIds.instituteSettings.tcClearanceDepartment(department));
+
+    it('ticks the departments the institute has saved', async () => {
+      renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+
+      await waitFor(() => expect(box('ACCOUNTS')).toBeChecked());
+      expect(box('LIBRARY')).toBeChecked();
+      expect(box('LAB')).not.toBeChecked();
+      expect(box('TRANSPORT')).not.toBeChecked();
+      expect(box('HOSTEL')).not.toBeChecked();
+      expect(screen.getByText(config.tcClearanceDescription)).toBeInTheDocument();
+    });
+
+    it('saves the departments ticked', async () => {
+      renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+      await waitFor(() => expect(box('ACCOUNTS')).toBeChecked());
+
+      await userEvent.click(box('ACCOUNTS'));
+      await userEvent.click(box('HOSTEL'));
+      await pressSave();
+
+      await waitFor(() => expect(updateConfigMock).toHaveBeenCalledTimes(1));
+      expect(updateConfigMock.mock.calls[0][0].variables.input.tcClearanceDepartments).toEqual([
+        'LIBRARY',
+        'HOSTEL',
+      ]);
+    });
+
+    it('saves an empty list when no department is ticked', async () => {
+      renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+      await waitFor(() => expect(box('ACCOUNTS')).toBeChecked());
+
+      await userEvent.click(box('ACCOUNTS'));
+      await userEvent.click(box('LIBRARY'));
+      await pressSave();
+
+      await waitFor(() => expect(updateConfigMock).toHaveBeenCalledTimes(1));
+      expect(updateConfigMock.mock.calls[0][0].variables.input.tcClearanceDepartments).toEqual([]);
     });
   });
 

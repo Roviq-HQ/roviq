@@ -52,20 +52,22 @@
     },
     "reasonLabel": "Reason",
     "requestedOn": "Requested on {date}",
-    "clearanceTitle": "Department Clearances",
+    "clearanceTitle": "Department clearances",
     "tcDataTitle": "Certificate details",
-    "noClearances": "No clearance data recorded yet.",
+    "noClearances": "This request needs no department clearance.",
     "noTcData": "No TC data snapshot available.",
     "clearanceStatus": {
+      "waiting": "Waiting",
       "cleared": "Cleared",
-      "pending": "Pending",
-      "blocked": "Blocked"
+      "onHold": "On hold",
+      "overridden": "Cleared by the principal"
     },
     "departments": {
-      "accounts": "Accounts",
-      "library": "Library",
-      "lab": "Laboratory",
-      "transport": "Transport"
+      "ACCOUNTS": "Accounts",
+      "LIBRARY": "Library",
+      "LAB": "Laboratory",
+      "TRANSPORT": "Transport",
+      "HOSTEL": "Hostel"
     },
     "approve": "Approve",
     "approving": "Approving…",
@@ -122,7 +124,10 @@
       "forbidden": "Your role is not allowed to do this.",
       "generic": "Something went wrong. Please try again.",
       "unsupportedScript": "The certificate has text in a script the PDF cannot print yet. Use English or Hindi in the student and institute details, then try again.",
-      "pdfNotReady": "The PDF is made when the TC is issued."
+      "pdfNotReady": "The PDF is made when the TC is issued.",
+      "notAwaitingClearance": "This TC request is no longer waiting for department clearance, so your decision was not saved. It may have been cleared, rejected or prepared since you opened it. Refresh the page to see its status; your department has nothing more to do on it.",
+      "departmentNotOnRequest": "This TC request does not ask that department for clearance, so the decision was not saved. Its departments were fixed when it was requested and later changes to the institute's settings do not add any. Refresh the page to see the departments it asks.",
+      "alreadyCleared": "That department's entry is already cleared, by the department or by the principal in its place, so nothing was changed. A cleared entry needs no further decision. Refresh the page to see who cleared it and when."
     },
     "fields": {
       "studentName": "Name of the pupil",
@@ -152,6 +157,55 @@
     "generatePdf": {
       "success": "PDF generated",
       "error": "Could not generate the PDF"
+    },
+    "clearance": {
+      "waitingHint": "The TC is prepared once every department below has cleared it.",
+      "decidedBy": "{name} on {date}",
+      "decidedOn": "On {date}",
+      "clear": "Clear",
+      "hold": "Put on hold",
+      "override": "Clear as principal",
+      "clearTitle": "Clear the student for {department}",
+      "holdTitle": "Put the request on hold for {department} and say what is pending",
+      "overrideTitle": "Clear {department} in the department's place, with a written reason",
+      "dialog": {
+        "clear": {
+          "title": "Clear for {department}",
+          "description": "The student owes nothing to {department}. Once every department has cleared the request, the TC is prepared for the principal's approval.",
+          "noteLabel": "Remark",
+          "noteLimit": "Optional, 3 to 500 characters.",
+          "submit": "Clear",
+          "submitting": "Clearing…",
+          "success": "{department} cleared the request.",
+          "error": "The clearance was not saved"
+        },
+        "hold": {
+          "title": "Put on hold for {department}",
+          "description": "The request waits until {department} clears it. The office sees your note on the TC page.",
+          "noteLabel": "What is pending",
+          "noteLimit": "3 to 500 characters.",
+          "submit": "Put on hold",
+          "submitting": "Saving…",
+          "success": "The request is on hold for {department}.",
+          "error": "The hold was not saved"
+        },
+        "override": {
+          "title": "Clear {department} as principal",
+          "description": "Use this when {department} cannot or should not decide, for example when the managing committee waived the dues. Unpaid fees never stop a TC; the reason is kept on the request.",
+          "noteLabel": "Reason",
+          "noteLimit": "10 to 500 characters.",
+          "submit": "Clear as principal",
+          "submitting": "Clearing…",
+          "success": "You cleared {department} for this request.",
+          "error": "The override was not saved"
+        }
+      },
+      "validation": {
+        "noteRequired": "Say what is pending, in at least 3 characters.",
+        "noteTooShort": "Write at least 3 characters, or leave it empty.",
+        "noteTooLong": "Keep it within 500 characters.",
+        "reasonTooShort": "Write the reason in at least 10 characters."
+      }
     }
   },
   "other": {
@@ -466,5 +520,19 @@
       "CONCURRENT_MODIFICATION": "Someone else saved this template while you were editing. Reload the page to see their change, then make yours again.",
       "VALIDATION_FAILED": "Some details are not valid: check the name, the labels, and that no role is used twice."
     }
+  },
+  "clearanceDesk": {
+    "title": "TC clearance",
+    "description": "Transfer certificate requests waiting for your department. Clear a student who owes nothing, or put the request on hold and say what is pending.",
+    "empty": "No TC request is waiting for your department.",
+    "emptyHint": "A request appears here when the office asks for a TC and your department is one the institute's settings name.",
+    "loadError": "The TC requests waiting for your department could not be loaded",
+    "loadErrorHint": "Nothing was changed. Check your connection and try again; if it keeps failing, the office can still see each request on its TC page.",
+    "retry": "Try again",
+    "requestedOn": "Requested on {date}",
+    "admissionNumber": "Admission no. {number}",
+    "openTc": "Open the TC request",
+    "accessDenied": "Only the staff who clear transfer certificate requests for a department can open this page.",
+    "accessDeniedHint": "Ask your institute admin to give your role the clearance of your department."
   }
 }

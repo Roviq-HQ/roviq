@@ -131,6 +131,8 @@ export const AppSubject = {
   HealthRecord: 'HealthRecord',
   /** Transfer Certificate — issue/approve for outgoing students */
   TC: 'TC',
+  /** One department's sign-off on a TC request; a role holds it for its own department */
+  TcClearance: 'TcClearance',
   /** Extracurricular activity or time-bound event */
   Activity: 'Activity',
   /** Fee structure, transactions, and concessions */
@@ -564,6 +566,8 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'manage', subject: 'GradingScheme' },
     { action: 'manage', subject: 'ReportCard' },
     { action: 'manage', subject: 'TC' },
+    // Sees every department's desk; clearing in a department's place is the override (manage TC).
+    { action: 'manage', subject: 'TcClearance' },
     // Reads certificates and signs off a step of a template's approval chain held by the role.
     { action: 'read', subject: 'Certificate' },
     { action: 'approve', subject: 'Certificate' },
@@ -661,6 +665,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'Fee' },
     { action: 'read', subject: 'TC' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'ACCOUNTS' } },
     { action: 'read', subject: 'Institute' },
     { action: 'read', subject: 'AcademicYear' },
   ],
@@ -762,6 +767,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     },
     { action: 'read', subject: 'Timetable' },
     { action: 'read', subject: 'Subject' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'LAB' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],
@@ -773,6 +779,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'LibraryTransaction' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'LIBRARY' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],
@@ -784,6 +791,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'BusRoute' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'TRANSPORT' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],
@@ -795,6 +803,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Student' },
     { action: 'manage', subject: 'HostelRoom' },
+    { action: 'update', subject: 'TcClearance', conditions: { department: 'HOSTEL' } },
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
   ],

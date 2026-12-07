@@ -162,6 +162,9 @@ export class OwnInstituteDrizzleRepository extends OwnInstituteRepository {
         ...(data.sectionStrengthNorms !== undefined && {
           sectionStrengthNorms: data.sectionStrengthNorms,
         }),
+        ...(data.tcClearanceDepartments !== undefined && {
+          tcClearanceDepartments: data.tcClearanceDepartments,
+        }),
         updatedBy: userId,
       };
       await tx

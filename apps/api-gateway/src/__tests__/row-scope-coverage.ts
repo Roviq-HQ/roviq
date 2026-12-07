@@ -107,6 +107,15 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     how: 'row-check',
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/attendance-authorization.integration.spec.ts',
   },
+  // apps/api-gateway/src/institute/certificate
+  recordTcClearance: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/certificate/__tests__/tc-clearance.integration.spec.ts',
+  },
+  tcClearanceRequests: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/certificate/__tests__/tc-clearance.integration.spec.ts',
+  },
   // apps/api-gateway/src/institute/consent
   consentStatusForStudent: {
     how: 'row-check',

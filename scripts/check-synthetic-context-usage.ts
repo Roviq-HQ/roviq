@@ -240,6 +240,7 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/certificate/__tests__/compliance-generators.integration.spec.ts',
   'apps/api-gateway/src/institute/certificate/__tests__/tc-issuance.spec.ts',
   'apps/api-gateway/src/institute/certificate/__tests__/tc-snapshot.integration.spec.ts',
+  'apps/api-gateway/src/institute/certificate/__tests__/tc-clearance.integration.spec.ts',
   'apps/api-gateway/src/institute/certificate/__tests__/tc.integration.spec.ts',
   'apps/api-gateway/src/institute/certificate/exports/awr.export.ts',
   // ROV-296: compliance export generators and activities, run by the export workflow as the institute it names.

@@ -1,11 +1,16 @@
-import type { InstituteContext } from '@roviq/common-types';
+import type { InstituteContext, TcClearanceDepartment } from '@roviq/common-types';
 import type {
   CreateDuplicateTcData,
   CreateTcRequestData,
+  DeciderNameRow,
   InstituteLetterheadRow,
   IssuedOriginalTc,
   IssueTcData,
+  LockedTcClearances,
   StudentStatusRow,
+  TcClearanceRequestRow,
+  TcClearanceWrite,
+  TcClearanceWritten,
   TcDetailsRow,
   TcListFilter,
   TcRow,
@@ -64,4 +69,22 @@ export abstract class TcRepository {
   ): Promise<boolean>;
   /** Newest first, at most 50. */
   abstract list(ctx: InstituteContext, filter: TcListFilter): Promise<TcDetailsRow[]>;
+  /**
+   * Locks the TC, passes it to `decide`, and writes the clearances and status it returns, in one
+   * transaction; whatever `decide` throws rolls it back. Null when the TC is not found.
+   */
+  abstract writeClearance(
+    ctx: InstituteContext,
+    data: { tcId: string; actorId: string; decide: (tc: LockedTcClearances) => TcClearanceWrite },
+  ): Promise<TcClearanceWritten | null>;
+  /** CLEARANCE_PENDING requests that ask any of `departments`, oldest first, at most 200. */
+  abstract listClearanceRequests(
+    ctx: InstituteContext,
+    departments: readonly TcClearanceDepartment[],
+  ): Promise<TcClearanceRequestRow[]>;
+  /** The institute's names of the people who recorded clearance decisions. */
+  abstract findDeciderNames(
+    ctx: InstituteContext,
+    userIds: readonly string[],
+  ): Promise<DeciderNameRow[]>;
 }

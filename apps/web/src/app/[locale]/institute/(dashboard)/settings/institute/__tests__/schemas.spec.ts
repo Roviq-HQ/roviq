@@ -196,6 +196,7 @@ describe('institute config schema', () => {
     shifts: [{ name: 'Morning', start: '07:30', end: '13:00' }],
     termStructure: [{ label: 'Term 1', startDate: '2026-04-01', endDate: '2026-09-30' }],
     sectionStrengthNorms: { optimal: 40, hardMax: 45, exemptionAllowed: false },
+    tcClearanceDepartments: ['ACCOUNTS', 'LIBRARY'],
   };
   const config = (change: Partial<InstituteConfigFormValues>) =>
     issues(instituteConfigSchema.safeParse({ ...CONFIG, ...change }));
