@@ -13,7 +13,8 @@
         "tsConfig": "ee/libs/database/tsconfig.lib.json",
         "assets": ["ee/libs/database/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": ["scope:ee"]
 }

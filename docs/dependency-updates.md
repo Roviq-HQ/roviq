@@ -68,7 +68,8 @@ Applies every **non-major** eligible update in a single commit. The contract:
 6. If the update produced no file changes, exit cleanly (nothing to commit).
 7. Run, in order:
    - `pnpm lint:fix`
-   - `pnpm typecheck`  (this is `nx run-many -t build`, uses NX cache)
+   - `pnpm typecheck`  (every project with its spec files)
+   - `pnpm build`      (`nx run-many -t build`, uses NX cache)
    - `pnpm test`       (unit + integration)
 8. On **any** failure → **preserve the working tree as-is**, print the
    dirty paths + `preSha` rollback hint, exit 1. The script never
@@ -147,7 +148,8 @@ stash) before retrying.
 
 1. Everything else (alphabetical)
 2. `@types/*` packages
-3. `typescript` — always last
+3. `typescript` and `typescript-7` — always last (the two packages:
+   `docs/architecture.md` → "TypeScript: two compilers")
 
 Rationale: upgrading `typescript` first would trip on old `@types/*` that
 haven't been bumped. Upgrading `@types/*` first gives TS the latest

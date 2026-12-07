@@ -6,6 +6,6 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=scripts/instance-env.sh
 . scripts/instance-env.sh
-watch='tsc --noEmit --watch --preserveWatchOutput --rootDir . -p'
+watch='tsc --noEmit --watch --preserveWatchOutput -p'
 exec scripts/with-memory-cap.sh typecheck "${DEV_TYPECHECK_MEMORY_CAP_MB:-3584}" -- \
   sh -c "$watch apps/api-gateway/tsconfig.app.json & $watch apps/notification-service/tsconfig.app.json & wait"

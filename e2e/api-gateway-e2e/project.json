@@ -5,9 +5,8 @@
   "projectType": "application",
   "implicitDependencies": ["api-gateway"],
   "targets": {
-    "build": {
+    "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": [],
       "cache": true,
       "inputs": [
         "default",

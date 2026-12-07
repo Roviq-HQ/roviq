@@ -1,0 +1,17 @@
+diff --git a/lib/read-default-tsconfig.js b/lib/read-default-tsconfig.js
+index 105cea013d6750ca038a631f87ab17199db64c3c..0c4dbc19d17e5f70d21f8e6e10652148ecd9efd0 100644
+--- a/lib/read-default-tsconfig.js
++++ b/lib/read-default-tsconfig.js
+@@ -69,9 +69,10 @@ function readDefaultTsConfig(tsConfigPath) {
+         debug(`Read config file from ${fullTsConfigPath}`);
+         const { config } = ts.readConfigFile(fullTsConfigPath, ts.sys.readFile);
+         const { options, errors, fileNames } = ts.parseJsonConfigFileContent(config, ts.sys, (0, path_1.dirname)(fullTsConfigPath));
+-        // if baseUrl not set, use dirname of tsconfig.json. align with ts https://www.typescriptlang.org/tsconfig#paths
++        // Without baseUrl, tsc resolves paths against the config file that declares them, which
++        // may be an extended one: TypeScript reports its directory as pathsBasePath.
+         if (options.paths && !options.baseUrl) {
+-            options.baseUrl = (0, path_1.dirname)(fullTsConfigPath);
++            options.baseUrl = options.pathsBasePath ?? (0, path_1.dirname)(fullTsConfigPath);
+         }
+         if (!errors.length) {
+             compilerOptions = options;

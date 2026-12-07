@@ -14,6 +14,7 @@
         "tsConfig": "libs/backend/entitlements/tsconfig.lib.json",
         "assets": ["libs/backend/entitlements/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   }
 }

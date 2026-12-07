@@ -107,6 +107,6 @@ pnpm run db:studio        # Drizzle Studio (visual DB browser)
 pnpm run lint             # Biome lint check
 pnpm run lint:fix         # Biome auto-fix
 pnpm run format           # Biome format
-pnpm run typecheck        # TypeScript type checking (Nx builds, the gate)
+pnpm run typecheck        # Type-check every project, spec files included
 pnpm run typecheck:watch  # Watch-mode type check of the two backend apps (Tilt `typecheck`)
 ```

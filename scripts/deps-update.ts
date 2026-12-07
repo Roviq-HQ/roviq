@@ -92,6 +92,7 @@ async function main(): Promise<void> {
 
   runStep('lint:fix', 'pnpm', ['lint:fix']);
   runStep('typecheck', 'pnpm', ['typecheck']);
+  runStep('build', 'pnpm', ['build']);
   if (skipTests) {
     console.log(color(C.yellow, '\n⚠ Skipping tests (--skip-tests)'));
   } else {

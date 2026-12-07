@@ -2,9 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "types": ["vitest/globals", "node"],
-    "module": "node16",
+    "module": "esnext",
     "target": "es2021",
-    "moduleResolution": "node16"
+    "moduleResolution": "bundler"
   },
   "include": ["src/**/*.spec.ts", "src/**/__tests__/**/*.ts", "src/**/*.ts"]
 }

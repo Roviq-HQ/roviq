@@ -50,7 +50,7 @@ const DEFAULT_BUDGET_USD = 10;
  */
 function sortMajors(majors: Bucket[]): Bucket[] {
   const weight = (pkg: string): number => {
-    if (pkg === 'typescript') return 3;
+    if (pkg === 'typescript' || pkg === 'typescript-7') return 3;
     if (pkg.startsWith('@types/')) return 2;
     return 1;
   };
@@ -134,7 +134,7 @@ For EVERY breaking change identified in step 1 that affects our code, apply the 
 Run these in order, fixing issues and re-running until each exits 0:
 
 1. \`pnpm lint:fix\`
-2. \`pnpm typecheck\` (this is \`nx run-many -t build\` — NX cache makes re-runs fast)
+2. \`pnpm typecheck\` (every project with its spec files) and \`pnpm build\` (NX cache makes re-runs fast)
 3. \`pnpm test\` (unit + integration)
 
 When something fails:
@@ -208,6 +208,7 @@ You are done when **all** of these hold:
 
 - \`pnpm lint:fix\` exits 0
 - \`pnpm typecheck\` exits 0
+- \`pnpm build\` exits 0
 - \`pnpm test\` exits 0
 - \`git status --porcelain\` is empty (after your commit)
 - Your commit's diff touches \`package.json\` + \`pnpm-lock.yaml\` and any files needed for migration

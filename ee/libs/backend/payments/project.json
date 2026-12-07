@@ -13,7 +13,8 @@
         "tsConfig": "ee/libs/backend/payments/tsconfig.lib.json",
         "assets": ["ee/libs/backend/payments/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": ["scope:ee"]
 }

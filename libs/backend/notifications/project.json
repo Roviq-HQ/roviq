@@ -19,7 +19,8 @@
         "tsConfig": "libs/backend/notifications/tsconfig.lib.json",
         "assets": ["libs/backend/notifications/*.md"]
       }
-    }
+    },
+    "typecheck": {}
   },
   "tags": []
 }

@@ -3,7 +3,6 @@
     "target": "ES2022",
     "module": "node16",
     "moduleResolution": "node16",
-    "ignoreDeprecations": "6.0",
     "lib": ["ES2022"],
     "strict": true,
     "esModuleInterop": true,
@@ -14,7 +13,7 @@
     "declarationMap": true,
     "sourceMap": true,
     "outDir": "dist",
-    "baseUrl": ".",
+    "rootDir": ".",
     "paths": {
       "@web/*": ["./apps/web/src/*"],
       "@web-messages/*": ["./apps/web/messages/*"],
