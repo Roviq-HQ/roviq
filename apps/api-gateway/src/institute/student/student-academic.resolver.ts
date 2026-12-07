@@ -1,5 +1,6 @@
 import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { AuditEntity } from '@roviq/audit';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import {
   AbilityGuard,
@@ -10,6 +11,10 @@ import {
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { ChangeStudentClassInput } from './dto/change-student-class.input';
 import { EnrollStudentInput, UpdateStudentSectionInput } from './dto/enroll-student.input';
+import {
+  RenumberSectionRollNumbersInput,
+  UpdateStudentRollNumberInput,
+} from './dto/roll-number.input';
 import { SetPromotionDecisionsInput } from './dto/set-promotion-decisions.input';
 import { StudentAcademicHistoryModel } from './models/student-academic-history.model';
 import { StudentAcademicService } from './student-academic.service';
@@ -82,5 +87,35 @@ export class StudentAcademicResolver {
   @CheckAbility({ action: 'update', subject: 'Student' })
   async setPromotionDecisions(@Args('input') input: SetPromotionDecisionsInput): Promise<number> {
     return this.academicService.setPromotionDecisions(input);
+  }
+
+  @Mutation(() => Int, {
+    description:
+      "Gives the section's ENROLLED students of the year the roll numbers 1, 2, 3 … in the chosen order, replacing the section's numbers; other students lose theirs. Returns how many were numbered. The next number given in the section continues after the last one. ACADEMIC_YEAR_CLOSED in a completing or archived year.",
+  })
+  @CheckAbility({ action: 'update', subject: 'Student', rows: 'scoped' })
+  @AuditEntity({ entityType: 'Section', idFrom: 'input.sectionId', actionType: 'UPDATE' })
+  async renumberSectionRollNumbers(
+    @Args('input') input: RenumberSectionRollNumbersInput,
+    @CurrentReadAccess() access: InstituteReadAccess,
+  ): Promise<number> {
+    return this.academicService.renumberSection(input, access);
+  }
+
+  @Mutation(() => StudentAcademicHistoryModel, {
+    description:
+      "Sets or removes one student's roll number in one year. ROLL_NUMBER_TAKEN names the holder in the `holderStudentProfileId` extension; ACADEMIC_YEAR_CLOSED in a completing or archived year.",
+  })
+  @AuditEntity({
+    entityType: 'StudentAcademic',
+    idFrom: 'input.studentAcademicId',
+    actionType: 'UPDATE',
+  })
+  @CheckAbility({ action: 'update', subject: 'Student', rows: 'scoped' })
+  async updateStudentRollNumber(
+    @Args('input') input: UpdateStudentRollNumberInput,
+    @CurrentReadAccess() access: InstituteReadAccess,
+  ): Promise<StudentAcademicHistoryModel> {
+    return this.academicService.updateRollNumber(input, access);
   }
 }

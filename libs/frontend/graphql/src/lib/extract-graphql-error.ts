@@ -24,6 +24,13 @@ export function extractGraphQLErrorCode(error: unknown): string | null {
   return typeof code === 'string' ? code : null;
 }
 
+/** A string extension of the first GraphQL error beside its code, such as the id of a holder. */
+export function extractGraphQLErrorDetail(error: unknown, key: string): string | null {
+  if (!CombinedGraphQLErrors.is(error)) return null;
+  const value = error.errors[0]?.extensions?.[key];
+  return typeof value === 'string' ? value : null;
+}
+
 /**
  * True when the request failed before a GraphQL response arrived: offline, server down, bad reply.
  * Only errors raised by the transport count; a TypeError from the app's own code never does.

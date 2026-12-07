@@ -92,7 +92,7 @@ export async function seedAttendanceAndLeaves(tx: DrizzleDB, inst1Id: string) {
         academicYearId,
         standardId,
         sectionId,
-        rollNumber: '01',
+        rollNumber: '1',
         ...BY,
       })
       .onConflictDoNothing();

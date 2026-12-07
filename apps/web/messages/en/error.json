@@ -115,5 +115,7 @@
   "ROLE_NOT_ASSIGNABLE": "You can give only roles below your own. Choose another role, or ask someone with a higher role to do it.",
   "MEMBER_ROLE_PROTECTED": "You cannot change this person’s role, because their role is not below yours. Ask someone with a higher role; if nobody has one, contact support.",
   "CANNOT_CHANGE_OWN_ROLE": "You cannot change your own role. Ask another admin to do it.",
-  "MEMBER_ALREADY_HAS_ROLE": "This person has an older record in this institute with the same role, so it cannot be given again here. Contact support."
+  "MEMBER_ALREADY_HAS_ROLE": "This person has an older record in this institute with the same role, so it cannot be given again here. Contact support.",
+  "ROLL_NUMBER_TAKEN": "Another student of this section already has this roll number in this year. Give a different number.",
+  "ACADEMIC_YEAR_CLOSED": "This academic year is completing or archived, so its classes and roll numbers can no longer change."
 }

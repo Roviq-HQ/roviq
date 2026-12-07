@@ -29,6 +29,7 @@ export {
   RESELLER_SYSTEM_ROLE_NAMES,
   type ResellerSystemRoleName,
 } from './reseller-system-roles';
+export { numericTextOrder, ROLL_NUMBER_UNIQUE_INDEX } from './roll-number';
 export * from './schema';
 export {
   roviqAdmin,

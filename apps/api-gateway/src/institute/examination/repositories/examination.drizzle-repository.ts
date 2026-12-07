@@ -35,6 +35,7 @@ import {
   mapUniqueViolation,
   membershipsLive,
   mkInstituteCtx,
+  numericTextOrder,
   reportCardInstances,
   reportCardInstancesLive,
   reportCards,
@@ -986,7 +987,7 @@ export class ExaminationDrizzleRepository extends ExaminationRepository {
             eq(studentAcademicsLive.academicYearId, academicYearId),
           ),
         )
-        .orderBy(asc(studentAcademicsLive.rollNumber)) as Promise<RosterStudent[]>;
+        .orderBy(...numericTextOrder(studentAcademicsLive.rollNumber)) as Promise<RosterStudent[]>;
     });
   }
 

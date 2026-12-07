@@ -38,7 +38,7 @@ const CHILDREN = [
     names: SEED_PERSON_NAMES.STUDENT_6,
     gender: 'MALE',
     admission: SEED_ADMISSIONS.STUDENT_6,
-    rollNumber: '02',
+    rollNumber: '2',
   },
   {
     userId: SEED_IDS.USER_STUDENT_7,
@@ -50,7 +50,7 @@ const CHILDREN = [
     names: SEED_PERSON_NAMES.STUDENT_7,
     gender: 'FEMALE',
     admission: SEED_ADMISSIONS.STUDENT_7,
-    rollNumber: '03',
+    rollNumber: '3',
   },
 ] as const;
 

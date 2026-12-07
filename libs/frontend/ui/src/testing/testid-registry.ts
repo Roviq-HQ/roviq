@@ -1076,6 +1076,21 @@ export const testIds = {
     removeFromYearReasonInput: 'students-remove-from-year-reason-input',
     removeFromYearConfirmBtn: 'students-remove-from-year-confirm-btn',
     removeFromYearCancelBtn: 'students-remove-from-year-cancel-btn',
+    // Roll numbers (ROV-406)
+    sortRollNumberBtn: 'students-sort-roll-number-btn',
+    rollNumberCell: (id: string) => `students-roll-number-${id}`,
+    giveRollNumbersBtn: 'students-give-roll-numbers-btn',
+    giveRollNumbersDialog: 'students-give-roll-numbers-dialog',
+    giveRollNumbersOrderSelect: 'students-give-roll-numbers-order-select',
+    giveRollNumbersOrderOption: (order: string) => `students-give-roll-numbers-order-${order}`,
+    giveRollNumbersCount: 'students-give-roll-numbers-count',
+    giveRollNumbersConfirmBtn: 'students-give-roll-numbers-confirm-btn',
+    giveRollNumbersCancelBtn: 'students-give-roll-numbers-cancel-btn',
+    giveRollNumbersError: 'students-give-roll-numbers-error',
+    detailRollNumberInput: 'students-detail-roll-number-input',
+    detailRollNumberError: 'students-detail-roll-number-error',
+    detailRollNumberSaveBtn: 'students-detail-roll-number-save-btn',
+    detailRollNumberHolder: 'students-detail-roll-number-holder',
   },
 
   // ── Institute: settings → roles (primary nav per role) ─────────────────

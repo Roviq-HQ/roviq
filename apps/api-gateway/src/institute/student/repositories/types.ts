@@ -1,8 +1,10 @@
 import type {
   AcademicStatus,
+  AcademicYearStatus,
   FilePurpose,
   GuardianRelationship,
   PromotionStatus,
+  RollNumberOrder,
   UserDocumentType,
 } from '@roviq/common-types';
 import type {
@@ -105,6 +107,7 @@ export interface StudentAcademicHistoryRecord {
   sectionName: Record<string, string> | null;
   rollNumber: string | null;
   promotionStatus: PromotionStatus | null;
+  version: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -236,6 +239,52 @@ export type PromotionDecisionResult =
   | { kind: 'not_found' }
   | { kind: 'locked' }
   | { kind: 'ok'; updated: number };
+
+// ── Roll numbers ──────────────────────────────────────────
+
+/** Where a roll number is written, read under the caller's institute before the write. */
+export interface RollNumberPlace {
+  sectionId: string;
+  standardId: string;
+  academicYearId: string;
+  academicYearStatus: AcademicYearStatus;
+  /** The student whose number changes; null when the whole section is renumbered. */
+  student: { id: string; userId: string; membershipId: string } | null;
+}
+
+/** Applied inside the transaction before anything is written; throws to refuse. */
+export interface RollNumberRules {
+  assertMayChange(place: RollNumberPlace): void;
+}
+
+export interface RenumberSectionData {
+  sectionId: string;
+  academicYearId: string;
+  order: RollNumberOrder;
+  actorId: string;
+}
+
+/** `taken`: a write outside the section lock gave a number away meanwhile (the unique index). */
+export type RenumberSectionResult =
+  | { kind: 'year_not_found' }
+  | { kind: 'section_not_found' }
+  | { kind: 'taken' }
+  | { kind: 'ok'; numbered: number };
+
+export interface UpdateRollNumberData {
+  studentAcademicId: string;
+  /** Trimmed and checked; null removes the number. */
+  rollNumber: string | null;
+  version: number;
+  actorId: string;
+}
+
+export type UpdateRollNumberResult =
+  | { kind: 'not_found' }
+  | { kind: 'version_mismatch' }
+  /** Null holder: the number was given away by a write that committed after the check. */
+  | { kind: 'taken'; holderStudentProfileId: string | null }
+  | { kind: 'ok'; record: StudentAcademicHistoryRecord };
 
 export type { FileRecord };
 

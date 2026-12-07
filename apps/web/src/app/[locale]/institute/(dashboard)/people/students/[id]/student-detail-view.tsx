@@ -139,6 +139,7 @@ import {
   useUploadStudentDocument,
 } from '../use-students';
 import { RemoveDocumentButton } from './remove-document-button';
+import { RollNumberForm } from './roll-number-form';
 import { StudentErasureBanner } from './student-erasure-banner';
 import { StudentIdentifiersCard } from './student-identifiers-card';
 import {
@@ -1486,6 +1487,13 @@ function AcademicsTab({ student }: { student: StudentDetailNode }) {
                     default: row.promotionStatus,
                   })}
                 </Badge>
+              )}
+              {row.id === activeRow?.id && (
+                <Can I="update" a="Student">
+                  <div className="pt-2">
+                    <RollNumberForm key={`${row.id}:${row.version}`} record={row} />
+                  </div>
+                </Can>
               )}
             </div>
             <div className="flex flex-col items-end gap-2">

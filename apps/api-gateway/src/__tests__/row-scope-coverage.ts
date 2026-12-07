@@ -257,6 +257,10 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     how: 'predicate',
     spec: 'apps/api-gateway/src/__tests__/student-read-authorization.integration.spec.ts',
   },
+  renumberSectionRollNumbers: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-roll-numbers.integration.spec.ts',
+  },
   studentStatistics: {
     how: 'predicate',
     spec: 'apps/api-gateway/src/__tests__/student-read-authorization.integration.spec.ts',
@@ -268,6 +272,10 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
   studentsInTenantUpdated: {
     how: 'event-filter',
     spec: 'apps/api-gateway/src/__tests__/student-read-authorization.integration.spec.ts',
+  },
+  updateStudentRollNumber: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/student/__tests__/student-roll-numbers.integration.spec.ts',
   },
 };
 

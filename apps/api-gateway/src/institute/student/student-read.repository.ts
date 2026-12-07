@@ -8,6 +8,7 @@ import {
   type DrizzleDB,
   guardianProfilesLive,
   mkInstituteCtx,
+  numericTextOrder,
   sectionsLive,
   standardsLive,
   studentAcademicsLive,
@@ -230,6 +231,7 @@ export class StudentReadRepository {
       admissionNumber: studentProfilesLive.admissionNumber,
       admissionDate: studentProfilesLive.admissionDate,
       academicStatus: studentProfilesLive.academicStatus,
+      rollNumber: studentAcademicsLive.rollNumber,
     } as const;
     type OrderKey = keyof typeof ORDER_COLUMNS;
     let orderKey: OrderKey = 'createdAt';
@@ -243,9 +245,11 @@ export class StudentReadRepository {
         orderDir = dir;
       }
     }
-    const orderExprs = [
-      orderDir === 'asc' ? asc(ORDER_COLUMNS[orderKey]) : desc(ORDER_COLUMNS[orderKey]),
-    ];
+    // Roll numbers sort as the exam roster does: 2 before 10.
+    const orderExprs =
+      orderKey === 'rollNumber'
+        ? numericTextOrder(ORDER_COLUMNS.rollNumber, orderDir)
+        : [orderDir === 'asc' ? asc(ORDER_COLUMNS[orderKey]) : desc(ORDER_COLUMNS[orderKey])];
 
     // The primary guardian's name is a second join on the institute's profile copies.
     const guardianTenantProfiles = alias(tenantUserProfilesLive, 'guardian_tenant_user_profiles');

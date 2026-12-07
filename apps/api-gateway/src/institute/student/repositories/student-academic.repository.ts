@@ -10,7 +10,12 @@ import type {
   PromotionDecisionData,
   PromotionDecisionResult,
   RemoveFromYearResult,
+  RenumberSectionData,
+  RenumberSectionResult,
+  RollNumberRules,
   StudentAcademicHistoryRecord,
+  UpdateRollNumberData,
+  UpdateRollNumberResult,
 } from './types';
 
 export abstract class StudentAcademicRepository {
@@ -56,4 +61,20 @@ export abstract class StudentAcademicRepository {
     tenantId: string,
     data: PromotionDecisionData,
   ): Promise<PromotionDecisionResult>;
+  /**
+   * Gives the section's live year records of the year the numbers 1, 2, 3 … in `order`, in one
+   * transaction under the section lock; students not ENROLLED lose their number. The section's
+   * sequence is set to the last number given.
+   */
+  abstract renumberSection(
+    tenantId: string,
+    data: RenumberSectionData,
+    rules: RollNumberRules,
+  ): Promise<RenumberSectionResult>;
+  /** Sets or removes one year record's roll number under the section lock. */
+  abstract updateRollNumber(
+    tenantId: string,
+    data: UpdateRollNumberData,
+    rules: RollNumberRules,
+  ): Promise<UpdateRollNumberResult>;
 }

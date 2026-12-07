@@ -28,6 +28,7 @@ describe('toStructuredError', () => {
       message: 'Challenge expired or not found',
       code: 'PASSKEY_CHALLENGE_EXPIRED',
       statusCode: 400,
+      details: {},
     });
   });
 
@@ -46,6 +47,7 @@ describe('toStructuredError', () => {
       message: exception.message,
       code,
       statusCode,
+      details: {},
     });
   });
 
@@ -64,6 +66,7 @@ describe('toStructuredError', () => {
       message: 'Internal server error',
       code: 'INTERNAL_ERROR',
       statusCode: 500,
+      details: {},
     });
   });
 
@@ -72,6 +75,7 @@ describe('toStructuredError', () => {
       message: 'Internal server error',
       code: 'INTERNAL_ERROR',
       statusCode: 500,
+      details: {},
     });
   });
 });
@@ -97,6 +101,21 @@ describe('toGraphQLError', () => {
     expect(error).toBeInstanceOf(GraphQLError);
     expect(error.message).toBe('Invalid credentials');
     expect(error.extensions).toEqual({ code: 'INVALID_CREDENTIALS', statusCode: 401 });
+  });
+
+  it('should add the exception details beside the code, never over it', () => {
+    const error = toGraphQLError(
+      new BusinessException(ErrorCode.ROLL_NUMBER_TAKEN, 'Roll number 7 is taken', {
+        holderStudentProfileId: 'student-1',
+        code: 'NOT_THE_CODE',
+      }),
+    );
+
+    expect(error.extensions).toEqual({
+      holderStudentProfileId: 'student-1',
+      code: 'ROLL_NUMBER_TAKEN',
+      statusCode: 409,
+    });
   });
 });
 
@@ -215,5 +234,20 @@ describe('createGraphqlErrorFormatter', () => {
     );
 
     expect(result.extensions).toEqual({ code: 'NOT_FOUND', statusCode: 404, stacktrace });
+  });
+
+  it('should carry the details of a BusinessException that bypassed the filter', () => {
+    const format = createGraphqlErrorFormatter({ onUnhandled: vi.fn() });
+    const thrown = new BusinessException(ErrorCode.ROLL_NUMBER_TAKEN, 'taken', {
+      holderStudentProfileId: 'student-1',
+    });
+
+    const result = format({ message: 'taken', path }, resolverError(thrown));
+
+    expect(result.extensions).toEqual({
+      holderStudentProfileId: 'student-1',
+      code: 'ROLL_NUMBER_TAKEN',
+      statusCode: 409,
+    });
   });
 });
