@@ -1,6 +1,5 @@
 //@ts-check
 
-const { composePlugins, withNx } = require('@nx/next');
 const createNextIntlPlugin = require('next-intl/plugin');
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -16,13 +15,8 @@ async function headers() {
   ];
 }
 
-/**
- * @type {import('@nx/next/plugins/with-nx').WithNxOptions}
- **/
+/** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Use this to set Nx-specific options
-  // See: https://nx.dev/recipes/next/next-config-setup
-  nx: {},
   output: process.env.STANDALONE === 'true' ? 'standalone' : undefined,
   poweredByHeader: false,
   headers,
@@ -40,10 +34,4 @@ const nextConfig = {
   },
 };
 
-const plugins = [
-  // Add more Next.js plugins to this list if needed.
-  withNx,
-  withNextIntl,
-];
-
-module.exports = composePlugins(...plugins)(nextConfig);
+module.exports = withNextIntl(nextConfig);
