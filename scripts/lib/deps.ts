@@ -50,11 +50,24 @@ export function parseMajor(version: string): number | null {
   return match ? Number.parseInt(match[1], 10) : null;
 }
 
+function parseMinor(version: string): number | null {
+  const match = version.match(/^\D*\d+\.(\d+)/);
+  return match ? Number.parseInt(match[1], 10) : null;
+}
+
+/**
+ * A breaking release by semver: a higher major, or below 1.0 a higher minor (`0.1` to `0.3`
+ * may break, which a caret range also assumes).
+ */
 export function isMajorBump(from: string, to: string): boolean {
   const fromMajor = parseMajor(from);
   const toMajor = parseMajor(to);
   if (fromMajor === null || toMajor === null) return false;
-  return toMajor > fromMajor;
+  if (toMajor > fromMajor) return true;
+  if (fromMajor !== 0 || toMajor !== 0) return false;
+  const fromMinor = parseMinor(from);
+  const toMinor = parseMinor(to);
+  return fromMinor !== null && toMinor !== null && toMinor > fromMinor;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
