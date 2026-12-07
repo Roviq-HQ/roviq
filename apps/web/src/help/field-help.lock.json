@@ -87,9 +87,9 @@
     }
   },
   "admission.enquiry.followUpDate": {
-    "reviewedReason": "only the argument shape of Can's render function changed for CASL 7; behaviour unchanged",
+    "reviewedReason": "the list still orders by follow-up date, earliest first, so overdue enquiries stay first; only the paging changed",
     "targets": {
-      "apps/api-gateway/src/institute/admission/admission-read.repository.ts#AdmissionReadRepository.listEnquiries": "3e5bce015de8e8a5",
+      "apps/api-gateway/src/institute/admission/admission-read.repository.ts#AdmissionReadRepository.listEnquiries": "29c550d0aa8bf492",
       "apps/web/src/app/[locale]/institute/(dashboard)/admission/enquiries/page.tsx": "fd5928394a3fdd9a"
     }
   },
