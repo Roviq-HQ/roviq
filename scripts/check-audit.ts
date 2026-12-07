@@ -76,15 +76,6 @@ export const OVERRIDE_REASONS: Readonly<Record<string, string>> = {
   'drizzle-orm>mysql2': `${UNUSED_DRIZZLE_PEER} (GHSA-3f6p-5ww8-9rcr)`,
   'drizzle-orm>postgres': UNUSED_DRIZZLE_PEER,
   'drizzle-orm>valibot': `${UNUSED_DRIZZLE_PEER} (GHSA-5qjj-4xww-7phc)`,
-  'cashfree-pg>axios':
-    'cashfree-pg 5.1.3 (latest 5.x) pins axios 1.15.0, which the Cashfree adapter uses for ' +
-    'every API call (GHSA-pmwg-cvhr-8vh7, GHSA-pf86-5x62-jrwf, GHSA-3pq3-5fj3-cg6v and more). ' +
-    'cashfree-pg 6 is a major that adds @sentry/node.',
-  '@nestjs/config>lodash':
-    '@nestjs/config 4.0.x (latest for Nest 11) pins lodash 4.17.23 (GHSA-r5fr-rjxr-66jc).',
-  '@nestjs/graphql>ws':
-    '@nestjs/graphql 13.4.5 (latest 13.x) pins ws 8.21.3, used by the GraphQL subscription ' +
-    'server (GHSA-37g9-w4hg-h9qr). @nestjs/graphql 14 is a major.',
 };
 
 const GATED = new Set(['high', 'critical']);

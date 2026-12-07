@@ -62,10 +62,16 @@ export class CashfreeAdapter implements PaymentGateway {
     const production = config.getOrThrow('CASHFREE_ENVIRONMENT') === 'PRODUCTION';
     this.mode = production ? 'production' : 'sandbox';
     const env = production ? CFEnvironment.PRODUCTION : CFEnvironment.SANDBOX;
+    // The last argument keeps the SDK's own error reporting off: this process reports through
+    // its own telemetry only.
     this.client = new Cashfree(
       env,
       config.getOrThrow('CASHFREE_CLIENT_ID'),
       config.getOrThrow('CASHFREE_CLIENT_SECRET'),
+      undefined,
+      undefined,
+      undefined,
+      false,
     );
     this.client.XApiVersion = config.getOrThrow('CASHFREE_API_VERSION');
   }

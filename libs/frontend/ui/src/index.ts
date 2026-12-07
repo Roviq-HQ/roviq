@@ -30,6 +30,12 @@ export {
   type DataTableProps,
 } from './components/data-table/data-table';
 export {
+  createDataTableColumnHelper,
+  type DataTableColumn,
+  type DataTableRow,
+  dataTableFeatures,
+} from './components/data-table/data-table-features';
+export {
   DataTablePagination,
   type DataTablePaginationProps,
 } from './components/data-table/data-table-pagination';

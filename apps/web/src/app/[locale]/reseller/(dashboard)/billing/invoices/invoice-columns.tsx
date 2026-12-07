@@ -1,7 +1,6 @@
 'use client';
 
-import { Badge } from '@roviq/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+import { Badge, type DataTableColumn } from '@roviq/ui';
 import type { InvoiceNode } from './use-invoices';
 
 const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -19,7 +18,7 @@ export function createInvoiceColumns(
   formatDate: (date: Date) => string,
   formatCurrency: (amount: number) => string,
   ti: (value: string | Record<string, string> | null | undefined) => string,
-): ColumnDef<InvoiceNode, unknown>[] {
+): DataTableColumn<InvoiceNode, unknown>[] {
   return [
     {
       accessorKey: 'institute',

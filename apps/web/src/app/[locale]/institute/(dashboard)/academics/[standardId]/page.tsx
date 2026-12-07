@@ -14,7 +14,9 @@ import {
   Button,
   Can,
   CapacityBar,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -38,7 +40,6 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import {
   ArrowLeft,
@@ -115,7 +116,7 @@ function emptyToUndefined<T extends string>(value: T | ''): T | undefined {
   return value === '' ? undefined : value;
 }
 
-const sectionColumnHelper = createColumnHelper<Section>();
+const sectionColumnHelper = createDataTableColumnHelper<Section>();
 
 export default function StandardDetailPage() {
   const t = useTranslations('academics');
@@ -243,15 +244,15 @@ function SectionsTab({
   const [deleteSection, setDeleteSection] = React.useState<Section | null>(null);
 
   // Kept between renders: a new cell function is a new component, which would close an open picker.
-  const sectionColumns = React.useMemo<ColumnDef<Section, unknown>[]>(
+  const sectionColumns = React.useMemo<DataTableColumn<Section, unknown>[]>(
     () => [
       sectionColumnHelper.accessor('name', {
         header: t('name'),
         cell: ({ getValue }) => <span className="font-medium">{resolveI18n(getValue())}</span>,
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.accessor('displayLabel', {
         header: t('displayLabel'),
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.accessor('stream', {
         header: t('stream'),
         cell: ({ getValue }) => {
@@ -263,11 +264,11 @@ function SectionsTab({
             </Badge>
           );
         },
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.accessor('mediumOfInstruction', {
         header: t('medium'),
         cell: ({ getValue }) => getValue() ?? '—',
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.accessor('genderRestriction', {
         header: t('genderRestriction'),
         cell: ({ getValue }) => {
@@ -281,12 +282,12 @@ function SectionsTab({
             </Badge>
           );
         },
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.display({
         id: 'classTeacher',
         header: t('classTeacher'),
         cell: ({ row }) => <ClassTeacherCell section={row.original} />,
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.display({
         id: 'strength',
         header: t('currentStrength'),
@@ -298,7 +299,7 @@ function SectionsTab({
             className="w-32"
           />
         ),
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.display({
         id: 'timetable',
         header: '',
@@ -320,7 +321,7 @@ function SectionsTab({
             </Button>
           </Can>
         ),
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
       sectionColumnHelper.display({
         id: 'actions',
         cell: ({ row }) => (
@@ -338,7 +339,7 @@ function SectionsTab({
             </Button>
           </Can>
         ),
-      }) as ColumnDef<Section, unknown>,
+      }) as DataTableColumn<Section, unknown>,
     ],
     [t, resolveI18n, standardId],
   );
@@ -461,25 +462,25 @@ function SubjectsTab({
   standardId: string;
   t: ReturnType<typeof useTranslations<'academics'>>;
 }) {
-  const subjectColumnHelper = createColumnHelper<Subject>();
+  const subjectColumnHelper = createDataTableColumnHelper<Subject>();
   const links = useSectionSubjectLinks(standardId);
   const [elective, setElective] = React.useState<Subject | null>(null);
 
-  const subjectColumns: ColumnDef<Subject, unknown>[] = [
+  const subjectColumns: DataTableColumn<Subject, unknown>[] = [
     subjectColumnHelper.accessor('name', {
       header: t('name'),
       cell: ({ getValue }) => <span className="font-medium">{getValue()}</span>,
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
     subjectColumnHelper.accessor('shortName', {
       header: t('shortName'),
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
     subjectColumnHelper.accessor('boardCode', {
       header: t('boardCode'),
       cell: ({ getValue }) => {
         const code = getValue() as string | null;
         return code ? <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{code}</code> : '—';
       },
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
     subjectColumnHelper.accessor('type', {
       header: t('type'),
       cell: ({ getValue }) => {
@@ -493,15 +494,15 @@ function SubjectsTab({
           </Badge>
         );
       },
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
     subjectColumnHelper.accessor('isMandatory', {
       header: t('isMandatory'),
       cell: ({ getValue }) => (getValue() ? <Check className="size-4 text-emerald-600" /> : null),
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
     subjectColumnHelper.accessor('hasPractical', {
       header: t('hasPractical'),
       cell: ({ getValue }) => (getValue() ? <Check className="size-4 text-blue-600" /> : null),
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
     subjectColumnHelper.display({
       id: 'marks',
       header: t('marks'),
@@ -511,7 +512,7 @@ function SubjectsTab({
           {row.original.internalMarks ?? 0}
         </span>
       ),
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
     subjectColumnHelper.accessor('isElective', {
       header: t('isElective'),
       cell: ({ row }) =>
@@ -523,7 +524,7 @@ function SubjectsTab({
             onChoose={setElective}
           />
         ) : null,
-    }) as ColumnDef<Subject, unknown>,
+    }) as DataTableColumn<Subject, unknown>,
   ];
 
   if (loading) {

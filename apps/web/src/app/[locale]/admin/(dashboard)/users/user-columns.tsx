@@ -1,8 +1,7 @@
 'use client';
 
-import { Badge } from '@roviq/ui';
+import { Badge, type DataTableColumn } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { formatPhone, type UserListNode } from './types';
 import { USER_STATUS_CLASS, USER_STATUS_VARIANT } from './user-badge-styles';
 
@@ -20,7 +19,7 @@ export function createUserColumns({
   resolveName,
   formatDate,
   formatRelative,
-}: ColumnDeps): ColumnDef<UserListNode>[] {
+}: ColumnDeps): DataTableColumn<UserListNode>[] {
   return [
     {
       accessorKey: 'username',

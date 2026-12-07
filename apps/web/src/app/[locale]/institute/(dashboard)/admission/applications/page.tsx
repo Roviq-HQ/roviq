@@ -6,6 +6,7 @@ import {
   Button,
   Can,
   DataCard,
+  type DataTableColumn,
   DataTableToolbar,
   Empty,
   EmptyDescription,
@@ -20,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@roviq/ui';
-import type { ColumnDef } from '@tanstack/react-table';
 import { CopyIdButton } from '@web/components/copy-id-button';
 import { parseISO } from 'date-fns';
 import {
@@ -163,7 +163,7 @@ export default function ApplicationsPage() {
     open(application);
   }, []);
 
-  const columns = React.useMemo<ColumnDef<ApplicationNode>[]>(
+  const columns = React.useMemo<DataTableColumn<ApplicationNode>[]>(
     () => [
       {
         accessorKey: 'id',

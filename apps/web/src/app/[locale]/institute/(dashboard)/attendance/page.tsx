@@ -12,7 +12,9 @@ import {
   Can,
   Card,
   CardContent,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -27,7 +29,6 @@ import {
   SelectValue,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { BarChart3, CalendarDays, CheckCheck, ClipboardCheck, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -581,8 +582,8 @@ function buildStudentColumns({
   resolveI18n,
   entriesByStudent,
   onStatusChange,
-}: StudentColumnArgs): ColumnDef<SectionStudent, unknown>[] {
-  const helper = createColumnHelper<SectionStudent>();
+}: StudentColumnArgs): DataTableColumn<SectionStudent, unknown>[] {
+  const helper = createDataTableColumnHelper<SectionStudent>();
   return [
     helper.accessor('firstName', {
       header: t('student'),
@@ -606,13 +607,13 @@ function buildStudentColumns({
           </div>
         );
       },
-    }) as ColumnDef<SectionStudent, unknown>,
+    }) as DataTableColumn<SectionStudent, unknown>,
     helper.accessor('admissionNumber', {
       header: t('admissionNumber'),
       cell: ({ getValue }) => (
         <span className="text-muted-foreground tabular-nums">{String(getValue())}</span>
       ),
-    }) as ColumnDef<SectionStudent, unknown>,
+    }) as DataTableColumn<SectionStudent, unknown>,
     helper.display({
       id: 'status',
       header: t('status'),
@@ -641,7 +642,7 @@ function buildStudentColumns({
           </div>
         );
       },
-    }) as ColumnDef<SectionStudent, unknown>,
+    }) as DataTableColumn<SectionStudent, unknown>,
   ];
 }
 

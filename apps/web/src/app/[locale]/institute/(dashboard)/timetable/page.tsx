@@ -13,7 +13,9 @@ import {
   Button,
   Can,
   Checkbox,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -43,7 +45,6 @@ import {
   useAppForm,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import {
   ControlledAcademicYearSelector,
   useLocalAcademicYear,
@@ -144,8 +145,8 @@ export default function TimetablePage() {
     }
   };
 
-  const columnHelper = createColumnHelper<TimetableListItem>();
-  const columns: ColumnDef<TimetableListItem, unknown>[] = [
+  const columnHelper = createDataTableColumnHelper<TimetableListItem>();
+  const columns: DataTableColumn<TimetableListItem, unknown>[] = [
     columnHelper.accessor('name', {
       header: t('name'),
       cell: ({ row }) => (
@@ -157,7 +158,7 @@ export default function TimetablePage() {
           {resolveI18n(row.original.name)}
         </Link>
       ),
-    }) as ColumnDef<TimetableListItem, unknown>,
+    }) as DataTableColumn<TimetableListItem, unknown>,
     columnHelper.accessor('effectiveFrom', {
       header: t('effectiveFrom'),
       cell: ({ row }) => (
@@ -166,13 +167,13 @@ export default function TimetablePage() {
           {format(new Date(`${row.original.effectiveTo}T00:00:00`), 'dd/MM/yyyy')}
         </span>
       ),
-    }) as ColumnDef<TimetableListItem, unknown>,
+    }) as DataTableColumn<TimetableListItem, unknown>,
     columnHelper.accessor('workingDays', {
       header: t('wizard.workingDays'),
       cell: ({ getValue }) => (
         <span className="text-sm tabular-nums">{(getValue() as Weekday[]).length}</span>
       ),
-    }) as ColumnDef<TimetableListItem, unknown>,
+    }) as DataTableColumn<TimetableListItem, unknown>,
     columnHelper.accessor('status', {
       header: t('status'),
       cell: ({ getValue }) => {
@@ -183,7 +184,7 @@ export default function TimetablePage() {
           </Badge>
         );
       },
-    }) as ColumnDef<TimetableListItem, unknown>,
+    }) as DataTableColumn<TimetableListItem, unknown>,
     columnHelper.display({
       id: 'actions',
       cell: ({ row }) => (
@@ -240,7 +241,7 @@ export default function TimetablePage() {
           </Can>
         </div>
       ),
-    }) as ColumnDef<TimetableListItem, unknown>,
+    }) as DataTableColumn<TimetableListItem, unknown>,
   ];
 
   return (

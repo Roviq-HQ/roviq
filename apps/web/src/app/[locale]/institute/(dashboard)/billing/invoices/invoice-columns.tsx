@@ -1,9 +1,8 @@
 'use client';
 
 import type { InvoiceStatus } from '@roviq/graphql/generated';
-import { Badge } from '@roviq/ui';
+import { Badge, type DataTableColumn } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import Link from 'next/link';
 import type { MyInvoice } from '../use-billing';
 
@@ -23,7 +22,7 @@ export function createInvoiceColumns(
   t: (key: string) => string,
   formatDate: (date: Date) => string,
   formatCurrency: (amount: number) => string,
-): ColumnDef<MyInvoice, unknown>[] {
+): DataTableColumn<MyInvoice, unknown>[] {
   return [
     {
       accessorKey: 'invoiceNumber',

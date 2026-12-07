@@ -4,7 +4,9 @@ import {
   Badge,
   Button,
   Can,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   DataTablePagination,
   Empty,
   EmptyDescription,
@@ -13,7 +15,6 @@ import {
   EmptyTitle,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { type CsvTable, ExportCsvButton } from '@web/components/export-csv-button';
 import { Building2, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -39,7 +40,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 // ─── Column helper ──────────────────────────────────────────────────────────
 
-const columnHelper = createColumnHelper<InstituteGroupNode>();
+const columnHelper = createDataTableColumnHelper<InstituteGroupNode>();
 
 export default function InstituteGroupsPage() {
   const t = useTranslations('instituteGroups');
@@ -47,18 +48,18 @@ export default function InstituteGroupsPage() {
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const { groups, totalCount, hasNextPage, loading, loadMore } = useInstituteGroups();
 
-  const columns = React.useMemo<ColumnDef<InstituteGroupNode, unknown>[]>(
+  const columns = React.useMemo<DataTableColumn<InstituteGroupNode, unknown>[]>(
     () => [
       columnHelper.accessor('name', {
         header: t('name'),
         cell: ({ getValue }) => <span className="font-medium">{getValue()}</span>,
-      }) as ColumnDef<InstituteGroupNode, unknown>,
+      }) as DataTableColumn<InstituteGroupNode, unknown>,
       columnHelper.accessor('code', {
         header: t('code'),
         cell: ({ getValue }) => (
           <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{getValue()}</code>
         ),
-      }) as ColumnDef<InstituteGroupNode, unknown>,
+      }) as DataTableColumn<InstituteGroupNode, unknown>,
       columnHelper.accessor('type', {
         header: t('type'),
         cell: ({ getValue }) => {
@@ -72,13 +73,13 @@ export default function InstituteGroupsPage() {
             </Badge>
           );
         },
-      }) as ColumnDef<InstituteGroupNode, unknown>,
+      }) as DataTableColumn<InstituteGroupNode, unknown>,
       columnHelper.accessor('registrationNumber', {
         header: t('registrationNumber'),
         cell: ({ getValue }) => (
           <span className="text-muted-foreground">{(getValue() as string | null) ?? '—'}</span>
         ),
-      }) as ColumnDef<InstituteGroupNode, unknown>,
+      }) as DataTableColumn<InstituteGroupNode, unknown>,
       columnHelper.accessor('status', {
         header: t('status'),
         cell: ({ getValue }) => {
@@ -92,7 +93,7 @@ export default function InstituteGroupsPage() {
             </Badge>
           );
         },
-      }) as ColumnDef<InstituteGroupNode, unknown>,
+      }) as DataTableColumn<InstituteGroupNode, unknown>,
     ],
     [t],
   );

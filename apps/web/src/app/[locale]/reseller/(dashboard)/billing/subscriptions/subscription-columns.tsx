@@ -1,8 +1,7 @@
 'use client';
 
 import type { SubscriptionStatus as SubscriptionStatusType } from '@roviq/graphql/generated';
-import { Badge } from '@roviq/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+import { Badge, type DataTableColumn } from '@roviq/ui';
 import type { SubscriptionNode } from './use-subscriptions';
 
 const STATUS_VARIANT: Record<
@@ -22,7 +21,7 @@ export function createSubscriptionColumns(
   formatDate: (date: Date) => string,
   formatCurrency: (amount: number) => string,
   ti: (field: Record<string, string> | string | null | undefined) => string,
-): ColumnDef<SubscriptionNode, unknown>[] {
+): DataTableColumn<SubscriptionNode, unknown>[] {
   return [
     {
       accessorKey: 'institute',

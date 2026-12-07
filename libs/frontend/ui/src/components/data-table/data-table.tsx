@@ -1,21 +1,14 @@
 'use client';
 
-import {
-  type ColumnDef,
-  type ExpandedState,
-  flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  type Row,
-  useReactTable,
-} from '@tanstack/react-table';
+import { type ExpandedState, FlexRender, type RowData, useTable } from '@tanstack/react-table';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Skeleton } from '../ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { type DataTableColumn, type DataTableRow, dataTableFeatures } from './data-table-features';
 
-export interface DataTableExpansion<TData> {
+export interface DataTableExpansion<TData extends RowData> {
   /** Content shown in a full-width row under an expanded row. */
   render: (row: TData) => React.ReactNode;
   /** Rows returning false get no toggle. Defaults to every row. */
@@ -24,8 +17,8 @@ export interface DataTableExpansion<TData> {
   labels: { expand: string; collapse: string };
 }
 
-export interface DataTableProps<TData> {
-  columns: ColumnDef<TData, unknown>[];
+export interface DataTableProps<TData extends RowData> {
+  columns: DataTableColumn<TData>[];
   data: TData[];
   isLoading?: boolean;
   /** @deprecated Use `emptyState` instead for contextual empty states */
@@ -78,7 +71,7 @@ function stickyClassFor(
   return undefined;
 }
 
-export function DataTable<TData>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   isLoading,
@@ -93,7 +86,8 @@ export function DataTable<TData>({
   'data-testid': dataTestId,
 }: DataTableProps<TData>) {
   const [expanded, setExpanded] = useState<ExpandedState>({});
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
     state: { expanded },
@@ -101,8 +95,6 @@ export function DataTable<TData>({
     getRowId,
     getRowCanExpand: (row) =>
       expansion !== undefined && (expansion.canExpand?.(row.original) ?? true),
-    getCoreRowModel: getCoreRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
   });
 
   const lastColumnIndex = columns.length - 1;
@@ -127,9 +119,7 @@ export function DataTable<TData>({
                     stickyLastColumn,
                   )}
                 >
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(header.column.columnDef.header, header.getContext())}
+                  {header.isPlaceholder ? null : <FlexRender header={header} />}
                 </TableHead>
               ))}
             </TableRow>
@@ -198,7 +188,7 @@ export function DataTable<TData>({
   );
 }
 
-function DataRow<TData>({
+function DataRow<TData extends RowData>({
   row,
   expansion,
   onRowClick,
@@ -206,7 +196,7 @@ function DataRow<TData>({
   testId,
   cellClassName,
 }: {
-  row: Row<TData>;
+  row: DataTableRow<TData>;
   expansion: DataTableExpansion<TData> | undefined;
   onRowClick: ((row: TData) => void) | undefined;
   totalColumns: number;
@@ -218,7 +208,6 @@ function DataRow<TData>({
   return (
     <>
       <TableRow
-        data-state={row.getIsSelected() ? 'selected' : undefined}
         className={onRowClick ? 'cursor-pointer' : undefined}
         onClick={onRowClick ? () => onRowClick(row.original) : undefined}
       >
@@ -234,9 +223,9 @@ function DataRow<TData>({
             )}
           </TableCell>
         )}
-        {row.getVisibleCells().map((cell, cellIndex) => (
+        {row.getAllCells().map((cell, cellIndex) => (
           <TableCell key={cell.id} className={cellClassName(cellIndex)}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            <FlexRender cell={cell} />
           </TableCell>
         ))}
       </TableRow>

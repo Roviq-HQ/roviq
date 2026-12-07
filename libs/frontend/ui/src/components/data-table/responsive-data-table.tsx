@@ -1,12 +1,13 @@
 'use client';
 
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { type RowData, useTable } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import { Card } from '../ui/card';
 import { DataTable, type DataTableProps } from './data-table';
+import { dataTableFeatures } from './data-table-features';
 
-export interface ResponsiveDataTableProps<TData> extends DataTableProps<TData> {
+export interface ResponsiveDataTableProps<TData extends RowData> extends DataTableProps<TData> {
   /**
    * Optional render prop for the mobile (below `sm`) breakpoint. When
    * provided, rows are rendered as a stacked vertical list of `<Card>`s
@@ -27,7 +28,7 @@ export interface ResponsiveDataTableProps<TData> extends DataTableProps<TData> {
 
 const { responsiveDataTable } = testIds;
 
-export function ResponsiveDataTable<TData>({
+export function ResponsiveDataTable<TData extends RowData>({
   mobileCard,
   mobileHeader,
   ...dataTableProps
@@ -45,11 +46,11 @@ export function ResponsiveDataTable<TData>({
   // Build a parallel TanStack table only to obtain stable row ids that
   // match the desktop `<DataTable>` rendering. Cheap because rows are
   // already in memory and we're not subscribing to any state.
-  const mobileTable = useReactTable({
+  const mobileTable = useTable({
+    features: dataTableFeatures,
     data,
     columns,
     getRowId,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   if (!mobileCard) {

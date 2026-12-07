@@ -1,8 +1,7 @@
 'use client';
 
-import { Badge, Button } from '@roviq/ui';
+import { Badge, Button, type DataTableColumn } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { Check, X } from 'lucide-react';
 import type { InstituteNode, InstituteStatus } from './types';
 
@@ -37,7 +36,7 @@ export function createInstituteColumns(
   t: (key: string) => string,
   resolveI18n: (field: Record<string, string>) => string,
   formatDate: (date: Date) => string,
-): ColumnDef<InstituteNode>[] {
+): DataTableColumn<InstituteNode>[] {
   return [
     {
       accessorKey: 'name',
@@ -127,7 +126,7 @@ export function createApprovalColumns(
   formatDate: (date: Date) => string,
   onApprove: (inst: InstituteNode) => void,
   onReject: (inst: InstituteNode) => void,
-): ColumnDef<InstituteNode>[] {
+): DataTableColumn<InstituteNode>[] {
   return [
     {
       accessorKey: 'name',

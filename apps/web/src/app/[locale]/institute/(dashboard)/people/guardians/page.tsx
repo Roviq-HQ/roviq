@@ -8,6 +8,7 @@ import {
   Button,
   Can,
   DataCard,
+  type DataTableColumn,
   DataTableToolbar,
   Empty,
   EmptyContent,
@@ -20,7 +21,6 @@ import {
   ResponsiveDataTable,
   useDebounce,
 } from '@roviq/ui';
-import type { ColumnDef } from '@tanstack/react-table';
 import { DeletedRecordsButton } from '@web/components/people/deleted-records';
 import { Plus, Search, SearchX, Users, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -88,7 +88,7 @@ export default function GuardiansPage() {
     [fullName],
   );
 
-  const columns = React.useMemo<ColumnDef<GuardianListNode>[]>(
+  const columns = React.useMemo<DataTableColumn<GuardianListNode>[]>(
     () => [
       {
         id: 'photo',

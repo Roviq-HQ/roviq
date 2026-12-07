@@ -32,7 +32,9 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  createDataTableColumnHelper,
   DataTable,
+  type DataTableColumn,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -73,7 +75,6 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
-import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
 import { FileDownloadButton } from '@web/components/file-upload/file-download-button';
 import { fileOpensIn } from '@web/components/file-upload/file-opens-in';
 import { FileUpload } from '@web/components/file-upload/file-upload';
@@ -2317,8 +2318,8 @@ function StudentAttendanceTab({ membershipId }: { membershipId: string }) {
     return counts;
   }, [rows]);
 
-  const columnHelper = createColumnHelper<StudentAttendanceRow>();
-  const columns: ColumnDef<StudentAttendanceRow, unknown>[] = [
+  const columnHelper = createDataTableColumnHelper<StudentAttendanceRow>();
+  const columns: DataTableColumn<StudentAttendanceRow, unknown>[] = [
     columnHelper.accessor('date', {
       header: t('detail.attendanceTab.date'),
       cell: ({ getValue, row }) => (
@@ -2329,7 +2330,7 @@ function StudentAttendanceTab({ membershipId }: { membershipId: string }) {
           {format(parseIsoDateLocal(getValue()), 'dd MMM yyyy')}
         </span>
       ),
-    }) as ColumnDef<StudentAttendanceRow, unknown>,
+    }) as DataTableColumn<StudentAttendanceRow, unknown>,
     columnHelper.accessor('period', {
       header: t('detail.attendanceTab.period'),
       cell: ({ getValue }) => {
@@ -2342,11 +2343,11 @@ function StudentAttendanceTab({ membershipId }: { membershipId: string }) {
           </span>
         );
       },
-    }) as ColumnDef<StudentAttendanceRow, unknown>,
+    }) as DataTableColumn<StudentAttendanceRow, unknown>,
     columnHelper.accessor('subjectId', {
       header: t('detail.attendanceTab.subject'),
       cell: ({ getValue }) => <span className="text-muted-foreground">{getValue() ?? '—'}</span>,
-    }) as ColumnDef<StudentAttendanceRow, unknown>,
+    }) as DataTableColumn<StudentAttendanceRow, unknown>,
     columnHelper.accessor('status', {
       header: t('detail.attendanceTab.status'),
       cell: ({ getValue, row }) => {
@@ -2361,7 +2362,7 @@ function StudentAttendanceTab({ membershipId }: { membershipId: string }) {
           </Badge>
         );
       },
-    }) as ColumnDef<StudentAttendanceRow, unknown>,
+    }) as DataTableColumn<StudentAttendanceRow, unknown>,
     columnHelper.accessor('remarks', {
       header: t('detail.attendanceTab.remarks'),
       cell: ({ getValue }) => {
@@ -2372,7 +2373,7 @@ function StudentAttendanceTab({ membershipId }: { membershipId: string }) {
           <span className="text-xs text-muted-foreground">—</span>
         );
       },
-    }) as ColumnDef<StudentAttendanceRow, unknown>,
+    }) as DataTableColumn<StudentAttendanceRow, unknown>,
   ];
 
   return (

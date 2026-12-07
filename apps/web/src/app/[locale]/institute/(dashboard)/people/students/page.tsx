@@ -9,6 +9,7 @@ import {
   Can,
   Checkbox,
   DataCard,
+  type DataTableColumn,
   DataTableToolbar,
   Dialog,
   DialogContent,
@@ -41,7 +42,6 @@ import {
   useDebounce,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import type { ColumnDef } from '@tanstack/react-table';
 import { DeletedRecordsButton } from '@web/components/people/deleted-records';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { buildCsv, downloadCsv } from '@web/lib/csv';
@@ -731,7 +731,7 @@ export default function StudentsPage() {
     [resolveI18n],
   );
 
-  const columns = React.useMemo<ColumnDef<StudentListNode>[]>(
+  const columns = React.useMemo<DataTableColumn<StudentListNode>[]>(
     () => [
       {
         id: 'select',
@@ -789,7 +789,7 @@ export default function StudentsPage() {
                   {row.original.rollNumber ?? '—'}
                 </span>
               ),
-            } satisfies ColumnDef<StudentListNode>,
+            } satisfies DataTableColumn<StudentListNode>,
           ]
         : []),
       {
@@ -925,7 +925,7 @@ export default function StudentsPage() {
                   </Button>
                 </Can>
               ),
-            } satisfies ColumnDef<StudentListNode>,
+            } satisfies DataTableColumn<StudentListNode>,
           ]
         : []),
     ],
