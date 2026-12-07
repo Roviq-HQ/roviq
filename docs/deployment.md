@@ -178,6 +178,20 @@ The api-gateway refuses a result that carries another institute's or reseller's 
 wrong refusal is being fixed, and never `off` in production. Load the alert
 `api_foreign_scope_response` with `pnpm observability:load`.
 
+## GraphQL error responses
+
+A GraphQL error carries a stack trace (`extensions.stacktrace`) only when the api-gateway runs with
+`NODE_ENV=development` (`apps/api-gateway/src/app/app.module.ts` →
+`includeStacktraceInErrorResponses`). The backend image sets `NODE_ENV=production`
+(`docker/Dockerfile.backend`), so nothing needs setting; never start a deployed api-gateway with
+`NODE_ENV=development`. `error-handling.api-e2e.spec.ts` asserts on the e2e stack that an error holds
+`code` and `statusCode` and nothing else.
+
+Confirm it on staging and on production after the first deploy and after any change to how the
+api-gateway is started: send a sign-in with a wrong password to `/api/graphql` and read
+`errors[0].extensions` in the response. It holds `code` and `statusCode`; a `stacktrace` key there
+is a leak, and the deploy is rolled back.
+
 ## Telemetry and shutdown
 
 - **OpenObserve** stores logs, metrics and traces and runs the dashboards and alerts
