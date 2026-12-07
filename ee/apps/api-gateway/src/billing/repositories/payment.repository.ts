@@ -11,6 +11,7 @@ import {
 import { invoices, payments } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm';
+import { olderThanRow } from './older-than-row';
 
 @Injectable()
 export class PaymentRepository {
@@ -202,20 +203,10 @@ export class PaymentRepository {
     params: { first: number; after?: string },
   ) {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:payment'), async (tx) => {
-      const conditions: SQL[] = [eq(payments.tenantId, tenantId)];
+      const ofTenant = eq(payments.tenantId, tenantId);
+      const conditions: SQL[] = [ofTenant];
 
-      if (params.after) {
-        const [cursor] = await tx
-          .select({ createdAt: payments.createdAt, id: payments.id })
-          .from(payments)
-          .where(eq(payments.id, params.after))
-          .limit(1);
-        if (cursor) {
-          conditions.push(
-            sql`(${payments.createdAt}, ${payments.id}) < (${cursor.createdAt}, ${cursor.id})`,
-          );
-        }
-      }
+      if (params.after) conditions.push(await olderThanRow(tx, payments, params.after, ofTenant));
 
       const where = and(...conditions);
 
@@ -250,18 +241,7 @@ export class PaymentRepository {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:payment'), async (tx) => {
       const conditions: SQL[] = [eq(payments.verificationStatus, 'PENDING_VERIFICATION')];
 
-      if (params.after) {
-        const [cursor] = await tx
-          .select({ createdAt: payments.createdAt, id: payments.id })
-          .from(payments)
-          .where(eq(payments.id, params.after))
-          .limit(1);
-        if (cursor) {
-          conditions.push(
-            sql`(${payments.createdAt}, ${payments.id}) < (${cursor.createdAt}, ${cursor.id})`,
-          );
-        }
-      }
+      if (params.after) conditions.push(await olderThanRow(tx, payments, params.after));
 
       const where = and(...conditions);
 

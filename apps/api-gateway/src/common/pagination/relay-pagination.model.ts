@@ -99,6 +99,24 @@ export function decodeCreatedAtCursor(cursor: string): { createdAt: string; id: 
   return { createdAt, id };
 }
 
+/** Cursor of a row in a list ordered by a nullable `date` column (`YYYY-MM-DD`), then id. */
+export function encodeDateCursor(date: string | null, id: string): string {
+  return encodeCursor({ date, id });
+}
+
+const DATE_CURSOR = /^\{"date":(?:null|"(\d{4}-\d{2}-\d{2})"),"id":"([0-9a-f-]{36})"\}$/;
+
+/** Reverses `encodeDateCursor`; any other cursor is refused. */
+export function decodeDateCursor(cursor: string): { date: string | null; id: string } {
+  const match = DATE_CURSOR.exec(Buffer.from(cursor, 'base64url').toString());
+  const date = match?.[1] ?? null;
+  const id = match?.[2];
+  if (!id || !isUUID(id) || (date !== null && !isRealTimestamp(`${date}T00:00:00Z`))) {
+    throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor');
+  }
+  return { date, id };
+}
+
 /** `Date` moves 30 February to March and knows a year 0; PostgreSQL refuses both. */
 function isRealTimestamp(text: string): boolean {
   const date = new Date(text);

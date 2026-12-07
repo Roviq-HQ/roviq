@@ -1,14 +1,17 @@
 /** Platform reseller management: create, read, team, list paging and versioned update. */
 import { randomUUID } from 'node:crypto';
+import { mkAdminCtx, resellers, withAdmin } from '@roviq/database';
 import {
   createIntegrationApp,
   createPlatformToken,
   gqlRequest,
   type IntegrationAppResult,
 } from '@roviq/testing/integration';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
 import { AppModule } from '../../../app/app.module';
+import { encodeCursor } from '../../../common/pagination/relay-pagination.model';
 
 const RESELLER_FIELDS = 'id name slug tier status version instituteCount teamSize';
 const CREATE = `mutation ($input: AdminCreateResellerInput!) {
@@ -197,5 +200,65 @@ describe('Admin reseller management (integration)', () => {
       variables: { id: second.id },
     });
     expect(got.data?.adminGetReseller.name).toBe(`Renamed ${suffix}`);
+  });
+
+  it('should page resellers created in one millisecond and at one instant, each once', async () => {
+    const tag = randomUUID().slice(0, 8);
+    const ids: string[] = [];
+    for (const n of [1, 2, 3, 4]) {
+      const res = await create(
+        `Same ms ${n} ${tag}`,
+        `same-ms-${n}-${tag}`,
+        `ms-${n}-${tag}@example.test`,
+      );
+      expect(res.errors).toBeUndefined();
+      ids.push(res.data?.adminCreateReseller.id as string);
+    }
+    const [a, b, c, d] = [...ids].sort();
+    const micros = new Map([
+      [a, 123100],
+      [b, 123900],
+      [c, 123500],
+      [d, 123500],
+    ]);
+    await withAdmin(result.db, mkAdminCtx('test:admin-reseller'), async (tx) => {
+      for (const [id, us] of micros) {
+        await tx
+          .update(resellers)
+          .set({
+            createdAt: sql`'2026-03-01T10:00:00Z'::timestamptz + ${us}::int * interval '1 microsecond'`,
+          })
+          .where(eq(resellers.id, id));
+      }
+    });
+
+    const seen: string[] = [];
+    const totals: number[] = [];
+    let after: string | null | undefined;
+    for (let pageNo = 0; pageNo < 6; pageNo++) {
+      const page = await gqlRequest<ListResult>(result.httpServer, {
+        query: LIST,
+        token,
+        variables: { filter: { search: tag, first: 1, after } },
+      });
+      expect(page.errors).toBeUndefined();
+      const list = page.data?.adminListResellers;
+      seen.push(...(list?.edges.map((e) => e.node.id) ?? []));
+      totals.push(list?.totalCount ?? -1);
+      if (!list?.pageInfo.hasNextPage) break;
+      after = list.pageInfo.endCursor;
+    }
+
+    expect(seen).toEqual([b, d, c, a]);
+    expect(totals).toEqual([4, 4, 4, 4]);
+  });
+
+  it('should refuse a cursor of another list', async () => {
+    const res = await gqlRequest(result.httpServer, {
+      query: LIST,
+      token,
+      variables: { filter: { first: 1, after: encodeCursor({ id: first.id }) } },
+    });
+    expect(res.errors?.[0]?.extensions?.code).toBe('VALIDATION_FAILED');
   });
 });

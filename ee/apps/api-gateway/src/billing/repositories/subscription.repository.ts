@@ -10,6 +10,7 @@ import {
 import { plans, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
+import { olderThanRow } from './older-than-row';
 import {
   lockAssignablePlan,
   mayChangePlan,
@@ -132,18 +133,7 @@ export class SubscriptionRepository {
           );
         }
 
-        if (params.after) {
-          const [cursor] = await tx
-            .select({ createdAt: subscriptions.createdAt, id: subscriptions.id })
-            .from(subscriptions)
-            .where(eq(subscriptions.id, params.after))
-            .limit(1);
-          if (cursor) {
-            conditions.push(
-              sql`(${subscriptions.createdAt}, ${subscriptions.id}) < (${cursor.createdAt}, ${cursor.id})`,
-            );
-          }
-        }
+        if (params.after) conditions.push(await olderThanRow(tx, subscriptions, params.after));
 
         const where = conditions.length > 0 ? and(...conditions) : undefined;
 

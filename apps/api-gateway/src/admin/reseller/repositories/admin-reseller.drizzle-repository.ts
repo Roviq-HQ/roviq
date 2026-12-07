@@ -17,6 +17,7 @@ import {
   mapUniqueViolation,
   membershipsLive,
   mkAdminCtx,
+  namedColumns,
   provisionResellerSystemRoles,
   resellerMemberships,
   resellerMembershipsLive,
@@ -29,6 +30,10 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import {
+  cursorTimestamp,
+  withCreatedAtCursor,
+} from '../../../common/pagination/relay-pagination.model';
 import { AdminResellerRepository } from './admin-reseller.repository';
 import type {
   AdminResellerListQuery,
@@ -37,6 +42,7 @@ import type {
   InstituteAdmins,
   ResellerCounts,
   ResellerDeleteResult,
+  ResellerListRecord,
   ResellerPatch,
   ResellerRecord,
   ResellerSuspendResult,
@@ -76,8 +82,36 @@ async function findInstituteAdmins(
   return [...byInstitute].map(([instituteId, membershipIds]) => ({ instituteId, membershipIds }));
 }
 
+/** The whole row: the platform's reseller screens show every field. */
+const RESELLER_COLUMNS = [
+  'id',
+  'name',
+  'slug',
+  'tier',
+  'isSystem',
+  'isActive',
+  'status',
+  'suspendedAt',
+  'branding',
+  'logoFileId',
+  'faviconFileId',
+  'customDomain',
+  'registrationNumber',
+  'registrationState',
+  'contact',
+  'address',
+  'createdAt',
+  'updatedAt',
+  'createdBy',
+  'updatedBy',
+  'deletedAt',
+  'deletedBy',
+  'version',
+] as const satisfies readonly (keyof ResellerRecord)[];
+
+/** What the filter selects; the page's start is apart so the total counts every page. */
 function buildListConditions(query: AdminResellerListQuery): SQL[] {
-  const { search, status, tier, isSystem, after } = query;
+  const { search, status, tier, isSystem } = query;
   const conditions: SQL[] = [];
 
   if (status && status.length > 0) conditions.push(inArray(resellers.status, status));
@@ -87,11 +121,6 @@ function buildListConditions(query: AdminResellerListQuery): SQL[] {
     const pattern = `%${search.trim()}%`;
     const cond = or(ilike(resellers.name, pattern), ilike(resellers.slug, pattern));
     if (cond) conditions.push(cond);
-  }
-  if (after) {
-    conditions.push(
-      sql`(${resellers.createdAt}, ${resellers.id}) < (${after.createdAt}::timestamptz, ${after.id}::uuid)`,
-    );
   }
   return conditions;
 }
@@ -113,21 +142,27 @@ export class AdminResellerDrizzleRepository extends AdminResellerRepository {
 
   async list(
     query: AdminResellerListQuery,
-  ): Promise<{ records: ResellerRecord[]; totalCount: number }> {
+  ): Promise<{ records: ResellerListRecord[]; totalCount: number }> {
     return withAdmin(this.db, mkAdminCtx('service:admin-reseller'), async (tx) => {
-      const conditions = buildListConditions(query);
-      const where = conditions.length > 0 ? and(...conditions) : undefined;
+      const where = and(...buildListConditions(query));
+      const { after } = query;
+      const pageStart =
+        after &&
+        sql`(${resellers.createdAt}, ${resellers.id}) < (${after.createdAt}::timestamptz, ${after.id}::uuid)`;
 
       const [totalResult, rows] = await Promise.all([
         tx.select({ value: count() }).from(resellers).where(where), // allow-base-read: admin list includes trashed (audit/restore)
         tx
-          .select()
+          .select({
+            ...namedColumns(resellers, RESELLER_COLUMNS),
+            createdAtText: cursorTimestamp(resellers.createdAt),
+          })
           .from(resellers) // allow-base-read: admin list includes trashed (audit/restore)
-          .where(where)
+          .where(and(where, pageStart))
           .orderBy(desc(resellers.createdAt), desc(resellers.id))
           .limit(query.limit),
       ]);
-      return { records: rows, totalCount: totalResult[0]?.value ?? 0 };
+      return { records: rows.map(withCreatedAtCursor), totalCount: totalResult[0]?.value ?? 0 };
     });
   }
 

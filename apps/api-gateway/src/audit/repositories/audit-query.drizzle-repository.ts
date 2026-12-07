@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { BusinessException, ErrorCode } from '@roviq/common-types';
 import {
   auditLogs,
   authEvents,
@@ -18,24 +17,13 @@ import {
 } from '@roviq/database';
 import { and, count, desc, eq, gte, inArray, isNotNull, lte, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import {
+  cursorTimestamp,
+  decodeCreatedAtCursor,
+  withCreatedAtCursor,
+} from '../../common/pagination/relay-pagination.model';
 import { AuditQueryRepository, type AuthEventRow } from './audit-query.repository';
 import type { AuditLogQueryResult, AuditLogRow, FindAuditLogsParams } from './types';
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function decodeCursor(cursor: string): { timestamp: string; id: string } {
-  const decoded = Buffer.from(cursor, 'base64url').toString();
-  const separatorIndex = decoded.lastIndexOf(':');
-  if (separatorIndex === -1) {
-    throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor format');
-  }
-  const timestamp = decoded.slice(0, separatorIndex);
-  const id = decoded.slice(separatorIndex + 1);
-  if (Number.isNaN(Date.parse(timestamp)) || !UUID_RE.test(id)) {
-    throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor format');
-  }
-  return { timestamp, id };
-}
 
 /**
  * Builds the conditions of an audit-log query: what the filter selects, and where the page
@@ -59,11 +47,10 @@ function buildAuditConditions(
     if (visible) conditions.push(visible);
   }
 
-  // Cursor: base64url("timestamp:uuid") → WHERE (created_at, id) < ($N, $N)
   let pageClause: SQL | undefined;
   if (after) {
-    const { timestamp, id } = decodeCursor(after);
-    pageClause = sql`(${auditLogs.createdAt}, ${auditLogs.id}) < (${timestamp}::timestamptz, ${id}::uuid)`;
+    const { createdAt, id } = decodeCreatedAtCursor(after);
+    pageClause = sql`(${auditLogs.createdAt}, ${auditLogs.id}) < (${createdAt}::timestamptz, ${id}::uuid)`;
   }
 
   if (filter?.resellerId) {
@@ -166,6 +153,7 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
           source: auditLogs.source,
           syntheticOrigin: auditLogs.syntheticOrigin,
           createdAt: auditLogs.createdAt,
+          createdAtText: cursorTimestamp(auditLogs.createdAt),
           actorName: actor.username,
           userName: userAlias.username,
           tenantName: institutes.name,
@@ -201,8 +189,8 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
       const rows = dataRows.slice(0, first);
       const totalCount = countRows[0]?.total ?? 0;
 
-      const edges = rows.map((row) => ({
-        cursor: Buffer.from(`${row.createdAt.toISOString()}:${row.id}`).toString('base64url'),
+      const edges = rows.map(withCreatedAtCursor).map(({ cursor, ...row }) => ({
+        cursor,
         node: this.mapRow(row, tenantId !== undefined && row.scope !== 'institute'),
       }));
 

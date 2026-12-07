@@ -11,6 +11,7 @@ import {
 import { invoices, resellerInvoiceSequences, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, gte, lte, notInArray, type SQL, sql } from 'drizzle-orm';
+import { olderThanRow } from './older-than-row';
 
 @Injectable()
 export class InvoiceRepository {
@@ -119,16 +120,8 @@ export class InvoiceRepository {
       if (params.to) conditions.push(lte(invoices.createdAt, params.to));
 
       if (params.after) {
-        const [cursor] = await tx
-          .select({ createdAt: invoices.createdAt, id: invoices.id })
-          .from(invoices)
-          .where(eq(invoices.id, params.after))
-          .limit(1);
-        if (cursor) {
-          conditions.push(
-            sql`(${invoices.createdAt}, ${invoices.id}) < (${cursor.createdAt}, ${cursor.id})`,
-          );
-        }
+        const scope = params.tenantId ? eq(invoices.tenantId, params.tenantId) : undefined;
+        conditions.push(await olderThanRow(tx, invoices, params.after, scope));
       }
 
       const where = conditions.length > 0 ? and(...conditions) : undefined;

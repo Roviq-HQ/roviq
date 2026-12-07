@@ -11,6 +11,10 @@ import {
   withReseller,
 } from '@roviq/database';
 import { and, asc, count, eq, inArray, isNull, or, type SQL, sql } from 'drizzle-orm';
+import {
+  cursorTimestamp,
+  withCreatedAtCursor,
+} from '../../../common/pagination/relay-pagination.model';
 import { ResellerUserRepository } from './reseller-user.repository';
 import type { ResellerUserListQuery, ResellerUserListResult } from './types';
 
@@ -81,18 +85,16 @@ export class ResellerUserDrizzleRepository extends ResellerUserRepository {
       );
     }
 
-    if (query.afterId) {
-      conditions.push(sql`${usersLive.id} > ${query.afterId}`);
-    }
-
     return conditions;
   }
 
   async list(resellerId: string, query: ResellerUserListQuery): Promise<ResellerUserListResult> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'service:reseller-user'), async (tx) => {
-      const conditions = this.buildListConditions(query);
-      const where = and(...conditions);
-      const limit = query.limit;
+      const where = and(...this.buildListConditions(query));
+      const { after, limit } = query;
+      const pageStart =
+        after &&
+        sql`(${usersLive.createdAt}, ${usersLive.id}) > (${after.createdAt}::timestamptz, ${after.id}::uuid)`;
 
       const [totalResult, userRows] = await Promise.all([
         tx
@@ -107,19 +109,20 @@ export class ResellerUserDrizzleRepository extends ResellerUserRepository {
             username: usersLive.username,
             status: usersLive.status,
             createdAt: usersLive.createdAt,
+            createdAtText: cursorTimestamp(usersLive.createdAt),
             firstName: userProfiles.firstName,
             lastName: userProfiles.lastName,
             profileImageFileId: userProfiles.profileImageFileId,
           })
           .from(usersLive)
           .leftJoin(userProfiles, liveProfileOf) // allow-base-read: reseller column privileges
-          .where(where)
-          .orderBy(asc(usersLive.createdAt))
+          .where(and(where, pageStart))
+          .orderBy(asc(usersLive.createdAt), asc(usersLive.id))
           .limit(limit + 1),
       ]);
 
       const hasNextPage = userRows.length > limit;
-      const nodes = hasNextPage ? userRows.slice(0, limit) : userRows;
+      const nodes = (hasNextPage ? userRows.slice(0, limit) : userRows).map(withCreatedAtCursor);
 
       // Batch-load memberships scoped to this reseller's institutes
       const userIds = nodes.map((u) => u.id);

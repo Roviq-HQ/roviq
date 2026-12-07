@@ -17,15 +17,38 @@ import {
   namedColumns,
   withTenant,
 } from '@roviq/database';
-import { and, count, eq, gte, lte, type SQL, sql } from 'drizzle-orm';
-import { decodeCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
+import { and, asc, count, eq, gte, isNull, lte, or, type SQL, sql } from 'drizzle-orm';
+import {
+  cursorTimestamp,
+  decodeCreatedAtCursor,
+  decodeDateCursor,
+  encodeDateCursor,
+  withCreatedAtCursor,
+} from '../../common/pagination/relay-pagination.model';
 import { admissionReadPredicate } from './admission-read-predicate';
-import { ENQUIRY_COLUMNS, toApplicationModel, toEnquiryModel } from './admission-records';
+import {
+  APPLICATION_COLUMNS,
+  ENQUIRY_COLUMNS,
+  toApplicationModel,
+  toEnquiryModel,
+} from './admission-records';
 import type { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input';
 import type { ApplicationFilterInput, EnquiryFilterInput } from './dto/enquiry-filter.input';
 import type { AdmissionStatisticsModel } from './models/admission-statistics.model';
 import type { ApplicationModel } from './models/application.model';
 import type { EnquiryModel } from './models/enquiry.model';
+
+/** Enquiries after the cursor's in the list order: follow-up date ascending, none last, then id. */
+function afterEnquiry(cursor: { date: string | null; id: string }): SQL | undefined {
+  const { followUpDate, id } = enquiriesLive;
+  const laterId = sql`${id} > ${cursor.id}::uuid`;
+  if (cursor.date === null) return and(isNull(followUpDate), laterId);
+  return or(
+    sql`${followUpDate} > ${cursor.date}::date`,
+    and(sql`${followUpDate} = ${cursor.date}::date`, laterId),
+    isNull(followUpDate),
+  );
+}
 
 @Injectable()
 export class AdmissionReadRepository {
@@ -101,31 +124,21 @@ export class AdmissionReadRepository {
       );
     }
 
-    let cursorCondition: ReturnType<typeof sql> | undefined;
-    if (filter.after) {
-      const decoded = decodeCursor(filter.after);
-      cursorCondition = sql`${enquiriesLive.id} > ${decoded.id}`;
-    }
-
     const where = and(
-      ...(conditions.length > 0 ? conditions : []),
-      ...(cursorCondition ? [cursorCondition] : []),
+      ...conditions,
+      filter.after ? afterEnquiry(decodeDateCursor(filter.after)) : undefined,
     );
 
     return withTenant(this.db, access.user, async (tx) => {
       const countWhere = conditions.length > 0 ? and(...conditions) : undefined;
       const [{ total }] = await tx.select({ total: count() }).from(enquiriesLive).where(countWhere);
 
-      // Sort: overdue follow-ups first, then by follow_up_date ascending
+      // Earliest follow-up first, so overdue ones (dates before today) lead; none at the end.
       const rows = await tx
-        .select()
+        .select(namedColumns(enquiriesLive, ENQUIRY_COLUMNS))
         .from(enquiriesLive)
         .where(where)
-        .orderBy(
-          sql`CASE WHEN ${enquiriesLive.followUpDate} < CURRENT_DATE THEN 0 ELSE 1 END`,
-          sql`${enquiriesLive.followUpDate} ASC NULLS LAST`,
-          enquiriesLive.id,
-        )
+        .orderBy(sql`${enquiriesLive.followUpDate} ASC NULLS LAST`, asc(enquiriesLive.id))
         .limit(limit + 1);
 
       const hasNextPage = rows.length > limit;
@@ -133,7 +146,7 @@ export class AdmissionReadRepository {
 
       const edges = rows.map((row) => ({
         node: toEnquiryModel(row),
-        cursor: encodeCursor({ id: row.id }),
+        cursor: encodeDateCursor(row.followUpDate, row.id),
       }));
 
       return {
@@ -177,15 +190,11 @@ export class AdmissionReadRepository {
       conditions.push(eq(admissionApplicationsLive.isRteApplication, filter.isRteApplication));
     }
 
-    let cursorCondition: ReturnType<typeof sql> | undefined;
-    if (filter.after) {
-      const decoded = decodeCursor(filter.after);
-      cursorCondition = sql`${admissionApplicationsLive.id} > ${decoded.id}`;
-    }
-
+    const cursor = filter.after ? decodeCreatedAtCursor(filter.after) : undefined;
     const where = and(
-      ...(conditions.length > 0 ? conditions : []),
-      ...(cursorCondition ? [cursorCondition] : []),
+      ...conditions,
+      cursor &&
+        sql`(${admissionApplicationsLive.createdAt}, ${admissionApplicationsLive.id}) > (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`,
     );
 
     return withTenant(this.db, access.user, async (tx) => {
@@ -196,18 +205,21 @@ export class AdmissionReadRepository {
         .where(countWhere);
 
       const rows = await tx
-        .select()
+        .select({
+          ...namedColumns(admissionApplicationsLive, APPLICATION_COLUMNS),
+          createdAtText: cursorTimestamp(admissionApplicationsLive.createdAt),
+        })
         .from(admissionApplicationsLive)
         .where(where)
-        .orderBy(admissionApplicationsLive.createdAt)
+        .orderBy(asc(admissionApplicationsLive.createdAt), asc(admissionApplicationsLive.id))
         .limit(limit + 1);
 
       const hasNextPage = rows.length > limit;
       if (hasNextPage) rows.pop();
 
-      const edges = rows.map((row) => ({
+      const edges = rows.map(withCreatedAtCursor).map(({ cursor, ...row }) => ({
         node: toApplicationModel(row),
-        cursor: encodeCursor({ id: row.id }),
+        cursor,
       }));
 
       return {

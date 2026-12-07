@@ -22,7 +22,7 @@ import {
   clearResellerAccess,
   requireResellerMemberRole,
 } from '../../auth/reseller-access-cache';
-import { decodeCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
+import { decodeCreatedAtCursor } from '../../common/pagination/relay-pagination.model';
 import type { AdminCreateResellerInput } from './dto/admin-create-reseller.input';
 import type { AdminListResellersFilterInput } from './dto/admin-list-resellers-filter.input';
 import type { AdminUpdateResellerInput } from './dto/admin-update-reseller.input';
@@ -36,28 +36,6 @@ import type {
 
 /** Minimum days a reseller must be suspended before deletion */
 const GRACE_PERIOD_DAYS = 30;
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// The cursor must carry both sort keys: seeded resellers have ids out of created_at order.
-function parseListCursor(after: string): { createdAt: string; id: string } {
-  let cursor: Record<string, unknown>;
-  try {
-    cursor = decodeCursor(after);
-  } catch {
-    throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor');
-  }
-  const { createdAt, id } = cursor;
-  if (
-    typeof createdAt !== 'string' ||
-    Number.isNaN(Date.parse(createdAt)) ||
-    typeof id !== 'string' ||
-    !UUID_RE.test(id)
-  ) {
-    throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor');
-  }
-  return { createdAt, id };
-}
 
 function slugify(name: string): string {
   return name
@@ -116,7 +94,7 @@ export class AdminResellerService {
       tier: filter.tier,
       isSystem: filter.isSystem,
       search: filter.search,
-      after: after ? parseListCursor(after) : undefined,
+      after: after ? decodeCreatedAtCursor(after) : undefined,
       limit: limit + 1,
     });
 
@@ -125,9 +103,9 @@ export class AdminResellerService {
 
     const { instituteCount, teamSize } = await this.loadCounts(nodes.map((r) => r.id));
 
-    const edges = nodes.map((record) => ({
+    const edges = nodes.map(({ cursor, ...record }) => ({
       node: toModel(record, instituteCount.get(record.id) ?? 0, teamSize.get(record.id) ?? 0),
-      cursor: encodeCursor({ createdAt: record.createdAt.toISOString(), id: record.id }),
+      cursor,
     }));
 
     return {

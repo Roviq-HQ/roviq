@@ -7,7 +7,7 @@ import {
   type DlqStatus,
   ErrorCode,
 } from '@roviq/common-types';
-import { decodeCursor, encodeCursor } from '../common/pagination/relay-pagination.model';
+import { decodeIdCursor, encodeCursor } from '../common/pagination/relay-pagination.model';
 import { DLQ_NATS_CONNECTION } from './dlq-nats.provider';
 import type { DlqMessageFilterInput } from './models/dlq-message.model';
 import { DlqRepository } from './repositories/dlq.repository';
@@ -51,17 +51,11 @@ export class DlqService {
   /** List dead-lettered messages, newest-first, keyset-paginated on id DESC. */
   async list(filter: DlqMessageFilterInput = {}) {
     const limit = Math.min(filter.first ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
-    let beforeId: string | undefined;
-    if (filter.after) {
-      const cursor = decodeCursor(filter.after);
-      if (typeof cursor.id === 'string') beforeId = cursor.id;
-    }
-
     const { records, totalCount } = await this.repo.list({
       originStream: filter.originStream,
       status: filter.status,
       tenantId: filter.tenantId,
-      beforeId,
+      beforeId: filter.after ? decodeIdCursor(filter.after) : undefined,
       limit: limit + 1,
     });
 

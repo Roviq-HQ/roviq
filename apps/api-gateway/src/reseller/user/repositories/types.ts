@@ -5,8 +5,8 @@ export interface ResellerUserListQuery {
   search?: string;
   instituteId?: string;
   membershipStatus?: MembershipStatus[];
-  /** Keyset cursor: only users with an id above this one. */
-  afterId?: string;
+  /** Keyset cursor on (created_at, id), already validated: only users after this one. */
+  after?: { createdAt: string; id: string };
   limit: number;
 }
 
@@ -16,6 +16,8 @@ type MembershipRow = typeof memberships.$inferSelect;
 
 export interface ResellerUserRow
   extends Pick<UserRow, 'id' | 'email' | 'username' | 'status' | 'createdAt'> {
+  /** Cursor of the row in the list (`withCreatedAtCursor`). */
+  cursor: string;
   /** Null when the user has no profile (left join). */
   firstName: ProfileRow['firstName'] | null;
   lastName: ProfileRow['lastName'] | null;
@@ -31,7 +33,7 @@ export interface ResellerUserMembershipRow
 export interface ResellerUserListResult {
   totalCount: number;
   hasNextPage: boolean;
-  /** At most `limit` users, oldest first. */
+  /** At most `limit` users, oldest first (created_at, then id). */
   nodes: ResellerUserRow[];
   /** Memberships of `nodes` in this reseller's institutes. */
   memberships: ResellerUserMembershipRow[];

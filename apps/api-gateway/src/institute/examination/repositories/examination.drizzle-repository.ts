@@ -713,7 +713,8 @@ export class ExaminationDrizzleRepository extends ExaminationRepository {
         .select(examCols)
         .from(examsLive)
         .where(where)
-        .orderBy(desc(examsLive.createdAt))
+        // Rows made in one transaction share created_at; id keeps each on one page.
+        .orderBy(desc(examsLive.createdAt), desc(examsLive.id))
         .limit(query.perPage)
         .offset((query.page - 1) * query.perPage)) as ExamRecord[];
       return {

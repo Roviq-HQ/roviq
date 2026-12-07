@@ -8,7 +8,7 @@ import {
   mkAdminCtx,
   withAdmin,
 } from '@roviq/database';
-import { and, count, desc, eq, gte, inArray, type SQL, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lt, type SQL, sql } from 'drizzle-orm';
 import { DlqRepository, type DlqStreamCount } from './dlq.repository';
 import type { DlqListQuery, DlqMessageRecord, DlqTransitionResult } from './types';
 
@@ -24,12 +24,17 @@ export class DlqDrizzleRepository extends DlqRepository {
       if (query.originStream) conditions.push(eq(dlqMessages.originStream, query.originStream));
       if (query.status) conditions.push(eq(dlqMessages.status, query.status));
       if (query.tenantId) conditions.push(eq(dlqMessages.tenantId, query.tenantId));
-      if (query.beforeId) conditions.push(sql`${dlqMessages.id} < ${query.beforeId}`);
       const where = conditions.length > 0 ? and(...conditions) : undefined;
+      const pageStart = query.beforeId ? lt(dlqMessages.id, query.beforeId) : undefined;
 
       const [totalResult, rows] = await Promise.all([
         tx.select({ value: sql<number>`count(*)::int` }).from(dlqMessages).where(where),
-        tx.select().from(dlqMessages).where(where).orderBy(desc(dlqMessages.id)).limit(query.limit),
+        tx
+          .select()
+          .from(dlqMessages)
+          .where(and(where, pageStart))
+          .orderBy(desc(dlqMessages.id))
+          .limit(query.limit),
       ]);
       return { records: rows, totalCount: totalResult[0]?.value ?? 0 };
     });

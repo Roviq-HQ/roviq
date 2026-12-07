@@ -360,6 +360,12 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'ee/apps/api-gateway/src/billing/workflows/billing.activities.ts',
   // ROV-295: billing activity fixtures, written and read back in a transaction that is rolled back.
   'ee/apps/api-gateway/src/billing/__tests__/billing-activities.integration.spec.ts',
+  // List paging fixtures: rows written in one millisecond and at one instant, against id order.
+  'apps/api-gateway/src/__tests__/billing-list-paging.integration.spec.ts',
+  'apps/api-gateway/src/__tests__/exam-timetable-list-order.integration.spec.ts',
+  'apps/api-gateway/src/admin/reseller/__tests__/admin-reseller.integration.spec.ts',
+  'apps/api-gateway/src/institute/admission/__tests__/admission-list-paging.integration.spec.ts',
+  'apps/api-gateway/src/reseller/user/__tests__/reseller-user-paging.integration.spec.ts',
   'ee/libs/backend/payments/src/repositories/payment-gateway-config.drizzle-repository.ts',
   'libs/backend/casl/src/repositories/membership-ability.drizzle-repository.ts',
   'libs/backend/casl/src/repositories/role.drizzle-repository.ts',

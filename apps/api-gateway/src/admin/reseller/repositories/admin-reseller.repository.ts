@@ -5,6 +5,7 @@ import type {
   CreateResellerData,
   ResellerCounts,
   ResellerDeleteResult,
+  ResellerListRecord,
   ResellerPatch,
   ResellerRecord,
   ResellerSuspendResult,
@@ -24,7 +25,7 @@ export abstract class AdminResellerRepository {
   /** Newest first, trashed included, with the count of every row the filters match. */
   abstract list(
     query: AdminResellerListQuery,
-  ): Promise<{ records: ResellerRecord[]; totalCount: number }>;
+  ): Promise<{ records: ResellerListRecord[]; totalCount: number }>;
   /** Trashed included. */
   abstract findById(resellerId: string): Promise<ResellerRecord | null>;
   /** Null when no reseller (trashed included) has this id. Newest member first. */
