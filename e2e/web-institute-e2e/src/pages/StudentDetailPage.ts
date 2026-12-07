@@ -6,6 +6,9 @@
  * component so the POM stays resilient to copy changes.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
+import { testIds } from '@roviq/ui/testing/testid-registry';
+
+const { instituteStudents } = testIds;
 
 export class StudentDetailPage {
   constructor(private readonly page: Page) {}
@@ -75,5 +78,35 @@ export class StudentDetailPage {
 
     await expect(this.linkGuardianSubmit()).toBeEnabled();
     await this.linkGuardianSubmit().click();
+  }
+
+  // ── Roll number (Academics tab) ───────────────────────────────────────
+
+  async openAcademicsTab(): Promise<void> {
+    await this.page.getByTestId(instituteStudents.detailTab('academics')).click();
+  }
+
+  rollNumberInput(): Locator {
+    return this.page.getByTestId(instituteStudents.detailRollNumberInput);
+  }
+
+  rollNumberError(): Locator {
+    return this.page.getByTestId(instituteStudents.detailRollNumberError);
+  }
+
+  rollNumberSave(): Locator {
+    return this.page.getByTestId(instituteStudents.detailRollNumberSaveBtn);
+  }
+
+  /**
+   * One press of Save as a person makes it: down and up at the point where the button was when
+   * the press began. `locator.click()` reads the position again and would hide a button that moves.
+   */
+  async pressRollNumberSave(): Promise<void> {
+    const box = await this.rollNumberSave().boundingBox();
+    if (!box) throw new Error('The roll number Save button is not on the screen');
+    await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await this.page.mouse.down();
+    await this.page.mouse.up();
   }
 }
