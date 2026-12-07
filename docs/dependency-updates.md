@@ -302,7 +302,9 @@ config or script uses, and on a package that is imported but not listed.
   command) goes in `ignoreDependencies` in `knip.json`. The current entries: the Express 5
   integration Apollo needs as a peer, `pino-pretty` (a transport named in a string), the PostCSS
   and Tailwind plugin named in `apps/web/postcss.config.mjs`, `lint-staged` (run by the commit
-  hook), `tslib` (the helpers of compiled output) and `typescript-7` (the `tsc` command).
+  hook), `tslib` (the helpers of compiled output), `typescript-7` (the `tsc` command) and
+  `axios`: the payments library lists it too, but the built apps run from `dist/`, where Node
+  finds a library's packages only in the root `node_modules`.
 - `pnpm knip` prints the full report, which also lists unused files and exports. That part is not
   a gate.
 

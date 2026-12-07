@@ -38,6 +38,7 @@
   "ignoreDependencies": [
     "@as-integrations/express5",
     "@tailwindcss/postcss",
+    "axios",
     "lint-staged",
     "pino-pretty",
     "postcss",
