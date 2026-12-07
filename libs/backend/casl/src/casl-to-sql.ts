@@ -13,14 +13,14 @@ import type { AppAbility, AppAction, AppSubject } from '@roviq/common-types';
 import { allInterpreters, createSqlInterpreter, pg } from '@ucast/sql';
 import { type AnyColumn, type SQL, sql } from 'drizzle-orm';
 
-const within: typeof allInterpreters.in = (condition, query, context) =>
+const within: typeof allInterpreters.in = (condition, composer, context) =>
   condition.value.length === 0
-    ? query.whereRaw('false')
-    : allInterpreters.in(condition, query, context);
-const nin: typeof allInterpreters.nin = (condition, query, context) =>
+    ? composer.raw('false')
+    : allInterpreters.in(condition, composer, context);
+const nin: typeof allInterpreters.nin = (condition, composer, context) =>
   condition.value.length === 0
-    ? query.whereRaw('true')
-    : allInterpreters.nin(condition, query, context);
+    ? composer.raw('true')
+    : allInterpreters.nin(condition, composer, context);
 const interpret = createSqlInterpreter({ ...allInterpreters, in: within, within, nin });
 
 /** CASL condition field → Drizzle column (or column expression) it constrains. */
@@ -54,11 +54,10 @@ export function caslToSqlWhere(
   let unmapped = false;
   const [sqlString, params] = interpret(ast, {
     ...pg,
-    escapeField: (field: string) => {
+    escapeIdentifier: (field: string) => {
       if (!Object.hasOwn(columns, field)) unmapped = true;
       return `⟪${fields.push(field) - 1}⟫`;
     },
-    joinRelation: () => false,
   });
   if (unmapped) return sql`false`;
   if (!sqlString || sqlString === '()') return undefined;

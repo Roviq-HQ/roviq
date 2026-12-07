@@ -214,7 +214,7 @@ type Step = 'basics' | 'rule' | 'members';
 export default function NewGroupPage() {
   return (
     <Can I="create" a="Group" passThrough>
-      {(allowed: boolean) => (allowed ? <NewGroupForm /> : <NoCreateAccess />)}
+      {({ isAllowed: allowed }) => (allowed ? <NewGroupForm /> : <NoCreateAccess />)}
     </Can>
   );
 }

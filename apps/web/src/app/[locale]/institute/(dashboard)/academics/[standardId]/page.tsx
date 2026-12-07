@@ -134,7 +134,7 @@ export default function StandardDetailPage() {
 
   return (
     <Can I="read" a="Standard" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             {/* Header */}

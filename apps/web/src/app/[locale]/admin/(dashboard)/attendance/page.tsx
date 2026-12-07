@@ -105,7 +105,7 @@ export default function AdminAttendancePage() {
       </div>
 
       <Can I="read" a="Attendance" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <div className="space-y-4">
               <div className="flex items-end gap-3">

@@ -250,7 +250,7 @@ export default function ApplicationsPage() {
 
   return (
     <Can I="read" a="Application" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-4">
             <PageHeader

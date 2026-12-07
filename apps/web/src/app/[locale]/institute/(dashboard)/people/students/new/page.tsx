@@ -59,7 +59,7 @@ export default function CreateStudentPage() {
 
   return (
     <Can I="create" a="Student" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           yearsLoading ? (
             <div className="flex min-h-[400px] items-center justify-center">

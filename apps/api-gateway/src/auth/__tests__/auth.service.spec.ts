@@ -244,7 +244,7 @@ describe('AuthService', () => {
       createForUser: vi.fn().mockResolvedValue({ rules: [] }),
     });
     mockEventBus = createMock<EventBusService>({ emit: vi.fn() });
-    mockRedis = createMock<Redis>({ set: vi.fn(() => Promise.resolve('OK')) });
+    mockRedis = createMock<Redis>({ set: vi.fn(() => Promise.resolve('OK' as const)) });
 
     authService = new AuthService(
       mockConfig,

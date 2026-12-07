@@ -60,7 +60,7 @@ export function InstituteLanguages({
   }
   return (
     <Can I="update_config" a="Institute" passThrough>
-      {(allowed: boolean) => (
+      {({ isAllowed: allowed }) => (
         <Card>
           <CardHeader>
             <CardTitle>{t('title')}</CardTitle>

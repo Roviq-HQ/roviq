@@ -149,7 +149,7 @@ export default function ApplyLeavePage() {
 
   return (
     <Can I="create" a="Leave" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="mx-auto max-w-2xl space-y-6">
             <header className="flex items-start justify-between gap-4">

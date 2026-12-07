@@ -188,7 +188,7 @@ export default function GuardiansPage() {
 
   return (
     <Can I="read" a="Guardian" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-4">
             <PageHeader

@@ -54,7 +54,7 @@ export default function ExamResultsPage() {
 
   return (
     <Can I="read" a="Exam" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <Results
             examId={examId}

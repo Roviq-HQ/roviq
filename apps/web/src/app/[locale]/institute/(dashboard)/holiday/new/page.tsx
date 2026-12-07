@@ -96,7 +96,7 @@ export default function NewHolidayPage() {
 
   return (
     <Can I="create" a="Holiday" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="mx-auto max-w-2xl space-y-6">
             <header className="flex items-start justify-between gap-4">

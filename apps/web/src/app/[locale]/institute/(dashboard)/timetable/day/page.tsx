@@ -81,7 +81,7 @@ export default function DaySchedulePage() {
 
   return (
     <Can I="read" a="Timetable" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <TimetableLookupsProvider>
             <DayScheduleInner />

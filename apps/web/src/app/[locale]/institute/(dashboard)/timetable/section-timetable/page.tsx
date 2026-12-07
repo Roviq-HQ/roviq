@@ -42,7 +42,7 @@ export default function SectionTimetablePage() {
 
   return (
     <Can I="read" a="Timetable" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <TimetableLookupsProvider>
             <div

@@ -334,7 +334,7 @@ export default function StaffPage() {
 
   return (
     <Can I="read" a="Staff" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-4">
             <PageHeader

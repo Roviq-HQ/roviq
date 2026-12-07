@@ -10,7 +10,7 @@ import {
   BatchSpanProcessor,
   ParentBasedSampler,
   TraceIdRatioBasedSampler,
-} from '@opentelemetry/sdk-trace-base';
+} from '@opentelemetry/sdk-trace';
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
 import { isUntracedPath, serializeRedisCommand } from './redaction';
 import { ListedAttributesSpanExporter } from './span-fields';
@@ -23,13 +23,11 @@ export function createTelemetrySdk(endpoint: string, options: TelemetryOptions):
       root: new TraceIdRatioBasedSampler(isProduction ? 0.1 : 1.0),
     }),
     spanProcessors: [
-      new BatchSpanProcessor(
-        new ListedAttributesSpanExporter(new OTLPTraceExporter({ url: endpoint })),
-        {
-          maxExportBatchSize: isProduction ? 200 : 50,
-          scheduledDelayMillis: isProduction ? 2000 : 1000,
-        },
-      ),
+      new BatchSpanProcessor({
+        exporter: new ListedAttributesSpanExporter(new OTLPTraceExporter({ url: endpoint })),
+        maxExportBatchSize: isProduction ? 200 : 50,
+        scheduledDelayMillis: isProduction ? 2000 : 1000,
+      }),
     ],
     metricReaders: [
       new PeriodicExportingMetricReader({

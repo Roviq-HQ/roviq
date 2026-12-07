@@ -53,10 +53,11 @@ both break, so both wait seven days and go through `deps:upgrade`, never through
 
 These packages are held back on purpose, each by its range in `package.json`:
 
-- `@tanstack/react-form` stays on 1.29 (`~1.29.0`): with 1.33 an array field does not show its
-  rows after `form.reset()` brings them, which `institute-config-tab.spec.tsx` catches. The
-  versions between were not tried.
-- `@ucast/sql` stays on 0.1: 0.3 needs `@ucast/core` 2, which belongs with the CASL 7 upgrade.
+- `@tanstack/react-form` stays on 1.31 (`~1.31.0`): from 1.32.0 on, a field in array mode does not
+  render again after `form.reset()` changes its rows, so the rows do not appear
+  (`institute-config-tab.spec.tsx` catches it). It is a defect of the library, reported upstream
+  as TanStack/form issue 2228 with a fix proposed in pull request 2243; take the release that
+  contains it.
 - The `@graphql-codegen/*` packages stay on their current majors: the next ones refuse a
   document that puts a field list into the query text with `${…}` (44 documents in `apps/web`
   do); those documents have to use GraphQL fragments first.
@@ -65,8 +66,11 @@ These packages are held back on purpose, each by its range in `package.json`:
   the auto-instrumentations of one release line, with the `@opentelemetry/api` version that line
   names as its peer. A mix installs and passes every test, because tests run with telemetry off.
   `@opentelemetry/core` is listed in the root `package.json` although no file imports it: the
-  auto-instrumentations and the payment provider's SDK need it as a peer, and without the entry
-  pnpm installs the newest release beside the one the SDK uses.
+  auto-instrumentations need it as a peer. Some packages of the 0.302 line still depend on the
+  previous core themselves, and the payment provider's SDK brings an older API for its own
+  unused reporting, so the lockfile holds more than one version of each; what must stay single
+  is the `@opentelemetry/api` that the application code and the SDK use. After a bump, send a
+  span and a metric through `startTelemetry()` to a collector and read them back: no test does.
 
 Output is human-readable: colour-coded, padded columns, MAJOR tags, age
 ("2d old", "26h old"), and a footer that hints at the next command to run.

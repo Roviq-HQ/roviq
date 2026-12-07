@@ -119,7 +119,7 @@ export default function CreateGuardianPage() {
 
   return (
     <Can I="create" a="Guardian" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="mx-auto max-w-3xl space-y-6">
             <div className="flex items-start justify-between gap-4 print:hidden">

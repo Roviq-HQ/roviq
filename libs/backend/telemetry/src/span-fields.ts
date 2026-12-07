@@ -3,7 +3,7 @@
 // `roviq.dropped_attributes` (docs/deployment.md → "Telemetry and shutdown").
 
 import type { Attributes, AttributeValue } from '@opentelemetry/api';
-import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base';
+import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace';
 import { stackWithoutQueryValues, withoutQueryValues } from './log-fields';
 
 export const SPAN_ATTRIBUTES: ReadonlySet<string> = new Set([

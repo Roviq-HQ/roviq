@@ -125,7 +125,7 @@ export default function InstituteGroupsPage() {
 
   return (
     <Can I="read" a="InstituteGroup" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-4" data-testid={adminInstituteGroups.page}>
             <div className="flex items-center justify-between">

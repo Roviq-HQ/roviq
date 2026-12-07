@@ -154,7 +154,7 @@ function PlansContent() {
       </div>
 
       <Can I="read" a="SubscriptionPlan" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <>
               <Tabs

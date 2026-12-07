@@ -314,7 +314,7 @@ export function StudentDetailView({ studentId }: { studentId: string }) {
 
   return (
     <Can I="read" a="Student" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <StudentHeader student={student} onBack={backToList} showBack={!embedded} />
@@ -869,7 +869,7 @@ function ProfileTab({ student, refetch }: { student: StudentDetailNode; refetch:
   return (
     <div className="space-y-6">
       <Can I="update" a="Student" passThrough>
-        {(canEdit: boolean) =>
+        {({ isAllowed: canEdit }) =>
           canEdit ? (
             <ProfileForm student={student} refetch={refetch} />
           ) : (

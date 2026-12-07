@@ -117,7 +117,7 @@ export default function OtherCertificatesPage() {
 
   return (
     <Can I="read" a="Certificate" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">

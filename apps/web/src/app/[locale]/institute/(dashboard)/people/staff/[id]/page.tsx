@@ -165,7 +165,7 @@ export default function StaffDetailPage() {
 
   return (
     <Can I="read" a="Staff" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <StaffHeader staff={staff} onBack={() => router.push('/people/staff')} />

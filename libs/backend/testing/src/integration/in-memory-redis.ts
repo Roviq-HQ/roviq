@@ -25,13 +25,15 @@ export function createInMemoryRedis(): Redis {
     return typeof seconds === 'number' ? Date.now() + seconds * 1000 : null;
   };
 
-  return createMock<Redis>({
+  // `set` is assigned beside the mock: `createMock` types it as the shortest overload, which
+  // has no NX form and so never answers null.
+  const set = async (key: RedisKey, value: string | number | Buffer, ...args: unknown[]) => {
+    if (args.includes('NX') && live(String(key))) return null;
+    store.set(String(key), { value: String(value), expiresAt: expiryFrom(args) });
+    return 'OK' as const;
+  };
+  const redis = createMock<Redis>({
     get: async (key: string) => live(key)?.value ?? null,
-    set: async (key: RedisKey, value: string | number | Buffer, ...args: unknown[]) => {
-      if (args.includes('NX') && live(String(key))) return null;
-      store.set(String(key), { value: String(value), expiresAt: expiryFrom(args) });
-      return 'OK';
-    },
     getdel: async (key: string) => {
       const value = live(key)?.value ?? null;
       store.delete(key);
@@ -57,4 +59,5 @@ export function createInMemoryRedis(): Redis {
       return entry.expiresAt === null ? -1 : Math.ceil((entry.expiresAt - Date.now()) / 1000);
     },
   });
+  return Object.assign(redis, { set });
 }

@@ -112,7 +112,7 @@ export async function createIntegrationApp(
   builder = builder.overrideProvider(REDIS_CLIENT).useValue(
     createMock<Redis>({
       get: async () => null,
-      set: async () => 'OK',
+      set: async () => 'OK' as const,
       del: async () => 0,
       incr: async () => 1,
       expire: async () => 1,

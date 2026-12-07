@@ -246,7 +246,7 @@ export default function TimetablePage() {
 
   return (
     <Can I="read" a="Timetable" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6" data-testid={instituteTimetable.page}>
             <PageHeader />

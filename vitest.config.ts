@@ -1,5 +1,4 @@
 import swc from 'unplugin-swc';
-import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -30,7 +29,9 @@ export default defineConfig({
   test: {
     projects: [
       {
-        plugins: [tsconfigPaths()],
+        resolve: { tsconfigPaths: true },
+        // The spec files and the classes they load use legacy decorators.
+        oxc: { decorator: { legacy: true, emitDecoratorMetadata: true } },
         test: {
           name: 'unit-node',
           environment: 'node',
@@ -58,11 +59,11 @@ export default defineConfig({
         },
       },
       {
-        plugins: [tsconfigPaths()],
+        resolve: { tsconfigPaths: true },
         // Force the automatic JSX runtime so app/web specs (whose nearest
         // tsconfig uses `"jsx": "preserve"` for Next.js) don't have to add an
         // explicit `import * as React from 'react'` to every file.
-        esbuild: { jsx: 'automatic' },
+        oxc: { jsx: { runtime: 'automatic' } },
         test: {
           name: 'unit-dom',
           environment: 'happy-dom',
@@ -97,8 +98,8 @@ export default defineConfig({
         // SWC emits decorator metadata so that integration tests booting
         // NestJS via Test.createTestingModule() can resolve constructor
         // dependencies by type (e.g., JwtStrategy → ConfigService).
+        resolve: { tsconfigPaths: true },
         plugins: [
-          tsconfigPaths(),
           swc.vite({
             module: { type: 'es6' },
             jsc: {
@@ -139,7 +140,7 @@ export default defineConfig({
         },
       },
       {
-        plugins: [tsconfigPaths()],
+        resolve: { tsconfigPaths: true },
         test: {
           name: 'e2e-api',
           environment: 'node',

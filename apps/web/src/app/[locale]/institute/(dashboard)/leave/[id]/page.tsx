@@ -64,7 +64,7 @@ export default function LeaveDetailPage() {
 
   return (
     <Can I="read" a="Leave" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="mx-auto max-w-3xl space-y-6">
             <DetailHeader leave={leave} onChanged={refetch} />

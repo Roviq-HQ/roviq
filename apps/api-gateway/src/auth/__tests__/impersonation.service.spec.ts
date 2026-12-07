@@ -326,7 +326,9 @@ describe('ImpersonationService', () => {
       // No session row until the OTP is verified.
       expect(repo.createSession).not.toHaveBeenCalled();
       expect(redis.set).toHaveBeenCalledTimes(1);
-      const [key, value, mode, ttl] = vi.mocked(redis.set).mock.calls[0];
+      // Typed as the shortest overload of `set`; this call passes the expiry arguments too.
+      const call: unknown[] = vi.mocked(redis.set).mock.calls[0];
+      const [key, value, mode, ttl] = call;
       expect(key).toBe(`${REDIS_KEYS.IMPERSONATION_OTP}${FIXED_UUID}`);
       expect(JSON.parse(String(value))).toEqual({
         otp: '123456',

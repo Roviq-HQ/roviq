@@ -76,7 +76,7 @@ export default function CorrelationTracePage() {
       </div>
 
       <Can I="read" a="AuditLog" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <>
               <TraceSummary

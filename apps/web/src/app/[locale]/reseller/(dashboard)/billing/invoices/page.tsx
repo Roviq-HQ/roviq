@@ -70,7 +70,7 @@ export default function InvoicesPage() {
       </div>
 
       <Can I="read" a="Invoice" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <>
               <DataTableToolbar>

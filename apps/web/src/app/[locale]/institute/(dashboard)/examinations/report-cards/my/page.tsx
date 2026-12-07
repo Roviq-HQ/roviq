@@ -44,7 +44,7 @@ export default function MyReportCardsPage() {
 
   return (
     <Can I="read" a="ReportCard" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6" data-testid={ex.myReportCardsPage}>
             <div>

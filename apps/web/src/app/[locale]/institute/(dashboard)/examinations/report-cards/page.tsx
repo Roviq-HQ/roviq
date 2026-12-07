@@ -68,7 +68,7 @@ export default function ReportCardsPage() {
 
   return (
     <Can I="read" a="ReportCard" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6" data-testid={ex.reportCardsPage}>
             <div className="flex flex-wrap items-center justify-between gap-3">

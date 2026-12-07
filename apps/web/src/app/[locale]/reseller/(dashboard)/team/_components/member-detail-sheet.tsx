@@ -108,7 +108,7 @@ export function MemberDetailSheet({
             <section data-testid={resellerTeam.detailActivity}>
               <h3 className="mb-2 text-sm font-semibold">{t('detail.activity')}</h3>
               <Can I="read" a="AuditLog" passThrough>
-                {(allowed: boolean) =>
+                {({ isAllowed: allowed }) =>
                   allowed ? (
                     <MemberActivity userId={member.userId} />
                   ) : (
