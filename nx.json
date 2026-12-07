@@ -2,23 +2,16 @@
   "$schema": "https://nx.dev/reference/nx-json",
   "targetDefaults": {
     "build": {
-      "dependsOn": [
-        "^build"
-      ],
+      "dependsOn": ["^build"],
       "cache": true
     },
     "test": {
       "cache": true,
-      "inputs": [
-        "default",
-        "^production"
-      ]
+      "inputs": ["default", "^production"]
     },
     "test:int": {
       "cache": true,
-      "inputs": [
-        "integrationSources"
-      ]
+      "inputs": ["integrationSources"]
     },
     "lint": {
       "executor": "nx:run-commands",
@@ -30,24 +23,15 @@
     "typecheck": {
       "cache": true,
       "executor": "nx:run-commands",
-      "inputs": [
-        "default",
-        "^default",
-        "{workspaceRoot}/global.d.ts"
-      ],
+      "inputs": ["default", "^default", "{workspaceRoot}/global.d.ts"],
       "options": {
         "command": "tsc --noEmit --declaration false --declarationMap false -p {projectRoot}/tsconfig.spec.json"
       }
     },
     "@nx/js:tsc": {
       "cache": true,
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "production",
-        "^production"
-      ]
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"]
     },
     "codegen": {
       "cache": true,
@@ -72,10 +56,7 @@
   },
   "defaultBase": "main",
   "namedInputs": {
-    "default": [
-      "{projectRoot}/**/*",
-      "sharedGlobals"
-    ],
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig.base.json",
       "{workspaceRoot}/biome.json",
@@ -124,13 +105,7 @@
         "env": "NODE_ENV"
       },
       {
-        "externalDependencies": [
-          "vitest",
-          "@swc/core",
-          "drizzle-orm",
-          "@nestjs/testing",
-          "pg"
-        ]
+        "externalDependencies": ["vitest", "@swc/core", "drizzle-orm", "@nestjs/testing", "pg"]
       }
     ],
     "e2eBackend": [
@@ -190,10 +165,7 @@
   "plugins": [
     {
       "plugin": "@nx/vitest",
-      "exclude": [
-        "e2e/**",
-        "vitest.config.ts"
-      ],
+      "exclude": ["e2e/**", "vitest.config.ts"],
       "options": {
         "testTargetName": "test",
         "testMode": "run"
