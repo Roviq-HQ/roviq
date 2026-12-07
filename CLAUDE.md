@@ -16,7 +16,7 @@ Before starting an issue, read the Linear document **"Roadmap: order of work"** 
 - Search Linear for the area first (`list_issues` with a keyword, newest first). If a newer issue partly replaces the one you were given, ask which applies before building.
 - Read the whole issue and its comments, especially "Does NOT Change" and "Verification". Re-read them before you call the work done.
 - Do what the issue asks, plus what keeps the checks green. A small pre-existing bug is fixed at once, in its own commit, the moment it is tested. A new feature, a redesign or a bigger pre-existing problem is a proposal to the user (a Linear issue through the `create-linear-issue` skill once they agree). This product has slipped by adding good ideas to the task in hand.
-- A deviation from the issue is recorded as a comment on it. Nothing is silently deferred: deferred work is a new Linear issue with the current one as parent, and only when the user agrees.
+- A deviation from the issue is never left only in an issue comment. Write the comment, then append an entry to the Linear document **"Deviations log"** in the same session: the issue, what was asked, what was built instead, why, what the owner has to decide, and a link to the comment. Nothing is silently deferred: deferred work is a new Linear issue with the current one as parent, and only when the user agrees.
 - A review of the whole product from one role (CTO, product, security, a parent) is a Linear document; start from **"Role reviews: index and template"**.
 
 ## Dev environment

@@ -43,7 +43,7 @@ The rules are in root `CLAUDE.md`; this is the order to apply them in.
 ## 6. Commit and report
 
 - `pnpm lint:fix`, commit (`CLAUDE.md` → "Finishing a change"). Push and open the PR when the user asks or the session's working agreement says so (`docs/working-method.md` → "Pushing": `pnpm ci:queue`, message the other sessions). Rebase only when the gate reports a conflict or a forked migration chain, then re-run the touched integration specs.
-- The issue comment written in step 5 says what was built, decisions and deviations, what was checked in the browser, what was not.
+- The issue comment written in step 5 says what was built, decisions and deviations, what was checked in the browser, what was not. Every deviation in it also gets an entry in the Linear document "Deviations log", with a link to the comment.
 - Tell the user the same, shortly, with anything they must decide.
 
 ## 7. Clean up after the merge
