@@ -625,6 +625,56 @@ describe('ROV-64: partition children are sealed', () => {
     expect(await partitionState(SCRATCH_PARTITION)).toEqual({ sealed: true, grantees: 0 });
   });
 
+  it('the partition functions give up on a held lock instead of queueing behind it', async () => {
+    const settings = await superPool.query<{ name: string; config: string[] | null }>(
+      `SELECT proname AS name, proconfig AS config FROM pg_proc
+       WHERE proname IN ('ensure_monthly_partition', 'detach_monthly_partition')
+         AND pronamespace = 'public'::regnamespace
+       ORDER BY proname`,
+    );
+    expect(settings.rows.map((row) => [row.name, row.config?.includes('lock_timeout=3s')])).toEqual(
+      [
+        ['detach_monthly_partition', true],
+        ['ensure_monthly_partition', true],
+      ],
+    );
+
+    const holder = await superPool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query(`LOCK TABLE ${SCRATCH_PARENT} IN ACCESS EXCLUSIVE MODE`);
+      await asRole('roviq_admin', {}, async (client) => {
+        await client.query('SAVEPOINT s');
+        await expect(
+          client.query(`SELECT ensure_monthly_partition($1::regclass, $2)`, [
+            SCRATCH_PARENT,
+            '2099-02-01T00:00:00Z',
+          ]),
+        ).rejects.toMatchObject({ code: '55P03' });
+        await client.query('ROLLBACK TO SAVEPOINT s');
+        await expect(
+          client.query(`SELECT detach_monthly_partition($1::regclass, $2)`, [
+            SCRATCH_PARENT,
+            SCRATCH_PARTITION,
+          ]),
+        ).rejects.toMatchObject({ code: '55P03' });
+      });
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
+
+    // Once the lock is gone the same call goes through: this is what a retry sees.
+    await asRole('roviq_admin', {}, async (client) => {
+      await client.query(`SELECT ensure_monthly_partition($1::regclass, $2)`, [
+        SCRATCH_PARENT,
+        SCRATCH_MONTH,
+      ]);
+      await client.query('COMMIT');
+    });
+    expect(await partitionState(SCRATCH_PARTITION)).toEqual({ sealed: true, grantees: 0 });
+  });
+
   it('a detached partition stays sealed', async () => {
     await asRole('roviq_admin', {}, async (client) => {
       await client.query(`SELECT detach_monthly_partition($1::regclass, $2)`, [

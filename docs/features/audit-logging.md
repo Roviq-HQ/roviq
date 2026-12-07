@@ -83,17 +83,11 @@ Monthly partitions created via Temporal cron workflow:
 - **DDL path**: activities run as `roviq_admin`, which owns no tables, so they call the `SECURITY DEFINER` functions `ensure_monthly_partition()` and `detach_monthly_partition()` rather than issuing partition DDL themselves
 - **Retention**: 1 year default (per-tenant tiers deferred to billing)
 
+- **Locks**: both functions run with `lock_timeout = 3s`. Partition DDL locks the parent and every table it references; when it cannot get them it fails with `lock_not_available` and no application transaction waits behind it. Temporal retries the activity, the daily timer asks again, and at boot the gateway tries five times before it refuses to start.
+
 ### Running the worker
 
-```bash
-npx ts-node apps/api-gateway/src/audit/workflows/partition.worker.ts
-```
-
-### Registering the schedule
-
-```bash
-npx ts-node apps/api-gateway/src/audit/workflows/partition.schedule.ts
-```
+The gateway runs the worker and registers the schedule `audit-partition-cron` itself when `AUDIT_PARTITION_WORKER_ENABLED=true`. There is nothing to start by hand: see `docs/deployment.md` → "Background workers".
 
 ## CASL Authorization
 
