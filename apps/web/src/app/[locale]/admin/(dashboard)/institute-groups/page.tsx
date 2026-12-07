@@ -12,7 +12,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@roviq/ui';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { type ColumnDef, createColumnHelper } from '@tanstack/react-table';
+import { type CsvTable, ExportCsvButton } from '@web/components/export-csv-button';
 import { Building2, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -95,6 +97,18 @@ export default function InstituteGroupsPage() {
     [t],
   );
 
+  // Only the loaded rows and the columns the table shows.
+  const toCsv = (): CsvTable => ({
+    headers: [t('name'), t('code'), t('type'), t('registrationNumber'), t('status')],
+    rows: groups.map((group) => [
+      group.name,
+      group.code,
+      t(`types.${group.type}` as Parameters<typeof t>[0]),
+      group.registrationNumber ?? '',
+      t(`statuses.${group.status}` as Parameters<typeof t>[0]),
+    ]),
+  });
+
   const handleRowClick = (row: InstituteGroupNode) => {
     router.push(`/institute-groups/${row.id}`);
   };
@@ -125,15 +139,23 @@ export default function InstituteGroupsPage() {
                   {t('description')}
                 </p>
               </div>
-              <Can I="create" a="InstituteGroup">
-                <Button
-                  data-testid={adminInstituteGroups.newBtn}
-                  onClick={() => router.push('/institute-groups/new')}
-                >
-                  <Plus className="size-4" />
-                  {t('newGroup')}
-                </Button>
-              </Can>
+              <div className="flex items-center gap-2">
+                <ExportCsvButton
+                  name="institute-groups"
+                  rowCount={groups.length}
+                  toCsv={toCsv}
+                  data-testid={adminInstituteGroups.exportBtn}
+                />
+                <Can I="create" a="InstituteGroup">
+                  <Button
+                    data-testid={adminInstituteGroups.newBtn}
+                    onClick={() => router.push('/institute-groups/new')}
+                  >
+                    <Plus className="size-4" />
+                    {t('newGroup')}
+                  </Button>
+                </Can>
+              </div>
             </div>
 
             <DataTable
@@ -185,5 +207,3 @@ export default function InstituteGroupsPage() {
     </Can>
   );
 }
-
-import { testIds } from '@roviq/ui/testing/testid-registry';

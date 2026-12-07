@@ -50,7 +50,6 @@ export function createInstituteColumns(
           {resolveI18n(row.original.name)}
         </span>
       ),
-      enableSorting: true,
     },
     {
       accessorKey: 'code',
@@ -117,7 +116,6 @@ export function createInstituteColumns(
           {formatDate(new Date(row.original.createdAt))}
         </span>
       ),
-      enableSorting: true,
     },
   ];
 }

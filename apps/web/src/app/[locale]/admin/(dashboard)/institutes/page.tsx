@@ -33,6 +33,8 @@ import {
   Textarea,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { type CsvTable, ExportCsvButton } from '@web/components/export-csv-button';
+import { parseISO } from 'date-fns';
 import { Building2, Check, Plus, SearchX, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -59,7 +61,7 @@ import {
 export default function InstitutesPage() {
   const t = useTranslations('adminInstitutes');
   const resolveI18n = useI18nField();
-  const { formatDistance } = useFormatDate();
+  const { format, formatDistance } = useFormatDate();
   const router = useRouter();
   const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('all'));
   const [filters] = useInstituteFilters();
@@ -141,6 +143,47 @@ export default function InstitutesPage() {
     [t, resolveI18n, formatDate],
   );
 
+  // Only the loaded rows and the columns the active tab shows.
+  const toCsv = (): CsvTable => {
+    const createdOn = (row: InstituteNode) => format(parseISO(row.createdAt), 'dd/MM/yyyy');
+    if (activeTab === 'pendingApproval') {
+      return {
+        headers: [
+          t('approval.columns.name'),
+          t('approval.columns.reseller'),
+          t('approval.columns.requestedDate'),
+        ],
+        rows: institutes.map((row) => [
+          resolveI18n(row.name),
+          row.resellerName ?? '',
+          createdOn(row),
+        ]),
+      };
+    }
+    return {
+      headers: [
+        t('columns.name'),
+        t('columns.code'),
+        t('columns.type'),
+        t('columns.status'),
+        t('columns.reseller'),
+        t('columns.group'),
+        t('columns.affiliations'),
+        t('columns.createdAt'),
+      ],
+      rows: institutes.map((row) => [
+        resolveI18n(row.name),
+        row.code ?? '',
+        t(`types.${row.type}`),
+        t(`statuses.${row.status}`),
+        row.resellerName ?? '',
+        row.groupName ?? '',
+        (row.affiliations ?? []).map((aff) => aff.board.toUpperCase()).join(', '),
+        createdOn(row),
+      ]),
+    };
+  };
+
   const handleLoadMore = async () => {
     setIsLoadingMore(true);
     try {
@@ -191,6 +234,12 @@ export default function InstitutesPage() {
         }
         actions={
           <>
+            <ExportCsvButton
+              name={activeTab === 'pendingApproval' ? 'institutes-pending-approval' : 'institutes'}
+              rowCount={institutes.length}
+              toCsv={toCsv}
+              data-testid={testIds.adminInstitutes.exportBtn}
+            />
             <DeletedInstitutesDialog onRestored={() => refetch()} />
             <Can I="create" a="Institute">
               <Button onClick={() => router.push('/institutes/new')}>

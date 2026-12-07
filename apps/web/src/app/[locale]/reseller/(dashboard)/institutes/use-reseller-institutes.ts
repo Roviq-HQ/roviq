@@ -8,6 +8,7 @@ import type {
   InstituteModel,
   ResellerInstituteFilterInput,
 } from '@roviq/graphql/generated';
+import { useMemo } from 'react';
 import { rereadPages } from './reread-pages';
 import type {
   ResellerInstitutesQuery,
@@ -78,8 +79,14 @@ export function useResellerInstitutes(filter?: ResellerInstituteFilterInput) {
       return result.data?.resellerListInstitutes.pageInfo;
     });
 
+  // Stable between renders, so a caller may pass the rows on in an effect.
+  const institutes = useMemo(
+    () => data?.resellerListInstitutes.edges.map((e) => e.node) ?? [],
+    [data],
+  );
+
   return {
-    institutes: data?.resellerListInstitutes.edges.map((e) => e.node) ?? [],
+    institutes,
     totalCount: data?.resellerListInstitutes.totalCount ?? 0,
     hasNextPage: data?.resellerListInstitutes.pageInfo.hasNextPage ?? false,
     loading,

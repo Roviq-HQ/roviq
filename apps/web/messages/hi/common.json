@@ -54,7 +54,14 @@
     "todayTimetable": "आज की टाइमटेबल",
     "addStudent": "स्टूडेंट जोड़ें",
     "addStaff": "स्टाफ़ जोड़ें",
+    "newInstitute": "नया संस्थान",
+    "addReseller": "रीसेलर जोड़ें",
+    "requestInstitute": "नया संस्थान रिक्वेस्ट करें",
     "description": "कोई कार्य चुनें, या पेज खोजने के लिए लिखें।"
+  },
+  "exportCsv": {
+    "label": "CSV एक्सपोर्ट करें",
+    "title": "नीचे लोड हुई {count} रो CSV फ़ाइल में डाउनलोड करें"
   },
   "copyId": {
     "label": "{name} कॉपी करें",
