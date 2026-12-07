@@ -19,6 +19,7 @@ import {
   FieldHelpButton,
   FieldSeparator,
   Skeleton,
+  setFormSubmitError,
   useAppForm,
 } from '@roviq/ui';
 import { useStore } from '@tanstack/react-form';
@@ -30,7 +31,7 @@ import { toast } from 'sonner';
 import { ShiftsBuilder } from './components/shifts-builder';
 import { TermStructureBuilder } from './components/term-structure-builder';
 import { InstituteLanguages } from './institute-languages';
-import { type InstituteConfigFormValues, instituteConfigSchema } from './schemas';
+import { buildInstituteConfigSchema, type InstituteConfigFormValues } from './schemas';
 import type { MyInstituteData } from './types';
 import { useUpdateInstituteConfig } from './use-institute-settings';
 
@@ -52,6 +53,7 @@ const ATTENDANCE_OPTION_VALUES = ATTENDANCE_TYPE_VALUES;
 
 export function InstituteConfigTab({ institute, loading }: InstituteConfigTabProps) {
   const t = useTranslations('instituteSettings');
+  const configSchema = React.useMemo(() => buildInstituteConfigSchema(t), [t]);
   const errorCopy = useErrorCopy();
   const tc = useTranslations('instituteSettings.config');
   const [updateConfig] = useUpdateInstituteConfig();
@@ -61,8 +63,8 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
   const form = useAppForm({
     defaultValues: DEFAULT_VALUES,
     validators: {
-      onChange: zodValidator(instituteConfigSchema),
-      onSubmit: zodValidator(instituteConfigSchema),
+      onChange: zodValidator(configSchema),
+      onSubmit: zodValidator(configSchema),
     },
     onSubmit: async ({ value }) => {
       try {
@@ -80,7 +82,7 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
         });
         toast.success(t('saved'));
       } catch (err) {
-        toast.error(errorCopy(err, t('saveFailed')));
+        setFormSubmitError(form, { title: t('saveFailed'), description: errorCopy(err) });
       }
     },
   });
@@ -258,13 +260,16 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
                   </FieldGroup>
 
                   {allowed && (
-                    <div className="mt-6 flex justify-end">
-                      <form.AppForm>
-                        <form.SubmitButton disabled={!isDirty} submittingLabel={t('saving')}>
-                          {t('save')}
-                        </form.SubmitButton>
-                      </form.AppForm>
-                    </div>
+                    <form.AppForm>
+                      <div className="mt-6 space-y-4">
+                        <form.SubmitError />
+                        <div className="flex justify-end">
+                          <form.SubmitButton disabled={!isDirty} submittingLabel={t('saving')}>
+                            {t('save')}
+                          </form.SubmitButton>
+                        </div>
+                      </div>
+                    </form.AppForm>
                   )}
                 </fieldset>
               </form>

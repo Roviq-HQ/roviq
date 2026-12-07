@@ -245,11 +245,16 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                   onBlur={field.handleBlur}
                   placeholder={t('line1Placeholder')}
                   aria-invalid={invalid || undefined}
+                  aria-describedby={describedBy('address-line1', invalid)}
                   autoComplete="address-line1"
                 />
-                <FieldDescription>{t('line1Description')}</FieldDescription>
+                <FieldDescription id="address-line1-desc">{t('line1Description')}</FieldDescription>
                 {invalid && (
-                  <FieldError data-testid={instituteSettings.addressLine1Error} errors={errors} />
+                  <FieldError
+                    id="address-line1-error"
+                    data-testid={instituteSettings.addressLine1Error}
+                    errors={errors}
+                  />
                 )}
               </Field>
             );
@@ -328,7 +333,7 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                     autoComplete="postal-code"
                     aria-invalid={invalid || undefined}
                     aria-busy={isLookingUpPin}
-                    aria-describedby="address-postal-code-desc"
+                    aria-describedby={describedBy('address-postal-code', invalid)}
                   />
                   <FieldDescription id="address-postal-code-desc">
                     {isLookingUpPin ? (
@@ -342,6 +347,7 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                   </FieldDescription>
                   {invalid && (
                     <FieldError
+                      id="address-postal-code-error"
                       data-testid={instituteSettings.addressPostalCodeError}
                       errors={errors}
                     />
@@ -381,6 +387,7 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                         role="combobox"
                         aria-expanded={statePopoverOpen}
                         aria-invalid={invalid || undefined}
+                        aria-describedby={describedBy('address-state', invalid)}
                         aria-label={t('state')}
                         className="w-full justify-between font-normal"
                       >
@@ -422,9 +429,15 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                       </Command>
                     </PopoverContent>
                   </Popover>
-                  <FieldDescription>{t('stateDescription')}</FieldDescription>
+                  <FieldDescription id="address-state-desc">
+                    {t('stateDescription')}
+                  </FieldDescription>
                   {invalid && (
-                    <FieldError data-testid={instituteSettings.addressStateError} errors={errors} />
+                    <FieldError
+                      id="address-state-error"
+                      data-testid={instituteSettings.addressStateError}
+                      errors={errors}
+                    />
                   )}
                 </Field>
               );
@@ -451,10 +464,15 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                     placeholder={t('cityPlaceholder')}
                     autoComplete="address-level2"
                     aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy('address-city', invalid)}
                   />
-                  <FieldDescription>{t('cityDescription')}</FieldDescription>
+                  <FieldDescription id="address-city-desc">{t('cityDescription')}</FieldDescription>
                   {invalid && (
-                    <FieldError data-testid={instituteSettings.addressCityError} errors={errors} />
+                    <FieldError
+                      id="address-city-error"
+                      data-testid={instituteSettings.addressCityError}
+                      errors={errors}
+                    />
                   )}
                 </Field>
               );
@@ -478,10 +496,14 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                     onBlur={field.handleBlur}
                     placeholder={t('districtPlaceholder')}
                     aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy('address-district', invalid)}
                   />
-                  <FieldDescription>{t('districtDescription')}</FieldDescription>
+                  <FieldDescription id="address-district-desc">
+                    {t('districtDescription')}
+                  </FieldDescription>
                   {invalid && (
                     <FieldError
+                      id="address-district-error"
                       data-testid={instituteSettings.addressDistrictError}
                       errors={errors}
                     />
@@ -525,10 +547,17 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                     onBlur={field.handleBlur}
                     placeholder={t('latitudePlaceholder')}
                     aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy('address-lat', invalid)}
                   />
-                  <FieldDescription>{t('latitudeDescription')}</FieldDescription>
+                  <FieldDescription id="address-lat-desc">
+                    {t('latitudeDescription')}
+                  </FieldDescription>
                   {invalid && (
-                    <FieldError data-testid={instituteSettings.addressLatError} errors={errors} />
+                    <FieldError
+                      id="address-lat-error"
+                      data-testid={instituteSettings.addressLatError}
+                      errors={errors}
+                    />
                   )}
                 </Field>
               );
@@ -565,10 +594,17 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
                     onBlur={field.handleBlur}
                     placeholder={t('longitudePlaceholder')}
                     aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy('address-lng', invalid)}
                   />
-                  <FieldDescription>{t('longitudeDescription')}</FieldDescription>
+                  <FieldDescription id="address-lng-desc">
+                    {t('longitudeDescription')}
+                  </FieldDescription>
                   {invalid && (
-                    <FieldError data-testid={instituteSettings.addressLngError} errors={errors} />
+                    <FieldError
+                      id="address-lng-error"
+                      data-testid={instituteSettings.addressLngError}
+                      errors={errors}
+                    />
                   )}
                 </Field>
               );
@@ -598,3 +634,8 @@ export function AddressForm({ form, allowedStates }: AddressFormProps) {
 }
 
 import { testIds } from '@roviq/ui/testing/testid-registry';
+
+/** The input's `aria-describedby`: its description, and its error while one is shown. */
+function describedBy(inputId: string, invalid: boolean) {
+  return invalid ? `${inputId}-desc ${inputId}-error` : `${inputId}-desc`;
+}

@@ -14,6 +14,7 @@ import {
   FieldLabel,
   FieldLabelWithInfo,
   Skeleton,
+  setFormSubmitError,
   useAppForm,
 } from '@roviq/ui';
 import { useStore } from '@tanstack/react-form';
@@ -25,7 +26,7 @@ import { toast } from 'sonner';
 import { applyTenantTheme } from '../../tenant-theme-provider';
 import { BrandingImageField, type BrandingImageValue } from './components/branding-image-field';
 import { BrandingPreview } from './components/branding-preview';
-import { type InstituteBrandingFormValues, instituteBrandingSchema } from './schemas';
+import { buildInstituteBrandingSchema, type InstituteBrandingFormValues } from './schemas';
 import type { MyInstituteData } from './types';
 import { useUpdateInstituteBranding } from './use-institute-settings';
 
@@ -50,6 +51,7 @@ const DEFAULT_VALUES: InstituteBrandingFormValues = {
 
 export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTabProps) {
   const t = useTranslations('instituteSettings');
+  const brandingSchema = React.useMemo(() => buildInstituteBrandingSchema(t), [t]);
   const errorCopy = useErrorCopy();
   const resolveI18n = useI18nField();
   const tb = useTranslations('instituteSettings.branding');
@@ -64,8 +66,8 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
   const form = useAppForm({
     defaultValues: DEFAULT_VALUES,
     validators: {
-      onChange: zodValidator(instituteBrandingSchema),
-      onSubmit: zodValidator(instituteBrandingSchema),
+      onChange: zodValidator(brandingSchema),
+      onSubmit: zodValidator(brandingSchema),
     },
     onSubmit: async ({ value }) => {
       try {
@@ -84,7 +86,7 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
         toast.success(t('saved'));
         setRound((current) => current + 1);
       } catch (err) {
-        toast.error(errorCopy(err, t('saveFailed')));
+        setFormSubmitError(form, { title: t('saveFailed'), description: errorCopy(err) });
       }
     },
   });
@@ -302,17 +304,20 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
                   </FieldGroup>
 
                   {allowed && (
-                    <div className="mt-6 flex justify-end">
-                      <form.AppForm>
-                        <form.SubmitButton
-                          testId="branding-save-btn"
-                          disabled={!isDirty || isUploading}
-                          submittingLabel={t('saving')}
-                        >
-                          {t('save')}
-                        </form.SubmitButton>
-                      </form.AppForm>
-                    </div>
+                    <form.AppForm>
+                      <div className="mt-6 space-y-4">
+                        <form.SubmitError />
+                        <div className="flex justify-end">
+                          <form.SubmitButton
+                            testId="branding-save-btn"
+                            disabled={!isDirty || isUploading}
+                            submittingLabel={t('saving')}
+                          >
+                            {t('save')}
+                          </form.SubmitButton>
+                        </div>
+                      </div>
+                    </form.AppForm>
                   )}
                 </fieldset>
               </form>

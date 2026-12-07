@@ -20,6 +20,7 @@ import {
   I18nField,
   Input,
   Skeleton,
+  setFormSubmitError,
   Table,
   TableBody,
   TableCell,
@@ -78,11 +79,11 @@ const DEFAULT_VALUES: InstituteInfoFormValues = {
 
 export function InstituteInfoTab({ institute, loading, refetch }: InstituteInfoTabProps) {
   const { defaultLocale } = useInstituteLocales();
-  const instituteInfoSchema = React.useMemo(
-    () => buildInstituteInfoSchema(defaultLocale),
-    [defaultLocale],
-  );
   const t = useTranslations('instituteSettings');
+  const instituteInfoSchema = React.useMemo(
+    () => buildInstituteInfoSchema(t, defaultLocale),
+    [t, defaultLocale],
+  );
   const errorCopy = useErrorCopy();
   const ti = useTranslations('instituteSettings.info');
   const tCommon = useTranslations('common');
@@ -120,7 +121,7 @@ export function InstituteInfoTab({ institute, loading, refetch }: InstituteInfoT
         if (extractGraphQLErrorCode(err) === 'CONCURRENT_MODIFICATION') {
           setConcurrentError(true);
         } else {
-          toast.error(errorCopy(err, t('saveFailed')));
+          setFormSubmitError(form, { title: t('saveFailed'), description: errorCopy(err) });
         }
       }
     },
@@ -289,17 +290,20 @@ export function InstituteInfoTab({ institute, loading, refetch }: InstituteInfoT
                   </FieldGroup>
 
                   {allowed && (
-                    <div className="mt-6 flex justify-end">
-                      <form.AppForm>
-                        <form.SubmitButton
-                          testId="settings-info-save-btn"
-                          disabled={!isDirty}
-                          submittingLabel={t('saving')}
-                        >
-                          {t('save')}
-                        </form.SubmitButton>
-                      </form.AppForm>
-                    </div>
+                    <form.AppForm>
+                      <div className="mt-6 space-y-4">
+                        <form.SubmitError />
+                        <div className="flex justify-end">
+                          <form.SubmitButton
+                            testId="settings-info-save-btn"
+                            disabled={!isDirty}
+                            submittingLabel={t('saving')}
+                          >
+                            {t('save')}
+                          </form.SubmitButton>
+                        </div>
+                      </div>
+                    </form.AppForm>
                   )}
                 </fieldset>
               </form>

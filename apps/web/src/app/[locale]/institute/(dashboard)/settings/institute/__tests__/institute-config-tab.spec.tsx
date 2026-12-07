@@ -2,9 +2,14 @@
  * The configuration form is filled from the query; Apollo's objects carry `__typename`, which the
  * update input refuses, so saving any change failed.
  */
-import { screen, waitFor } from '@testing-library/react';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { testIds } from '@roviq/ui/testing/testid-registry';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import errors from '../../../../../../../../messages/en/error.json';
+import messages from '../../../../../../../../messages/en/instituteSettings.json';
 
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 import type { MyInstituteData } from '../types';
@@ -79,6 +84,23 @@ const INSTITUTE: MyInstituteData['myInstitute'] = {
   },
 };
 
+/** The input is marked invalid and names, in `aria-describedby`, an element that shows the message. */
+function expectFieldError(input: HTMLElement, message: string) {
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  const ids = input.getAttribute('aria-describedby')?.split(' ') ?? [];
+  const described = ids.map((id) => document.getElementById(id)?.textContent ?? '');
+  expect(described).toContain(message);
+}
+
+const config = messages.config;
+const v = messages.validation;
+
+async function pressSave() {
+  const save = screen.getByRole('button', { name: messages.save });
+  expect(save).toBeEnabled();
+  await userEvent.click(save);
+}
+
 describe('InstituteConfigTab', () => {
   beforeEach(() => {
     updateConfigMock.mockReset();
@@ -125,6 +147,73 @@ describe('InstituteConfigTab', () => {
       optimal: 30,
       hardMax: 45,
       exemptionAllowed: true,
+    });
+  });
+
+  it('shows a refused save inside the form, above the save button', async () => {
+    updateConfigMock.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [{ message: 'raw', extensions: { code: 'VALIDATION_FAILED' } }],
+      }),
+    );
+    vi.mocked(toast.error).mockClear();
+    renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+    const optimal = await screen.findByRole('spinbutton', { name: /optimal strength/i });
+    await userEvent.clear(optimal);
+    await userEvent.type(optimal, '30');
+    await userEvent.click(screen.getByRole('button', { name: messages.save }));
+
+    const alert = await screen.findByTestId(testIds.form.submitError);
+    expect(within(alert).getByText(messages.saveFailed)).toBeInTheDocument();
+    expect(within(alert).getByText(errors.VALIDATION_FAILED)).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  describe('a broken rule shows its message at its field, and nothing is sent', () => {
+    it('shift name left empty', async () => {
+      renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+      const name = await screen.findByLabelText(config.shiftName);
+      await waitFor(() => expect(name).toHaveValue('Morning'));
+      await userEvent.clear(name);
+      await pressSave();
+
+      await waitFor(() => expectFieldError(name, v.shiftNameRequired));
+      expect(updateConfigMock).not.toHaveBeenCalled();
+    });
+
+    it('term name left empty', async () => {
+      renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+      const label = await screen.findByLabelText(config.termLabel);
+      await waitFor(() => expect(label).toHaveValue('Term 1'));
+      await userEvent.clear(label);
+      await pressSave();
+
+      await waitFor(() => expectFieldError(label, v.termNameRequired));
+      expect(updateConfigMock).not.toHaveBeenCalled();
+    });
+
+    it('hard maximum below the optimal strength', async () => {
+      renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+      const hardMax = await screen.findByRole('spinbutton', { name: config.hardMax });
+      await waitFor(() => expect(hardMax).toHaveValue(45));
+      await userEvent.clear(hardMax);
+      await userEvent.type(hardMax, '30');
+      await pressSave();
+
+      await waitFor(() => expectFieldError(hardMax, v.hardMaxBelowOptimal));
+      expect(updateConfigMock).not.toHaveBeenCalled();
+    });
+
+    it('optimal strength of 0', async () => {
+      renderWithProviders(<InstituteConfigTab institute={INSTITUTE} loading={false} />);
+      const optimal = await screen.findByRole('spinbutton', { name: config.optimalStrength });
+      await waitFor(() => expect(optimal).toHaveValue(40));
+      await userEvent.clear(optimal);
+      await userEvent.type(optimal, '0');
+      await pressSave();
+
+      await waitFor(() => expectFieldError(optimal, v.atLeastOne));
+      expect(updateConfigMock).not.toHaveBeenCalled();
     });
   });
 });

@@ -4,6 +4,7 @@ import { Button, Field, FieldError, FieldLabel, fieldErrorMessages, Input } from
 import type { AnyFieldApi } from '@tanstack/react-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { fieldErrorId } from './field-error-id';
 
 // The TanStack `useAppForm()` return type has many contravariant slots that
 // collapse to `never` under any narrower duck-type. The kit boundary accepts
@@ -46,8 +47,9 @@ export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
                         onBlur={field.handleBlur}
                         placeholder={t('termLabelPlaceholder')}
                         aria-invalid={invalid || undefined}
+                        aria-describedby={fieldErrorId(field.name, invalid)}
                       />
-                      {invalid && <FieldError errors={errors} />}
+                      {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                     </Field>
                   );
                 }}
@@ -71,7 +73,9 @@ export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
                         onChange={(e) => field.handleChange(e.target.value)}
                         onBlur={field.handleBlur}
                         aria-invalid={invalid || undefined}
+                        aria-describedby={fieldErrorId(field.name, invalid)}
                       />
+                      {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                     </Field>
                   );
                 }}
@@ -95,8 +99,9 @@ export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
                         onChange={(e) => field.handleChange(e.target.value)}
                         onBlur={field.handleBlur}
                         aria-invalid={invalid || undefined}
+                        aria-describedby={fieldErrorId(field.name, invalid)}
                       />
-                      {invalid && <FieldError errors={errors} />}
+                      {invalid && <FieldError id={`${field.name}-error`} errors={errors} />}
                     </Field>
                   );
                 }}

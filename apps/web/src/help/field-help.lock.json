@@ -223,21 +223,21 @@
     }
   },
   "instituteSettings.address.coordinates": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "only aria-describedby and error ids added; state filter, PIN and coordinates behaviour unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "98a88108b8960ea8"
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "b3ae779aa482650c"
     }
   },
   "instituteSettings.address.postalCode": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "only aria-describedby and error ids added; state filter, PIN and coordinates behaviour unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "98a88108b8960ea8"
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "b3ae779aa482650c"
     }
   },
   "instituteSettings.address.stateFiltered": {
-    "reviewedReason": "page change only translates provider names; help copy unchanged",
+    "reviewedReason": "only aria-describedby and error ids added; state filter, PIN and coordinates behaviour unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "98a88108b8960ea8"
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "b3ae779aa482650c"
     }
   },
   "instituteSettings.branding.primaryColor": {
