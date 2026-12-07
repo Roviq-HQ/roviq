@@ -112,7 +112,7 @@
     "@nx/vitest": "^22.7.12",
     "@parcel/watcher": "^2.5.6",
     "@playwright/test": "^1.59.1",
-    "@swc-node/register": "~1.11.1",
+    "@swc-node/register": "~1.12.1",
     "@swc/core": "~1.15.24",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -269,7 +269,7 @@
   "pnpm": {
     "patchedDependencies": {
       "@nestjs/graphql@13.4.5": "patches/@nestjs__graphql@13.4.5.patch",
-      "@swc-node/register@1.11.1": "patches/@swc-node__register@1.11.1.patch"
+      "@swc-node/register@1.12.1": "patches/@swc-node__register@1.12.1.patch"
     },
     "overrides": {
       "@nestjs/terminus>@prisma/client": "-",
