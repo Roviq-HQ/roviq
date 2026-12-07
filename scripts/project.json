@@ -1,0 +1,14 @@
+{
+  "name": "scripts",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "scripts",
+  "projectType": "library",
+  "targets": {
+    "typecheck": {
+      "options": {
+        "command": "tsc --noEmit --declaration false --declarationMap false -p scripts/tsconfig.json"
+      }
+    }
+  },
+  "tags": ["scope:tools"]
+}

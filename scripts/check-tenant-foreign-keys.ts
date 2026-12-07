@@ -200,9 +200,8 @@ function readMigrationsSql(): string {
 async function main(): Promise<number> {
   const core = await import('../libs/database/src/schema');
   const ee = await import('../ee/libs/database/src/schema');
-  const tables = [...Object.values(core), ...Object.values(ee)].filter((value): value is PgTable =>
-    is(value, PgTable),
-  );
+  const exported: unknown[] = [...Object.values(core), ...Object.values(ee)];
+  const tables = exported.filter((value): value is PgTable => is(value, PgTable));
   const keys = tenantKeysOf(tables);
   if (process.argv.includes('--list')) {
     for (const key of keys)

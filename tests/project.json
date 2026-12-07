@@ -10,6 +10,7 @@
         "{workspaceRoot}/CLAUDE.md",
         "{workspaceRoot}/scripts/ci-check.sh"
       ]
-    }
+    },
+    "typecheck": {}
   }
 }
