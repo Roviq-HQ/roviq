@@ -22,7 +22,17 @@ import {
 } from '@roviq/testing/integration';
 import type Redis from 'ioredis';
 import pg from 'pg';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
 import { AppModule } from '../../../app/app.module';
 import { WhatsAppAccountCheck } from '../whatsapp-account-check';
@@ -85,7 +95,7 @@ interface UsageRow {
 
 describe('admin messaging senders (integration)', () => {
   let result: IntegrationAppResult;
-  let emit: ReturnType<typeof vi.spyOn<EventBusService, 'emit'>>;
+  let emit: MockInstance<EventBusService['emit']>;
   let superPool: pg.Pool;
   let releaseLock: () => Promise<void>;
   let cipher: MessagingTokenCipher;

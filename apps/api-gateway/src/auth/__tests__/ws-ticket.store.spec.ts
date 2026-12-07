@@ -41,7 +41,7 @@ const platformUser: PlatformContext = {
 
 function createFakeRedis() {
   const store = new Map<string, string>();
-  const set = vi.fn(async (key: string, value: string) => {
+  const set = vi.fn(async (key: string, value: string, ..._options: unknown[]) => {
     store.set(key, value);
     return 'OK' as const;
   });

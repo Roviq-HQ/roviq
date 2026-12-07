@@ -64,6 +64,11 @@ const SUSPEND = `mutation($id: String!) { adminSuspendReseller(resellerId: $id, 
 const UNSUSPEND = `mutation($id: String!) { adminUnsuspendReseller(resellerId: $id) { id status } }`;
 const DELETE = `mutation($id: String!) { adminDeleteReseller(resellerId: $id) { id status } }`;
 
+type ResellerState = { id: string; status: ResellerStatus };
+type LoginData = { resellerLogin: { accessToken: string; refreshToken: string } };
+type ListInstitutesData = { resellerListInstitutes: { totalCount: number } };
+type MyInstituteData = { myInstitute: { id: string } };
+
 describe('Reseller suspension and deletion (integration)', () => {
   let result: IntegrationAppResult;
   const createdResellers: TestReseller[] = [];
@@ -75,8 +80,8 @@ describe('Reseller suspension and deletion (integration)', () => {
     roleId: SEED_IDS.ROLE_PLATFORM_ADMIN,
   });
 
-  const gql = (query: string, variables?: Record<string, unknown>, token?: string) =>
-    gqlRequest(result.httpServer, { query, variables, token });
+  const gql = <T = unknown>(query: string, variables?: Record<string, unknown>, token?: string) =>
+    gqlRequest<T>(result.httpServer, { query, variables, token });
 
   const admin = <T>(fn: Parameters<typeof withAdmin<T>>[2]) =>
     withAdmin(result.db, mkAdminCtx('test:reseller-suspension'), fn);
@@ -95,7 +100,10 @@ describe('Reseller suspension and deletion (integration)', () => {
   }
 
   async function login(reseller: TestReseller) {
-    const response = await gql(RESELLER_LOGIN, { username: reseller.username, password: PASSWORD });
+    const response = await gql<LoginData>(RESELLER_LOGIN, {
+      username: reseller.username,
+      password: PASSWORD,
+    });
     expect(response.errors).toBeUndefined();
     const tokens = response.data?.resellerLogin;
     assert(tokens);
@@ -103,7 +111,11 @@ describe('Reseller suspension and deletion (integration)', () => {
   }
 
   async function suspend(resellerId: string) {
-    const response = await gql(SUSPEND, { id: resellerId }, platformAdminToken);
+    const response = await gql<{ adminSuspendReseller: ResellerState }>(
+      SUSPEND,
+      { id: resellerId },
+      platformAdminToken,
+    );
     expect(response.errors).toBeUndefined();
     expect(response.data?.adminSuspendReseller).toEqual({ id: resellerId, status: 'SUSPENDED' });
   }
@@ -222,11 +234,11 @@ describe('Reseller suspension and deletion (integration)', () => {
     });
 
     it('lets staff and their impersonation session work while the reseller is active', async () => {
-      const list = await gql(LIST_INSTITUTES, undefined, tokens.accessToken);
+      const list = await gql<ListInstitutesData>(LIST_INSTITUTES, undefined, tokens.accessToken);
       expect(list.errors).toBeUndefined();
       expect(list.data?.resellerListInstitutes.totalCount).toBe(1);
 
-      const impersonated = await gql(
+      const impersonated = await gql<MyInstituteData>(
         MY_INSTITUTE,
         undefined,
         impersonationTokenFor(resellerSessionId, reseller.userId, institute),
@@ -312,7 +324,7 @@ describe('Reseller suspension and deletion (integration)', () => {
         roleId: institute.roleId,
         resellerId: reseller.resellerId,
       });
-      const response = await gql(MY_INSTITUTE, undefined, instituteToken);
+      const response = await gql<MyInstituteData>(MY_INSTITUTE, undefined, instituteToken);
       expect(response.errors).toBeUndefined();
       expect(response.data?.myInstitute.id).toBe(institute.tenantId);
     });
@@ -322,7 +334,7 @@ describe('Reseller suspension and deletion (integration)', () => {
       expect(unsuspend.errors).toBeUndefined();
 
       const fresh = await login(reseller);
-      const list = await gql(LIST_INSTITUTES, undefined, fresh.accessToken);
+      const list = await gql<ListInstitutesData>(LIST_INSTITUTES, undefined, fresh.accessToken);
       expect(list.errors).toBeUndefined();
       expect(list.data?.resellerListInstitutes.totalCount).toBe(1);
 
@@ -369,7 +381,11 @@ describe('Reseller suspension and deletion (integration)', () => {
       await backdateSuspension(31);
       const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
 
-      const response = await gql(DELETE, { id: reseller.resellerId }, platformAdminToken);
+      const response = await gql<{ adminDeleteReseller: ResellerState }>(
+        DELETE,
+        { id: reseller.resellerId },
+        platformAdminToken,
+      );
       expect(response.errors).toBeUndefined();
 
       // The event the deletion emits is the one that starts the billing cleanup.
@@ -432,7 +448,7 @@ describe('Reseller suspension and deletion (integration)', () => {
         roleId: institute.roleId,
         resellerId: RESELLER_DIRECT_ID,
       });
-      const response = await gql(MY_INSTITUTE, undefined, instituteToken);
+      const response = await gql<MyInstituteData>(MY_INSTITUTE, undefined, instituteToken);
       expect(response.errors).toBeUndefined();
       expect(response.data?.myInstitute.id).toBe(institute.tenantId);
     });

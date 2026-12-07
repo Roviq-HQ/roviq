@@ -421,6 +421,7 @@ describe('DesktopSidebar compact rail (collapsed)', () => {
     const user = userEvent.setup();
     const badgeConfig: LayoutConfig = {
       appName: 'Roviq',
+      onLocaleChange: vi.fn(),
       navGroups: [
         {
           title: 'Main',
@@ -450,6 +451,7 @@ describe('DesktopSidebar compact rail (collapsed)', () => {
 // ── B2: Collapsible groups + auto-expand on active ─────────────────────────
 const groupedConfig: LayoutConfig = {
   appName: 'Roviq',
+  onLocaleChange: vi.fn(),
   navGroups: [
     {
       title: 'Overview',

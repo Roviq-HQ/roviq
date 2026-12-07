@@ -83,6 +83,21 @@ interface Member {
   canManage: boolean;
 }
 
+type MemberWithSessions = Member & { sessions: { id: string }[] | null };
+type LoginData = { resellerLogin: Tokens };
+type RefreshData = { refreshToken: { accessToken: string } };
+type ListData = {
+  resellerListTeamMembers: { totalCount: number; edges: { node: Member }[] };
+};
+type GetData = { resellerGetTeamMember: MemberWithSessions };
+type RolesData = {
+  resellerAssignableTeamRoles: { id: string; name: { en: ResellerSystemRoleName } }[];
+};
+type InviteData = { resellerInviteTeamMember: Member };
+type ChangeRoleData = { resellerChangeTeamMemberRole: Member };
+type DeactivateData = { resellerDeactivateTeamMember: Member };
+type ReactivateData = { resellerReactivateTeamMember: Member };
+
 interface Team {
   reseller: TestReseller;
   roleIds: Record<ResellerSystemRoleName, string>;
@@ -108,8 +123,8 @@ describe('Reseller team management (integration)', () => {
     specFile: __filename,
   });
 
-  const gql = (query: string, variables?: Record<string, unknown>, token?: string) =>
-    request({ query, variables, token });
+  const gql = <T = unknown>(query: string, variables?: Record<string, unknown>, token?: string) =>
+    request<T>({ query, variables, token });
 
   const admin = <T>(fn: Parameters<typeof withAdmin<T>>[2]) =>
     withAdmin(result.db, mkAdminCtx('test:reseller-team'), fn);
@@ -118,7 +133,7 @@ describe('Reseller team management (integration)', () => {
     response.errors?.[0]?.extensions?.code;
 
   async function login(username: string): Promise<Tokens> {
-    const response = await gql(LOGIN, { username, password: PASSWORD });
+    const response = await gql<LoginData>(LOGIN, { username, password: PASSWORD });
     expect(response.errors).toBeUndefined();
     const tokens = response.data?.resellerLogin;
     assert(tokens);
@@ -144,7 +159,7 @@ describe('Reseller team management (integration)', () => {
 
   /** Invites through the API, then gives the new account a known password so it can sign in. */
   async function invite(team: Team, name: string, role: ResellerSystemRoleName): Promise<Member> {
-    const response = await gql(
+    const response = await gql<InviteData>(
       INVITE,
       { input: { email: email(name), roleId: team.roleIds[role] } },
       team.adminTokens.accessToken,
@@ -205,7 +220,7 @@ describe('Reseller team management (integration)', () => {
     });
 
     it('creates an account whose Roviq ID is the lower-cased email, and the person can sign in', async () => {
-      const response = await gql(
+      const response = await gql<InviteData>(
         INVITE,
         {
           input: {
@@ -261,7 +276,7 @@ describe('Reseller team management (integration)', () => {
       );
 
       const invite = () =>
-        gql(
+        gql<InviteData>(
           INVITE,
           { input: { email: existing.email.toUpperCase(), roleId: team.roleIds.reseller_viewer } },
           team.adminTokens.accessToken,
@@ -334,13 +349,13 @@ describe('Reseller team management (integration)', () => {
     });
 
     it('shows a support admin only the roles up to their own, and who they can change', async () => {
-      const roles = await gql(ROLES, undefined, supportTokens.accessToken);
+      const roles = await gql<RolesData>(ROLES, undefined, supportTokens.accessToken);
       expect(roles.data?.resellerAssignableTeamRoles).toEqual([
         { id: team.roleIds.reseller_support_admin, name: { en: 'reseller_support_admin' } },
         { id: team.roleIds.reseller_viewer, name: { en: 'reseller_viewer' } },
       ]);
 
-      const list = await gql(LIST, undefined, supportTokens.accessToken);
+      const list = await gql<ListData>(LIST, undefined, supportTokens.accessToken);
       const edges = list.data?.resellerListTeamMembers.edges as { node: Member }[];
       expect(edges.map((edge) => [edge.node.username, edge.node.canManage])).toEqual([
         [team.reseller.username, false],
@@ -351,9 +366,9 @@ describe('Reseller team management (integration)', () => {
 
     it('refuses a support admin acting on the full admin, seeing their sessions, or handing out the full-admin role', async () => {
       const token = supportTokens.accessToken;
-      const senior = await gql(GET, { id: team.reseller.membershipId }, token);
+      const senior = await gql<GetData>(GET, { id: team.reseller.membershipId }, token);
       expect(senior.data?.resellerGetTeamMember.sessions).toBeNull();
-      const junior = await gql(GET, { id: viewer.id }, token);
+      const junior = await gql<GetData>(GET, { id: viewer.id }, token);
       expect(junior.data?.resellerGetTeamMember.sessions).toHaveLength(1);
 
       const deactivate = await gql(DEACTIVATE, { id: team.reseller.membershipId }, token);
@@ -414,7 +429,7 @@ describe('Reseller team management (integration)', () => {
       const outsider = await setUpTeam();
       const token = outsider.adminTokens.accessToken;
 
-      const list = await gql(LIST, undefined, token);
+      const list = await gql<ListData>(LIST, undefined, token);
       expect(list.data?.resellerListTeamMembers.totalCount).toBe(1);
 
       const attempts = [
@@ -441,14 +456,14 @@ describe('Reseller team management (integration)', () => {
 
     it('filters the list by status and by search', async () => {
       const token = team.adminTokens.accessToken;
-      const inactive = await gql(LIST, { filter: { isActive: false } }, token);
+      const inactive = await gql<ListData>(LIST, { filter: { isActive: false } }, token);
       expect(inactive.data?.resellerListTeamMembers.totalCount).toBe(0);
 
-      const search = await gql(LIST, { filter: { search: `viewer.${TAG}` } }, token);
+      const search = await gql<ListData>(LIST, { filter: { search: `viewer.${TAG}` } }, token);
       const found = search.data?.resellerListTeamMembers.edges as { node: Member }[];
       expect(found.map((edge) => edge.node.id)).toEqual([viewer.id]);
 
-      const paged = await gql(LIST, { filter: { first: 2 } }, token);
+      const paged = await gql<ListData>(LIST, { filter: { first: 2 } }, token);
       expect(paged.data?.resellerListTeamMembers.edges).toHaveLength(2);
       expect(codeOf(await gql(LIST, { filter: { after: 'garbage' } }, token))).toBe(
         ErrorCode.VALIDATION_FAILED,
@@ -468,10 +483,10 @@ describe('Reseller team management (integration)', () => {
     });
 
     it('a role change refuses the old access token at once; the refreshed one carries the new role', async () => {
-      const before = await gql(ROLES, undefined, memberTokens.accessToken);
+      const before = await gql<RolesData>(ROLES, undefined, memberTokens.accessToken);
       expect(before.data?.resellerAssignableTeamRoles).toHaveLength(2);
 
-      const change = await gql(
+      const change = await gql<ChangeRoleData>(
         CHANGE_ROLE,
         { id: member.id, roleId: team.roleIds.reseller_viewer },
         team.adminTokens.accessToken,
@@ -482,7 +497,7 @@ describe('Reseller team management (integration)', () => {
         ErrorCode.UNAUTHENTICATED,
       );
 
-      const refreshed = await gql(REFRESH, { token: memberTokens.refreshToken });
+      const refreshed = await gql<RefreshData>(REFRESH, { token: memberTokens.refreshToken });
       expect(refreshed.errors).toBeUndefined();
       const accessToken = refreshed.data?.refreshToken.accessToken as string;
       // The viewer role has no team access, so the new token is refused where the old one passed.
@@ -493,10 +508,14 @@ describe('Reseller team management (integration)', () => {
 
     it('a deactivation ends the sessions: no access, no refresh, no sign-in, until reactivated', async () => {
       const tokens = await login(member.username);
-      const sessions = await gql(GET, { id: member.id }, team.adminTokens.accessToken);
-      expect(sessions.data?.resellerGetTeamMember.sessions.length).toBeGreaterThan(0);
+      const sessions = await gql<GetData>(GET, { id: member.id }, team.adminTokens.accessToken);
+      expect(sessions.data?.resellerGetTeamMember.sessions?.length).toBeGreaterThan(0);
 
-      const deactivated = await gql(DEACTIVATE, { id: member.id }, team.adminTokens.accessToken);
+      const deactivated = await gql<DeactivateData>(
+        DEACTIVATE,
+        { id: member.id },
+        team.adminTokens.accessToken,
+      );
       expect(deactivated.data?.resellerDeactivateTeamMember.isActive).toBe(false);
 
       expect(codeOf(await gql(LIST, undefined, tokens.accessToken))).toBe(
@@ -518,7 +537,11 @@ describe('Reseller team management (integration)', () => {
       const again = await gql(DEACTIVATE, { id: member.id }, team.adminTokens.accessToken);
       expect(codeOf(again)).toBe(ErrorCode.TEAM_MEMBER_STATUS_UNCHANGED);
 
-      const reactivated = await gql(REACTIVATE, { id: member.id }, team.adminTokens.accessToken);
+      const reactivated = await gql<ReactivateData>(
+        REACTIVATE,
+        { id: member.id },
+        team.adminTokens.accessToken,
+      );
       expect(reactivated.data?.resellerReactivateTeamMember.isActive).toBe(true);
       // The member is a viewer since the previous test: read what a viewer may read.
       const back = await login(member.username);
@@ -694,10 +717,10 @@ describe('Reseller team management (integration)', () => {
       expect(codeOf(await gql(LIST, undefined, team.adminTokens.accessToken))).toBe(
         ErrorCode.UNAUTHENTICATED,
       );
-      const refreshed = await gql(REFRESH, { token: team.adminTokens.refreshToken });
+      const refreshed = await gql<RefreshData>(REFRESH, { token: team.adminTokens.refreshToken });
       const token = refreshed.data?.refreshToken.accessToken as string;
 
-      const list = await gql(LIST, undefined, token);
+      const list = await gql<ListData>(LIST, undefined, token);
       const edges = list.data?.resellerListTeamMembers.edges as { node: Member }[];
       expect(edges.map((edge) => [edge.node.id, edge.node.roleName.en])).toEqual([
         [team.reseller.membershipId, 'reseller_support_admin'],

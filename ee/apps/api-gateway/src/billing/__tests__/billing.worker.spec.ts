@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { EventBusService } from '@roviq/event-bus';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS } from '@roviq/temporal';
 import { createMock } from '@roviq/testing';
 import { NativeConnection } from '@temporalio/worker';
@@ -37,6 +38,7 @@ describe('BillingWorkerService', () => {
         DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none',
       }),
       createMock<SubscriptionLapseService>(),
+      createMock<EventBusService>(),
     );
 
     worker.onModuleInit();

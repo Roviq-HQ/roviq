@@ -1,5 +1,5 @@
 import { createMock } from '@golevelup/ts-vitest';
-import type { Redis } from 'ioredis';
+import type { Redis, RedisKey } from 'ioredis';
 
 /**
  * Redis stand-in that actually stores values, for integration tests of flows
@@ -27,9 +27,9 @@ export function createInMemoryRedis(): Redis {
 
   return createMock<Redis>({
     get: async (key: string) => live(key)?.value ?? null,
-    set: async (key: string, value: string | number, ...args: unknown[]) => {
-      if (args.includes('NX') && live(key)) return null;
-      store.set(key, { value: String(value), expiresAt: expiryFrom(args) });
+    set: async (key: RedisKey, value: string | number | Buffer, ...args: unknown[]) => {
+      if (args.includes('NX') && live(String(key))) return null;
+      store.set(String(key), { value: String(value), expiresAt: expiryFrom(args) });
       return 'OK';
     },
     getdel: async (key: string) => {
@@ -37,7 +37,8 @@ export function createInMemoryRedis(): Redis {
       store.delete(key);
       return value;
     },
-    del: async (...keys: string[]) => keys.filter((key) => store.delete(key)).length,
+    del: async (...keys: (RedisKey | RedisKey[])[]) =>
+      keys.flat().filter((key) => store.delete(String(key))).length,
     incr: async (key: string) => {
       const entry = live(key);
       const next = Number(entry?.value ?? 0) + 1;

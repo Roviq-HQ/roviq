@@ -13,9 +13,8 @@ const EXCEPTIONS: Record<string, string> = {
     'field names, not states: the `var` of every stored group_rules.rule and its rule_dimensions',
 };
 
-const tuples = Object.entries(enums).filter(
-  (entry): entry is [string, readonly string[]] =>
-    entry[0].endsWith('_VALUES') && Array.isArray(entry[1]),
+const tuples = Object.entries(enums).flatMap(([name, value]): [string, readonly unknown[]][] =>
+  name.endsWith('_VALUES') && Array.isArray(value) ? [[name, value]] : [],
 );
 
 describe('enum value casing', () => {
@@ -33,7 +32,7 @@ describe('enum value casing', () => {
   it.each(
     tuples.filter(([name]) => !(name in EXCEPTIONS)),
   )('%s holds only UPPER_SNAKE values', (_name, values) => {
-    expect(values.filter((v) => !UPPER_SNAKE.test(v))).toEqual([]);
+    expect(values.filter((v) => !UPPER_SNAKE.test(String(v)))).toEqual([]);
   });
 
   it.each(
@@ -41,6 +40,6 @@ describe('enum value casing', () => {
   )('exception %s still exists and still needs to be one', (name) => {
     const values = tuples.find(([n]) => n === name)?.[1];
     expect(values).toBeDefined();
-    expect(values?.some((v) => !UPPER_SNAKE.test(v))).toBe(true);
+    expect(values?.some((v) => !UPPER_SNAKE.test(String(v)))).toBe(true);
   });
 });

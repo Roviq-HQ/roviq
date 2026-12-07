@@ -62,6 +62,7 @@ describe('reseller institute subscriptions (integration)', () => {
     withAdmin(app.db, mkAdminCtx(ORIGIN), fn);
 
   const userOf = (reseller: TestReseller, roleId = reseller.roleId): AuthUser => ({
+    _scope: 'reseller',
     userId: reseller.userId,
     scope: 'reseller',
     resellerId: reseller.resellerId,

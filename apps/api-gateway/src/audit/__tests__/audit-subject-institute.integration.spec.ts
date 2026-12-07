@@ -107,8 +107,8 @@ describe('platform actions in an institute audit log (integration)', () => {
   beforeAll(async () => {
     assert.equal(new URL(process.env.DATABASE_URL_TEST ?? '').pathname, '/roviq_test');
     const nats = createMock<JetStreamClient>({
-      emit: vi.fn((pattern: string, payload: Record<string, unknown>) => {
-        published.push({ pattern, payload });
+      emit: vi.fn((pattern: string, payload: unknown) => {
+        published.push({ pattern, payload: payload as Record<string, unknown> });
         return of(undefined);
       }),
     });

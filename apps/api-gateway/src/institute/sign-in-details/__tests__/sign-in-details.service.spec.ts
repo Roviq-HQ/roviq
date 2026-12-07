@@ -1,6 +1,7 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import type Redis from 'ioredis';
+import type { RedisKey } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdentityService } from '../../../auth/identity.service';
 import {
@@ -27,9 +28,9 @@ function target(overrides: Partial<SignInTarget> = {}): SignInTarget {
 
 /** Keys only, no expiry: enough for SET NX and INCR within one test. */
 function fakeRedis() {
-  const store = new Map<string, number>();
+  const store = new Map<RedisKey, number>();
   return createMock<Redis>({
-    set: vi.fn(async (key: string) => {
+    set: vi.fn(async (key: RedisKey) => {
       if (store.has(key)) return null;
       store.set(key, 1);
       return 'OK';

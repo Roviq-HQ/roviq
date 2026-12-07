@@ -361,12 +361,11 @@ describe('Reseller institute groups (integration)', () => {
       });
       expect(res.errors).toBeUndefined();
       assert(res.data);
-      expect(res.data.resellerCreateInstituteRequest.groupId).toBe(g1);
+      const created = res.data.resellerCreateInstituteRequest;
+      expect(created.groupId).toBe(g1);
 
       await withAdmin(result.db, mkAdminCtx(CTX), async (tx) => {
-        await tx
-          .delete(institutes)
-          .where(eq(institutes.id, res.data.resellerCreateInstituteRequest.id));
+        await tx.delete(institutes).where(eq(institutes.id, created.id));
       });
     });
   });

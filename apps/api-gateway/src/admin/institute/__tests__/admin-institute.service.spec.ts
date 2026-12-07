@@ -52,6 +52,7 @@ function makeInstituteRecord(overrides: Partial<InstituteRecord> = {}): Institut
     supportedLocales: ['en'],
     defaultLocale: 'en',
     status: 'ACTIVE',
+    suspensionSource: null,
     resellerId: RESELLER_ID,
     groupId: null,
     departments: ['PRIMARY'],

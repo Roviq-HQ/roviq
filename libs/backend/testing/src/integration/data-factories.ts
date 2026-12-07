@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import {
+  type AbilityRule,
   GRIEVANCE_NUMBER_SEQUENCE,
   GRIEVANCE_RESPONSE_DAYS,
   type GrievanceCategory,
@@ -38,7 +39,7 @@ import { and, eq, sql } from 'drizzle-orm';
 export const RESELLER_DIRECT_ID = ROVIQ_DIRECT_RESELLER_ID;
 
 /** Full-access abilities used as a default for test memberships. */
-const TEST_ABILITIES = [{ action: 'manage', subject: 'all' }] as const;
+const TEST_ABILITIES: AbilityRule[] = [{ action: 'manage', subject: 'all' }];
 
 /**
  * Limited abilities mirroring the seeded `class_teacher` role
@@ -50,7 +51,7 @@ const TEST_ABILITIES = [{ action: 'manage', subject: 'all' }] as const;
  * for tests asserting unconditional FORBIDDEN responses on
  * create/update/delete actions, which the teacher does not have at all.
  */
-const TEST_TEACHER_ABILITIES = [
+const TEST_TEACHER_ABILITIES: AbilityRule[] = [
   {
     action: 'read',
     subject: 'Student',
@@ -71,7 +72,7 @@ const TEST_TEACHER_ABILITIES = [
   { action: 'read', subject: 'Subject' },
   { action: 'read', subject: 'AcademicYear' },
   { action: 'read', subject: 'Institute' },
-] as const;
+];
 
 export interface TestInstitute {
   /** Institute / tenant ID — use as `tenantId` in `createInstituteToken()`. */

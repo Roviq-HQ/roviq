@@ -304,8 +304,8 @@ describe('uploadStudentDocument (integration)', () => {
     storage = new FakeStorageClient();
     // What the gateway publishes is read from the NATS client it publishes through.
     const nats = createMock<JetStreamClient>({
-      emit: vi.fn((pattern: string, payload: Record<string, unknown>) => {
-        published.push({ pattern, payload });
+      emit: vi.fn((pattern: string, payload: unknown) => {
+        published.push({ pattern, payload: payload as Record<string, unknown> });
         return of(undefined);
       }),
     });

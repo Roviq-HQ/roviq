@@ -86,7 +86,6 @@ function createMockRefreshTokenRepo() {
     findByIdWithRelations: vi.fn(),
     findByHash: vi.fn(),
     findOwnActive: vi.fn(),
-    hasMembershipInUnusableInstitute: vi.fn(),
     revoke: vi.fn(),
     revokeOwn: vi.fn(),
     revokeAllForUser: vi.fn(),

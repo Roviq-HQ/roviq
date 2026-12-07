@@ -55,6 +55,7 @@ describe('WhatsAppCloudAdapter', () => {
       tenantId: '019a0000-0000-7000-8000-000000000001',
       status: 'ACTIVE',
       providerNumberId: 'fake-number-id-1',
+      providerAccountId: null,
       dailyCap: 1000,
       instituteDailyCap: null,
       providerDailyLimit: null,

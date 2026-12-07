@@ -1,5 +1,6 @@
 import type { NatsConnection } from '@nats-io/nats-core';
 import {
+  type Attributes,
   type BatchObservableCallback,
   type BatchObservableResult,
   type Meter,
@@ -57,11 +58,11 @@ vi.mock('@nats-io/jetstream', async (importOriginal) => ({
 
 describe('JetStreamMetrics', () => {
   let callback: BatchObservableCallback | null;
-  let observed: Array<[string, number, Record<string, unknown>]>;
+  let observed: Array<[string, number, Attributes | undefined]>;
   let meter: Meter;
   let provider: JetStreamMetrics;
   const result = createMock<BatchObservableResult>({
-    observe: vi.fn((gauge: ObservableGauge, value: number, attrs: Record<string, unknown>) => {
+    observe: vi.fn((gauge: ObservableGauge, value: number, attrs?: Attributes) => {
       observed.push([gaugeNames.get(gauge) ?? 'unknown', value, attrs]);
     }),
   });

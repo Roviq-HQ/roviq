@@ -32,7 +32,16 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { inArray } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { AppModule } from '../../../app/app.module';
 import { GroupInvalidationHandler } from '../group-invalidation.handler';
 
@@ -142,7 +151,7 @@ describe('GroupInvalidationHandler (integration)', () => {
     return Object.fromEntries(Object.entries(ids).map(([key, id]) => [key, byId.get(id)]));
   };
 
-  const emittedOnce = (spy: ReturnType<typeof vi.spyOn>, pattern: string) => {
+  const emittedOnce = (spy: MockInstance<EventBusService['emit']>, pattern: string) => {
     const payloads = spy.mock.calls.filter(([p]) => p === pattern).map(([, payload]) => payload);
     expect(payloads).toHaveLength(1);
     return payloads[0];

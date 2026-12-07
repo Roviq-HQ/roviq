@@ -52,11 +52,22 @@ import {
   USAGE_STATEMENT_TIMEOUT_MS,
 } from '../repositories/sender-usage.drizzle-repository';
 import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service';
+import type { RegularMessage } from '../types/compose';
 import type { FlowWorkflowInput } from '../workflows/notification-workflow.types';
 
 const CTX = 'test:sender-usage';
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const PATTERN = 'NOTIFICATION.messaging_sender.usage_reached';
+
+function isFlowInput(value: unknown): value is FlowWorkflowInput {
+  return typeof value === 'object' && value !== null && 'flowId' in value;
+}
+
+function isUsageMessage(
+  message: FlowWorkflowInput['message'],
+): message is RegularMessage<'MESSAGING_SENDER_USAGE'> {
+  return message.type === 'MESSAGING_SENDER_USAGE';
+}
 
 interface UsageEvent {
   senderId: string;
@@ -94,7 +105,7 @@ describe('sender usage alerts (integration)', () => {
     const events: UsageEvent[] = [];
     const bus = { lose: 0 };
     const eventBus = createMock<EventBusService>({
-      emit: vi.fn((pattern: string, payload: UsageEvent) => {
+      emit: vi.fn<EventBusService['emit']>((pattern, payload) => {
         expect(pattern).toBe(PATTERN);
         const event = eventPayloadSchemas[PATTERN].parse(payload);
         if (bus.lose > 0) bus.lose -= 1;
@@ -109,17 +120,19 @@ describe('sender usage alerts (integration)', () => {
     const flows = new Map<string, FlowWorkflowInput>();
     const failing = { starts: 0 };
     const temporal = createMock<TemporalClientService>({
-      startWorkflowOnce: vi.fn(async (_type: string, options: { args: FlowWorkflowInput[] }) => {
-        if (failing.starts > 0) {
-          failing.starts -= 1;
-          throw new Error('Temporal is down');
-        }
-        const [input] = options.args;
-        assert(input);
-        if (flows.has(input.flowId)) return false;
-        flows.set(input.flowId, input);
-        return true;
-      }),
+      startWorkflowOnce: vi.fn<TemporalClientService['startWorkflowOnce']>(
+        async (_type, options) => {
+          if (failing.starts > 0) {
+            failing.starts -= 1;
+            throw new Error('Temporal is down');
+          }
+          const [input] = options.args ?? [];
+          assert(isFlowInput(input));
+          if (flows.has(input.flowId)) return false;
+          flows.set(input.flowId, input);
+          return true;
+        },
+      ),
     });
     const listener = new MessagingSenderListener(
       new NotificationDispatcher(
@@ -145,7 +158,7 @@ describe('sender usage alerts (integration)', () => {
     };
     const alerted = () =>
       [...flows.values()].map(({ message }) =>
-        message.type === 'MESSAGING_SENDER_USAGE' ? message.params.threshold : null,
+        isUsageMessage(message) ? message.params.threshold : null,
       );
     return { handle, flows, failing, alerted };
   }

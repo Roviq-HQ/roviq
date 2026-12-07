@@ -34,7 +34,16 @@ import {
   type TestReseller,
 } from '@roviq/testing/integration';
 import { eq, inArray, sql } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures';
 import { AppModule } from '../app/app.module';
 import { InstituteService } from '../institute/management/institute.service';
@@ -148,7 +157,7 @@ describe('Billing suspension of an institute (integration)', () => {
     await admin((tx) => tx.update(institutes).set(values).where(eq(institutes.id, id)));
   }
 
-  function activatedEvents(emit: ReturnType<typeof vi.spyOn>, id: string) {
+  function activatedEvents(emit: MockInstance<EventBusService['emit']>, id: string) {
     return emit.mock.calls.filter(
       ([pattern, data]) =>
         pattern === EVENT_PATTERNS.INSTITUTE.activated &&
@@ -156,7 +165,7 @@ describe('Billing suspension of an institute (integration)', () => {
     );
   }
 
-  function suspendedEvents(emit: ReturnType<typeof vi.spyOn>, id: string) {
+  function suspendedEvents(emit: MockInstance<EventBusService['emit']>, id: string) {
     return emit.mock.calls.filter(
       ([pattern, data]) =>
         pattern === EVENT_PATTERNS.INSTITUTE.suspended &&
@@ -182,7 +191,10 @@ describe('Billing suspension of an institute (integration)', () => {
   }
 
   /** Waits until billing has looked at lifting `id`'s suspension after an event. */
-  async function liftChecked(lift: ReturnType<typeof vi.spyOn>, id: string) {
+  async function liftChecked(
+    lift: MockInstance<InstituteService['liftBillingSuspension']>,
+    id: string,
+  ) {
     await vi.waitFor(() => expect(lift).toHaveBeenCalledWith(id));
     await Promise.all(lift.mock.results.map((r) => r.value));
   }
@@ -449,7 +461,7 @@ describe('Billing suspension of an institute (integration)', () => {
   });
 
   describe('the warning a week before the grace ends', () => {
-    function warnings(emit: ReturnType<typeof vi.spyOn>, tenantId: string) {
+    function warnings(emit: MockInstance<EventBusService['emit']>, tenantId: string) {
       return emit.mock.calls.filter(
         ([pattern, data]) =>
           pattern === EVENT_PATTERNS.BILLING.subscription.suspension_scheduled &&

@@ -210,7 +210,7 @@ describe('BottomTabBar', () => {
     // spying. The component's `typeof el.animate !== 'function'` guard would
     // otherwise short-circuit the call, hiding what we want to assert.
     const originalAnimate = (Element.prototype as { animate?: unknown }).animate;
-    (Element.prototype as { animate: () => void }).animate = () => {};
+    (Element.prototype as { animate: unknown }).animate = () => {};
     const animateSpy = vi.spyOn(Element.prototype, 'animate');
 
     pathnameHolder.current = '/dashboard';

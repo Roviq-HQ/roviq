@@ -37,7 +37,17 @@ import {
   type TestTeacher,
 } from '@roviq/testing/integration';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
 import { foreignIdRequests } from '../../__tests__/foreign-id-requests';
 import { AppModule } from '../../app/app.module';
@@ -753,7 +763,7 @@ describe('Notification inbox (integration)', () => {
 
   describe('delivery flow (ROV-332)', () => {
     const flowId = `notification-flow:test:${randomUUID()}`;
-    let emit: ReturnType<typeof vi.spyOn<EventBusService, 'emit'>>;
+    let emit: MockInstance<EventBusService['emit']>;
 
     beforeEach(() => {
       emit = vi.spyOn(result.module.get(EventBusService, { strict: false }), 'emit');

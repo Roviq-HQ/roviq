@@ -60,7 +60,7 @@ describe('Bot API key storage (integration)', () => {
         .where(eq(botProfiles.id, botId)),
     );
     const row = rows[0];
-    assert(row);
+    assert(row?.apiKeyHash);
     return row.apiKeyHash;
   };
 

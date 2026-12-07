@@ -51,7 +51,7 @@ describe('ClamavFileScanner', () => {
 
   it('should send every byte in length-prefixed chunks and report a clean file', async () => {
     const bytes = Buffer.alloc(200_000, 7);
-    let seen = Buffer.alloc(0);
+    let seen: Buffer = Buffer.alloc(0);
     server = await fakeClamd((stream) => {
       seen = stream;
       return 'stream: OK';

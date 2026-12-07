@@ -217,7 +217,9 @@ describe('CASL @CheckAbility enforcement', () => {
     });
 
     it('admin can change notification channels', async () => {
-      const response = await gqlRequest(result.httpServer, {
+      const response = await gqlRequest<{
+        updateNotificationConfig: { notificationType: string };
+      }>(result.httpServer, {
         query: UPDATE,
         variables: { input },
         token: adminToken,

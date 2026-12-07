@@ -4,10 +4,10 @@ import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AcademicYearRepository } from '../../academic-year/repositories/academic-year.repository';
 import type { AcademicYearRecord } from '../../academic-year/repositories/types';
+import type { StandardRepository } from '../../standard/repositories/standard.repository';
 import type { SectionRepository } from '../repositories/section.repository';
 import type { SectionRecord } from '../repositories/types';
 import { SectionService } from '../section.service';
-import type { StandardRepository } from '../standard/repositories/standard.repository';
 
 function yearRec(over: Partial<AcademicYearRecord> = {}): AcademicYearRecord {
   return {

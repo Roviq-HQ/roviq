@@ -115,6 +115,7 @@ describe('SMS delivery through the provider adapter (integration)', () => {
       flowId: null,
       channelEnabled: true,
       critical: true,
+      digest: false,
       deferrable: false,
       attempt: 1,
       address: { given: PHONE },

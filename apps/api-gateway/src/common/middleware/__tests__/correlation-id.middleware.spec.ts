@@ -1,5 +1,5 @@
 import { createMock } from '@roviq/testing';
-import type { NextFunction, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import { CorrelationIdMiddleware } from '../correlation-id.middleware';
 
@@ -9,7 +9,7 @@ describe('CorrelationIdMiddleware', () => {
   function run(header?: string | string[]) {
     const req = createMock<Request>({ headers: { 'x-correlation-id': header } });
     const res = createMock<Response>();
-    const next = vi.fn<NextFunction>();
+    const next = vi.fn<() => void>();
 
     new CorrelationIdMiddleware().use(req, res, next);
 

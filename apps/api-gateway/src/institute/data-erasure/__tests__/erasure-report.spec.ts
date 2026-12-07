@@ -1,4 +1,9 @@
-import { ERASURE_ROW_KEYS, type ErasureReportItem, type ErasureRowKey } from '@roviq/common-types';
+import {
+  ERASURE_ROW_KEYS,
+  type ErasureReport,
+  type ErasureReportItem,
+  type ErasureRowKey,
+} from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
 import { ERASERS } from '../erasers';
 import { withOutcome, withoutNumbers, withUnticked } from '../erasure-report';
@@ -42,19 +47,18 @@ describe('erasure report', () => {
       kept: number,
       reason: ErasureReportItem['reason'],
     ): ErasureReportItem => ({ key, erased, kept, reason });
-    expect(
-      withoutNumbers({
-        items: [
-          item('ADDRESSES', 0, 2, 'SHARED'),
-          item('PHOTO', 0, 3, 'SETUP'),
-          item('MEDICAL_NOTES', 1, 0, null),
-          item('GUARDIAN_DETAILS', 0, 1, 'OTHER_CHILD'),
-          item('LEAVE_REASONS', 0, 1, 'OTHER_GUARDIAN'),
-        ],
-        filesRemoved: 3,
-        filesKept: 1,
-      }),
-    ).toEqual({
+    const report: ErasureReport = {
+      items: [
+        item('ADDRESSES', 0, 2, 'SHARED'),
+        item('PHOTO', 0, 3, 'SETUP'),
+        item('MEDICAL_NOTES', 1, 0, null),
+        item('GUARDIAN_DETAILS', 0, 1, 'OTHER_CHILD'),
+        item('LEAVE_REASONS', 0, 1, 'OTHER_GUARDIAN'),
+      ],
+      filesRemoved: 3,
+      filesKept: 1,
+    };
+    expect(withoutNumbers(report)).toEqual({
       items: [
         { key: 'ADDRESSES', erased: null, kept: null, reason: null },
         { key: 'PHOTO', erased: null, kept: null, reason: 'SETUP' },

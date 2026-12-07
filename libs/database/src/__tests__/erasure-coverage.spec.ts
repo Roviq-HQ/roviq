@@ -93,8 +93,8 @@ describe('erasure coverage of person tables', () => {
       'deleted_by',
     ]);
     for (const [name, decisions] of Object.entries(ERASURE_PROFILE_COLUMNS)) {
-      const table = Object.values(schema).find(
-        (value): value is PgTable => is(value, PgTable) && getTableName(value) === name,
+      const [table] = Object.values(schema).flatMap((value) =>
+        is(value, PgTable) && getTableName(value) === name ? [value] : [],
       );
       if (!table) throw new Error(`no table ${name}`);
       const columns = getTableConfig(table)
@@ -109,7 +109,7 @@ describe('erasure coverage of person tables', () => {
   });
 
   it('should name only tables that exist', () => {
-    const tables = new Set(
+    const tables = new Set<string>(
       Object.values(schema).flatMap((value) => (is(value, PgTable) ? [getTableName(value)] : [])),
     );
     const named = [...decided, ...Object.keys(NOT_ABOUT_STUDENTS)];
