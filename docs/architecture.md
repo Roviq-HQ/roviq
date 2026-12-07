@@ -241,6 +241,10 @@ TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and C
 - Every project has a `typecheck` target (`nx.json` → `targetDefaults`): `tsc --noEmit` on its
   `tsconfig.spec.json`, which includes the source and the spec files. The spec configs of the
   backend projects use `"moduleResolution": "bundler"`, because Vitest runs those files, not Node.
+  `scripts/` is a project too and checks `scripts/tsconfig.json`, with bundler resolution because
+  `tsx` runs it.
+- Every file in `patches/` must be listed under `pnpm.patchedDependencies` in `package.json`
+  (`tests/patches-registered.spec.ts`): `pnpm patch-commit` can drop an entry it did not add.
 
 ### GraphQL Schema: In-Memory
 

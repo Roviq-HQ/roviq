@@ -276,6 +276,7 @@
   "pnpm": {
     "patchedDependencies": {
       "@nestjs/graphql@13.4.5": "patches/@nestjs__graphql@13.4.5.patch",
+      "@swc-node/register@1.11.1": "patches/@swc-node__register@1.11.1.patch",
       "drizzle-kit@1.0.0-beta.18-7eb39f0": "patches/drizzle-kit@1.0.0-beta.18-7eb39f0.patch"
     },
     "overrides": {
