@@ -418,6 +418,8 @@ e2e/shared/                                   # Shared POM (LoginPage), SEED, E2
 
 Unit tests mock external dependencies (repositories, Redis, JWT). No running infrastructure needed.
 
+The `unit-node` Vitest project runs with NestJS Logger output off (`libs/backend/testing/src/unit/silence-nest-logger.ts`); a spec that asserts a log line spies on `Logger.prototype`.
+
 Key coverage:
 
 - **AuthService**: password hashing, token generation, refresh rotation, reuse detection, logout
