@@ -85,9 +85,9 @@ const GET_TC = /* GraphQL */ `
   }
 `;
 
-const RECORD_TC_CLEARANCE = /* GraphQL */ `
-  mutation RecordTcClearance($input: RecordTcClearanceInput!) {
-    recordTcClearance(input: $input) {
+const OVERRIDE_TC_CLEARANCE = /* GraphQL */ `
+  mutation OverrideTcClearance($input: OverrideTcClearanceInput!) {
+    overrideTcClearance(input: $input) {
       id
       status
     }
@@ -380,9 +380,10 @@ describe('Certificate E2E', () => {
         { department: 'LIBRARY', cleared: false },
       ]);
       for (const department of ['ACCOUNTS', 'LIBRARY']) {
-        const cleared = await gql<{ recordTcClearance: { status: TcStatus } }>(
-          RECORD_TC_CLEARANCE,
-          { input: { tcId, department, cleared: true } },
+        // The admin's rule names no department: it clears in the department's place, with a reason.
+        const cleared = await gql<{ overrideTcClearance: { status: TcStatus } }>(
+          OVERRIDE_TC_CLEARANCE,
+          { input: { tcId, department, reason: 'The department has no staff in this institute' } },
           adminToken,
         );
         expect(cleared.errors).toBeUndefined();
@@ -407,7 +408,8 @@ describe('Certificate E2E', () => {
       assert(generated.tcData);
       expect(generated.tcData.studentName).toBe('Tc Lifecycle');
       expect(generated.tcData.reasonForLeaving).toBe('Family relocated to another city');
-      expect(generated.tcData.feesPaidUpTo).toBe('Yes');
+      // Accounts was cleared in its place, so the field does not claim the fees are paid.
+      expect(generated.tcData.feesPaidUpTo).toBe('As per institute records');
       // The class by name, not the standard's id.
       expect(generated.tcData.classLastStudied).toBeTruthy();
       expect(generated.tcData.classLastStudied).not.toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/);

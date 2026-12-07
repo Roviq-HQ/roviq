@@ -1,7 +1,12 @@
 'use client';
 
 import { subject } from '@casl/ability';
-import { ErrorCode, type TcClearanceDepartment, type TcStatus } from '@roviq/common-types';
+import {
+  ErrorCode,
+  holdsTcClearanceDepartment,
+  type TcClearanceDepartment,
+  type TcStatus,
+} from '@roviq/common-types';
 import { extractGraphQLErrorCode } from '@roviq/graphql';
 import { useFormatDate, zodValidator } from '@roviq/i18n';
 import {
@@ -90,7 +95,8 @@ export function TcClearances({
         {clearances.map((entry) => {
           const canDecide =
             awaiting &&
-            ability.can('update', subject('TcClearance', { department: entry.department }));
+            ability.can('update', subject('TcClearance', { department: entry.department })) &&
+            holdsTcClearanceDepartment(ability, entry.department);
           return (
             <ClearanceItem
               key={entry.department}

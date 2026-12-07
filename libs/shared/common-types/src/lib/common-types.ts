@@ -1000,3 +1000,19 @@ for (const role of new Set(Object.values(DefaultRoles))) {
   if (!DEMOGRAPHIC_READERS.has(role)) fields.push(...DEMOGRAPHIC_FIELDS);
   DEFAULT_ROLE_ABILITIES[role].push({ action: 'read', subject: 'Student', fields, inverted: true });
 }
+
+/**
+ * True when a rule of the ability names this department. A blanket rule (`manage all`,
+ * `manage TcClearance`) sees every desk but decides for none: its holder clears a department's
+ * entry only through the override, which keeps the reason.
+ */
+export function holdsTcClearanceDepartment(ability: AppAbility, department: string): boolean {
+  return ability
+    .rulesFor('update', 'TcClearance')
+    .some(
+      (rule) =>
+        !rule.inverted &&
+        rule.conditions !== undefined &&
+        rule.conditions.department === department,
+    );
+}

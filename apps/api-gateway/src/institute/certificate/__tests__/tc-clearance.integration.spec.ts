@@ -570,7 +570,11 @@ describe('TC department clearance (integration)', () => {
       cleared: false,
       note: '   ',
     });
-    const notAsked = await record(principal, { tcId: tc.id, department: 'LAB', cleared: true });
+    const notAsked = await override(principal, {
+      tcId: tc.id,
+      department: 'LAB',
+      reason: 'The laboratory holds nothing of this student',
+    });
 
     expect(noNote.errors?.[0]?.extensions?.code).toBe(ErrorCode.VALIDATION_FAILED);
     expect(blankNote.errors?.[0]?.extensions?.code).toBe(ErrorCode.VALIDATION_FAILED);
@@ -589,6 +593,22 @@ describe('TC department clearance (integration)', () => {
     });
     expect(cancelled.errors?.[0]?.extensions?.code).toBe(ErrorCode.TC_NOT_AWAITING_CLEARANCE);
     expect((await stored(tc.id)).clearances).toEqual(before.clearances);
+  });
+
+  it('refuses a plain decision from the principal and the admin, whose rules name no department', async () => {
+    const tc = await requestedTc();
+    const before = await stored(tc.id);
+
+    const byPrincipal = await record(principal, {
+      tcId: tc.id,
+      department: 'ACCOUNTS',
+      cleared: true,
+    });
+    const byAdmin = await record(admin, { tcId: tc.id, department: 'LIBRARY', cleared: true });
+
+    expect(byPrincipal.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+    expect(byAdmin.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+    expect(await stored(tc.id)).toEqual(before);
   });
 
   it('lets the principal clear a held ACCOUNTS entry in its place with a reason, and the request completes', async () => {

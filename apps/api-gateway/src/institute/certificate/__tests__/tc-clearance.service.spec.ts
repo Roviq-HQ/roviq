@@ -243,6 +243,22 @@ describe('CertificateService department clearance (unit)', () => {
     expect(tcs.writeClearance).not.toHaveBeenCalled();
   });
 
+  it('should refuse a plain decision from a rule that names no department', async () => {
+    for (const rules of [
+      [{ action: 'manage', subject: 'TcClearance' }],
+      [{ action: 'manage', subject: 'all' }],
+    ] satisfies AbilityRule[][]) {
+      await expect(
+        service.recordTcClearance(ctx, abilityOf(rules), {
+          tcId: 'tc-1',
+          department: 'ACCOUNTS',
+          cleared: true,
+        }),
+      ).rejects.toMatchObject({ code: ErrorCode.FORBIDDEN });
+    }
+    expect(tcs.writeClearance).not.toHaveBeenCalled();
+  });
+
   it('should refuse a department the request does not ask', async () => {
     storedTc(TcStatus.CLEARANCE_PENDING, { ACCOUNTS: { cleared: false } });
 

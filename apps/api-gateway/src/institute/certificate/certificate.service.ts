@@ -22,6 +22,7 @@ import {
   certificateParagraphs,
   certificatePlaceholders,
   ErrorCode,
+  holdsTcClearanceDepartment,
   type InstituteContext,
   isCertificateSystemField,
   TC_CLEARANCE_DEPARTMENT_VALUES,
@@ -398,7 +399,11 @@ export class CertificateService {
       note?: string | null;
     },
   ): Promise<TcClearanceDecision> {
-    if (!this.decidesFor(ctx, ability, input.department)) {
+    // A blanket rule sees the desk but does not decide: its holder uses the override, with a reason.
+    if (
+      !this.seesDeskOf(ctx, ability, input.department) ||
+      !holdsTcClearanceDepartment(ability, input.department)
+    ) {
       throw new BusinessException(
         ErrorCode.FORBIDDEN,
         `Not allowed to decide the ${input.department} clearance`,
@@ -452,7 +457,7 @@ export class CertificateService {
     const mine = TC_CLEARANCE_DEPARTMENT_VALUES.filter(
       (candidate) =>
         (department === undefined || candidate === department) &&
-        this.decidesFor(ctx, ability, candidate),
+        this.seesDeskOf(ctx, ability, candidate),
     );
     const rows = await this.tcs.listClearanceRequests(ctx, mine);
     const names = await this.deciderNames(
@@ -465,7 +470,7 @@ export class CertificateService {
     }));
   }
 
-  private decidesFor(
+  private seesDeskOf(
     ctx: InstituteContext,
     ability: AppAbility,
     department: TcClearanceDepartment,

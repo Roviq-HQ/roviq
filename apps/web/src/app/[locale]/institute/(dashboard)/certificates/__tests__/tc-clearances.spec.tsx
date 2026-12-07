@@ -153,6 +153,9 @@ describe('TcClearances (component)', () => {
     expect(queryButton('overrideBtn', 'LIBRARY')).toBeInTheDocument();
     expect(queryButton('overrideBtn', 'TRANSPORT')).not.toBeInTheDocument();
     expect(queryButton('overrideBtn', 'HOSTEL')).not.toBeInTheDocument();
+    // A rule that names no department decides for none: the override is the principal's way.
+    expect(queryButton('clearBtn', 'ACCOUNTS')).not.toBeInTheDocument();
+    expect(queryButton('holdBtn', 'ACCOUNTS')).not.toBeInTheDocument();
     // A principal's override is not put on hold again.
     expect(queryButton('holdBtn', 'HOSTEL')).not.toBeInTheDocument();
   });
