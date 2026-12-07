@@ -54,6 +54,7 @@ const KIND_BY_NAME: Record<string, Kind> = {
   subjectUserId: 'users',
   subscriptionId: 'subscriptions',
   targetTenantId: 'institutes',
+  tcId: 'tc_register',
   toSectionId: 'sections',
 };
 
@@ -237,6 +238,7 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'createTimetable.input.workingDays': ['MONDAY'],
   'createTimetableDayOverride.input.overrideType': 'CANCELLATION',
   'raiseGrievance.input.grievanceText': 'A concern of the two institute scan',
+  'recordTcClearance.input.cleared': true,
   'rejectDataErasureRequest.input.erasureRejectionText': 'A reason of the two institute scan',
   'resellerCreateInstituteRequest.input.firstAdmin.email': 'two-institute-scan@roviq.test',
   'resellerCreateInstituteRequest.input.slug': 'two-institute-scan',
