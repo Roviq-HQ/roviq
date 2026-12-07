@@ -55,21 +55,24 @@ describe('STREAMS runtime configuration', () => {
     expect(stored?.json()).toEqual({ retained: true });
   });
 
-  it.each(
-    streams,
-  )('creates $name with configured subjects, retention and storage', async (stream) => {
-    const jsm = await jetstreamManager(nc);
-    const { config } = await jsm.streams.info(stream.name);
-    const retention = {
-      workqueue: RetentionPolicy.Workqueue,
-      interest: RetentionPolicy.Interest,
-      limits: RetentionPolicy.Limits,
-    };
-    expect(config.name).toBe(stream.name);
-    expect(config.subjects).toEqual(stream.subjects);
-    expect(config.retention).toBe(retention[stream.retention]);
-    expect(config.storage).toBe(stream.storage === 'file' ? StorageType.File : StorageType.Memory);
-  });
+  it.each(streams)(
+    'creates $name with configured subjects, retention and storage',
+    async (stream) => {
+      const jsm = await jetstreamManager(nc);
+      const { config } = await jsm.streams.info(stream.name);
+      const retention = {
+        workqueue: RetentionPolicy.Workqueue,
+        interest: RetentionPolicy.Interest,
+        limits: RetentionPolicy.Limits,
+      };
+      expect(config.name).toBe(stream.name);
+      expect(config.subjects).toEqual(stream.subjects);
+      expect(config.retention).toBe(retention[stream.retention]);
+      expect(config.storage).toBe(
+        stream.storage === 'file' ? StorageType.File : StorageType.Memory,
+      );
+    },
+  );
 
   it('limits the age of ENQUIRY messages, and only where a limit is set', async () => {
     const jsm = await jetstreamManager(nc);

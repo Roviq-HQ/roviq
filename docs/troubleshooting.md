@@ -2,13 +2,13 @@
 
 Where to look when the dev or e2e environment misbehaves. One entry per symptom.
 
-| Symptom | Go to |
-|---------|-------|
-| The running dev app contradicts the code or a passing test | `docs/infrastructure.md` → "When the dev app looks wrong" |
-| A port is taken, or a command reaches another checkout's Tilt | `docs/infrastructure.md` → "Parallel dev instances" |
-| The e2e stack does not start, or its gateway keeps restarting | [The e2e gateway container is in a restart loop](#the-e2e-gateway-container-is-in-a-restart-loop) |
-| A test suite is slow, flaky or rebuilds for no reason | [changelogs/testing-troubleshooting.md](changelogs/testing-troubleshooting.md): search for the symptom |
-| A dependency update fails | [dependency-updates.md](dependency-updates.md) → "Failure modes and how to debug them" |
+| Symptom                                                       | Go to                                                                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| The running dev app contradicts the code or a passing test    | `docs/infrastructure.md` → "When the dev app looks wrong"                                              |
+| A port is taken, or a command reaches another checkout's Tilt | `docs/infrastructure.md` → "Parallel dev instances"                                                    |
+| The e2e stack does not start, or its gateway keeps restarting | [The e2e gateway container is in a restart loop](#the-e2e-gateway-container-is-in-a-restart-loop)      |
+| A test suite is slow, flaky or rebuilds for no reason         | [changelogs/testing-troubleshooting.md](changelogs/testing-troubleshooting.md): search for the symptom |
+| A dependency update fails                                     | [dependency-updates.md](dependency-updates.md) → "Failure modes and how to debug them"                 |
 
 After fixing a testing-infrastructure problem, append an entry to the changelog. A new dev
 environment footgun gets an entry on this page.

@@ -69,10 +69,10 @@ After logging in (and selecting your institute, if applicable), you arrive at th
 
 The dashboard shows a welcome message and highlights areas that need your attention with **Get Started** cards:
 
-| Card | What It Means | What to Do |
-|------|---------------|------------|
-| **No Students Enrolled** | No students have been added yet | Go to Users and add students |
-| **No Teachers Assigned** | No teachers have been added yet | Go to Users and add teachers |
+| Card                        | What It Means                     | What to Do                      |
+| --------------------------- | --------------------------------- | ------------------------------- |
+| **No Students Enrolled**    | No students have been added yet   | Go to Users and add students    |
+| **No Teachers Assigned**    | No teachers have been added yet   | Go to Users and add teachers    |
 | **No Standards Configured** | Grade levels have not been set up | Go to Standards and create them |
 
 If you are a teacher with classes scheduled today, a **Today's classes** card shows your day's timetable (with a link to your full timetable).
@@ -271,7 +271,7 @@ Located in the sidebar under **Admission > Applications**.
 The Applications page is the formal pipeline. Each application moves through a sequence of statuses:
 
 | Stage group  | Statuses                                                                         | Meaning                            |
-|--------------|----------------------------------------------------------------------------------|------------------------------------|
+| ------------ | -------------------------------------------------------------------------------- | ---------------------------------- |
 | Initial      | `DRAFT`, `SUBMITTED`, `UNDER_REVIEW`                                             | Just received, being reviewed      |
 | Verification | `DOCUMENTS_PENDING`, `DOCUMENTS_VERIFIED`                                        | Document collection and validation |
 | Testing      | `TEST_SCHEDULED`, `TEST_COMPLETED`, `INTERVIEW_SCHEDULED`, `INTERVIEW_COMPLETED` | Entrance tests / interviews        |
@@ -401,14 +401,14 @@ If you click **Pay Online** again before paying, the same payment is reopened, s
 
 **Messages you may see:**
 
-| Message | What it means | What to do |
-|---|---|---|
-| Online payment is not set up for your institute yet | Your reseller has not connected a payment gateway | Pay by UPI (Option A) or contact your reseller |
-| Online payment needs your institute's phone number and email | The gateway needs a contact number and email for the payer | Add them in **Settings → Institute**, then try again |
-| The payment gateway could not be reached | The gateway did not respond | Wait a few minutes and try again |
-| The payment gateway has not confirmed this payment | The gateway has not reported the payment as successful yet | If money was deducted, it is confirmed automatically, usually within minutes. Open the invoice again later |
-| This invoice has already been paid | A payment for this invoice was already recorded | Nothing; the page shows the latest status |
-| This invoice can no longer be paid | The invoice is cancelled, refunded or not yet issued | Contact your reseller |
+| Message                                                      | What it means                                              | What to do                                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Online payment is not set up for your institute yet          | Your reseller has not connected a payment gateway          | Pay by UPI (Option A) or contact your reseller                                                             |
+| Online payment needs your institute's phone number and email | The gateway needs a contact number and email for the payer | Add them in **Settings → Institute**, then try again                                                       |
+| The payment gateway could not be reached                     | The gateway did not respond                                | Wait a few minutes and try again                                                                           |
+| The payment gateway has not confirmed this payment           | The gateway has not reported the payment as successful yet | If money was deducted, it is confirmed automatically, usually within minutes. Open the invoice again later |
+| This invoice has already been paid                           | A payment for this invoice was already recorded            | Nothing; the page shows the latest status                                                                  |
+| This invoice can no longer be paid                           | The invoice is cancelled, refunded or not yet issued       | Contact your reseller                                                                                      |
 
 #### Downloading Invoice PDF
 
@@ -597,11 +597,11 @@ Passkeys let you log in without a password, using your device's fingerprint sens
 
 The sidebar is organised into groups for easy access:
 
-| Group | Pages |
-|-------|-------|
-| **Overview** | Dashboard, Users |
+| Group        | Pages                                                                             |
+| ------------ | --------------------------------------------------------------------------------- |
+| **Overview** | Dashboard, Users                                                                  |
 | **Academic** | Academic Years, Standards, Timetable, Examinations, Report Cards, Grading Schemes |
-| **Billing** | Subscriptions, Invoices, Payments |
-| **System** | Audit Logs, Settings, Notification Preferences, Privacy, Account |
+| **Billing**  | Subscriptions, Invoices, Payments                                                 |
+| **System**   | Audit Logs, Settings, Notification Preferences, Privacy, Account                  |
 
 Click any item in the sidebar to navigate directly to that page.

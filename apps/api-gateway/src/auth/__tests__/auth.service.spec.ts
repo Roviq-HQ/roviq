@@ -270,15 +270,14 @@ describe('AuthService', () => {
       expect(mockUserRepo.getPreferredLocale).toHaveBeenCalledWith(owner);
     });
 
-    it.each([
-      'en',
-      'hi',
-      null,
-    ])('should save %s without changing identity fields', async (locale) => {
-      const owner = signedIn('user-1');
-      expect(await authService.updatePreferredLocale(owner, locale)).toBe(locale);
-      expect(mockUserRepo.updatePreferredLocale).toHaveBeenCalledWith(owner, locale);
-    });
+    it.each(['en', 'hi', null])(
+      'should save %s without changing identity fields',
+      async (locale) => {
+        const owner = signedIn('user-1');
+        expect(await authService.updatePreferredLocale(owner, locale)).toBe(locale);
+        expect(mockUserRepo.updatePreferredLocale).toHaveBeenCalledWith(owner, locale);
+      },
+    );
   });
 
   describe('form help mode', () => {
@@ -1907,29 +1906,32 @@ describe('AuthService', () => {
       ['an unknown username', null, 'UNKNOWN_USER', undefined, { username_lower: 'admin' }],
       ['an inactive account', 'SUSPENDED', 'ACCOUNT_INACTIVE', 'user-1', undefined],
       ['a wrong password', 'ACTIVE', 'INVALID_PASSWORD', 'user-1', undefined],
-    ] as const)('records %s on the portal it was tried on, with no scope', async (_label, status, failureReason, userId, metadata) => {
-      mockUserRepo.findByUsername.mockResolvedValue(status ? { ...mockUser, status } : null);
+    ] as const)(
+      'records %s on the portal it was tried on, with no scope',
+      async (_label, status, failureReason, userId, metadata) => {
+        mockUserRepo.findByUsername.mockResolvedValue(status ? { ...mockUser, status } : null);
 
-      await expectBusinessError(
-        authService.adminLogin('admin', 'wrong-password', { ip: '10.0.0.1' }),
-        ErrorCode.INVALID_CREDENTIALS,
-      );
+        await expectBusinessError(
+          authService.adminLogin('admin', 'wrong-password', { ip: '10.0.0.1' }),
+          ErrorCode.INVALID_CREDENTIALS,
+        );
 
-      expect(mockAuthEventService.emit).toHaveBeenCalledWith({
-        userId,
-        type: 'LOGIN_FAILED',
-        portal: 'platform',
-        authMethod: 'password',
-        failureReason,
-        ip: '10.0.0.1',
-        userAgent: undefined,
-        deviceInfo: undefined,
-        metadata,
-      });
-      expect(mockLockout.recordFailure).toHaveBeenCalledWith('admin', 'platform', {
-        ip: '10.0.0.1',
-      });
-    });
+        expect(mockAuthEventService.emit).toHaveBeenCalledWith({
+          userId,
+          type: 'LOGIN_FAILED',
+          portal: 'platform',
+          authMethod: 'password',
+          failureReason,
+          ip: '10.0.0.1',
+          userAgent: undefined,
+          deviceInfo: undefined,
+          metadata,
+        });
+        expect(mockLockout.recordFailure).toHaveBeenCalledWith('admin', 'platform', {
+          ip: '10.0.0.1',
+        });
+      },
+    );
 
     it('calls clearOnSuccess after a successful login', async () => {
       mockUserRepo.findByUsername.mockResolvedValue(mockUser);

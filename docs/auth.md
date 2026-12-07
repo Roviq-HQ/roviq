@@ -14,46 +14,49 @@
 
 Auth failures carry a machine-readable `extensions.code` (see `docs/architecture.md` → "Error Handling"). The frontend never shows the server message; it maps the code to `auth.errors.<CODE>` in `apps/web/messages/{en,hi}/auth.json`.
 
-| Code | HTTP | Raised when |
-|------|------|-------------|
-| `UNAUTHENTICATED` | 401 | Access token missing, malformed or expired — the client refreshes and retries |
-| `INVALID_CREDENTIALS` | 401 | Wrong Roviq ID or password, unknown or inactive user, or a correct password with no usable membership in this portal (same response, so it does not confirm the credentials) |
-| `ACCOUNT_LOCKED` | 401 | Too many failed logins for the Roviq ID |
-| `ACCOUNT_NOT_FOUND` | 401 | Passkey login succeeded but the user has no active institute membership |
-| `ACCOUNT_INACTIVE` | 401 | The user behind a selection/switch token is deleted or not ACTIVE |
-| `SESSION_EXPIRED` | 401 | Refresh or institute-selection token invalid, expired, revoked or reused |
-| `PASSWORD_CHANGED` | 401 | Refresh token predates a password change — full re-login, no re-auth dialog |
-| `PASSWORD_CHANGE_REQUIRED` | 403 | Token carries `mustChangePassword` |
-| `CURRENT_PASSWORD_INCORRECT` | 401 | Wrong password on `changePassword` or when confirming a passkey registration |
-| `PASSWORD_UNCHANGED` | 400 | New password equals the current one |
-| `NO_ACTIVE_MEMBERSHIP` | 403 | Selected/target membership is missing or not ACTIVE |
-| `SESSION_NOT_FOUND` | 403 | Session to revoke does not belong to the user |
-| `IMPERSONATION_ENDED` | 401 | Impersonation session ended, expired or revoked |
-| `IMPERSONATION_READ_ONLY` | 403 | A view-only impersonation session tried to change something |
-| `IMPERSONATION_OWN_ACCOUNT` | 403 | An impersonation session called an operation on the account itself (sessions, passkeys, password, email verification, profile, preferences, notifications, devices) |
-| `PASSKEY_CHALLENGE_EXPIRED` | 400 | WebAuthn challenge expired or already used |
-| `PASSKEY_VERIFICATION_FAILED` | 400 | Passkey registration response rejected |
-| `PASSKEY_AUTHENTICATION_FAILED` | 401 | Passkey sign-in rejected (unknown credential or bad signature — deliberately one code) |
-| `PASSKEY_NOT_FOUND` | 404 | Passkey missing or owned by another user |
-| `PASSKEY_LAST_AUTH_METHOD` | 400 | Removing the passkey would leave no sign-in method |
+| Code                            | HTTP | Raised when                                                                                                                                                                  |
+| ------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`               | 401  | Access token missing, malformed or expired — the client refreshes and retries                                                                                                |
+| `INVALID_CREDENTIALS`           | 401  | Wrong Roviq ID or password, unknown or inactive user, or a correct password with no usable membership in this portal (same response, so it does not confirm the credentials) |
+| `ACCOUNT_LOCKED`                | 401  | Too many failed logins for the Roviq ID                                                                                                                                      |
+| `ACCOUNT_NOT_FOUND`             | 401  | Passkey login succeeded but the user has no active institute membership                                                                                                      |
+| `ACCOUNT_INACTIVE`              | 401  | The user behind a selection/switch token is deleted or not ACTIVE                                                                                                            |
+| `SESSION_EXPIRED`               | 401  | Refresh or institute-selection token invalid, expired, revoked or reused                                                                                                     |
+| `PASSWORD_CHANGED`              | 401  | Refresh token predates a password change — full re-login, no re-auth dialog                                                                                                  |
+| `PASSWORD_CHANGE_REQUIRED`      | 403  | Token carries `mustChangePassword`                                                                                                                                           |
+| `CURRENT_PASSWORD_INCORRECT`    | 401  | Wrong password on `changePassword` or when confirming a passkey registration                                                                                                 |
+| `PASSWORD_UNCHANGED`            | 400  | New password equals the current one                                                                                                                                          |
+| `NO_ACTIVE_MEMBERSHIP`          | 403  | Selected/target membership is missing or not ACTIVE                                                                                                                          |
+| `SESSION_NOT_FOUND`             | 403  | Session to revoke does not belong to the user                                                                                                                                |
+| `IMPERSONATION_ENDED`           | 401  | Impersonation session ended, expired or revoked                                                                                                                              |
+| `IMPERSONATION_READ_ONLY`       | 403  | A view-only impersonation session tried to change something                                                                                                                  |
+| `IMPERSONATION_OWN_ACCOUNT`     | 403  | An impersonation session called an operation on the account itself (sessions, passkeys, password, email verification, profile, preferences, notifications, devices)          |
+| `PASSKEY_CHALLENGE_EXPIRED`     | 400  | WebAuthn challenge expired or already used                                                                                                                                   |
+| `PASSKEY_VERIFICATION_FAILED`   | 400  | Passkey registration response rejected                                                                                                                                       |
+| `PASSKEY_AUTHENTICATION_FAILED` | 401  | Passkey sign-in rejected (unknown credential or bad signature — deliberately one code)                                                                                       |
+| `PASSKEY_NOT_FOUND`             | 404  | Passkey missing or owned by another user                                                                                                                                     |
+| `PASSKEY_LAST_AUTH_METHOD`      | 400  | Removing the passkey would leave no sign-in method                                                                                                                           |
 
 ## Auth Flow (Three-Scope Model)
 
 Three separate login mutations, one per portal:
 
 ### Admin Portal: `adminLogin(username, password)`
+
 1. Verifies credentials
 2. Looks up `platform_memberships` for user
 3. No active membership → `INVALID_CREDENTIALS`, identical to a wrong password. A `LOGIN_FAILED` auth event with `failure_reason = NO_PORTAL_ACCESS` and the attempted `portal` records the real cause
 4. Issues scope=platform access token (5min TTL) + refresh token
 
 ### Reseller Portal: `resellerLogin(username, password)`
+
 1. Verifies credentials
 2. Looks up `reseller_memberships` for user
 3. Checks reseller is active (`is_active = true`, `status = 'active'`). No membership or an inactive reseller → `INVALID_CREDENTIALS`, as above
 4. Issues scope=reseller access token (10min TTL) + refresh token
 
 ### Institute Portal: `instituteLogin(username, password)`
+
 1. Verifies credentials
 2. Looks up active `memberships` (institute-scoped) for user. None → `INVALID_CREDENTIALS`, as above
 3. **Single membership:** issues scope=institute access token (15min TTL) + refresh token
@@ -61,6 +64,7 @@ Three separate login mutations, one per portal:
 5. User calls `selectInstitute(membershipId)` → issues scoped tokens
 
 ### Institute Switching
+
 - `switchInstitute(membershipId, currentRefreshToken)` — institute scope only, refused during impersonation. `currentRefreshToken` must be a live refresh token of the caller; that one row is revoked (reason `USER_INITIATED`) and new tokens are issued. No re-auth. Every check runs before the revoke, so a rejected switch leaves the session usable.
 
 ## JWT Structure
@@ -75,6 +79,7 @@ All tokens are `type: 'access'` — no more separate 'platform' type.
 - **Refresh token:** `{ sub, tokenId, membershipId, type: 'refresh' }` — 7d TTL
 
 ### Token Refresh
+
 - Refresh token rotation: each use invalidates the old token and issues a new pair (reason `ROTATION`)
 - Each refresh re-reads the user and the membership named in the token (`membershipId` claim). An inactive user gets `ACCOUNT_INACTIVE`; a missing, inactive or soft-deleted membership, a deleted institute or a suspended reseller gets `SESSION_EXPIRED`. A refresh never moves a session to a different membership. The old token is rotated only after these checks pass, so a rejected refresh does not arm reuse detection.
 - Reason-aware revocation: `refresh_tokens.revoked_reason` records why a row was revoked. Every revocation path tags itself so the reuse-detection cascade can tell a rotation-replay attack from a late client retry. Values:
@@ -111,20 +116,19 @@ A scope guard only proves the token's scope. Which rows the caller may touch is 
 - The test sends a real id of a second institute (for reseller scope: of another reseller, and of an institute the platform owns), asserts the refusal code, and for a mutation reads the foreign row back unchanged and checks that nothing was written in the caller's institute. A filter query answers a foreign id with an empty result and no error, so that it does not confirm the id exists; its test pins the exact rows returned.
 - **Another institute's id answers exactly like an id of no row.** Every listed spec sends its requests through `foreignIdRequests()` (`apps/api-gateway/src/__tests__/foreign-id-requests.ts`), built once with the ids the caller must not see. A request that carries one of them is sent a second time with a fresh UUIDv7 in its place, and the test fails unless the two answers have the same error code, message, path and data, and unless a refused request emitted no event (`requestSameAsMissing` in `@roviq/testing/integration`). When the spec file ends, every operation the registry points at that file must have been compared, or be named in the helper's `notCompared` with a reason. The coverage spec fails for a listed spec that does not use the helper.
 
-
 ### Own-account operations run as the person
 
 An operation on the caller's own account runs under `withUser(db, user, access, fn)` in every scope. The wrapper switches to `roviq_user` and sets `app.current_user_id` from the verified token, so PostgreSQL returns and changes only that person's rows, whatever id the query names.
 
-| Table | `roviq_user` may |
-| -- | -- |
-| `users` | read the own row; update language, form help mode, password fields and e-mail verification |
-| `user_profiles` | read the own row; update nationality, religion and mother tongue |
-| `phone_numbers` | read own numbers; add one; change the number of one |
-| `auth_providers` | read, add and soft-delete own passkeys |
-| `refresh_tokens` | read own sessions; revoke them |
-| `group_memberships` | read own rows |
-| `notifications` | read own platform-scope rows; mark read and archive |
+| Table               | `roviq_user` may                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `users`             | read the own row; update language, form help mode, password fields and e-mail verification |
+| `user_profiles`     | read the own row; update nationality, religion and mother tongue                           |
+| `phone_numbers`     | read own numbers; add one; change the number of one                                        |
+| `auth_providers`    | read, add and soft-delete own passkeys                                                     |
+| `refresh_tokens`    | read own sessions; revoke them                                                             |
+| `group_memberships` | read own rows                                                                              |
+| `notifications`     | read own platform-scope rows; mark read and archive                                        |
 
 - The role holds nothing else: no membership, institute, role or student table. A new own-account query that needs more gets a grant and a policy in a migration, and a line in `signed-in-user-rls.integration.spec.ts`.
 - A repository method that runs this way takes the `SignedInUser` as its first parameter, and the resolver passes `@CurrentUser()` through the service. There is no synthetic context for it.
@@ -137,9 +141,9 @@ An account's sessions, devices, passkeys, password, email verification, profile 
 
 - **`withUser` applies it to every call.** The third argument states what an impersonation session may do there:
 
-| `access` | For the person | For an impersonation session |
-| -- | -- | -- |
-| `'PERSON_ONLY'` | runs | refused before any statement |
+| `access`                  | For the person         | For an impersonation session                                |
+| ------------------------- | ---------------------- | ----------------------------------------------------------- |
+| `'PERSON_ONLY'`           | runs                   | refused before any statement                                |
 | `'IMPERSONATOR_MAY_READ'` | runs, reads and writes | runs in a read-only transaction: PostgreSQL refuses a write |
 
 - **An operation that does anything before it reaches `withUser`** (a Redis counter, a challenge, a lookup under the platform role) calls `assertOwnSession(user)` first: `logout`, `revokeAllOtherSessions`, `changePassword`, `verifyPasskeyRegistration`, the email verification mutations, and the notification and device-token writes, which run under the institute and reseller roles.
@@ -157,6 +161,7 @@ The institute portal reads and edits its own institute through `OwnInstituteRepo
 - The branding, configuration, identifiers and affiliations of an institute are read by `InstituteDetailsRepository` as the caller's own role (`withTenant`, `withReseller`, or `withAdmin` for a platform caller), so row security decides whether the institute is the caller's.
 
 ## Protected Routes
+
 - Backend: `@InstituteScope()` / `@PlatformScope()` / `@ResellerScope()` on resolver classes
 - Frontend: `<ProtectedRoute>` component redirects to `/login` with return URL
 
@@ -257,16 +262,16 @@ An email address typed by someone else does not prove who owns an account: the w
 
 `LoginLockoutService` tracks failed login attempts in Redis using a sliding window and locks the account after a threshold.
 
-| Redis key | TTL | Purpose |
-|---|---|---|
-| `auth:failed-login:<usernameLower>` | `FAILURE_WINDOW_SECONDS` | Failure counter; each new failure rewrites the key and extends the TTL (sliding window). |
-| `auth:locked:<usernameLower>` | `LOCKOUT_DURATION_SECONDS` | Hard lock. While present, every login attempt is rejected before the password is even checked. |
+| Redis key                           | TTL                        | Purpose                                                                                        |
+| ----------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `auth:failed-login:<usernameLower>` | `FAILURE_WINDOW_SECONDS`   | Failure counter; each new failure rewrites the key and extends the TTL (sliding window).       |
+| `auth:locked:<usernameLower>`       | `LOCKOUT_DURATION_SECONDS` | Hard lock. While present, every login attempt is rejected before the password is even checked. |
 
-| Env var | Default | Notes |
-|---|---|---|
-| `MAX_LOGIN_ATTEMPTS` | `5` | Failures inside the window before the lock fires. |
-| `LOCKOUT_DURATION_SECONDS` | `1800` (30 min) | Lock TTL. |
-| `FAILURE_WINDOW_SECONDS` | `900` (15 min) | Sliding-window length for the failure counter. |
+| Env var                    | Default         | Notes                                             |
+| -------------------------- | --------------- | ------------------------------------------------- |
+| `MAX_LOGIN_ATTEMPTS`       | `5`             | Failures inside the window before the lock fires. |
+| `LOCKOUT_DURATION_SECONDS` | `1800` (30 min) | Lock TTL.                                         |
+| `FAILURE_WINDOW_SECONDS`   | `900` (15 min)  | Sliding-window length for the failure counter.    |
 
 Behaviour:
 
@@ -295,20 +300,21 @@ Two things bound what one client can ask of the API gateway: a count of requests
 - **Who is counted.** The client address (`req.ip`, see "Client address" below) and, when the request carries a valid access token, the user. A WebSocket connection has no address of its own, so a subscription counts against the user only.
 - **Buckets** (`rate-limit.buckets.ts`), each per minute:
 
-| Bucket | Limit | Applies to |
-|---|---|---|
-| `general` | 3000 per address | every call |
-| `user` | 600 per user | every call with a valid access token |
-| `signIn` | 60 | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, `switchInstitute` |
-| `refresh` | 120 | `refreshToken` |
-| `password` | 10 | `changePassword` |
-| `oneTimeCode` | 10 | `requestEmailVerification`, `verifyEmail`, `adminVerifyImpersonationOtp`, `resellerVerifyImpersonationOtp` |
-| `passkey` | 30 | the four passkey challenge and verification operations |
-| `impersonation` | 20 | `adminStartImpersonation`, `resellerStartImpersonation`, `impersonateUser`, `exchangeImpersonationCode` |
-| `publicLookup` | 30 | `verifyTC` |
-| `webhook` | 600 | every route under `/api/webhooks/` |
+| Bucket          | Limit            | Applies to                                                                                                 |
+| --------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `general`       | 3000 per address | every call                                                                                                 |
+| `user`          | 600 per user     | every call with a valid access token                                                                       |
+| `signIn`        | 60               | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, `switchInstitute`                      |
+| `refresh`       | 120              | `refreshToken`                                                                                             |
+| `password`      | 10               | `changePassword`                                                                                           |
+| `oneTimeCode`   | 10               | `requestEmailVerification`, `verifyEmail`, `adminVerifyImpersonationOtp`, `resellerVerifyImpersonationOtp` |
+| `passkey`       | 30               | the four passkey challenge and verification operations                                                     |
+| `impersonation` | 20               | `adminStartImpersonation`, `resellerStartImpersonation`, `impersonateUser`, `exchangeImpersonationCode`    |
+| `publicLookup`  | 30               | `verifyTC`                                                                                                 |
+| `webhook`       | 600              | every route under `/api/webhooks/`                                                                         |
 
-  A named bucket is counted for the address and, when signed in, for the user as well, each against the same limit. A handler joins a bucket with `@RateLimit('<bucket>')`; a new sign-in, password, code or impersonation operation needs the decorator.
+A named bucket is counted for the address and, when signed in, for the user as well, each against the same limit. A handler joins a bucket with `@RateLimit('<bucket>')`; a new sign-in, password, code or impersonation operation needs the decorator.
+
 - **Why these numbers.** A whole institute office reaches the API from one address, so the address limits are loose and the user limit does the work. Measured on the dev app: loading the institute dashboard sends 14 root fields, so 600 a minute is about 40 dashboard loads a minute for one person. A sign-in is one call, or two with the institute choice; 60 a minute for one address is thirty people signing in within the same minute, which covers the start of a working day in one office.
 - **Left out:** the health routes (`@NoRateLimit()`), which must keep answering a probe and reuse their answer for 5 seconds.
 - **When Redis cannot be reached** the call goes through and a warning is logged. The limit protects the service and must not be what stops it.
@@ -318,11 +324,11 @@ Two things bound what one client can ask of the API gateway: a count of requests
 
 A validation rule (`apps/api-gateway/src/common/query-limits/query-limits.ts`) refuses an operation before any resolver runs when it is over a limit, and the message names the limit ("Query is 13 levels deep; the limit is 12").
 
-| Limit | Default | Variable | Largest the web app sends |
-|---|---|---|---|
-| Depth (a root field is 1) | 12 | `GRAPHQL_MAX_DEPTH` | 6 |
-| Fields in the operation, fragments expanded | 400 | `GRAPHQL_MAX_FIELDS` | 106 |
-| Root fields, aliases counted | 10 | `GRAPHQL_MAX_ROOT_FIELDS` | 2 |
+| Limit                                       | Default | Variable                  | Largest the web app sends |
+| ------------------------------------------- | ------- | ------------------------- | ------------------------- |
+| Depth (a root field is 1)                   | 12      | `GRAPHQL_MAX_DEPTH`       | 6                         |
+| Fields in the operation, fragments expanded | 400     | `GRAPHQL_MAX_FIELDS`      | 106                       |
+| Root fields, aliases counted                | 10      | `GRAPHQL_MAX_ROOT_FIELDS` | 2                         |
 
 The last column was measured over the 381 operations in `apps/web` and `libs/frontend` and the 611 in the e2e suites (largest there: depth 5, 29 fields, 1 root field). An operation that only introspects is not measured: introspection is off in production, and the schema download in development is deeper than any operation of the app. In production the server also leaves "Did you mean …?" out of its validation messages (`hideSchemaDetailsFromClientErrors`).
 
@@ -336,12 +342,12 @@ The last column was measured over the 381 operations in `apps/web` and `libs/fro
 
 The flat impersonation resolver is gone. Each scope owns its own mutations and the only resolver kept on `auth/impersonation.resolver.ts` is the unauthenticated code-exchange endpoint.
 
-| Scope | Start | Verify OTP | End |
-|---|---|---|---|
-| platform | `adminStartImpersonation` | `adminVerifyImpersonationOtp` | `adminEndImpersonation` |
-| reseller | `resellerStartImpersonation` | `resellerVerifyImpersonationOtp` | `resellerEndImpersonation` |
-| institute | `impersonateUser` | _n/a (no OTP gate)_ | `endImpersonation` |
-| _(unauthenticated)_ | `exchangeImpersonationCode` | — | — |
+| Scope               | Start                        | Verify OTP                       | End                        |
+| ------------------- | ---------------------------- | -------------------------------- | -------------------------- |
+| platform            | `adminStartImpersonation`    | `adminVerifyImpersonationOtp`    | `adminEndImpersonation`    |
+| reseller            | `resellerStartImpersonation` | `resellerVerifyImpersonationOtp` | `resellerEndImpersonation` |
+| institute           | `impersonateUser`            | _n/a (no OTP gate)_              | `endImpersonation`         |
+| _(unauthenticated)_ | `exchangeImpersonationCode`  | —                                | —                          |
 
 Update any tooling, sequence diagrams, or audit-log filters that referred to the old flat names.
 
@@ -359,11 +365,11 @@ The person must then hold an active membership in that institute and an active a
 
 A new `institutes.require_impersonation_consent BOOLEAN NOT NULL DEFAULT false` column drives the OTP gate together with the impersonator's scope:
 
-| Impersonator scope | OTP required? |
-|---|---|
-| Reseller | Always |
-| Platform | Only when target institute has `require_impersonation_consent = true` |
-| Institute (intra-institute) | Never (CASL ability + role hierarchy still apply) |
+| Impersonator scope          | OTP required?                                                         |
+| --------------------------- | --------------------------------------------------------------------- |
+| Reseller                    | Always                                                                |
+| Platform                    | Only when target institute has `require_impersonation_consent = true` |
+| Institute (intra-institute) | Never (CASL ability + role hierarchy still apply)                     |
 
 Flow when the OTP gate fires:
 
@@ -397,13 +403,13 @@ Flow when the OTP gate fires:
 
 `adminEndImpersonation`, `resellerEndImpersonation` and `endImpersonation` all call `ImpersonationService.endImpersonation(sessionId, actor)`:
 
-| Caller | Result |
-|---|---|
-| The impersonator, or the impersonated user (from the impersonation token) | `ended_reason = 'manual'` |
-| A platform user with `impersonate User` | `revoked` — any session |
-| A reseller user with `impersonate User` | `revoked` — sessions started by their own reseller team |
-| An institute user with `impersonate User` | `revoked` — sessions into their own institute |
-| Anyone else, or an impersonation token for a different session | `FORBIDDEN` |
+| Caller                                                                    | Result                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------- |
+| The impersonator, or the impersonated user (from the impersonation token) | `ended_reason = 'manual'`                               |
+| A platform user with `impersonate User`                                   | `revoked` — any session                                 |
+| A reseller user with `impersonate User`                                   | `revoked` — sessions started by their own reseller team |
+| An institute user with `impersonate User`                                 | `revoked` — sessions into their own institute           |
+| Anyone else, or an impersonation token for a different session            | `FORBIDDEN`                                             |
 
 Either way the next request with that impersonation token fails with `IMPERSONATION_ENDED`.
 
@@ -426,9 +432,9 @@ Because `APP_GUARD` runs BEFORE the per-resolver `GqlAuthGuard` has populated `r
 
 Read models over `impersonation_sessions` surface sessions for review and termination:
 
-| Query | Scope | Returns |
-|---|---|---|
-| `adminImpersonationSessions(activeOnly, sessionId, first)` | platform | All sessions across scopes (newest first) |
+| Query                                                         | Scope    | Returns                                     |
+| ------------------------------------------------------------- | -------- | ------------------------------------------- |
+| `adminImpersonationSessions(activeOnly, sessionId, first)`    | platform | All sessions across scopes (newest first)   |
 | `resellerImpersonationSessions(activeOnly, sessionId, first)` | reseller | Sessions started by the reseller's own team |
 
 Both return `ImpersonationSessionModel` — the row plus resolved display names (impersonator, target user, OTP verifier) and the target institute name, with a derived `status` of `ACTIVE` / `ENDED` / `EXPIRED` (from `endedAt` then `expiresAt`). RLS on `impersonation_sessions` grants resellers full read, so `listSessions` enforces the team scope explicitly by filtering impersonators to the reseller's `reseller_memberships`.
@@ -450,35 +456,35 @@ E2E fixtures live in `libs/database/src/seed/e2e/impersonation.ts` (one active +
 
 `AuthEventService.emit()` writes one `auth_events` row per auth lifecycle step, straight to PostgreSQL under `withAdmin` (no NATS, so a NATS outage never drops a failed-login record). Calls are fire-and-forget: a failed insert is logged and never fails the login. `auth_events` is separate from `audit_logs` by design. Platform admins read it through `adminAuthEvents`.
 
-| `event_type` | Emitted by | Columns and `metadata` |
-| --- | --- | --- |
-| `LOGIN_SUCCESS` | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, passkey sign-in (each also sends the new-login notification) | `portal`, `scope` (always equal), `tenant_id` or `reseller_id`, `membership_id`, `auth_method` (`password` / `passkey`), ip, user agent |
-| `LOGIN_FAILED` | every refused sign-in attempt | `portal`, `auth_method`, `failure_reason`; `scope`, `tenant_id`, `reseller_id` are always NULL; `user_id` is set when an account matched, otherwise `metadata.username_lower` |
-| `LOGOUT` | `logout` | `scope`, `tenant_id` or `reseller_id`, `membership_id` |
-| `TOKEN_REFRESH` | `refreshToken` | `scope`, `tenant_id` or `reseller_id`, `membership_id`, ip |
-| `INSTITUTE_SWITCH` | `switchInstitute` | `scope='institute'`, `membership_id` (the target), `metadata: { from_tenant_id, to_tenant_id }` |
-| `IMPERSONATION_START` | `exchangeImpersonationCode` | `user_id` and `scope` are the impersonator's, `tenant_id` the target institute, `metadata: { target_user_id, target_tenant_id, session_id }` |
-| `IMPERSONATION_END` | `endImpersonation` (all scopes), reseller suspension, expiry sweep | `user_id` and `scope` are the actor's (the impersonator's on expiry), `metadata: { session_id, ended_reason }` (`manual` / `revoked` / `expired`) |
-| `PASSWORD_CHANGE` | `changePassword` | always followed by `ALL_SESSIONS_REVOKED` |
-| `ALL_SESSIONS_REVOKED` | `changePassword`, `revokeAllOtherSessions`, refresh-token reuse, reseller suspension | `metadata.reason`: `password_change`, `user_initiated`, `token_reuse`, `reseller_suspended` |
-| `ACCOUNT_LOCKED` | `LoginLockoutService`, on the attempt that reaches the threshold | `portal`, `failure_reason = TOO_MANY_ATTEMPTS`, `metadata: { username_lower, attempts, lockout_seconds }` |
-| `PASSKEY_REGISTER` | passkey registration | `metadata: { passkey_id, device_type, backed_up, aaguid }` |
+| `event_type`           | Emitted by                                                                                                                       | Columns and `metadata`                                                                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LOGIN_SUCCESS`        | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, passkey sign-in (each also sends the new-login notification) | `portal`, `scope` (always equal), `tenant_id` or `reseller_id`, `membership_id`, `auth_method` (`password` / `passkey`), ip, user agent                                       |
+| `LOGIN_FAILED`         | every refused sign-in attempt                                                                                                    | `portal`, `auth_method`, `failure_reason`; `scope`, `tenant_id`, `reseller_id` are always NULL; `user_id` is set when an account matched, otherwise `metadata.username_lower` |
+| `LOGOUT`               | `logout`                                                                                                                         | `scope`, `tenant_id` or `reseller_id`, `membership_id`                                                                                                                        |
+| `TOKEN_REFRESH`        | `refreshToken`                                                                                                                   | `scope`, `tenant_id` or `reseller_id`, `membership_id`, ip                                                                                                                    |
+| `INSTITUTE_SWITCH`     | `switchInstitute`                                                                                                                | `scope='institute'`, `membership_id` (the target), `metadata: { from_tenant_id, to_tenant_id }`                                                                               |
+| `IMPERSONATION_START`  | `exchangeImpersonationCode`                                                                                                      | `user_id` and `scope` are the impersonator's, `tenant_id` the target institute, `metadata: { target_user_id, target_tenant_id, session_id }`                                  |
+| `IMPERSONATION_END`    | `endImpersonation` (all scopes), reseller suspension, expiry sweep                                                               | `user_id` and `scope` are the actor's (the impersonator's on expiry), `metadata: { session_id, ended_reason }` (`manual` / `revoked` / `expired`)                             |
+| `PASSWORD_CHANGE`      | `changePassword`                                                                                                                 | always followed by `ALL_SESSIONS_REVOKED`                                                                                                                                     |
+| `ALL_SESSIONS_REVOKED` | `changePassword`, `revokeAllOtherSessions`, refresh-token reuse, reseller suspension                                             | `metadata.reason`: `password_change`, `user_initiated`, `token_reuse`, `reseller_suspended`                                                                                   |
+| `ACCOUNT_LOCKED`       | `LoginLockoutService`, on the attempt that reaches the threshold                                                                 | `portal`, `failure_reason = TOO_MANY_ATTEMPTS`, `metadata: { username_lower, attempts, lockout_seconds }`                                                                     |
+| `PASSKEY_REGISTER`     | passkey registration                                                                                                             | `metadata: { passkey_id, device_type, backed_up, aaguid }`                                                                                                                    |
 
 - **`membership_id`** is the membership of the session, in the table `scope` names (`memberships`, `reseller_memberships` or `platform_memberships`), so it has no foreign key; it is NULL for events with no session. `user_id` has no foreign key either: the log outlives the user row.
 - **Append-only.** No application role may change or remove a row: `roviq_admin` holds SELECT and INSERT only (policies `auth_events_admin_select`, `auth_events_admin_insert`), and the triggers `auth_events_append_only` and `auth_events_no_truncate` (function `forbid_row_change()`) refuse UPDATE, DELETE and TRUNCATE for every role, the owner included. Removing rows, for example for data erasure, needs the owner to disable the triggers in a migration.
 - **`portal` vs `scope`.** `portal` is the entry point the request came through (`platform` / `reseller` / `institute`), known before any authentication. `scope` is the authority of the session that was granted. A refused attempt has a portal and never a scope; a granted session has both and they are equal. Events with no entry point (token refresh, expiry sweep) have no portal.
 - **`failure_reason`** is an `AuthFailureReason` code from `@roviq/common-types`. It is internal detail: the API answers all of them with the same `INVALID_CREDENTIALS` (or `ACCOUNT_LOCKED`) error.
 
-| `failure_reason` | Meaning |
-| --- | --- |
-| `UNKNOWN_USER` | No account has the submitted username |
-| `INVALID_PASSWORD` | Account exists, wrong password |
-| `ACCOUNT_INACTIVE` | Account exists but is not `ACTIVE` |
-| `ACCOUNT_LOCKED` | Attempt made while the username was locked out |
-| `NO_PORTAL_ACCESS` | Credentials valid, no usable membership in that portal |
-| `PASSKEY_UNKNOWN` | Passkey credential is not registered |
-| `PASSKEY_VERIFICATION_FAILED` | Registered passkey, signed response failed verification |
-| `TOO_MANY_ATTEMPTS` | On `ACCOUNT_LOCKED`: the attempt that reached the lockout threshold |
+| `failure_reason`              | Meaning                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `UNKNOWN_USER`                | No account has the submitted username                               |
+| `INVALID_PASSWORD`            | Account exists, wrong password                                      |
+| `ACCOUNT_INACTIVE`            | Account exists but is not `ACTIVE`                                  |
+| `ACCOUNT_LOCKED`              | Attempt made while the username was locked out                      |
+| `NO_PORTAL_ACCESS`            | Credentials valid, no usable membership in that portal              |
+| `PASSKEY_UNKNOWN`             | Passkey credential is not registered                                |
+| `PASSKEY_VERIFICATION_FAILED` | Registered passkey, signed response failed verification             |
+| `TOO_MANY_ATTEMPTS`           | On `ACCOUNT_LOCKED`: the attempt that reached the lockout threshold |
 
 - Database guards on `auth_events`: `chk_auth_events_event_type`, `chk_auth_events_portal`, `chk_auth_events_scope` and `chk_auth_events_failure_reason` restrict the value sets; `chk_auth_events_login_portal` requires a portal on `LOGIN_SUCCESS` / `LOGIN_FAILED` / `ACCOUNT_LOCKED`; `chk_auth_events_login_success_scope` requires `scope = portal`; `chk_auth_events_refused_attempt` requires a failure reason and forbids scope, tenant and reseller on refused attempts.
 - Expiry: `ImpersonationExpirySweeper` runs `ImpersonationService.expireOverdueSessions()` every minute. It sets `ended_at = expires_at`, `ended_reason = 'expired'` on sessions past `expires_at` and writes `IMPERSONATION_END` with the impersonator as `user_id`. The claiming `UPDATE … RETURNING` is atomic, so several gateway replicas record each session once. Such a session still lists as `EXPIRED`, not `ENDED`.
@@ -513,36 +519,36 @@ A staff member or guardian the institute creates gets a new account and is sent 
 
 A mobile number is not a person: one parent's number is on several children, numbers are recycled, and front-desk staff type what the form says. So a typed number never identifies an account.
 
-| Rule | Where it is enforced |
-| -- | -- |
-| Creating a student, a staff member or a bulk-import row always creates a new user. Nothing is looked up by number. | `StudentService.create`, `StaffService.create`, `bulk-student-import.activities.ts` |
+| Rule                                                                                                                                                                                                                                                                                                                       | Where it is enforced                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating a student, a staff member or a bulk-import row always creates a new user. Nothing is looked up by number.                                                                                                                                                                                                         | `StudentService.create`, `StaffService.create`, `bulk-student-import.activities.ts`                                                                                                                                                                                                                                 |
 | A guardian is matched by number by the admission workflow only, among the **active guardians of the same institute** (a sibling's parent), only on a number that staff recorded (not one the guardian typed into their own profile), and only when exactly one guardian has it. In every other case a new user is created. | `findActiveGuardianByPhone` in `auth/tenant-user-profile.ts`, used by the admission `linkGuardians` activity. `createGuardian` and `createStudent` with a new guardian always create one (`createGuardianAccount`); staff link a sibling with `linkGuardianToStudent` or the `guardianProfileId` of `createStudent` |
-| The typed number is stored as unverified contact data and may repeat across users. Only a verified number has one owner, and a number a user changes on their own profile becomes unverified. | Partial unique index `phone_numbers_country_code_number_key` (`WHERE is_verified = true AND deleted_at IS NULL`) |
-| Each institute keeps its own copy of a person's name, demographics and picture. Another institute of the same person cannot read or change it. | `tenant_user_profiles` (tenant RLS, unique on `tenant_id, user_id`), written by `ensureTenantUserProfile` / `updateTenantUserProfile` inside `withTenant` |
-| `user_profiles` is the account-level name and picture. Institute code creates it with the user and never changes it afterwards; only the user does (`updateMyProfile`, `setMyProfilePhoto`). The platform and reseller portals read it. | `IdentityService.ensureUserProfile` (insert only); `roviq_app` has no write policy on the table |
-| A membership created through `IdentityService` gets the institute copy from the account name. | `IdentityService.createMembership`, `IdentityService.createFirstAdminMembership` |
-| `users.origin_tenant_id` names the institute whose staff created an account. It is empty for an account the platform or a reseller created, it never changes, and no institute or reseller role can read or write it. | Every institute path passes `originTenantId` to `IdentityService.createUser` (student, staff, guardian, bulk import, the admission workflow, bots); trigger `users_keep_origin_tenant`; column grants on `users` |
-| The institute role adds a membership only for an account its own institute created, or for a person who is already an active member there (a second role). Any other insert is refused by PostgreSQL. A membership never moves to another user or institute. | Triggers `memberships_guard_user` and `memberships_keep_user_and_tenant` |
-| An institute's first admin is an account the platform or a reseller created. Its membership is written as the platform role, and only when the institute's `first_admin_user_id` is that user. | `IdentityService.createFirstAdminMembership`, called by the institute setup |
-| An institute reads the account tables (`users`, `phone_numbers`, `user_profiles`, the person's addresses and documents, and user-level files) only for a person with a membership there that is not deleted. After a membership is deleted the institute keeps its own copy and nothing else. | The `*_app_select` policies of those tables and `filePolicies` (`AND m.deleted_at IS NULL`) |
+| The typed number is stored as unverified contact data and may repeat across users. Only a verified number has one owner, and a number a user changes on their own profile becomes unverified.                                                                                                                              | Partial unique index `phone_numbers_country_code_number_key` (`WHERE is_verified = true AND deleted_at IS NULL`)                                                                                                                                                                                                    |
+| Each institute keeps its own copy of a person's name, demographics and picture. Another institute of the same person cannot read or change it.                                                                                                                                                                             | `tenant_user_profiles` (tenant RLS, unique on `tenant_id, user_id`), written by `ensureTenantUserProfile` / `updateTenantUserProfile` inside `withTenant`                                                                                                                                                           |
+| `user_profiles` is the account-level name and picture. Institute code creates it with the user and never changes it afterwards; only the user does (`updateMyProfile`, `setMyProfilePhoto`). The platform and reseller portals read it.                                                                                    | `IdentityService.ensureUserProfile` (insert only); `roviq_app` has no write policy on the table                                                                                                                                                                                                                     |
+| A membership created through `IdentityService` gets the institute copy from the account name.                                                                                                                                                                                                                              | `IdentityService.createMembership`, `IdentityService.createFirstAdminMembership`                                                                                                                                                                                                                                    |
+| `users.origin_tenant_id` names the institute whose staff created an account. It is empty for an account the platform or a reseller created, it never changes, and no institute or reseller role can read or write it.                                                                                                      | Every institute path passes `originTenantId` to `IdentityService.createUser` (student, staff, guardian, bulk import, the admission workflow, bots); trigger `users_keep_origin_tenant`; column grants on `users`                                                                                                    |
+| The institute role adds a membership only for an account its own institute created, or for a person who is already an active member there (a second role). Any other insert is refused by PostgreSQL. A membership never moves to another user or institute.                                                               | Triggers `memberships_guard_user` and `memberships_keep_user_and_tenant`                                                                                                                                                                                                                                            |
+| An institute's first admin is an account the platform or a reseller created. Its membership is written as the platform role, and only when the institute's `first_admin_user_id` is that user.                                                                                                                             | `IdentityService.createFirstAdminMembership`, called by the institute setup                                                                                                                                                                                                                                         |
+| An institute reads the account tables (`users`, `phone_numbers`, `user_profiles`, the person's addresses and documents, and user-level files) only for a person with a membership there that is not deleted. After a membership is deleted the institute keeps its own copy and nothing else.                              | The `*_app_select` policies of those tables and `filePolicies` (`AND m.deleted_at IS NULL`)                                                                                                                                                                                                                         |
 
 ### Leaving an institute (ROV-382)
 
 A membership ends when the last profile that uses it is deleted, and comes back when a profile is restored.
 
-| Rule | Where it is enforced |
-| -- | -- |
-| Deleting a student, a staff member or a guardian also soft-deletes the membership the profile uses, in the same transaction, unless another live profile (student, staff, guardian or bot) uses the same membership. A member with no profile at all is never touched. | `decideMembershipEnd` and `endMembership` in `auth/membership-lifecycle.ts`, called by the three `softDelete` repository methods |
-| Restoring a profile restores the same membership row, so attendance, marks, leave and timetable rows that refer to it still do. | `restoreMembership`, called by the three `restore` repository methods |
-| A caller cannot delete a profile that would end their own membership (`CANNOT_REMOVE_OWN_MEMBERSHIP`). | `decideMembershipEnd`; CHECK `chk_membership_not_ended_by_self` (`deleted_by <> user_id`) |
-| Removing or bringing back a member whose role allows `manage all` needs a caller whose own live, active membership of the institute allows it too (`FULL_CONTROL_REQUIRED`); the whole delete or restore is refused and nothing is written. `delete` or `restore` on Student, Staff or Guardian alone does not decide who runs the institute. | `decideMembershipEnd` and `decideMembershipRestore`, which read the caller's role inside the transaction |
-| A restore brings a membership back only when it ended with a profile: one of its profiles carries the same `deleted_at`, written in the same transaction. A membership the platform ended, or a revoked one, stays as it is; the profile is restored without it. | `endMembership` (`at`), `decideMembershipRestore` |
-| An institute keeps at least one active member whose role allows `manage all` (`LAST_ADMIN_CANNOT_BE_REMOVED`). The platform role is exempt: it closes institutes. | `decideMembershipEnd`; trigger `memberships_keep_full_control_member`, which also covers a status change |
-| The refresh tokens opened with a membership are revoked (reason `ADMIN_REVOKED`) when it is deleted or stops being `ACTIVE`, whatever code changed it. A new session for it is refused. | Trigger `memberships_revoke_sessions`; `guard_refresh_token` |
-| An access token issued before the membership ended carries no ability: every operation behind `@CheckAbility` answers `FORBIDDEN` until the token expires. | `AbilityFactory.createForUser` |
-| The institute then reads nothing about the person from the account tables. The Deleted lists and the records that name a member (attendance, leave) read the institute's own copy. | The `*_app_select` policies above; `listDeleted` joins `tenant_user_profiles`; the name lookups in the attendance and leave repositories read `memberships` including ended rows |
-| A person who was removed returns by restore from the Deleted list: the same profile and the same membership. A membership has at most one profile of each kind, deleted ones included, so a second record of that kind for the same membership is refused by PostgreSQL. | Unique `membership_id` on `student_profiles`, `staff_profiles`, `guardian_profiles` and `bot_profiles` |
-| Every membership of an institute is inserted in one place. When the user held that role there before and the membership ended, the same row comes back (live, `ACTIVE`) instead of a second one, so the unique rule on (user, institute, role) holds and history keeps pointing at it. | `insertOrRestoreMembership` in `auth/membership-lifecycle.ts`, used by `IdentityService`, the student, staff, guardian and bot repositories and the admission workflow; `membership-insert-single-place.spec.ts` |
+| Rule                                                                                                                                                                                                                                                                                                                                          | Where it is enforced                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deleting a student, a staff member or a guardian also soft-deletes the membership the profile uses, in the same transaction, unless another live profile (student, staff, guardian or bot) uses the same membership. A member with no profile at all is never touched.                                                                        | `decideMembershipEnd` and `endMembership` in `auth/membership-lifecycle.ts`, called by the three `softDelete` repository methods                                                                                 |
+| Restoring a profile restores the same membership row, so attendance, marks, leave and timetable rows that refer to it still do.                                                                                                                                                                                                               | `restoreMembership`, called by the three `restore` repository methods                                                                                                                                            |
+| A caller cannot delete a profile that would end their own membership (`CANNOT_REMOVE_OWN_MEMBERSHIP`).                                                                                                                                                                                                                                        | `decideMembershipEnd`; CHECK `chk_membership_not_ended_by_self` (`deleted_by <> user_id`)                                                                                                                        |
+| Removing or bringing back a member whose role allows `manage all` needs a caller whose own live, active membership of the institute allows it too (`FULL_CONTROL_REQUIRED`); the whole delete or restore is refused and nothing is written. `delete` or `restore` on Student, Staff or Guardian alone does not decide who runs the institute. | `decideMembershipEnd` and `decideMembershipRestore`, which read the caller's role inside the transaction                                                                                                         |
+| A restore brings a membership back only when it ended with a profile: one of its profiles carries the same `deleted_at`, written in the same transaction. A membership the platform ended, or a revoked one, stays as it is; the profile is restored without it.                                                                              | `endMembership` (`at`), `decideMembershipRestore`                                                                                                                                                                |
+| An institute keeps at least one active member whose role allows `manage all` (`LAST_ADMIN_CANNOT_BE_REMOVED`). The platform role is exempt: it closes institutes.                                                                                                                                                                             | `decideMembershipEnd`; trigger `memberships_keep_full_control_member`, which also covers a status change                                                                                                         |
+| The refresh tokens opened with a membership are revoked (reason `ADMIN_REVOKED`) when it is deleted or stops being `ACTIVE`, whatever code changed it. A new session for it is refused.                                                                                                                                                       | Trigger `memberships_revoke_sessions`; `guard_refresh_token`                                                                                                                                                     |
+| An access token issued before the membership ended carries no ability: every operation behind `@CheckAbility` answers `FORBIDDEN` until the token expires.                                                                                                                                                                                    | `AbilityFactory.createForUser`                                                                                                                                                                                   |
+| The institute then reads nothing about the person from the account tables. The Deleted lists and the records that name a member (attendance, leave) read the institute's own copy.                                                                                                                                                            | The `*_app_select` policies above; `listDeleted` joins `tenant_user_profiles`; the name lookups in the attendance and leave repositories read `memberships` including ended rows                                 |
+| A person who was removed returns by restore from the Deleted list: the same profile and the same membership. A membership has at most one profile of each kind, deleted ones included, so a second record of that kind for the same membership is refused by PostgreSQL.                                                                      | Unique `membership_id` on `student_profiles`, `staff_profiles`, `guardian_profiles` and `bot_profiles`                                                                                                           |
+| Every membership of an institute is inserted in one place. When the user held that role there before and the membership ended, the same row comes back (live, `ACTIVE`) instead of a second one, so the unique rule on (user, institute, role) holds and history keeps pointing at it.                                                        | `insertOrRestoreMembership` in `auth/membership-lifecycle.ts`, used by `IdentityService`, the student, staff, guardian and bot repositories and the admission workflow; `membership-insert-single-place.spec.ts` |
 
 A person with two roles in one institute has two memberships; each ends with its own last profile.
 
@@ -555,14 +561,14 @@ one of their live, active membership at that moment, not the one their token nam
 both memberships and both roles until it commits, so a role lowered, edited or deleted at the same
 moment is seen as it is then.
 
-| Rule | Refusal |
-| -- | -- |
-| The caller holds `create Staff` (adding) or `update Staff` (changing) | `FORBIDDEN` |
-| The role is a live role of the caller's institute, and not the one its bots hold (`is_system`) | `ROLE_NOT_FOUND` |
-| A default role ranks strictly below the caller's own (`INSTITUTE_ROLE_RANK`), and is never `student` or `parent`. A custom role is given only by a caller with full control, and is ranked by its abilities, never by the name it carries | `ROLE_NOT_ASSIGNABLE` |
-| When changing, the member's role now follows the same rule, and a role with full control is never taken away | `MEMBER_ROLE_PROTECTED` |
-| Nobody changes their own role | `CANNOT_CHANGE_OWN_ROLE` |
-| One membership per person, institute and role, ended ones included | `MEMBER_ALREADY_HAS_ROLE` |
+| Rule                                                                                                                                                                                                                                      | Refusal                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| The caller holds `create Staff` (adding) or `update Staff` (changing)                                                                                                                                                                     | `FORBIDDEN`               |
+| The role is a live role of the caller's institute, and not the one its bots hold (`is_system`)                                                                                                                                            | `ROLE_NOT_FOUND`          |
+| A default role ranks strictly below the caller's own (`INSTITUTE_ROLE_RANK`), and is never `student` or `parent`. A custom role is given only by a caller with full control, and is ranked by its abilities, never by the name it carries | `ROLE_NOT_ASSIGNABLE`     |
+| When changing, the member's role now follows the same rule, and a role with full control is never taken away                                                                                                                              | `MEMBER_ROLE_PROTECTED`   |
+| Nobody changes their own role                                                                                                                                                                                                             | `CANNOT_CHANGE_OWN_ROLE`  |
+| One membership per person, institute and role, ended ones included                                                                                                                                                                        | `MEMBER_ALREADY_HAS_ROLE` |
 
 `assignableStaffRoles` answers with the roles the caller may give, and with a `staffProfileId` none
 when the caller may not change that member; the screens show only what it returns. A changed role
@@ -578,6 +584,7 @@ Until a person can claim an account by OTP, a person in two institutes has two l
 ## CASL Authorization
 
 ### Backend
+
 - `AbilityFactory` creates abilities per request from `Membership.abilities` + `Role.abilities`
 - `@CheckAbility({ action, subject })` decorator + `AbilityGuard` for resolver-level checks
 - `@CurrentAbility()` param decorator for imperative checks in resolver body
@@ -618,6 +625,7 @@ The default `parent` role reads attendance only for linked children: `{ studentP
 `attendanceSections(academicYearId)` returns the sections the server permits. The attendance and report pages build their standard and section selectors from this list. They preselect the only permitted section, discard URL values the list does not contain, and send no section-scoped request until the list loads. `attendanceCountsForDate` returns `sessionCount`, `studentCount` and per-status mark counts. When a section has several periods, each session counts as a separate mark.
 
 ### Frontend
+
 - `AbilityProvider` hydrates CASL ability from login response
 - `<Can I="create" a="Student">` for conditional rendering
 - `useAbility()` hook for imperative checks
@@ -625,14 +633,14 @@ The default `parent` role reads attendance only for linked children: `{ studentP
 
 ### Default Roles
 
-| Scope | Role | Abilities |
-|-------|------|-----------|
-| platform | platform_admin | manage all |
-| platform | platform_support | read all + impersonate (view-only sessions) |
-| reseller | reseller_full_admin | manage institutes, manage team, impersonate |
-| reseller | reseller_support_admin | everything `reseller_viewer` has, read users, impersonate (view-only sessions), manage team members up to its own role |
-| reseller | reseller_viewer | read institutes, institute groups, institute statistics, the billing dashboard, subscriptions and invoices |
-| institute | 22 default roles | `DEFAULT_ROLE_ABILITIES` in `libs/shared/common-types/src/lib/common-types.ts`; the rules that bound them are below |
+| Scope     | Role                   | Abilities                                                                                                              |
+| --------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| platform  | platform_admin         | manage all                                                                                                             |
+| platform  | platform_support       | read all + impersonate (view-only sessions)                                                                            |
+| reseller  | reseller_full_admin    | manage institutes, manage team, impersonate                                                                            |
+| reseller  | reseller_support_admin | everything `reseller_viewer` has, read users, impersonate (view-only sessions), manage team members up to its own role |
+| reseller  | reseller_viewer        | read institutes, institute groups, institute statistics, the billing dashboard, subscriptions and invoices             |
+| institute | 22 default roles       | `DEFAULT_ROLE_ABILITIES` in `libs/shared/common-types/src/lib/common-types.ts`; the rules that bound them are below    |
 
 Default institute roles:
 

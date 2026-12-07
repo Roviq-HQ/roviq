@@ -116,14 +116,12 @@ describe('resolveAuthErrorMessage', () => {
 });
 
 describe('isRefreshRefused', () => {
-  it.each([
-    'SESSION_EXPIRED',
-    'UNAUTHENTICATED',
-    'ACCOUNT_INACTIVE',
-    'PASSWORD_CHANGED',
-  ])('is true when the server refused the refresh with %s', (code) => {
-    expect(isRefreshRefused(new AuthRequestError('refused', code))).toBe(true);
-  });
+  it.each(['SESSION_EXPIRED', 'UNAUTHENTICATED', 'ACCOUNT_INACTIVE', 'PASSWORD_CHANGED'])(
+    'is true when the server refused the refresh with %s',
+    (code) => {
+      expect(isRefreshRefused(new AuthRequestError('refused', code))).toBe(true);
+    },
+  );
 
   it('is false when the refresh could not be made', () => {
     expect(isRefreshRefused(new TypeError('Failed to fetch'))).toBe(false);

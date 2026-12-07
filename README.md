@@ -50,11 +50,11 @@ read it, run it and change it.
 
 ## What is in it
 
-| For | Roviq gives them |
-|-----|------------------|
-| **Institutes** | Admissions, student and staff records, guardians, daily attendance, leave and holidays, timetables with substitutions, exams and report cards, transfer and other certificates, roles and permissions, notifications, an audit log |
-| **Resellers** | A portal to create and support their institutes, with plans, subscriptions and invoices (Enterprise) and their own team |
-| **Platform operators** | A portal for institutes and resellers, system health, audit and supervised support access |
+| For                    | Roviq gives them                                                                                                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Institutes**         | Admissions, student and staff records, guardians, daily attendance, leave and holidays, timetables with substitutions, exams and report cards, transfer and other certificates, roles and permissions, notifications, an audit log |
+| **Resellers**          | A portal to create and support their institutes, with plans, subscriptions and invoices (Enterprise) and their own team                                                                                                            |
+| **Platform operators** | A portal for institutes and resellers, system health, audit and supervised support access                                                                                                                                          |
 
 The full list, and what is **not** built yet (student fee collection, online exams), is in the
 [product overview](docs/product.md).
@@ -71,11 +71,11 @@ pnpm tilt up
 
 Tilt installs the dependencies, starts the databases, applies the schema, seeds demo data and starts the apps. Then open:
 
-| Portal | URL |
-|--------|-----|
-| Institute | http://localhost:4200 |
-| Admin | http://admin.localhost:4200 |
-| Reseller | http://reseller.localhost:4200 |
+| Portal    | URL                            |
+| --------- | ------------------------------ |
+| Institute | http://localhost:4200          |
+| Admin     | http://admin.localhost:4200    |
+| Reseller  | http://reseller.localhost:4200 |
 
 Demo logins and the full walkthrough are in [Getting started](docs/getting-started.md).
 
@@ -83,13 +83,13 @@ Demo logins and the full walkthrough are in [Getting started](docs/getting-start
 
 [docs/README.md](docs/README.md) lists every document. Where to start:
 
-| You want to | Read |
-|-------------|------|
-| Know what Roviq does | [Product overview](docs/product.md) |
-| Use the portals | User guides: [institute](docs/user-guides/institute-portal.md), [reseller](docs/user-guides/reseller-portal.md), [admin](docs/user-guides/admin-portal.md) |
-| Judge the design and the security | [Architecture](docs/architecture.md), [Security overview](docs/security.md) |
-| Run it in production | [Deployment](docs/deployment.md) |
-| Work on the code | [Getting started](docs/getting-started.md), [Contributing](CONTRIBUTING.md) |
+| You want to                       | Read                                                                                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Know what Roviq does              | [Product overview](docs/product.md)                                                                                                                        |
+| Use the portals                   | User guides: [institute](docs/user-guides/institute-portal.md), [reseller](docs/user-guides/reseller-portal.md), [admin](docs/user-guides/admin-portal.md) |
+| Judge the design and the security | [Architecture](docs/architecture.md), [Security overview](docs/security.md)                                                                                |
+| Run it in production              | [Deployment](docs/deployment.md)                                                                                                                           |
+| Work on the code                  | [Getting started](docs/getting-started.md), [Contributing](CONTRIBUTING.md)                                                                                |
 
 ## Built with
 
@@ -99,9 +99,9 @@ an Nx monorepo. The [architecture](docs/architecture.md) has the diagram and the
 
 ## Editions and licence
 
-| Edition | Contents | Licence |
-|---------|----------|---------|
-| Community | Everything outside `ee/` | [AGPL-3.0](LICENSE) |
+| Edition    | Contents                                              | Licence                                   |
+| ---------- | ----------------------------------------------------- | ----------------------------------------- |
+| Community  | Everything outside `ee/`                              | [AGPL-3.0](LICENSE)                       |
 | Enterprise | Adds `ee/`: subscription billing and payment gateways | [Business Source License 1.1](ee/LICENSE) |
 
 ## Roadmap and feedback

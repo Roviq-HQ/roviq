@@ -336,16 +336,16 @@ describe('grievances: a grievance only moves forward, for every role', () => {
     });
   });
 
-  it.each([
-    'IN_PROGRESS',
-    'RESOLVED',
-  ])('should refuse a grievance that starts as %s', async (status) => {
-    await inRolledBackTx(pool, async (client) => {
-      const institute = await createInstitute(client);
-      await asInstitute(client, institute.tenantId);
-      await expectRefused(client, GUARD, RAISE, raiseParams(institute, { status }));
-    });
-  });
+  it.each(['IN_PROGRESS', 'RESOLVED'])(
+    'should refuse a grievance that starts as %s',
+    async (status) => {
+      await inRolledBackTx(pool, async (client) => {
+        const institute = await createInstitute(client);
+        await asInstitute(client, institute.tenantId);
+        await expectRefused(client, GUARD, RAISE, raiseParams(institute, { status }));
+      });
+    },
+  );
 });
 
 describe('grievances: what a row must hold', () => {

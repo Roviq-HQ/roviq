@@ -363,10 +363,13 @@ describe('row policies refuse a row that belongs to somebody else', () => {
     ['update', 'sections_app_update', { using: 'true' }, 'reached the foreign row with an update'],
     ['delete', 'sections_app_delete', { using: 'true' }, 'deleted the foreign row'],
     ['move', 'sections_app_update', { check: 'true' }, 'turned its own row into a foreign row'],
-  ] as const)('should notice a policy that lets every row through on %s', async (_what, name, change, expected) => {
-    const result = await tryPair(weakened(pairOf('roviq_app', 'sections'), name, change));
-    expect(result.allowed).toContain(expected);
-  });
+  ] as const)(
+    'should notice a policy that lets every row through on %s',
+    async (_what, name, change, expected) => {
+      const result = await tryPair(weakened(pairOf('roviq_app', 'sections'), name, change));
+      expect(result.allowed).toContain(expected);
+    },
+  );
 
   it('should reach the caller’s own row through the real policies', async () => {
     // The proof that the copy carries the policies, not a refusal of everything.

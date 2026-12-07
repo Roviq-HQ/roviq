@@ -7,31 +7,31 @@ a summary for someone evaluating Roviq; each row links to the document that hold
 
 Many institutes share one database. The database, not the application, keeps them apart.
 
-| Control | How it works | Detail |
-|---------|--------------|--------|
-| Row-level security | Every table that holds an institute's data has PostgreSQL row-level security, forced even for the table owner. A query sees only the rows of the institute named in the transaction. Two account tables with no institute column (sign-in providers, phone numbers) are protected by grants instead | [Architecture](architecture.md#multi-tenancy-rls-over-schema-per-tenant) |
-| Separate database roles | The app logs in as a role with no data access, and each request switches to the role of its scope: institute, reseller or platform. No role bypasses row-level security | [Infrastructure](infrastructure.md#database) |
-| Rules in the database | Security rules are grants, policies, constraints and triggers where PostgreSQL can express them, so no code path can skip them. Tests attempt the forbidden write as each role | [Testing](testing.md#security-invariants) |
-| Automated gates | A table without row-level security, or institute code that reaches platform-level access, fails the build | [Mistakes](references/mistakes.md) |
-| A test per operation | Every institute and reseller operation that takes an id is listed with the test that sends it another institute's id and expects a refusal. An operation that is not listed fails the build; the operations not yet tested are counted, and the count may only go down | [Auth](auth.md#a-scope-guard-is-not-tenant-isolation-rov-290) |
+| Control                 | How it works                                                                                                                                                                                                                                                                                        | Detail                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Row-level security      | Every table that holds an institute's data has PostgreSQL row-level security, forced even for the table owner. A query sees only the rows of the institute named in the transaction. Two account tables with no institute column (sign-in providers, phone numbers) are protected by grants instead | [Architecture](architecture.md#multi-tenancy-rls-over-schema-per-tenant) |
+| Separate database roles | The app logs in as a role with no data access, and each request switches to the role of its scope: institute, reseller or platform. No role bypasses row-level security                                                                                                                             | [Infrastructure](infrastructure.md#database)                             |
+| Rules in the database   | Security rules are grants, policies, constraints and triggers where PostgreSQL can express them, so no code path can skip them. Tests attempt the forbidden write as each role                                                                                                                      | [Testing](testing.md#security-invariants)                                |
+| Automated gates         | A table without row-level security, or institute code that reaches platform-level access, fails the build                                                                                                                                                                                           | [Mistakes](references/mistakes.md)                                       |
+| A test per operation    | Every institute and reseller operation that takes an id is listed with the test that sends it another institute's id and expects a refusal. An operation that is not listed fails the build; the operations not yet tested are counted, and the count may only go down                              | [Auth](auth.md#a-scope-guard-is-not-tenant-isolation-rov-290)            |
 
 ## Sign-in and sessions
 
-| Control | How it works | Detail |
-|---------|--------------|--------|
-| Passwords | Hashed with Argon2id. An account an institute creates gets a temporary password that must be changed at first sign-in; it is never stored in a log, an audit row or a notification record | [Auth](auth.md#first-login-password-change-rov-96) |
-| Passkeys | A user can sign in with a passkey instead of a password | [Auth](auth.md) |
-| Lockout | Five failed attempts in 15 minutes lock the username for 30 minutes (configurable) | [Auth](auth.md#brute-force-lockout-rov-209) |
-| Short-lived tokens | Access tokens live 5 to 15 minutes by scope. Refresh tokens rotate on every use, and a replayed one ends all of the user's sessions | [Auth](auth.md#jwt-structure) |
-| Session control | A user sees their active sessions and can end any of them. A password change ends them all | [Auth](auth.md#session-management) |
+| Control            | How it works                                                                                                                                                                              | Detail                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Passwords          | Hashed with Argon2id. An account an institute creates gets a temporary password that must be changed at first sign-in; it is never stored in a log, an audit row or a notification record | [Auth](auth.md#first-login-password-change-rov-96) |
+| Passkeys           | A user can sign in with a passkey instead of a password                                                                                                                                   | [Auth](auth.md)                                    |
+| Lockout            | Five failed attempts in 15 minutes lock the username for 30 minutes (configurable)                                                                                                        | [Auth](auth.md#brute-force-lockout-rov-209)        |
+| Short-lived tokens | Access tokens live 5 to 15 minutes by scope. Refresh tokens rotate on every use, and a replayed one ends all of the user's sessions                                                       | [Auth](auth.md#jwt-structure)                      |
+| Session control    | A user sees their active sessions and can end any of them. A password change ends them all                                                                                                | [Auth](auth.md#session-management)                 |
 
 ## Permissions
 
-| Control | How it works | Detail |
-|---------|--------------|--------|
-| Three scopes | Platform, reseller and institute each have their own sign-in, API operations and database role. A token of one scope is refused by the others | [Auth](auth.md#scope-guards) |
-| Role abilities | Every operation checks an ability (action and subject) held by the user's role in that institute. Abilities can carry conditions: a teacher's sections, a guardian's own children | [Auth](auth.md#casl-authorization) |
-| Sensitive fields | Identity numbers, income and medical details are hidden from roles that do not need them | [Auth](auth.md#student-and-admission-reads) |
+| Control          | How it works                                                                                                                                                                      | Detail                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Three scopes     | Platform, reseller and institute each have their own sign-in, API operations and database role. A token of one scope is refused by the others                                     | [Auth](auth.md#scope-guards)                |
+| Role abilities   | Every operation checks an ability (action and subject) held by the user's role in that institute. Abilities can carry conditions: a teacher's sections, a guardian's own children | [Auth](auth.md#casl-authorization)          |
+| Sensitive fields | Identity numbers, income and medical details are hidden from roles that do not need them                                                                                          | [Auth](auth.md#student-and-admission-reads) |
 
 ## Support access (impersonation)
 

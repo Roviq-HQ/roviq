@@ -19,6 +19,18 @@ const auth = vi.hoisted(() => ({ isImpersonated: false }));
 vi.mock('@roviq/auth', () => ({ useAuth: () => auth }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+function Refresh() {
+  const client = useApolloClient();
+  return (
+    <button
+      type="button"
+      onClick={() => void client.refetchQueries({ include: [DATA_ERASURE_POLICY] })}
+    >
+      refresh
+    </button>
+  );
+}
+
 const ids = testIds.instituteErasureSetup;
 const rows = (changes: Partial<typeof RECOMMENDED_ERASURE_ROWS> = {}) =>
   ERASURE_ROW_KEYS.map((key) => ({ key, ...RECOMMENDED_ERASURE_ROWS[key], ...changes[key] }));
@@ -181,17 +193,6 @@ describe('erasure setup card', () => {
   });
 
   it('takes over a newer setup while nothing is changed', async () => {
-    const Refresh = () => {
-      const client = useApolloClient();
-      return (
-        <button
-          type="button"
-          onClick={() => void client.refetchQueries({ include: [DATA_ERASURE_POLICY] })}
-        >
-          refresh
-        </button>
-      );
-    };
     renderWithProviders(
       <>
         <Refresh />

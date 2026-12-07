@@ -656,27 +656,27 @@ describe('ROV-64: partition children are sealed', () => {
     });
   });
 
-  it.each([
-    'roviq_app',
-    'roviq_reseller',
-  ])('%s cannot call the partition functions', async (role) => {
-    await asRole(role, {}, async (client) => {
-      await client.query('SAVEPOINT s');
-      await expect(
-        client.query(`SELECT ensure_monthly_partition('audit_logs'::regclass, NOW())`),
-      ).rejects.toThrow(/permission denied for function/);
-      await client.query('ROLLBACK TO SAVEPOINT s');
-      await expect(
-        client.query(`SELECT detach_monthly_partition('audit_logs'::regclass, $1)`, [
-          currentPartition,
-        ]),
-      ).rejects.toThrow(/permission denied for function/);
-      await client.query('ROLLBACK TO SAVEPOINT s');
-      await expect(
-        client.query(`SELECT lock_down_partitions('audit_logs'::regclass)`),
-      ).rejects.toThrow(/permission denied for function/);
-    });
-  });
+  it.each(['roviq_app', 'roviq_reseller'])(
+    '%s cannot call the partition functions',
+    async (role) => {
+      await asRole(role, {}, async (client) => {
+        await client.query('SAVEPOINT s');
+        await expect(
+          client.query(`SELECT ensure_monthly_partition('audit_logs'::regclass, NOW())`),
+        ).rejects.toThrow(/permission denied for function/);
+        await client.query('ROLLBACK TO SAVEPOINT s');
+        await expect(
+          client.query(`SELECT detach_monthly_partition('audit_logs'::regclass, $1)`, [
+            currentPartition,
+          ]),
+        ).rejects.toThrow(/permission denied for function/);
+        await client.query('ROLLBACK TO SAVEPOINT s');
+        await expect(
+          client.query(`SELECT lock_down_partitions('audit_logs'::regclass)`),
+        ).rejects.toThrow(/permission denied for function/);
+      });
+    },
+  );
 
   it('roviq_admin cannot call lock_down_partitions directly', async () => {
     await asRole('roviq_admin', {}, async (client) => {

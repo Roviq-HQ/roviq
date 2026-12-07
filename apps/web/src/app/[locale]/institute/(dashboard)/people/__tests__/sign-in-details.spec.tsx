@@ -155,34 +155,33 @@ describe('ResendSignInDetailsButton', () => {
     expect(screen.queryByTestId('sign-in-resend-btn')).not.toBeInTheDocument();
   });
 
-  it.each([
-    'SIGN_IN_CONTACT_MISSING',
-    'SIGN_IN_ALREADY_COMPLETED',
-    'TOO_MANY_REQUESTS',
-  ] as const)('should show translated copy for %s and keep the dialog open', async (code) => {
-    resendStaffMock.mockRejectedValueOnce(
-      new CombinedGraphQLErrors({
-        errors: [{ message: 'raw server text', extensions: { code } }],
-      }),
-    );
-    renderWithProviders(
-      <ResendSignInDetailsButton
-        kind="staff"
-        profileId={STAFF_ID}
-        status="NOT_SENT"
-        name="Kiran Das"
-      />,
-    );
-    const user = await openDialog();
+  it.each(['SIGN_IN_CONTACT_MISSING', 'SIGN_IN_ALREADY_COMPLETED', 'TOO_MANY_REQUESTS'] as const)(
+    'should show translated copy for %s and keep the dialog open',
+    async (code) => {
+      resendStaffMock.mockRejectedValueOnce(
+        new CombinedGraphQLErrors({
+          errors: [{ message: 'raw server text', extensions: { code } }],
+        }),
+      );
+      renderWithProviders(
+        <ResendSignInDetailsButton
+          kind="staff"
+          profileId={STAFF_ID}
+          status="NOT_SENT"
+          name="Kiran Das"
+        />,
+      );
+      const user = await openDialog();
 
-    await user.click(screen.getByTestId('sign-in-resend-confirm-btn'));
+      await user.click(screen.getByTestId('sign-in-resend-confirm-btn'));
 
-    await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith('Could not send sign-in details to Kiran Das', {
-        description: signInDetailsEn.resend.errors[code].replace('{name}', 'Kiran Das'),
-        duration: Number.POSITIVE_INFINITY,
+      await waitFor(() => {
+        expect(toastError).toHaveBeenCalledWith('Could not send sign-in details to Kiran Das', {
+          description: signInDetailsEn.resend.errors[code].replace('{name}', 'Kiran Das'),
+          duration: Number.POSITIVE_INFINITY,
+        });
       });
-    });
-    expect(screen.getByTestId('sign-in-resend-dialog')).toBeInTheDocument();
-  });
+      expect(screen.getByTestId('sign-in-resend-dialog')).toBeInTheDocument();
+    },
+  );
 });

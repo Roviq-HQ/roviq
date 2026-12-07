@@ -253,20 +253,23 @@ describe('sendChannel activity', () => {
       },
     ],
     ['LEAVE_DECIDED', false, INPUT_MESSAGE],
-  ] as const)('should take critical for %s from the type registry (%s)', async (_type, critical, message) => {
-    const sender = createMock<ChannelSender>({
-      attempt: vi
-        .fn()
-        .mockResolvedValue({ status: 'SENT', provider: 'log', providerMessageId: null }),
-    });
+  ] as const)(
+    'should take critical for %s from the type registry (%s)',
+    async (_type, critical, message) => {
+      const sender = createMock<ChannelSender>({
+        attempt: vi
+          .fn()
+          .mockResolvedValue({ status: 'SENT', provider: 'log', providerMessageId: null }),
+      });
 
-    await createNotificationActivities(deps(sender), () => 1).sendChannel({
-      ...INPUT,
-      content: { kind: 'single', message, notificationId: null },
-    });
+      await createNotificationActivities(deps(sender), () => 1).sendChannel({
+        ...INPUT,
+        content: { kind: 'single', message, notificationId: null },
+      });
 
-    expect(sender.attempt.mock.calls.map(([a]) => a.critical)).toEqual([critical]);
-  });
+      expect(sender.attempt.mock.calls.map(([a]) => a.critical)).toEqual([critical]);
+    },
+  );
 
   it('should give the registry template of a single message', async () => {
     const message: RegularMessage<'FEE_REMINDER'> = {

@@ -318,15 +318,16 @@ describe('roviq_user writes', () => {
     ],
   ] as const;
 
-  it.each(
-    OWN_UPDATES,
-  )('%s: an update changes the own row and never another person’s', async (_t, sql, key) => {
-    await withPeople(async (client, me, other) => {
-      await asUser(client, me.userId);
-      const res = await client.query(`${sql} RETURNING id`, [[me[key], other[key]]]);
-      expect(res.rows.map((row) => row.id)).toEqual([me[key]]);
-    });
-  });
+  it.each(OWN_UPDATES)(
+    '%s: an update changes the own row and never another person’s',
+    async (_t, sql, key) => {
+      await withPeople(async (client, me, other) => {
+        await asUser(client, me.userId);
+        const res = await client.query(`${sql} RETURNING id`, [[me[key], other[key]]]);
+        expect(res.rows.map((row) => row.id)).toEqual([me[key]]);
+      });
+    },
+  );
 
   it('a row cannot be handed to another person', async () => {
     await withPeople(async (client, me, other) => {

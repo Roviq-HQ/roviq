@@ -2,6 +2,7 @@
  * ROV-220: a plan is archived, restored, listed by status, and deleted only while no subscription
  * has ever used it.
  */
+import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 import { type AbilityRule, ErrorCode } from '@roviq/common-types';
@@ -184,7 +185,8 @@ describe('the life of a subscription plan (ROV-220)', () => {
   const listed = async (variables: Record<string, unknown>) => {
     const res = await send(LIST, variables);
     expect(res.errors).toBeUndefined();
-    return (res.data?.subscriptionPlans as { id: string }[]).map((plan) => plan.id);
+    assert(res.data);
+    return (res.data.subscriptionPlans as { id: string }[]).map((plan) => plan.id);
   };
 
   beforeAll(async () => {
@@ -260,22 +262,18 @@ describe('the life of a subscription plan (ROV-220)', () => {
       expect(await codeOf(DELETE, { id })).toBe(ErrorCode.PLAN_NOT_FOUND);
     });
 
-    it.each<Status>([
-      'TRIALING',
-      'ACTIVE',
-      'PAUSED',
-      'PAST_DUE',
-      'CANCELLED',
-      'EXPIRED',
-    ])('refuses a plan with a %s subscription', async (status) => {
-      const id = await addPlan();
-      await addSubscription(id, status);
+    it.each<Status>(['TRIALING', 'ACTIVE', 'PAUSED', 'PAST_DUE', 'CANCELLED', 'EXPIRED'])(
+      'refuses a plan with a %s subscription',
+      async (status) => {
+        const id = await addPlan();
+        await addSubscription(id, status);
 
-      const res = await send(DELETE, { id });
+        const res = await send(DELETE, { id });
 
-      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.PLAN_HAS_HISTORY);
-      expect((await planRow(id)).deletedAt).toBeNull();
-    });
+        expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.PLAN_HAS_HISTORY);
+        expect((await planRow(id)).deletedAt).toBeNull();
+      },
+    );
 
     it('refuses a plan a subscription has left, after several changes too', async () => {
       const [first, second, third] = [await addPlan(), await addPlan(), await addPlan()];
@@ -356,28 +354,31 @@ describe('the life of a subscription plan (ROV-220)', () => {
       expect(await subscriptionsOn(planId)).toEqual([]);
     });
 
-    it.each([
-      'CANCELLED',
-      'PAUSED',
-    ] as const)('waits while the subscription becomes %s, then refuses the change', async (status) => {
-      const [from, to] = [await addPlan(), await addPlan()];
-      const subscriptionId = await addSubscription(from, 'ACTIVE');
-      let answer: Promise<unknown> | undefined;
-      let settled = false;
+    it.each(['CANCELLED', 'PAUSED'] as const)(
+      'waits while the subscription becomes %s, then refuses the change',
+      async (status) => {
+        const [from, to] = [await addPlan(), await addPlan()];
+        const subscriptionId = await addSubscription(from, 'ACTIVE');
+        let answer: Promise<unknown> | undefined;
+        let settled = false;
 
-      await asReseller(async (tx) => {
-        await tx.update(subscriptions).set({ status }).where(eq(subscriptions.id, subscriptionId));
-        answer = codeOf(CHANGE, { subscriptionId, newPlanId: to }).finally(() => {
-          settled = true;
+        await asReseller(async (tx) => {
+          await tx
+            .update(subscriptions)
+            .set({ status })
+            .where(eq(subscriptions.id, subscriptionId));
+          answer = codeOf(CHANGE, { subscriptionId, newPlanId: to }).finally(() => {
+            settled = true;
+          });
+          await setTimeout(1_500);
+          expect(settled).toBe(false);
         });
-        await setTimeout(1_500);
-        expect(settled).toBe(false);
-      });
 
-      expect(await answer).toBe(ErrorCode.SUBSCRIPTION_TERMINAL);
-      expect(await subscriptionsOn(to)).toEqual([]);
-      expect(await subscriptionsOn(from)).toEqual([{ id: subscriptionId }]);
-    });
+        expect(await answer).toBe(ErrorCode.SUBSCRIPTION_TERMINAL);
+        expect(await subscriptionsOn(to)).toEqual([]);
+        expect(await subscriptionsOn(from)).toEqual([{ id: subscriptionId }]);
+      },
+    );
 
     it('keeps the plan a subscription left when two changes run at once', async () => {
       const [from, left, right] = [await addPlan(), await addPlan(), await addPlan()];
@@ -406,7 +407,8 @@ describe('the life of a subscription plan (ROV-220)', () => {
         ids.filter((id) => [active, archived, deleted].includes(id)).sort();
 
       const res = await send(DEFAULT_LIST);
-      const byDefault = (res.data?.subscriptionPlans as { id: string }[]).map((p) => p.id);
+      assert(res.data);
+      const byDefault = (res.data.subscriptionPlans as { id: string }[]).map((p) => p.id);
       expect(mine(byDefault)).toEqual([active]);
       expect(mine(await listed({ status: ['INACTIVE'] }))).toEqual([archived]);
       expect(mine(await listed({ status: ['ACTIVE', 'INACTIVE'] }))).toEqual(
@@ -424,7 +426,8 @@ describe('the life of a subscription plan (ROV-220)', () => {
 
       expect(await listed({ status, deletedOnly: true, first: 1 })).toEqual([deleted]);
       const res = await send(LIST, { status, deletedOnly: true });
-      for (const plan of res.data?.subscriptionPlans as { deletedAt: string | null }[]) {
+      assert(res.data);
+      for (const plan of res.data.subscriptionPlans as { deletedAt: string | null }[]) {
         expect(plan.deletedAt).not.toBeNull();
       }
     });

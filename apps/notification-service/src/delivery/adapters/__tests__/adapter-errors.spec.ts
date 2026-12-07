@@ -69,9 +69,12 @@ describe('adapter error classification', () => {
     'ECONNECTION',
     'ETIMEDOUT',
     'EAUTH_535',
-  ] as const satisfies readonly AdapterErrorCode[])('should mark %s as the provider being unavailable', (code) => {
-    expect(failureKindOf(code)).toBe('provider_unavailable');
-  });
+  ] as const satisfies readonly AdapterErrorCode[])(
+    'should mark %s as the provider being unavailable',
+    (code) => {
+      expect(failureKindOf(code)).toBe('provider_unavailable');
+    },
+  );
 
   it.each([
     'NO_RECIPIENT',
@@ -86,9 +89,12 @@ describe('adapter error classification', () => {
     'INVALID_ARGUMENT',
     'EENVELOPE_550',
     'SMTP_ERROR',
-  ] as const satisfies readonly AdapterErrorCode[])('should mark %s as a refusal of the message', (code) => {
-    expect(failureKindOf(code)).toBe('message_refused');
-  });
+  ] as const satisfies readonly AdapterErrorCode[])(
+    'should mark %s as a refusal of the message',
+    (code) => {
+      expect(failureKindOf(code)).toBe('message_refused');
+    },
+  );
 
   it('should give every code in the table one of the two kinds', () => {
     const kinds = new Set(Object.values(ADAPTER_ERROR_KINDS));

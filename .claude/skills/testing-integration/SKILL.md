@@ -1,4 +1,5 @@
 ---
+
 name: testing-integration
 description: Use when writing, modifying, or reviewing integration tests (*.integration.spec.ts) — NestJS booted in process against real PostgreSQL with RLS: app boot, tokens, fixtures, cross-institute and ability refusals, events, and what must be covered per operation
 ---
@@ -13,21 +14,36 @@ Copy the shape of a current spec instead of writing from memory: `apps/api-gatew
 
 ```typescript
 import {
-  createInstituteToken, createIntegrationApp, createTestInstitute, createTestTeacher,
-  cleanupTestTeacher, gqlRequest, type IntegrationAppResult, type TestInstitute,
+  createInstituteToken,
+  createIntegrationApp,
+  createTestInstitute,
+  createTestTeacher,
+  cleanupTestTeacher,
+  gqlRequest,
+  type IntegrationAppResult,
+  type TestInstitute,
 } from '@roviq/testing/integration';
 import { AppModule } from '../../../app/app.module';
 
 let result: IntegrationAppResult;
-beforeAll(async () => { result = await createIntegrationApp({ modules: [AppModule] }); });
-afterAll(async () => { await result?.close(); });
+beforeAll(async () => {
+  result = await createIntegrationApp({ modules: [AppModule] });
+});
+afterAll(async () => {
+  await result?.close();
+});
 
-const inst = await createTestInstitute(result.db);            // fresh institute with its admin
+const inst = await createTestInstitute(result.db); // fresh institute with its admin
 const token = createInstituteToken({
-  sub: inst.userId, tenantId: inst.tenantId, membershipId: inst.membershipId, roleId: inst.roleId,
+  sub: inst.userId,
+  tenantId: inst.tenantId,
+  membershipId: inst.membershipId,
+  roleId: inst.roleId,
 });
 const res = await gqlRequest<{ enrollStudent: string }>(result.httpServer, {
-  query: ENROLL, variables: { input }, token,
+  query: ENROLL,
+  variables: { input },
+  token,
 });
 expect(res.errors?.[0]?.extensions?.code).toBe('STUDENT_NOT_FOUND');
 ```

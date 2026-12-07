@@ -68,20 +68,23 @@ describe('BillingNotificationController', () => {
   it.each([
     [true, 'subscription-activated'],
     [false, 'subscription-pending'],
-  ] as const)('should announce a new subscription by whether it is live (%s)', async (isLive, kind) => {
-    repo.findSubscriptionDetails.mockResolvedValue({ ...DETAILS, isLive });
+  ] as const)(
+    'should announce a new subscription by whether it is live (%s)',
+    async (isLive, kind) => {
+      repo.findSubscriptionDetails.mockResolvedValue({ ...DETAILS, isLive });
 
-    await controller.handleSubscriptionEvent(
-      { subscriptionId: 'subscription-1', instituteId: 'institute-1' },
-      ctxOf('BILLING.subscription.created'),
-    );
+      await controller.handleSubscriptionEvent(
+        { subscriptionId: 'subscription-1', instituteId: 'institute-1' },
+        ctxOf('BILLING.subscription.created'),
+      );
 
-    expect(dispatcher.dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: expect.objectContaining({ params: expect.objectContaining({ kind }) }),
-      }),
-    );
-  });
+      expect(dispatcher.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.objectContaining({ params: expect.objectContaining({ kind }) }),
+        }),
+      );
+    },
+  );
 
   it('should warn the admins of the day billing will suspend the institute', async () => {
     await controller.handleSubscriptionEvent(
@@ -115,18 +118,17 @@ describe('BillingNotificationController', () => {
     expect(dispatcher.dispatch).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'status_changed',
-    'plan_changed',
-    'activated',
-  ])('should send nothing for the %s event', async (suffix) => {
-    await controller.handleSubscriptionEvent(
-      { subscriptionId: 'subscription-1', instituteId: 'institute-1' },
-      ctxOf(`BILLING.subscription.${suffix}`),
-    );
+  it.each(['status_changed', 'plan_changed', 'activated'])(
+    'should send nothing for the %s event',
+    async (suffix) => {
+      await controller.handleSubscriptionEvent(
+        { subscriptionId: 'subscription-1', instituteId: 'institute-1' },
+        ctxOf(`BILLING.subscription.${suffix}`),
+      );
 
-    expect(dispatcher.dispatch).not.toHaveBeenCalled();
-  });
+      expect(dispatcher.dispatch).not.toHaveBeenCalled();
+    },
+  );
 
   it('should send nothing when the institute has no active admin', async () => {
     repo.findInstituteAdmins.mockResolvedValue([]);

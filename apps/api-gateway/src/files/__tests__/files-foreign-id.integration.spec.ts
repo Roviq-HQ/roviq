@@ -148,21 +148,24 @@ describe('files: another institute or reseller id (ROV-293)', () => {
     it.each([
       ['PROFILE_PHOTO', 'image/jpeg', 'me.jpg'],
       ['USER_DOCUMENT', 'application/pdf', 'aadhaar.pdf'],
-    ])('should refuse a %s upload about a member of another institute and store no file', async (purpose, contentType, fileName) => {
-      const before = await filesOf(instA.userId, instB.userId);
+    ])(
+      'should refuse a %s upload about a member of another institute and store no file',
+      async (purpose, contentType, fileName) => {
+        const before = await filesOf(instA.userId, instB.userId);
 
-      const res = await request<{ requestFileUpload: { fileId: string } }>({
-        query: REQUEST_UPLOAD,
-        variables: {
-          input: { purpose, contentType, fileName, sizeBytes: 2048, subjectUserId: instB.userId },
-        },
-        token: instituteToken(),
-      });
+        const res = await request<{ requestFileUpload: { fileId: string } }>({
+          query: REQUEST_UPLOAD,
+          variables: {
+            input: { purpose, contentType, fileName, sizeBytes: 2048, subjectUserId: instB.userId },
+          },
+          token: instituteToken(),
+        });
 
-      expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
-      expect(res.data).toBeNull();
-      expect(await filesOf(instA.userId, instB.userId)).toEqual(before);
-    });
+        expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+        expect(res.data).toBeNull();
+        expect(await filesOf(instA.userId, instB.userId)).toEqual(before);
+      },
+    );
   });
 
   describe('fileDownloadUrl (institute scope)', () => {
@@ -188,63 +191,69 @@ describe('files: another institute or reseller id (ROV-293)', () => {
     it.each([
       ['an institute of another reseller', () => instB.userId],
       ['a platform-owned institute', () => instDirect.userId],
-    ])('should refuse a picture upload about a member of %s and store no file', async (_label, subjectUserId) => {
-      const before = await filesOf(resellerOwn.userId, subjectUserId());
+    ])(
+      'should refuse a picture upload about a member of %s and store no file',
+      async (_label, subjectUserId) => {
+        const before = await filesOf(resellerOwn.userId, subjectUserId());
 
-      const res = await request<{ resellerRequestFileUpload: { fileId: string } }>({
-        query: RESELLER_REQUEST_UPLOAD,
-        variables: {
-          input: {
-            purpose: 'PROFILE_PHOTO',
-            contentType: 'image/jpeg',
-            fileName: 'me.jpg',
-            sizeBytes: 2048,
-            subjectUserId: subjectUserId(),
-          },
-        },
-        token: resellerToken(),
-      });
-
-      expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
-      expect(res.data).toBeNull();
-      expect(await filesOf(resellerOwn.userId, subjectUserId())).toEqual(before);
-    });
-
-    it.each([
-      ['an institute of another reseller', () => instB.userId],
-      ['a platform-owned institute', () => instDirect.userId],
-    ])('should store its own logo with no link to a member of %s', async (_label, subjectUserId) => {
-      const res = await gqlRequest<{ resellerRequestFileUpload: { fileId: string } }>(
-        result.httpServer,
-        {
+        const res = await request<{ resellerRequestFileUpload: { fileId: string } }>({
           query: RESELLER_REQUEST_UPLOAD,
           variables: {
             input: {
-              purpose: 'RESELLER_LOGO',
-              contentType: 'image/png',
-              fileName: 'logo.png',
+              purpose: 'PROFILE_PHOTO',
+              contentType: 'image/jpeg',
+              fileName: 'me.jpg',
               sizeBytes: 2048,
               subjectUserId: subjectUserId(),
             },
           },
           token: resellerToken(),
-        },
-      );
+        });
 
-      expect(res.errors).toBeUndefined();
-      assert(res.data);
-      const stored = await fileRow(res.data.resellerRequestFileUpload.fileId);
-      expect({
-        resellerId: stored.resellerId,
-        tenantId: stored.tenantId,
-        subjectUserId: stored.subjectUserId,
-        status: stored.status,
-      }).toEqual({
-        resellerId: resellerOwn.resellerId,
-        tenantId: null,
-        subjectUserId: null,
-        status: 'PENDING',
-      });
-    });
+        expect(res.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+        expect(res.data).toBeNull();
+        expect(await filesOf(resellerOwn.userId, subjectUserId())).toEqual(before);
+      },
+    );
+
+    it.each([
+      ['an institute of another reseller', () => instB.userId],
+      ['a platform-owned institute', () => instDirect.userId],
+    ])(
+      'should store its own logo with no link to a member of %s',
+      async (_label, subjectUserId) => {
+        const res = await gqlRequest<{ resellerRequestFileUpload: { fileId: string } }>(
+          result.httpServer,
+          {
+            query: RESELLER_REQUEST_UPLOAD,
+            variables: {
+              input: {
+                purpose: 'RESELLER_LOGO',
+                contentType: 'image/png',
+                fileName: 'logo.png',
+                sizeBytes: 2048,
+                subjectUserId: subjectUserId(),
+              },
+            },
+            token: resellerToken(),
+          },
+        );
+
+        expect(res.errors).toBeUndefined();
+        assert(res.data);
+        const stored = await fileRow(res.data.resellerRequestFileUpload.fileId);
+        expect({
+          resellerId: stored.resellerId,
+          tenantId: stored.tenantId,
+          subjectUserId: stored.subjectUserId,
+          status: stored.status,
+        }).toEqual({
+          resellerId: resellerOwn.resellerId,
+          tenantId: null,
+          subjectUserId: null,
+          status: 'PENDING',
+        });
+      },
+    );
   });
 });

@@ -297,31 +297,28 @@ describe('erasure requests (ROV-271)', () => {
       );
     });
 
-    it.each([
-      'class_teacher',
-      'nurse',
-      'receptionist',
-      'vice_principal',
-      'student',
-    ] as const)('should refuse a %s every operation', async (role) => {
-      const home = await fx.family(a);
-      const { id } = await asked(home.token, home.child.id);
-      const member = await fx.member(a, role);
-      const answers = [
-        await ask(member.token, home.child.id),
-        await send(member.token, ONE, { id }),
-        await send(member.token, LIST),
-        await send(member.token, PREVIEW, { id: home.child.id }),
-        await send(member.token, POLICY),
-        await send(member.token, WITHDRAW, { id }),
-        await approve(member.token, id),
-        await send(member.token, RETRY, { id }),
-        await send(member.token, REJECT, { id, reason: REASON }),
-        await send(member.token, SAVE, { input: { rows: rowsInput(), expectedVersion: 1 } }),
-      ];
-      expect(answers.map(codeOf)).toEqual(answers.map(() => ErrorCode.FORBIDDEN));
-      expect((await fx.requestRow(id)).status).toBe('PENDING');
-    });
+    it.each(['class_teacher', 'nurse', 'receptionist', 'vice_principal', 'student'] as const)(
+      'should refuse a %s every operation',
+      async (role) => {
+        const home = await fx.family(a);
+        const { id } = await asked(home.token, home.child.id);
+        const member = await fx.member(a, role);
+        const answers = [
+          await ask(member.token, home.child.id),
+          await send(member.token, ONE, { id }),
+          await send(member.token, LIST),
+          await send(member.token, PREVIEW, { id: home.child.id }),
+          await send(member.token, POLICY),
+          await send(member.token, WITHDRAW, { id }),
+          await approve(member.token, id),
+          await send(member.token, RETRY, { id }),
+          await send(member.token, REJECT, { id, reason: REASON }),
+          await send(member.token, SAVE, { input: { rows: rowsInput(), expectedVersion: 1 } }),
+        ];
+        expect(answers.map(codeOf)).toEqual(answers.map(() => ErrorCode.FORBIDDEN));
+        expect((await fx.requestRow(id)).status).toBe('PENDING');
+      },
+    );
 
     it('should refuse a clerk and a guardian the decisions', async () => {
       const home = await fx.family(a);
@@ -569,25 +566,28 @@ describe('erasure requests (ROV-271)', () => {
       ['SUSPENDED', 'ENROLLED'],
       ['WITHDRAWN', 'LEFT'],
       ['GRADUATED', 'LEFT'],
-    ] as const)('should fix what is erased for a student who is %s and start the run', async (status, state) => {
-      const home = await fx.family(a, status);
-      const { id } = await asked(home.token, home.child.id);
-      const done = await approve(principal.token, id, { state });
-      const items = erasureItemsFor(RECOMMENDED_ERASURE_ROWS, state);
-      expect(done.data?.approveDataErasureRequest.run).toBe('STARTED');
-      expect(done.data?.approveDataErasureRequest.request).toMatchObject({
-        status: 'APPROVED',
-        studentState: state,
-        policyVersion: 1,
-        eraseItems: items,
-        decidedBy: { firstName: { en: 'principal' } },
-      });
-      expect(start).toHaveBeenCalledExactlyOnceWith('eraseStudentData', {
-        taskQueue: 'data-erasure',
-        workflowId: `data-erasure-${a.tenantId}-${id}`,
-        args: [{ tenantId: a.tenantId, requestId: id }],
-      });
-    });
+    ] as const)(
+      'should fix what is erased for a student who is %s and start the run',
+      async (status, state) => {
+        const home = await fx.family(a, status);
+        const { id } = await asked(home.token, home.child.id);
+        const done = await approve(principal.token, id, { state });
+        const items = erasureItemsFor(RECOMMENDED_ERASURE_ROWS, state);
+        expect(done.data?.approveDataErasureRequest.run).toBe('STARTED');
+        expect(done.data?.approveDataErasureRequest.request).toMatchObject({
+          status: 'APPROVED',
+          studentState: state,
+          policyVersion: 1,
+          eraseItems: items,
+          decidedBy: { firstName: { en: 'principal' } },
+        });
+        expect(start).toHaveBeenCalledExactlyOnceWith('eraseStudentData', {
+          taskQueue: 'data-erasure',
+          workflowId: `data-erasure-${a.tenantId}-${id}`,
+          args: [{ tenantId: a.tenantId, requestId: id }],
+        });
+      },
+    );
 
     it('should refuse without a setup, and a setup that erases nothing', async () => {
       const inst = await createTestInstitute(result.db);
@@ -1329,23 +1329,22 @@ describe('erasure requests (ROV-271)', () => {
       expect(await details()).toMatchObject({ erased: 0, kept: 2, reason: 'OTHER_GUARDIAN' });
     });
 
-    it.each([
-      'APPROVED',
-      'REJECTED',
-      'WITHDRAWN',
-    ] as const)('should give no numbers once the request is %s', async (status) => {
-      const home = await fx.family(a, 'WITHDRAWN');
-      const { id } = await asked(home.token, home.child.id);
-      expect(await counted(principal.token, home.child.id)).toBe(true);
-      const answer =
-        status === 'APPROVED'
-          ? await approve(principal.token, id, { state: 'LEFT' })
-          : status === 'REJECTED'
-            ? await send(principal.token, REJECT, { id, reason: REASON })
-            : await send(home.token, WITHDRAW, { id });
-      expect(answer.errors).toBeUndefined();
-      expect(await counted(principal.token, home.child.id)).toBe(false);
-    });
+    it.each(['APPROVED', 'REJECTED', 'WITHDRAWN'] as const)(
+      'should give no numbers once the request is %s',
+      async (status) => {
+        const home = await fx.family(a, 'WITHDRAWN');
+        const { id } = await asked(home.token, home.child.id);
+        expect(await counted(principal.token, home.child.id)).toBe(true);
+        const answer =
+          status === 'APPROVED'
+            ? await approve(principal.token, id, { state: 'LEFT' })
+            : status === 'REJECTED'
+              ? await send(principal.token, REJECT, { id, reason: REASON })
+              : await send(home.token, WITHDRAW, { id });
+        expect(answer.errors).toBeUndefined();
+        expect(await counted(principal.token, home.child.id)).toBe(false);
+      },
+    );
 
     it('should give no numbers by another student’s request, nor by one in another institute', async () => {
       const home = await fx.family(a, 'WITHDRAWN');

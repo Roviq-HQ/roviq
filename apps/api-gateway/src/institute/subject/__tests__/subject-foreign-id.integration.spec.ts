@@ -344,16 +344,22 @@ describe('subject: another institute id (ROV-293)', () => {
       () => ({ standardIds: [a.standardId], sectionIds: [b.sectionId] }),
       ErrorCode.SECTION_NOT_FOUND,
     ],
-  ] as const)('createSubject should refuse %s of another institute and write nothing', async (_field, variables, code) => {
-    await refusesAndWritesNothing(CREATE, variables(), code);
-  });
+  ] as const)(
+    'createSubject should refuse %s of another institute and write nothing',
+    async (_field, variables, code) => {
+      await refusesAndWritesNothing(CREATE, variables(), code);
+    },
+  );
 
   it.each([
     ['updateSubject', UPDATE, ErrorCode.SUBJECT_NOT_FOUND],
     ['deleteSubject', DELETE, ErrorCode.NOT_FOUND],
-  ] as const)('%s should refuse a subject of another institute and change neither institute', async (_operation, query, code) => {
-    await refusesAndWritesNothing(query, { id: b.subjectId }, code);
-  });
+  ] as const)(
+    '%s should refuse a subject of another institute and change neither institute',
+    async (_operation, query, code) => {
+      await refusesAndWritesNothing(query, { id: b.subjectId }, code);
+    },
+  );
 
   // Removals first: a link left behind by a failed assign would give them a row to remove.
   describe.each([

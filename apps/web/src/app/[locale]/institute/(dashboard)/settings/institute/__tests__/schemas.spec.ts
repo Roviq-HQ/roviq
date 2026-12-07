@@ -170,25 +170,24 @@ describe('institute branding schema', () => {
   const branding = (values: Partial<InstituteBrandingFormValues>) =>
     issues(instituteBrandingSchema.safeParse(values));
 
-  it.each([
-    'primaryColor',
-    'secondaryColor',
-  ] as const)('%s: a six-digit hex colour or empty', (key) => {
-    expect(branding({ [key]: '#1A2b3C' })).toEqual([]);
-    expect(branding({ [key]: '' })).toEqual([]);
-    expect(branding({ [key]: '#FFF' })).toEqual([[key, v.colorInvalid]]);
-  });
+  it.each(['primaryColor', 'secondaryColor'] as const)(
+    '%s: a six-digit hex colour or empty',
+    (key) => {
+      expect(branding({ [key]: '#1A2b3C' })).toEqual([]);
+      expect(branding({ [key]: '' })).toEqual([]);
+      expect(branding({ [key]: '#FFF' })).toEqual([[key, v.colorInvalid]]);
+    },
+  );
 
-  it.each([
-    'logoFileId',
-    'faviconFileId',
-    'coverImageFileId',
-  ] as const)('%s: keeps (undefined), removes (null) or replaces (a file id)', (key) => {
-    expect(branding({ [key]: undefined })).toEqual([]);
-    expect(branding({ [key]: null })).toEqual([]);
-    expect(branding({ [key]: '01a20000-0000-7000-8000-000000000001' })).toEqual([]);
-    expect(branding({ [key]: 'logo.png' }).map(([at]) => at)).toEqual([key]);
-  });
+  it.each(['logoFileId', 'faviconFileId', 'coverImageFileId'] as const)(
+    '%s: keeps (undefined), removes (null) or replaces (a file id)',
+    (key) => {
+      expect(branding({ [key]: undefined })).toEqual([]);
+      expect(branding({ [key]: null })).toEqual([]);
+      expect(branding({ [key]: '01a20000-0000-7000-8000-000000000001' })).toEqual([]);
+      expect(branding({ [key]: 'logo.png' }).map(([at]) => at)).toEqual([key]);
+    },
+  );
 });
 
 describe('institute config schema', () => {

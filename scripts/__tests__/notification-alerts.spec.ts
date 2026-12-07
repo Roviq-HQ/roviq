@@ -75,18 +75,21 @@ describe('notification alert files', () => {
     ]);
   });
 
-  it.each(
-    files,
-  )('%s should parse, be named after its file and point at a runbook section', (file) => {
-    const alert = alertSchema.parse(JSON.parse(readFileSync(path.join(ALERTS_DIR, file), 'utf8')));
+  it.each(files)(
+    '%s should parse, be named after its file and point at a runbook section',
+    (file) => {
+      const alert = alertSchema.parse(
+        JSON.parse(readFileSync(path.join(ALERTS_DIR, file), 'utf8')),
+      );
 
-    expect(`${alert.name}.json`).toBe(file);
-    const [doc, anchor] = alert.context_attributes.runbook.split('#');
-    expect(doc).toBeDefined();
-    expect(anchor).toBeDefined();
-    const markdown = readFileSync(path.join(ROOT, doc ?? ''), 'utf8');
-    expect(anchorsOf(markdown)).toContain(anchor);
-  });
+      expect(`${alert.name}.json`).toBe(file);
+      const [doc, anchor] = alert.context_attributes.runbook.split('#');
+      expect(doc).toBeDefined();
+      expect(anchor).toBeDefined();
+      const markdown = readFileSync(path.join(ROOT, doc ?? ''), 'utf8');
+      expect(anchorsOf(markdown)).toContain(anchor);
+    },
+  );
 
   it.each(files)('%s should query only the series its stream names', (file) => {
     const alert = alertSchema.parse(JSON.parse(readFileSync(path.join(ALERTS_DIR, file), 'utf8')));

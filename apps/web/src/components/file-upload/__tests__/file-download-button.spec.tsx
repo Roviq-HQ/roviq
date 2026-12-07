@@ -99,19 +99,19 @@ describe('FileDownloadButton', () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'tab',
-    'download',
-  ] as const)('should say so when the link is refused (%s)', async (opensIn) => {
-    request.mockRejectedValue(new Error('FILE_NOT_FOUND'));
-    await click(renderButton(opensIn));
+  it.each(['tab', 'download'] as const)(
+    'should say so when the link is refused (%s)',
+    async (opensIn) => {
+      request.mockRejectedValue(new Error('FILE_NOT_FOUND'));
+      await click(renderButton(opensIn));
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('Could not open the file. Try again.'),
-    );
-    expect(close).toHaveBeenCalledTimes(opensIn === 'tab' ? 1 : 0);
-    expect(assign).not.toHaveBeenCalled();
-  });
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith('Could not open the file. Try again.'),
+      );
+      expect(close).toHaveBeenCalledTimes(opensIn === 'tab' ? 1 : 0);
+      expect(assign).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ['image/png', 'tab'],

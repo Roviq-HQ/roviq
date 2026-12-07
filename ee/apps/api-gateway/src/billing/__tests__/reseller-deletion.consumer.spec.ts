@@ -41,16 +41,16 @@ describe('ResellerDeletionConsumer', () => {
     });
   });
 
-  it.each([
-    ResellerStatus.SUSPENDED,
-    ResellerStatus.ACTIVE,
-  ])('should start nothing when the new status is %s', async (status) => {
-    const { consumer, startWorkflowOnce } = setUp();
+  it.each([ResellerStatus.SUSPENDED, ResellerStatus.ACTIVE])(
+    'should start nothing when the new status is %s',
+    async (status) => {
+      const { consumer, startWorkflowOnce } = setUp();
 
-    await consumer.onStatusChanged(event(status));
+      await consumer.onStatusChanged(event(status));
 
-    expect(startWorkflowOnce).not.toHaveBeenCalled();
-  });
+      expect(startWorkflowOnce).not.toHaveBeenCalled();
+    },
+  );
 
   it('should resolve when Temporal reports the workflow was already started', async () => {
     const { consumer, startWorkflowOnce } = setUp();

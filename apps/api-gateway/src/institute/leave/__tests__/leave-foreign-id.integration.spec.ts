@@ -322,13 +322,16 @@ describe('leave: another institute id (ROV-293)', () => {
   it.each([
     ['uploaded there', () => b.fileId],
     ['uploaded there by the caller', () => callerFileInB],
-  ] as const)('applyLeave should refuse an attachment of another institute %s and write nothing', async (_case, fileId) => {
-    await refusesAndWritesNothing(
-      APPLY,
-      { userId: instA.membershipId, fileIds: [fileId()] },
-      ErrorCode.FILE_NOT_FOUND,
-    );
-  });
+  ] as const)(
+    'applyLeave should refuse an attachment of another institute %s and write nothing',
+    async (_case, fileId) => {
+      await refusesAndWritesNothing(
+        APPLY,
+        { userId: instA.membershipId, fileIds: [fileId()] },
+        ErrorCode.FILE_NOT_FOUND,
+      );
+    },
+  );
 
   it('updateLeave should attach its own upload to its own leave', async () => {
     const leaveId = await asAdmin((tx) => addLeave(tx, instA));
@@ -347,13 +350,16 @@ describe('leave: another institute id (ROV-293)', () => {
   it.each([
     ['uploaded there', () => b.fileId],
     ['uploaded there by the caller', () => callerFileInB],
-  ] as const)('updateLeave should refuse an attachment of another institute %s and write nothing', async (_case, fileId) => {
-    await refusesAndWritesNothing(
-      UPDATE,
-      { id: a.leaveId, fileIds: [fileId()] },
-      ErrorCode.FILE_NOT_FOUND,
-    );
-  });
+  ] as const)(
+    'updateLeave should refuse an attachment of another institute %s and write nothing',
+    async (_case, fileId) => {
+      await refusesAndWritesNothing(
+        UPDATE,
+        { id: a.leaveId, fileIds: [fileId()] },
+        ErrorCode.FILE_NOT_FOUND,
+      );
+    },
+  );
 
   it.each([
     ['updateLeave', UPDATE],
@@ -361,7 +367,10 @@ describe('leave: another institute id (ROV-293)', () => {
     ['rejectLeave', REJECT],
     ['cancelLeave', CANCEL],
     ['deleteLeave', DELETE],
-  ] as const)('%s should refuse a leave of another institute and change neither institute', async (_operation, query) => {
-    await refusesAndWritesNothing(query, { id: b.leaveId }, ErrorCode.LEAVE_NOT_FOUND);
-  });
+  ] as const)(
+    '%s should refuse a leave of another institute and change neither institute',
+    async (_operation, query) => {
+      await refusesAndWritesNothing(query, { id: b.leaveId }, ErrorCode.LEAVE_NOT_FOUND);
+    },
+  );
 });

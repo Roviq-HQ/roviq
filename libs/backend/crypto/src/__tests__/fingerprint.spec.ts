@@ -134,12 +134,12 @@ describe('IdentityCryptoService.fingerprint', () => {
       ['a', 'b', '1'],
       ['a', 'b', '\u0000\u0000\u0000\u00011'],
     ],
-  ] as [
-    [string, string, string],
-    [string, string, string],
-  ][])('should tell %j from %j', (one, other) => {
-    expect(service.fingerprint(...one)).not.toBe(service.fingerprint(...other));
-  });
+  ] as [[string, string, string], [string, string, string]][])(
+    'should tell %j from %j',
+    (one, other) => {
+      expect(service.fingerprint(...one)).not.toBe(service.fingerprint(...other));
+    },
+  );
 
   it('should count bytes, not characters, so text outside ASCII stays unambiguous', () => {
     expect(service.fingerprint('संस्थान', 'क', 'ख')).not.toBe(
@@ -179,15 +179,16 @@ describe('IdentityCryptoService key handling', () => {
     expect(() => new IdentityCryptoService(config)).toThrow('64-character hex string');
   });
 
-  it.each([
-    'production',
-    'staging',
-    '',
-  ])('should refuse the all-zero development key when NODE_ENV is %j', (nodeEnv) => {
-    vi.stubEnv('NODE_ENV', nodeEnv);
-    expect(() => createService('0'.repeat(64))).toThrow('the all-zero development key is refused');
-    vi.unstubAllEnvs();
-  });
+  it.each(['production', 'staging', ''])(
+    'should refuse the all-zero development key when NODE_ENV is %j',
+    (nodeEnv) => {
+      vi.stubEnv('NODE_ENV', nodeEnv);
+      expect(() => createService('0'.repeat(64))).toThrow(
+        'the all-zero development key is refused',
+      );
+      vi.unstubAllEnvs();
+    },
+  );
 
   it.each(['development', 'test'])('should accept it when NODE_ENV is %s', (nodeEnv) => {
     vi.stubEnv('NODE_ENV', nodeEnv);

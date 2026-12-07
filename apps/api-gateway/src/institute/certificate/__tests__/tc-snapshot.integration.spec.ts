@@ -422,25 +422,24 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
     expect((await snapshot(f)).lastExamResult).toBe('Half Yearly (2025-26): Passed');
   });
 
-  it.each([
-    'MARKS_ENTRY',
-    'LOCKED',
-    'ARCHIVED',
-  ] as const)('last examination: results in %s are never used', async (status) => {
-    const f = await fixture();
-    await addScheme(f);
-    const science = await addSubject(f, 'Science');
-    await addExam(f, { name: 'Half Yearly', marks: [[science, 70]] });
-    await addExam(f, {
-      name: 'Annual Exam',
-      type: 'ANNUAL',
-      status,
-      endDate: '2026-03-10',
-      marks: [[science, 10]],
-    });
+  it.each(['MARKS_ENTRY', 'LOCKED', 'ARCHIVED'] as const)(
+    'last examination: results in %s are never used',
+    async (status) => {
+      const f = await fixture();
+      await addScheme(f);
+      const science = await addSubject(f, 'Science');
+      await addExam(f, { name: 'Half Yearly', marks: [[science, 70]] });
+      await addExam(f, {
+        name: 'Annual Exam',
+        type: 'ANNUAL',
+        status,
+        endDate: '2026-03-10',
+        marks: [[science, 10]],
+      });
 
-    expect((await snapshot(f)).lastExamResult).toBe('Half Yearly (2025-26): Passed');
-  });
+      expect((await snapshot(f)).lastExamResult).toBe('Half Yearly (2025-26): Passed');
+    },
+  );
 
   it('last examination: neutral when only unpublished results exist', async () => {
     const f = await fixture();

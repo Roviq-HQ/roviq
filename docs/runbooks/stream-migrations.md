@@ -49,10 +49,13 @@ because a second consumer needs fanout):
 2. **Schedule maintenance window** — communicate downtime, since the
    stream will briefly not exist between delete and recreate.
 3. **Deploy api-gateway with the gate enabled**:
+
    ```
    NATS_STREAM_DRIFT_RECREATE=true
    ```
+
    Boot logs will show:
+
    ```
    Stream "STUDENT" drift detected (retention workqueue → limits) —
      destroying and recreating per NATS_STREAM_DRIFT_RECREATE=true
@@ -116,11 +119,11 @@ Steps, for `STUDENT.old` to `STUDENT.new`:
    Both counts of the first command must be `0`. What the second shows depends on the stream's
    retention in `stream.config.ts`:
 
-   | Retention | Streams | When the old subject is empty |
-   |-----------|---------|-------------------------------|
-   | `workqueue` | every other stream | An acknowledged message is removed, so `nats stream subjects` lists no message for `STUDENT.old` |
-   | `interest` | `NOTIFICATION` | A message is removed once every consumer whose filter matches it has acknowledged it, so the same command lists nothing |
-   | `limits` | `AUDIT`, `DLQ` | Acknowledged messages stay until the stream's limits remove them: rely on the consumer counts, not on the stream |
+   | Retention   | Streams            | When the old subject is empty                                                                                           |
+   | ----------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+   | `workqueue` | every other stream | An acknowledged message is removed, so `nats stream subjects` lists no message for `STUDENT.old`                        |
+   | `interest`  | `NOTIFICATION`     | A message is removed once every consumer whose filter matches it has acknowledged it, so the same command lists nothing |
+   | `limits`    | `AUDIT`, `DLQ`     | Acknowledged messages stay until the stream's limits remove them: rely on the consumer counts, not on the stream        |
 
 3. **Release 2.** Remove the `STUDENT.old` handlers, the subject from `EVENT_PATTERNS` and its
    schema. The same unit tests prove that nothing still names it.

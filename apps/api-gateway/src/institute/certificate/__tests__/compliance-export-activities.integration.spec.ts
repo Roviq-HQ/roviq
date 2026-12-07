@@ -246,10 +246,13 @@ describe.skipIf(!hasTestDb)('Compliance export activities (integration)', () => 
   it.each([
     ['BSEH staff statement', generateBsehStaffStatementExport],
     ['Shala Darpan', generateShalaDarpanExport],
-  ])('should run the %s generator against the real schema as the institute', async (_name, generate) => {
-    const output = await generate(db, institute.tenantId, yearId);
+  ])(
+    'should run the %s generator against the real schema as the institute',
+    async (_name, generate) => {
+      const output = await generate(db, institute.tenantId, yearId);
 
-    expect(output.rowCount).toBe(0);
-    expect(XLSX.read(output.buffer).SheetNames.length).toBeGreaterThan(1);
-  });
+      expect(output.rowCount).toBe(0);
+      expect(XLSX.read(output.buffer).SheetNames.length).toBeGreaterThan(1);
+    },
+  );
 });

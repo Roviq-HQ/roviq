@@ -290,19 +290,18 @@ describe('People restore (integration)', () => {
   });
 
   describe('authorization', () => {
-    it.each([
-      'listDeletedStudents',
-      'listDeletedStaff',
-      'listDeletedGuardians',
-    ])('%s rejects a platform-scope token', async (field) => {
-      const platformToken = createPlatformToken({
-        sub: FAKE.USER,
-        membershipId: FAKE.MEMBERSHIP,
-        roleId: FAKE.ROLE,
-      });
-      const response = await gql(`query { ${field} { id } }`, {}, platformToken);
-      expect(response.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
-    });
+    it.each(['listDeletedStudents', 'listDeletedStaff', 'listDeletedGuardians'])(
+      '%s rejects a platform-scope token',
+      async (field) => {
+        const platformToken = createPlatformToken({
+          sub: FAKE.USER,
+          membershipId: FAKE.MEMBERSHIP,
+          roleId: FAKE.ROLE,
+        });
+        const response = await gql(`query { ${field} { id } }`, {}, platformToken);
+        expect(response.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+      },
+    );
 
     it('a teacher cannot list or restore deleted students', async () => {
       const teacher = await createTestTeacher(result.db, institute.tenantId);

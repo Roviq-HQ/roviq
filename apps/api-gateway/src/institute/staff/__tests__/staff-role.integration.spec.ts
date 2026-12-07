@@ -281,7 +281,8 @@ describe('the role of a staff member (ROV-341)', () => {
   const assignable = async (token: string, staffProfileId?: string) => {
     const res = await send(ASSIGNABLE, { staffProfileId }, token);
     expect(res.errors).toBeUndefined();
-    return (res.data?.assignableStaffRoles as { id: string }[]).map((role) => role.id);
+    assert(res.data);
+    return (res.data.assignableStaffRoles as { id: string }[]).map((role) => role.id);
   };
 
   beforeAll(async () => {
@@ -297,16 +298,17 @@ describe('the role of a staff member (ROV-341)', () => {
   });
 
   describe('adding', () => {
-    it.each(
-      STAFF_ROLE_NAMES.filter((name) => name !== 'institute_admin'),
-    )('an institute admin adds a staff member as %s', async (name) => {
-      const res = await send(CREATE, newStaff(a.roleIds[name]), a.adminToken);
+    it.each(STAFF_ROLE_NAMES.filter((name) => name !== 'institute_admin'))(
+      'an institute admin adds a staff member as %s',
+      async (name) => {
+        const res = await send(CREATE, newStaff(a.roleIds[name]), a.adminToken);
 
-      expect(res.errors).toBeUndefined();
-      const created = res.data?.createStaffMember as { membershipId: string; role: unknown };
-      expect(created.role).toEqual({ id: a.roleIds[name], name: { en: name }, isDefault: true });
-      expect(await roleOf(created.membershipId)).toBe(a.roleIds[name]);
-    });
+        expect(res.errors).toBeUndefined();
+        const created = res.data?.createStaffMember as { membershipId: string; role: unknown };
+        expect(created.role).toEqual({ id: a.roleIds[name], name: { en: name }, isDefault: true });
+        expect(await roleOf(created.membershipId)).toBe(a.roleIds[name]);
+      },
+    );
 
     it('a caller with full control gives a custom role', async () => {
       const res = await send(CREATE, newStaff(a.customRoleId), a.adminToken);
@@ -321,14 +323,14 @@ describe('the role of a staff member (ROV-341)', () => {
       ['student', () => a.roleIds.student],
       ['parent', () => a.roleIds.parent],
     ])('a principal may not give %s, and no account is made', (_name, roleId) =>
-      refused(CREATE, newStaff(roleId()), principal.token, ErrorCode.ROLE_NOT_ASSIGNABLE));
+      refused(CREATE, newStaff(roleId()), principal.token, ErrorCode.ROLE_NOT_ASSIGNABLE),
+    );
 
-    it.each([
-      'institute_admin',
-      'student',
-      'parent',
-    ] as const)('an institute admin may not give %s', (name) =>
-      refused(CREATE, newStaff(a.roleIds[name]), a.adminToken, ErrorCode.ROLE_NOT_ASSIGNABLE));
+    it.each(['institute_admin', 'student', 'parent'] as const)(
+      'an institute admin may not give %s',
+      (name) =>
+        refused(CREATE, newStaff(a.roleIds[name]), a.adminToken, ErrorCode.ROLE_NOT_ASSIGNABLE),
+    );
 
     it('a role of another institute is not found', () =>
       refused(CREATE, newStaff(b.roleIds.librarian), a.adminToken, ErrorCode.ROLE_NOT_FOUND));
@@ -504,7 +506,8 @@ describe('the role of a staff member (ROV-341)', () => {
         { staffProfileId: librarian.staffProfileId, roleId: roleId() },
         principal.token,
         code,
-      ));
+      ),
+    );
 
     it('a staff member of another institute is not found', () =>
       refused(

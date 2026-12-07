@@ -327,9 +327,12 @@ describe('staff: another institute id (ROV-293)', () => {
     ['updateStaffMember', UPDATE, () => b.staffId],
     ['deleteStaffMember', DELETE, () => b.staffId],
     ['restoreStaffMember', RESTORE, () => b.deletedStaffId],
-  ] as const)('%s should refuse a staff member of another institute and change neither institute', async (_operation, query, id) => {
-    await refusesAndWritesNothing(query, { id: id() }, ErrorCode.STAFF_NOT_FOUND);
-  });
+  ] as const)(
+    '%s should refuse a staff member of another institute and change neither institute',
+    async (_operation, query, id) => {
+      await refusesAndWritesNothing(query, { id: id() }, ErrorCode.STAFF_NOT_FOUND);
+    },
+  );
 
   it('listStaffQualifications should list its own staff member and nothing of another institute staff member', async () => {
     const own = await request<{ listStaffQualifications: unknown[] }>({
@@ -354,13 +357,16 @@ describe('staff: another institute id (ROV-293)', () => {
   it.each([
     ['updateStaffQualification', UPDATE_QUALIFICATION, { input: { degreeName: 'M.Ed' } }],
     ['deleteStaffQualification', DELETE_QUALIFICATION, {}],
-  ] as const)('%s should refuse a qualification of another institute and change neither institute', async (_operation, query, extra) => {
-    await refusesAndWritesNothing(
-      query,
-      { id: b.qualificationId, ...extra },
-      ErrorCode.STAFF_QUALIFICATION_NOT_FOUND,
-    );
-  });
+  ] as const)(
+    '%s should refuse a qualification of another institute and change neither institute',
+    async (_operation, query, extra) => {
+      await refusesAndWritesNothing(
+        query,
+        { id: b.qualificationId, ...extra },
+        ErrorCode.STAFF_QUALIFICATION_NOT_FOUND,
+      );
+    },
+  );
 
   describe('createStaffQualification', () => {
     const create = (staffProfileId: string, certificateFileId?: string) => ({
@@ -380,9 +386,12 @@ describe('staff: another institute id (ROV-293)', () => {
         ErrorCode.STAFF_NOT_FOUND,
       ],
       ['certificateFileId', () => create(a.staffId, b.fileIds[0]), ErrorCode.FILE_NOT_FOUND],
-    ] as const)('should refuse %s of another institute and write nothing', async (_field, variables, code) => {
-      await refusesAndWritesNothing(CREATE_QUALIFICATION, variables(), code);
-    });
+    ] as const)(
+      'should refuse %s of another institute and write nothing',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(CREATE_QUALIFICATION, variables(), code);
+      },
+    );
 
     it('should store a qualification of its own staff member with its own certificate', async () => {
       const res = await request<{ createStaffQualification: { id: string } }>({

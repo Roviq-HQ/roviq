@@ -6,43 +6,43 @@ The staff and guardians module (Linear issue **ROV-169**) provides the institute
 
 ## Routes
 
-| Route | Component | Purpose | CASL ability |
-|-------|-----------|---------|--------------|
-| `/institute/people/staff` | [page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/staff/page.tsx>) | Staff list with filters & search | `read Staff` |
-| `/institute/people/staff/new` | [new/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx>) | Hire staff wizard | `create Staff` |
-| `/institute/people/staff/[id]` | [[id]/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/staff/[id]/page.tsx>) | Staff detail tabs (Profile, Qualifications, Documents, Audit) | `read Staff` |
-| `/institute/people/guardians` | [page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/page.tsx>) | Guardian list | `read Guardian` |
-| `/institute/people/guardians/new` | [new/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/new/page.tsx>) | Add guardian | `create Guardian` |
-| `/institute/people/guardians/[id]` | [[id]/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/[id]/page.tsx>) | Guardian detail + linked students | `read Guardian` |
+| Route                              | Component                                                                                               | Purpose                                                       | CASL ability      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------- |
+| `/institute/people/staff`          | [page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/staff/page.tsx>)               | Staff list with filters & search                              | `read Staff`      |
+| `/institute/people/staff/new`      | [new/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx>)       | Hire staff wizard                                             | `create Staff`    |
+| `/institute/people/staff/[id]`     | [[id]/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/staff/[id]/page.tsx>)     | Staff detail tabs (Profile, Qualifications, Documents, Audit) | `read Staff`      |
+| `/institute/people/guardians`      | [page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/page.tsx>)           | Guardian list                                                 | `read Guardian`   |
+| `/institute/people/guardians/new`  | [new/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/new/page.tsx>)   | Add guardian                                                  | `create Guardian` |
+| `/institute/people/guardians/[id]` | [[id]/page.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/guardians/[id]/page.tsx>) | Guardian detail + linked students                             | `read Guardian`   |
 
 ## GraphQL surface
 
-| Operation | Type | Returns | CASL guard |
-|-----------|------|---------|------------|
-| `listStaff` | Query | `StaffConnection` | `read Staff` |
-| `getStaffMember` | Query | `Staff` | `read Staff` |
-| `createStaffMember` | Mutation | `Staff` | `create Staff` |
-| `assignableStaffRoles` | Query | `[StaffRoleModel!]!` | `read Staff` |
-| `changeStaffRole` | Mutation | `Staff` | `update Staff` |
-| `updateStaffMember` | Mutation | `Staff` | `update Staff` |
-| `deleteStaffMember` | Mutation | `Boolean` | `delete Staff` |
-| `listStaffQualifications` | Query | `[StaffQualification!]!` | `read Staff` |
-| `createStaffQualification` | Mutation | `StaffQualification` | `update Staff` |
-| `updateStaffQualification` | Mutation | `StaffQualification` | `update Staff` |
-| `deleteStaffQualification` | Mutation | `Boolean` | `update Staff` |
-| `listGuardians` | Query | `GuardianConnection` | `read Guardian` |
-| `getGuardian` | Query | `Guardian` | `read Guardian` |
-| `createGuardian` | Mutation | `Guardian` | `create Guardian` |
-| `updateGuardian` | Mutation | `Guardian` | `update Guardian` |
-| `deleteGuardian` | Mutation | `Boolean` | `delete Guardian` |
-| `linkGuardianToStudent` | Mutation | `StudentGuardianLink` | `create Guardian` |
-| `unlinkGuardianFromStudent` | Mutation | `Boolean` | `delete Guardian` |
-| `listLinkedStudents` | Query | `[Student!]!` | `read Guardian` |
-| `listStudentGuardians` | Query | `[Guardian!]!` | `read Student` |
-| `revokeGuardianAccess` | Mutation | `GuardianLink` | `manage Guardian` |
-| `restoreGuardianAccess` | Mutation | `GuardianLink` | `manage Guardian` |
-| `resendStaffSignInDetails` | Mutation | `Boolean` | `update Staff` |
-| `resendGuardianSignInDetails` | Mutation | `Boolean` | `update Guardian` |
+| Operation                     | Type     | Returns                  | CASL guard        |
+| ----------------------------- | -------- | ------------------------ | ----------------- |
+| `listStaff`                   | Query    | `StaffConnection`        | `read Staff`      |
+| `getStaffMember`              | Query    | `Staff`                  | `read Staff`      |
+| `createStaffMember`           | Mutation | `Staff`                  | `create Staff`    |
+| `assignableStaffRoles`        | Query    | `[StaffRoleModel!]!`     | `read Staff`      |
+| `changeStaffRole`             | Mutation | `Staff`                  | `update Staff`    |
+| `updateStaffMember`           | Mutation | `Staff`                  | `update Staff`    |
+| `deleteStaffMember`           | Mutation | `Boolean`                | `delete Staff`    |
+| `listStaffQualifications`     | Query    | `[StaffQualification!]!` | `read Staff`      |
+| `createStaffQualification`    | Mutation | `StaffQualification`     | `update Staff`    |
+| `updateStaffQualification`    | Mutation | `StaffQualification`     | `update Staff`    |
+| `deleteStaffQualification`    | Mutation | `Boolean`                | `update Staff`    |
+| `listGuardians`               | Query    | `GuardianConnection`     | `read Guardian`   |
+| `getGuardian`                 | Query    | `Guardian`               | `read Guardian`   |
+| `createGuardian`              | Mutation | `Guardian`               | `create Guardian` |
+| `updateGuardian`              | Mutation | `Guardian`               | `update Guardian` |
+| `deleteGuardian`              | Mutation | `Boolean`                | `delete Guardian` |
+| `linkGuardianToStudent`       | Mutation | `StudentGuardianLink`    | `create Guardian` |
+| `unlinkGuardianFromStudent`   | Mutation | `Boolean`                | `delete Guardian` |
+| `listLinkedStudents`          | Query    | `[Student!]!`            | `read Guardian`   |
+| `listStudentGuardians`        | Query    | `[Guardian!]!`           | `read Student`    |
+| `revokeGuardianAccess`        | Mutation | `GuardianLink`           | `manage Guardian` |
+| `restoreGuardianAccess`       | Mutation | `GuardianLink`           | `manage Guardian` |
+| `resendStaffSignInDetails`    | Mutation | `Boolean`                | `update Staff`    |
+| `resendGuardianSignInDetails` | Mutation | `Boolean`                | `update Guardian` |
 
 Deleting a staff member or a guardian also ends the person's membership of the institute when it
 was the last profile that used it, and restoring brings the same membership back. A caller
@@ -170,12 +170,12 @@ contact are not given back. Both need `manage Guardian`.
 A revoked link gives the guardian nothing for that student, and their other children are
 unaffected:
 
-| Where a link becomes access | Code |
-|---|---|
-| The guardian's permissions (`linkedStudentIds`: student, attendance, report cards, leave, consent) | `MembershipAbilityDrizzleRepository.findReadAssignments` |
-| Consent grant, withdraw and status | `ConsentDrizzleRepository.isGuardianLinkedToStudent`, `latestForGuardian` |
-| The children listed on the guardian's own profile | `ProfileDrizzleRepository.listGuardianChildren` |
-| Messages about the student, and whose consent a message needs | `RecipientReadDrizzleRepository`, `ConsentReadDrizzleRepository` (notification-service) |
+| Where a link becomes access                                                                        | Code                                                                                    |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| The guardian's permissions (`linkedStudentIds`: student, attendance, report cards, leave, consent) | `MembershipAbilityDrizzleRepository.findReadAssignments`                                |
+| Consent grant, withdraw and status                                                                 | `ConsentDrizzleRepository.isGuardianLinkedToStudent`, `latestForGuardian`               |
+| The children listed on the guardian's own profile                                                  | `ProfileDrizzleRepository.listGuardianChildren`                                         |
+| Messages about the student, and whose consent a message needs                                      | `RecipientReadDrizzleRepository`, `ConsentReadDrizzleRepository` (notification-service) |
 
 Staff still see the link: the Guardians tab of the student page shows an **Access revoked** badge
 and a **Restore access** button (`GuardianAccessButton` in

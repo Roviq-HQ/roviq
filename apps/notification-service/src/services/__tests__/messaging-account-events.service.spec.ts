@@ -182,15 +182,15 @@ describe('MessagingAccountEvents', () => {
     expect(accounts.record).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    { kind: 'duplicate' as const, blocked: [] },
-    { kind: 'unknown_account' as const },
-  ])('should do nothing more for $kind', async (result) => {
-    const { service, breaker, usage } = setup(result);
+  it.each([{ kind: 'duplicate' as const, blocked: [] }, { kind: 'unknown_account' as const }])(
+    'should do nothing more for $kind',
+    async (result) => {
+      const { service, breaker, usage } = setup(result);
 
-    await service.handle([event()]);
+      await service.handle([event()]);
 
-    expect(breaker.trip).not.toHaveBeenCalled();
-    expect(usage.check).not.toHaveBeenCalled();
-  });
+      expect(breaker.trip).not.toHaveBeenCalled();
+      expect(usage.check).not.toHaveBeenCalled();
+    },
+  );
 });

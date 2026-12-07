@@ -14,11 +14,12 @@ import {
 import { REGULAR_TYPES } from '../registry';
 
 describe('registered flows', () => {
-  it.each(
-    Object.values(REGULAR_TYPES).map((type) => [type.key, type.flow] as const),
-  )('%s has a valid flow', (_key, flow) => {
-    expect(flowProblems(flow)).toEqual([]);
-  });
+  it.each(Object.values(REGULAR_TYPES).map((type) => [type.key, type.flow] as const))(
+    '%s has a valid flow',
+    (_key, flow) => {
+      expect(flowProblems(flow)).toEqual([]);
+    },
+  );
 
   it('should give the guardian alerts the guardian flow, without email', () => {
     for (const key of [

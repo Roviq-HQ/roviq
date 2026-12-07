@@ -263,32 +263,32 @@ describe('the other fields', () => {
 });
 
 describe('a limit that cannot be read', () => {
-  it.each([
-    'phone_number_quality_update',
-    'business_capability_update',
-  ])('%s should be kept without one, and counted', (field) => {
-    const { events, unparsed } = parseAll(field, {
-      display_phone_number: '15550783881',
-      event: 'UPGRADE',
-      max_daily_conversations_per_business: 0.5,
-    });
+  it.each(['phone_number_quality_update', 'business_capability_update'])(
+    '%s should be kept without one, and counted',
+    (field) => {
+      const { events, unparsed } = parseAll(field, {
+        display_phone_number: '15550783881',
+        event: 'UPGRADE',
+        max_daily_conversations_per_business: 0.5,
+      });
 
-    expect(unparsed).toEqual([field]);
-    expect(events).toHaveLength(1);
-    expect(events[0]).not.toHaveProperty('dailyLimit');
-  });
+      expect(unparsed).toEqual([field]);
+      expect(events).toHaveLength(1);
+      expect(events[0]).not.toHaveProperty('dailyLimit');
+    },
+  );
 });
 
 describe('whom an event is about', () => {
   const alert = (entity: Record<string, unknown>) =>
     one('account_alerts', { ...entity, alert_info: { alert_type: 'PROFILE_PICTURE_LOST' } });
 
-  it.each([
-    { entity_type: 'BUSINESS', entity_id: '5' },
-    { entity_type: 'WABA' },
-  ])('%j should be the whole account', (entity) => {
-    expect(alert(entity)).not.toHaveProperty('about');
-  });
+  it.each([{ entity_type: 'BUSINESS', entity_id: '5' }, { entity_type: 'WABA' }])(
+    '%j should be the whole account',
+    (entity) => {
+      expect(alert(entity)).not.toHaveProperty('about');
+    },
+  );
 
   it.each([
     [{ entity_type: 'PHONE_NUMBER', entity_id: 'number-1' }, { providerNumberId: 'number-1' }],

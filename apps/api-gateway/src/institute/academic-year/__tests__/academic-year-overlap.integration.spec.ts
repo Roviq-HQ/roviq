@@ -82,18 +82,18 @@ describe('academic year overlap (integration)', () => {
     await result?.close();
   });
 
-  it.each([
-    InstituteType.SCHOOL,
-    InstituteType.LIBRARY,
-  ])('should refuse overlapping dates in an institute of type %s and write nothing', async (type) => {
-    const inst = await instituteOfType(type);
-    expect((await create(inst, YEAR)).errors).toBeUndefined();
+  it.each([InstituteType.SCHOOL, InstituteType.LIBRARY])(
+    'should refuse overlapping dates in an institute of type %s and write nothing',
+    async (type) => {
+      const inst = await instituteOfType(type);
+      expect((await create(inst, YEAR)).errors).toBeUndefined();
 
-    const res = await create(inst, OVERLAPPING);
+      const res = await create(inst, OVERLAPPING);
 
-    expect(res.errors?.[0]?.extensions?.code).toBe('ACADEMIC_YEAR_OVERLAP');
-    expect(await labelsOf(inst)).toEqual([YEAR.label]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe('ACADEMIC_YEAR_OVERLAP');
+      expect(await labelsOf(inst)).toEqual([YEAR.label]);
+    },
+  );
 
   it('should refuse a year that starts on the last day of another, and accept the day after', async () => {
     const inst = await instituteOfType(InstituteType.SCHOOL);

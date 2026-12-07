@@ -18,16 +18,15 @@ describe('AdminSystemHealthResolver', () => {
     ]);
   });
 
-  it.each([
-    'adminSystemHealth',
-    'adminConnectionMetrics',
-    'adminSystemHealthUpdated',
-  ] as const)('should require read:SystemHealth on %s', (handler) => {
-    expect(reflector.get(CheckAbility, AdminSystemHealthResolver.prototype[handler])).toEqual({
-      action: 'read',
-      subject: 'SystemHealth',
-    });
-  });
+  it.each(['adminSystemHealth', 'adminConnectionMetrics', 'adminSystemHealthUpdated'] as const)(
+    'should require read:SystemHealth on %s',
+    (handler) => {
+      expect(reflector.get(CheckAbility, AdminSystemHealthResolver.prototype[handler])).toEqual({
+        action: 'read',
+        subject: 'SystemHealth',
+      });
+    },
+  );
 
   it('should delegate connection metrics to the service', () => {
     const service = createMock<SystemHealthService>({

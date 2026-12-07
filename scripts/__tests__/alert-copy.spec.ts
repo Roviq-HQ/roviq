@@ -26,19 +26,19 @@ describe('alert copy', () => {
     expect(RULES.length).toBeGreaterThan(0);
   });
 
-  it.each([
-    'en',
-    'hi',
-  ] as const)('should give every rule a title, an impact and a first step in %s', (locale) => {
-    const copy = rulesCopy(locale);
+  it.each(['en', 'hi'] as const)(
+    'should give every rule a title, an impact and a first step in %s',
+    (locale) => {
+      const copy = rulesCopy(locale);
 
-    for (const rule of RULES) {
-      expect(copy[rule]?.title, `${rule} title`).toBeTruthy();
-      expect(copy[rule]?.impact, `${rule} impact`).toBeTruthy();
-      expect(copy[rule]?.step1, `${rule} step1`).toBeTruthy();
-    }
-    expect(Object.keys(copy).sort()).toEqual(RULES);
-  });
+      for (const rule of RULES) {
+        expect(copy[rule]?.title, `${rule} title`).toBeTruthy();
+        expect(copy[rule]?.impact, `${rule} impact`).toBeTruthy();
+        expect(copy[rule]?.step1, `${rule} step1`).toBeTruthy();
+      }
+      expect(Object.keys(copy).sort()).toEqual(RULES);
+    },
+  );
 
   it('should give the same steps in both languages', () => {
     const en = rulesCopy('en');

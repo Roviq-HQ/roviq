@@ -291,7 +291,8 @@ describe('Reseller team management (integration)', () => {
       );
       const response = await invite();
       expect(response.errors).toBeUndefined();
-      expect((response.data?.resellerInviteTeamMember as Member).userId).toBe(institute.userId);
+      assert(response.data);
+      expect((response.data.resellerInviteTeamMember as Member).userId).toBe(institute.userId);
     });
 
     it('does not link an account whose Roviq ID merely equals the address', async () => {
@@ -595,109 +596,115 @@ describe('Reseller team management (integration)', () => {
       ['a membership of a platform-owned institute', () => platformOwned.membershipId],
     ] as const;
 
-    it.each(
-      foreignMembers,
-    )('resellerGetTeamMember should refuse %s and return none of it', async (_label, pick) => {
-      const response = await gql(GET, { id: pick() }, team.adminTokens.accessToken);
+    it.each(foreignMembers)(
+      'resellerGetTeamMember should refuse %s and return none of it',
+      async (_label, pick) => {
+        const response = await gql(GET, { id: pick() }, team.adminTokens.accessToken);
 
-      expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
-      expect(response.data).toBeNull();
-    });
+        expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
+        expect(response.data).toBeNull();
+      },
+    );
 
-    it.each(
-      foreignMembers,
-    )('resellerChangeTeamMemberRole should refuse %s and change nothing', async (_label, pick) => {
-      const before = await stored();
+    it.each(foreignMembers)(
+      'resellerChangeTeamMemberRole should refuse %s and change nothing',
+      async (_label, pick) => {
+        const before = await stored();
 
-      const response = await gql(
-        CHANGE_ROLE,
-        { id: pick(), roleId: team.roleIds.reseller_support_admin },
-        team.adminTokens.accessToken,
-      );
+        const response = await gql(
+          CHANGE_ROLE,
+          { id: pick(), roleId: team.roleIds.reseller_support_admin },
+          team.adminTokens.accessToken,
+        );
 
-      expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
-      expect(response.data).toBeNull();
-      expect(await stored()).toEqual(before);
-    });
+        expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
+        expect(response.data).toBeNull();
+        expect(await stored()).toEqual(before);
+      },
+    );
 
     const foreignRoles = [
       ['a role of another reseller', () => outsider.roleIds.reseller_viewer],
       ['a role of a platform-owned institute', () => platformOwned.roleId],
     ] as const;
 
-    it.each(
-      foreignRoles,
-    )('resellerChangeTeamMemberRole should refuse %s for its own member and change nothing', async (_label, pick) => {
-      const before = await stored();
+    it.each(foreignRoles)(
+      'resellerChangeTeamMemberRole should refuse %s for its own member and change nothing',
+      async (_label, pick) => {
+        const before = await stored();
 
-      const response = await gql(
-        CHANGE_ROLE,
-        { id: ownViewer.id, roleId: pick() },
-        team.adminTokens.accessToken,
-      );
+        const response = await gql(
+          CHANGE_ROLE,
+          { id: ownViewer.id, roleId: pick() },
+          team.adminTokens.accessToken,
+        );
 
-      expect(codeOf(response)).toBe(ErrorCode.FORBIDDEN);
-      expect(response.data).toBeNull();
-      expect(await stored()).toEqual(before);
-    });
+        expect(codeOf(response)).toBe(ErrorCode.FORBIDDEN);
+        expect(response.data).toBeNull();
+        expect(await stored()).toEqual(before);
+      },
+    );
 
-    it.each(
-      foreignRoles,
-    )('resellerInviteTeamMember should refuse %s and create no account or membership', async (_label, pick) => {
-      const address = email(`fid-invite-${randomUUID().slice(0, 6)}`);
-      const before = await stored();
+    it.each(foreignRoles)(
+      'resellerInviteTeamMember should refuse %s and create no account or membership',
+      async (_label, pick) => {
+        const address = email(`fid-invite-${randomUUID().slice(0, 6)}`);
+        const before = await stored();
 
-      const response = await gql(
-        INVITE,
-        { input: { email: address, roleId: pick() } },
-        team.adminTokens.accessToken,
-      );
+        const response = await gql(
+          INVITE,
+          { input: { email: address, roleId: pick() } },
+          team.adminTokens.accessToken,
+        );
 
-      expect(codeOf(response)).toBe(ErrorCode.FORBIDDEN);
-      expect(response.data).toBeNull();
-      expect(await stored()).toEqual(before);
-      const accounts = await admin((tx) =>
-        tx
-          .select({ id: users.id })
-          .from(users) // allow-base-read: asserting no account was created
-          .where(eq(users.email, address)),
-      );
-      expect(accounts).toEqual([]);
-    });
+        expect(codeOf(response)).toBe(ErrorCode.FORBIDDEN);
+        expect(response.data).toBeNull();
+        expect(await stored()).toEqual(before);
+        const accounts = await admin((tx) =>
+          tx
+            .select({ id: users.id })
+            .from(users) // allow-base-read: asserting no account was created
+            .where(eq(users.email, address)),
+        );
+        expect(accounts).toEqual([]);
+      },
+    );
 
-    it.each(
-      foreignMembers,
-    )('resellerDeactivateTeamMember should refuse %s and change nothing', async (_label, pick) => {
-      const before = await stored();
+    it.each(foreignMembers)(
+      'resellerDeactivateTeamMember should refuse %s and change nothing',
+      async (_label, pick) => {
+        const before = await stored();
 
-      const response = await gql(DEACTIVATE, { id: pick() }, team.adminTokens.accessToken);
+        const response = await gql(DEACTIVATE, { id: pick() }, team.adminTokens.accessToken);
 
-      expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
-      expect(response.data).toBeNull();
-      expect(await stored()).toEqual(before);
-    });
+        expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
+        expect(response.data).toBeNull();
+        expect(await stored()).toEqual(before);
+      },
+    );
 
-    it.each(
-      foreignMembers,
-    )('resellerReactivateTeamMember should refuse %s while it is inactive and change nothing', async (_label, pick) => {
-      await admin(async (tx) => {
-        await tx
-          .update(resellerMemberships)
-          .set({ isActive: false })
-          .where(eq(resellerMemberships.id, outsiderViewer.id));
-        await tx
-          .update(memberships)
-          .set({ status: 'SUSPENDED' })
-          .where(eq(memberships.id, platformOwned.membershipId));
-      });
-      const before = await stored();
+    it.each(foreignMembers)(
+      'resellerReactivateTeamMember should refuse %s while it is inactive and change nothing',
+      async (_label, pick) => {
+        await admin(async (tx) => {
+          await tx
+            .update(resellerMemberships)
+            .set({ isActive: false })
+            .where(eq(resellerMemberships.id, outsiderViewer.id));
+          await tx
+            .update(memberships)
+            .set({ status: 'SUSPENDED' })
+            .where(eq(memberships.id, platformOwned.membershipId));
+        });
+        const before = await stored();
 
-      const response = await gql(REACTIVATE, { id: pick() }, team.adminTokens.accessToken);
+        const response = await gql(REACTIVATE, { id: pick() }, team.adminTokens.accessToken);
 
-      expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
-      expect(response.data).toBeNull();
-      expect(await stored()).toEqual(before);
-    });
+        expect(codeOf(response)).toBe(ErrorCode.TEAM_MEMBER_NOT_FOUND);
+        expect(response.data).toBeNull();
+        expect(await stored()).toEqual(before);
+      },
+    );
   });
 
   describe('tier of the reseller', () => {

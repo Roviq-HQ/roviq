@@ -144,21 +144,24 @@ describe('NotificationInboxService writes', () => {
       'unregisterDeviceToken',
       (s: NotificationInboxService) => s.unregisterDeviceToken(impersonated, 'fcm-token'),
     ],
-  ])('should refuse %s in an impersonated session before touching the database', async (_name, call) => {
-    const { inbox, devices, eventBus, service } = build();
+  ])(
+    'should refuse %s in an impersonated session before touching the database',
+    async (_name, call) => {
+      const { inbox, devices, eventBus, service } = build();
 
-    await expect(call(service)).rejects.toMatchObject({
-      code: ErrorCode.IMPERSONATION_OWN_ACCOUNT,
-    });
+      await expect(call(service)).rejects.toMatchObject({
+        code: ErrorCode.IMPERSONATION_OWN_ACCOUNT,
+      });
 
-    expect(inbox.markRead).not.toHaveBeenCalled();
-    expect(inbox.markAllRead).not.toHaveBeenCalled();
-    expect(inbox.archive).not.toHaveBeenCalled();
-    expect(inbox.findOne).not.toHaveBeenCalled();
-    expect(eventBus.emit).not.toHaveBeenCalled();
-    expect(devices.register).not.toHaveBeenCalled();
-    expect(devices.unregister).not.toHaveBeenCalled();
-  });
+      expect(inbox.markRead).not.toHaveBeenCalled();
+      expect(inbox.markAllRead).not.toHaveBeenCalled();
+      expect(inbox.archive).not.toHaveBeenCalled();
+      expect(inbox.findOne).not.toHaveBeenCalled();
+      expect(eventBus.emit).not.toHaveBeenCalled();
+      expect(devices.register).not.toHaveBeenCalled();
+      expect(devices.unregister).not.toHaveBeenCalled();
+    },
+  );
 
   it('should answer a malformed id like a missing one', async () => {
     const { inbox, service } = build();

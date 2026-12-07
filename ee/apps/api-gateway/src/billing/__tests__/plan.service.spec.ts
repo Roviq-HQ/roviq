@@ -158,15 +158,18 @@ describe('PlanService', () => {
       ['restorePlan', 'restore', 'already_there', ErrorCode.PLAN_NOT_ARCHIVED, 409],
       ['archivePlan', 'archive', 'not_found', ErrorCode.PLAN_NOT_FOUND, 404],
       ['restorePlan', 'restore', 'not_found', ErrorCode.PLAN_NOT_FOUND, 404],
-    ] as const)('%s should refuse when %s answers %s', async (method, repoMethod, kind, code, status) => {
-      repo[repoMethod].mockResolvedValue({ kind });
+    ] as const)(
+      '%s should refuse when %s answers %s',
+      async (method, repoMethod, kind, code, status) => {
+        repo[repoMethod].mockResolvedValue({ kind });
 
-      const refusal = await service[method]('reseller-1', 'plan-1').catch((e) => e);
+        const refusal = await service[method]('reseller-1', 'plan-1').catch((e) => e);
 
-      expect(refusal).toMatchObject({ code });
-      expect(refusal.getStatus()).toBe(status);
-      expect(eventBus.emit).not.toHaveBeenCalled();
-    });
+        expect(refusal).toMatchObject({ code });
+        expect(refusal.getStatus()).toBe(status);
+        expect(eventBus.emit).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('getPlan', () => {

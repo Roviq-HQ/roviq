@@ -1180,13 +1180,16 @@ describe('TCResolver (integration)', () => {
     ['getCertificate', 'query ($id: ID!) { getCertificate(id: $id) { id } }'],
     ['getTCDetails', 'query ($id: ID!) { getTCDetails(id: $id) { id } }'],
     ['approveTC', 'mutation ($id: ID!) { approveTC(id: $id) { id } }'],
-  ])('%s refuses an id that is not a UUID as bad input, not an internal error', async (_op, query) => {
-    const response = await gqlRequest(result.httpServer, {
-      query,
-      token: instituteToken,
-      variables: { id: 'not-a-uuid' },
-    });
+  ])(
+    '%s refuses an id that is not a UUID as bad input, not an internal error',
+    async (_op, query) => {
+      const response = await gqlRequest(result.httpServer, {
+        query,
+        token: instituteToken,
+        variables: { id: 'not-a-uuid' },
+      });
 
-    expect(response.errors?.[0]?.extensions?.code).toBe('BAD_REQUEST');
-  });
+      expect(response.errors?.[0]?.extensions?.code).toBe('BAD_REQUEST');
+    },
+  );
 });

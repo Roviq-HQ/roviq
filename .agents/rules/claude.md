@@ -1,5 +1,5 @@
 ---
-trigger: manual
----
+
+## trigger: manual
 
 follow claude.md at project root.

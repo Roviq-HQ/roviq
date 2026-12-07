@@ -13,15 +13,12 @@ describe('resellerRoleRank', () => {
     expect(resellerRoleRank('reseller_viewer')).toBe(1);
   });
 
-  it.each([
-    null,
-    undefined,
-    '',
-    'institute_admin',
-    'platform_admin',
-  ])('gives 0 to a role outside the ladder: %s', (name) => {
-    expect(resellerRoleRank(name)).toBe(0);
-  });
+  it.each([null, undefined, '', 'institute_admin', 'platform_admin'])(
+    'gives 0 to a role outside the ladder: %s',
+    (name) => {
+      expect(resellerRoleRank(name)).toBe(0);
+    },
+  );
 });
 
 describe('assignableResellerRoleNames', () => {
@@ -50,14 +47,12 @@ describe('assignableResellerRoleNames', () => {
     ]);
   });
 
-  it.each([
-    'reseller_viewer',
-    'institute_admin',
-    null,
-    undefined,
-  ])('gives nothing to %s', (name) => {
-    expect(assignableResellerRoleNames(name, 'FULL_MANAGEMENT')).toEqual([]);
-  });
+  it.each(['reseller_viewer', 'institute_admin', null, undefined])(
+    'gives nothing to %s',
+    (name) => {
+      expect(assignableResellerRoleNames(name, 'FULL_MANAGEMENT')).toEqual([]);
+    },
+  );
 });
 
 describe('canManageResellerMember', () => {

@@ -109,31 +109,30 @@ describe('gateway Temporal workers', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(cases)('should start the $label again 30 s after it stops', async ({
-    flag,
-    label,
-    build,
-  }) => {
-    // ConfigService prefers process.env; a developer's .env must not decide the flag.
-    vi.stubEnv(flag, undefined);
-    const connect = vi
-      .spyOn(NativeConnection, 'connect')
-      .mockRejectedValue(new Error('temporal unreachable'));
-    const worker = build(
-      new ConfigService({ [flag]: 'true', DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none' }),
-    );
+  it.each(cases)(
+    'should start the $label again 30 s after it stops',
+    async ({ flag, label, build }) => {
+      // ConfigService prefers process.env; a developer's .env must not decide the flag.
+      vi.stubEnv(flag, undefined);
+      const connect = vi
+        .spyOn(NativeConnection, 'connect')
+        .mockRejectedValue(new Error('temporal unreachable'));
+      const worker = build(
+        new ConfigService({ [flag]: 'true', DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none' }),
+      );
 
-    worker.onModuleInit();
-    await vi.waitFor(() =>
-      expect(warn).toHaveBeenCalledWith(
-        `${label} will try to start again in ${EMBEDDED_WORKER_RESTART_DELAY_MS} ms`,
-      ),
-    );
-    expect(connect).toHaveBeenCalledTimes(1);
+      worker.onModuleInit();
+      await vi.waitFor(() =>
+        expect(warn).toHaveBeenCalledWith(
+          `${label} will try to start again in ${EMBEDDED_WORKER_RESTART_DELAY_MS} ms`,
+        ),
+      );
+      expect(connect).toHaveBeenCalledTimes(1);
 
-    await vi.advanceTimersByTimeAsync(EMBEDDED_WORKER_RESTART_DELAY_MS);
+      await vi.advanceTimersByTimeAsync(EMBEDDED_WORKER_RESTART_DELAY_MS);
 
-    await vi.waitFor(() => expect(connect).toHaveBeenCalledTimes(2));
-    await worker.onModuleDestroy();
-  });
+      await vi.waitFor(() => expect(connect).toHaveBeenCalledTimes(2));
+      await worker.onModuleDestroy();
+    },
+  );
 });

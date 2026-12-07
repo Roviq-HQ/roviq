@@ -206,7 +206,8 @@ describe('PaymentService', () => {
 
         const created = paymentRepo.create.mock.calls[0]?.[1];
         expect(created?.collectedById).toBe(collector);
-      }));
+      }),
+    );
 
     describe('with a chosen collector', () => {
       const payable = { id: 'inv-1', tenantId: 'tenant-1', currency: 'INR', status: 'SENT' };
@@ -245,7 +246,8 @@ describe('PaymentService', () => {
 
           await expect(record(service, PaymentMethod.CASH)).rejects.toMatchObject({ code });
           expect(paymentRepo.findActiveResellerMember).not.toHaveBeenCalled();
-        }));
+        }),
+      );
 
       it.each([
         [PaymentMethod.UPI, 'BAD_REQUEST', false],
@@ -262,7 +264,8 @@ describe('PaymentService', () => {
           expect(paymentRepo.create).not.toHaveBeenCalled();
           expect(invoiceService.markPaid).not.toHaveBeenCalled();
           expect(eventBus.emit).not.toHaveBeenCalled();
-        }));
+        }),
+      );
     });
   });
 
@@ -517,7 +520,8 @@ describe('PaymentService', () => {
           expect(error).toBeInstanceOf(BusinessException);
           expect((error as BusinessException).code).toBe(ErrorCode.INVOICE_NOT_PAYABLE);
           expect(paymentRepo.update).not.toHaveBeenCalled();
-        }));
+        }),
+      );
     });
   });
 

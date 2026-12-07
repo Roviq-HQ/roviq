@@ -836,70 +836,73 @@ describe('foreign keys between tenant tables', () => {
     expect(rows.map((row) => row.key)).toEqual(listed);
   });
 
-  it.each(
-    SAME_TENANT_KEYS,
-  )('%s.%s refuses a %s row of another institute', async (table, column, parent, constraint) => {
-    const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
-    await inScratchTx(async (client) => {
-      await copyWithOnlyThatKey(client, table, constraint);
-      await client.query('SET LOCAL ROLE roviq_admin');
+  it.each(SAME_TENANT_KEYS)(
+    '%s.%s refuses a %s row of another institute',
+    async (table, column, parent, constraint) => {
+      const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
+      await inScratchTx(async (client) => {
+        await copyWithOnlyThatKey(client, table, constraint);
+        await client.query('SET LOCAL ROLE roviq_admin');
 
-      await client.query('SAVEPOINT attempt');
-      await expect(
-        client.query(insert, [own.tenantId, other.rows[parent as Parent]]),
-      ).rejects.toMatchObject({ code: '23503', constraint });
-      await client.query('ROLLBACK TO SAVEPOINT attempt');
+        await client.query('SAVEPOINT attempt');
+        await expect(
+          client.query(insert, [own.tenantId, other.rows[parent as Parent]]),
+        ).rejects.toMatchObject({ code: '23503', constraint });
+        await client.query('ROLLBACK TO SAVEPOINT attempt');
 
-      // The same row naming its own institute's row is accepted: only the institute differed.
-      await client.query(insert, [own.tenantId, own.rows[parent as Parent]]);
-      // A reference that is not set is not checked.
-      await client.query(insert, [own.tenantId, null]);
-    });
-  });
-
-  it.each(
-    KEYS_WITH_COPIED_PARENT,
-  )('%s.%s refuses a %s row of another institute', async (table, column, parent, constraint) => {
-    const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
-    await inScratchTx(async (client) => {
-      const ids = await copyWithKeyToCopiedParent(client, table, parent, constraint);
-      await client.query('SET LOCAL ROLE roviq_admin');
-
-      await client.query('SAVEPOINT attempt');
-      await expect(client.query(insert, [own.tenantId, ids.other])).rejects.toMatchObject({
-        code: '23503',
-        constraint,
+        // The same row naming its own institute's row is accepted: only the institute differed.
+        await client.query(insert, [own.tenantId, own.rows[parent as Parent]]);
+        // A reference that is not set is not checked.
+        await client.query(insert, [own.tenantId, null]);
       });
-      await client.query('ROLLBACK TO SAVEPOINT attempt');
+    },
+  );
 
-      await client.query(insert, [own.tenantId, ids.own]);
-      await client.query(insert, [own.tenantId, null]);
-    });
-  });
+  it.each(KEYS_WITH_COPIED_PARENT)(
+    '%s.%s refuses a %s row of another institute',
+    async (table, column, parent, constraint) => {
+      const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
+      await inScratchTx(async (client) => {
+        const ids = await copyWithKeyToCopiedParent(client, table, parent, constraint);
+        await client.query('SET LOCAL ROLE roviq_admin');
 
-  it.each(
-    SET_NULL_KEYS,
-  )('%s.%s refuses a %s row of another institute, and is cleared alone when its row is deleted', async (table, column, parent, constraint) => {
-    const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
-    await inScratchTx(async (client) => {
-      const ids = await copyWithKeyToCopiedParent(client, table, parent, constraint);
-      await client.query('SET LOCAL ROLE roviq_admin');
+        await client.query('SAVEPOINT attempt');
+        await expect(client.query(insert, [own.tenantId, ids.other])).rejects.toMatchObject({
+          code: '23503',
+          constraint,
+        });
+        await client.query('ROLLBACK TO SAVEPOINT attempt');
 
-      await client.query('SAVEPOINT attempt');
-      await expect(client.query(insert, [own.tenantId, ids.other])).rejects.toMatchObject({
-        code: '23503',
-        constraint,
+        await client.query(insert, [own.tenantId, ids.own]);
+        await client.query(insert, [own.tenantId, null]);
       });
-      await client.query('ROLLBACK TO SAVEPOINT attempt');
+    },
+  );
 
-      await client.query(insert, [own.tenantId, ids.own]);
-      await client.query('DELETE FROM same_tenant_key_scratch.parent WHERE id = $1', [ids.own]);
-      const { rows } = await client.query<{ tenant: string | null; reference: string | null }>(
-        `SELECT tenant_id AS tenant, ${column} AS reference FROM same_tenant_key_scratch.copy`,
-      );
-      expect(rows).toEqual([{ tenant: own.tenantId, reference: null }]);
-    });
-  });
+  it.each(SET_NULL_KEYS)(
+    '%s.%s refuses a %s row of another institute, and is cleared alone when its row is deleted',
+    async (table, column, parent, constraint) => {
+      const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
+      await inScratchTx(async (client) => {
+        const ids = await copyWithKeyToCopiedParent(client, table, parent, constraint);
+        await client.query('SET LOCAL ROLE roviq_admin');
+
+        await client.query('SAVEPOINT attempt');
+        await expect(client.query(insert, [own.tenantId, ids.other])).rejects.toMatchObject({
+          code: '23503',
+          constraint,
+        });
+        await client.query('ROLLBACK TO SAVEPOINT attempt');
+
+        await client.query(insert, [own.tenantId, ids.own]);
+        await client.query('DELETE FROM same_tenant_key_scratch.parent WHERE id = $1', [ids.own]);
+        const { rows } = await client.query<{ tenant: string | null; reference: string | null }>(
+          `SELECT tenant_id AS tenant, ${column} AS reference FROM same_tenant_key_scratch.copy`,
+        );
+        expect(rows).toEqual([{ tenant: own.tenantId, reference: null }]);
+      });
+    },
+  );
 });
 
 describe('references to a table whose rows may belong to no institute', () => {
@@ -923,74 +926,80 @@ describe('references to a table whose rows may belong to no institute', () => {
     expect(rows.map((row) => row.key)).toEqual(listed);
   });
 
-  it.each(
-    TENANT_OR_NONE_KEYS,
-  )('%s.%s accepts a %s row of its own institute or of none, and refuses another institute’s', async (table, column, parent) => {
-    const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
-    const refusal = { code: '23503', constraint: orNoneRule(table, column) };
-    await inScratchTx(async (client) => {
-      const ids = await copyWithOrNoneRule(client, table, column, parent);
-      await client.query('SET LOCAL ROLE roviq_admin');
+  it.each(TENANT_OR_NONE_KEYS)(
+    '%s.%s accepts a %s row of its own institute or of none, and refuses another institute’s',
+    async (table, column, parent) => {
+      const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
+      const refusal = { code: '23503', constraint: orNoneRule(table, column) };
+      await inScratchTx(async (client) => {
+        const ids = await copyWithOrNoneRule(client, table, column, parent);
+        await client.query('SET LOCAL ROLE roviq_admin');
 
-      await client.query('SAVEPOINT attempt');
-      await expect(client.query(insert, [own.tenantId, ids.other])).rejects.toMatchObject(refusal);
-      await client.query('ROLLBACK TO SAVEPOINT attempt');
-
-      await client.query(insert, [own.tenantId, ids.own]);
-      if (acceptsRowOfNone(table)) {
-        await client.query(insert, [own.tenantId, ids.none]);
-      } else {
         await client.query('SAVEPOINT attempt');
-        await expect(client.query(insert, [own.tenantId, ids.none])).rejects.toMatchObject(refusal);
+        await expect(client.query(insert, [own.tenantId, ids.other])).rejects.toMatchObject(
+          refusal,
+        );
         await client.query('ROLLBACK TO SAVEPOINT attempt');
-      }
-      // A reference that is not set is not checked.
-      await client.query(insert, [own.tenantId, null]);
 
-      // Pointing an accepted row at the other institute's row, or moving it there, is refused too.
-      await client.query('SAVEPOINT attempt');
-      await expect(
-        client.query(
-          `UPDATE same_tenant_key_scratch.copy SET ${column} = $1 WHERE ${column} = $2`,
-          [ids.other, ids.own],
-        ),
-      ).rejects.toMatchObject(refusal);
-      await client.query('ROLLBACK TO SAVEPOINT attempt');
-      await client.query('SAVEPOINT attempt');
-      await expect(
-        client.query(
-          `UPDATE same_tenant_key_scratch.copy SET tenant_id = $1 WHERE ${column} = $2`,
-          [other.tenantId, ids.own],
-        ),
-      ).rejects.toMatchObject(refusal);
-      await client.query('ROLLBACK TO SAVEPOINT attempt');
-    });
-  });
+        await client.query(insert, [own.tenantId, ids.own]);
+        if (acceptsRowOfNone(table)) {
+          await client.query(insert, [own.tenantId, ids.none]);
+        } else {
+          await client.query('SAVEPOINT attempt');
+          await expect(client.query(insert, [own.tenantId, ids.none])).rejects.toMatchObject(
+            refusal,
+          );
+          await client.query('ROLLBACK TO SAVEPOINT attempt');
+        }
+        // A reference that is not set is not checked.
+        await client.query(insert, [own.tenantId, null]);
 
-  it.each(
-    TENANT_OR_NONE_KEYS,
-  )('%s.%s: the %s row it names cannot be moved to another institute', async (table, column, parent) => {
-    const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
-    const move = 'UPDATE same_tenant_key_scratch.parent SET tenant_id = $1 WHERE id = $2';
-    const refusal = { code: '23503', constraint: keepRule(parent) };
-    await inScratchTx(async (client) => {
-      const ids = await copyWithOrNoneRule(client, table, column, parent);
-      await client.query('SET LOCAL ROLE roviq_admin');
-      const named = acceptsRowOfNone(table) ? [ids.none, ids.own] : [ids.own];
-      for (const id of named) await client.query(insert, [own.tenantId, id]);
-
-      for (const id of named) {
+        // Pointing an accepted row at the other institute's row, or moving it there, is refused too.
         await client.query('SAVEPOINT attempt');
-        await expect(client.query(move, [other.tenantId, id])).rejects.toMatchObject(refusal);
+        await expect(
+          client.query(
+            `UPDATE same_tenant_key_scratch.copy SET ${column} = $1 WHERE ${column} = $2`,
+            [ids.other, ids.own],
+          ),
+        ).rejects.toMatchObject(refusal);
         await client.query('ROLLBACK TO SAVEPOINT attempt');
-      }
+        await client.query('SAVEPOINT attempt');
+        await expect(
+          client.query(
+            `UPDATE same_tenant_key_scratch.copy SET tenant_id = $1 WHERE ${column} = $2`,
+            [other.tenantId, ids.own],
+          ),
+        ).rejects.toMatchObject(refusal);
+        await client.query('ROLLBACK TO SAVEPOINT attempt');
+      });
+    },
+  );
 
-      // To the institute that names it, or to none, it may move; so may a row nobody names.
-      expect((await client.query(move, [own.tenantId, ids.none])).rowCount).toBe(1);
-      expect((await client.query(move, [null, ids.own])).rowCount).toBe(1);
-      expect((await client.query(move, [own.tenantId, ids.other])).rowCount).toBe(1);
-    });
-  });
+  it.each(TENANT_OR_NONE_KEYS)(
+    '%s.%s: the %s row it names cannot be moved to another institute',
+    async (table, column, parent) => {
+      const insert = `INSERT INTO same_tenant_key_scratch.copy (tenant_id, ${column}) VALUES ($1, $2)`;
+      const move = 'UPDATE same_tenant_key_scratch.parent SET tenant_id = $1 WHERE id = $2';
+      const refusal = { code: '23503', constraint: keepRule(parent) };
+      await inScratchTx(async (client) => {
+        const ids = await copyWithOrNoneRule(client, table, column, parent);
+        await client.query('SET LOCAL ROLE roviq_admin');
+        const named = acceptsRowOfNone(table) ? [ids.none, ids.own] : [ids.own];
+        for (const id of named) await client.query(insert, [own.tenantId, id]);
+
+        for (const id of named) {
+          await client.query('SAVEPOINT attempt');
+          await expect(client.query(move, [other.tenantId, id])).rejects.toMatchObject(refusal);
+          await client.query('ROLLBACK TO SAVEPOINT attempt');
+        }
+
+        // To the institute that names it, or to none, it may move; so may a row nobody names.
+        expect((await client.query(move, [own.tenantId, ids.none])).rowCount).toBe(1);
+        expect((await client.query(move, [null, ids.own])).rowCount).toBe(1);
+        expect((await client.query(move, [own.tenantId, ids.other])).rowCount).toBe(1);
+      });
+    },
+  );
 
   it('accepts a reseller’s file only from an institute of that reseller', async () => {
     const insert =

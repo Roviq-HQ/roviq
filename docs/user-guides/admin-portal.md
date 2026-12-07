@@ -143,11 +143,11 @@ Resellers are partner organizations that manage institutes on Roviq's behalf. Ea
 
 The tier controls what a reseller's staff can do with their assigned institutes. Changing the tier moves staff who held the old tier's top role to the new tier's top role, brings anyone still above the new tier down to it, and leaves everyone else's role alone. Staff whose role moved are asked for a fresh token on their next request, so the change takes effect at once.
 
-| Tier                | Abilities                                                      |
-| ------------------- | -------------------------------------------------------------- |
-| **Full Management** | Manage institutes, billing, and configurations end-to-end.     |
-| **Support Only**    | Assist institutes but cannot modify billing or configuration.  |
-| **Read Only**       | View institute data and reports; no write access.              |
+| Tier                | Abilities                                                     |
+| ------------------- | ------------------------------------------------------------- |
+| **Full Management** | Manage institutes, billing, and configurations end-to-end.    |
+| **Support Only**    | Assist institutes but cannot modify billing or configuration. |
+| **Read Only**       | View institute data and reports; no write access.             |
 
 ### Viewing Reseller Details
 
@@ -258,7 +258,7 @@ On the **Impersonation** tab, an additional **scope** filter lets you show entri
 **Impersonation Sessions** in the sidebar (`/admin/impersonation-sessions`) lists every session, from all three scopes.
 
 - Columns: who started it and from which scope (Platform, Reseller, Institute), the target user, the institute, the reason, start and expiry time, and the **status**: Active, Ended (the impersonator left), Revoked (someone else ended it) or Expired.
-- **Show**: *Active only* (default) or *All sessions*. The choice is kept in the page address.
+- **Show**: _Active only_ (default) or _All sessions_. The choice is kept in the page address.
 - The list updates by itself when a session starts or ends, within 15 seconds at most.
 - **Terminate** on an active session signs the impersonator out of the impersonated account at once, after a confirmation. It needs the impersonate permission; read-only platform roles see the list without it.
 

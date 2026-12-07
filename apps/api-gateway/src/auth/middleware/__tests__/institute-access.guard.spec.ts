@@ -132,20 +132,17 @@ describe('InstituteAccessGuard', () => {
     expect(redis.set).toHaveBeenCalledWith(CACHE_KEY, 'allowed', 'EX', 60);
   });
 
-  it.each([
-    'PENDING_APPROVAL',
-    'PENDING',
-    'INACTIVE',
-    'SUSPENDED',
-    'REJECTED',
-  ])('rejects and caches "blocked" for a %s institute', async (status) => {
-    stubRequest({ user: instituteUser() });
-    setInstituteRow({ status });
-    const { guard, redis } = createGuard();
+  it.each(['PENDING_APPROVAL', 'PENDING', 'INACTIVE', 'SUSPENDED', 'REJECTED'])(
+    'rejects and caches "blocked" for a %s institute',
+    async (status) => {
+      stubRequest({ user: instituteUser() });
+      setInstituteRow({ status });
+      const { guard, redis } = createGuard();
 
-    await expectBusinessError(guard.canActivate(context), ErrorCode.UNAUTHENTICATED);
-    expect(redis.set).toHaveBeenCalledWith(CACHE_KEY, 'blocked', 'EX', 60);
-  });
+      await expectBusinessError(guard.canActivate(context), ErrorCode.UNAUTHENTICATED);
+      expect(redis.set).toHaveBeenCalledWith(CACHE_KEY, 'blocked', 'EX', 60);
+    },
+  );
 
   it('rejects when the institute no longer exists', async () => {
     stubRequest({ user: instituteUser() });

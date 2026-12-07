@@ -212,16 +212,19 @@ describe('student identity numbers card', () => {
   it.each([
     ['AADHAAR', 'Aadhaar', AADHAAR, 'Check that APAAR ID first'],
     ['APAAR', 'APAAR ID', AADHAAR, 'Check the APAAR ID you typed'],
-  ])('says which value to check when %s is the same number as the other', async (type, label, identityNumber, copy) => {
-    render([
-      listMock([]),
-      setMock({ type, identityNumber }, refused(ErrorCode.IDENTIFIER_HOLDS_SENSITIVE)),
-    ]);
-    await openAdd(label);
-    await userEvent.type(screen.getByTestId(ids.numberInput), identityNumber);
-    await userEvent.click(screen.getByTestId(ids.saveBtn));
-    expect(await screen.findByTestId(ids.numberError)).toHaveTextContent(copy);
-  });
+  ])(
+    'says which value to check when %s is the same number as the other',
+    async (type, label, identityNumber, copy) => {
+      render([
+        listMock([]),
+        setMock({ type, identityNumber }, refused(ErrorCode.IDENTIFIER_HOLDS_SENSITIVE)),
+      ]);
+      await openAdd(label);
+      await userEvent.type(screen.getByTestId(ids.numberInput), identityNumber);
+      await userEvent.click(screen.getByTestId(ids.saveBtn));
+      expect(await screen.findByTestId(ids.numberError)).toHaveTextContent(copy);
+    },
+  );
 
   it('tells a member of staff who is family to ask a colleague', async () => {
     render([

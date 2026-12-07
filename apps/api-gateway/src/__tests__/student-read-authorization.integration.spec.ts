@@ -396,14 +396,14 @@ describe('ROV-204 student read authorization through GraphQL and PostgreSQL', ()
     expect(await list(unassigned)).toEqual({ totalCount: 0, edges: [] });
   });
 
-  it.each([
-    'student',
-    'parent',
-  ] as const)('%s sees only their own or linked student', async (role) => {
-    const page = await list(role === 'student' ? student : parent);
-    expect(page.totalCount).toBe(1);
-    expect(page.edges.map((edge) => edge.node.id)).toEqual([studentIds[0]]);
-  });
+  it.each(['student', 'parent'] as const)(
+    '%s sees only their own or linked student',
+    async (role) => {
+      const page = await list(role === 'student' ? student : parent);
+      expect(page.totalCount).toBe(1);
+      expect(page.edges.map((edge) => edge.node.id)).toEqual([studentIds[0]]);
+    },
+  );
 
   it('direct lookup cannot bypass section or tenant scope', async () => {
     for (const id of studentIds.slice(1)) {

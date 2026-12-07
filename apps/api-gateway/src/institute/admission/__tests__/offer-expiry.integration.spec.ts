@@ -316,15 +316,15 @@ describe('admission offer deadlines (ROV-270)', () => {
       expect(row.offerExpiresAt).toEqual(endOfInstituteDay(day(7), TZ));
     });
 
-    it.each([
-      0,
-      MAX_OFFER_VALIDITY_DAYS,
-    ])('should accept a deadline %i days ahead', async (days) => {
-      const id = await addApplication(a, DOCUMENTS_VERIFIED);
-      const res = await update(id, { status: OFFER_MADE, offerAcceptBy: day(days) });
-      expect(res.errors).toBeUndefined();
-      expect((await load(id)).offerExpiresAt).toEqual(endOfInstituteDay(day(days), TZ));
-    });
+    it.each([0, MAX_OFFER_VALIDITY_DAYS])(
+      'should accept a deadline %i days ahead',
+      async (days) => {
+        const id = await addApplication(a, DOCUMENTS_VERIFIED);
+        const res = await update(id, { status: OFFER_MADE, offerAcceptBy: day(days) });
+        expect(res.errors).toBeUndefined();
+        expect((await load(id)).offerExpiresAt).toEqual(endOfInstituteDay(day(days), TZ));
+      },
+    );
 
     it.each([
       ['no date', () => undefined],
@@ -346,14 +346,17 @@ describe('admission offer deadlines (ROV-270)', () => {
     it.each([
       ['a day', () => day(3)],
       ['an empty text', () => ''],
-    ])('should refuse %s as deadline of a status that is not an offer', async (_label, acceptBy) => {
-      const id = await addApplication(a, OFFER_MADE, future());
-      await refused(
-        id,
-        () => update(id, { status: OFFER_ACCEPTED, offerAcceptBy: acceptBy() }),
-        ErrorCode.OFFER_DEADLINE_INVALID,
-      );
-    });
+    ])(
+      'should refuse %s as deadline of a status that is not an offer',
+      async (_label, acceptBy) => {
+        const id = await addApplication(a, OFFER_MADE, future());
+        await refused(
+          id,
+          () => update(id, { status: OFFER_ACCEPTED, offerAcceptBy: acceptBy() }),
+          ErrorCode.OFFER_DEADLINE_INVALID,
+        );
+      },
+    );
 
     it('should take null as no deadline sent', async () => {
       const id = await addApplication(a, OFFER_MADE, future());
@@ -450,14 +453,13 @@ describe('admission offer deadlines (ROV-270)', () => {
       await refused(id, () => extend(id, day(5)), ErrorCode.OFFER_EXPIRED);
     });
 
-    it.each([
-      DOCUMENTS_VERIFIED,
-      OFFER_ACCEPTED,
-      EXPIRED,
-    ])('should refuse an application that is %s', async (status) => {
-      const id = await addApplication(a, status, future());
-      await refused(id, () => extend(id, day(5)), ErrorCode.INVALID_STATE_TRANSITION);
-    });
+    it.each([DOCUMENTS_VERIFIED, OFFER_ACCEPTED, EXPIRED])(
+      'should refuse an application that is %s',
+      async (status) => {
+        const id = await addApplication(a, status, future());
+        await refused(id, () => extend(id, day(5)), ErrorCode.INVALID_STATE_TRANSITION);
+      },
+    );
 
     it.each([
       ['yesterday', () => day(-1)],

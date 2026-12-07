@@ -1,3 +1,4 @@
+import assert from 'node:assert';
 import { createServer, type Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { idOfNoRow, requestSameAsMissing, rootFieldOf } from '../same-as-missing';
@@ -99,9 +100,11 @@ describe('requestSameAsMissing', () => {
       [FOREIGN],
     );
 
-    const rows = (seen[1]?.input as { own: string; rows: { sectionId: string }[] }).rows;
+    const replaced = seen[1];
+    assert(replaced);
+    const rows = (replaced.input as { own: string; rows: { sectionId: string }[] }).rows;
     expect(rows[0]?.sectionId).not.toBe(FOREIGN);
-    expect((seen[1]?.input as { own: string }).own).toBe('kept');
+    expect((replaced.input as { own: string }).own).toBe('kept');
   });
 
   it('should send the request once and report it as not compared when no variable is foreign', async () => {

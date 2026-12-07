@@ -4,54 +4,54 @@ Start here. Every document under `docs/` is listed on this page.
 
 ## Start
 
-| Document | Read it to |
-|----------|------------|
-| [Product overview](product.md) | Learn what Roviq does, who uses it, the editions and what is not built yet |
-| [Getting started](getting-started.md) | Run Roviq on your machine and log in |
-| [Architecture](architecture.md) | See the system on one diagram, the repository layout and the main design decisions |
-| [Security overview](security.md) | Learn how institutes are kept apart and how access is controlled |
-| [Contributing](../CONTRIBUTING.md) | Learn how a change gets from a branch to `main` |
-| [Security policy](../SECURITY.md) | Report a vulnerability |
+| Document                              | Read it to                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Product overview](product.md)        | Learn what Roviq does, who uses it, the editions and what is not built yet         |
+| [Getting started](getting-started.md) | Run Roviq on your machine and log in                                               |
+| [Architecture](architecture.md)       | See the system on one diagram, the repository layout and the main design decisions |
+| [Security overview](security.md)      | Learn how institutes are kept apart and how access is controlled                   |
+| [Contributing](../CONTRIBUTING.md)    | Learn how a change gets from a branch to `main`                                    |
+| [Security policy](../SECURITY.md)     | Report a vulnerability                                                             |
 
 ## How the system works
 
-| Document | Covers |
-|----------|--------|
-| [Architecture](architecture.md) | Multi-tenancy and RLS, notifications, file storage, dates and time zones |
-| [Auth](auth.md) | The three scopes, tokens, sessions, impersonation, CASL abilities |
-| [Frontend](frontend.md) | The three portals, shared components and libraries, layout |
+| Document                            | Covers                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| [Architecture](architecture.md)     | Multi-tenancy and RLS, notifications, file storage, dates and time zones           |
+| [Auth](auth.md)                     | The three scopes, tokens, sessions, impersonation, CASL abilities                  |
+| [Frontend](frontend.md)             | The three portals, shared components and libraries, layout                         |
 | [Infrastructure](infrastructure.md) | Tilt, Docker services, parallel dev instances, the database, environment variables |
-| [Testing](testing.md) | Test types, commands, the e2e stack, CI and the pre-push gate |
-| [Deployment](deployment.md) | What a production deploy needs |
+| [Testing](testing.md)               | Test types, commands, the e2e stack, CI and the pre-push gate                      |
+| [Deployment](deployment.md)         | What a production deploy needs                                                     |
 
 ## Guides
 
 How to do one task.
 
-| Document | Task |
-|----------|------|
-| [Forms](guides/forms.md) | Build a form with the `@roviq/ui` form kit |
-| [Events](guides/events.md) | Publish and consume events over NATS JetStream |
-| [Dependency updates](dependency-updates.md) | Update and upgrade npm dependencies |
-| [Working method](working-method.md) | Verify a change in the browser; work with subagents |
-| [Troubleshooting](troubleshooting.md) | Find the cause when the dev or e2e environment misbehaves |
+| Document                                    | Task                                                      |
+| ------------------------------------------- | --------------------------------------------------------- |
+| [Forms](guides/forms.md)                    | Build a form with the `@roviq/ui` form kit                |
+| [Events](guides/events.md)                  | Publish and consume events over NATS JetStream            |
+| [Dependency updates](dependency-updates.md) | Update and upgrade npm dependencies                       |
+| [Working method](working-method.md)         | Verify a change in the browser; work with subagents       |
+| [Troubleshooting](troubleshooting.md)       | Find the cause when the dev or e2e environment misbehaves |
 
 ## Features
 
 One document per product area: data model, operations, permissions, events, screens.
 
-| Document | Area |
-|----------|------|
-| [Institutes](features/institutes.md) · [API](features/institutes-api.md) | The tenant, academic years, standards, sections, subjects |
-| [Students](features/students.md) | Student records, enrolment, year-end promotion |
-| [Staff and guardians](features/staff-and-guardians.md) | Staff, qualifications, guardians and their links to students |
+| Document                                                                                     | Area                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Institutes](features/institutes.md) · [API](features/institutes-api.md)                     | The tenant, academic years, standards, sections, subjects                                                                                               |
+| [Students](features/students.md)                                                             | Student records, enrolment, year-end promotion                                                                                                          |
+| [Staff and guardians](features/staff-and-guardians.md)                                       | Staff, qualifications, guardians and their links to students                                                                                            |
 | [Consent, privacy notices, concerns, erasure and retention](features/consent-and-privacy.md) | Guardian consent, versioned privacy notices, the privacy contact, concerns about personal data, erasure requests and what they erase, retention periods |
-| [Attendance, leaves and holidays](features/attendance.md) | Daily attendance, leave requests, the holiday calendar |
-| [Timetable](features/timetable.md) | Weekly timetables and per-date overrides |
-| [Examinations](features/examinations.md) | Exams, marks, results, report cards |
-| [Certificates](features/certificates.md) | Transfer certificates and other certificates |
-| [Audit logging](features/audit-logging.md) | The audit trail of every scope |
-| [Billing](../ee/docs/billing.md) · [Payments library](../ee/docs/payments-library.md) | Enterprise Edition: plans, subscriptions, invoices, payment gateways |
+| [Attendance, leaves and holidays](features/attendance.md)                                    | Daily attendance, leave requests, the holiday calendar                                                                                                  |
+| [Timetable](features/timetable.md)                                                           | Weekly timetables and per-date overrides                                                                                                                |
+| [Examinations](features/examinations.md)                                                     | Exams, marks, results, report cards                                                                                                                     |
+| [Certificates](features/certificates.md)                                                     | Transfer certificates and other certificates                                                                                                            |
+| [Audit logging](features/audit-logging.md)                                                   | The audit trail of every scope                                                                                                                          |
+| [Billing](../ee/docs/billing.md) · [Payments library](../ee/docs/payments-library.md)        | Enterprise Edition: plans, subscriptions, invoices, payment gateways                                                                                    |
 
 ## User guides
 
@@ -82,18 +82,18 @@ script can check, and runs in the pre-push gate.
 
 **Where a document goes**
 
-| You are writing | It goes in |
-|-----------------|------------|
-| How one part of the system works (design, contracts, data flow) | The matching top-level file (`architecture.md`, `auth.md`, …); a new top-level file only for a new cross-cutting area |
-| Steps for one developer task | `guides/` |
-| One product area | `features/<area>.md`, one file per area |
-| Help for end users | `user-guides/` |
-| What to do when an alert fires or an operation is risky | `runbooks/` |
-| Full text behind a rule list | `references/` |
-| What production needs | `deployment.md` |
-| Enterprise Edition | `ee/docs/` |
-| What the product does, for someone deciding whether to use it | `product.md`; a claim goes there only when the feature is built |
-| A plan, spec, PRD, decision record, review, test checklist or session note | Not in this repository: these are Linear documents |
+| You are writing                                                            | It goes in                                                                                                            |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| How one part of the system works (design, contracts, data flow)            | The matching top-level file (`architecture.md`, `auth.md`, …); a new top-level file only for a new cross-cutting area |
+| Steps for one developer task                                               | `guides/`                                                                                                             |
+| One product area                                                           | `features/<area>.md`, one file per area                                                                               |
+| Help for end users                                                         | `user-guides/`                                                                                                        |
+| What to do when an alert fires or an operation is risky                    | `runbooks/`                                                                                                           |
+| Full text behind a rule list                                               | `references/`                                                                                                         |
+| What production needs                                                      | `deployment.md`                                                                                                       |
+| Enterprise Edition                                                         | `ee/docs/`                                                                                                            |
+| What the product does, for someone deciding whether to use it              | `product.md`; a claim goes there only when the feature is built                                                       |
+| A plan, spec, PRD, decision record, review, test checklist or session note | Not in this repository: these are Linear documents                                                                    |
 
 **Rules**
 

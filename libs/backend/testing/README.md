@@ -2,10 +2,10 @@
 
 Shared test infrastructure for the Roviq monorepo. Two entry points:
 
-| Subpath | Imports | Use from |
-| --- | --- | --- |
-| `@roviq/testing` | `createMock`, JWT token factories | **unit** tests — zero NestJS / pg / env mutation |
-| `@roviq/testing/integration` | `createIntegrationApp`, `gqlRequest`, data factories, polling, token factories, `createMock` | **integration** tests — boots NestJS in-process |
+| Subpath                      | Imports                                                                                      | Use from                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `@roviq/testing`             | `createMock`, JWT token factories                                                            | **unit** tests — zero NestJS / pg / env mutation |
+| `@roviq/testing/integration` | `createIntegrationApp`, `gqlRequest`, data factories, polling, token factories, `createMock` | **integration** tests — boots NestJS in-process  |
 
 The split exists to keep unit tests fast: importing the lightweight barrel pulls in nothing more than `jsonwebtoken` and `@golevelup/ts-vitest`. The heavy barrel pulls in supertest, Drizzle, `@node-rs/argon2`, and the NestJS testing module.
 

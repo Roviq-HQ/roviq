@@ -213,21 +213,24 @@ describe('standard: another institute id (ROV-293)', () => {
   it.each([
     ['updateStandard', UPDATE],
     ['deleteStandard', DELETE],
-  ] as const)('%s should refuse a standard of another institute and change neither institute', async (_operation, query) => {
-    const ownBefore = await standardsOf(instA.tenantId);
-    const otherBefore = await standardsOf(instB.tenantId);
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    '%s should refuse a standard of another institute and change neither institute',
+    async (_operation, query) => {
+      const ownBefore = await standardsOf(instA.tenantId);
+      const otherBefore = await standardsOf(instB.tenantId);
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query,
-      variables: { id: b.standardId },
-      token: tokenA,
-    });
+      const res = await request({
+        query,
+        variables: { id: b.standardId },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.STANDARD_NOT_FOUND);
-    expect(res.data).toBeNull();
-    expect(await standardsOf(instB.tenantId)).toEqual(otherBefore);
-    expect(await standardsOf(instA.tenantId)).toEqual(ownBefore);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.STANDARD_NOT_FOUND);
+      expect(res.data).toBeNull();
+      expect(await standardsOf(instB.tenantId)).toEqual(otherBefore);
+      expect(await standardsOf(instA.tenantId)).toEqual(ownBefore);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 });

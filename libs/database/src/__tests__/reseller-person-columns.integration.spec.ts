@@ -122,14 +122,15 @@ describe('person tables a reseller does not read', () => {
     });
   });
 
-  it.each(
-    CLOSED_TABLES.filter((table) => !CLOSED_WITHOUT_VIEW.has(table)),
-  )('should refuse reading %s through its view', async (table) => {
-    await inRolledBackTx(pool, async (client) => {
-      await asReseller(client, NOBODY);
-      await expectRefused(client, DENIED, `SELECT count(*) FROM ${table}_live`);
-    });
-  });
+  it.each(CLOSED_TABLES.filter((table) => !CLOSED_WITHOUT_VIEW.has(table)))(
+    'should refuse reading %s through its view',
+    async (table) => {
+      await inRolledBackTx(pool, async (client) => {
+        await asReseller(client, NOBODY);
+        await expectRefused(client, DENIED, `SELECT count(*) FROM ${table}_live`);
+      });
+    },
+  );
 });
 
 describe('what a reseller may read of an account profile', () => {

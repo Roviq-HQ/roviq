@@ -41,6 +41,50 @@ export interface RenderWithProvidersOptions {
 
 const PERMISSIVE_RULES: RawRuleOf<AppAbility>[] = [{ action: 'manage', subject: 'all' }];
 
+interface TestProvidersProps {
+  children: ReactNode;
+  locale: Locale;
+  messages: Record<string, unknown>;
+  ability: AppAbility;
+  apolloMocks: MockedProviderProps['mocks'];
+  apolloLink: MockedProviderProps['link'];
+  apolloCache: MockedProviderProps['cache'];
+}
+
+function TestProviders({
+  children,
+  locale,
+  messages,
+  ability,
+  apolloMocks,
+  apolloLink,
+  apolloCache,
+}: TestProvidersProps) {
+  return (
+    <MockedProvider
+      mocks={apolloMocks}
+      link={apolloLink}
+      cache={apolloCache}
+      // Its ten-second timer outlives the test environment of a slow file.
+      devtools={{ enabled: false }}
+    >
+      <NextIntlClientProvider
+        locale={locale}
+        messages={messages}
+        timeZone="Asia/Kolkata"
+        onError={(error) => {
+          // Throw on any i18n error so tests fail loudly instead of writing
+          // to stderr. Covers MISSING_MESSAGE, INSUFFICIENT_PATH,
+          // MISSING_FORMAT, INVALID_MESSAGE, etc.
+          throw error;
+        }}
+      >
+        <AbilityContext.Provider value={ability}>{children}</AbilityContext.Provider>
+      </NextIntlClientProvider>
+    </MockedProvider>
+  );
+}
+
 export function renderWithProviders(
   ui: ReactElement,
   options: RenderWithProvidersOptions = {},
@@ -54,35 +98,16 @@ export function renderWithProviders(
     apolloCache,
   } = options;
 
-  const messages = { ...getLocaleMessages(locale), ...(overrideMessages ?? {}) };
+  const providers = {
+    locale,
+    messages: { ...getLocaleMessages(locale), ...(overrideMessages ?? {}) },
+    ability: createMongoAbility<AppAbility>(abilityRules),
+    apolloMocks,
+    apolloLink,
+    apolloCache,
+  };
 
-  const ability = createMongoAbility<AppAbility>(abilityRules);
-
-  function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <MockedProvider
-        mocks={apolloMocks}
-        link={apolloLink}
-        cache={apolloCache}
-        // Its ten-second timer outlives the test environment of a slow file.
-        devtools={{ enabled: false }}
-      >
-        <NextIntlClientProvider
-          locale={locale}
-          messages={messages}
-          timeZone="Asia/Kolkata"
-          onError={(error) => {
-            // Throw on any i18n error so tests fail loudly instead of writing
-            // to stderr. Covers MISSING_MESSAGE, INSUFFICIENT_PATH,
-            // MISSING_FORMAT, INVALID_MESSAGE, etc.
-            throw error;
-          }}
-        >
-          <AbilityContext.Provider value={ability}>{children}</AbilityContext.Provider>
-        </NextIntlClientProvider>
-      </MockedProvider>
-    );
-  }
-
-  return render(ui, { wrapper: Wrapper });
+  return render(ui, {
+    wrapper: ({ children }) => <TestProviders {...providers}>{children}</TestProviders>,
+  });
 }

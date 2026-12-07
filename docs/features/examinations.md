@@ -8,32 +8,32 @@ This is offline-exam management only — there is **no** online quiz/test-taking
 
 All spread `tenantColumns`, have an `institutes` FK on `tenant_id`, RLS via `tenantPolicies()`, and a `<table>_live` security-invoker view (reads go through the view, writes target the base table).
 
-| Table | Purpose | Key constraints |
-| --- | --- | --- |
-| `grading_schemes` | A grade scheme (`SCHOLASTIC` or `CO_SCHOLASTIC`), e.g. "CBSE 9-Point". Optional `board` label, `isDefault` fallback flag | partial-unique name `(tenant_id, name) WHERE deleted_at IS NULL` |
-| `grade_bands` | One band of a scheme: `[minPercent,maxPercent]` percent → grade + grade point + descriptor + `isPassing` | unique `(grading_scheme_id, grade) WHERE deleted_at IS NULL`; scholastic bands must tile 0–100 (service-validated) |
-| `exam_terms` | A term within an academic year (Term 1, Term 2…) with `weightInFinal` for the annual roll-up | unique `(tenant_id, academic_year_id, name) WHERE deleted_at IS NULL` |
-| `exams` | An exam master: type, term, grade scheme, dates, `weightInTerm`, status | FK academic_year; `CHECK start_date <= end_date`; status drives the lifecycle |
-| `exam_schedules` | Datesheet row: (exam, section, subject, component) → date/time/room/max marks/pass marks/invigilator | unique cell `(exam_id, section_id, subject_id, component) WHERE deleted_at IS NULL` |
-| `exam_marks` | One student's marks for a datesheet row (obtained / absent / exempted) | unique `(exam_schedule_id, student_id) WHERE deleted_at IS NULL` |
-| `subject_topics` | NEP learning outcome / topic for a subject (optionally per standard) | unique `(subject_id, standard_id, code) WHERE deleted_at IS NULL` |
-| `exam_topic_assessments` | One student's competency for a topic in an exam (4-level) | unique `(exam_schedule_id, student_id, subject_topic_id) WHERE deleted_at IS NULL` |
-| `co_scholastic_areas` | A co-scholastic domain (Discipline, Work Education…) with its grade scheme | unique `(tenant_id, name) WHERE deleted_at IS NULL` |
-| `co_scholastic_assessments` | One student's co-scholastic grade for a term | unique `(co_scholastic_area_id, student_id, exam_term_id) WHERE deleted_at IS NULL` |
-| `report_cards` | Report-card template for a term (or annual): grade scheme + include toggles (`includeAttendance` / `includeCoScholastic` / `includeTopicWise`) | FK academic_year / exam_term; unique `(tenant_id, academic_year_id, name) WHERE deleted_at IS NULL` |
-| `report_card_instances` | The immutable per-student snapshot (`payload` jsonb) + rollups (percentage, gpa, grade, rank, attendance, result_status) | unique `(report_card_id, student_profile_id) WHERE deleted_at IS NULL` |
+| Table                       | Purpose                                                                                                                                        | Key constraints                                                                                                    |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `grading_schemes`           | A grade scheme (`SCHOLASTIC` or `CO_SCHOLASTIC`), e.g. "CBSE 9-Point". Optional `board` label, `isDefault` fallback flag                       | partial-unique name `(tenant_id, name) WHERE deleted_at IS NULL`                                                   |
+| `grade_bands`               | One band of a scheme: `[minPercent,maxPercent]` percent → grade + grade point + descriptor + `isPassing`                                       | unique `(grading_scheme_id, grade) WHERE deleted_at IS NULL`; scholastic bands must tile 0–100 (service-validated) |
+| `exam_terms`                | A term within an academic year (Term 1, Term 2…) with `weightInFinal` for the annual roll-up                                                   | unique `(tenant_id, academic_year_id, name) WHERE deleted_at IS NULL`                                              |
+| `exams`                     | An exam master: type, term, grade scheme, dates, `weightInTerm`, status                                                                        | FK academic_year; `CHECK start_date <= end_date`; status drives the lifecycle                                      |
+| `exam_schedules`            | Datesheet row: (exam, section, subject, component) → date/time/room/max marks/pass marks/invigilator                                           | unique cell `(exam_id, section_id, subject_id, component) WHERE deleted_at IS NULL`                                |
+| `exam_marks`                | One student's marks for a datesheet row (obtained / absent / exempted)                                                                         | unique `(exam_schedule_id, student_id) WHERE deleted_at IS NULL`                                                   |
+| `subject_topics`            | NEP learning outcome / topic for a subject (optionally per standard)                                                                           | unique `(subject_id, standard_id, code) WHERE deleted_at IS NULL`                                                  |
+| `exam_topic_assessments`    | One student's competency for a topic in an exam (4-level)                                                                                      | unique `(exam_schedule_id, student_id, subject_topic_id) WHERE deleted_at IS NULL`                                 |
+| `co_scholastic_areas`       | A co-scholastic domain (Discipline, Work Education…) with its grade scheme                                                                     | unique `(tenant_id, name) WHERE deleted_at IS NULL`                                                                |
+| `co_scholastic_assessments` | One student's co-scholastic grade for a term                                                                                                   | unique `(co_scholastic_area_id, student_id, exam_term_id) WHERE deleted_at IS NULL`                                |
+| `report_cards`              | Report-card template for a term (or annual): grade scheme + include toggles (`includeAttendance` / `includeCoScholastic` / `includeTopicWise`) | FK academic_year / exam_term; unique `(tenant_id, academic_year_id, name) WHERE deleted_at IS NULL`                |
+| `report_card_instances`     | The immutable per-student snapshot (`payload` jsonb) + rollups (percentage, gpa, grade, rank, attendance, result_status)                       | unique `(report_card_id, student_profile_id) WHERE deleted_at IS NULL`                                             |
 
 Enums (single source in `@roviq/common-types`, `UPPER_SNAKE`):
 
-| Enum | Values |
-| --- | --- |
-| `ExamType` | `UNIT_TEST`, `PERIODIC_TEST`, `MID_TERM`, `HALF_YEARLY`, `FINAL_TERM`, `ANNUAL`, `PRACTICAL`, `PRE_BOARD`, `BOARD`, `INTERNAL_ASSESSMENT`, `OTHER` |
-| `ExamStatus` | `DRAFT`, `SCHEDULED`, `MARKS_ENTRY`, `LOCKED`, `RESULTS_PUBLISHED`, `ARCHIVED` |
-| `AssessmentComponent` | `THEORY`, `PRACTICAL`, `INTERNAL`, `PROJECT`, `ORAL` |
-| `GradingSchemeKind` | `SCHOLASTIC`, `CO_SCHOLASTIC` |
-| `CompetencyLevel` | `BEGINNER`, `PROGRESSING`, `PROFICIENT`, `ADVANCED` |
-| `ReportCardStatus` | `DRAFT`, `GENERATED`, `PUBLISHED`, `ARCHIVED` |
-| `ResultStatus` | `PASS`, `FAIL`, `COMPARTMENT`, `ABSENT`, `PENDING` |
+| Enum                  | Values                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ExamType`            | `UNIT_TEST`, `PERIODIC_TEST`, `MID_TERM`, `HALF_YEARLY`, `FINAL_TERM`, `ANNUAL`, `PRACTICAL`, `PRE_BOARD`, `BOARD`, `INTERNAL_ASSESSMENT`, `OTHER` |
+| `ExamStatus`          | `DRAFT`, `SCHEDULED`, `MARKS_ENTRY`, `LOCKED`, `RESULTS_PUBLISHED`, `ARCHIVED`                                                                     |
+| `AssessmentComponent` | `THEORY`, `PRACTICAL`, `INTERNAL`, `PROJECT`, `ORAL`                                                                                               |
+| `GradingSchemeKind`   | `SCHOLASTIC`, `CO_SCHOLASTIC`                                                                                                                      |
+| `CompetencyLevel`     | `BEGINNER`, `PROGRESSING`, `PROFICIENT`, `ADVANCED`                                                                                                |
+| `ReportCardStatus`    | `DRAFT`, `GENERATED`, `PUBLISHED`, `ARCHIVED`                                                                                                      |
+| `ResultStatus`        | `PASS`, `FAIL`, `COMPARTMENT`, `ABSENT`, `PENDING`                                                                                                 |
 
 ## State machines (`@roviq/common-types`)
 

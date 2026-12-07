@@ -72,76 +72,82 @@ describe('SMS_TEMPLATES', () => {
     for (const key of keys) expect(key).toMatch(/^[A-Z][A-Z0-9_]*$/);
   });
 
-  it.each(
-    SMS_TEMPLATES.map((t) => [t.key, t] as const),
-  )('%s should number its placeholders 1..n without gaps, the same in both languages', (_key, template) => {
-    const count = placeholdersOf(template.body.en).length;
+  it.each(SMS_TEMPLATES.map((t) => [t.key, t] as const))(
+    '%s should number its placeholders 1..n without gaps, the same in both languages',
+    (_key, template) => {
+      const count = placeholdersOf(template.body.en).length;
 
-    expect(count).toBeGreaterThan(0);
-    for (const locale of LOCALES) {
-      const positions = placeholdersOf(template.body[locale]).sort((a, b) => a - b);
-      expect(positions).toEqual(Array.from({ length: count }, (_, i) => i + 1));
-    }
-  });
+      expect(count).toBeGreaterThan(0);
+      for (const locale of LOCALES) {
+        const positions = placeholdersOf(template.body[locale]).sort((a, b) => a - b);
+        expect(positions).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+      }
+    },
+  );
 
-  it.each(
-    SMS_TEMPLATES.map((t) => [t.key, t] as const),
-  )('%s should be a fixed sentence: no edge or adjacent placeholder, no line break', (_key, template) => {
-    for (const locale of LOCALES) {
-      const body = template.body[locale];
-      expect(body.startsWith('Roviq: ')).toBe(true);
-      expect(new RegExp(`^${PLACEHOLDER.source}`).test(body)).toBe(false);
-      expect(new RegExp(`${PLACEHOLDER.source}$`).test(body)).toBe(false);
-      expect(/\}\}\s*\{\{/.test(body)).toBe(false);
-      expect(/[\r\n]/.test(body)).toBe(false);
-    }
-  });
+  it.each(SMS_TEMPLATES.map((t) => [t.key, t] as const))(
+    '%s should be a fixed sentence: no edge or adjacent placeholder, no line break',
+    (_key, template) => {
+      for (const locale of LOCALES) {
+        const body = template.body[locale];
+        expect(body.startsWith('Roviq: ')).toBe(true);
+        expect(new RegExp(`^${PLACEHOLDER.source}`).test(body)).toBe(false);
+        expect(new RegExp(`${PLACEHOLDER.source}$`).test(body)).toBe(false);
+        expect(/\}\}\s*\{\{/.test(body)).toBe(false);
+        expect(/[\r\n]/.test(body)).toBe(false);
+      }
+    },
+  );
 
-  it.each(
-    SMS_TEMPLATES.map((t) => [t.key, t] as const),
-  )('%s should list only valid exact positions', (_key, template) => {
-    const count = placeholdersOf(template.body.en).length;
+  it.each(SMS_TEMPLATES.map((t) => [t.key, t] as const))(
+    '%s should list only valid exact positions',
+    (_key, template) => {
+      const count = placeholdersOf(template.body.en).length;
 
-    expect(new Set(template.exactPositions).size).toBe(template.exactPositions.length);
-    for (const position of template.exactPositions) {
-      expect(Number.isInteger(position)).toBe(true);
-      expect(position).toBeGreaterThanOrEqual(1);
-      expect(position).toBeLessThanOrEqual(count);
-    }
-  });
+      expect(new Set(template.exactPositions).size).toBe(template.exactPositions.length);
+      for (const position of template.exactPositions) {
+        expect(Number.isInteger(position)).toBe(true);
+        expect(position).toBeGreaterThanOrEqual(1);
+        expect(position).toBeLessThanOrEqual(count);
+      }
+    },
+  );
 
-  it.each(
-    SMS_TEMPLATES.map((t) => [t.key, t] as const),
-  )('%s should fit its parts with every variable at its longest', (_key, template) => {
-    const count = placeholdersOf(template.body.en).length;
-    for (const locale of LOCALES) {
-      const values = Array.from({ length: count }, (_, i) =>
-        locale === 'hi' && !template.exactPositions.includes(i + 1)
-          ? 'क'.repeat(SMS_VARIABLE_MAX)
-          : 'W'.repeat(SMS_VARIABLE_MAX),
-      );
-      const rendered = renderTemplate(template.body[locale], values);
-      expect(smsSegments(rendered)).toBeLessThanOrEqual(template.maxSegments[locale]);
-    }
-  });
+  it.each(SMS_TEMPLATES.map((t) => [t.key, t] as const))(
+    '%s should fit its parts with every variable at its longest',
+    (_key, template) => {
+      const count = placeholdersOf(template.body.en).length;
+      for (const locale of LOCALES) {
+        const values = Array.from({ length: count }, (_, i) =>
+          locale === 'hi' && !template.exactPositions.includes(i + 1)
+            ? 'क'.repeat(SMS_VARIABLE_MAX)
+            : 'W'.repeat(SMS_VARIABLE_MAX),
+        );
+        const rendered = renderTemplate(template.body[locale], values);
+        expect(smsSegments(rendered)).toBeLessThanOrEqual(template.maxSegments[locale]);
+      }
+    },
+  );
 
-  it.each(
-    SMS_TEMPLATES.map((t) => [t.key, t] as const),
-  )('%s should keep the English text in the 7-bit alphabet', (_key, template) => {
-    expect(isGsm7(template.body.en)).toBe(true);
-    expect(isGsm7(template.body.hi)).toBe(false);
-  });
+  it.each(SMS_TEMPLATES.map((t) => [t.key, t] as const))(
+    '%s should keep the English text in the 7-bit alphabet',
+    (_key, template) => {
+      expect(isGsm7(template.body.en)).toBe(true);
+      expect(isGsm7(template.body.hi)).toBe(false);
+    },
+  );
 
-  it.each(
-    SMS_TEMPLATES.map((t) => [t.key, t] as const),
-  )('%s should carry no web address', (_key, template) => {
-    for (const locale of LOCALES) {
-      const body = template.body[locale];
-      expect(body).not.toMatch(/http/i);
-      expect(body).not.toMatch(/www\./i);
-      expect(body).not.toMatch(/\.[A-Za-z]/);
-    }
-  });
+  it.each(SMS_TEMPLATES.map((t) => [t.key, t] as const))(
+    '%s should carry no web address',
+    (_key, template) => {
+      for (const locale of LOCALES) {
+        const body = template.body[locale];
+        expect(body).not.toMatch(/http/i);
+        expect(body).not.toMatch(/www\./i);
+        expect(body).not.toMatch(/\.[A-Za-z]/);
+      }
+    },
+  );
 });
 
 describe('smsDraftForSecret', () => {
@@ -149,37 +155,41 @@ describe('smsDraftForSecret', () => {
     expect(new Set(SAMPLES.map((m) => m.type))).toEqual(new Set(Object.keys(SECRET_TYPES)));
   });
 
-  it.each(
-    SAMPLES.map((m) => [m.type, m] as const),
-  )('%s should have a draft exactly when the type sends SMS', (_type, message) => {
-    const sendsSms = SECRET_TYPES[message.type].channels.includes('SMS');
-    for (const locale of LOCALES) {
-      const draft = smsDraftForSecret(message, locale);
-      expect(draft === null).toBe(!sendsSms);
-    }
-  });
+  it.each(SAMPLES.map((m) => [m.type, m] as const))(
+    '%s should have a draft exactly when the type sends SMS',
+    (_type, message) => {
+      const sendsSms = SECRET_TYPES[message.type].channels.includes('SMS');
+      for (const locale of LOCALES) {
+        const draft = smsDraftForSecret(message, locale);
+        expect(draft === null).toBe(!sendsSms);
+      }
+    },
+  );
 
   it('should give no draft for email verification', () => {
     expect(smsDraftForSecret(VERIFICATION, 'en')).toBeNull();
     expect(smsDraftForSecret(VERIFICATION, 'hi')).toBeNull();
   });
 
-  it.each(
-    SMS_SAMPLES.map((m, i) => [i, m] as const),
-  )('sample %i: the SMS copy should be the registered template, fitted', (_i, message) => {
-    for (const locale of LOCALES) {
-      const draft = smsDraftForSecret(message, locale);
-      assert(draft);
-      const template = SMS_TEMPLATES.find((t) => `${t.key}:${locale}` === draft.registrationKey);
-      assert(template);
-      expect(smsBody(message, locale)).toBe(renderTemplate(template.body[locale], draft.variables));
-      expect(draft.unicode).toBe(locale === 'hi');
-      for (const value of draft.variables) {
-        expect(value).not.toBe('');
-        expect([...value].length).toBeLessThanOrEqual(SMS_VARIABLE_MAX);
+  it.each(SMS_SAMPLES.map((m, i) => [i, m] as const))(
+    'sample %i: the SMS copy should be the registered template, fitted',
+    (_i, message) => {
+      for (const locale of LOCALES) {
+        const draft = smsDraftForSecret(message, locale);
+        assert(draft);
+        const template = SMS_TEMPLATES.find((t) => `${t.key}:${locale}` === draft.registrationKey);
+        assert(template);
+        expect(smsBody(message, locale)).toBe(
+          renderTemplate(template.body[locale], draft.variables),
+        );
+        expect(draft.unicode).toBe(locale === 'hi');
+        for (const value of draft.variables) {
+          expect(value).not.toBe('');
+          expect([...value].length).toBeLessThanOrEqual(SMS_VARIABLE_MAX);
+        }
       }
-    }
-  });
+    },
+  );
 
   it('should send the impersonation code unchanged', () => {
     expect(smsDraftForSecret(OTP, 'en')).toEqual({

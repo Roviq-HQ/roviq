@@ -1,4 +1,5 @@
 ---
+
 name: drizzle-database
 description: Use when working with database schema, Drizzle ORM, migrations, RLS policies, tenant isolation queries, withTenant/withAdmin wrappers, soft-delete via *_live views, or any code in libs/database — covers Drizzle v1 beta conventions, column helpers, soft delete, status enums, and migration commands
 ---
@@ -9,14 +10,14 @@ PostgreSQL 18 with row-level security, Drizzle ORM **v1 release candidate** (`dr
 
 ## Roles and wrappers
 
-| Role | Used for |
-|---|---|
-| `roviq` | Superuser. Migrations only (`DATABASE_URL_MIGRATE`) |
-| `roviq_pooler` | The login role of the apps (`DATABASE_URL`). `NOINHERIT`: it can do nothing until a wrapper switches role |
-| `roviq_app` | Institute scope. RLS filters on `app.current_tenant_id` |
-| `roviq_reseller` | Reseller scope. RLS filters on `app.current_reseller_id` |
-| `roviq_admin` | Platform scope. Policies are `USING (true)`: it sees every tenant |
-| `roviq_user` | A signed-in person's own account rows, in any scope. RLS filters on `app.current_user_id`; every privilege is an explicit grant |
+| Role             | Used for                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `roviq`          | Superuser. Migrations only (`DATABASE_URL_MIGRATE`)                                                                             |
+| `roviq_pooler`   | The login role of the apps (`DATABASE_URL`). `NOINHERIT`: it can do nothing until a wrapper switches role                       |
+| `roviq_app`      | Institute scope. RLS filters on `app.current_tenant_id`                                                                         |
+| `roviq_reseller` | Reseller scope. RLS filters on `app.current_reseller_id`                                                                        |
+| `roviq_admin`    | Platform scope. Policies are `USING (true)`: it sees every tenant                                                               |
+| `roviq_user`     | A signed-in person's own account rows, in any scope. RLS filters on `app.current_user_id`; every privilege is an explicit grant |
 
 No runtime role has `BYPASSRLS`. Every query runs inside one wrapper, which opens a transaction and does `SET LOCAL ROLE` plus the context variable:
 
@@ -68,7 +69,7 @@ withUser(db, user: SignedInUser, 'PERSON_ONLY', async (tx) => { … })
 - Zod from tables: `drizzle-orm/zod`, not `drizzle-zod`.
 - **Name the columns a query returns.** `tx.select()` and `.returning()` with no argument return every column, also one added later. Write `tx.select({ id: t.id, … })` / `.returning({ id: t.id })`, or `namedColumns(table, KEYS)` with a key list declared beside the repository. `pnpm check:select-columns` refuses a whole-row query on a table in `SENSITIVE_TABLES` (add a new table with personal data or secrets there) and lets the count in `scripts/select-columns-baseline.json` only shrink.
 - **The reseller role reads no person table except `users` and a column list of `user_profiles`** (`id`, `user_id`, `first_name`, `last_name`, `profile_image_file_id`, `search_vector`, `deleted_at`). It cannot read `user_profiles` through `userProfilesLive` (a view selects every column): reseller code reads the base table, filters `deleted_at IS NULL` itself and carries `// allow-base-read: reseller column privileges`. A reseller screen that needs another person column gets it in a migration (`GRANT SELECT (column) … TO roviq_reseller`), with the privilege manifest and `reseller-person-columns.integration.spec.ts` updated in the same change.
-- **A raw `sql\`\`` fragment inside a single-table `select` loses table names**: `${a.userId} = ${b.id}` renders as `"user_id" = "id"` and a correlated `EXISTS` then matches nothing (ROV-315). Use a join, a second statement with `inArray`, or the query builder's `exists(...)` with aliased tables, and cover it with an integration test.
+- **A raw `sql\`\``fragment inside a single-table`select`loses table names**:`${a.userId} = ${b.id}`renders as`"user_id" = "id"`and a correlated`EXISTS`then matches nothing (ROV-315). Use a join, a second statement with`inArray`, or the query builder's `exists(...)` with aliased tables, and cover it with an integration test.
 - A self-join or a correlated subquery over the same view needs `alias(view, 'name')`.
 - One statement per `tx.execute()`: PostgreSQL rejects several commands in a prepared statement.
 - Give `tx.execute<Row>()` its row type: without one the result is a union that has no `rows`. A `date` or timestamp column of a raw query arrives as text (`createDrizzleDb` sets the parsers on the pool; `raw-execute-types.integration.spec.ts`), so build every `DrizzleDB` through `createDrizzleDb`.

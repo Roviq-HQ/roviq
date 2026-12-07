@@ -15,6 +15,7 @@ pnpm tilt up
 ```
 
 Tilt handles everything automatically:
+
 - Creates `.env` from `.env.example` on first run. It sets `ROVIQ_EE=true` and `NEXT_PUBLIC_ROVIQ_EE=true`: the dev environment runs with the Enterprise Edition on, and `pnpm codegen` stops with a message when the gateway it reads runs without it
 - Installs dependencies (`pnpm install`)
 - Starts infra (Postgres, Redis, NATS, object storage (RustFS), Temporal) in Docker; OpenObserve (logs, metrics, traces) starts on demand (`pnpm tilt trigger observability`)
@@ -25,16 +26,16 @@ Open the Tilt UI at http://localhost:10350 to monitor all resources.
 
 ## Test Credentials
 
-| Username | Password | Role | Institutes |
-|----------|----------|------|------------|
-| admin | admin123 | institute_admin | 2 institutes (shows institute picker) |
-| teacher1 | teacher123 | teacher | 1 institute (direct login) |
-| student1 | student123 | student | 1 institute (direct login) |
-| guardian1 | Guardian123 | parent of student1 (the e2e seed also links student2) | 1 institute (direct login) |
-| principal1 | principal123 | principal: signs off leave and certificates | 1 institute (direct login) |
-| subjectteacher1 | teacher123 | subject_teacher, Hindi periods in the demo timetable | 1 institute (direct login) |
-| guardian4 | guardian123 | parent, two children (student6, student7) | 1 institute (direct login) |
-| student6, student7 | student123 | student | 1 institute (direct login) |
+| Username           | Password     | Role                                                  | Institutes                            |
+| ------------------ | ------------ | ----------------------------------------------------- | ------------------------------------- |
+| admin              | admin123     | institute_admin                                       | 2 institutes (shows institute picker) |
+| teacher1           | teacher123   | teacher                                               | 1 institute (direct login)            |
+| student1           | student123   | student                                               | 1 institute (direct login)            |
+| guardian1          | Guardian123  | parent of student1 (the e2e seed also links student2) | 1 institute (direct login)            |
+| principal1         | principal123 | principal: signs off leave and certificates           | 1 institute (direct login)            |
+| subjectteacher1    | teacher123   | subject_teacher, Hindi periods in the demo timetable  | 1 institute (direct login)            |
+| guardian4          | guardian123  | parent, two children (student6, student7)             | 1 institute (direct login)            |
+| student6, student7 | student123   | student                                               | 1 institute (direct login)            |
 
 All of these are in the dev seed and the e2e seed. The e2e seed adds more people (guardian2, guardian3, student2 to student5, staff2, staff3) and also links guardian1 to student2. Credentials are defined in `libs/database/src/seed/fixtures.ts` and exported from `e2e/shared/seed-fixtures.ts`.
 

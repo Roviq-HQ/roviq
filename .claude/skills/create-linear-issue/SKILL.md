@@ -1,4 +1,5 @@
 ---
+
 name: create-linear-issue
 description: Use when creating or updating Linear issues — provides issue template, field requirements, and quality checklist
 ---
@@ -24,6 +25,7 @@ description: Use when creating or updating Linear issues — provides issue temp
 ## Required Fields
 
 Every issue MUST have:
+
 - **title** — concise, imperative mood, lowercase after first word (e.g., "Add audit logging for admin database client usage")
 - **team** — always `Roviq`
 - **description** — structured markdown (see template below). **Be thorough** — the description is the spec. An implementer should be able to complete the work without asking clarifying questions.
@@ -45,7 +47,7 @@ Use this structure. Omit sections that don't apply, but always include Summary, 
 
 **This template is a minimum, not a ceiling.** Add extra sections, subsections, tables, diagrams, or detail beyond what's listed here whenever it makes the issue clearer. The goal is a complete spec — if the source material (PRD, design doc, conversation) has relevant detail that doesn't fit neatly into the template sections, include it anyway.
 
-```markdown
+````markdown
 ## Summary
 
 One-liner explaining the why — not just the what.
@@ -57,16 +59,17 @@ One-liner explaining the why — not just the what.
 ## Changes / What to Do
 
 Concrete implementation steps. Be specific:
-* Step one — exact files, functions, or modules to create/modify
-* Step two — include code snippets, SQL, or type definitions inline
-* Step three — reference existing patterns in the codebase to follow
+
+- Step one — exact files, functions, or modules to create/modify
+- Step two — include code snippets, SQL, or type definitions inline
+- Step three — reference existing patterns in the codebase to follow
 
 ### Data Structures / Schema
 
 When the issue involves data models, tables, types, or configs, include them as tables:
 
-| Field | Type | Description |
-|---|---|---|
+| Field        | Type   | Description  |
+| ------------ | ------ | ------------ |
 | `field_name` | `type` | What it does |
 
 ### Code / SQL / Config
@@ -85,24 +88,24 @@ Include full code blocks for any non-trivial implementation detail — SQL migra
 
 Checkbox list of concrete tests and checks that prove the issue is done. These should be runnable/observable — not vague goals.
 
-* [ ] Specific test: "INSERT succeeds, UPDATE/DELETE fail with permission error"
-* [ ] Integration test: "tenant A cannot SELECT tenant B's data"
-* [ ] CLI command output matches expected result
-* [ ] UI behavior: "clicking X shows Y"
+- [ ] Specific test: "INSERT succeeds, UPDATE/DELETE fail with permission error"
+- [ ] Integration test: "tenant A cannot SELECT tenant B's data"
+- [ ] CLI command output matches expected result
+- [ ] UI behavior: "clicking X shows Y"
 
 ## Blocked by
 
-* ROV-XX (description) — only if there are actual dependencies
+- ROV-XX (description) — only if there are actual dependencies
 
 ## Does NOT Change
 
-* List things explicitly out of scope to prevent scope creep
-* Especially important for issues that touch shared infrastructure
+- List things explicitly out of scope to prevent scope creep
+- Especially important for issues that touch shared infrastructure
 
 ## Ref
 
 Links to design docs, related issues, or external resources.
-```
+````
 
 ## Title Conventions
 
@@ -124,6 +127,7 @@ When translating a PRD or design doc into issues:
 ## Quality Checklist
 
 Before creating an issue, verify:
+
 - [ ] Title is clear and actionable without reading the description
 - [ ] Description has enough context for someone unfamiliar to start work
 - [ ] Steps/changes reference specific files or modules, not vague areas

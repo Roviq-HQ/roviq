@@ -55,20 +55,17 @@ describe('Institute status and access (integration)', () => {
     await result?.close();
   });
 
-  it.each<InstituteStatus>([
-    'PENDING_APPROVAL',
-    'PENDING',
-    'INACTIVE',
-    'SUSPENDED',
-    'REJECTED',
-  ])('refuses login while the institute is %s', async (status) => {
-    await setStatus(status);
+  it.each<InstituteStatus>(['PENDING_APPROVAL', 'PENDING', 'INACTIVE', 'SUSPENDED', 'REJECTED'])(
+    'refuses login while the institute is %s',
+    async (status) => {
+      await setStatus(status);
 
-    const res = await login();
+      const res = await login();
 
-    expect(res.errors?.[0]?.extensions?.code).toBe('INSTITUTE_NOT_ACTIVE');
-    expect(res.data ?? null).toBeNull();
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe('INSTITUTE_NOT_ACTIVE');
+      expect(res.data ?? null).toBeNull();
+    },
+  );
 
   it('cuts off an open session when the institute stops being active, and restores it after', async () => {
     await setStatus('ACTIVE');

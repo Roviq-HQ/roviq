@@ -6,13 +6,13 @@ Institute-scope weekly scheduling: master timetables for a set of sections, a ge
 
 All spread `tenantColumns`, have an `institutes` FK on `tenant_id`, RLS via `tenantPolicies()`, and a `<table>_live` security-invoker view (reads go through the view, writes target the base table).
 
-| Table | Purpose | Key constraints |
-| --- | --- | --- |
-| `timetables` | Master template for one academic year | partial-unique `(tenant_id, academic_year_id) WHERE status='ACTIVE'` (single active); partial-unique name; `CHECK effective_from <= effective_to` |
-| `timetable_sections` | Sections a timetable covers | unique `(timetable_id, section_id)` |
-| `timetable_periods` | Shared time grid: `PERIOD` / `BREAK` / `EXTRA` rows with `time` start/end | unique `(timetable_id, sequence)`, unique `(timetable_id, label)`, `CHECK end_time > start_time` |
-| `timetable_entries` | Assignment cell: (section, period, weekday, split) → subject/teacher/room | unique cell key; **partial-unique `(timetable_id, period_id, day_of_week, teacher_id) WHERE teacher_id IS NOT NULL`** — DB backstop against teacher double-booking |
-| `timetable_day_overrides` | Per-date deviation (substitution/cancellation/room/subject change/extra), snapshots the original | unique `(timetable_id, date, section_id, period_id, split_index)` |
+| Table                     | Purpose                                                                                          | Key constraints                                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `timetables`              | Master template for one academic year                                                            | partial-unique `(tenant_id, academic_year_id) WHERE status='ACTIVE'` (single active); partial-unique name; `CHECK effective_from <= effective_to`                  |
+| `timetable_sections`      | Sections a timetable covers                                                                      | unique `(timetable_id, section_id)`                                                                                                                                |
+| `timetable_periods`       | Shared time grid: `PERIOD` / `BREAK` / `EXTRA` rows with `time` start/end                        | unique `(timetable_id, sequence)`, unique `(timetable_id, label)`, `CHECK end_time > start_time`                                                                   |
+| `timetable_entries`       | Assignment cell: (section, period, weekday, split) → subject/teacher/room                        | unique cell key; **partial-unique `(timetable_id, period_id, day_of_week, teacher_id) WHERE teacher_id IS NOT NULL`** — DB backstop against teacher double-booking |
+| `timetable_day_overrides` | Per-date deviation (substitution/cancellation/room/subject change/extra), snapshots the original | unique `(timetable_id, date, section_id, period_id, split_index)`                                                                                                  |
 
 Enums (single source in `@roviq/common-types`): `TimetableStatus` (DRAFT/ACTIVE/INACTIVE/ARCHIVED), `Weekday` (MONDAY–SUNDAY), `PeriodKind` (PERIOD/BREAK/EXTRA), `DaySession` (MORNING/MAIN/EVENING), `TimetableOverrideType`.
 

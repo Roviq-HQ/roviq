@@ -1,4 +1,5 @@
 ---
+
 name: backend-service
 description: Use when working on any backend service, resolver, repository, or module in apps/api-gateway — covers scope-to-DB-wrapper mapping, service layer rules, status transitions as domain mutations, schema patterns, event naming, and service ownership boundaries
 ---
@@ -9,13 +10,13 @@ Words: **institute** (never "school" or "organization"), **tenant** for the infr
 
 ## Scope, guard and database wrapper
 
-| Scope | Class-level guard | Wrapper | Context in a resolver |
-|---|---|---|---|
-| Institute | `@InstituteScope()` | `withTenant(db, ctx, fn)` | `assertTenantContext(user)` |
-| Reseller | `@ResellerScope()` | `withReseller(db, ctx, fn)` | `assertResellerContext(user)` |
-| Platform | `@PlatformScope()` | `withAdmin(db, ctx, fn)` | `assertPlatformContext(user)` |
-| Any scope, the caller's own account | the scope's own guard | `withUser(db, user, access, fn)` | pass `@CurrentUser()` down as `SignedInUser` |
-| Institute with a reseller (EE billing) | `@InstituteScope()` | `withTenant`, read `ctx.resellerId` | `assertInstituteWithReseller(user)` |
+| Scope                                  | Class-level guard     | Wrapper                             | Context in a resolver                        |
+| -------------------------------------- | --------------------- | ----------------------------------- | -------------------------------------------- |
+| Institute                              | `@InstituteScope()`   | `withTenant(db, ctx, fn)`           | `assertTenantContext(user)`                  |
+| Reseller                               | `@ResellerScope()`    | `withReseller(db, ctx, fn)`         | `assertResellerContext(user)`                |
+| Platform                               | `@PlatformScope()`    | `withAdmin(db, ctx, fn)`            | `assertPlatformContext(user)`                |
+| Any scope, the caller's own account    | the scope's own guard | `withUser(db, user, access, fn)`    | pass `@CurrentUser()` down as `SignedInUser` |
+| Institute with a reseller (EE billing) | `@InstituteScope()`   | `withTenant`, read `ctx.resellerId` | `assertInstituteWithReseller(user)`          |
 
 - Guards go on the class, never `APP_GUARD`. Use the assert helpers, never an inline `ForbiddenException`.
 - Platform operations live in `admin/` resolvers. Wrapper and context details, synthetic contexts and their allowlists: `drizzle-database` skill.

@@ -181,25 +181,26 @@ describe('WhatsAppCloudClient', () => {
   });
 
   describe('errors', () => {
-    it.each(
-      ERROR_TABLE,
-    )('should map provider code %i to %s (retryable %s)', async (providerCode, code, retryable) => {
-      const { client } = clientAnswering(
-        jsonResponse(400, {
-          error: {
-            code: providerCode,
-            message: `Recipient ${PHONE} refused, token ${TOKEN}`,
-            fbtrace_id: 'fake-trace',
-          },
-        }),
-      );
+    it.each(ERROR_TABLE)(
+      'should map provider code %i to %s (retryable %s)',
+      async (providerCode, code, retryable) => {
+        const { client } = clientAnswering(
+          jsonResponse(400, {
+            error: {
+              code: providerCode,
+              message: `Recipient ${PHONE} refused, token ${TOKEN}`,
+              fbtrace_id: 'fake-trace',
+            },
+          }),
+        );
 
-      const error = await failureOf(client.sendTemplate(SENDER, PHONE, TEMPLATE));
+        const error = await failureOf(client.sendTemplate(SENDER, PHONE, TEMPLATE));
 
-      expect(error.code).toBe(code);
-      expect(error.retryable).toBe(retryable);
-      expectNoSecrets(error);
-    });
+        expect(error.code).toBe(code);
+        expect(error.retryable).toBe(retryable);
+        expectNoSecrets(error);
+      },
+    );
 
     it('should map an unknown provider code to WA_REJECTED, not retryable', async () => {
       const { client } = clientAnswering(

@@ -28,10 +28,10 @@ Find it in the sidebar under **Academic > Timetable**.
 
 ## Who can do what
 
-| Action | Who can do it |
-|--------|---------------|
+| Action                                    | Who can do it                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------- |
 | Create, edit, activate, delete timetables | **Institute Admin, Principal, Vice Principal, Academic Coordinator** |
-| View timetables (read-only) | **Teachers, students, parents** (and all of the above) |
+| View timetables (read-only)               | **Teachers, students, parents** (and all of the above)               |
 
 If you do not have permission, the page shows an "Access denied" message.
 

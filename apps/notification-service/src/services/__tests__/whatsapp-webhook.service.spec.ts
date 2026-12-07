@@ -424,17 +424,17 @@ describe('WhatsAppWebhookService', () => {
       expect(sendText).not.toHaveBeenCalled();
     });
 
-    it.each([
-      'PAUSED',
-      'BLOCKED',
-    ] as const)('should not confirm through a %s sender', async (status) => {
-      senders.findByProviderNumber.mockResolvedValue({ ...sender, status });
+    it.each(['PAUSED', 'BLOCKED'] as const)(
+      'should not confirm through a %s sender',
+      async (status) => {
+        senders.findByProviderNumber.mockResolvedValue({ ...sender, status });
 
-      await service.handle([stop]);
+        await service.handle([stop]);
 
-      expect(inbound.recordPreference).toHaveBeenCalledTimes(1);
-      expect(sendText).not.toHaveBeenCalled();
-    });
+        expect(inbound.recordPreference).toHaveBeenCalledTimes(1);
+        expect(sendText).not.toHaveBeenCalled();
+      },
+    );
 
     it('should swallow a provider failure of the confirmation', async () => {
       sendText.mockRejectedValue(new ChannelAdapterError('WA_RATE_LIMITED', 'http 429'));
@@ -519,18 +519,18 @@ describe('WhatsAppWebhookService', () => {
       expect(sendText).not.toHaveBeenCalled();
     });
 
-    it.each([
-      'PAUSED',
-      'BLOCKED',
-    ] as const)('should not confirm a start through a %s sender', async (status) => {
-      senders.findByProviderNumber.mockResolvedValue({ ...sender, status });
+    it.each(['PAUSED', 'BLOCKED'] as const)(
+      'should not confirm a start through a %s sender',
+      async (status) => {
+        senders.findByProviderNumber.mockResolvedValue({ ...sender, status });
 
-      await service.handle([start]);
+        await service.handle([start]);
 
-      expect(inbound.recordPreference).toHaveBeenCalledTimes(1);
-      expect(inbound.recordMessage).not.toHaveBeenCalled();
-      expect(sendText).not.toHaveBeenCalled();
-    });
+        expect(inbound.recordPreference).toHaveBeenCalledTimes(1);
+        expect(inbound.recordMessage).not.toHaveBeenCalled();
+        expect(sendText).not.toHaveBeenCalled();
+      },
+    );
 
     it('should swallow a provider failure of the confirmation', async () => {
       sendText.mockRejectedValue(new ChannelAdapterError('WA_UNREACHABLE', 'request failed'));

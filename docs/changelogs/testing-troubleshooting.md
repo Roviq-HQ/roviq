@@ -279,7 +279,6 @@ Use the same environment variable when running Playwright on Ubuntu 26.04 until 
 
 ---
 
-
 ## 2026-11-14 — `fixed` — Integration test edits reused stale Nx results
 
 **Scope:** `integrationSources` inputs in `nx.json`.
@@ -502,7 +501,6 @@ Use the same environment variable when running Playwright on Ubuntu 26.04 until 
 
 **Fix:** Run this server middleware spec in Node via its Vitest environment directive. Assertions retain the full expected locale redirect and portal rewrite URLs.
 
-
 ---
 
 ## 2026-11-16 — `fixed` — full integration run shared a DLQ broker with transport tests
@@ -513,26 +511,21 @@ Use the same environment variable when running Playwright on Ubuntu 26.04 until 
 
 **Fix:** Transport and stream-configuration tests use `NATS_TEST_URL` (default port 4224). Application tests keep `NATS_URL` (port 4222). Compose and the integration infrastructure check provide a separate `nats-test` broker; CI starts and checks both. The DLQ safety check and every integration test remain enabled.
 
-
 ## 2026-11-17 — fixed: classic JSX runtime in the i18n library tests
 
 ROV-86 introduced the library's first React context provider. The per-library Nx Vitest configuration uses the classic JSX runtime, while the root DOM project uses the automatic runtime. The provider now uses React's `createElement`, and its regression test does the same, so both supported runners execute the same provider without a missing `React` global. Verified with `pnpm test` and the root unit suite.
-
 
 ## 2026-11-17 — fixed: captured E2E sessions overwrote institute switches
 
 The session restore init script replayed the storage-state access token on every navigation. An institute switch rotated the token and user metadata, then a reload restored the old token, leaving authentication scoped to one institute and the stored user scoped to another. ROV-86's current-institute data check correctly refused that mismatch. Both shared init-script entry points now consume captured session values once and preserve any existing current session. Unit regression coverage also proves logout cannot resurrect the captured token. The Playwright institute-language journey verifies switching to another institute and back after a locale change.
 
-
 ## 2026-11-17 — fixed: parallel portal language tests shared one user
 
 The platform and institute account-language journeys both authenticated as the seeded admin, whose preferred locale belongs to the user across all scopes. Running both journeys together let one reset the preference while the other checked refresh persistence. The institute setup now captures a separate teacher session for its account-language journey; platform, reseller and institute preference tests use distinct users. The existing institute administrator session remains available for configuration tests. Assertions and parallel execution remain enabled.
 
-
 ## 2026-11-17 — fixed: admission E2E suite was skipped because no admission flow could complete
 
 `admission.api-e2e.spec.ts` was `describe.skip` behind ROV-232. Three defects kept it there: Temporal workers passed a directory as `workflowsPath`, so the bundler failed and the worker never polled; `StudentAdmissionWorkflow` wrote the literal `'SYSTEM'` into UUID `created_by` columns; and `CreateApplicationInput.formData` had no class-validator decorator, so the global `forbidNonWhitelisted` pipe rejected every `createApplication` call. All three are fixed (ROV-206), `STUDENT_ADMISSION_WORKER_ENABLED` is set for the api-gateway in `docker/compose.e2e.yaml`, and the suite now runs and asserts the real `ENROLLED` outcome. The TC issuance, compliance export and bulk import workers are still not enabled in the E2E stack.
-
 
 ## 2026-11-17 — fixed: three order-dependent failures in the full Playwright run
 
@@ -544,7 +537,6 @@ Found while pushing ROV-206; none involved admission code.
 
 Also: `e2e/shared/api-client.ts` read the access token from a `localStorage` key the page fixture deletes on load, so `deleteStudentViaApi` cleanup silently did nothing. It now reads `sessionStorage` first.
 
-
 ## 2026-11-17 — fixed: worktrees shared one dev stack and one e2e stack (ROV-281)
 
 Every git worktree used the same host ports and the same Compose projects (`docker`, `roviq-e2e`). Two checkouts therefore shared the dev database, where Tilt's `db-push --force` dropped another branch's columns (see the shared-database loss earlier today), and `pnpm e2e:up` from a second checkout re-pointed the single `roviq-e2e` project at that checkout's files (`docker compose ls` listed `compose.e2e.yaml` from two directories under one project).
@@ -554,7 +546,6 @@ Each worktree is now an instance with a slot number: ports are `default + slot �
 Also fixed: `tilt up` against a brand-new database failed 30 times with `function i18n_text_to_string(jsonb) does not exist`, because `drizzle-kit push` alone does not create the prereq functions. Tilt's `db-push` now runs `pnpm db:reset --if-empty` first, which bootstraps a database that has no migration baseline and no users and does nothing otherwise.
 
 **Verification:** slot 0 and slot 1 ran side by side (API 3005 / 3025, web 4200 / 4220, separate `docker` and `roviq-1` projects); a table created in slot 1's database was absent from slot 0's; an admin login in the browser on `admin.localhost:4220` sent its GraphQL requests to `localhost:3025`.
-
 
 ## 2026-11-17 — fixed: pre-commit built three apps and ran the full unit suite on every commit
 
@@ -566,13 +557,11 @@ This supersedes the note in the 2026-04-17 entry that pre-commit was "intentiona
 
 **Trade-off:** a commit can now contain a type error or failing unit test; it is caught at push time. `git push --no-verify` or `SKIP_PREPUSH=1` skips the check locally, and CI's `typecheck` and `test` jobs still block the PR.
 
-
 ## 2026-11-17 — fixed: four fast CI lint-job checks ran in neither git hook
 
 `check:synthetic-context-usage`, `check:direct-nats-emit`, `test:check-integration` and `test:check-dates` ran only in CI's `lint` job, so a violation was found after the push. They take about 3s together and are now part of the `gates` group in `scripts/ci-check.sh`, which runs on every pre-push regardless of the affected set.
 
 Still CI-only: the codegen-drift step (needs a running gateway). Still pre-push-only: `check:no-double-cast` and `check:db-drift`.
-
 
 ## 2026-11-17 — fixed: `pnpm test:int` failed before any test on a never-bootstrapped `roviq_test`
 
@@ -582,7 +571,6 @@ In a new dev instance (slot 2) `pnpm test:int` stopped in the global setup with 
 
 **Verification:** in slot 2 the first run bootstrapped and seeded `roviq_test`, then ran the suite; the next run printed `Database is already set up; nothing to bootstrap.` and passed 543 tests.
 
-
 ## 2026-11-17 — fixed: `pnpm test:int` in a parallel instance started instance 0's infra
 
 After a reboot, `pnpm test:int` in slot 2 found its Postgres/Redis/NATS down and ran `docker compose -f docker/compose.infra.yaml up` with no project name. Compose fell back to the default project `docker`, which is instance 0's, so it started `docker-postgres-1`, `docker-redis-1`, `docker-nats-1` and `docker-nats-test-1` and then failed with `Started the dev infra but still cannot connect: postgres (… localhost:5474) …` because slot 2's own containers were still down.
@@ -590,7 +578,6 @@ After a reboot, `pnpm test:int` in slot 2 found its Postgres/Redis/NATS down and
 `scripts/int-infra.ts` now passes `-p $ROVIQ_COMPOSE_PROJECT` when it is set, so the instance's own project is started. Instance 0 and CI do not set the variable and behave as before. `pnpm infra:up` / `infra:down` in `package.json` have the same gap and are unchanged.
 
 **Verification:** with slot 2's infra stopped, `pnpm test:int` started `roviq-2-postgres-1`, `roviq-2-redis-1` and `roviq-2-nats-1` and ran the suite.
-
 
 ## 2026-11-17 — fixed: membership uniqueness tests depended on heap order (ROV-84)
 
@@ -600,23 +587,21 @@ The lookup now excludes roles the teacher already holds and orders by `id`.
 
 **Verification:** the spec passed 6/6 in isolation and in the full `pnpm test:int` run.
 
-
 ## 2026-11-17 — fixed: `check:live-views` missed joins and newer tables (ROV-84)
 
 `scripts/check-live-views.ts` kept a hand-written table list that had fallen behind `live-views.ts` (timetable and examination tables were missing), and it matched only `.from(<table>)`, so a join on a base table passed. The list is now derived from the `*Live` exports and the pattern also covers `.<kind>Join(<table>, …)`.
 
 Joins that must keep seeing a deleted row carry `// allow-base-read: <reason>`: billing records joined to `plans` / `institutes`, and audit logs joined to `institutes`.
 
-
 ## 2026-11-17 — diagnosed: a two-month-old local dev stack blocks Tilt and integration tests
 
 Seen on a slot 0 checkout whose containers and volumes were last used two months earlier:
 
-* `postgres` failed to start with `error mounting … docker-desktop-bind-mounts … init-db.sh: no such file or directory`. The stopped container held a stale Docker Desktop bind-mount path. Removing the stopped container (`docker rm docker-postgres-1`, data volume untouched) and re-triggering `postgres` fixed it.
-* `api-gateway` exited on `Stream "NOTIFICATION" drift detected: retention workqueue → interest`. The dev NATS volume still had the old stream. Deleting that one dev stream let the gateway recreate it.
-* `pnpm test:int` failed in global setup with `drizzle-kit migrate failed (exit 1)` and no reason. `roviq_test` had no tables, and the migration chain cannot be replayed onto an empty database (`type "ResellerTier" already exists`). `pnpm db:reset --test --seed` rebuilt it. The real error is only visible in the Postgres container log.
-* `minio` cannot start: `quay.io/minio/minio:latest` returns `unauthorized` on pull. Not fixed.
-* Running `nx build` by hand while Tilt serves `api-gateway` removes `dist/apps/api-gateway/src/main.js` and the serve process exits. Re-trigger `api-gateway` afterwards.
+- `postgres` failed to start with `error mounting … docker-desktop-bind-mounts … init-db.sh: no such file or directory`. The stopped container held a stale Docker Desktop bind-mount path. Removing the stopped container (`docker rm docker-postgres-1`, data volume untouched) and re-triggering `postgres` fixed it.
+- `api-gateway` exited on `Stream "NOTIFICATION" drift detected: retention workqueue → interest`. The dev NATS volume still had the old stream. Deleting that one dev stream let the gateway recreate it.
+- `pnpm test:int` failed in global setup with `drizzle-kit migrate failed (exit 1)` and no reason. `roviq_test` had no tables, and the migration chain cannot be replayed onto an empty database (`type "ResellerTier" already exists`). `pnpm db:reset --test --seed` rebuilt it. The real error is only visible in the Postgres container log.
+- `minio` cannot start: `quay.io/minio/minio:latest` returns `unauthorized` on pull. Not fixed.
+- Running `nx build` by hand while Tilt serves `api-gateway` removes `dist/apps/api-gateway/src/main.js` and the serve process exits. Re-trigger `api-gateway` afterwards.
 
 ## 2026-11-17 — fixed: `institute-locales` spec broke translated forms in parallel specs (ROV-84)
 
@@ -626,7 +611,6 @@ The spec now runs in its own `institute-locales` Playwright project that depends
 
 **Verification:** `pnpm ci:check` passed end to end after the change; the same run failed the two tests before it.
 
-
 ## 2026-11-17 — fixed: RLS sweep failed on another suite's scratch table (ROV-84)
 
 The CI `Test` job failed once on `security-invariants.integration.spec.ts` › "21. every RLS-enabled table has policies for expected scope roles" with `rov64_scratch_13d00bd1_2099_01: FORCE RLS enabled but 0 policies`. That table belongs to `audit-security-invariants.integration.spec.ts`, which detaches a sealed scratch partition while the sweep runs in a parallel worker. Once detached it is an ordinary table with FORCE RLS and no policies, which is exactly what the sweep reports.
@@ -634,7 +618,6 @@ The CI `Test` job failed once on `security-invariants.integration.spec.ts` › "
 The sweep now skips tables named `rov64_scratch_*`.
 
 **Verification:** `pnpm test:int` passed 575 tests after the change.
-
 
 ## 2026-11-18 — fixed: a query at gateway boot exhausted the test Postgres connections (ROV-96)
 
@@ -644,26 +627,21 @@ The sweeper now runs only on its one-minute timer. Do not add a database query t
 
 **Verification:** `pnpm test:int` passed 623 tests after the change; it failed on two consecutive runs before it.
 
-
 ## 2026-11-18 — fixed: `leaves expired and ended sessions out of activeOnly` failed one run in several (ROV-96)
 
 `impersonation.integration.spec.ts` backdated a session with two `Date.now()` reads, one for `startedAt` and one for `expiresAt`. When the clock ticked between them the row was 1 ms longer than an hour and `chk_max_duration` rejected the update. Both values now derive from one clock read.
-
 
 ## 2026-11-18 — diagnosed: the e2e gateway container stays unhealthy after a broken intermediate save
 
 `roviq-e2e-api-gateway-1` rebuilds on every file change. If a save leaves the code not compiling, its watcher prints `Found N errors` and does not always recover when the next save fixes it; the container stays `unhealthy` and `pnpm e2e:up` fails with `dependency api-gateway failed to start`. `docker logs roviq-e2e-api-gateway-1` shows errors that no longer match the source. `scripts/e2e-compose.sh restart api-gateway` followed by `pnpm e2e:up` fixes it. Seen twice in one session. Not fixed.
 
-
 ## 2026-11-18 — diagnosed: no Chromium renders a frame while the desktop session is locked
 
 A browser pass on the slot 0 machine was impossible. `requestAnimationFrame` never fired and `page.screenshot()` timed out on a blank `data:` page in every variant tried: Playwright's headless shell, new headless mode, system Chrome, with and without `--disable-gpu`, `--no-sandbox`, `--ozone-platform=headless` and an empty `DISPLAY`. The Playwright MCP Chrome timed out at launch (180 s) and then reported its profile as in use. `loginctl` showed the session `LockedHint=yes`, `IdleHint=yes`. With no frames, the login form stays `disabled` and no flow can be driven. Not fixed. Unlock the session, then retry.
 
-
 ## 2026-11-18 — diagnosed: `pnpm typecheck` beside the Tilt `web` server corrupts the Turbopack cache
 
 After `pnpm typecheck` (which runs `web:build`) ran while Tilt served `web`, every page request hung. `pnpm tilt logs web` showed `Failed to restore task data (corrupted database or bug)` and `Failed to open SST file …/apps/web/.next/dev/cache/turbopack/…sst`. `pnpm tilt trigger web` restarted the server and it served again. Same cause as the `api-gateway` entry of 2026-11-17: a hand-run build shares output folders with the running dev servers.
-
 
 ## 2026-11-18 — fixed: `platform-membership-backfill` "should leave institute-role memberships untouched" failed one run in several
 
@@ -671,11 +649,9 @@ The test read every membership twice inside one transaction, before and after th
 
 **Verification:** with a second session committing and deleting memberships in a loop, the old version failed and the fixed one passed; the full integration suite passed afterwards.
 
-
 ## 2026-11-18 — diagnosed: the e2e gateway container never rebuilds `dist/libs` after a library change (ROV-234)
 
 A cause of the "e2e gateway stays unhealthy" entry above. The container builds `dist/libs` once, in its start command (`nx run-many -t build -p api-gateway notification-service`), into the `.e2e/dist` volume; its watcher then recompiles only `apps/api-gateway`. After a change to `libs/database` (new `resellers` columns) and `libs/shared/common-types` (new error code), the watcher kept failing with `Property 'registrationNumber' does not exist` and `Property 'RESELLER_ADMIN_EMAIL_UNAVAILABLE' does not exist`, although the source compiled. `pnpm e2e:up` (`up -d --build --wait`) does not recreate a container that is already running, so it failed with `dependency api-gateway failed to start`. `scripts/e2e-compose.sh restart api-gateway` reruns the start command, rebuilds the libraries, and the stack comes up. Not fixed.
-
 
 ## 2026-11-18 — fixed: Temporal held half of each Postgres's connections, so `ci:check` integration runs failed at random
 
@@ -684,7 +660,6 @@ The pre-push gate failed twice in a row with `remaining connection slots are res
 All three compose files now set `SQL_MAX_CONNS: 10`, `SQL_MAX_IDLE_CONNS: 2`, `SQL_VIS_MAX_CONNS: 5`, `SQL_VIS_MAX_IDLE_CONNS: 1` on `temporal`. After recreating the containers Temporal holds 12 connections per Postgres.
 
 **Verification:** see the `ci:check` run that follows this entry's commit.
-
 
 ## 2026-11-18 — fixed: integration runs exhausted the test Postgres again (system health poll at boot)
 
@@ -702,7 +677,6 @@ Running the suite again without touching the stack gave 271 passed and 1 failed 
 
 **Not fixed.** Workaround: after restarting the e2e gateway, wait for `Found 0 errors` in `docker logs <e2e project>-api-gateway-1` and a 200 from `/api/health/ready` before starting Playwright. A fix belongs with the stale `dist/libs` one: once the container rebuilds libraries itself, the manual restart goes away.
 
-
 ## 2026-11-18 — fixed: dev gateway died with `EADDRINUSE` after a file change (ROV-288)
 
 Resolves problem 1 of ROV-288 for the dev stack. The Nx `@nx/js:node` watcher sends SIGTERM to the old process and starts the new one without waiting for the old one to exit (`node.impl.js`: `await previousTask.stop('SIGTERM')` returns once the signal is sent). The old process did not exit at once: the SIGTERM handler in `libs/backend/telemetry/src/init-telemetry.ts` waited for `sdk.shutdown()`, and with no collector listening the OTLP flush took about 4 seconds. The new process reached `listen()` first and died with `EADDRINUSE`; the inspector port failed the same way.
@@ -710,7 +684,6 @@ Resolves problem 1 of ROV-288 for the dev stack. The Nx `@nx/js:node` watcher se
 Outside production the handler now exits immediately. In production it still flushes, with a 5 second limit.
 
 **Verification:** before, SIGTERM to exit took 4.1 s, and of three file changes made while the gateway was running, two ended in `EADDRINUSE`. After, ten file changes in a row all ended in `Application is running`, with no inspector warning.
-
 
 ## 2026-11-18 — fixed: the e2e gateway no longer runs a watcher, and the gate rebuilds it (ROV-288)
 
@@ -745,23 +718,19 @@ Three things made a warm `pnpm e2e:up` slow, found while timing it:
 
 `ci:check` also runs `CI=true pnpm codegen` (6 s, from the committed schema, no gateway needed) before the web build, so git-ignored generated types that went stale in a rebase no longer fail it.
 
-
 ## 2026-11-18 — fixed: `pubsub.integration.spec.ts` "keeps the durable consumer … across a worker reconnect" failed once in CI
 
 Seen once on PR #285 and not reproduced locally: the stream still held one message when the 5 second poll ended. Likely cause: after the first worker closes, the server can still hold that worker's pull request for a moment, hand it the next published message, and redeliver only after the 30 second ack wait. The test now waits for the consumer's `num_waiting` to reach 0 before it publishes again. The cause is not proven, so reopen this if the test fails again.
 
 **Verification:** the file passed 8 of 8 local runs with the guard.
 
-
 ## 2026-11-18 — fixed: two Claude sessions in one checkout locked each other out of the Playwright MCP browser
 
 Playwright MCP keeps one persistent browser profile per workspace, and a profile can be open in one browser at a time. A second session in the same checkout got "profile in use" and lost about 15 minutes. `.claude/settings.json` now sets `PLAYWRIGHT_MCP_ISOLATED=true`, so each session's browser uses an in-memory profile. Logins do not survive a browser close. Takes effect in sessions started after the change; not yet confirmed with two live sessions.
 
-
 ## 2026-11-18 — seen once, cause unknown: `switchers.e2e.spec.ts` "switching back to English restores /en/ URL" timed out in `ci:check`
 
 One uncached `ci:check` run in slot 2 (16 Playwright workers, three instances' stacks on the machine) failed this test: after `goto('/hi/dashboard')` and a click on the locale switcher, `locale-option-en` never appeared within 30 s. The page snapshot showed the English dashboard. The spec then passed 8 of 8 with `--repeat-each 8`, and the next full gate run passed. No backend restart was involved (the e2e gateway has no watcher). Not fixed. If it fails again, start from `dist/.playwright/e2e/test-output/…/error-context.md` and check whether `/hi/dashboard` was redirected to `/en`.
-
 
 ## 2026-11-18 — verified: two instances run `ci:check` at the same time (ROV-288)
 
@@ -769,11 +738,9 @@ With the lock per instance, `pnpm ci:check` was started at the same moment in sl
 
 Also found: `NX_SKIP_NX_CACHE=1` does nothing. Nx only honours the value `true`, so earlier "uncached" runs replayed cached results (integration in 1 s). The bypass note in `scripts/ci-check.sh` and the docs now say `NX_SKIP_NX_CACHE=true`.
 
-
 ## 2026-11-18 — fixed: Playwright run right after an e2e gateway restart (ROV-288)
 
 Resolves the 2026-11-18 `diagnosed` entry "a Playwright run started right after a restart of the e2e gateway fails unrelated institute tests". Its cause was `nx serve` restarting the process underneath a container that had already passed its health check. The container no longer runs `nx serve`: it builds, then starts one `node` process, and is healthy only once that process answers GraphQL. No manual restart is needed after a library change either.
-
 
 ## 2026-11-19 — fixed: object storage could not start on a machine without a cached MinIO image (ROV-210)
 
@@ -851,7 +818,6 @@ Likely cause, not proven: load. The first run was cold after new commits, so the
 - **Cause:** commit `9a1566d9` (ROV-301) renamed `20261119163713_rov-301-user-document-files` to `20261119163800_…` to reorder it. `roviq_test` had recorded the old name, so drizzle-kit saw an applied migration with no folder and refused to continue.
 - **Fix:** `pnpm db:reset --test`, then the run passed.
 - **Lesson:** after pulling a change that renames or reorders migration folders, reset `roviq_test`. Compare `select name from drizzle.__drizzle_migrations` with `ls libs/database/migrations` to confirm.
-
 
 ## 2026-11-20 — fixed: integration deadlock between `seedEssential` and the ROV-91 backfill test
 
@@ -1025,7 +991,6 @@ Follows the "seen once, cause unconfirmed" entry of the same day. On a push of `
 - **Cause:** the migration adds foreign keys that carry `tenant_id`. Four specs used to store a row of one institute that named another institute's row, as a fixture, and never removed it; those rows broke the new keys. `drizzle-kit migrate` prints no PostgreSQL error.
 - **Fix:** the four fixtures now assert that PostgreSQL refuses the row. The global setup (`vitest.integration.global-setup.ts`) rebuilds the test database once when a pending migration fails, and says so; a migration that fails on an empty database still stops the run.
 - **Lesson:** to see why a migration fails, apply its SQL with `psql` inside `BEGIN; … ROLLBACK;`. A fixture that proves "the database accepts this bad row" turns into a refusal test the day the database stops accepting it.
-
 
 ## 2026-11-28 — diagnosed and fixed: three integration specs depended on what ran beside them (ROV-395)
 

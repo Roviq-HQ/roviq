@@ -269,9 +269,12 @@ describe('group: another institute id (ROV-293)', () => {
     ['updateGroup', UPDATE, { rule: RULE }],
     ['deleteGroup', DELETE, {}],
     ['resolveGroupMembers', RESOLVE, {}],
-  ] as const)('%s should refuse a group of another institute and change neither institute', async (_operation, query, extra) => {
-    await refusesAndWritesNothing(query, { id: b.groupId, ...extra }, ErrorCode.GROUP_NOT_FOUND);
-  });
+  ] as const)(
+    '%s should refuse a group of another institute and change neither institute',
+    async (_operation, query, extra) => {
+      await refusesAndWritesNothing(query, { id: b.groupId, ...extra }, ErrorCode.GROUP_NOT_FOUND);
+    },
+  );
 
   it('createGroup should store its own parent and child groups', async () => {
     const res = await request<{ createGroup: { id: string } }>({
@@ -301,9 +304,12 @@ describe('group: another institute id (ROV-293)', () => {
   it.each([
     ['input.parentGroupId', () => createInput({ parentGroupId: b.groupId })],
     ['input.childGroupIds', () => createInput({ childGroupIds: [a.groupId, b.groupId] })],
-  ] as const)('createGroup should refuse %s of another institute and write nothing', async (_field, variables) => {
-    await refusesAndWritesNothing(CREATE, variables(), ErrorCode.GROUP_NOT_FOUND);
-  });
+  ] as const)(
+    'createGroup should refuse %s of another institute and write nothing',
+    async (_field, variables) => {
+      await refusesAndWritesNothing(CREATE, variables(), ErrorCode.GROUP_NOT_FOUND);
+    },
+  );
 
   describe('createGroup input.memberMembershipIds', () => {
     const staticInput = (name: string, memberMembershipIds: string[]) => ({

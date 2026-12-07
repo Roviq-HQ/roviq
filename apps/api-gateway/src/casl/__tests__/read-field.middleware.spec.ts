@@ -58,16 +58,14 @@ describe('student read field authorization', () => {
   ])('%s cannot read medical information', async (role) => {
     expect(await read(role, 'medicalInfo', { conditions: ['confidential'] })).toBeNull();
   });
-  it.each<DefaultRole>([
-    'institute_admin',
-    'admin_clerk',
-    'nurse',
-    'counselor',
-  ])('%s retains medical access', async (role) => {
-    expect(await read(role, 'medicalInfo', { conditions: ['allergy'] })).toEqual({
-      conditions: ['allergy'],
-    });
-  });
+  it.each<DefaultRole>(['institute_admin', 'admin_clerk', 'nurse', 'counselor'])(
+    '%s retains medical access',
+    async (role) => {
+      expect(await read(role, 'medicalInfo', { conditions: ['allergy'] })).toEqual({
+        conditions: ['allergy'],
+      });
+    },
+  );
   it('support staff sees no student field (ROV-217)', async () => {
     expect(await read('support_staff', 'firstName', { en: 'Test' })).toBeNull();
     expect(await read('support_staff', 'admissionNumber', 'ADM-1')).toBeNull();

@@ -24,21 +24,23 @@ describe('delivery reason copy in the web app', () => {
     expect(NOTIFICATION_SKIP_REASON_VALUES.filter((reason) => !keys.includes(reason))).toEqual([]);
   });
 
-  it.each(
-    LOCALES,
-  )('should have the %s fallback for error codes without their own copy', (locale) => {
-    expect(reasonKeys(locale)).toContain(FALLBACK);
-  });
+  it.each(LOCALES)(
+    'should have the %s fallback for error codes without their own copy',
+    (locale) => {
+      expect(reasonKeys(locale)).toContain(FALLBACK);
+    },
+  );
 
-  it.each(
-    LOCALES,
-  )('should hold no %s key that is not a skip reason, an error code or the fallback', (locale) => {
-    const known = new Set<string>([
-      ...NOTIFICATION_SKIP_REASON_VALUES,
-      ...Object.keys(ADAPTER_ERROR_KINDS),
-      FALLBACK,
-    ]);
+  it.each(LOCALES)(
+    'should hold no %s key that is not a skip reason, an error code or the fallback',
+    (locale) => {
+      const known = new Set<string>([
+        ...NOTIFICATION_SKIP_REASON_VALUES,
+        ...Object.keys(ADAPTER_ERROR_KINDS),
+        FALLBACK,
+      ]);
 
-    expect(reasonKeys(locale).filter((key) => !known.has(key))).toEqual([]);
-  });
+      expect(reasonKeys(locale).filter((key) => !known.has(key))).toEqual([]);
+    },
+  );
 });

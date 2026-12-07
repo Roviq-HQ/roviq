@@ -6,11 +6,11 @@ What a production deploy of Roviq needs beyond running the containers. Each sect
 
 The single web app serves all three portals and picks the portal from the host name (`apps/web/src/middleware.ts`):
 
-| Portal | Host |
-|---|---|
-| Platform admin | `admin.roviq.com` |
-| Reseller | `reseller.roviq.com` |
-| Institute | `app.roviq.com` |
+| Portal         | Host                 |
+| -------------- | -------------------- |
+| Platform admin | `admin.roviq.com`    |
+| Reseller       | `reseller.roviq.com` |
+| Institute      | `app.roviq.com`      |
 
 Any host whose first label is not `admin` or `reseller` is served as the institute portal. Each host serves its own portal only; another portal's path answers 404 there.
 
@@ -18,17 +18,17 @@ Any host whose first label is not `admin` or `reseller` is served as the institu
 
 `NEXT_PUBLIC_*` values are compiled into the browser bundle, so they must be set when the web image is **built**, not only when it runs.
 
-| Variable | Production value | Why |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | the public API origin | Every browser request goes here. |
+| Variable                    | Production value        | Why                                                                                                                                                                                                                                                                                   |
+| --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`       | the public API origin   | Every browser request goes here.                                                                                                                                                                                                                                                      |
 | `NEXT_PUBLIC_INSTITUTE_URL` | `https://app.roviq.com` | ROV-101. Admin and reseller impersonation opens the institute portal in a new tab at this origin. When unset, the origin is derived by dropping `admin.`/`reseller.` from the current host, which gives `roviq.com`, not `app.roviq.com`, so impersonation would open the wrong site. |
 
 The web server also reads two values when it starts, for the content security policy it sends (`docs/frontend.md` → "Content security policy"):
 
-| Variable | Production value | Why |
-|---|---|---|
-| `S3_PUBLIC_ENDPOINT` | the origin presigned file links are signed for | The browser may load from and upload to this origin only. Same value as the API gateway's. |
-| `S3_PUBLIC_BASE_URL` | the public bucket's base URL (a CDN in production) | Branding images are loaded from here. Same value as the API gateway's. |
+| Variable             | Production value                                   | Why                                                                                        |
+| -------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `S3_PUBLIC_ENDPOINT` | the origin presigned file links are signed for     | The browser may load from and upload to this origin only. Same value as the API gateway's. |
+| `S3_PUBLIC_BASE_URL` | the public bucket's base URL (a CDN in production) | Branding images are loaded from here. Same value as the API gateway's.                     |
 
 Without them the pages load, but an uploaded image or a file upload is blocked by the browser. The web app sends `Strict-Transport-Security` in production, so its hosts must be served over HTTPS only.
 
@@ -116,14 +116,14 @@ Required on any provider:
 
 Provider notes:
 
-| | AWS S3 | Cloudflare R2 |
-|---|---|---|
-| `S3_REGION` | `ap-south-1` (Mumbai) | `auto` |
-| `S3_ENDPOINT` / `S3_PUBLIC_ENDPOINT` | `https://s3.ap-south-1.amazonaws.com` | `https://<account-id>.r2.cloudflarestorage.com` |
-| Public bucket | either served directly: block public ACLs, allow a bucket policy granting `s3:GetObject` on `<bucket>/*` to everyone (no `s3:ListBucket`, no writes) plus a deny for requests without TLS; or behind CloudFront with origin access control (OAC), the bucket fully blocked and its policy allowing `s3:GetObject` to that distribution alone (`AWS:SourceArn`). A new AWS account must be verified by AWS Support before it can create a CloudFront distribution | no bucket policies: connect a custom domain to the bucket (public access) |
-| `S3_PUBLIC_BASE_URL` | served directly: `https://<bucket>.s3.ap-south-1.amazonaws.com`; behind CloudFront: the distribution's domain (or a custom domain on it) | the custom domain |
-| Data location | stays in the Mumbai region | pick the location or jurisdiction when creating the bucket; confirm it meets the data-residency position for student records before choosing R2 |
-| Cost shape | storage plus per-GB download fees | lower storage price, no download fees |
+|                                      | AWS S3                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Cloudflare R2                                                                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `S3_REGION`                          | `ap-south-1` (Mumbai)                                                                                                                                                                                                                                                                                                                                                                                                                                            | `auto`                                                                                                                                          |
+| `S3_ENDPOINT` / `S3_PUBLIC_ENDPOINT` | `https://s3.ap-south-1.amazonaws.com`                                                                                                                                                                                                                                                                                                                                                                                                                            | `https://<account-id>.r2.cloudflarestorage.com`                                                                                                 |
+| Public bucket                        | either served directly: block public ACLs, allow a bucket policy granting `s3:GetObject` on `<bucket>/*` to everyone (no `s3:ListBucket`, no writes) plus a deny for requests without TLS; or behind CloudFront with origin access control (OAC), the bucket fully blocked and its policy allowing `s3:GetObject` to that distribution alone (`AWS:SourceArn`). A new AWS account must be verified by AWS Support before it can create a CloudFront distribution | no bucket policies: connect a custom domain to the bucket (public access)                                                                       |
+| `S3_PUBLIC_BASE_URL`                 | served directly: `https://<bucket>.s3.ap-south-1.amazonaws.com`; behind CloudFront: the distribution's domain (or a custom domain on it)                                                                                                                                                                                                                                                                                                                         | the custom domain                                                                                                                               |
+| Data location                        | stays in the Mumbai region                                                                                                                                                                                                                                                                                                                                                                                                                                       | pick the location or jurisdiction when creating the bucket; confirm it meets the data-residency position for student records before choosing R2 |
+| Cost shape                           | storage plus per-GB download fees                                                                                                                                                                                                                                                                                                                                                                                                                                | lower storage price, no download fees                                                                                                           |
 
 The R2 column is from Cloudflare's documentation and has not been run against this codebase.
 `pnpm storage:check` decides: in particular it proves that a presigned upload is refused when the
@@ -423,12 +423,12 @@ number or reports a changed PIN, and raise a ticket for dead letters, skipped me
 template the provider refused or changed and the provider's other notices;
 [Notification delivery alerts](runbooks/notification-delivery.md) says what to check for each.
 
-| Variable | Value |
-| --- | --- |
+| Variable                       | Value                                                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `NOTIFICATION_CANARY_CHANNELS` | The channels to test, comma-separated. Production: `EMAIL,PUSH,SMS,WHATSAPP`. Unset turns the canary off and removes its Temporal schedule |
-| `NOTIFICATION_CANARY_USER_ID` | Required with a channel: the id of the platform user the canary is addressed to (an existing `users` row) |
-| `NOTIFICATION_CANARY_EMAIL` | Required with `EMAIL`: the mailbox that receives it |
-| `NOTIFICATION_CANARY_PHONE` | Required with `SMS` or `WHATSAPP`: the phone in E.164 (`+91…`) |
+| `NOTIFICATION_CANARY_USER_ID`  | Required with a channel: the id of the platform user the canary is addressed to (an existing `users` row)                                  |
+| `NOTIFICATION_CANARY_EMAIL`    | Required with `EMAIL`: the mailbox that receives it                                                                                        |
+| `NOTIFICATION_CANARY_PHONE`    | Required with `SMS` or `WHATSAPP`: the phone in E.164 (`+91…`)                                                                             |
 
 The service refuses to start when a listed channel has no address or no
 `NOTIFICATION_<CHANNEL>_PROVIDER`. What each channel needs besides:
@@ -464,14 +464,14 @@ sender exists.
 
 **Environment**
 
-| Variable | App | Meaning |
-|----------|-----|---------|
-| `NOTIFICATION_WHATSAPP_PROVIDER=cloud` | notification-service | Turns the provider on. The four below are then required |
-| `WHATSAPP_API_BASE_URL` | notification-service and api-gateway | Address of the provider's API including its version segment; a message is posted to `<base>/<number id>/messages`. The gateway uses it only to check a sender's token against its account when the sender is registered or its token replaced; unset there, both are refused |
-| `INSTITUTE_PORTAL_URL` | notification-service | Must be a public `https` address for WhatsApp: every template's button opens `<portal>/{{1}}`, and the template sync submits nothing when it is not |
-| `WHATSAPP_APP_SECRET` | notification-service | Signs the provider's webhook calls |
-| `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | notification-service | Any long random string; typed again at the provider when the webhook address is registered |
-| `MESSAGING_ENCRYPTION_KEY` | notification-service and api-gateway | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key |
+| Variable                               | App                                  | Meaning                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOTIFICATION_WHATSAPP_PROVIDER=cloud` | notification-service                 | Turns the provider on. The four below are then required                                                                                                                                                                                                                                                                             |
+| `WHATSAPP_API_BASE_URL`                | notification-service and api-gateway | Address of the provider's API including its version segment; a message is posted to `<base>/<number id>/messages`. The gateway uses it only to check a sender's token against its account when the sender is registered or its token replaced; unset there, both are refused                                                        |
+| `INSTITUTE_PORTAL_URL`                 | notification-service                 | Must be a public `https` address for WhatsApp: every template's button opens `<portal>/{{1}}`, and the template sync submits nothing when it is not                                                                                                                                                                                 |
+| `WHATSAPP_APP_SECRET`                  | notification-service                 | Signs the provider's webhook calls                                                                                                                                                                                                                                                                                                  |
+| `WHATSAPP_WEBHOOK_VERIFY_TOKEN`        | notification-service                 | Any long random string; typed again at the provider when the webhook address is registered                                                                                                                                                                                                                                          |
+| `MESSAGING_ENCRYPTION_KEY`             | notification-service and api-gateway | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key |
 
 **Webhook.** Route `GET` and `POST /webhooks/whatsapp` of a public host to the notification
 service, and nothing else of that service. Register the address with the provider and subscribe
@@ -584,14 +584,14 @@ and the temporary password of a new account.
 
 **Environment (notification service)**
 
-| Variable | Meaning |
-|----------|---------|
-| `NOTIFICATION_SMS_PROVIDER=http` | Turns the provider on. The next four are then required |
-| `SMS_API_BASE_URL` | Address of the provider's API; a message is posted to `<base>/flow` |
-| `SMS_API_KEY` | The provider's key, sent in the `authkey` header |
-| `SMS_TEMPLATE_IDS` | A JSON object from `<TEMPLATE_KEY>:<language>` to the provider's id of that registered template, for example `{"USER_WELCOME:en":"…","USER_WELCOME:hi":"…"}` |
-| `SMS_WEBHOOK_SECRET` | At least 32 random characters (`openssl rand -hex 32`); part of the delivery-report address |
-| `SMS_SENDER_ID` | Optional: the registered sender header, when the provider's template does not fix it |
+| Variable                         | Meaning                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NOTIFICATION_SMS_PROVIDER=http` | Turns the provider on. The next four are then required                                                                                                       |
+| `SMS_API_BASE_URL`               | Address of the provider's API; a message is posted to `<base>/flow`                                                                                          |
+| `SMS_API_KEY`                    | The provider's key, sent in the `authkey` header                                                                                                             |
+| `SMS_TEMPLATE_IDS`               | A JSON object from `<TEMPLATE_KEY>:<language>` to the provider's id of that registered template, for example `{"USER_WELCOME:en":"…","USER_WELCOME:hi":"…"}` |
+| `SMS_WEBHOOK_SECRET`             | At least 32 random characters (`openssl rand -hex 32`); part of the delivery-report address                                                                  |
+| `SMS_SENDER_ID`                  | Optional: the registered sender header, when the provider's template does not fix it                                                                         |
 
 **Templates.** Register each template in `apps/notification-service/src/delivery/sms/sms-templates.ts`
 (the definitions sit in `apps/notification-service/src/types/secret.types.ts`) with exactly the
@@ -615,8 +615,8 @@ message, never from the report. Where the proxy can, also allow only the provide
 
 ## Identity numbers
 
-| Variable | Read by | Value |
-|----------|---------|-------|
+| Variable                  | Read by     | Value                                                                                                                                                                                                                                                                               |
+| ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `IDENTITY_ENCRYPTION_KEY` | api-gateway | 64 hex characters (`openssl rand -hex 32`). Encrypts Aadhaar and PAN numbers, and a key derived from it makes the fingerprints that find duplicates. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it and refuses the all-zero development key |
 
 Losing the key loses every stored Aadhaar and PAN number. Changing it makes them unreadable and stops
@@ -704,14 +704,14 @@ Reseller impersonation (and platform impersonation into an institute that requir
 A staging host runs the production images as one long-lived stack behind a reverse proxy that it
 shares with other sites (ROV-337). The repository holds what does not depend on the host:
 
-| File | What it does |
-|---|---|
-| `docker/compose.staging.yaml` | Override of `docker/compose.app.yaml`: no published port (the metrics store is bound to `127.0.0.1`; the workflow console publishes none), pinned infrastructure images, bounded logs, persistent volumes for the object store and NATS, a mail catcher with its own sign-in, and the web app, the API, object storage and the mail catcher on the proxy's external network as `roviq-lab-web`, `roviq-lab-api`, `roviq-lab-storage` and `roviq-lab-mail` |
-| `docker/compose.staging-external-store.yaml` | Added after `compose.staging.yaml` when `STAGING_OBJECT_STORE=external`: the in-stack object store is not started and the gateway and the migrator take every `S3_*` value from the env file |
-| `scripts/staging/staging-deploy.sh <ref>` | Exports the commit with `git archive`, builds its four images (tagged with the commit), backs up, starts the infrastructure, sets the runtime role's password, runs `pnpm storage:check` against an external store (before the migration, so a failing store changes nothing), `drizzle-kit migrate`, the essential seed, `pnpm storage:init` (in-stack store only) and `pnpm admin:create`, starts the apps and checks the API health and the three portals through their public names. A failure after the migration starts the previous release's apps again |
-| `scripts/staging/staging-backup.sh` | While the apps run, dumps the `roviq`, `temporal` and `temporal_visibility` databases and the roles and archives the in-stack object store (an external store keeps its own versions and is not copied), each encrypted to the OpenPGP public key file named by `STAGING_BACKUP_PUBLIC_KEY`; writes a manifest of the release, the object store mode and its image ids; removes backups older than `STAGING_BACKUP_KEEP_DAYS`. Each dump is one consistent snapshot of its database; the dumps are taken one after another, so across databases they can differ by a few seconds of changes. With `--keep-stopped` (the deploy, before it migrates) the apps are stopped first and the set is exact |
-| `scripts/staging/staging-restore.sh <backup>` | Restores a backup into a separate project with fresh volumes and a private network, and checks the restored API (`--remove` deletes the drill). An encrypted backup is decrypted with the private key in the keyring of whoever runs the drill, or with the key file named by `STAGING_BACKUP_PRIVATE_KEY_FILE`; a backup from before encryption is read as it is. The store mode comes from the backup's manifest, not the env file; a backup taken with an external store is restored as databases only: apps started there would share the live buckets, and the restored file sweeper could delete objects the live stack still uses |
-| `scripts/create-platform-admin.ts` (`pnpm admin:create`) | Creates the first platform admin on a database that has only the essential seed, with a random password that must be changed at first sign-in; does nothing once a platform admin exists |
+| File                                                     | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker/compose.staging.yaml`                            | Override of `docker/compose.app.yaml`: no published port (the metrics store is bound to `127.0.0.1`; the workflow console publishes none), pinned infrastructure images, bounded logs, persistent volumes for the object store and NATS, a mail catcher with its own sign-in, and the web app, the API, object storage and the mail catcher on the proxy's external network as `roviq-lab-web`, `roviq-lab-api`, `roviq-lab-storage` and `roviq-lab-mail`                                                                                                                                                                                                                                           |
+| `docker/compose.staging-external-store.yaml`             | Added after `compose.staging.yaml` when `STAGING_OBJECT_STORE=external`: the in-stack object store is not started and the gateway and the migrator take every `S3_*` value from the env file                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `scripts/staging/staging-deploy.sh <ref>`                | Exports the commit with `git archive`, builds its four images (tagged with the commit), backs up, starts the infrastructure, sets the runtime role's password, runs `pnpm storage:check` against an external store (before the migration, so a failing store changes nothing), `drizzle-kit migrate`, the essential seed, `pnpm storage:init` (in-stack store only) and `pnpm admin:create`, starts the apps and checks the API health and the three portals through their public names. A failure after the migration starts the previous release's apps again                                                                                                                                     |
+| `scripts/staging/staging-backup.sh`                      | While the apps run, dumps the `roviq`, `temporal` and `temporal_visibility` databases and the roles and archives the in-stack object store (an external store keeps its own versions and is not copied), each encrypted to the OpenPGP public key file named by `STAGING_BACKUP_PUBLIC_KEY`; writes a manifest of the release, the object store mode and its image ids; removes backups older than `STAGING_BACKUP_KEEP_DAYS`. Each dump is one consistent snapshot of its database; the dumps are taken one after another, so across databases they can differ by a few seconds of changes. With `--keep-stopped` (the deploy, before it migrates) the apps are stopped first and the set is exact |
+| `scripts/staging/staging-restore.sh <backup>`            | Restores a backup into a separate project with fresh volumes and a private network, and checks the restored API (`--remove` deletes the drill). An encrypted backup is decrypted with the private key in the keyring of whoever runs the drill, or with the key file named by `STAGING_BACKUP_PRIVATE_KEY_FILE`; a backup from before encryption is read as it is. The store mode comes from the backup's manifest, not the env file; a backup taken with an external store is restored as databases only: apps started there would share the live buckets, and the restored file sweeper could delete objects the live stack still uses                                                            |
+| `scripts/create-platform-admin.ts` (`pnpm admin:create`) | Creates the first platform admin on a database that has only the essential seed, with a random password that must be changed at first sign-in; does nothing once a platform admin exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Every script reads the env file named by `STAGING_ENV_FILE`. Besides the app secrets, it sets
 `STAGING_PROJECT`, `STAGING_STATE_DIR` (releases, backups, the copied scripts, `init-db.sh` and the

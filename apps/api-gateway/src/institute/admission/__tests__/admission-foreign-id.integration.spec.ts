@@ -521,23 +521,27 @@ describe('admission: another institute id (ROV-293)', () => {
     it.each([
       ['academicYearId', 'yearId'],
       ['standardId', 'standardId'],
-    ] as const)('listApplications should list its own %s and no application of another institute', async (filter, key) => {
-      const ids = (data: { listApplications: { edges: { node: { id: string } }[] } } | undefined) =>
-        data?.listApplications.edges.map((edge) => edge.node.id).sort();
+    ] as const)(
+      'listApplications should list its own %s and no application of another institute',
+      async (filter, key) => {
+        const ids = (
+          data: { listApplications: { edges: { node: { id: string } }[] } } | undefined,
+        ) => data?.listApplications.edges.map((edge) => edge.node.id).sort();
 
-      const own = await query<{
-        listApplications: { totalCount: number; edges: { node: { id: string } }[] };
-      }>(LIST_APPLICATIONS, { filter: { [filter]: a[key] } });
-      const foreign = await query<{
-        listApplications: { totalCount: number; edges: { node: { id: string } }[] };
-      }>(LIST_APPLICATIONS, { filter: { [filter]: b[key] } });
+        const own = await query<{
+          listApplications: { totalCount: number; edges: { node: { id: string } }[] };
+        }>(LIST_APPLICATIONS, { filter: { [filter]: a[key] } });
+        const foreign = await query<{
+          listApplications: { totalCount: number; edges: { node: { id: string } }[] };
+        }>(LIST_APPLICATIONS, { filter: { [filter]: b[key] } });
 
-      expect(own?.listApplications.totalCount).toBe(3);
-      expect(ids(own)).toEqual(
-        [a.applicationId, a.feePaidApplicationId, a.offerApplicationId].sort(),
-      );
-      expect(foreign).toEqual({ listApplications: { totalCount: 0, edges: [] } });
-    });
+        expect(own?.listApplications.totalCount).toBe(3);
+        expect(ids(own)).toEqual(
+          [a.applicationId, a.feePaidApplicationId, a.offerApplicationId].sort(),
+        );
+        expect(foreign).toEqual({ listApplications: { totalCount: 0, edges: [] } });
+      },
+    );
 
     it('listEnquiries should list its own staff member and no enquiry of another institute', async () => {
       expect(await query(LIST_ENQUIRIES, { filter: { assignedTo: instA.userId } })).toEqual({
@@ -657,9 +661,12 @@ describe('admission: another institute id (ROV-293)', () => {
     it.each([
       ['academicYearId', () => ({ academicYearId: b.yearId }), ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
       ['assignedTo', () => ({ assignedTo: instB.userId }), ErrorCode.MEMBERSHIP_NOT_FOUND],
-    ] as const)('should refuse %s of another institute and write nothing', async (_field, foreign, code) => {
-      await refusesAndWritesNothing(CREATE_ENQUIRY, { input: input(foreign()) }, code);
-    });
+    ] as const)(
+      'should refuse %s of another institute and write nothing',
+      async (_field, foreign, code) => {
+        await refusesAndWritesNothing(CREATE_ENQUIRY, { input: input(foreign()) }, code);
+      },
+    );
   });
 
   describe('updateEnquiry', () => {
@@ -685,15 +692,18 @@ describe('admission: another institute id (ROV-293)', () => {
       ['enquiryId', () => ({ enquiryId: b.enquiryId }), ErrorCode.ENQUIRY_NOT_FOUND],
       ['standardId', () => ({ standardId: b.standardId }), ErrorCode.STANDARD_NOT_FOUND],
       ['academicYearId', () => ({ academicYearId: b.yearId }), ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
-    ] as const)('should refuse %s of another institute and write nothing', async (_field, foreign, code) => {
-      // Its own enquiry each time: a conversion that wrongly succeeds uses up the enquiry.
-      const enquiryId = await asAdmin((tx) => addEnquiry(tx, instA));
-      await refusesAndWritesNothing(
-        CONVERT,
-        { enquiryId, standardId: a.standardId, academicYearId: a.yearId, ...foreign() },
-        code,
-      );
-    });
+    ] as const)(
+      'should refuse %s of another institute and write nothing',
+      async (_field, foreign, code) => {
+        // Its own enquiry each time: a conversion that wrongly succeeds uses up the enquiry.
+        const enquiryId = await asAdmin((tx) => addEnquiry(tx, instA));
+        await refusesAndWritesNothing(
+          CONVERT,
+          { enquiryId, standardId: a.standardId, academicYearId: a.yearId, ...foreign() },
+          code,
+        );
+      },
+    );
   });
 
   describe('createApplication', () => {
@@ -739,9 +749,12 @@ describe('admission: another institute id (ROV-293)', () => {
       ['academicYearId', () => ({ academicYearId: b.yearId }), ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
       ['standardId', () => ({ standardId: b.standardId }), ErrorCode.STANDARD_NOT_FOUND],
       ['sectionId', () => ({ sectionId: b.sectionId }), ErrorCode.SECTION_NOT_FOUND],
-    ] as const)('should refuse %s of another institute and write nothing', async (_field, foreign, code) => {
-      await refusesAndWritesNothing(CREATE_APPLICATION, { input: input(foreign()) }, code);
-    });
+    ] as const)(
+      'should refuse %s of another institute and write nothing',
+      async (_field, foreign, code) => {
+        await refusesAndWritesNothing(CREATE_APPLICATION, { input: input(foreign()) }, code);
+      },
+    );
   });
 
   describe('updateApplication', () => {
@@ -779,13 +792,16 @@ describe('admission: another institute id (ROV-293)', () => {
     it.each([
       ['without a section', (): string | null => null],
       ['with its own section', (): string | null => a.sectionId],
-    ] as const)('should refuse an application of another institute %s and start no enrolment', async (_case, sectionId) => {
-      await refusesAndWritesNothing(
-        APPROVE,
-        { id: b.feePaidApplicationId, sectionId: sectionId() },
-        ErrorCode.APPLICATION_NOT_FOUND,
-      );
-    });
+    ] as const)(
+      'should refuse an application of another institute %s and start no enrolment',
+      async (_case, sectionId) => {
+        await refusesAndWritesNothing(
+          APPROVE,
+          { id: b.feePaidApplicationId, sectionId: sectionId() },
+          ErrorCode.APPLICATION_NOT_FOUND,
+        );
+      },
+    );
 
     // The section is looked up within the application's class: a foreign one never matches.
     it('should refuse sectionId of another institute and start no enrolment', async () => {
@@ -841,13 +857,16 @@ describe('admission: another institute id (ROV-293)', () => {
       ['uploaded there by the caller', () => [callerFileInB]],
       ['after its own upload', () => [a.pendingFileId, b.pendingFileId]],
       ['already attached there', () => [b.documentFileId]],
-    ] as const)('should refuse an upload of another institute %s and write nothing', async (_case, fileIds) => {
-      await refusesAndWritesNothing(
-        ADD_DOCUMENT,
-        { applicationId: a.applicationId, fileIds: fileIds() },
-        ErrorCode.FILE_NOT_FOUND,
-      );
-    });
+    ] as const)(
+      'should refuse an upload of another institute %s and write nothing',
+      async (_case, fileIds) => {
+        await refusesAndWritesNothing(
+          ADD_DOCUMENT,
+          { applicationId: a.applicationId, fileIds: fileIds() },
+          ErrorCode.FILE_NOT_FOUND,
+        );
+      },
+    );
   });
 
   // No document-specific code exists: the generic NOT_FOUND, as for a document that is gone.

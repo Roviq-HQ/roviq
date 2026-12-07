@@ -70,7 +70,7 @@ Use `Field`/`FieldLabel`/`FieldError`/`FieldGroup`/`FieldSet` for all forms. Nev
       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
     </Field>
   )}
-/>
+/>;
 ```
 
 **Rules:**
@@ -97,7 +97,7 @@ Use `Field`/`FieldLabel`/`FieldError`/`FieldGroup`/`FieldSet` for all forms. Nev
 
 - TypeScript strict mode, target ES2026
 - Exports at top, private methods at bottom
-- >2 params → use object parameter
+- > 2 params → use object parameter
 - Only export what's used externally
 
 ---
@@ -117,13 +117,10 @@ Use `Field`/`FieldLabel`/`FieldError`/`FieldGroup`/`FieldSet` for all forms. Nev
 **Example:**
 
 ```tsx
-<Button
-  title={ta('suspendDescription')}
-  onClick={() => setActionDialog({ type: 'suspend' })}
->
+<Button title={ta('suspendDescription')} onClick={() => setActionDialog({ type: 'suspend' })}>
   <ShieldOff className="size-4" />
   {ta('suspend')}
-</Button>
+</Button>;
 ```
 
 **Anti-pattern:**
@@ -131,9 +128,11 @@ Use `Field`/`FieldLabel`/`FieldError`/`FieldGroup`/`FieldSet` for all forms. Nev
 ```tsx
 // Don't wrap every button in Tooltip/TooltipTrigger/TooltipContent
 <Tooltip>
-  <TooltipTrigger asChild><Button>...</Button></TooltipTrigger>
+  <TooltipTrigger asChild>
+    <Button>...</Button>
+  </TooltipTrigger>
   <TooltipContent>Help text</TooltipContent>
-</Tooltip>
+</Tooltip>;
 ```
 
 ---
@@ -200,7 +199,7 @@ A second failure mode: inconsistent attribute names. Playwright and React Testin
       </tbody>
     </table>
   )}
-</div>
+</div>;
 ```
 
 **Playwright spec using the above:**
@@ -318,9 +317,9 @@ await row.getByTestId(`student-edit-button-${SEED.STUDENT_1.id}`).click();
 
 **Rules:**
 
-- Every `gql\`…\`` template literal in `apps/web/src/**/*.ts(x)` and `libs/frontend/**/*.ts(x)` must be paired with a generated `*.generated.ts` sibling exporting a `TypedDocumentNode` constant. Codegen is wired into `nx build web` via the `codegen` target dependency, and Tilt's `codegen` resource runs `pnpm codegen --watch` for live regeneration during development.
+- Every `gql\`…\``template literal in`apps/web/src/**/*.ts(x)`and`libs/frontend/**/_.ts(x)`must be paired with a generated`_.generated.ts`sibling exporting a`TypedDocumentNode`constant. Codegen is wired into`nx build web`via the`codegen`target dependency, and Tilt's`codegen`resource runs`pnpm codegen --watch` for live regeneration during development.
 - Schema rename / removal → typecheck failure on every consumer of the document, not a runtime exception. The `pnpm check:codegen-drift` CI gate fails when the committed `*.generated.ts` files are out of sync with the schema (catches "I forgot to commit the regenerated file" PRs).
-- After adding or modifying a `gql\`…\`` operation: run `pnpm codegen` locally (or wait for Tilt's watcher), inspect the regenerated `*.generated.ts`, and commit it alongside the source. Treat generated files as source — they are checked into git.
+- After adding or modifying a `gql\`…\``operation: run`pnpm codegen`locally (or wait for Tilt's watcher), inspect the regenerated`*.generated.ts`, and commit it alongside the source. Treat generated files as source — they are checked into git.
 - Apollo `useQuery`/`useMutation`/`useSubscription` accept the typed document directly; `data` and `variables` are inferred without manual generic parameters. Do NOT pass a raw query string to Apollo hooks.
 - E2E specs share the same model — `e2e/api-gateway-e2e/src/__generated__/graphql.ts` provides typed documents, and the `gql()` helper accepts both typed nodes (preferred) and raw strings (legacy form, being migrated).
 

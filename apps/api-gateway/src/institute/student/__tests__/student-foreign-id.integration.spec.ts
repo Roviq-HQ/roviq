@@ -464,16 +464,19 @@ describe('student: another institute id (ROV-293)', () => {
     ['getStudent', GET],
     ['listStudentDocuments', DOCUMENTS],
     ['listStudentAcademics', ACADEMICS],
-  ] as const)('%s should refuse a student of another institute and return none of it', async (_operation, query) => {
-    const res = await request({
-      query,
-      variables: { id: b.studentId },
-      token: tokenA,
-    });
+  ] as const)(
+    '%s should refuse a student of another institute and return none of it',
+    async (_operation, query) => {
+      const res = await request({
+        query,
+        variables: { id: b.studentId },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.STUDENT_NOT_FOUND);
-    expect(res.data).toBeNull();
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.STUDENT_NOT_FOUND);
+      expect(res.data).toBeNull();
+    },
+  );
 
   it('listStudentAcademics should list the year records of its own student', async () => {
     const own = await request<{ listStudentAcademics: unknown[] }>({
@@ -498,10 +501,13 @@ describe('student: another institute id (ROV-293)', () => {
     ['standardId', 'standardId', 'studentId'],
     ['sectionId', 'sectionId', 'studentId'],
     ['notPlacedInYearId', 'yearId', 'unplacedStudentId'],
-  ] as const)('listStudents should list its own %s and no student of another institute', async (filter, key, expected) => {
-    expect(await listIds({ [filter]: a[key] })).toEqual({ totalCount: 1, ids: [a[expected]] });
-    expect(await listIds({ [filter]: b[key] })).toEqual({ totalCount: 0, ids: [] });
-  });
+  ] as const)(
+    'listStudents should list its own %s and no student of another institute',
+    async (filter, key, expected) => {
+      expect(await listIds({ [filter]: a[key] })).toEqual({ totalCount: 1, ids: [a[expected]] });
+      expect(await listIds({ [filter]: b[key] })).toEqual({ totalCount: 0, ids: [] });
+    },
+  );
 
   it('listStudents should find its own student by membership id and none of another institute (ROV-360)', async () => {
     const membershipOf = (studentId: string) =>
@@ -528,9 +534,12 @@ describe('student: another institute id (ROV-293)', () => {
     ['transitionStudentStatus', TRANSITION, () => b.studentId],
     ['deleteStudent', DELETE, () => b.studentId],
     ['restoreStudent', RESTORE, () => b.deletedStudentId],
-  ] as const)('%s should refuse a student of another institute and change neither institute', async (_operation, query, id) => {
-    await refusesAndWritesNothing(query, { id: id() }, ErrorCode.STUDENT_NOT_FOUND);
-  });
+  ] as const)(
+    '%s should refuse a student of another institute and change neither institute',
+    async (_operation, query, id) => {
+      await refusesAndWritesNothing(query, { id: id() }, ErrorCode.STUDENT_NOT_FOUND);
+    },
+  );
 
   it('removeStudentFromYear should refuse a year record of another institute and change neither institute', async () => {
     await refusesAndWritesNothing(
@@ -543,25 +552,35 @@ describe('student: another institute id (ROV-293)', () => {
   it.each([
     ['alone', () => [b.academicId]],
     ['mixed with its own', () => [a.academicId, b.academicId]],
-  ] as const)('setPromotionDecisions should refuse a year record of another institute %s and write nothing', async (_case, ids) => {
-    await refusesAndWritesNothing(PROMOTION, { ids: ids() }, ErrorCode.STUDENT_ACADEMIC_NOT_FOUND);
-  });
+  ] as const)(
+    'setPromotionDecisions should refuse a year record of another institute %s and write nothing',
+    async (_case, ids) => {
+      await refusesAndWritesNothing(
+        PROMOTION,
+        { ids: ids() },
+        ErrorCode.STUDENT_ACADEMIC_NOT_FOUND,
+      );
+    },
+  );
 
   it.each([
     ['studentProfileId', () => ({ studentProfileId: b.newStudentId }), ErrorCode.STUDENT_NOT_FOUND],
     ['academicYearId', () => ({ academicYearId: b.yearId }), ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
     ['standardId', () => ({ standardId: b.standardId }), ErrorCode.STANDARD_NOT_FOUND],
     ['sectionId', () => ({ sectionId: b.sectionId }), ErrorCode.SECTION_NOT_FOUND],
-  ] as const)('enrollStudent should refuse %s of another institute and write nothing', async (_field, foreign, code) => {
-    const input = {
-      studentProfileId: a.newStudentId,
-      academicYearId: a.yearId,
-      standardId: a.standardId,
-      sectionId: a.sectionId,
-      ...foreign(),
-    };
-    await refusesAndWritesNothing(ENROLL, { input }, code);
-  });
+  ] as const)(
+    'enrollStudent should refuse %s of another institute and write nothing',
+    async (_field, foreign, code) => {
+      const input = {
+        studentProfileId: a.newStudentId,
+        academicYearId: a.yearId,
+        standardId: a.standardId,
+        sectionId: a.sectionId,
+        ...foreign(),
+      };
+      await refusesAndWritesNothing(ENROLL, { input }, code);
+    },
+  );
 
   it.each([
     [
@@ -574,9 +593,12 @@ describe('student: another institute id (ROV-293)', () => {
       () => ({ studentAcademicId: a.academicId, newSectionId: b.otherSectionId }),
       ErrorCode.SECTION_NOT_FOUND,
     ],
-  ] as const)('updateStudentSection should refuse %s of another institute and write nothing', async (_field, input, code) => {
-    await refusesAndWritesNothing(CHANGE_SECTION, { input: input() }, code);
-  });
+  ] as const)(
+    'updateStudentSection should refuse %s of another institute and write nothing',
+    async (_field, input, code) => {
+      await refusesAndWritesNothing(CHANGE_SECTION, { input: input() }, code);
+    },
+  );
 
   it.each([
     [
@@ -586,38 +608,44 @@ describe('student: another institute id (ROV-293)', () => {
     ],
     ['standardId', () => ({ standardId: b.nextStandardId }), ErrorCode.STANDARD_NOT_FOUND],
     ['sectionId', () => ({ sectionId: b.nextSectionId }), ErrorCode.SECTION_NOT_FOUND],
-  ] as const)('changeStudentClass should refuse %s of another institute and write nothing', async (_field, foreign, code) => {
-    const input = {
-      studentAcademicId: a.academicId,
-      standardId: a.nextStandardId,
-      sectionId: a.nextSectionId,
-      ...foreign(),
-    };
-    await refusesAndWritesNothing(CHANGE_CLASS, { input }, code);
-  });
+  ] as const)(
+    'changeStudentClass should refuse %s of another institute and write nothing',
+    async (_field, foreign, code) => {
+      const input = {
+        studentAcademicId: a.academicId,
+        standardId: a.nextStandardId,
+        sectionId: a.nextSectionId,
+        ...foreign(),
+      };
+      await refusesAndWritesNothing(CHANGE_CLASS, { input }, code);
+    },
+  );
 
   it.each([
     ['fileId', () => ({ fileId: b.csvFileId }), ErrorCode.FILE_NOT_FOUND],
     ['academicYearId', () => ({ academicYearId: b.yearId }), ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
     ['standardId', () => ({ standardId: b.standardId }), ErrorCode.STANDARD_NOT_FOUND],
     ['sectionId', () => ({ sectionId: b.sectionId }), ErrorCode.SECTION_NOT_FOUND],
-  ] as const)('bulkCreateStudents should refuse %s of another institute, start no import and write nothing', async (_field, foreign, code) => {
-    // Nothing may reach Temporal; a refused import must not start a workflow.
-    const connect = vi
-      .spyOn(Connection, 'connect')
-      .mockRejectedValue(new Error('Temporal must not be reached'));
-    // Its own upload each time: an import that wrongly starts claims the file it was given.
-    const fileId = await asAdmin((tx) => addCsv(tx, instA));
-    const input = {
-      fileId,
-      academicYearId: a.yearId,
-      standardId: a.standardId,
-      sectionId: a.sectionId,
-      fieldMapping: { 'First Name': 'first_name', 'Last Name': 'last_name' },
-      ...foreign(),
-    };
+  ] as const)(
+    'bulkCreateStudents should refuse %s of another institute, start no import and write nothing',
+    async (_field, foreign, code) => {
+      // Nothing may reach Temporal; a refused import must not start a workflow.
+      const connect = vi
+        .spyOn(Connection, 'connect')
+        .mockRejectedValue(new Error('Temporal must not be reached'));
+      // Its own upload each time: an import that wrongly starts claims the file it was given.
+      const fileId = await asAdmin((tx) => addCsv(tx, instA));
+      const input = {
+        fileId,
+        academicYearId: a.yearId,
+        standardId: a.standardId,
+        sectionId: a.sectionId,
+        fieldMapping: { 'First Name': 'first_name', 'Last Name': 'last_name' },
+        ...foreign(),
+      };
 
-    await refusesAndWritesNothing(BULK, { input }, code);
-    expect(connect).not.toHaveBeenCalled();
-  });
+      await refusesAndWritesNothing(BULK, { input }, code);
+      expect(connect).not.toHaveBeenCalled();
+    },
+  );
 });

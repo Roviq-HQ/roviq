@@ -438,15 +438,14 @@ describe('retention job (ROV-172)', () => {
       expect(await isEnquiryErased(id)).toBe(true);
     });
 
-    it.each([
-      'REJECTED',
-      'WITHDRAWN',
-      'EXPIRED',
-    ] as const)('should erase a %s application', async (status) => {
-      const id = await addApplication(side, LONG_AGO, { status });
-      await run();
-      expect(await isApplicationErased(id)).toBe(true);
-    });
+    it.each(['REJECTED', 'WITHDRAWN', 'EXPIRED'] as const)(
+      'should erase a %s application',
+      async (status) => {
+        const id = await addApplication(side, LONG_AGO, { status });
+        await run();
+        expect(await isApplicationErased(id)).toBe(true);
+      },
+    );
 
     it('should erase rows in the trash and leave them there', async () => {
       const inTrash = await addEnquiry(side, LONG_AGO, { deletedAt: LONG_AGO });
@@ -481,18 +480,19 @@ describe('retention job (ROV-172)', () => {
       notes: null,
     };
 
-    it.each(
-      Object.keys(PERSONAL) as (keyof typeof PERSONAL)[],
-    )('should find an enquiry that holds only %s', async (column) => {
-      const id = await addEnquiry(side, LONG_AGO, {
-        ...SENTINELS,
-        ...EMPTY,
-        [column]: PERSONAL[column],
-      });
-      expect(await run()).toMatchObject({ enquiries: 1 });
-      expect(await enquiry(id)).toMatchObject(ERASED);
-      expect(await run()).toMatchObject({ enquiries: 0 });
-    });
+    it.each(Object.keys(PERSONAL) as (keyof typeof PERSONAL)[])(
+      'should find an enquiry that holds only %s',
+      async (column) => {
+        const id = await addEnquiry(side, LONG_AGO, {
+          ...SENTINELS,
+          ...EMPTY,
+          [column]: PERSONAL[column],
+        });
+        expect(await run()).toMatchObject({ enquiries: 1 });
+        expect(await enquiry(id)).toMatchObject(ERASED);
+        expect(await run()).toMatchObject({ enquiries: 0 });
+      },
+    );
 
     it('should find an application that holds only the rejection text of a removed document', async () => {
       const id = await addApplication(side, LONG_AGO, { formData: {}, rejectionReason: null });
@@ -591,17 +591,16 @@ describe('retention job (ROV-172)', () => {
       extra: Parameters<typeof addApplication>[2] = {},
     ) => addApplication(side, closedAt, { enquiryId, ...extra });
 
-    it.each([
-      'REJECTED',
-      'WITHDRAWN',
-      'EXPIRED',
-    ] as const)('should be erased when the application is %s, and keep its status', async (status) => {
-      const id = await addEnquiry(side, null, CONVERTED);
-      await link(id, LONG_AGO, { status });
-      expect(await run()).toMatchObject({ enquiries: 1, applications: 1 });
-      expect(await enquiry(id)).toMatchObject({ ...ERASED, status: 'APPLICATION_SUBMITTED' });
-      expect(await run()).toMatchObject({ enquiries: 0 });
-    });
+    it.each(['REJECTED', 'WITHDRAWN', 'EXPIRED'] as const)(
+      'should be erased when the application is %s, and keep its status',
+      async (status) => {
+        const id = await addEnquiry(side, null, CONVERTED);
+        await link(id, LONG_AGO, { status });
+        expect(await run()).toMatchObject({ enquiries: 1, applications: 1 });
+        expect(await enquiry(id)).toMatchObject({ ...ERASED, status: 'APPLICATION_SUBMITTED' });
+        expect(await run()).toMatchObject({ enquiries: 0 });
+      },
+    );
 
     it('should be erased when only the enquiry names the application', async () => {
       const applicationId = await addApplication(side, LONG_AGO);
@@ -775,33 +774,27 @@ describe('retention job (ROV-172)', () => {
   });
 
   describe('what is never touched', () => {
-    it.each([
-      'NEW',
-      'CONTACTED',
-      'OFFER_MADE',
-      'FEE_PAID',
-      'ENROLLED',
-    ] as const)('should leave a %s enquiry', async (status) => {
-      const id = await addEnquiry(side, null, { status });
-      const before = await enquiry(id);
-      await run();
-      expect(await enquiry(id)).toEqual(before);
-    });
+    it.each(['NEW', 'CONTACTED', 'OFFER_MADE', 'FEE_PAID', 'ENROLLED'] as const)(
+      'should leave a %s enquiry',
+      async (status) => {
+        const id = await addEnquiry(side, null, { status });
+        const before = await enquiry(id);
+        await run();
+        expect(await enquiry(id)).toEqual(before);
+      },
+    );
 
-    it.each([
-      'SUBMITTED',
-      'OFFER_MADE',
-      'WAITLISTED',
-      'FEE_PAID',
-      'ENROLLED',
-    ] as const)('should leave a %s application and its documents', async (status) => {
-      const id = await addApplication(side, null, { status });
-      const document = await addDocument(side, id);
-      const before = await application(id);
-      await run();
-      expect(await application(id)).toEqual(before);
-      expect(await fileExists(document.id)).toBe(true);
-    });
+    it.each(['SUBMITTED', 'OFFER_MADE', 'WAITLISTED', 'FEE_PAID', 'ENROLLED'] as const)(
+      'should leave a %s application and its documents',
+      async (status) => {
+        const id = await addApplication(side, null, { status });
+        const document = await addDocument(side, id);
+        const before = await application(id);
+        await run();
+        expect(await application(id)).toEqual(before);
+        expect(await fileExists(document.id)).toBe(true);
+      },
+    );
 
     it('should leave an application linked to a student, whatever its status', async () => {
       const { studentId } = await addStudent();
@@ -815,15 +808,15 @@ describe('retention job (ROV-172)', () => {
       expect(await isEnquiryErased(enquiryId)).toBe(false);
     });
 
-    it.each([
-      'SUBMITTED',
-      'ENROLLED',
-    ] as const)('should leave a closed enquiry converted to an application that is %s', async (status) => {
-      const applicationId = await addApplication(side, null, { status });
-      const id = await addEnquiry(side, LONG_AGO, { convertedToApplicationId: applicationId });
-      await run();
-      expect(await isEnquiryErased(id)).toBe(false);
-    });
+    it.each(['SUBMITTED', 'ENROLLED'] as const)(
+      'should leave a closed enquiry converted to an application that is %s',
+      async (status) => {
+        const applicationId = await addApplication(side, null, { status });
+        const id = await addEnquiry(side, LONG_AGO, { convertedToApplicationId: applicationId });
+        await run();
+        expect(await isEnquiryErased(id)).toBe(false);
+      },
+    );
 
     it('should leave the files of an application that is not due, removed documents included', async () => {
       const id = await addApplication(side, second(NINETY_DAYS_AGO, 1));

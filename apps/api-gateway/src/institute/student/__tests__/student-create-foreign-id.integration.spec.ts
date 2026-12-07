@@ -234,19 +234,22 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
     ['academicYearId', ErrorCode.ACADEMIC_YEAR_NOT_FOUND],
     ['standardId', ErrorCode.STANDARD_NOT_FOUND],
     ['sectionId', ErrorCode.SECTION_NOT_FOUND],
-  ] as const)('should refuse %s of another institute and write nothing in either institute', async (field, code) => {
-    const ownBefore = await writtenIn(a.base);
-    const otherBefore = await writtenIn(b.base);
-    const foreignBefore = await foreignRows();
+  ] as const)(
+    'should refuse %s of another institute and write nothing in either institute',
+    async (field, code) => {
+      const ownBefore = await writtenIn(a.base);
+      const otherBefore = await writtenIn(b.base);
+      const foreignBefore = await foreignRows();
 
-    const res = await create({ ...a.place, [field]: b.place[field] });
+      const res = await create({ ...a.place, [field]: b.place[field] });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(code);
-    expect(res.data).toBeNull();
-    expect(await foreignRows()).toEqual(foreignBefore);
-    expect(await writtenIn(b.base)).toEqual(otherBefore);
-    expect(await writtenIn(a.base)).toEqual(ownBefore);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(code);
+      expect(res.data).toBeNull();
+      expect(await foreignRows()).toEqual(foreignBefore);
+      expect(await writtenIn(b.base)).toEqual(otherBefore);
+      expect(await writtenIn(a.base)).toEqual(ownBefore);
+    },
+  );
 
   it('should refuse a guardian of another institute and write nothing in either institute', async () => {
     const link = { relationship: GuardianRelationship.FATHER };

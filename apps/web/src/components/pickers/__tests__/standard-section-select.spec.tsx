@@ -12,6 +12,11 @@ vi.mock('@web/app/[locale]/institute/(dashboard)/academics/use-academics', () =>
   }),
 }));
 
+function Harness() {
+  const [sectionId, setSectionId] = useState<string | null>(null);
+  return <StandardSectionSelect sectionId={sectionId} onSectionChange={setSectionId} />;
+}
+
 // The selects mount with null ids and receive values on interaction: they must
 // stay controlled throughout instead of flipping uncontrolled → controlled.
 describe('standard section select', () => {
@@ -21,10 +26,6 @@ describe('standard section select', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const user = userEvent.setup();
-      function Harness() {
-        const [sectionId, setSectionId] = useState<string | null>(null);
-        return <StandardSectionSelect sectionId={sectionId} onSectionChange={setSectionId} />;
-      }
       renderWithProviders(<Harness />);
 
       await user.click(screen.getByRole('combobox', { name: 'Standard' }));

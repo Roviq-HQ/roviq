@@ -110,21 +110,24 @@ describe('holiday: another institute id (ROV-293)', () => {
   it.each([
     ['updateHoliday', UPDATE, ErrorCode.HOLIDAY_NOT_FOUND],
     ['deleteHoliday', DELETE, ErrorCode.NOT_FOUND],
-  ] as const)('%s should refuse a holiday of another institute and change neither institute', async (_operation, query, code) => {
-    const foreignBefore = await holidaysOf(instB.tenantId);
-    const ownBefore = await holidaysOf(instA.tenantId);
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    '%s should refuse a holiday of another institute and change neither institute',
+    async (_operation, query, code) => {
+      const foreignBefore = await holidaysOf(instB.tenantId);
+      const ownBefore = await holidaysOf(instA.tenantId);
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({
-      query,
-      variables: { id: holidayB },
-      token: tokenA,
-    });
+      const res = await request({
+        query,
+        variables: { id: holidayB },
+        token: tokenA,
+      });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(code);
-    expect(res.data).toBeNull();
-    expect(await holidaysOf(instB.tenantId)).toEqual(foreignBefore);
-    expect(await holidaysOf(instA.tenantId)).toEqual(ownBefore);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(code);
+      expect(res.data).toBeNull();
+      expect(await holidaysOf(instB.tenantId)).toEqual(foreignBefore);
+      expect(await holidaysOf(instA.tenantId)).toEqual(ownBefore);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 });

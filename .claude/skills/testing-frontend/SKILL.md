@@ -1,16 +1,17 @@
 ---
+
 name: testing-frontend
-description: Use when writing, modifying, or reviewing frontend tests — Vitest component tests (*.spec.tsx) with renderWithProviders, Apollo mocks and abilities, and Playwright UI tests (*.e2e.spec.ts) for the three portals
+description: Use when writing, modifying, or reviewing frontend tests — Vitest component tests (_.spec.tsx) with renderWithProviders, Apollo mocks and abilities, and Playwright UI tests (_.e2e.spec.ts) for the three portals
 ---
 
 # Frontend tests
 
 Two layers. Shared conventions and commands: `testing-unit` skill.
 
-| Layer | Tool | Files | Proves |
-|---|---|---|---|
-| Component | Vitest (`unit-dom`) + React Testing Library | `__tests__/*.spec.tsx` beside the component | Conditional rendering, permission-gated UI, form validation, the copy shown for an error code |
-| E2E UI | Playwright | `e2e/web-{admin,institute,reseller}-e2e/src/*.e2e.spec.ts` | A user journey in a browser against the e2e stack |
+| Layer     | Tool                                        | Files                                                      | Proves                                                                                        |
+| --------- | ------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Component | Vitest (`unit-dom`) + React Testing Library | `__tests__/*.spec.tsx` beside the component                | Conditional rendering, permission-gated UI, form validation, the copy shown for an error code |
+| E2E UI    | Playwright                                  | `e2e/web-{admin,institute,reseller}-e2e/src/*.e2e.spec.ts` | A user journey in a browser against the e2e stack                                             |
 
 A component test does not replace driving the change in the browser (`docs/working-method.md` → "Browser pass"). It keeps the behavior from regressing afterwards.
 

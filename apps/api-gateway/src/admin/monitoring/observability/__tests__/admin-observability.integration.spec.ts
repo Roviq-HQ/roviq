@@ -105,41 +105,43 @@ describe('observability reads (integration)', () => {
     expect(spies.search).not.toHaveBeenCalled();
   });
 
-  it.each(
-    FIELDS,
-  )('should refuse an institute token on %s and ask the store nothing', async (field) => {
-    const spies = spyOnStore();
-    const token = createInstituteToken({
-      sub: institute.userId,
-      tenantId: institute.tenantId,
-      membershipId: institute.membershipId,
-      roleId: institute.roleId,
-    });
+  it.each(FIELDS)(
+    'should refuse an institute token on %s and ask the store nothing',
+    async (field) => {
+      const spies = spyOnStore();
+      const token = createInstituteToken({
+        sub: institute.userId,
+        tenantId: institute.tenantId,
+        membershipId: institute.membershipId,
+        roleId: institute.roleId,
+      });
 
-    const { errors, data } = await ask(field, token);
+      const { errors, data } = await ask(field, token);
 
-    expect(errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
-    expect(data ?? null).toBeNull();
-    for (const spy of Object.values(spies)) expect(spy).not.toHaveBeenCalled();
-  });
+      expect(errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+      expect(data ?? null).toBeNull();
+      for (const spy of Object.values(spies)) expect(spy).not.toHaveBeenCalled();
+    },
+  );
 
-  it.each(
-    FIELDS,
-  )('should refuse a reseller token on %s and ask the store nothing', async (field) => {
-    const spies = spyOnStore();
-    const token = createResellerToken({
-      sub: reseller.userId,
-      resellerId: reseller.resellerId,
-      membershipId: reseller.membershipId,
-      roleId: reseller.roleId,
-    });
+  it.each(FIELDS)(
+    'should refuse a reseller token on %s and ask the store nothing',
+    async (field) => {
+      const spies = spyOnStore();
+      const token = createResellerToken({
+        sub: reseller.userId,
+        resellerId: reseller.resellerId,
+        membershipId: reseller.membershipId,
+        roleId: reseller.roleId,
+      });
 
-    const { errors, data } = await ask(field, token);
+      const { errors, data } = await ask(field, token);
 
-    expect(errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
-    expect(data ?? null).toBeNull();
-    for (const spy of Object.values(spies)) expect(spy).not.toHaveBeenCalled();
-  });
+      expect(errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+      expect(data ?? null).toBeNull();
+      for (const spy of Object.values(spies)) expect(spy).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(FIELDS)('should refuse a request with no token on %s', async (field) => {
     const spies = spyOnStore();

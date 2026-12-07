@@ -115,22 +115,25 @@ describe('reseller institute status: another reseller or the platform (ROV-293)'
     ['the platform', 'PLATFORM'],
     ['billing', 'BILLING'],
     ['nobody recorded', null],
-  ] as const)('resellerReactivateInstitute should not lift a suspension %s set', async (_label, source) => {
-    await asAdmin((tx) =>
-      tx
-        .update(institutes)
-        .set({ status: 'SUSPENDED', suspensionSource: source })
-        .where(eq(institutes.id, own.tenantId)),
-    );
-    const before = await instituteRow(own.tenantId);
-    const emit = vi.spyOn(EventBusService.prototype, 'emit');
+  ] as const)(
+    'resellerReactivateInstitute should not lift a suspension %s set',
+    async (_label, source) => {
+      await asAdmin((tx) =>
+        tx
+          .update(institutes)
+          .set({ status: 'SUSPENDED', suspensionSource: source })
+          .where(eq(institutes.id, own.tenantId)),
+      );
+      const before = await instituteRow(own.tenantId);
+      const emit = vi.spyOn(EventBusService.prototype, 'emit');
 
-    const res = await request({ query: REACTIVATE, variables: { id: own.tenantId }, token });
+      const res = await request({ query: REACTIVATE, variables: { id: own.tenantId }, token });
 
-    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.INVALID_STATE_TRANSITION);
-    expect(await instituteRow(own.tenantId)).toEqual(before);
-    expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
-  });
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.INVALID_STATE_TRANSITION);
+      expect(await instituteRow(own.tenantId)).toEqual(before);
+      expect(emit.mock.calls.map(([pattern]) => pattern)).toEqual([]);
+    },
+  );
 
   describe.each(cases)('%s', (_operation, query, from) => {
     it.each([

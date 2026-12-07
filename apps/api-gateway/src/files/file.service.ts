@@ -309,7 +309,7 @@ export class FileService {
   /** Short-lived URL for one file, checked against the ability its purpose requires. */
   async downloadUrl(user: AuthUser, fileId: string): Promise<string> {
     const file = await this.repo.findById(fileId);
-    if (!file || file.status !== 'READY') {
+    if (file?.status !== 'READY') {
       throw new BusinessException(ErrorCode.FILE_NOT_FOUND, 'File not found.');
     }
     const ability = await this.abilities.createForUser(user);

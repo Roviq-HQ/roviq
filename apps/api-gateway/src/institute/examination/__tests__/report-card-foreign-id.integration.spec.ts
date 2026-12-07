@@ -184,9 +184,12 @@ describe('report cards: another institute id (ROV-293)', () => {
         'both ids',
         () => ({ reportCardId: b.generatedCardId, studentProfileId: b.student.profileId }),
       ],
-    ] as const)('reportCardInstance should refuse %s of another institute', async (_field, variables) => {
-      await refusesAndWritesNothing(INSTANCE, variables(), ErrorCode.REPORT_CARD_NOT_FOUND);
-    });
+    ] as const)(
+      'reportCardInstance should refuse %s of another institute',
+      async (_field, variables) => {
+        await refusesAndWritesNothing(INSTANCE, variables(), ErrorCode.REPORT_CARD_NOT_FOUND);
+      },
+    );
 
     it('reportCardPdf should refuse an instance of another institute and render nothing', async () => {
       await refusesAndWritesNothing(PDF, { id: b.instanceId }, ErrorCode.REPORT_CARD_NOT_FOUND);
@@ -219,13 +222,16 @@ describe('report cards: another institute id (ROV-293)', () => {
         () => ({ academicYearId: a.yearId, gradingSchemeId: b.schemeId }),
         ErrorCode.GRADING_SCHEME_NOT_FOUND,
       ],
-    ] as const)('createReportCard should refuse %s of another institute and store nothing', async (_field, refs, code) => {
-      await refusesAndWritesNothing(
-        CREATE_CARD,
-        { input: { ...refs(), name: unique('Card') } },
-        code,
-      );
-    });
+    ] as const)(
+      'createReportCard should refuse %s of another institute and store nothing',
+      async (_field, refs, code) => {
+        await refusesAndWritesNothing(
+          CREATE_CARD,
+          { input: { ...refs(), name: unique('Card') } },
+          code,
+        );
+      },
+    );
 
     it('updateReportCard should set its own term and scheme', async () => {
       const data = await query<{ updateReportCard: { id: string } }>(UPDATE_CARD, {
@@ -252,9 +258,12 @@ describe('report cards: another institute id (ROV-293)', () => {
         () => ({ id: a.draftCardId, input: { gradingSchemeId: b.schemeId } }),
         ErrorCode.GRADING_SCHEME_NOT_FOUND,
       ],
-    ] as const)('updateReportCard should refuse %s of another institute and change nothing', async (_field, variables, code) => {
-      await refusesAndWritesNothing(UPDATE_CARD, variables(), code);
-    });
+    ] as const)(
+      'updateReportCard should refuse %s of another institute and change nothing',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(UPDATE_CARD, variables(), code);
+      },
+    );
 
     it('deleteReportCard should refuse a report card of another institute', async () => {
       await refusesAndWritesNothing(DELETE_CARD, { id: b.spareCardId }, ErrorCode.NOT_FOUND);

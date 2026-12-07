@@ -47,19 +47,17 @@ describe('ObservabilityService', () => {
       );
     });
 
-    it.each([
-      ["a' OR '1'='1"],
-      ['web; DROP'],
-      ['a"b'],
-      ['with space'],
-    ])('should refuse the service name %j before any query is built', async (name) => {
-      const { client, service } = setup();
+    it.each([["a' OR '1'='1"], ['web; DROP'], ['a"b'], ['with space']])(
+      'should refuse the service name %j before any query is built',
+      async (name) => {
+        const { client, service } = setup();
 
-      expect(() => service.logs({ services: ['web', name] })).toThrow(
-        expect.objectContaining({ code: ErrorCode.VALIDATION_FAILED }),
-      );
-      expect(client.search).not.toHaveBeenCalled();
-    });
+        expect(() => service.logs({ services: ['web', name] })).toThrow(
+          expect.objectContaining({ code: ErrorCode.VALIDATION_FAILED }),
+        );
+        expect(client.search).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('traces', () => {

@@ -342,9 +342,12 @@ describe('guardian: another institute id (ROV-293)', () => {
     ['updateGuardian', UPDATE, () => b.g1],
     ['deleteGuardian', DELETE, () => b.g3],
     ['restoreGuardian', RESTORE, () => b.gDeleted],
-  ] as const)('%s should refuse a guardian of another institute and change neither institute', async (_operation, query, id) => {
-    await refusesAndWritesNothing(query, { id: id() }, ErrorCode.GUARDIAN_NOT_FOUND);
-  });
+  ] as const)(
+    '%s should refuse a guardian of another institute and change neither institute',
+    async (_operation, query, id) => {
+      await refusesAndWritesNothing(query, { id: id() }, ErrorCode.GUARDIAN_NOT_FOUND);
+    },
+  );
 
   it('deleteGuardian should refuse a linked guardian of another institute and change neither institute', async () => {
     await refusesAndWritesNothing(DELETE, { id: b.g1 }, ErrorCode.GUARDIAN_NOT_FOUND);
@@ -410,9 +413,12 @@ describe('guardian: another institute id (ROV-293)', () => {
       ['studentProfileId', () => link(b.s1, a.g3), ErrorCode.STUDENT_NOT_FOUND],
       ['guardianProfileId', () => link(a.s1, b.g3), ErrorCode.GUARDIAN_NOT_FOUND],
       ['both ids', () => link(b.s1, b.g3), ErrorCode.STUDENT_NOT_FOUND],
-    ] as const)('should refuse %s of another institute and store or change no link', async (_field, variables, code) => {
-      await refusesAndWritesNothing(LINK, variables(), code);
-    });
+    ] as const)(
+      'should refuse %s of another institute and store or change no link',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(LINK, variables(), code);
+      },
+    );
 
     it('should link its own guardian to its own student as the primary contact', async () => {
       const res = await request<{ linkGuardianToStudent: { id: string } }>({
@@ -440,9 +446,12 @@ describe('guardian: another institute id (ROV-293)', () => {
       ['studentProfileId', () => revoke(b.s1, a.g1)],
       ['guardianProfileId', () => revoke(a.s1, b.g1)],
       ['both ids', () => revoke(b.s1, b.g1)],
-    ] as const)('should refuse %s of another institute and change no link', async (_field, variables) => {
-      await refusesAndWritesNothing(REVOKE, variables(), ErrorCode.GUARDIAN_LINK_NOT_FOUND);
-    });
+    ] as const)(
+      'should refuse %s of another institute and change no link',
+      async (_field, variables) => {
+        await refusesAndWritesNothing(REVOKE, variables(), ErrorCode.GUARDIAN_LINK_NOT_FOUND);
+      },
+    );
 
     it('should revoke its own guardian on its own student', async () => {
       const res = await request<{ revokeGuardianAccess: { canPickup: boolean } }>({
@@ -495,9 +504,16 @@ describe('guardian: another institute id (ROV-293)', () => {
       ['studentProfileId', () => restore(b.s1, a.g2)],
       ['guardianProfileId', () => restore(a.s2, b.g2)],
       ['both ids', () => restore(b.s1, b.g2)],
-    ] as const)('should refuse %s of another institute and change no link', async (_field, variables) => {
-      await refusesAndWritesNothing(RESTORE_ACCESS, variables(), ErrorCode.GUARDIAN_LINK_NOT_FOUND);
-    });
+    ] as const)(
+      'should refuse %s of another institute and change no link',
+      async (_field, variables) => {
+        await refusesAndWritesNothing(
+          RESTORE_ACCESS,
+          variables(),
+          ErrorCode.GUARDIAN_LINK_NOT_FOUND,
+        );
+      },
+    );
 
     it('should restore its own guardian on its own student', async () => {
       // Revoked by the block above.
@@ -532,9 +548,12 @@ describe('guardian: another institute id (ROV-293)', () => {
         () => unlink(a.s1, a.g1, b.g2),
         ErrorCode.REPLACEMENT_PRIMARY_GUARDIAN_INVALID,
       ],
-    ] as const)('should refuse %s of another institute and change no link', async (_field, variables, code) => {
-      await refusesAndWritesNothing(UNLINK, variables(), code);
-    });
+    ] as const)(
+      'should refuse %s of another institute and change no link',
+      async (_field, variables, code) => {
+        await refusesAndWritesNothing(UNLINK, variables(), code);
+      },
+    );
 
     it('should unlink its own primary guardian and make its own other guardian primary', async () => {
       const res = await request<{ unlinkGuardianFromStudent: boolean }>({
