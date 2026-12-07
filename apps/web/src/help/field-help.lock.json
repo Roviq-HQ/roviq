@@ -592,13 +592,13 @@
     }
   },
   "staff.new.employeeId": {
-    "reviewedReason": "create now decides the role first and list joins the role; this field's values, defaults and effects are unchanged",
+    "reviewedReason": "typed the raw sequence query for drizzle rc; behaviour unchanged",
     "targets": {
       "apps/api-gateway/src/institute/certificate/exports/bseh-staff-statement.export.ts#buildBsehStaffStatement": "e15b08cbc3f69159",
       "apps/api-gateway/src/institute/certificate/exports/shala-darpan.export.ts#buildShalaDarpanExport": "af44050a2219aa66",
       "apps/api-gateway/src/institute/staff/dto/create-staff.input.ts#CreateStaffInput.employeeId": "641f121582967b66",
       "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#StaffDrizzleRepository.isEmployeeIdTaken": "bc568858ff5191e4",
-      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#insertWithSeriesId": "e1fcd80ba6c7f1dc",
+      "apps/api-gateway/src/institute/staff/repositories/staff.drizzle-repository.ts#insertWithSeriesId": "41139bf7535563fe",
       "apps/api-gateway/src/institute/staff/staff.service.ts#StaffService.create": "85a91dd03a6796b9",
       "apps/web/src/app/[locale]/institute/(dashboard)/people/staff/new/page.tsx#buildSchema.employeeId": "f9e8a61520422893",
       "libs/database/migrations/20261125103827_staff-employee-id-unique/migration.sql": "39095d7d920e7ed1",

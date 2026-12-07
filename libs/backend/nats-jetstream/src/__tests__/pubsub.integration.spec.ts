@@ -323,7 +323,7 @@ describe('JetStream transport with a real broker', () => {
     await expectTerminated(consumer, {
       originalSubject: subject,
       payload,
-      error: 'Error: duplicate key value violates unique constraint "uq_x"',
+      error: 'DrizzleQueryError: duplicate key value violates unique constraint "uq_x"',
       retryCount: 3,
       correlationId: 'integration-correlation',
       tenantId: 'integration-tenant',

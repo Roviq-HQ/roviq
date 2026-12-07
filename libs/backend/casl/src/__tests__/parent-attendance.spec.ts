@@ -33,7 +33,6 @@ describe('parent attendance policy', () => {
     expect(new PgDialect().sqlToQuery(result)).toEqual({
       sql: '"attendance_scope"."student_profile_id" in($1)',
       params: ['child-1'],
-      typings: ['none'],
     });
   });
 

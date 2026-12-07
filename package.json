@@ -132,7 +132,7 @@
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "^4.1.12",
     "dotenv": "^17.4.1",
-    "drizzle-kit": "1.0.0-beta.18-7eb39f0",
+    "drizzle-kit": "1.0.0-rc.6",
     "happy-dom": "^20.14.6",
     "husky": "^9.1.7",
     "jsonwebtoken": "^9.0.3",
@@ -211,7 +211,7 @@
     "dataloader": "^2.2.3",
     "date-fns": "^4.1.0",
     "date-fns-tz": "^3.2.0",
-    "drizzle-orm": "1.0.0-beta.18-7eb39f0",
+    "drizzle-orm": "1.0.0-rc.6",
     "firebase": "^12.19.0",
     "geist": "^1.7.0",
     "google-auth-library": "^11.3.4",
@@ -269,8 +269,7 @@
   "pnpm": {
     "patchedDependencies": {
       "@nestjs/graphql@13.4.5": "patches/@nestjs__graphql@13.4.5.patch",
-      "@swc-node/register@1.11.1": "patches/@swc-node__register@1.11.1.patch",
-      "drizzle-kit@1.0.0-beta.18-7eb39f0": "patches/drizzle-kit@1.0.0-beta.18-7eb39f0.patch"
+      "@swc-node/register@1.11.1": "patches/@swc-node__register@1.11.1.patch"
     },
     "overrides": {
       "@nestjs/terminus>@prisma/client": "-",

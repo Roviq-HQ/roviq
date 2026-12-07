@@ -1006,7 +1006,7 @@ describe('ROV-304 leave authorization through GraphQL and PostgreSQL', () => {
         // The request has read nothing yet: it waits for this transaction.
         await vi.waitFor(
           async () => {
-            const waiting = await tx.execute(
+            const waiting = await tx.execute<Record<string, unknown>>(
               sql`SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
             );
             expect(settled || (waiting.rowCount ?? 0) > 0).toBe(true);

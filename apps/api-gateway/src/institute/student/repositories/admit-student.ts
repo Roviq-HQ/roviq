@@ -220,7 +220,7 @@ async function nextRollNumber(
     .insert(tenantSequences)
     .values({ tenantId, sequenceName, currentValue: 0n, formatTemplate: '{value:04d}' })
     .onConflictDoNothing();
-  const result = await tx.execute(
+  const result = await tx.execute<{ next_val: string; formatted: string }>(
     sql`SELECT * FROM next_sequence_value(${tenantId}::uuid, ${sequenceName})`,
   );
   const row = result.rows[0] as { next_val: string; formatted: string };

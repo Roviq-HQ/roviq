@@ -27,7 +27,9 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { Logger, PARAMS_PROVIDER_TOKEN } from 'nestjs-pino';
+import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures';
@@ -196,15 +198,23 @@ describe('gateway log lines hold listed fields only (ROV-390)', () => {
   });
 
   it('should log a database failure without the values of the failed query', async () => {
-    // A real driver error whose message carries the parameter values.
-    const failure = await result.db
+    // A real driver error whose message carries the parameter values. Drizzle leaves them out
+    // unless `paramsInErrors` is set; the log rules must hold for a handle that sets it.
+    const pool = new pg.Pool({
+      connectionString:
+        process.env.DATABASE_URL_TEST ??
+        'postgresql://roviq_pooler:roviq_pooler_dev@localhost:5434/roviq_test',
+      max: 1,
+    });
+    const failure = await drizzle({ client: pool, paramsInErrors: true })
       .execute(
         sql`select 1 / (length(${MARKERS.name}) - length(${MARKERS.name})), ${MARKERS.phone}, ${MARKERS.password}`,
       )
       .then(
         () => undefined,
         (error: unknown) => error,
-      );
+      )
+      .finally(() => pool.end());
     expect(String((failure as Error).message)).toMatch(ANY_MARKER);
     vi.spyOn(AuthService.prototype, 'instituteLogin').mockRejectedValue(failure);
 

@@ -387,7 +387,7 @@ async function insertWithSeriesId(
     .onConflictDoNothing();
 
   for (let attempt = 0; attempt < MAX_SEQUENCE_SKIPS; attempt++) {
-    const result = await tx.execute(
+    const result = await tx.execute<{ next_val: string; formatted: string }>(
       sql`SELECT * FROM next_sequence_value(${tenantId}::uuid, 'employee_id')`,
     );
     const next = result.rows[0] as { next_val: string; formatted: string };

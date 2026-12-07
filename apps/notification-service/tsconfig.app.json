@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
-    "module": "node16",
+    "module": "node20",
     "types": ["node"],
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,

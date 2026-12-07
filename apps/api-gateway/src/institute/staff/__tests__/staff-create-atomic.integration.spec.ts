@@ -165,7 +165,7 @@ describe('createStaffMember: one unit of work (ROV-362)', () => {
   async function waitForLockWait(): Promise<void> {
     for (let attempt = 0; attempt < 200; attempt++) {
       const waiting = await asAdmin((tx) =>
-        tx.execute(
+        tx.execute<{ n: string }>(
           sql`SELECT count(*) AS n FROM pg_locks WHERE NOT granted AND locktype = 'transactionid'`,
         ),
       );

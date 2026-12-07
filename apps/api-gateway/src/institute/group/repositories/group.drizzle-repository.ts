@@ -264,7 +264,7 @@ export class GroupDrizzleRepository extends GroupRepository {
         : sql.join(drizzleConditions, sql` OR `);
 
     const rows = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      return tx.execute(
+      return tx.execute<{ membership_id: string }>(
         sql`SELECT student_profiles.membership_id FROM student_profiles_live AS student_profiles
             INNER JOIN tenant_user_profiles_live AS tenant_user_profiles ON tenant_user_profiles.user_id = student_profiles.user_id AND tenant_user_profiles.tenant_id = student_profiles.tenant_id
             LEFT JOIN student_academics_live AS student_academics ON student_academics.student_profile_id = student_profiles.id
@@ -273,12 +273,12 @@ export class GroupDrizzleRepository extends GroupRepository {
       );
     });
 
-    return (rows.rows as { membership_id: string }[]).map((r) => r.membership_id);
+    return rows.rows.map((r) => r.membership_id);
   }
 
   async findCompositeMembers(tenantId: string, groupId: string): Promise<string[]> {
     const rows = await withTenant(this.db, mkInstituteCtx(tenantId, ORIGIN), async (tx) => {
-      const result = await tx.execute(sql`
+      const result = await tx.execute<{ membership_id: string }>(sql`
         WITH RECURSIVE group_tree AS (
           -- Base case: direct children of this composite group
           SELECT child_group_id AS group_id, 1 AS depth, ARRAY[${groupId}::uuid] AS path
@@ -300,7 +300,7 @@ export class GroupDrizzleRepository extends GroupRepository {
         WHERE gm.is_excluded = false
       `);
 
-      return result.rows as { membership_id: string }[];
+      return result.rows;
     });
 
     return rows.map((r) => r.membership_id);
@@ -398,7 +398,12 @@ export class GroupDrizzleRepository extends GroupRepository {
       // the base table names so the column references emitted by
       // `groupRuleToDrizzleSql` (DIMENSION_TO_COLUMN — e.g., "student_profiles"."gender")
       // resolve, including "tenant_user_profiles" (the institute's copy of the demographics).
-      const rows = await tx.execute(
+      const rows = await tx.execute<{
+        membership_id: string;
+        admission_number: string;
+        first_name: I18nContent;
+        last_name: I18nContent | null;
+      }>(
         sql`SELECT student_profiles.membership_id, student_profiles.admission_number,
                    tenant_user_profiles.first_name, tenant_user_profiles.last_name
             FROM student_profiles_live AS student_profiles
@@ -409,7 +414,7 @@ export class GroupDrizzleRepository extends GroupRepository {
             LIMIT 10`,
       );
 
-      const countRows = await tx.execute(
+      const countRows = await tx.execute<{ total: number }>(
         sql`SELECT COUNT(*)::int AS total FROM student_profiles_live AS student_profiles
             INNER JOIN tenant_user_profiles_live AS tenant_user_profiles ON tenant_user_profiles.user_id = student_profiles.user_id AND tenant_user_profiles.tenant_id = student_profiles.tenant_id
             LEFT JOIN student_academics_live AS student_academics ON student_academics.student_profile_id = student_profiles.id
@@ -417,12 +422,7 @@ export class GroupDrizzleRepository extends GroupRepository {
             WHERE ${whereClause}`,
       );
 
-      const sample = rows.rows as {
-        membership_id: string;
-        admission_number: string;
-        first_name: I18nContent;
-        last_name: I18nContent | null;
-      }[];
+      const sample = rows.rows;
       return {
         count: (countRows.rows[0] as { total: number }).total,
         sampleMembershipIds: sample.map((r) => r.membership_id),
