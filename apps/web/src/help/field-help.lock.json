@@ -87,10 +87,10 @@
     }
   },
   "admission.enquiry.followUpDate": {
-    "reviewedReason": "only the column type name changed for TanStack Table 9; behaviour unchanged",
+    "reviewedReason": "only the argument shape of Can's render function changed for CASL 7; behaviour unchanged",
     "targets": {
       "apps/api-gateway/src/institute/admission/admission-read.repository.ts#AdmissionReadRepository.listEnquiries": "3e5bce015de8e8a5",
-      "apps/web/src/app/[locale]/institute/(dashboard)/admission/enquiries/page.tsx": "ac2c27f1c5238118"
+      "apps/web/src/app/[locale]/institute/(dashboard)/admission/enquiries/page.tsx": "fd5928394a3fdd9a"
     }
   },
   "admission.enquiry.source": {

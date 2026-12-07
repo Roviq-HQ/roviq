@@ -82,7 +82,7 @@ function ResellerImpersonationSessionsContent() {
       </div>
 
       <Can I="read" a="AuditLog" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <>
               <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ function ResellerImpersonationSessionsContent() {
                 </Empty>
               ) : (
                 <Can I="impersonate" a="User" passThrough>
-                  {(canTerminate: boolean) => (
+                  {({ isAllowed: canTerminate }) => (
                     <ImpersonationSessionsTable
                       sessions={visibleSessions}
                       ids={resellerImpersonation}

@@ -40,7 +40,7 @@ export default function StudentImportPage() {
         description={t('description')}
       />
       <Can I="create" a="Student" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           !allowed ? (
             <p className="text-muted-foreground" data-testid={ids.accessDenied}>
               {t('accessDenied')}

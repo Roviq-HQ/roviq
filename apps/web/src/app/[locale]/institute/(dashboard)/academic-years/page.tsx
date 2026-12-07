@@ -86,7 +86,7 @@ export default function AcademicYearsPage() {
 
   return (
     <Can I="read" a="AcademicYear" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <EditYearSheet

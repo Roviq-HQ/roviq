@@ -181,7 +181,7 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
 
   return (
     <Can I="update_branding" a="Institute" passThrough>
-      {(allowed: boolean) => (
+      {({ isAllowed: allowed }) => (
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <Card>
             <CardHeader>

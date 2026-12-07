@@ -190,7 +190,7 @@ export default function ExamDetailPage() {
 
   return (
     <Can I="read" a="Exam" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6" data-testid={ex.detailPage}>
             {/* Desktop: title left, action box right on the same row; mobile: stacked. */}
@@ -1371,7 +1371,7 @@ function DesignerCellButton({
   const hasPapers = papers.length > 0;
   return (
     <Can I="update" a="Exam" passThrough>
-      {(allowed: boolean) => (
+      {({ isAllowed: allowed }) => (
         <button
           type="button"
           disabled={!allowed}

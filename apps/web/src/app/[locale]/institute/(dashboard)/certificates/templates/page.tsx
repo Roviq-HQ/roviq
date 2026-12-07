@@ -29,7 +29,7 @@ export default function CertificateTemplatesPage() {
   const t = useTranslations('certificates');
   return (
     <Can I="read" a="CertificateTemplate" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <TemplateList />
         ) : (

@@ -1021,7 +1021,7 @@ export default function StudentsPage() {
 
   return (
     <Can I="read" a="Student" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-4">
             <PageHeader

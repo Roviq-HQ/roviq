@@ -73,7 +73,7 @@ function ResellerAuditLogsContent() {
       </div>
 
       <Can I="read" a="AuditLog" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <>
               <AuditLogFilters scope="reseller" institutes={institutes} />

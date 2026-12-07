@@ -1,9 +1,9 @@
 import { SpanStatusCode } from '@opentelemetry/api';
 import {
-  BasicTracerProvider,
   InMemorySpanExporter,
   SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
 import { describe, expect, it } from 'vitest';
 import {
   DROPPED_ATTRIBUTES_KEY,
@@ -17,8 +17,10 @@ const PASSWORD = 'Marker#Pass1';
 /** Real spans, exported through the listed-attributes exporter into memory. */
 function tracing() {
   const memory = new InMemorySpanExporter();
-  const provider = new BasicTracerProvider({
-    spanProcessors: [new SimpleSpanProcessor(new ListedAttributesSpanExporter(memory))],
+  const provider = new TracerProvider({
+    spanProcessors: [
+      new SimpleSpanProcessor({ exporter: new ListedAttributesSpanExporter(memory) }),
+    ],
   });
   return { tracer: provider.getTracer('test'), finished: () => memory.getFinishedSpans() };
 }

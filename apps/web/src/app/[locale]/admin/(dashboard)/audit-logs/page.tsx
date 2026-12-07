@@ -71,7 +71,7 @@ export default function AuditLogsPage() {
       </div>
 
       <Can I="read" a="AuditLog" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList>

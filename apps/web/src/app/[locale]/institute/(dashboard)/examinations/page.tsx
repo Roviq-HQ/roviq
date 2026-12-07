@@ -75,7 +75,7 @@ export default function ExaminationsPage() {
 
   return (
     <Can I="read" a="Exam" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6" data-testid={ex.page}>
             <div className="flex flex-wrap items-center justify-between gap-3">

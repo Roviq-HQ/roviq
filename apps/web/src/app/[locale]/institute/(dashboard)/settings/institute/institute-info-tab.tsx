@@ -187,7 +187,7 @@ export function InstituteInfoTab({ institute, loading, refetch }: InstituteInfoT
 
   return (
     <Can I="update_info" a="Institute" passThrough>
-      {(allowed: boolean) => (
+      {({ isAllowed: allowed }) => (
         <div className="space-y-6">
           {/* Concurrent modification banner */}
           {concurrentError && (

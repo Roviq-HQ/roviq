@@ -22,7 +22,7 @@ export default function NewCertificateTemplatePage() {
 
   return (
     <Can I="create" a="CertificateTemplate" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <header>

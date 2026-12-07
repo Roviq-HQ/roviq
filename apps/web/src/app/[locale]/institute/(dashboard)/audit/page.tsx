@@ -38,7 +38,7 @@ export default function InstituteAuditLogsPage() {
       </div>
 
       <Can I="read" a="AuditLog" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <>
               <AuditLogFilters scope="institute" />

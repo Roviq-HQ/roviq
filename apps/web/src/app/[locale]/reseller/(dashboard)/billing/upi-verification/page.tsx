@@ -183,7 +183,7 @@ function UpiVerificationContent() {
       </div>
 
       <Can I="read" a="Payment" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             payments.length === 0 ? (
               <Card data-testid={ids.empty}>

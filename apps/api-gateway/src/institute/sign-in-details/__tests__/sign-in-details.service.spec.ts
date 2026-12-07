@@ -29,12 +29,13 @@ function target(overrides: Partial<SignInTarget> = {}): SignInTarget {
 /** Keys only, no expiry: enough for SET NX and INCR within one test. */
 function fakeRedis() {
   const store = new Map<RedisKey, number>();
-  return createMock<Redis>({
-    set: vi.fn(async (key: RedisKey) => {
-      if (store.has(key)) return null;
-      store.set(key, 1);
-      return 'OK';
-    }),
+  // Assigned beside the mock: `createMock` types `set` as its shortest overload, without NX.
+  const set = vi.fn(async (key: RedisKey) => {
+    if (store.has(key)) return null;
+    store.set(key, 1);
+    return 'OK' as const;
+  });
+  const redis = createMock<Redis>({
     incr: vi.fn(async (key: string) => {
       const next = (store.get(key) ?? 0) + 1;
       store.set(key, next);
@@ -42,6 +43,7 @@ function fakeRedis() {
     }),
     expire: vi.fn(async () => 1),
   });
+  return Object.assign(redis, { set });
 }
 
 async function codeOf(promise: Promise<unknown>) {

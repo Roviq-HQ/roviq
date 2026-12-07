@@ -76,7 +76,7 @@ export default function AttendanceReportsPage() {
 
   return (
     <Can I="read" a="Attendance" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <header className="flex items-center justify-between gap-4">

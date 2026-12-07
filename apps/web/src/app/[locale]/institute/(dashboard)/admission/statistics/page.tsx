@@ -85,7 +85,7 @@ export default function StatisticsPage() {
 
   return (
     <Can I="read" a="Application" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3">

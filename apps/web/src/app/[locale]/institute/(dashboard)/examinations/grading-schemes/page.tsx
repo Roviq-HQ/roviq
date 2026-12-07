@@ -73,7 +73,7 @@ export default function GradingSchemesPage() {
 
   return (
     <Can I="read" a="GradingScheme" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6" data-testid={ex.gradingPage}>
             <div className="flex flex-wrap items-center justify-between gap-3">

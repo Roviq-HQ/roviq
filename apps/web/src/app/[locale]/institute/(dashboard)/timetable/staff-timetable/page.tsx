@@ -40,7 +40,7 @@ export default function StaffTimetablePage() {
 
   return (
     <Can I="read" a="Timetable" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <TimetableLookupsProvider>
             <StaffTimetableInner timetableId={timetableId} timetablesLoading={timetablesLoading} />

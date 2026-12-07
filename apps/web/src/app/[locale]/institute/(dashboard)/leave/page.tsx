@@ -112,7 +112,7 @@ export default function LeavesPage() {
 
   return (
     <Can I="read" a="Leave" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <header className="flex items-center justify-between gap-4">
@@ -137,7 +137,7 @@ export default function LeavesPage() {
 
             {/* The pending tab is a decision queue, so only for those who may decide leaves. */}
             <Can I="update" a="Leave" passThrough>
-              {(canDecide: boolean) =>
+              {({ isAllowed: canDecide }) =>
                 canDecide ? (
                   <Tabs value={tab} onValueChange={(v) => void setTab(v)}>
                     <TabsList data-testid={instituteLeave.tabs}>

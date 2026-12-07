@@ -71,7 +71,7 @@ export default function SubscriptionsPage() {
       </div>
 
       <Can I="read" a="Subscription" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <>
               <DataTableToolbar>

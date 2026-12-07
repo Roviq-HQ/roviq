@@ -74,14 +74,13 @@ export function groupRuleToSql(
   const ast = jsonLogicToUcast(rule);
   const [sqlString, params] = interpret(ast, {
     ...pg,
-    // Override escapeField to use our dimension→column mapping.
+    // Override escapeIdentifier to use our dimension→column mapping.
     // The mapping values are already pre-escaped (e.g., '"tenant_user_profiles"."gender"')
     // so we return them directly instead of applying pg's default escaping.
-    escapeField: (field: string) => COLUMN_OF.get(field) ?? pg.escapeField(field),
-    joinRelation: () => false,
+    escapeIdentifier: (field: string) => COLUMN_OF.get(field) ?? pg.escapeIdentifier(field),
   });
 
-  return { sqlString, params };
+  return { sqlString, params: [...params] };
 }
 
 /**

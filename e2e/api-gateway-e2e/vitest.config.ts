@@ -1,11 +1,10 @@
 import path from 'node:path';
-import tsconfigPaths from 'vite-tsconfig-paths';
 import { defineConfig } from 'vitest/config';
 
 const e2ePostgresPort = process.env.E2E_POSTGRES_PORT ?? '5435';
 
 export default defineConfig({
-  plugins: [tsconfigPaths({ root: '../..' })],
+  resolve: { tsconfigPaths: true },
   test: {
     globals: false,
     restoreMocks: true,

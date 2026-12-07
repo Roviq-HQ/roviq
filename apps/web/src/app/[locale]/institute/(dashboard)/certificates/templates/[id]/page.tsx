@@ -21,7 +21,7 @@ export default function EditCertificateTemplatePage() {
   const t = useTranslations('certificates');
   return (
     <Can I="read" a="CertificateTemplate" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <TemplateEditor />
         ) : (

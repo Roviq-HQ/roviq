@@ -16,7 +16,7 @@ export default function NotificationDeliveryPage() {
       </div>
 
       <Can I="read" a="NotificationDelivery" passThrough>
-        {(allowed: boolean) =>
+        {({ isAllowed: allowed }) =>
           allowed ? (
             <DeliveryLog />
           ) : (

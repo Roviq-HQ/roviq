@@ -205,7 +205,7 @@ export function GuardianDetailView({ guardianId }: { guardianId: string }) {
 
   return (
     <Can I="read" a="Guardian" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-6">
             <div className="flex items-center justify-between print:hidden">

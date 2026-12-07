@@ -81,7 +81,7 @@ export default function EditHolidayPage() {
 
   return (
     <Can I="read" a="Holiday" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="mx-auto max-w-2xl space-y-6">
             {loading && !holiday ? (

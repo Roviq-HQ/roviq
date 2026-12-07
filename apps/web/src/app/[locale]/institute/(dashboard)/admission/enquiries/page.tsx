@@ -249,7 +249,7 @@ export default function EnquiriesPage() {
 
   return (
     <Can I="read" a="Enquiry" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <div className="space-y-4">
             {/* Page header */}

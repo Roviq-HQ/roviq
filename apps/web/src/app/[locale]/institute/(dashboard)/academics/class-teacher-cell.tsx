@@ -43,7 +43,7 @@ export function ClassTeacherCell({ section }: { section: Section }) {
 
   return (
     <Can I="update" a="Section" passThrough>
-      {(allowed: boolean) =>
+      {({ isAllowed: allowed }) =>
         allowed ? (
           <ClassTeacherPicker section={section} label={label} />
         ) : (

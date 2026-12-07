@@ -9068,6 +9068,9 @@ type SubscriptionModelEdge {
 }
 
 type SubscriptionPlanModel {
+  """
+  Subscriptions on this plan now that are trialing, active, paused or past due. Null to anyone but the reseller.
+  """
   activeSubscriberCount: Int
   amount: BigInt!
   createdAt: DateTime!
@@ -9082,6 +9085,10 @@ type SubscriptionPlanModel {
   name: I18nText!
   sortOrder: Int
   status: PlanStatus!
+
+  """
+  Subscriptions of any status that are, or were, on this plan. A plan with one can be archived but not deleted. Null to anyone but the reseller.
+  """
   subscriberCount: Int
   trialDays: Int!
   updatedAt: DateTime!

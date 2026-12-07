@@ -136,7 +136,7 @@ export function InstituteConfigTab({ institute, loading }: InstituteConfigTabPro
 
   return (
     <Can I="update_config" a="Institute" passThrough>
-      {(allowed: boolean) => (
+      {({ isAllowed: allowed }) => (
         <div className="space-y-6">
           {institute && <InstituteLanguages institute={institute} />}
           <Card>
