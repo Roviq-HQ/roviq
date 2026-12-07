@@ -54,6 +54,22 @@ export function decodeIdCursor(cursor: string): string {
   return id;
 }
 
+/** Cursor of a row at `offset` (zero-based) in a list ordered by a column that is not unique. */
+export function encodeOffsetCursor(id: string, offset: number): string {
+  return encodeCursor({ id, offset });
+}
+
+/** Reverses `encodeOffsetCursor` to the offset; any other cursor, an id-only one included, is refused. */
+export function decodeOffsetCursor(cursor: string): number {
+  const match = /^\{"id":"([0-9a-f-]{36})","offset":(0|[1-9]\d{0,8})\}$/.exec(
+    Buffer.from(cursor, 'base64url').toString(),
+  );
+  if (!match?.[1] || !match[2] || !isUUID(match[1])) {
+    throw new BusinessException(ErrorCode.VALIDATION_FAILED, 'Invalid cursor');
+  }
+  return Number(match[2]);
+}
+
 /**
  * A timestamp column as the text of a cursor. It keeps the microseconds that a `Date` drops, so
  * rows created in the same millisecond are neither skipped nor repeated.
