@@ -130,7 +130,7 @@ sent after the commit, by the rules of `createGuardian`. The form asks for it in
 section, hidden from people without `create Guardian`; the form's saved draft leaves the guardian
 out. Of the default roles, `institute_admin`, `principal`, `vice_principal` and `admin_clerk` hold
 `create Guardian`. The choice of a guardian already in the institute searches with `listGuardians`,
-so the form offers it only to people who also hold `read Guardian`.
+so the form offers it only to people who also hold `read Guardian`: of the default roles, the same four.
 
 `bulkCreateStudents` makes the same read before it claims the uploaded file or starts the
 import workflow, with the same three codes. `deleteStudent` answers `STUDENT_NOT_FOUND` for a

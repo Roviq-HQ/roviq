@@ -656,6 +656,7 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Student', fields: ['aadhaar', 'pan', 'annual_income'] },
     // Admitting a student includes adding or linking their guardian (ROV-411).
     { action: 'create', subject: 'Guardian' },
+    { action: 'read', subject: 'Guardian' },
     // Clerks file leave applications on behalf of users + read holiday list.
     { action: 'create', subject: 'Leave' },
     { action: 'read', subject: 'Leave' },

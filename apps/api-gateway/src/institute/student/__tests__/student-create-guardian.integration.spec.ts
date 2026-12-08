@@ -587,15 +587,23 @@ describe('createStudent with a guardian (ROV-203)', () => {
   });
 
   describe('default roles (ROV-411)', () => {
-    const tokenOf = async (role: DefaultRole) => {
-      const roleId = await addRole(role, DEFAULT_ROLE_ABILITIES[role]);
-      const member = await addMember(roleId);
-      return createInstituteToken({
-        sub: member.userId,
-        tenantId: inst.tenantId,
-        membershipId: member.membershipId,
-        roleId,
-      });
+    // One role of a name per institute: a second test of the same role reuses its member.
+    const tokens = new Map<DefaultRole, Promise<string>>();
+    const tokenOf = (role: DefaultRole) => {
+      const made =
+        tokens.get(role) ??
+        (async () => {
+          const roleId = await addRole(role, DEFAULT_ROLE_ABILITIES[role]);
+          const member = await addMember(roleId);
+          return createInstituteToken({
+            sub: member.userId,
+            tenantId: inst.tenantId,
+            membershipId: member.membershipId,
+            roleId,
+          });
+        })();
+      tokens.set(role, made);
+      return made;
     };
 
     it.each([DefaultRoles.AdminClerk, DefaultRoles.Principal, DefaultRoles.VicePrincipal])(
@@ -637,6 +645,27 @@ describe('createStudent with a guardian (ROV-203)', () => {
         ]);
       },
     );
+
+    const search = (as: string) =>
+      gqlRequest<{ listGuardians: Array<{ id: string }> }>(result.httpServer, {
+        query: 'query { listGuardians { id } }',
+        token: as,
+      });
+
+    it('admin_clerk finds a guardian already in the institute (ROV-414)', async () => {
+      const existing = await addGuardian();
+
+      const found = await search(await tokenOf(DefaultRoles.AdminClerk));
+
+      expect(found.errors).toBeUndefined();
+      expect(found.data?.listGuardians.map((guardian) => guardian.id)).toContain(existing.id);
+    });
+
+    it('refuses the guardian search to a role without read Guardian', async () => {
+      const found = await search(clerkToken);
+
+      expect(found.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+    });
 
     it('refuses a class teacher who sends a guardian, and leaves nothing', async () => {
       const teacherToken = await tokenOf(DefaultRoles.ClassTeacher);
