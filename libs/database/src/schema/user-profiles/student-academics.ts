@@ -89,6 +89,22 @@ export const studentAcademics = pgTable(
     )
       .onDelete('restrict')
       .onUpdate('cascade'),
+    // The four ids agree: the class belongs to the row's year and the section to the row's
+    // class, so no writer can store a placement the service would have refused.
+    foreignKey({
+      name: 'student_academics_standard_id_year_fkey',
+      columns: [table.standardId, table.academicYearId, table.tenantId],
+      foreignColumns: [standards.id, standards.academicYearId, standards.tenantId],
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    foreignKey({
+      name: 'student_academics_section_id_standard_fkey',
+      columns: [table.sectionId, table.standardId, table.tenantId],
+      foreignColumns: [sections.id, sections.standardId, sections.tenantId],
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
     sameTenantForeignKey(
       'student_academics_promoted_to_standard_id_tenant_fkey',
       [table.promotedToStandardId, table.tenantId],

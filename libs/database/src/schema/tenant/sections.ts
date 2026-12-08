@@ -54,6 +54,8 @@ export const sections = pgTable(
   (table) => [
     // The target of every same-institute foreign key to this table.
     uniqueIndex('sections_id_tenant_key').on(table.id, table.tenantId),
+    /** Lets a student's year record name the section together with its class (ROV-326). */
+    uniqueIndex('sections_id_standard_tenant_key').on(table.id, table.standardId, table.tenantId),
     sameTenantForeignKey(
       'sections_standard_id_tenant_fkey',
       [table.standardId, table.tenantId],

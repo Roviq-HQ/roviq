@@ -35,6 +35,8 @@ export const standards = pgTable(
   (table) => [
     // The target of every same-institute foreign key to this table.
     uniqueIndex('standards_id_tenant_key').on(table.id, table.tenantId),
+    /** Lets a student's year record name the class together with its year (ROV-326). */
+    uniqueIndex('standards_id_year_tenant_key').on(table.id, table.academicYearId, table.tenantId),
     sameTenantForeignKey(
       'standards_academic_year_id_tenant_fkey',
       [table.academicYearId, table.tenantId],
