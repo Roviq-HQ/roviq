@@ -1,4 +1,4 @@
-import { HttpStatus } from './http-status';
+import { HttpStatus } from './http-status.ts';
 
 /**
  * Machine-readable error codes surfaced to clients as GraphQL `extensions.code`.

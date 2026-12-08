@@ -6,10 +6,10 @@ import {
   type AdapterErrorCode,
   failureKindOf,
   isTableCode,
-} from '../adapter-errors';
-import { ChannelAdapterError } from '../channel-adapter';
+} from '../adapter-errors.ts';
+import { ChannelAdapterError } from '../channel-adapter.ts';
 
-const SRC = join(__dirname, '..', '..', '..');
+const SRC = join(import.meta.dirname, '..', '..', '..');
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

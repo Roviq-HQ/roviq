@@ -10,11 +10,11 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { daySession, periodKind } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { timetables } from './timetables';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { daySession, periodKind } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { timetables } from './timetables.ts';
 
 /**
  * The shared time grid for a timetable: regular periods, breaks (lunch/recess),

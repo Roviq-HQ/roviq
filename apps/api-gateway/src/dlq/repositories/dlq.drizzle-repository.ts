@@ -9,8 +9,8 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, count, desc, eq, gte, inArray, lt, type SQL, sql } from 'drizzle-orm';
-import { DlqRepository, type DlqStreamCount } from './dlq.repository';
-import type { DlqListQuery, DlqMessageRecord, DlqTransitionResult } from './types';
+import { DlqRepository, type DlqStreamCount } from './dlq.repository.ts';
+import type { DlqListQuery, DlqMessageRecord, DlqTransitionResult } from './types.ts';
 
 @Injectable()
 export class DlqDrizzleRepository extends DlqRepository {

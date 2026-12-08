@@ -14,8 +14,8 @@ import { PlanStatus } from '@roviq/ee-billing-types';
 import { plans, plansLive, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm';
-import { olderThanRow } from './older-than-row';
-import { PLAN_COLUMNS, usedPlan } from './plan-usage';
+import { olderThanRow } from './older-than-row.ts';
+import { PLAN_COLUMNS, usedPlan } from './plan-usage.ts';
 
 // The service checks the code first; only a second create running at once gets here.
 const PLAN_CODE_TAKEN: UniqueViolationErrors = {

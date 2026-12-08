@@ -3,9 +3,9 @@ import type { PaymentGatewayFactory, WebhookEvent } from '@roviq/ee-payments';
 import { createMock } from '@roviq/testing';
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
-import type { PaymentService } from '../../reseller/payment.service';
-import { CashfreeWebhookController } from '../cashfree-webhook.controller';
-import { RazorpayWebhookController } from '../razorpay-webhook.controller';
+import type { PaymentService } from '../../reseller/payment.service.ts';
+import { CashfreeWebhookController } from '../cashfree-webhook.controller.ts';
+import { RazorpayWebhookController } from '../razorpay-webhook.controller.ts';
 
 function setup(event: WebhookEvent) {
   const gatewayFactory = createMock<PaymentGatewayFactory>({

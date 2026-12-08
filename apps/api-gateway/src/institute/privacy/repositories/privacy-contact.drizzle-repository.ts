@@ -8,7 +8,7 @@ import {
   withTenant,
 } from '@roviq/database';
 import { eq, sql } from 'drizzle-orm';
-import { PrivacyContactRepository } from './privacy-contact.repository';
+import { PrivacyContactRepository } from './privacy-contact.repository.ts';
 
 @Injectable()
 export class PrivacyContactDrizzleRepository extends PrivacyContactRepository {

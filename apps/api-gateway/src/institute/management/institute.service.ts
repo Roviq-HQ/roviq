@@ -10,26 +10,29 @@ import { instituteContactSchema } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { IdentityService } from '../../auth/identity.service';
-import { FileService } from '../../files/file.service';
-import { BRANDING_IMAGES } from './branding-images';
-import type { CreateInstituteInput, InstituteFirstAdminInput } from './dto/create-institute.input';
-import type { InstituteFilterInput } from './dto/institute-filter.input';
-import type { UpdateInstituteBrandingInput } from './dto/update-institute-branding.input';
-import type { UpdateInstituteConfigInput } from './dto/update-institute-config.input';
-import type { UpdateInstituteInfoInput } from './dto/update-institute-info.input';
-import { UpdateInstituteLocalesInput } from './dto/update-institute-locales.input';
-import { InstituteRepository } from './repositories/institute.repository';
-import { InstituteDetailsRepository } from './repositories/institute-details.repository';
-import { OwnInstituteRepository } from './repositories/own-institute.repository';
+import { IdentityService } from '../../auth/identity.service.ts';
+import { FileService } from '../../files/file.service.ts';
+import { BRANDING_IMAGES } from './branding-images.ts';
+import type {
+  CreateInstituteInput,
+  InstituteFirstAdminInput,
+} from './dto/create-institute.input.ts';
+import type { InstituteFilterInput } from './dto/institute-filter.input.ts';
+import type { UpdateInstituteBrandingInput } from './dto/update-institute-branding.input.ts';
+import type { UpdateInstituteConfigInput } from './dto/update-institute-config.input.ts';
+import type { UpdateInstituteInfoInput } from './dto/update-institute-info.input.ts';
+import { UpdateInstituteLocalesInput } from './dto/update-institute-locales.input.ts';
+import { InstituteRepository } from './repositories/institute.repository.ts';
+import { InstituteDetailsRepository } from './repositories/institute-details.repository.ts';
+import { OwnInstituteRepository } from './repositories/own-institute.repository.ts';
 import type {
   CreateInstituteData,
   DeletedInstituteRecord,
   InstituteRecord,
   UpdateInstituteConfigData,
-} from './repositories/types';
-import { InstituteSetupService } from './seed/institute-setup.service';
-import { assertStatusChanged } from './status-change';
+} from './repositories/types.ts';
+import { InstituteSetupService } from './seed/institute-setup.service.ts';
+import { assertStatusChanged } from './status-change.ts';
 
 export type NewInstituteData = Omit<CreateInstituteData, 'firstAdminUserId'> & {
   firstAdmin: InstituteFirstAdminInput;

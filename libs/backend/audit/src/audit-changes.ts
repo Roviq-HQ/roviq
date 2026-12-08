@@ -1,4 +1,4 @@
-import type { AuditEventPayload } from './audit-emitter';
+import type { AuditEventPayload } from './audit-emitter.ts';
 
 type AuditChanges = NonNullable<AuditEventPayload['changes']>;
 

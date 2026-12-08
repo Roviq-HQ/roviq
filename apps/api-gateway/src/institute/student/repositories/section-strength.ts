@@ -5,7 +5,7 @@ import {
   studentAcademicsLive,
 } from '@roviq/database';
 import { asc, eq, inArray } from 'drizzle-orm';
-import type { SectionCapacityRecord, SectionStrengthChange } from './types';
+import type { SectionCapacityRecord, SectionStrengthChange } from './types.ts';
 
 /** A section's strength and norms, read under its row lock before the write. */
 export type LockedSection = SectionCapacityRecord & { sectionId: string };

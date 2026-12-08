@@ -1,7 +1,7 @@
 import {
   COMPLIANCE_REPORT_TYPE_VALUES,
   type ComplianceReportType,
-} from '../enums/compliance-export';
+} from '../enums/compliance-export.ts';
 
 /** What decides which compliance exports an institute qualifies for. */
 export interface ExportEligibilityInput {

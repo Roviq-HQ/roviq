@@ -11,13 +11,13 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, count, eq, isNotNull, isNull, sql } from 'drizzle-orm';
-import { applicationsDue, enquiriesDue } from '../../data-erasure/retention-rows';
-import { DataRetentionRepository } from './data-retention.repository';
+import { applicationsDue, enquiriesDue } from '../../data-erasure/retention-rows.ts';
+import { DataRetentionRepository } from './data-retention.repository.ts';
 import type {
   DataRetentionPreviewRecord,
   DataRetentionRecord,
   DataRetentionSaveResult,
-} from './types';
+} from './types.ts';
 
 async function read(tx: DrizzleDB, tenantId: string): Promise<DataRetentionRecord> {
   const [config] = await tx

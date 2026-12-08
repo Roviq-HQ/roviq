@@ -10,10 +10,10 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { gradingSchemes } from './grading-schemes';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { gradingSchemes } from './grading-schemes.ts';
 
 /**
  * One band of a {@link gradingSchemes} scheme. For SCHOLASTIC schemes

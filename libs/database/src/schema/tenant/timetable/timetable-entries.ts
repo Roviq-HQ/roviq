@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { weekday } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { sections } from '../sections';
-import { timetablePeriods } from './timetable-periods';
-import { timetables } from './timetables';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { weekday } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { sections } from '../sections.ts';
+import { timetablePeriods } from './timetable-periods.ts';
+import { timetables } from './timetables.ts';
 
 /**
  * One assignment cell: (timetable, section, period, weekday, split) →

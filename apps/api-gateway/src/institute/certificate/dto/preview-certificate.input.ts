@@ -8,7 +8,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { CertificateFieldValueInput } from './certificate-template.input';
+import { CertificateFieldValueInput } from './certificate-template.input.ts';
 
 /**
  * Input for the `previewCertificate` query — renders a certificate

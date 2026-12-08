@@ -1,4 +1,4 @@
-import { FileScanner, type ScanResult } from './file-scanner';
+import { FileScanner, type ScanResult } from './file-scanner.ts';
 
 // Split so that this source file is not itself flagged by a virus scanner.
 export const EICAR_TEST_STRING = [

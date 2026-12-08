@@ -8,9 +8,9 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { ResellerListUsersFilterInput } from './dto/reseller-list-users-filter.input';
-import { ResellerUserConnection, ResellerUserModel } from './models/reseller-user.model';
-import { ResellerUserService } from './reseller-user.service';
+import { ResellerListUsersFilterInput } from './dto/reseller-list-users-filter.input.ts';
+import { ResellerUserConnection, ResellerUserModel } from './models/reseller-user.model.ts';
+import { ResellerUserService } from './reseller-user.service.ts';
 
 @UseGuards(GqlAuthGuard, ResellerScopeGuard, AbilityGuard)
 @Resolver(() => ResellerUserModel)

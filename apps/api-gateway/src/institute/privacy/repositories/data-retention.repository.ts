@@ -3,7 +3,7 @@ import type {
   DataRetentionPreviewRecord,
   DataRetentionRecord,
   DataRetentionSaveResult,
-} from './types';
+} from './types.ts';
 
 export abstract class DataRetentionRepository {
   abstract find(ctx: InstituteContext): Promise<DataRetentionRecord>;

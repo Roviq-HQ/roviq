@@ -1,5 +1,5 @@
 import type { MessageTemplateCategory } from '@roviq/common-types';
-import type { Locale } from '../../types/notification-type';
+import type { Locale } from '../../types/notification-type.ts';
 
 /**
  * A message template approved by the provider in advance, per language. A business may start

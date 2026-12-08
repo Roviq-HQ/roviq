@@ -1,8 +1,12 @@
 import type { NotificationChannel } from '@roviq/common-types';
 import { z } from 'zod';
-import { SMS_TEMPLATE_IDS_ERROR, SmsRegistrations } from '../delivery/sms/sms-registrations';
-import { CANARY_ADDRESS_SETTING, parseCanaryChannels } from './canary-settings';
-import { CHANNEL_PROVIDERS, providerSettingError, splitProviderSetting } from './channel-providers';
+import { SMS_TEMPLATE_IDS_ERROR, SmsRegistrations } from '../delivery/sms/sms-registrations.ts';
+import { CANARY_ADDRESS_SETTING, parseCanaryChannels } from './canary-settings.ts';
+import {
+  CHANNEL_PROVIDERS,
+  providerSettingError,
+  splitProviderSetting,
+} from './channel-providers.ts';
 
 /** One provider, or a comma-separated list tried in order when one cannot send. */
 const providerSetting = (channel: NotificationChannel) =>

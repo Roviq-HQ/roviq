@@ -5,9 +5,9 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { DRIZZLE_DB, type DrizzleDB, mkAdminCtx, users, withAdmin } from '@roviq/database';
 import { REDIS_CLIENT } from '@roviq/redis';
 import { and, eq, isNull } from 'drizzle-orm';
-import type Redis from 'ioredis';
-import { TOKEN_VERSION_CACHE_TTL_SECONDS, tokenVersionKeys } from '../token-version-cache';
-import { readRequestTokenClaims } from './request-token-claims';
+import type { Redis } from 'ioredis';
+import { TOKEN_VERSION_CACHE_TTL_SECONDS, tokenVersionKeys } from '../token-version-cache.ts';
+import { readRequestTokenClaims } from './request-token-claims.ts';
 
 /**
  * Rejects an access token issued before its user's sessions were ended.

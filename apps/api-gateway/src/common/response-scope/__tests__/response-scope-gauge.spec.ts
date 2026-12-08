@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOREIGN_SCOPE_WINDOW_MS, ResponseScopeGauge } from '../response-scope-gauge';
+import { FOREIGN_SCOPE_WINDOW_MS, ResponseScopeGauge } from '../response-scope-gauge.ts';
 
 const reading = (gauge: ResponseScopeGauge, now: number) =>
   Object.fromEntries(gauge.readings(now).map((r) => [`${r.scope}/${r.reason}`, r.count]));

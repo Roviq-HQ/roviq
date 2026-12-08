@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MessagingTokenCipher } from '@roviq/crypto';
-import { providersOf } from '../../config/channel-providers';
-import type { MessagingSenderRecord } from '../../repositories/types';
-import { type CloudSender, WhatsAppCloudClient } from './whatsapp-cloud.client';
-import { WhatsAppTemplateClient } from './whatsapp-template.client';
+import { providersOf } from '../../config/channel-providers.ts';
+import type { MessagingSenderRecord } from '../../repositories/types.ts';
+import { type CloudSender, WhatsAppCloudClient } from './whatsapp-cloud.client.ts';
+import { WhatsAppTemplateClient } from './whatsapp-template.client.ts';
 
 /**
  * What the WhatsApp provider needs, built only when `NOTIFICATION_WHATSAPP_PROVIDER` names `cloud`

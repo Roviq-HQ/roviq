@@ -10,9 +10,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { buildSchema, type GraphQLType, getNamedType, isInputObjectType } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { FOREIGN_ID_COVERAGE } from './foreign-id-coverage';
+import { FOREIGN_ID_COVERAGE } from './foreign-id-coverage.ts';
 
-const ROOT = join(__dirname, '../../../..');
+const ROOT = join(import.meta.dirname, '../../../..');
 const SCHEMA_FILE = join(ROOT, 'libs/frontend/graphql/src/generated/schema.graphql');
 const RESOLVER_ROOTS = ['apps/api-gateway/src', 'ee/apps/api-gateway/src'];
 /** Resolvers under an `admin/` directory are platform scope: they see every tenant by design. */
@@ -121,7 +121,7 @@ describe('foreign-id test coverage of institute and reseller operations', () => 
     const without = [...specs].filter(
       (spec) =>
         existsSync(join(ROOT, spec)) &&
-        !/\bforeignIdRequests\(\{[\s\S]*?specFile: __filename/.test(
+        !/\bforeignIdRequests\(\{[\s\S]*?specFile: import\.meta\.filename/.test(
           readFileSync(join(ROOT, spec), 'utf8'),
         ),
     );

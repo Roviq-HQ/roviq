@@ -11,7 +11,7 @@ import {
 } from '@roviq/database';
 import { EVENT_PATTERNS, eventPayloadSchemas, gatewayConsumer } from '@roviq/nats-jetstream';
 import { and, eq, isNull, notExists } from 'drizzle-orm';
-import { rollOverStudents } from './year-rollover';
+import { rollOverStudents } from './year-rollover.ts';
 
 const ORIGIN = 'consumer:student-event.handler';
 

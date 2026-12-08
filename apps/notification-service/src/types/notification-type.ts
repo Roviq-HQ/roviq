@@ -1,5 +1,5 @@
 import type { NotificationChannel, NotificationTypeKey } from '@roviq/common-types';
-import type { NotificationFlow } from './flow';
+import type { NotificationFlow } from './flow.ts';
 
 export type Locale = 'en' | 'hi';
 

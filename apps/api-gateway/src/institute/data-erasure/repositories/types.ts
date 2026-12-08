@@ -6,8 +6,8 @@ import type {
   ErasureRowKey,
   ErasureStudentState,
 } from '@roviq/common-types';
-import type { PersonRecord } from '../../privacy/repositories/person-names';
-import type { ErasureReportView } from '../erasure-report';
+import type { PersonRecord } from '../../privacy/repositories/person-names.ts';
+import type { ErasureReportView } from '../erasure-report.ts';
 
 export interface ErasureRequestRecord {
   id: string;

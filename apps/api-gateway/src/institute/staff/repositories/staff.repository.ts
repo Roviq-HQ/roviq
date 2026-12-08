@@ -1,4 +1,4 @@
-import type { SignInTarget } from '../../sign-in-details/sign-in-details.service';
+import type { SignInTarget } from '../../sign-in-details/sign-in-details.service.ts';
 import type {
   CreateStaffData,
   CreateStaffResult,
@@ -10,7 +10,7 @@ import type {
   StaffWithSignIn,
   UpdateStaffData,
   UpdateStaffResult,
-} from './staff.types';
+} from './staff.types.ts';
 
 export abstract class StaffRepository {
   abstract findById(tenantId: string, id: string): Promise<StaffWithSignIn | null>;

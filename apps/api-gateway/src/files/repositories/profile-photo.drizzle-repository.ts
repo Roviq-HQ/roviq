@@ -12,13 +12,13 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq } from 'drizzle-orm';
-import { markFilesDeleted, markFilesReady } from '../file-attachment';
-import { ProfilePhotoRepository } from './profile-photo.repository';
+import { markFilesDeleted, markFilesReady } from '../file-attachment.ts';
+import { ProfilePhotoRepository } from './profile-photo.repository.ts';
 import type {
   ProfilePhotoChange,
   SetInstituteProfilePhotoData,
   SetOwnProfilePhotoData,
-} from './types';
+} from './types.ts';
 
 @Injectable()
 export class ProfilePhotoDrizzleRepository extends ProfilePhotoRepository {

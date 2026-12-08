@@ -2,7 +2,7 @@ import type { GraphQLRequestContextWillSendResponse } from '@apollo/server';
 import type { AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type GqlContext, TenantApiRequestsPlugin } from '../tenant-api-requests.plugin';
+import { type GqlContext, TenantApiRequestsPlugin } from '../tenant-api-requests.plugin.ts';
 
 const { add } = vi.hoisted(() => ({ add: vi.fn() }));
 vi.mock('@opentelemetry/api', () => ({

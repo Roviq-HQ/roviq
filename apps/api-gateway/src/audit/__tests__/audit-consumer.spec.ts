@@ -26,8 +26,8 @@ vi.mock('@nats-io/jetstream', () => ({
 }));
 
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
-import type { AuditEvent } from '../audit.consumer';
-import { AuditConsumer } from '../audit.consumer';
+import type { AuditEvent } from '../audit.consumer.ts';
+import { AuditConsumer } from '../audit.consumer.ts';
 
 const mockJetstream = vi.mocked(jetstream);
 const mockJetstreamManager = vi.mocked(jetstreamManager);

@@ -17,7 +17,7 @@ import type {
   InstituteSetupActivities,
   InstituteSetupInput,
   InstituteSetupResult,
-} from './institute-setup.types';
+} from './institute-setup.types.ts';
 
 const activities = proxyActivities<InstituteSetupActivities>({
   startToCloseTimeout: '5 minutes',

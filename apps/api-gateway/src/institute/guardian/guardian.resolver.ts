@@ -7,24 +7,24 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import { DeletedPersonModel } from '../../common/deleted-person.model';
-import { CreateGuardianInput } from './dto/create-guardian.input';
+import { DeletedPersonModel } from '../../common/deleted-person.model.ts';
+import { CreateGuardianInput } from './dto/create-guardian.input.ts';
 import {
   LinkGuardianInput,
   RestoreGuardianAccessInput,
   RevokeGuardianAccessInput,
   UnlinkGuardianInput,
-} from './dto/link-guardian.input';
-import { ListGuardiansFilterInput } from './dto/list-guardians-filter.input';
-import { UpdateGuardianInput } from './dto/update-guardian.input';
-import { GuardianService } from './guardian.service';
-import { GuardianQueryService } from './guardian-query.service';
+} from './dto/link-guardian.input.ts';
+import { ListGuardiansFilterInput } from './dto/list-guardians-filter.input.ts';
+import { UpdateGuardianInput } from './dto/update-guardian.input.ts';
+import { GuardianService } from './guardian.service.ts';
+import { GuardianQueryService } from './guardian-query.service.ts';
 import {
   GuardianLinkedStudentModel,
   GuardianLinkModel,
   GuardianModel,
   StudentGuardianModel,
-} from './models/guardian.model';
+} from './models/guardian.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => GuardianModel)

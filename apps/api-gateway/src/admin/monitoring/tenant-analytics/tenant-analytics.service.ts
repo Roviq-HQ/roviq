@@ -1,19 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { BusinessException, ErrorCode, type PlatformContext } from '@roviq/common-types';
-import { OpenObserveClient, OpenObserveUnavailableError } from '../openobserve.client';
+import { OpenObserveClient, OpenObserveUnavailableError } from '../openobserve.client.ts';
 import {
   type AdminTenantAnalyticsArgs,
   SortOrder,
   TenantAnalyticsSortField,
-} from './dto/tenant-analytics.args';
+} from './dto/tenant-analytics.args.ts';
 import type {
   TenantAnalyticsConnection,
   TenantAnalyticsModel,
-} from './models/tenant-analytics.model';
+} from './models/tenant-analytics.model.ts';
 import {
   TenantAnalyticsRepository,
   type TenantInstituteRecord,
-} from './repositories/tenant-analytics.repository';
+} from './repositories/tenant-analytics.repository.ts';
 
 /** OpenObserve series of the `roviq.api.requests` OTel counter (dots become underscores). */
 export const TENANT_API_REQUESTS_SERIES = 'roviq_api_requests';

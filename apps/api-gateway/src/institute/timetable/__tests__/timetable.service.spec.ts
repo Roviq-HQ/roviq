@@ -2,12 +2,12 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AcademicYearRepository } from '../../academic-year/repositories/academic-year.repository';
-import type { AcademicYearRecord } from '../../academic-year/repositories/types';
-import type { TimetableRepository } from '../repositories/timetable.repository';
-import type { PaginatedTimetables, TimetableRecord } from '../repositories/types';
-import { type CreateTimetableServiceInput, TimetableService } from '../timetable.service';
-import { TimetableGenerationService } from '../timetable-generation.service';
+import type { AcademicYearRepository } from '../../academic-year/repositories/academic-year.repository.ts';
+import type { AcademicYearRecord } from '../../academic-year/repositories/types.ts';
+import type { TimetableRepository } from '../repositories/timetable.repository.ts';
+import type { PaginatedTimetables, TimetableRecord } from '../repositories/types.ts';
+import { type CreateTimetableServiceInput, TimetableService } from '../timetable.service.ts';
+import { TimetableGenerationService } from '../timetable-generation.service.ts';
 
 function yearRec(over: Partial<AcademicYearRecord> = {}): AcademicYearRecord {
   return {

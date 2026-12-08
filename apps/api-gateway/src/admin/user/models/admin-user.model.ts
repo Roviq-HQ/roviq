@@ -2,10 +2,10 @@ import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { AddressType, Gender, MembershipStatus, UserDocumentType } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateOnlyScalar, DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
-import { FileRefModel } from '../../../files/models/file-ref.model';
-import type { FileRecord } from '../../../files/repositories/types';
-import { UserIdentifierType } from '../../../user-profile/user-profile-enums';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
+import { FileRefModel } from '../../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
+import { UserIdentifierType } from '../../../user-profile/user-profile-enums.ts';
 
 /** GraphQL enum mirroring the database `UserStatus` pgEnum */
 export enum UserStatusEnum {

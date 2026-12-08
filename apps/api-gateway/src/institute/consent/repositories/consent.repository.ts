@@ -3,7 +3,7 @@ import type {
   ConsentRecordRow,
   ConsentWriteData,
   LatestConsentRow,
-} from './types';
+} from './types.ts';
 
 export abstract class ConsentRepository {
   /** The caller's guardian profile id in this institute, or null when the membership is no guardian. */

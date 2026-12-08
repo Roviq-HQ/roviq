@@ -19,8 +19,8 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { subscriptionStatus } from './enums';
-import { plans } from './plans';
+import { subscriptionStatus } from './enums.ts';
+import { plans } from './plans.ts';
 
 export const subscriptions = pgTable(
   'subscriptions',

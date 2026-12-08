@@ -8,21 +8,24 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { CertificateService } from './certificate.service';
-import { CertificateTemplateService } from './certificate-template.service';
-import { CancelCertificateInput, RejectCertificateInput } from './dto/certificate-template.input';
-import { PreviewCertificateInput } from './dto/preview-certificate.input';
+import { CertificateService } from './certificate.service.ts';
+import { CertificateTemplateService } from './certificate-template.service.ts';
+import {
+  CancelCertificateInput,
+  RejectCertificateInput,
+} from './dto/certificate-template.input.ts';
+import { PreviewCertificateInput } from './dto/preview-certificate.input.ts';
 import {
   ListCertificateFilterInput,
   ListCertificateTemplatesFilterInput,
   RequestCertificateInput,
-} from './dto/request-tc.input';
+} from './dto/request-tc.input.ts';
 import {
   CertificateModel,
   CertificatePreviewModel,
   CertificateTemplateDetailsModel,
   CertificateTemplateModel,
-} from './models/tc.model';
+} from './models/tc.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => CertificateModel)

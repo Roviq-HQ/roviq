@@ -1,18 +1,18 @@
-import type { RegularMessage } from '../../types/compose';
-import { type DeliveryCanaryParams, deliveryCanarySms } from '../../types/delivery-canary.type';
-import type { Locale } from '../../types/notification-type';
+import type { RegularMessage } from '../../types/compose.ts';
+import { type DeliveryCanaryParams, deliveryCanarySms } from '../../types/delivery-canary.type.ts';
+import type { Locale } from '../../types/notification-type.ts';
 import type {
   RegularTypeKey,
   SecretParamsMap,
   SecretPayload,
   SecretTypeKey,
-} from '../../types/registry';
+} from '../../types/registry.ts';
 import {
   impersonationOtpSms,
   userWelcomeInstituteSms,
   userWelcomeSms,
-} from '../../types/secret.types';
-import { type SmsDraft, type SmsTemplate, toSmsDraft } from './sms-template';
+} from '../../types/secret.types.ts';
+import { type SmsDraft, type SmsTemplate, toSmsDraft } from './sms-template.ts';
 
 type SecretSmsTemplate = {
   [K in SecretTypeKey]: SmsTemplate<SecretParamsMap[K]>;

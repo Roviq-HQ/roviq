@@ -4,7 +4,7 @@ import type {
   HolidayOnDateQuery,
   HolidayRecord,
   UpdateHolidayData,
-} from './types';
+} from './types.ts';
 
 export abstract class HolidayRepository {
   abstract findById(id: string): Promise<HolidayRecord | null>;

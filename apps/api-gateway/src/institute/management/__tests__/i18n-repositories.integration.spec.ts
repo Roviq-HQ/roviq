@@ -4,15 +4,15 @@ import { withTestContext } from '@roviq/request-context';
 import { createInMemoryRedis } from '@roviq/testing/integration';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED } from '../../../../../../e2e/shared/seed-fixtures';
-import { PlanRepository } from '../../../../../../ee/apps/api-gateway/src/billing/repositories/plan.repository';
+import { SEED } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { PlanRepository } from '../../../../../../ee/apps/api-gateway/src/billing/repositories/plan.repository.ts';
 import {
   TEST_POOLER_URL,
   TEST_SUPERUSER_URL,
-} from '../../../../../../libs/database/src/__tests__/test-helpers';
-import { InstituteRoleDrizzleRepository } from '../../role/repositories/role.drizzle-repository';
-import { SectionDrizzleRepository } from '../../section/repositories/section.drizzle-repository';
-import { InstituteDrizzleRepository } from '../repositories/institute.drizzle-repository';
+} from '../../../../../../libs/database/src/__tests__/test-helpers.ts';
+import { InstituteRoleDrizzleRepository } from '../../role/repositories/role.drizzle-repository.ts';
+import { SectionDrizzleRepository } from '../../section/repositories/section.drizzle-repository.ts';
+import { InstituteDrizzleRepository } from '../repositories/institute.drizzle-repository.ts';
 
 let admin: pg.Pool;
 let runtime: pg.Pool;

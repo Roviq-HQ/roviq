@@ -2,8 +2,8 @@ import { Field, ID, ObjectType } from '@nestjs/graphql';
 import { MembershipStatus } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { UserStatusEnum } from '../../../admin/user/models/admin-user.model';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { UserStatusEnum } from '../../../admin/user/models/admin-user.model.ts';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 // MembershipStatus is registered via admin-user.model.ts (same object reference)
 

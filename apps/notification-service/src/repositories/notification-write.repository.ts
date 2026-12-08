@@ -1,4 +1,4 @@
-import type { DeferralRow, DeliveryRow, InAppRow } from './types';
+import type { DeferralRow, DeliveryRow, InAppRow } from './types.ts';
 
 /** The pipeline's only writes; both tables accept writes from the platform role alone. */
 export abstract class NotificationWriteRepository {

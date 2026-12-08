@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { index, jsonb, pgPolicy, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { roviqAdmin, selfPolicies } from '../common/rls-policies';
-import { users } from './users';
+import { entityColumns } from '../common/columns.ts';
+import { roviqAdmin, selfPolicies } from '../common/rls-policies.ts';
+import { users } from './users.ts';
 
 export const authProviders = pgTable(
   'auth_providers',

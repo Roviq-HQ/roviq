@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { HolidayResolver } from './holiday.resolver';
-import { HolidayService } from './holiday.service';
-import { HolidayRepositoryModule } from './repositories/holiday-repository.module';
+import { HolidayResolver } from './holiday.resolver.ts';
+import { HolidayService } from './holiday.service.ts';
+import { HolidayRepositoryModule } from './repositories/holiday-repository.module.ts';
 
 @Module({
   imports: [HolidayRepositoryModule],

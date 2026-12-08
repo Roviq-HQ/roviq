@@ -2,12 +2,12 @@ import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { JetStreamContext } from '@roviq/nats-jetstream';
 import { NOTIFICATION_SUBJECTS, type SectionCapacityWarningEvent } from '@roviq/notifications';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
 import {
   instituteAudience,
   RecipientResolver,
   sourceOf,
-} from '../services/recipient-resolver.service';
+} from '../services/recipient-resolver.service.ts';
 
 /**
  * `NOTIFICATION.section.capacity_warning`: tells the section's class teacher, else the

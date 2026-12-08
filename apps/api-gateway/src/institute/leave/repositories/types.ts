@@ -1,5 +1,5 @@
 import type { LeaveStatus, LeaveType } from '@roviq/common-types';
-import type { FileRecord } from '../../../files/repositories/types';
+import type { FileRecord } from '../../../files/repositories/types.ts';
 
 /** Who the leave is for, as shown next to it. */
 export interface LeaveApplicantRecord {

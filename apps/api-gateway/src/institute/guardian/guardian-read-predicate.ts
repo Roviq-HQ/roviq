@@ -8,7 +8,7 @@ import {
 } from '@roviq/database';
 import { and, eq, exists, inArray, sql } from 'drizzle-orm';
 import { alias, QueryBuilder } from 'drizzle-orm/pg-core';
-import { activeAcademicYearIds } from '../student/student-read-predicate';
+import { activeAcademicYearIds } from '../student/student-read-predicate.ts';
 
 const qb = new QueryBuilder();
 const scopeProfile = alias(guardianProfilesLive, 'guardian_scope_profile');

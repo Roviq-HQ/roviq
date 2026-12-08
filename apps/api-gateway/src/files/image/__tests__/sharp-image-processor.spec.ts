@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { InvalidImageError } from '../image-processor';
-import { MAX_INPUT_PIXELS, SharpImageProcessor } from '../sharp-image-processor';
+import { InvalidImageError } from '../image-processor.ts';
+import { MAX_INPUT_PIXELS, SharpImageProcessor } from '../sharp-image-processor.ts';
 
 const DOCUMENT = { square: false, fullPx: 2560, cacheableThumbnails: false };
 const AVATAR = { square: true, fullPx: 1024, cacheableThumbnails: true };

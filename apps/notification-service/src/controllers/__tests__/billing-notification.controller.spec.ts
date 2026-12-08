@@ -1,9 +1,9 @@
 import type { JetStreamContext } from '@roviq/nats-jetstream';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { BillingReadRepository } from '../../repositories/billing-read.repository';
-import type { NotificationDispatcher } from '../../services/notification-dispatcher.service';
-import { BillingNotificationController } from '../billing-notification.controller';
+import type { BillingReadRepository } from '../../repositories/billing-read.repository.ts';
+import type { NotificationDispatcher } from '../../services/notification-dispatcher.service.ts';
+import { BillingNotificationController } from '../billing-notification.controller.ts';
 
 const DETAILS = {
   subscriptionId: 'subscription-1',

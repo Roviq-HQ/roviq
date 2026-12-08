@@ -39,38 +39,38 @@ import {
 import { and, eq, inArray } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChannelAdapter, ChannelMessage } from '../delivery/adapters/channel-adapter';
-import { ChannelAdapters } from '../delivery/adapters/channel-adapters';
-import { ChannelSender } from '../delivery/channel-sender';
-import { GuardianConsentGate } from '../delivery/consent-gate';
-import { SMS_HTTP_PROVIDER } from '../delivery/sms/sms-http.client';
-import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
-import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route';
-import { ArrivalListener } from '../listeners/arrival.listener';
-import { AttendanceListener } from '../listeners/attendance.listener';
-import { ConsentReadDrizzleRepository } from '../repositories/consent-read.drizzle-repository';
-import { ContactReadDrizzleRepository } from '../repositories/contact-read.drizzle-repository';
-import { DeliveryReceiptDrizzleRepository } from '../repositories/delivery-receipt.drizzle-repository';
-import { FlowArrivalDrizzleRepository } from '../repositories/flow-arrival.drizzle-repository';
-import { MessagingSenderDrizzleRepository } from '../repositories/messaging-sender.drizzle-repository';
-import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository';
-import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository';
-import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository';
-import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
-import { FlowArrivals } from '../services/flow-arrivals.service';
-import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service';
-import { RecipientResolver } from '../services/recipient-resolver.service';
-import { SmsWebhookService } from '../services/sms-webhook.service';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
-import { runFlow } from '../workflows/flow-runner';
-import { createNotificationActivities } from '../workflows/notification.activities';
+import type { ChannelAdapter, ChannelMessage } from '../delivery/adapters/channel-adapter.ts';
+import { ChannelAdapters } from '../delivery/adapters/channel-adapters.ts';
+import { ChannelSender } from '../delivery/channel-sender.ts';
+import { GuardianConsentGate } from '../delivery/consent-gate.ts';
+import { SMS_HTTP_PROVIDER } from '../delivery/sms/sms-http.client.ts';
+import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
+import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route.ts';
+import { ArrivalListener } from '../listeners/arrival.listener.ts';
+import { AttendanceListener } from '../listeners/attendance.listener.ts';
+import { ConsentReadDrizzleRepository } from '../repositories/consent-read.drizzle-repository.ts';
+import { ContactReadDrizzleRepository } from '../repositories/contact-read.drizzle-repository.ts';
+import { DeliveryReceiptDrizzleRepository } from '../repositories/delivery-receipt.drizzle-repository.ts';
+import { FlowArrivalDrizzleRepository } from '../repositories/flow-arrival.drizzle-repository.ts';
+import { MessagingSenderDrizzleRepository } from '../repositories/messaging-sender.drizzle-repository.ts';
+import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository.ts';
+import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository.ts';
+import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository.ts';
+import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
+import { FlowArrivals } from '../services/flow-arrivals.service.ts';
+import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service.ts';
+import { RecipientResolver } from '../services/recipient-resolver.service.ts';
+import { SmsWebhookService } from '../services/sms-webhook.service.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import { runFlow } from '../workflows/flow-runner.ts';
+import { createNotificationActivities } from '../workflows/notification.activities.ts';
 import {
   type FlowArrival,
   type FlowRecipient,
   type FlowWorkflowInput,
   sendData,
-} from '../workflows/notification-workflow.types';
-import { noDeliveryLimits } from './delivery-limits';
+} from '../workflows/notification-workflow.types.ts';
+import { noDeliveryLimits } from './delivery-limits.ts';
 
 const CTX = 'test:notification-flow';
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

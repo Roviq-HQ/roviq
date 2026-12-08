@@ -9,11 +9,11 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { StartImpersonationResult } from '../../auth/dto/impersonation.dto';
-import { ImpersonationSessionModel } from '../../auth/dto/impersonation-session.model';
-import { extractMeta, type GqlContext } from '../../auth/gql-context';
-import { ImpersonationService } from '../../auth/impersonation.service';
-import { RateLimit } from '../../common/rate-limit/rate-limit.decorator';
+import { StartImpersonationResult } from '../../auth/dto/impersonation.dto.ts';
+import { ImpersonationSessionModel } from '../../auth/dto/impersonation-session.model.ts';
+import { extractMeta, type GqlContext } from '../../auth/gql-context.ts';
+import { ImpersonationService } from '../../auth/impersonation.service.ts';
+import { RateLimit } from '../../common/rate-limit/rate-limit.decorator.ts';
 
 @UseGuards(GqlAuthGuard, ResellerScopeGuard, AbilityGuard)
 @Resolver()

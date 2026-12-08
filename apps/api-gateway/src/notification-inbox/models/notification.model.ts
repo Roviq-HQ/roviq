@@ -2,8 +2,8 @@ import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { DevicePlatform } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import GraphQLJSON from 'graphql-type-json';
-import { createConnectionType } from '../../common/pagination/relay-pagination.model';
+import { GraphQLJSON } from 'graphql-type-json';
+import { createConnectionType } from '../../common/pagination/relay-pagination.model.ts';
 
 registerEnumType(DevicePlatform, {
   name: 'DevicePlatform',

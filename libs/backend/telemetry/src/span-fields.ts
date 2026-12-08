@@ -4,7 +4,7 @@
 
 import type { Attributes, AttributeValue } from '@opentelemetry/api';
 import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace';
-import { stackWithoutQueryValues, withoutQueryValues } from './log-fields';
+import { stackWithoutQueryValues, withoutQueryValues } from './log-fields.ts';
 
 export const SPAN_ATTRIBUTES: ReadonlySet<string> = new Set([
   // HTTP, old and new names of the same facts: method, route, path, status, sizes.

@@ -1,2 +1,2 @@
-export { EntitlementModule } from './entitlement.module';
-export { EntitlementService } from './entitlement.service';
+export { EntitlementModule } from './entitlement.module.ts';
+export { EntitlementService } from './entitlement.service.ts';

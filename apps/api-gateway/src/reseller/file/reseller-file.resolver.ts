@@ -7,9 +7,9 @@ import {
   ResellerScopeGuard,
 } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
-import { RequestFileUploadInput } from '../../files/dto/request-file-upload.input';
-import { FileService } from '../../files/file.service';
-import { FileUploadTicket } from '../../files/models/file-upload-ticket.model';
+import { RequestFileUploadInput } from '../../files/dto/request-file-upload.input.ts';
+import { FileService } from '../../files/file.service.ts';
+import { FileUploadTicket } from '../../files/models/file-upload-ticket.model.ts';
 
 // No @CheckAbility: the ability depends on the file purpose, so FileService checks it.
 @UseGuards(GqlAuthGuard, ResellerScopeGuard)

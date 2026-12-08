@@ -11,8 +11,8 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { ContactReadRepository } from './contact-read.repository';
-import type { ContactRecord } from './types';
+import { ContactReadRepository } from './contact-read.repository.ts';
+import type { ContactRecord } from './types.ts';
 
 const ORIGIN = 'repository:notification-contacts';
 

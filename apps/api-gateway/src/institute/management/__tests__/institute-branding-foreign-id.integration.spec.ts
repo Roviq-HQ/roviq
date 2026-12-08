@@ -15,9 +15,9 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { BRANDING_IMAGES } from '../branding-images';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { BRANDING_IMAGES } from '../branding-images.ts';
 
 const ORIGIN = 'test:institute-branding-foreign-id';
 
@@ -38,7 +38,7 @@ describe('updateInstituteBranding: uploads of another institute (ROV-293)', () =
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, [...foreignFiles.values()]],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   const foreignFiles = new Map<string, string>();
 

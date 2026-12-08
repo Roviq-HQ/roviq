@@ -3,20 +3,20 @@ import { MeterProvider, MetricReader } from '@opentelemetry/sdk-metrics';
 import { MESSAGING_ACCOUNT_ALERT_VALUES } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChannelAdapter } from '../../delivery/adapters/channel-adapter';
-import { ChannelAdapters } from '../../delivery/adapters/channel-adapters';
-import type { ProviderBreaker } from '../../delivery/rate/provider-breaker';
-import type { DeliveryStatsRepository } from '../../repositories/delivery-stats.repository';
-import type { MessagingAccountRepository } from '../../repositories/messaging-account.repository';
-import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository';
-import type { MessagingTemplateRepository } from '../../repositories/messaging-template.repository';
-import type { SenderStateRecord } from '../../repositories/types';
+import type { ChannelAdapter } from '../../delivery/adapters/channel-adapter.ts';
+import { ChannelAdapters } from '../../delivery/adapters/channel-adapters.ts';
+import type { ProviderBreaker } from '../../delivery/rate/provider-breaker.ts';
+import type { DeliveryStatsRepository } from '../../repositories/delivery-stats.repository.ts';
+import type { MessagingAccountRepository } from '../../repositories/messaging-account.repository.ts';
+import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository.ts';
+import type { MessagingTemplateRepository } from '../../repositories/messaging-template.repository.ts';
+import type { SenderStateRecord } from '../../repositories/types.ts';
 import {
   breakerTargets,
   NotificationStateGauges,
   skippedReadings,
   stateReadings,
-} from '../notification-state-gauges';
+} from '../notification-state-gauges.ts';
 
 class TestReader extends MetricReader {
   protected async onShutdown(): Promise<void> {}

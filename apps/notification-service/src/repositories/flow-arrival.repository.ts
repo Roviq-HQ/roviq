@@ -1,4 +1,4 @@
-import type { FlowArrivalRecord, WrittenDelivery } from './types';
+import type { FlowArrivalRecord, WrittenDelivery } from './types.ts';
 
 /** Reads and writes behind arrival events from the gateway (ROV-332). */
 export abstract class FlowArrivalRepository {

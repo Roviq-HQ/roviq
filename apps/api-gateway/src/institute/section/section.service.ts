@@ -3,12 +3,16 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { i18nDisplay } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository';
-import { StandardRepository } from '../standard/repositories/standard.repository';
-import type { CreateSectionInput } from './dto/create-section.input';
-import type { UpdateSectionInput } from './dto/update-section.input';
-import { SectionRepository } from './repositories/section.repository';
-import type { ClassTeacherOption, SectionRecord, SectionWriteResult } from './repositories/types';
+import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository.ts';
+import { StandardRepository } from '../standard/repositories/standard.repository.ts';
+import type { CreateSectionInput } from './dto/create-section.input.ts';
+import type { UpdateSectionInput } from './dto/update-section.input.ts';
+import { SectionRepository } from './repositories/section.repository.ts';
+import type {
+  ClassTeacherOption,
+  SectionRecord,
+  SectionWriteResult,
+} from './repositories/types.ts';
 
 @Injectable()
 export class SectionService {

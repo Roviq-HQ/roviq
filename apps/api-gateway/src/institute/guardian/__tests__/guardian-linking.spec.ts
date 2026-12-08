@@ -10,8 +10,8 @@
 import assert from 'node:assert';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LockedGuardianLink, UnlinkPlan } from '../repositories/types';
-import { buildGuardianService, linkRow } from './guardian-unit-fixtures';
+import type { LockedGuardianLink, UnlinkPlan } from '../repositories/types.ts';
+import { buildGuardianService, linkRow } from './guardian-unit-fixtures.ts';
 
 vi.mock('@roviq/request-context', () => ({
   getRequestContext: vi.fn(() => ({

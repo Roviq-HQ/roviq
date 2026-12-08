@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { SectionDrizzleRepository } from './section.drizzle-repository';
-import { SectionRepository } from './section.repository';
+import { SectionDrizzleRepository } from './section.drizzle-repository.ts';
+import { SectionRepository } from './section.repository.ts';
 
 @Module({
   providers: [{ provide: SectionRepository, useClass: SectionDrizzleRepository }],

@@ -5,7 +5,7 @@ import {
   ScheduleNotFoundError,
   type ScheduleOptions,
 } from '@temporalio/client';
-import { STUDENT_ADMISSION_TASK_QUEUE } from './student-admission.types';
+import { STUDENT_ADMISSION_TASK_QUEUE } from './student-admission.types.ts';
 
 export const OFFER_EXPIRY_SCHEDULE_ID = 'admission-offer-expiry';
 

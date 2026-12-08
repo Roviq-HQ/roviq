@@ -14,13 +14,13 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { StandardRepository } from './standard.repository';
+import { StandardRepository } from './standard.repository.ts';
 import type {
   CreateStandardData,
   CreateStandardResult,
   StandardRecord,
   UpdateStandardData,
-} from './types';
+} from './types.ts';
 
 // Read projection — `standards_live` view excludes soft-deleted rows.
 const liveColumns = {

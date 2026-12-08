@@ -4,16 +4,16 @@ import { AuditInstitute, markAuditInstitute } from '@roviq/audit';
 import { assertPlatformContext, CurrentUser, PlatformScope } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { ComplianceExportService } from '../../institute/certificate/compliance-export.service';
-import { AdminExportComplianceReportInput } from '../../institute/certificate/dto/export-report.input';
+import { ComplianceExportService } from '../../institute/certificate/compliance-export.service.ts';
+import { AdminExportComplianceReportInput } from '../../institute/certificate/dto/export-report.input.ts';
 import {
   ExportAcademicYearModel,
   ExportReportModel,
-} from '../../institute/certificate/models/export-report.model';
+} from '../../institute/certificate/models/export-report.model.ts';
 import type {
   ExportAcademicYearRecord,
   ExportReportRecord,
-} from '../../institute/certificate/repositories/types';
+} from '../../institute/certificate/repositories/types.ts';
 
 @PlatformScope()
 @Resolver()

@@ -1,4 +1,4 @@
-import type { RoleChangeResult, StaffRole } from '../role-assignment';
+import type { RoleChangeResult, StaffRole } from '../role-assignment.ts';
 import type {
   InstituteRoleChange,
   NewInstituteMembership,
@@ -8,7 +8,7 @@ import type {
   NewUserRecord,
   UserContactRow,
   UserEmailMatch,
-} from './types';
+} from './types.ts';
 
 /** Queries behind IdentityService: users, memberships, profiles and phones. */
 export abstract class IdentityRepository {

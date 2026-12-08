@@ -1,12 +1,12 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { assertPlatformContext, CurrentUser } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
-import { AccountEventLoaders } from './account-event.loaders';
+import { AccountEventLoaders } from './account-event.loaders.ts';
 import {
   AdminMessagingAccountEvent,
   AdminMessagingSender,
-} from './models/admin-messaging-sender.model';
-import type { MessagingAccountEventRecord } from './repositories/types';
+} from './models/admin-messaging-sender.model.ts';
+import type { MessagingAccountEventRecord } from './repositories/types.ts';
 
 @Resolver(() => AdminMessagingSender)
 export class AdminMessagingSenderFieldResolver {

@@ -8,9 +8,9 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { DataRetentionService } from './data-retention.service';
-import { DataRetentionInput } from './dto/data-retention.input';
-import { DataRetentionModel, DataRetentionPreviewModel } from './models/data-retention.model';
+import { DataRetentionService } from './data-retention.service.ts';
+import { DataRetentionInput } from './dto/data-retention.input.ts';
+import { DataRetentionModel, DataRetentionPreviewModel } from './models/data-retention.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

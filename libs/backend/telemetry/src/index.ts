@@ -5,7 +5,7 @@ export {
   shutdownGracefully,
   TELEMETRY_FLUSH_TIMEOUT_MS,
   trackLifecycleHooks,
-} from './graceful-shutdown';
+} from './graceful-shutdown.ts';
 export {
   createListedLogger,
   DROPPED_FIELDS_KEY,
@@ -15,13 +15,13 @@ export {
   serializeError,
   stackWithoutQueryValues,
   withoutQueryValues,
-} from './log-fields';
-export { createLogger, rootLogger } from './logger';
+} from './log-fields.ts';
+export { createLogger, rootLogger } from './logger.ts';
 export {
   DROPPED_ATTRIBUTES_KEY,
   ListedAttributesSpanExporter,
   SPAN_ATTRIBUTES,
   withListedAttributes,
-} from './span-fields';
-export { requestLoggerParams, TelemetryModule } from './telemetry.module';
-export { isTelemetryActive, shutdownTelemetry } from './telemetry-lifecycle';
+} from './span-fields.ts';
+export { requestLoggerParams, TelemetryModule } from './telemetry.module.ts';
+export { isTelemetryActive, shutdownTelemetry } from './telemetry-lifecycle.ts';

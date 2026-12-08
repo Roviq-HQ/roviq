@@ -20,15 +20,15 @@ import type {
   VerifiedPayment,
   VerifyPaymentInput,
   WebhookEvent,
-} from '../ports/payment-gateway.port';
-import { PaymentGatewayError } from '../ports/payment-gateway.port';
+} from '../ports/payment-gateway.port.ts';
+import { PaymentGatewayError } from '../ports/payment-gateway.port.ts';
 import type {
   CfCardExpiryWebhook,
   CfOrderPaymentData,
   CfPaymentWebhook,
   CfStatusChangedWebhook,
   CfWebhookBody,
-} from './cashfree.types';
+} from './cashfree.types.ts';
 
 const CF_INTERVAL_MAP: Record<BillingInterval, string> = {
   MONTHLY: 'MONTH',

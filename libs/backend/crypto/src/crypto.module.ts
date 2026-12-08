@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { IdentityCryptoService } from './encrypted-field';
+import { IdentityCryptoService } from './encrypted-field.ts';
 
 @Module({
   providers: [IdentityCryptoService],

@@ -1,5 +1,5 @@
 import { NOTIFICATION_CHANNEL_VALUES, type NotificationChannel } from '@roviq/common-types';
-import { PAID_CHANNELS } from './flow-channels';
+import { PAID_CHANNELS } from './flow-channels.ts';
 
 /**
  * A notification type's flow (ROV-332): which channels are tried, in what order, for which
@@ -27,7 +27,7 @@ export function durationMs(duration: FlowDuration): number {
   return ms;
 }
 
-export { appOnlyFlow, PAID_CHANNELS } from './flow-channels';
+export { appOnlyFlow, PAID_CHANNELS } from './flow-channels.ts';
 
 /** A named condition a step may depend on; evaluated by the workflow from its own input. */
 export type FlowCondition = 'type_is_critical' | 'audience_is_institute';

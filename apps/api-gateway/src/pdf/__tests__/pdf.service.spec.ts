@@ -1,6 +1,6 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
-import { PDF_FONT_FAMILIES, PdfService } from '../pdf.service';
+import { PDF_FONT_FAMILIES, PdfService } from '../pdf.service.ts';
 
 const TEMPLATE = `
 #set text(font: (${PDF_FONT_FAMILIES.map((family) => `"${family}"`).join(', ')}), fallback: false)

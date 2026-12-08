@@ -32,10 +32,10 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../../app/app.module';
-import { OpenObserveClient } from '../../openobserve.client';
-import { TenantAnalyticsRepository } from '../repositories/tenant-analytics.repository';
+import { SEED_IDS } from '../../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../../app/app.module.ts';
+import { OpenObserveClient } from '../../openobserve.client.ts';
+import { TenantAnalyticsRepository } from '../repositories/tenant-analytics.repository.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;

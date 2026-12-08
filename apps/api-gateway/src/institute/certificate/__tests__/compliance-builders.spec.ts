@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
-import { AWR_HEADERS, type AwrRow, buildAwr } from '../exports/awr.export';
-import type { CbseCandidateData } from '../exports/cbse-candidates';
-import { buildCbseLoc, LOC_HEADERS } from '../exports/cbse-loc.export';
-import { buildCbseRegistration } from '../exports/cbse-registration.export';
-import { buildRteReport, RTE_HEADERS } from '../exports/rte-report.export';
-import type { StaffYearRow } from '../exports/staff-for-year';
-import type { StudentYearRow } from '../exports/students-for-year';
+import { AWR_HEADERS, type AwrRow, buildAwr } from '../exports/awr.export.ts';
+import type { CbseCandidateData } from '../exports/cbse-candidates.ts';
+import { buildCbseLoc, LOC_HEADERS } from '../exports/cbse-loc.export.ts';
+import { buildCbseRegistration } from '../exports/cbse-registration.export.ts';
+import { buildRteReport, RTE_HEADERS } from '../exports/rte-report.export.ts';
+import type { StaffYearRow } from '../exports/staff-for-year.ts';
+import type { StudentYearRow } from '../exports/students-for-year.ts';
 import {
   buildTcRegister,
   TC_REGISTER_HEADERS,
   type TcRegisterRow,
-} from '../exports/tc-register.export';
-import type { ComplianceExportOutput } from '../exports/types';
-import { buildUdiseDcf } from '../exports/udise-dcf.export';
+} from '../exports/tc-register.export.ts';
+import type { ComplianceExportOutput } from '../exports/types.ts';
+import { buildUdiseDcf } from '../exports/udise-dcf.export.ts';
 
 function rowsOf(output: ComplianceExportOutput, sheet: string): Record<string, unknown>[] {
   const ws = XLSX.read(output.buffer).Sheets[sheet];

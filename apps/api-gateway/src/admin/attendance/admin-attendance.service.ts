@@ -3,10 +3,10 @@
  * institute for the given date. Institutes with zero sessions are omitted.
  */
 import { Injectable } from '@nestjs/common';
-import { AdminAttendanceRepository } from './repositories/admin-attendance.repository';
-import type { AdminAttendanceSummaryRow } from './repositories/types';
+import { AdminAttendanceRepository } from './repositories/admin-attendance.repository.ts';
+import type { AdminAttendanceSummaryRow } from './repositories/types.ts';
 
-export type { AdminAttendanceSummaryRow } from './repositories/types';
+export type { AdminAttendanceSummaryRow } from './repositories/types.ts';
 
 @Injectable()
 export class AdminAttendanceService {

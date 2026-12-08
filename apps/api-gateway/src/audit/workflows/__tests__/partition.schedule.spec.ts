@@ -12,7 +12,7 @@ import {
   AUDIT_MAINTENANCE_TASK_QUEUE,
   AUDIT_PARTITION_SCHEDULE_ID,
   ensureAuditPartitionSchedule,
-} from '../partition.schedule';
+} from '../partition.schedule.ts';
 
 const CURRENT_SPEC = {
   spec: { calendars: [{ hour: 2, minute: 0, dayOfMonth: 25 }] },

@@ -9,8 +9,8 @@ import { UseGuards } from '@nestjs/common';
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { AdminAttendanceService } from './admin-attendance.service';
-import { AdminAttendanceSummaryModel } from './models/admin-attendance-summary.model';
+import { AdminAttendanceService } from './admin-attendance.service.ts';
+import { AdminAttendanceSummaryModel } from './models/admin-attendance-summary.model.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver(() => AdminAttendanceSummaryModel)

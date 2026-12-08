@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { toSubscriptionKey } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { pubSub } from '@roviq/pubsub';
-import { SubscriptionLapseService } from './lapse/subscription-lapse.service';
+import { SubscriptionLapseService } from './lapse/subscription-lapse.service.ts';
 
 const INVOICE_PAID = EVENT_PATTERNS.BILLING.invoice.paid;
 // Every subscription event (created, activated, resumed …) is also published under this one.

@@ -1,4 +1,4 @@
-import type { SubscriptionLapseService } from '../lapse/subscription-lapse.service';
+import type { SubscriptionLapseService } from '../lapse/subscription-lapse.service.ts';
 
 export interface SubscriptionLapseActivities {
   /** Cancellations asked for at period end whose period is over; returns how many ended. */

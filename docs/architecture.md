@@ -106,9 +106,11 @@ resolves the way Node resolves any package, in every tool (tsc, Vitest, Next, `t
 - The build copies each library's manifest into `dist/libs/<name>/`, where no `.ts` file exists.
   `pnpm build:backend` builds the two apps and runs `scripts/dist-manifests.ts`, which points
   every `exports`, `main` and `types` entry there at the compiled file and fails on one the build
-  did not emit. The e2e stack and `docker/Dockerfile.backend` run the built apps after it, with
-  `dist/libs` served as `@roviq/*` (`NODE_PATH` in `docker/compose.e2e.yaml`,
-  `node_modules/@roviq` in the image).
+  did not emit. It then links `dist/node_modules/@roviq` to `dist/libs` (a relative link), so
+  `dist/apps/<app>/src/main.js` and the built libraries find each other by Node's upward walk and
+  third-party packages still resolve from the root `node_modules`, and fails on a relative import
+  of the emitted JavaScript that names no file. The e2e stack runs the built apps that way;
+  `docker/Dockerfile.backend` copies `dist/libs` to `node_modules/@roviq` in the image.
 
 | Package                   | Path                           | Purpose                                                                                                   |
 | ------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
@@ -266,8 +268,22 @@ TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and C
 - `tsconfig.base.json` has no `baseUrl` (TypeScript 7 removed it). Its `paths` hold only the web
   app's `@web/*` and `@web-messages/*`; `@roviq/*` resolves through the workspace packages
   ("Libraries" above).
-- The CommonJS projects compile with `"module": "node20"`: `drizzle-orm` ships ES modules only,
-  and from `node20` on TypeScript lets a CommonJS file `require()` one, as Node 24 does at run time.
+- The backend apps and every library they build are ES modules (`"type": "module"`), compiled with
+  `"module": "nodenext"` from `tsconfig.base.json`. A relative import names the real source file,
+  `./x.ts` or `./x/index.ts`: `rewriteRelativeImportExtensions` makes the build emit `./x.js`, and
+  `allowImportingTsExtensions` lets the configs that only type-check (the web app, the scripts)
+  read those sources. The emitted `.d.ts` files keep `./x.ts`, which TypeScript resolves to
+  `./x.d.ts`. Biome's `useImportExtensions` fails a relative import without its extension in
+  these packages (`pnpm lint`).
+- A CommonJS package is imported the way Node sees it from an ES module: a named import only of
+  what its ES namespace exports, a default import of a TypeScript-compiled package
+  (`__esModule`) only when its default is meant to be `module.exports`
+  (`import { GraphQLJSON } from 'graphql-type-json'`, not the default), and a deep import with its
+  file extension (`razorpay/dist/utils/razorpay-utils.js`). Vitest's interop is looser than
+  Node's, so only a start of the app proves them.
+- TypeScript 6 leaves the `.ts` of an `import()` inside a legacy-decorated class; such an import
+  lives in a module-level function (`ee/apps/api-gateway/src/ee.module.ts`), and
+  `scripts/dist-manifests.ts` fails the build on a specifier like it.
 - `tsconfig.base.json` sets `rootDir` to the workspace root: a library's `exports` point at its
   source, so every project's `typecheck` compiles the sources of the libraries it imports. A
   `build` reads a buildable library's declarations from `dist/libs/<name>` instead: `@nx/js:tsc`

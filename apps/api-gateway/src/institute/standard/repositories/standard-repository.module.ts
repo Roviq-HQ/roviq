@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { StandardDrizzleRepository } from './standard.drizzle-repository';
-import { StandardRepository } from './standard.repository';
+import { StandardDrizzleRepository } from './standard.drizzle-repository.ts';
+import { StandardRepository } from './standard.repository.ts';
 
 @Module({
   providers: [{ provide: StandardRepository, useClass: StandardDrizzleRepository }],

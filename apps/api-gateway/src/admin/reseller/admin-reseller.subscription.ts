@@ -8,8 +8,8 @@
  */
 import { Resolver, Subscription } from '@nestjs/graphql';
 import { PlatformScope } from '@roviq/auth-backend';
-import { pubSub } from '../../common/pubsub';
-import { AdminResellerModel } from './models/admin-reseller.model';
+import { pubSub } from '../../common/pubsub.ts';
+import { AdminResellerModel } from './models/admin-reseller.model.ts';
 
 @PlatformScope()
 @Resolver()

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { FilesModule } from './files.module';
+import { FilesModule } from './files.module.ts';
 import {
   AdminUserDetailProfileImageResolver,
   AdminUserProfileImageResolver,
@@ -11,7 +11,7 @@ import {
   StaffProfileImageResolver,
   StudentGuardianProfileImageResolver,
   StudentProfileImageResolver,
-} from './profile-image.resolver';
+} from './profile-image.resolver.ts';
 
 /** Adds `profileImage` to every GraphQL type that shows a person. */
 @Module({

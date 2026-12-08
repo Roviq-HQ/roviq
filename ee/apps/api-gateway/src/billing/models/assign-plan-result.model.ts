@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { SubscriptionModel } from './subscription.model';
+import { SubscriptionModel } from './subscription.model.ts';
 
 @ObjectType()
 export class AssignPlanResult {

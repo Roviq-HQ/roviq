@@ -16,8 +16,8 @@ import {
 } from '@roviq/database';
 import { and, asc, eq } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
-import { formatDateDmyOf, fullName, yesNo } from './export-helpers';
-import type { ComplianceExportOutput } from './types';
+import { formatDateDmyOf, fullName, yesNo } from './export-helpers.ts';
+import type { ComplianceExportOutput } from './types.ts';
 
 export const TC_REGISTER_HEADERS = [
   'TC Serial Number',

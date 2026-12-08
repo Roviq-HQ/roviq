@@ -5,7 +5,7 @@
 // stop firing and the test fails to compile.
 
 import { describe, it } from 'vitest';
-import type { EventPayload } from '../event-schemas';
+import type { EventPayload } from '../event-schemas.ts';
 
 describe('EventPayload<P> type lookup (compile-time only)', () => {
   it('STUDENT.promoted resolves to the specific schema shape', () => {

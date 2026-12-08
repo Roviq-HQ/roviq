@@ -10,10 +10,10 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { messagingSenderStatus, notificationChannel } from '../common/enums';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { entityColumns } from '../common/columns.ts';
+import { messagingSenderStatus, notificationChannel } from '../common/enums.ts';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /**
  * A number messages are sent from: the platform's, or one institute's own. An institute's

@@ -1,7 +1,12 @@
 import { createMongoAbility } from '@casl/ability';
 import { describe, expect, it } from 'vitest';
-import type { AppAbility } from '../lib/common-types';
-import { AppAction, AppSubject, DEFAULT_ROLE_ABILITIES, DefaultRoles } from '../lib/common-types';
+import type { AppAbility } from '../lib/common-types.ts';
+import {
+  AppAction,
+  AppSubject,
+  DEFAULT_ROLE_ABILITIES,
+  DefaultRoles,
+} from '../lib/common-types.ts';
 
 describe('AppAction', () => {
   it('should define all CRUD actions plus manage', () => {

@@ -36,14 +36,14 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 import {
   asAdmin,
   type ExamFixture,
   examSnapshot,
   setUpExamFixture,
-} from './examination-foreign-id.fixture';
+} from './examination-foreign-id.fixture.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 
@@ -157,7 +157,7 @@ describe('marks entry by subject and section (ROV-339)', () => {
   const foreignRequest = foreignIdRequests({
     httpServer: () => app.httpServer,
     foreignIds: () => [other, foreign],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const refused = async (

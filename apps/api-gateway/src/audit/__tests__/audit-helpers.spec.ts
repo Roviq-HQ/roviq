@@ -5,7 +5,7 @@ import {
   extractEntityType,
   maskChanges,
   snapshotForDelete,
-} from '../audit.helpers';
+} from '../audit.helpers.ts';
 
 // ═══════════════════════════════════════════════════════
 // computeDiff

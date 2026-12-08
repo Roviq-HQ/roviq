@@ -26,7 +26,7 @@ import {
   resolveI18n,
   socialCategoryLabel,
   yesNo,
-} from './export-helpers';
+} from './export-helpers.ts';
 import {
   academicYearOf,
   latestQualification,
@@ -34,8 +34,8 @@ import {
   type StaffYearRow,
   staffEmployedDuring,
   staffQualifications,
-} from './staff-for-year';
-import type { ComplianceExportOutput } from './types';
+} from './staff-for-year.ts';
+import type { ComplianceExportOutput } from './types.ts';
 
 export const BSEH_STAFF_HEADERS = [
   'S.No.',

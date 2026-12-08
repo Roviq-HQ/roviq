@@ -1,4 +1,4 @@
-import type { CatalogImportPlan } from '../catalog/catalog-import';
+import type { CatalogImportPlan } from '../catalog/catalog-import.ts';
 import type {
   CatalogContext,
   CatalogContextResult,
@@ -10,7 +10,7 @@ import type {
   SubjectNameOption,
   SubjectRecord,
   UpdateSubjectData,
-} from './types';
+} from './types.ts';
 
 export abstract class SubjectRepository {
   abstract findById(id: string): Promise<SubjectRecord | null>;

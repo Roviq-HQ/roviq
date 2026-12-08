@@ -9,7 +9,7 @@
 import { DomainGroupType, GroupMemberSource, GroupMembershipType } from '@roviq/common-types';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createMembership, createTestUser, findRole, TEST_SUPERUSER_URL } from './test-helpers';
+import { createMembership, createTestUser, findRole, TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const SUPERUSER_URL = TEST_SUPERUSER_URL;
 

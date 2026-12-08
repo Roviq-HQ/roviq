@@ -18,14 +18,14 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { activeAcademicYearIds, studentReadPredicate } from '../student-read-predicate';
+import { activeAcademicYearIds, studentReadPredicate } from '../student-read-predicate.ts';
 import {
   type IdentifierStudent,
   type SetIdentifierData,
   type SetIdentifierResult,
   type StudentIdentifierRecord,
   StudentIdentifierRepository,
-} from './student-identifier.repository';
+} from './student-identifier.repository.ts';
 
 const SAME_NUMBER_INDEX = 'uq_identifier_tenant_hash';
 

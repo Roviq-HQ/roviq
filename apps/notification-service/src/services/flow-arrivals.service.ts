@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { NotificationChannel } from '@roviq/common-types';
 import { TemporalClientService } from '@roviq/temporal';
-import { FLOW_ARRIVAL_SIGNAL, type FlowArrival } from '../workflows/notification-workflow.types';
+import { FLOW_ARRIVAL_SIGNAL, type FlowArrival } from '../workflows/notification-workflow.types.ts';
 
 /** Tells a flow's workflow that one of its messages reached its recipient (ROV-332). */
 @Injectable()

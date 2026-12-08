@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../../auth/auth.module';
-import { ResellerTeamDrizzleRepository } from './repositories/reseller-team.drizzle-repository';
-import { ResellerTeamRepository } from './repositories/reseller-team.repository';
-import { ResellerTeamResolver } from './reseller-team.resolver';
-import { ResellerTeamService } from './reseller-team.service';
+import { AuthModule } from '../../auth/auth.module.ts';
+import { ResellerTeamDrizzleRepository } from './repositories/reseller-team.drizzle-repository.ts';
+import { ResellerTeamRepository } from './repositories/reseller-team.repository.ts';
+import { ResellerTeamResolver } from './reseller-team.resolver.ts';
+import { ResellerTeamService } from './reseller-team.service.ts';
 
 @Module({
   imports: [AuthModule],

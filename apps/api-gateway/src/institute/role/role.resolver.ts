@@ -2,10 +2,10 @@ import { UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { UpdateRolePrimaryNavInput } from './dto/update-role-primary-nav.input';
-import { RoleModel } from './models/role.model';
-import type { RoleRecord } from './repositories/types';
-import { InstituteRoleService } from './role.service';
+import { UpdateRolePrimaryNavInput } from './dto/update-role-primary-nav.input.ts';
+import { RoleModel } from './models/role.model.ts';
+import type { RoleRecord } from './repositories/types.ts';
+import { InstituteRoleService } from './role.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => RoleModel)

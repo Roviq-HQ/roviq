@@ -1,9 +1,9 @@
 import { type BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { SenderUsageRepository } from '../../repositories/sender-usage.repository';
-import { usageDay } from './usage-levels';
-import { Clock, DAY_MS } from './whatsapp-route';
+import { SenderUsageRepository } from '../../repositories/sender-usage.repository.ts';
+import { usageDay } from './usage-levels.ts';
+import { Clock, DAY_MS } from './whatsapp-route.ts';
 
 /** How long a shutdown waits for the checks in flight; the next send checks again anyway. */
 export const USAGE_SHUTDOWN_WAIT_MS = 2_000;

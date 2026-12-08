@@ -10,7 +10,7 @@ import {
   CreateTimetableInput,
   UpdateTimetableInput,
   UpdateTimetablePeriodInput,
-} from './dto/timetable.inputs';
+} from './dto/timetable.inputs.ts';
 import {
   PaginatedTimetablesModel,
   TimetableEntryModel,
@@ -18,15 +18,15 @@ import {
   TimetablePeriodModel,
   TimetableSectionModel,
   TimetableStatisticsModel,
-} from './models/timetable.model';
+} from './models/timetable.model.ts';
 import type {
   TimetableEntryRecord,
   TimetablePeriodRecord,
   TimetableRecord,
   TimetableSectionRecord,
-} from './repositories/types';
-import { TimetableService } from './timetable.service';
-import { TimetableScheduleService } from './timetable-schedule.service';
+} from './repositories/types.ts';
+import { TimetableService } from './timetable.service.ts';
+import { TimetableScheduleService } from './timetable-schedule.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => TimetableModel)

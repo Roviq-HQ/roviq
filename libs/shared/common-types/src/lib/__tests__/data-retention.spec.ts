@@ -4,8 +4,8 @@ import {
   dataRetentionSchema,
   RETENTION_APPLICATION_STATUSES,
   RETENTION_ENQUIRY_STATUSES,
-} from '../data-retention';
-import { ADMISSION_APPLICATION_STATE_MACHINE } from '../state-machines/admission-application';
+} from '../data-retention.ts';
+import { ADMISSION_APPLICATION_STATE_MACHINE } from '../state-machines/admission-application.ts';
 
 const accepts = (months: unknown, days: unknown) =>
   dataRetentionSchema.safeParse({ closedEnquiryMonths: months, nonAdmittedApplicationDays: days })

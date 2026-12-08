@@ -10,12 +10,12 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { employmentType, socialCategory } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { memberships } from '../tenant/memberships';
+import { users } from '../auth/users.ts';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { employmentType, socialCategory } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { memberships } from '../tenant/memberships.ts';
 
 /**
  * Tenant-scoped staff domain data — one row per membership (one staff per institute).

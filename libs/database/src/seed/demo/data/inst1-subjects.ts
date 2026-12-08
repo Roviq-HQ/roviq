@@ -1,5 +1,5 @@
 // libs/database/src/seed/demo/data/inst1-subjects.ts
-import type { SubjectDef, SubjectMapping } from './types';
+import type { SubjectDef, SubjectMapping } from './types.ts';
 
 // ─── Institute 1 Subjects (CBSE curriculum) ──────────────────────────
 export const INST1_SUBJECTS: SubjectDef[] = [

@@ -4,11 +4,11 @@ import type { DrizzleDB } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { StorageClient } from '@roviq/storage';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
-import { WorkflowFileStore } from '../../../files/workflow-file-store';
-import { ExportReportDrizzleRepository } from '../repositories/export-report.drizzle-repository';
-import { createComplianceExportActivities } from './compliance-export.activities';
-import { COMPLIANCE_EXPORT_TASK_QUEUE } from './compliance-export.types';
-import { complianceExportWorkflowsPath } from './compliance-export.workflows-path';
+import { WorkflowFileStore } from '../../../files/workflow-file-store.ts';
+import { ExportReportDrizzleRepository } from '../repositories/export-report.drizzle-repository.ts';
+import { createComplianceExportActivities } from './compliance-export.activities.ts';
+import { COMPLIANCE_EXPORT_TASK_QUEUE } from './compliance-export.types.ts';
+import { complianceExportWorkflowsPath } from './compliance-export.workflows-path.ts';
 
 /**
  * Runs ComplianceExportWorkflow (ROV-296) in this gateway when COMPLIANCE_EXPORT_WORKER_ENABLED

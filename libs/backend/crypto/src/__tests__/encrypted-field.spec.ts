@@ -5,7 +5,7 @@ import {
   type IdentityBinding,
   IdentityCryptoService,
   MessagingTokenCipher,
-} from '../encrypted-field';
+} from '../encrypted-field.ts';
 
 const TEST_KEY = randomBytes(32).toString('hex');
 

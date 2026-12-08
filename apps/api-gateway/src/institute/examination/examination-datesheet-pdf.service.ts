@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { i18nDisplay } from '@roviq/database';
 import PDFDocument from 'pdfkit';
-import { ExaminationRepository } from './repositories/examination.repository';
-import type { ExamRecord, ExamScheduleRecord } from './repositories/types';
+import { ExaminationRepository } from './repositories/examination.repository.ts';
+import type { ExamRecord, ExamScheduleRecord } from './repositories/types.ts';
 
 const PAGE = { width: 595, height: 842, margin: 40 } as const; // A4 portrait
 // Column widths sum to the printable area (595 − 2×40 = 515).

@@ -1,10 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { institutes } from './institutes';
-import { leaves } from './leaves';
+import {
+  sameTenantForeignKey,
+  sameTenantOrNoneForeignKey,
+  tenantColumns,
+} from '../common/columns.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { institutes } from './institutes.ts';
+import { leaves } from './leaves.ts';
 
 /** Supporting documents attached to a leave application. */
 export const leaveFiles = pgTable(

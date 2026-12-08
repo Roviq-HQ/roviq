@@ -4,8 +4,8 @@ import {
   type ResellerSystemRoleName,
 } from '@roviq/common-types';
 import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
-import type { DrizzleDB } from './providers';
-import { roles } from './schema/tenant/roles';
+import type { DrizzleDB } from './providers.ts';
+import { roles } from './schema/tenant/roles.ts';
 
 export { RESELLER_SYSTEM_ROLE_NAMES, type ResellerSystemRoleName };
 

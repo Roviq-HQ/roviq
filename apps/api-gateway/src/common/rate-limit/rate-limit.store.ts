@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { REDIS_KEYS } from '../../auth/redis-keys';
+import type { Redis } from 'ioredis';
+import { REDIS_KEYS } from '../../auth/redis-keys.ts';
 
 /** Whose requests a counter adds up. */
 export type RateLimitSubject = { kind: 'address' | 'user'; id: string };

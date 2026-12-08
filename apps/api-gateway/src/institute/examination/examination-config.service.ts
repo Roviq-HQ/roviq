@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode, type GradingSchemeKind } from '@roviq/common-types';
-import { ExaminationGradingService, type GradeBandInput } from './examination-grading.service';
-import { assertExamRefs } from './examination-refs';
-import { ExaminationRepository } from './repositories/examination.repository';
+import { ExaminationGradingService, type GradeBandInput } from './examination-grading.service.ts';
+import { assertExamRefs } from './examination-refs.ts';
+import { ExaminationRepository } from './repositories/examination.repository.ts';
 import type {
   CoScholasticAreaRecord,
   CreateCoScholasticAreaData,
@@ -14,7 +14,7 @@ import type {
   GradeBandRecord,
   GradingSchemeRecord,
   SubjectTopicRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 /** Grade schemes, grade bands, and exam terms — the configuration layer. */
 @Injectable()

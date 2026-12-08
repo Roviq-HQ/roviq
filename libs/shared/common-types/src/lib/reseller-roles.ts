@@ -1,4 +1,4 @@
-import type { ResellerTier } from './enums/reseller';
+import type { ResellerTier } from './enums/reseller.ts';
 
 /** System roles every reseller owns a copy of, most senior first. */
 export const RESELLER_SYSTEM_ROLE_NAMES = [

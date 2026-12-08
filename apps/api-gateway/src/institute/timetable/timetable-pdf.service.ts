@@ -3,9 +3,9 @@ import type { Weekday } from '@roviq/common-types';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { i18nDisplay } from '@roviq/database';
 import PDFDocument from 'pdfkit';
-import { TimetableRepository } from './repositories/timetable.repository';
-import type { TimetableEntryRecord, TimetableLabelMaps } from './repositories/types';
-import { type TimetableGrid, TimetableViewService } from './timetable-view.service';
+import { TimetableRepository } from './repositories/timetable.repository.ts';
+import type { TimetableEntryRecord, TimetableLabelMaps } from './repositories/types.ts';
+import { type TimetableGrid, TimetableViewService } from './timetable-view.service.ts';
 
 /** English short day labels — the PDF is a single-language export document. */
 const WEEKDAY_SHORT: Record<Weekday, string> = {

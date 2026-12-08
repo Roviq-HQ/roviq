@@ -1,8 +1,8 @@
 import type { NotificationChannel, NotificationTypeKey } from '@roviq/common-types';
-import type { MessagingSenderRecord } from '../../repositories/types';
-import type { SmsDraft, SmsSend } from '../sms/sms-template';
-import type { TemplateSend } from '../whatsapp/whatsapp-template';
-import { type AdapterErrorCode, type FailureKind, failureKindOf } from './adapter-errors';
+import type { MessagingSenderRecord } from '../../repositories/types.ts';
+import type { SmsDraft, SmsSend } from '../sms/sms-template.ts';
+import type { TemplateSend } from '../whatsapp/whatsapp-template.ts';
+import { type AdapterErrorCode, type FailureKind, failureKindOf } from './adapter-errors.ts';
 
 export interface ChannelMessage {
   channel: NotificationChannel;

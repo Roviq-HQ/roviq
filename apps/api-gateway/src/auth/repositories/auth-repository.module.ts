@@ -1,20 +1,20 @@
 import { Module } from '@nestjs/common';
-import { AuthEventDrizzleRepository } from './auth-event.drizzle-repository';
-import { AuthEventRepository } from './auth-event.repository';
-import { IdentityDrizzleRepository } from './identity.drizzle-repository';
-import { IdentityRepository } from './identity.repository';
-import { ImpersonationDrizzleRepository } from './impersonation.drizzle-repository';
-import { ImpersonationRepository } from './impersonation.repository';
-import { MembershipDrizzleRepository } from './membership.drizzle-repository';
-import { MembershipRepository } from './membership.repository';
-import { PlatformMembershipDrizzleRepository } from './platform-membership.drizzle-repository';
-import { PlatformMembershipRepository } from './platform-membership.repository';
-import { RefreshTokenDrizzleRepository } from './refresh-token.drizzle-repository';
-import { RefreshTokenRepository } from './refresh-token.repository';
-import { ResellerMembershipDrizzleRepository } from './reseller-membership.drizzle-repository';
-import { ResellerMembershipRepository } from './reseller-membership.repository';
-import { UserDrizzleRepository } from './user.drizzle-repository';
-import { UserRepository } from './user.repository';
+import { AuthEventDrizzleRepository } from './auth-event.drizzle-repository.ts';
+import { AuthEventRepository } from './auth-event.repository.ts';
+import { IdentityDrizzleRepository } from './identity.drizzle-repository.ts';
+import { IdentityRepository } from './identity.repository.ts';
+import { ImpersonationDrizzleRepository } from './impersonation.drizzle-repository.ts';
+import { ImpersonationRepository } from './impersonation.repository.ts';
+import { MembershipDrizzleRepository } from './membership.drizzle-repository.ts';
+import { MembershipRepository } from './membership.repository.ts';
+import { PlatformMembershipDrizzleRepository } from './platform-membership.drizzle-repository.ts';
+import { PlatformMembershipRepository } from './platform-membership.repository.ts';
+import { RefreshTokenDrizzleRepository } from './refresh-token.drizzle-repository.ts';
+import { RefreshTokenRepository } from './refresh-token.repository.ts';
+import { ResellerMembershipDrizzleRepository } from './reseller-membership.drizzle-repository.ts';
+import { ResellerMembershipRepository } from './reseller-membership.repository.ts';
+import { UserDrizzleRepository } from './user.drizzle-repository.ts';
+import { UserRepository } from './user.repository.ts';
 
 @Module({
   providers: [

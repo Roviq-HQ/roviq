@@ -5,7 +5,7 @@ import { createMock } from '@roviq/testing';
 import { type Observable, of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
-import { EventBusService } from '../event-bus.service';
+import { EventBusService } from '../event-bus.service.ts';
 
 const SUBJECT = EVENT_PATTERNS.STUDENT.promoted;
 const VALID = {

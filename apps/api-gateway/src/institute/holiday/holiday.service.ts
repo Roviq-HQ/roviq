@@ -8,10 +8,10 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import type { CreateHolidayInput } from './dto/create-holiday.input';
-import type { UpdateHolidayInput } from './dto/update-holiday.input';
-import { HolidayRepository } from './repositories/holiday.repository';
-import type { HolidayRecord } from './repositories/types';
+import type { CreateHolidayInput } from './dto/create-holiday.input.ts';
+import type { UpdateHolidayInput } from './dto/update-holiday.input.ts';
+import { HolidayRepository } from './repositories/holiday.repository.ts';
+import type { HolidayRecord } from './repositories/types.ts';
 
 @Injectable()
 export class HolidayService {

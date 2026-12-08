@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { publishedResult } from '../exam-result';
-import type { PublishedExam } from '../repositories/student-academic-record';
+import { publishedResult } from '../exam-result.ts';
+import type { PublishedExam } from '../repositories/student-academic-record.ts';
 
 const band = (grade: string, minPercent: number, maxPercent: number, isPassing: boolean) => ({
   grade,

@@ -18,8 +18,8 @@ import {
   type TestReseller,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../app/app.module';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../app/app.module.ts';
 
 interface Entry {
   id: string;

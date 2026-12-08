@@ -23,9 +23,9 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from './billing.errors';
-import { BillingRepository } from './billing.repository';
-import type { SubscriptionConnection } from './models/subscription.model';
+import { billingError } from './billing.errors.ts';
+import { BillingRepository } from './billing.repository.ts';
+import type { SubscriptionConnection } from './models/subscription.model.ts';
 
 @Injectable()
 export class BillingService {

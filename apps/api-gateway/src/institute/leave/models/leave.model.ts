@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { LeaveStatus, LeaveType } from '@roviq/common-types';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { FileRefModel } from '../../../files/models/file-ref.model';
+import { FileRefModel } from '../../../files/models/file-ref.model.ts';
 
 registerEnumType(LeaveType, {
   name: 'LeaveType',

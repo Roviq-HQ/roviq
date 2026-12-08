@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { INVOICE_STATUS_VALUES, type InvoiceStatus } from '../enums/billing';
-import { ErrorCode } from '../error-codes';
-import { INVOICE_STATE_MACHINE } from './invoice';
+import { BusinessException } from '../business-exception.ts';
+import { INVOICE_STATUS_VALUES, type InvoiceStatus } from '../enums/billing.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { INVOICE_STATE_MACHINE } from './invoice.ts';
 
 describe('INVOICE_STATE_MACHINE', () => {
   it('declares an entry for every InvoiceStatus value', () => {

@@ -19,7 +19,7 @@ import {
   type IntegrationAppResult,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 /**
  * Wait for the next event on a pub/sub channel, or reject on timeout.

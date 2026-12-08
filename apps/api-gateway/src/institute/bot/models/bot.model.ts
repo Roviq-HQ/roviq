@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { BotRateLimitTier, BotStatus, BotType } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
-import GraphQLJSON from 'graphql-type-json';
+import { GraphQLJSON } from 'graphql-type-json';
 
 registerEnumType(BotStatus, { name: 'BotStatus', description: 'Bot lifecycle state.' });
 registerEnumType(BotRateLimitTier, {

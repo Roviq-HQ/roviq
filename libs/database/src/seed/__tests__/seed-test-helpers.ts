@@ -1,23 +1,23 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import pg from 'pg';
 import { expect } from 'vitest';
-import { TEST_SUPERUSER_URL } from '../../__tests__/test-helpers';
-import { createDrizzleDb, type DrizzleDB } from '../../providers';
+import { TEST_SUPERUSER_URL } from '../../__tests__/test-helpers.ts';
+import { createDrizzleDb, type DrizzleDB } from '../../providers.ts';
 import {
   instituteConfigs,
   standards,
   studentAcademics,
   studentProfiles,
   tenantSequences,
-} from '../../schema';
+} from '../../schema/index.ts';
 import {
   admissionSeriesName,
   formatSequenceValue,
   resolveAdmissionPrefix,
   resolveAdmissionYear,
-} from '../../sequences/admission-number';
-import { SEED_ADMISSIONS } from '../fixtures';
-import { SEED_IDS } from '../ids';
+} from '../../sequences/admission-number.ts';
+import { SEED_ADMISSIONS } from '../fixtures.ts';
+import { SEED_IDS } from '../ids.ts';
 
 export function makeSeedTestDb() {
   const pool = new pg.Pool({ connectionString: TEST_SUPERUSER_URL, max: 2 });

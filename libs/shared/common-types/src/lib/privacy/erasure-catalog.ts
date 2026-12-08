@@ -1,6 +1,10 @@
 import { z } from 'zod';
-import type { ErasureStudentState } from '../enums/data-erasure';
-import type { AcademicStatus, UserDocumentType, UserIdentifierType } from '../enums/user-profile';
+import type { ErasureStudentState } from '../enums/data-erasure.ts';
+import type {
+  AcademicStatus,
+  UserDocumentType,
+  UserIdentifierType,
+} from '../enums/user-profile.ts';
 
 /** Days an institute has to answer an erasure request, counted from the moment it is recorded. */
 export const ERASURE_RESPONSE_DAYS = 90;

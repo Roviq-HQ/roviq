@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { complianceExportFileName } from '../export-file-name';
+import { complianceExportFileName } from '../export-file-name.ts';
 
 describe('complianceExportFileName', () => {
   it('should join the institute code, report type and year label', () => {

@@ -38,7 +38,7 @@ import type {
   UpsertExamMarkData,
   UpsertReportCardInstanceData,
   UpsertTopicAssessmentData,
-} from './types';
+} from './types.ts';
 
 /**
  * Persistence for the examination aggregate (grade schemes, terms, exams,

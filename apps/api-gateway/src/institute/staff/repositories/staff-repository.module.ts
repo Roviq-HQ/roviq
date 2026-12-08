@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { StaffDrizzleRepository } from './staff.drizzle-repository';
-import { StaffRepository } from './staff.repository';
-import { StaffQualificationDrizzleRepository } from './staff-qualification.drizzle-repository';
-import { StaffQualificationRepository } from './staff-qualification.repository';
+import { StaffDrizzleRepository } from './staff.drizzle-repository.ts';
+import { StaffRepository } from './staff.repository.ts';
+import { StaffQualificationDrizzleRepository } from './staff-qualification.drizzle-repository.ts';
+import { StaffQualificationRepository } from './staff-qualification.repository.ts';
 
 @Module({
   providers: [

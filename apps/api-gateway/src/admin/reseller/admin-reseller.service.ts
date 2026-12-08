@@ -13,26 +13,26 @@ import { ROVIQ_DIRECT_RESELLER_ID } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { AuthEventService } from '../../auth/auth-event.service';
-import { IdentityService } from '../../auth/identity.service';
-import { invalidateImpersonationSessions } from '../../auth/impersonation-session-cache';
+import type { Redis } from 'ioredis';
+import { AuthEventService } from '../../auth/auth-event.service.ts';
+import { IdentityService } from '../../auth/identity.service.ts';
+import { invalidateImpersonationSessions } from '../../auth/impersonation-session-cache.ts';
 import {
   blockResellerAccess,
   clearResellerAccess,
   requireResellerMemberRole,
-} from '../../auth/reseller-access-cache';
-import { decodeCreatedAtCursor } from '../../common/pagination/relay-pagination.model';
-import type { AdminCreateResellerInput } from './dto/admin-create-reseller.input';
-import type { AdminListResellersFilterInput } from './dto/admin-list-resellers-filter.input';
-import type { AdminUpdateResellerInput } from './dto/admin-update-reseller.input';
-import { AdminResellerRepository } from './repositories/admin-reseller.repository';
+} from '../../auth/reseller-access-cache.ts';
+import { decodeCreatedAtCursor } from '../../common/pagination/relay-pagination.model.ts';
+import type { AdminCreateResellerInput } from './dto/admin-create-reseller.input.ts';
+import type { AdminListResellersFilterInput } from './dto/admin-list-resellers-filter.input.ts';
+import type { AdminUpdateResellerInput } from './dto/admin-update-reseller.input.ts';
+import { AdminResellerRepository } from './repositories/admin-reseller.repository.ts';
 import type {
   MemberRoleMove,
   ResellerCounts,
   ResellerPatch,
   ResellerRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 /** Minimum days a reseller must be suspended before deletion */
 const GRACE_PERIOD_DAYS = 30;

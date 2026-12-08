@@ -10,8 +10,8 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessException, DefaultRoles, ErrorCode, type SignedInUser } from '@roviq/common-types';
 import { getRequestContext } from '@roviq/request-context';
-import type { UpdateMyProfileInput } from './dto/update-my-profile.input';
-import { ProfileRepository } from './repositories/profile.repository';
+import type { UpdateMyProfileInput } from './dto/update-my-profile.input.ts';
+import { ProfileRepository } from './repositories/profile.repository.ts';
 
 @Injectable()
 export class ProfileService {

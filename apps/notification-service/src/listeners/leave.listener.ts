@@ -2,12 +2,12 @@ import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { JetStreamContext } from '@roviq/nats-jetstream';
 import { type LeaveDecidedEvent, NOTIFICATION_SUBJECTS } from '@roviq/notifications';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
 import {
   instituteAudience,
   RecipientResolver,
   sourceOf,
-} from '../services/recipient-resolver.service';
+} from '../services/recipient-resolver.service.ts';
 
 /**
  * `NOTIFICATION.leave.decided`: tells the applicant (a membership id) and, when the applicant

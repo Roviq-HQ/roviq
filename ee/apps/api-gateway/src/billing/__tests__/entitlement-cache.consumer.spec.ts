@@ -5,7 +5,7 @@ import { createMock } from '@roviq/testing';
 import type { Redis, RedisKey } from 'ioredis';
 import { EMPTY } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EntitlementCacheConsumer } from '../entitlement-cache.consumer';
+import { EntitlementCacheConsumer } from '../entitlement-cache.consumer.ts';
 
 type RedisDel = (...keys: (RedisKey | RedisKey[])[]) => Promise<number>;
 

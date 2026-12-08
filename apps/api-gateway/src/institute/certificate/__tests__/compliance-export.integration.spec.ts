@@ -33,13 +33,13 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 import {
   COMPLIANCE_EXPORT_EXECUTION_TIMEOUT_MS,
   COMPLIANCE_EXPORT_STALE_AFTER_MS,
-} from '../workflows/compliance-export.types';
+} from '../workflows/compliance-export.types.ts';
 
 const ORIGIN = 'test:compliance-export';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -97,7 +97,7 @@ describe('Compliance exports (integration)', () => {
     httpServer: () => result.httpServer,
     foreignIds: () => [instituteB, yearB],
     callerTokens: () => [instituteAToken],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const gql = <T>(query: string, variables: Record<string, unknown>, token: string) =>

@@ -3,8 +3,11 @@ import { Args, ID, Mutation, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { ProfilePhotoService } from '../../files/profile-photo.service';
-import { type PersonKind, ProfilePhotoTargetRepository } from './profile-photo-target.repository';
+import { ProfilePhotoService } from '../../files/profile-photo.service.ts';
+import {
+  type PersonKind,
+  ProfilePhotoTargetRepository,
+} from './profile-photo-target.repository.ts';
 
 const NOT_FOUND = {
   student: ErrorCode.STUDENT_NOT_FOUND,

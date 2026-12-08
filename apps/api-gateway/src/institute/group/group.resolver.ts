@@ -2,17 +2,17 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver, Subscription } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import GraphQLJSON from 'graphql-type-json';
-import { pubSub } from '../../common/pubsub';
-import { CreateGroupInput, GroupFilterInput, UpdateGroupInput } from './dto/create-group.input';
-import { GroupService } from './group.service';
-import { isOwnGroupResolution } from './group-subscription-filter';
+import { GraphQLJSON } from 'graphql-type-json';
+import { pubSub } from '../../common/pubsub.ts';
+import { CreateGroupInput, GroupFilterInput, UpdateGroupInput } from './dto/create-group.input.ts';
+import { GroupService } from './group.service.ts';
+import { isOwnGroupResolution } from './group-subscription-filter.ts';
 import {
   GroupMemberModel,
   GroupModel,
   GroupResolutionUpdate,
   RulePreviewResult,
-} from './models/group.model';
+} from './models/group.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => GroupModel)

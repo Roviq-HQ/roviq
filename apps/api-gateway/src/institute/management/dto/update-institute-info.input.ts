@@ -2,7 +2,7 @@ import { Field, InputType, Int } from '@nestjs/graphql';
 import type { InstituteAddress, InstituteContact } from '@roviq/database';
 import { I18nTextScalar } from '@roviq/nestjs-graphql';
 import { IsInt, IsObject, IsOptional, IsString, Length } from 'class-validator';
-import { InstituteAddressInput, InstituteContactInput } from './create-institute.input';
+import { InstituteAddressInput, InstituteContactInput } from './create-institute.input.ts';
 
 @InputType({
   description:

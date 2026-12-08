@@ -1,5 +1,5 @@
-import { ChannelAdapterError } from '../adapters/channel-adapter';
-import type { SmsSend } from './sms-template';
+import { ChannelAdapterError } from '../adapters/channel-adapter.ts';
+import type { SmsSend } from './sms-template.ts';
 
 export const SMS_HTTP_PROVIDER = 'sms_http';
 

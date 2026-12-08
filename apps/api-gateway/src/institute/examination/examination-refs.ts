@@ -1,6 +1,6 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import type { ExaminationRepository } from './repositories/examination.repository';
-import type { ExamRefKind, ExamRefs } from './repositories/types';
+import type { ExaminationRepository } from './repositories/examination.repository.ts';
+import type { ExamRefKind, ExamRefs } from './repositories/types.ts';
 
 const REFUSAL: Record<ExamRefKind, [code: ErrorCode, message: string]> = {
   year: [ErrorCode.ACADEMIC_YEAR_NOT_FOUND, 'Academic year not found'],

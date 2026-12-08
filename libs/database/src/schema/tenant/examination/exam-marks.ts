@@ -9,11 +9,11 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { memberships } from '../memberships';
-import { examSchedules } from './exam-schedules';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { memberships } from '../memberships.ts';
+import { examSchedules } from './exam-schedules.ts';
 
 /**
  * A student's marks for one {@link examSchedules} row (one component of one

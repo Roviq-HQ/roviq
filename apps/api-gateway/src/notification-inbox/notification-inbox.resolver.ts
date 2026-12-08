@@ -3,14 +3,14 @@ import { Args, ID, Int, Mutation, Query, Resolver, Subscription } from '@nestjs/
 import { CurrentUser, GqlAuthGuard } from '@roviq/auth-backend';
 import { type AuthUser, DevicePlatform } from '@roviq/common-types';
 import { pubSub } from '@roviq/pubsub';
-import { NotificationConnection, NotificationModel } from './models/notification.model';
-import { type NotificationFeedEvent, notificationFeedTopic } from './notification-feed';
+import { NotificationConnection, NotificationModel } from './models/notification.model.ts';
+import { type NotificationFeedEvent, notificationFeedTopic } from './notification-feed.ts';
 import {
   type NotificationConnectionResult,
   NotificationInboxService,
-} from './notification-inbox.service';
-import { ownFeedIterator } from './own-feed-iterator';
-import type { NotificationRecord } from './repositories/notification-inbox.repository';
+} from './notification-inbox.service.ts';
+import { ownFeedIterator } from './own-feed-iterator.ts';
+import type { NotificationRecord } from './repositories/notification-inbox.repository.ts';
 
 /** Every scope's own inbox: no scope guard, the token alone decides whose rows these are. */
 @UseGuards(GqlAuthGuard)

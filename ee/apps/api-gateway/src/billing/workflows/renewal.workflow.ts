@@ -5,7 +5,7 @@
  * 2. Cancel past_due subscriptions that exceeded 7-day grace period
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { BillingActivities } from './billing.activities';
+import type { BillingActivities } from './billing.activities.ts';
 
 const { processRenewals, cancelGracePeriodExpired } = proxyActivities<BillingActivities>({
   startToCloseTimeout: '10 minutes',

@@ -5,7 +5,7 @@ import type {
   StaffQualificationPatch,
   StaffQualificationRow,
   StaffQualificationWriteRow,
-} from './staff-qualification.types';
+} from './staff-qualification.types.ts';
 
 export abstract class StaffQualificationRepository {
   /** Ordered by type, then degree name. */

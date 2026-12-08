@@ -15,8 +15,8 @@ import {
   cbseCandidates,
   fetchCbseCandidates,
   subjectCodeCells,
-} from './cbse-candidates';
-import type { ComplianceExportOutput } from './types';
+} from './cbse-candidates.ts';
+import type { ComplianceExportOutput } from './types.ts';
 
 export const LOC_HEADERS = [
   'Registration Number',

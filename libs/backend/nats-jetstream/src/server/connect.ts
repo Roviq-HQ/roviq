@@ -1,8 +1,8 @@
 import type { INestApplication, INestMicroservice } from '@nestjs/common';
 import { type MicroserviceOptions, NestMicroservice } from '@nestjs/microservices';
-import type { JetStreamServerOptions } from '../interfaces/jetstream.options';
-import { JetStreamServer } from './jetstream.server';
-import { RethrowRpcExceptionFilter } from './rethrow-rpc-exception.filter';
+import type { JetStreamServerOptions } from '../interfaces/jetstream.options.ts';
+import { JetStreamServer } from './jetstream.server.ts';
+import { RethrowRpcExceptionFilter } from './rethrow-rpc-exception.filter.ts';
 
 /**
  * The one way an app connects the JetStream transport. `inheritAppConfig` stays off: HTTP guards,

@@ -9,9 +9,9 @@ import { enableGracefulShutdown } from '@roviq/telemetry';
 import { Runtime } from '@temporalio/worker';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
-import { AppModule } from './app/app.module';
-import { applyTrustProxy } from './common/http/trust-proxy';
-import { CorrelationIdMiddleware } from './common/middleware/correlation-id.middleware';
+import { AppModule } from './app/app.module.ts';
+import { applyTrustProxy } from './common/http/trust-proxy.ts';
+import { CorrelationIdMiddleware } from './common/middleware/correlation-id.middleware.ts';
 
 async function bootstrap() {
   // enableGracefulShutdown owns SIGTERM/SIGINT and stops the workers in onModuleDestroy; Temporal's

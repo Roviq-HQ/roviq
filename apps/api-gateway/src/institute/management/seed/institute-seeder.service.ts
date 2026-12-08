@@ -7,9 +7,9 @@ import {
   DEPARTMENT_STANDARDS,
   LIBRARY_SECTIONS,
   LIBRARY_STANDARD,
-} from './board-templates';
-import { InstituteSeederRepository } from './repositories/institute-seeder.repository';
-import type { StandardSeed } from './repositories/types';
+} from './board-templates.ts';
+import { InstituteSeederRepository } from './repositories/institute-seeder.repository.ts';
+import type { StandardSeed } from './repositories/types.ts';
 
 @Injectable()
 export class InstituteSeederService {

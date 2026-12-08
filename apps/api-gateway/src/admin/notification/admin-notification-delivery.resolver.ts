@@ -11,12 +11,12 @@ import type { AuthUser } from '@roviq/common-types';
 import {
   AdminNotificationDeliveryService,
   type NotificationDeliveryConnectionResult,
-} from './admin-notification-delivery.service';
+} from './admin-notification-delivery.service.ts';
 import {
   NotificationDeliveryConnection,
   NotificationDeliveryFilterInput,
   NotificationDeliveryModel,
-} from './models/notification-delivery.model';
+} from './models/notification-delivery.model.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver(() => NotificationDeliveryModel)

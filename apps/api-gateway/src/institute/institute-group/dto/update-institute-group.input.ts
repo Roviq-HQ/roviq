@@ -5,7 +5,7 @@ import { IsEnum, IsInt, IsObject, IsOptional, IsString } from 'class-validator';
 import {
   InstituteAddressInput,
   InstituteContactInput,
-} from '../../management/dto/create-institute.input';
+} from '../../management/dto/create-institute.input.ts';
 
 @InputType({
   description:

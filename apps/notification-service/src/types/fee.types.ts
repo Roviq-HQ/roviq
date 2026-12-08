@@ -1,20 +1,20 @@
 import { MessageTemplateCategory, type NotificationChannel } from '@roviq/common-types';
-import { buttonPathOf, nameList } from '../delivery/whatsapp/template-variables';
+import { buttonPathOf, nameList } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
   OPEN_ROVIQ,
   renderTemplate,
   type WhatsAppTemplate,
-} from '../delivery/whatsapp/whatsapp-template';
-import type { TypeTemplates } from '../delivery/whatsapp/whatsapp-templates';
-import { formatCalendarDate } from './calendar-date';
-import { guardianAlertFlow } from './flow';
+} from '../delivery/whatsapp/whatsapp-template.ts';
+import type { TypeTemplates } from '../delivery/whatsapp/whatsapp-templates.ts';
+import { formatCalendarDate } from './calendar-date.ts';
+import { guardianAlertFlow } from './flow.ts';
 import {
   type Locale,
   localized,
   type OutsideCopy,
   type RegularNotificationType,
-} from './notification-type';
+} from './notification-type.ts';
 
 export interface FeeOverdueParams {
   /** Student membership id. */

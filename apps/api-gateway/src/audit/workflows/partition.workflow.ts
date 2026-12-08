@@ -14,7 +14,7 @@
  * On failure after exhaustion, Temporal surfaces the error for alerting.
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { PartitionActivities } from './partition.activities';
+import type { PartitionActivities } from './partition.activities.ts';
 
 const { createNextMonthPartition, enforceRetention, verifyPartitionHealth } =
   proxyActivities<PartitionActivities>({

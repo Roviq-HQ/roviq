@@ -7,9 +7,9 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, eq, sql } from 'drizzle-orm';
-import { DeliveryReceiptRepository } from './delivery-receipt.repository';
-import { arrivalOf } from './flow-arrival-of';
-import type { ProviderReceipt, ReceiptResult } from './types';
+import { DeliveryReceiptRepository } from './delivery-receipt.repository.ts';
+import { arrivalOf } from './flow-arrival-of.ts';
+import type { ProviderReceipt, ReceiptResult } from './types.ts';
 
 const ORIGIN = 'repository:delivery-receipt';
 

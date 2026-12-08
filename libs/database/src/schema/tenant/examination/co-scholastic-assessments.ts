@@ -1,11 +1,11 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { memberships } from '../memberships';
-import { coScholasticAreas } from './co-scholastic-areas';
-import { examTerms } from './exam-terms';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { memberships } from '../memberships.ts';
+import { coScholasticAreas } from './co-scholastic-areas.ts';
+import { examTerms } from './exam-terms.ts';
 
 /**
  * A student's grade for one {@link coScholasticAreas} domain in one term.

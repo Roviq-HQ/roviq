@@ -1,5 +1,5 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import type { AdmissionClassResult } from './repositories/types';
+import type { AdmissionClassResult } from './repositories/types.ts';
 
 type AdmissionClassFailure = Exclude<AdmissionClassResult, { kind: 'ok' }>;
 

@@ -9,8 +9,8 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository';
-import { TimetableRepository } from './repositories/timetable.repository';
+import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository.ts';
+import { TimetableRepository } from './repositories/timetable.repository.ts';
 import type {
   ListTimetablesQuery,
   PaginatedTimetables,
@@ -18,9 +18,9 @@ import type {
   TimetableRecord,
   TimetableSectionRecord,
   TimetableStatisticsRow,
-} from './repositories/types';
-import { TimetableGenerationService } from './timetable-generation.service';
-import { assertTimetableRefs } from './timetable-refs';
+} from './repositories/types.ts';
+import { TimetableGenerationService } from './timetable-generation.service.ts';
+import { assertTimetableRefs } from './timetable-refs.ts';
 
 /** Service-layer input for creating a timetable + generating its grid. */
 export interface CreateTimetableServiceInput {

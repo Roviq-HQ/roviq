@@ -8,14 +8,14 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import { pubSub } from '../../common/pubsub';
-import { AdmissionService } from './admission.service';
-import { AdmissionQueryService } from './admission-query.service';
-import { CreateEnquiryInput } from './dto/create-enquiry.input';
-import { EnquiryFilterInput } from './dto/enquiry-filter.input';
-import { UpdateEnquiryInput } from './dto/update-enquiry.input';
-import { ApplicationModel } from './models/application.model';
-import { EnquiryConnection, EnquiryModel } from './models/enquiry.model';
+import { pubSub } from '../../common/pubsub.ts';
+import { AdmissionService } from './admission.service.ts';
+import { AdmissionQueryService } from './admission-query.service.ts';
+import { CreateEnquiryInput } from './dto/create-enquiry.input.ts';
+import { EnquiryFilterInput } from './dto/enquiry-filter.input.ts';
+import { UpdateEnquiryInput } from './dto/update-enquiry.input.ts';
+import { ApplicationModel } from './models/application.model.ts';
+import { EnquiryConnection, EnquiryModel } from './models/enquiry.model.ts';
 
 interface EnquiryCreatedPayload {
   enquiryCreated: { enquiryId: string; tenantId: string; isDuplicate: boolean };

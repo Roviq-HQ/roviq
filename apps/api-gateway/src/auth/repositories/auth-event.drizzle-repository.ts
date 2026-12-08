@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { authEvents, DRIZZLE_DB, type DrizzleDB, mkAdminCtx, withAdmin } from '@roviq/database';
-import { AuthEventRepository } from './auth-event.repository';
-import type { NewAuthEventRecord } from './types';
+import { AuthEventRepository } from './auth-event.repository.ts';
+import type { NewAuthEventRecord } from './types.ts';
 
 @Injectable()
 export class AuthEventDrizzleRepository extends AuthEventRepository {

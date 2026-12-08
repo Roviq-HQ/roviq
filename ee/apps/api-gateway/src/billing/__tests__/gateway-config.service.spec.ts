@@ -4,8 +4,8 @@ import { CryptoService } from '@roviq/ee-payments';
 import { requestContext } from '@roviq/request-context';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { GatewayConfigRepository } from '../repositories/gateway-config.repository';
-import { GatewayConfigService } from '../reseller/gateway-config.service';
+import { GatewayConfigRepository } from '../repositories/gateway-config.repository.ts';
+import { GatewayConfigService } from '../reseller/gateway-config.service.ts';
 
 const CTX: import('@roviq/request-context').RequestContext = {
   userId: 'user-1',

@@ -12,7 +12,7 @@ import {
   Matches,
   Min,
 } from 'class-validator';
-import { StreamInput } from '../models/section.model';
+import { StreamInput } from '../models/section.model.ts';
 
 @InputType({ description: 'Fields required to create a new class section under a standard.' })
 export class CreateSectionInput {

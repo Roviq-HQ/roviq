@@ -2,7 +2,7 @@ import { ErrorCode } from '@roviq/common-types';
 import { BillingInterval } from '@roviq/ee-billing-types';
 import { requestContext } from '@roviq/request-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlanService } from '../reseller/plan.service';
+import { PlanService } from '../reseller/plan.service.ts';
 
 const TEST_CTX: import('@roviq/request-context').RequestContext = {
   userId: 'test-user-1',

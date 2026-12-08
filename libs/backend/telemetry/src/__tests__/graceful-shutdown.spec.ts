@@ -10,7 +10,7 @@ import {
   shutdownGracefully,
   TELEMETRY_FLUSH_TIMEOUT_MS,
   trackLifecycleHooks,
-} from '../graceful-shutdown';
+} from '../graceful-shutdown.ts';
 
 function fakeDeps(owners: HookOwner[] = []) {
   const calls: string[] = [];

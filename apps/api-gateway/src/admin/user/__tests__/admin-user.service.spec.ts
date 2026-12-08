@@ -1,10 +1,10 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { FileService } from '../../../files/file.service';
-import { AdminUserService } from '../admin-user.service';
-import { AdminUserRepository } from '../repositories/admin-user.repository';
-import type { AdminUserRecord } from '../repositories/types';
+import type { FileService } from '../../../files/file.service.ts';
+import { AdminUserService } from '../admin-user.service.ts';
+import { AdminUserRepository } from '../repositories/admin-user.repository.ts';
+import type { AdminUserRecord } from '../repositories/types.ts';
 
 function buildUser(overrides: Partial<AdminUserRecord> = {}): AdminUserRecord {
   return {

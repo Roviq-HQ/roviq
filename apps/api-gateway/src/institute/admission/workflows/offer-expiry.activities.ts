@@ -1,4 +1,4 @@
-import type { OfferExpiry, OfferExpirySummary } from '../offer-expiry';
+import type { OfferExpiry, OfferExpirySummary } from '../offer-expiry.ts';
 
 export function createOfferExpiryActivities(offerExpiry: OfferExpiry) {
   return {

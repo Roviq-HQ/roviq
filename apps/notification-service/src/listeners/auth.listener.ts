@@ -4,10 +4,10 @@ import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import type { AuthSecurityEventType } from '@roviq/common-types';
 import { JetStreamContext } from '@roviq/nats-jetstream';
 import { type AuthSecurityEvent, NOTIFICATION_SUBJECTS } from '@roviq/notifications';
-import type { Audience } from '../repositories/types';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
-import { PLATFORM_AUDIENCE, sourceOf } from '../services/recipient-resolver.service';
-import type { RegularTypeKey } from '../types/registry';
+import type { Audience } from '../repositories/types.ts';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
+import { PLATFORM_AUDIENCE, sourceOf } from '../services/recipient-resolver.service.ts';
+import type { RegularTypeKey } from '../types/registry.ts';
 
 type AlertEventType = Exclude<AuthSecurityEventType, 'EMAIL_VERIFICATION' | 'IMPERSONATION_OTP'>;
 

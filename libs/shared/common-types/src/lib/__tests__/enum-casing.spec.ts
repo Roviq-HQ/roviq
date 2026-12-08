@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as enums from '../enums';
+import * as enums from '../enums/index.ts';
 
 const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
 

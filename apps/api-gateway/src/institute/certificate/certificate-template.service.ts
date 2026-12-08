@@ -14,14 +14,14 @@ import {
   RoleStatus,
 } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
-import { CertificateRepository } from './repositories/certificate.repository';
+import { CertificateRepository } from './repositories/certificate.repository.ts';
 import type {
   CertificateRoleRow,
   CertificateTemplateRow,
   CertificateTemplateSummaryRow,
   CertificateTemplateWrite,
   TemplateWriteResult,
-} from './repositories/certificate.types';
+} from './repositories/certificate.types.ts';
 
 /** A template as the editor reads it: each approval step with its role's name. */
 export interface CertificateTemplateDetails

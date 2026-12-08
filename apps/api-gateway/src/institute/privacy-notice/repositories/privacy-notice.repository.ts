@@ -3,7 +3,7 @@ import type {
   ActivePrivacyNoticeRecord,
   PrivacyNoticeText,
   PrivacyNoticeVersionRecord,
-} from './types';
+} from './types.ts';
 
 export abstract class PrivacyNoticeRepository {
   abstract findActive(ctx: InstituteContext): Promise<ActivePrivacyNoticeRecord | null>;

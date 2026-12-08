@@ -10,15 +10,15 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { lockPersonMemberships } from '../../auth/membership-lifecycle';
+import { lockPersonMemberships } from '../../auth/membership-lifecycle.ts';
 import {
   ERASERS,
   type ErasureStep,
   type ErasureSubject,
   guardianWhoAsked,
   otherRoleHere,
-} from './erasers';
-import { EMPTY_REPORT, withOutcome, withUnticked } from './erasure-report';
+} from './erasers.ts';
+import { EMPTY_REPORT, withOutcome, withUnticked } from './erasure-report.ts';
 
 const ORIGIN = 'workflow:data-erasure';
 

@@ -10,11 +10,11 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { IdentityRepository } from './repositories/identity.repository';
-import type { InstituteRoleChange } from './repositories/types';
-import type { RoleChangeRefusal, StaffRole } from './role-assignment';
-import { recordTokenVersion } from './token-version-cache';
+import type { Redis } from 'ioredis';
+import { IdentityRepository } from './repositories/identity.repository.ts';
+import type { InstituteRoleChange } from './repositories/types.ts';
+import type { RoleChangeRefusal, StaffRole } from './role-assignment.ts';
+import { recordTokenVersion } from './token-version-cache.ts';
 
 export interface CreateUserInput {
   /** Email address (placeholder allowed for system-created users without one). */

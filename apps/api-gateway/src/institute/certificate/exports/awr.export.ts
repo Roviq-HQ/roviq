@@ -23,9 +23,9 @@ import {
   genderLabel,
   resolveI18n,
   socialCategoryLabel,
-} from './export-helpers';
-import { academicYearOf } from './staff-for-year';
-import type { ComplianceExportOutput } from './types';
+} from './export-helpers.ts';
+import { academicYearOf } from './staff-for-year.ts';
+import type { ComplianceExportOutput } from './types.ts';
 
 export const AWR_HEADERS = [
   'S.No.',

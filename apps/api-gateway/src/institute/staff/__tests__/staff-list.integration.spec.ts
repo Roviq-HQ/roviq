@@ -27,7 +27,7 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 // Guard fires pre-DB — fake IDs are acceptable for negative scope tests.
 const FAKE = {

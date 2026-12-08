@@ -4,13 +4,13 @@ import { HealthIndicatorService } from '@nestjs/terminus';
 import type { DrizzleDB } from '@roviq/database';
 import { FakeStorageClient, type StorageBucket, type StorageClient } from '@roviq/storage';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NatsHealthIndicator } from '../nats.health';
-import { PostgresHealthIndicator } from '../postgres.health';
-import { PROBE_TIMEOUT_MS, runProbe } from '../probe';
-import { RedisHealthIndicator } from '../redis.health';
-import { StorageHealthIndicator } from '../storage.health';
+import { NatsHealthIndicator } from '../nats.health.ts';
+import { PostgresHealthIndicator } from '../postgres.health.ts';
+import { PROBE_TIMEOUT_MS, runProbe } from '../probe.ts';
+import { RedisHealthIndicator } from '../redis.health.ts';
+import { StorageHealthIndicator } from '../storage.health.ts';
 
 const healthIndicatorService = new HealthIndicatorService();
 

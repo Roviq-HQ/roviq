@@ -9,7 +9,7 @@ import {
 } from '@opentelemetry/api';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { JetStreamMetrics } from '../jetstream-metrics';
+import { JetStreamMetrics } from '../jetstream-metrics.ts';
 
 interface FakeConsumer {
   name: string;

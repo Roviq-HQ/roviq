@@ -23,10 +23,10 @@ import {
   studentProfiles,
   subjects,
   subjectTopics,
-} from '../..';
-import type { DrizzleDB } from '../../providers';
-import { SEED_IDS } from '../ids';
-import { pickPopulatedSection } from './populated-section';
+} from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { SEED_IDS } from '../ids.ts';
+import { pickPopulatedSection } from './populated-section.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 

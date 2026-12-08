@@ -8,7 +8,7 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { sql } from 'drizzle-orm';
-import type { TcVerificationRow } from './tc-verification.model';
+import type { TcVerificationRow } from './tc-verification.model.ts';
 
 interface VerifyTcRow extends Record<string, unknown> {
   serial_number: string;

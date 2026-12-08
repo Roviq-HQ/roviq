@@ -27,11 +27,11 @@ import {
 import { eq } from 'drizzle-orm';
 import type { ExecutionResult } from 'graphql';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { ResellerInstituteService } from '../reseller-institute.service';
+import { AppModule } from '../../../app/app.module.ts';
+import { ResellerInstituteService } from '../reseller-institute.service.ts';
 
 // The copy of graphql the gateway's schema was built with; an import here gets another one.
-const { parse, subscribe }: typeof import('graphql') = createRequire(__filename)('graphql');
+const { parse, subscribe }: typeof import('graphql') = createRequire(import.meta.url)('graphql');
 
 const ORIGIN = 'test:reseller-institute-subscriptions';
 

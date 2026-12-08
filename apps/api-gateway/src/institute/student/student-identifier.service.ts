@@ -15,14 +15,14 @@ import {
   validateIdentifier,
 } from '@roviq/common-types';
 import { IDENTITY_KEY_VERSION, type IdentityBinding, IdentityCryptoService } from '@roviq/crypto';
-import type { SetStudentIdentifierInput } from './dto/set-student-identifier.input';
-import type { StudentIdentifierModel } from './models/student-identifier.model';
+import type { SetStudentIdentifierInput } from './dto/set-student-identifier.input.ts';
+import type { StudentIdentifierModel } from './models/student-identifier.model.ts';
 import {
   type IdentifierStudent,
   type StoredIdentifierValue,
   type StudentIdentifierRecord,
   StudentIdentifierRepository,
-} from './repositories/student-identifier.repository';
+} from './repositories/student-identifier.repository.ts';
 
 type IdentifierField = 'identifiers' | 'aadhaar' | 'pan';
 

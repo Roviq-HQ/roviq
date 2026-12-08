@@ -1,5 +1,5 @@
-import type { CertificateStatus } from '../enums/admission';
-import { defineStateMachine } from '../state-machine';
+import type { CertificateStatus } from '../enums/admission.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 // A certificate from a template with no approval chain starts as DRAFT, one with a chain as
 // PENDING_APPROVAL and stays there until its last step approves. A rejection cancels it.

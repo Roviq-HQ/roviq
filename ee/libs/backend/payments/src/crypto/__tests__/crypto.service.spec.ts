@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CryptoService } from '../crypto.service';
+import { CryptoService } from '../crypto.service.ts';
 
 const TEST_KEY = randomBytes(32).toString('hex');
 

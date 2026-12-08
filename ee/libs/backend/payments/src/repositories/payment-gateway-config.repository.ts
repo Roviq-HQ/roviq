@@ -1,4 +1,4 @@
-import type { PaymentGatewayConfigRecord } from './types';
+import type { PaymentGatewayConfigRecord } from './types.ts';
 
 export abstract class PaymentGatewayConfigRepository {
   abstract findByInstituteId(instituteId: string): Promise<PaymentGatewayConfigRecord>;

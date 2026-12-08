@@ -3,11 +3,11 @@ import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { HolidayType } from '@roviq/common-types';
-import { CreateHolidayInput } from './dto/create-holiday.input';
-import { UpdateHolidayInput } from './dto/update-holiday.input';
-import { HolidayService } from './holiday.service';
-import { HolidayModel } from './models/holiday.model';
-import type { HolidayRecord } from './repositories/types';
+import { CreateHolidayInput } from './dto/create-holiday.input.ts';
+import { UpdateHolidayInput } from './dto/update-holiday.input.ts';
+import { HolidayService } from './holiday.service.ts';
+import { HolidayModel } from './models/holiday.model.ts';
+import type { HolidayRecord } from './repositories/types.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => HolidayModel)

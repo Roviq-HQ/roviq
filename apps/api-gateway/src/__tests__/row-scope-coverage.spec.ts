@@ -19,15 +19,19 @@ import { leavesLive, reportCardInstancesLive, sectionsLive } from '@roviq/databa
 import type { SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
-import { sectionInScope } from '../institute/attendance/repositories/attendance-scope';
-import { erasureRequestInScope } from '../institute/data-erasure/repositories/erasure-scope';
-import { reportCardInstanceInScope } from '../institute/examination/repositories/report-card-scope';
-import { guardianLinkedReadPredicate } from '../institute/guardian/guardian-read-predicate';
-import { leaveInScope, mayApplyFor } from '../institute/leave/repositories/leave-scope';
-import { studentReadPredicate } from '../institute/student/student-read-predicate';
-import { ROW_SCOPE_COVERAGE, ROW_SCOPE_UNDECLARED, type RowScopeHow } from './row-scope-coverage';
+import { sectionInScope } from '../institute/attendance/repositories/attendance-scope.ts';
+import { erasureRequestInScope } from '../institute/data-erasure/repositories/erasure-scope.ts';
+import { reportCardInstanceInScope } from '../institute/examination/repositories/report-card-scope.ts';
+import { guardianLinkedReadPredicate } from '../institute/guardian/guardian-read-predicate.ts';
+import { leaveInScope, mayApplyFor } from '../institute/leave/repositories/leave-scope.ts';
+import { studentReadPredicate } from '../institute/student/student-read-predicate.ts';
+import {
+  ROW_SCOPE_COVERAGE,
+  ROW_SCOPE_UNDECLARED,
+  type RowScopeHow,
+} from './row-scope-coverage.ts';
 
-const ROOT = join(__dirname, '../../../..');
+const ROOT = join(import.meta.dirname, '../../../..');
 const RESOLVER_ROOTS = ['apps/api-gateway/src', 'ee/apps/api-gateway/src'];
 /** Platform and reseller resolvers: an institute role is stopped by the scope guard. */
 const OTHER_SCOPE_DIRS = ['admin', 'reseller'];

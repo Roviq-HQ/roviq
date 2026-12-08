@@ -2,13 +2,13 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { AcademicYearService } from './academic-year.service';
-import { CreateAcademicYearInput } from './dto/create-academic-year.input';
-import { SetRolloverSectionMapInput } from './dto/set-rollover-section-map.input';
-import { UpdateAcademicYearInput } from './dto/update-academic-year.input';
-import { AcademicYearModel } from './models/academic-year.model';
-import { AcademicYearRolloverPreview } from './models/academic-year-rollover-preview.model';
-import type { AcademicYearRecord } from './repositories/types';
+import { AcademicYearService } from './academic-year.service.ts';
+import { CreateAcademicYearInput } from './dto/create-academic-year.input.ts';
+import { SetRolloverSectionMapInput } from './dto/set-rollover-section-map.input.ts';
+import { UpdateAcademicYearInput } from './dto/update-academic-year.input.ts';
+import { AcademicYearModel } from './models/academic-year.model.ts';
+import { AcademicYearRolloverPreview } from './models/academic-year-rollover-preview.model.ts';
+import type { AcademicYearRecord } from './repositories/types.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => AcademicYearModel)

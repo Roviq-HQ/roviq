@@ -21,12 +21,12 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { admissionReadPredicate } from '../../institute/admission/admission-read-predicate';
-import { leaveInScope } from '../../institute/leave/repositories/leave-scope';
-import { studentReadPredicate } from '../../institute/student/student-read-predicate';
-import { markFilesReady } from '../file-attachment';
-import { FileRepository } from './file.repository';
-import { fileLiveColumns } from './file-columns';
+import { admissionReadPredicate } from '../../institute/admission/admission-read-predicate.ts';
+import { leaveInScope } from '../../institute/leave/repositories/leave-scope.ts';
+import { studentReadPredicate } from '../../institute/student/student-read-predicate.ts';
+import { markFilesReady } from '../file-attachment.ts';
+import { FileRepository } from './file.repository.ts';
+import { fileLiveColumns } from './file-columns.ts';
 import type {
   CreateFileData,
   FileApplicationDocumentOwner,
@@ -35,7 +35,7 @@ import type {
   FileRecord,
   ProcessedImageData,
   StorageUsageRecord,
-} from './types';
+} from './types.ts';
 
 const writeReturning = {
   id: files.id,

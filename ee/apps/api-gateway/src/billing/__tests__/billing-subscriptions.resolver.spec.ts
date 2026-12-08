@@ -1,7 +1,7 @@
 import type { InstituteContext, PlatformContext, ResellerContext } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it } from 'vitest';
-import { isOwnInstituteEvent, isOwnResellerEvent } from '../billing-subscriptions.resolver';
+import { isOwnInstituteEvent, isOwnResellerEvent } from '../billing-subscriptions.resolver.ts';
 
 const TENANT_A = '019d0000-0000-7000-8000-00000000000a';
 const TENANT_B = '019d0000-0000-7000-8000-00000000000b';

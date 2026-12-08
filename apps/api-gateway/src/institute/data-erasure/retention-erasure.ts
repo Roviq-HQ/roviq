@@ -1,6 +1,6 @@
 import type { LoggerService } from '@nestjs/common';
-import type { FileSweeper } from '../../files/file-sweeper';
-import type { RetentionErasureRepository } from './retention-erasure.repository';
+import type { FileSweeper } from '../../files/file-sweeper.ts';
+import type { RetentionErasureRepository } from './retention-erasure.repository.ts';
 
 /** Rows per transaction; a longer list waits for the next batch, so a saved setting never waits long. */
 export const RETENTION_BATCH_SIZE = 100;

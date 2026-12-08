@@ -3,7 +3,7 @@ import { NoAudit } from '@roviq/audit';
 import { PaymentMethod } from '@roviq/ee-billing-types';
 import { PaymentGatewayFactory } from '@roviq/ee-payments';
 import type { Request, Response } from 'express';
-import { PaymentService } from '../reseller/payment.service';
+import { PaymentService } from '../reseller/payment.service.ts';
 
 interface RawBodyRequest extends Request {
   rawBody?: Buffer;

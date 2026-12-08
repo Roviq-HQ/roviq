@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { OpenObserveClient, OpenObserveUnavailableError } from '../openobserve.client';
+import { OpenObserveClient, OpenObserveUnavailableError } from '../openobserve.client.ts';
 import {
   areServiceNames,
   clampInt,
@@ -11,7 +11,7 @@ import {
   type MetricEndpoint,
   metricRange,
   tracesSql,
-} from './observability-query';
+} from './observability-query.ts';
 
 export interface SearchInput {
   services?: string[] | null;

@@ -17,8 +17,8 @@ import {
 import { metrics } from '@opentelemetry/api';
 import { DEFAULT_DLQ_STREAM, DLQ_READER_CONSUMER, type DlqMessage } from '@roviq/nats-jetstream';
 import type pg from 'pg';
-import { DLQ_DB_POOL } from './dlq-db.provider';
-import { DLQ_NATS_CONNECTION } from './dlq-nats.provider';
+import { DLQ_DB_POOL } from './dlq-db.provider.ts';
+import { DLQ_NATS_CONNECTION } from './dlq-nats.provider.ts';
 
 /** Defer redelivery 5s on a transient persist failure. */
 const NAK_DELAY_MS = 5000;

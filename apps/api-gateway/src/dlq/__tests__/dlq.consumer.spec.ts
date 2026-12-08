@@ -2,7 +2,7 @@ import type { NatsConnection } from '@nats-io/nats-core';
 import { createMock } from '@roviq/testing';
 import type pg from 'pg';
 import { describe, expect, it, vi } from 'vitest';
-import { DlqConsumer, toDlqRow } from '../dlq.consumer';
+import { DlqConsumer, toDlqRow } from '../dlq.consumer.ts';
 
 const { consumerGet } = vi.hoisted(() => ({ consumerGet: vi.fn() }));
 

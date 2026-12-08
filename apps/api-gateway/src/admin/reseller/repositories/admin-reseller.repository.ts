@@ -14,7 +14,7 @@ import type {
   ResellerTierChangeRules,
   ResellerUnsuspendResult,
   ResellerUpdateResult,
-} from './types';
+} from './types.ts';
 
 /**
  * Platform-scope reseller management; every query runs as `roviq_admin`. The lifecycle

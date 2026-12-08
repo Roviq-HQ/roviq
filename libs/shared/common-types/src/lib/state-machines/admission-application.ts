@@ -1,5 +1,5 @@
-import { AdmissionApplicationStatus } from '../enums/admission';
-import { defineStateMachine } from '../state-machine';
+import { AdmissionApplicationStatus } from '../enums/admission.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 export const ADMISSION_APPLICATION_STATE_MACHINE = defineStateMachine<AdmissionApplicationStatus>(
   'AdmissionApplication',

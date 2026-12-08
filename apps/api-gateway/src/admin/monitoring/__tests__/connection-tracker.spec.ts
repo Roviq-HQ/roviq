@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { createMock } from '@roviq/testing';
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
-import { ConnectionTracker, InFlightRequestMiddleware } from '../connections/connection-tracker';
+import { ConnectionTracker, InFlightRequestMiddleware } from '../connections/connection-tracker.ts';
 
 describe('ConnectionTracker', () => {
   it('should count websocket opens and closes without going negative', () => {

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   ConsentReadRepository,
   GuardianConsentState,
-} from '../../repositories/consent-read.repository';
-import { type ConsentQuery, GuardianConsentGate } from '../consent-gate';
+} from '../../repositories/consent-read.repository.ts';
+import { type ConsentQuery, GuardianConsentGate } from '../consent-gate.ts';
 
 const query = (overrides: Partial<ConsentQuery> = {}): ConsentQuery => ({
   recipientUserId: 'user-guardian-1',

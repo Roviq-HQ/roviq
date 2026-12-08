@@ -10,10 +10,10 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, desc, eq, inArray, isNotNull, or } from 'drizzle-orm';
-import { arrivalOf } from './flow-arrival-of';
-import { MessagingInboundRepository } from './messaging-inbound.repository';
-import { sameNumberSenderIds } from './same-number-senders';
-import type { InboundPerson, ReceiptInput, ReceiptResult, WrittenDelivery } from './types';
+import { arrivalOf } from './flow-arrival-of.ts';
+import { MessagingInboundRepository } from './messaging-inbound.repository.ts';
+import { sameNumberSenderIds } from './same-number-senders.ts';
+import type { InboundPerson, ReceiptInput, ReceiptResult, WrittenDelivery } from './types.ts';
 
 const ORIGIN = 'repository:messaging-inbound';
 

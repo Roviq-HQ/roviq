@@ -1,5 +1,5 @@
-import { defineFlow, step } from './flow';
-import { type Locale, localized, type RegularNotificationType } from './notification-type';
+import { defineFlow, step } from './flow.ts';
+import { type Locale, localized, type RegularNotificationType } from './notification-type.ts';
 
 export interface ResellerDeletedParams {
   resellerId: string;

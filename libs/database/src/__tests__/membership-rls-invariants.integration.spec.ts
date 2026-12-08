@@ -18,7 +18,7 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createMembership, TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers';
+import { createMembership, TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const SEED = {
   RESELLER_DIRECT: '00000000-0000-7000-a000-000000000011',

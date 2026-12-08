@@ -13,8 +13,8 @@ import {
 import { getRequestContext } from '@roviq/request-context';
 import DataLoader from 'dataloader';
 import { and, eq, inArray } from 'drizzle-orm';
-import { fileLiveColumns } from './repositories/file-columns';
-import type { FileRecord } from './repositories/types';
+import { fileLiveColumns } from './repositories/file-columns.ts';
+import type { FileRecord } from './repositories/types.ts';
 
 /**
  * Loads READY files by id for field resolvers, one query per request. It runs as the caller's

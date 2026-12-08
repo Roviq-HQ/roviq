@@ -27,8 +27,8 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
-import { markFilesReady } from '../../../files/file-attachment';
-import { CertificateRepository } from './certificate.repository';
+import { markFilesReady } from '../../../files/file-attachment.ts';
+import { CertificateRepository } from './certificate.repository.ts';
 import type {
   CancelCertificateData,
   CertificateDetailsRow,
@@ -43,8 +43,8 @@ import type {
   MarkCertificateIssuedData,
   RecordCertificateDecisionData,
   TemplateWriteResult,
-} from './certificate.types';
-import { attendanceDays } from './student-academic-record';
+} from './certificate.types.ts';
+import { attendanceDays } from './student-academic-record.ts';
 
 const TEMPLATE_COLUMNS = {
   id: certificateTemplatesLive.id,

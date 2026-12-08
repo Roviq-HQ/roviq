@@ -1,11 +1,11 @@
 import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import type { MessagingSenderRecord } from '../../../repositories/types';
-import { WhatsAppCloud } from '../../whatsapp/whatsapp-cloud';
-import type { WhatsAppCloudClient } from '../../whatsapp/whatsapp-cloud.client';
-import type { TemplateSend } from '../../whatsapp/whatsapp-template';
-import { ChannelAdapterError, type ChannelMessage } from '../channel-adapter';
-import { WhatsAppCloudAdapter } from '../whatsapp-cloud.adapter';
+import type { MessagingSenderRecord } from '../../../repositories/types.ts';
+import type { WhatsAppCloudClient } from '../../whatsapp/whatsapp-cloud.client.ts';
+import { WhatsAppCloud } from '../../whatsapp/whatsapp-cloud.ts';
+import type { TemplateSend } from '../../whatsapp/whatsapp-template.ts';
+import { ChannelAdapterError, type ChannelMessage } from '../channel-adapter.ts';
+import { WhatsAppCloudAdapter } from '../whatsapp-cloud.adapter.ts';
 
 const TOKEN = 'fake-access-token-1';
 

@@ -47,8 +47,8 @@ import {
 import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app/app.module';
-import { foreignIdRequests } from './foreign-id-requests';
+import { AppModule } from '../app/app.module.ts';
+import { foreignIdRequests } from './foreign-id-requests.ts';
 
 async function cleanupBillingForTenant(
   db: IntegrationAppResult['db'],
@@ -120,7 +120,7 @@ describe('Billing Integration', () => {
   const sameAsMissing = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => invoicesOfOthers,
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   beforeAll(async () => {

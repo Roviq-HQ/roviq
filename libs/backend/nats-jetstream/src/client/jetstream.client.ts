@@ -6,8 +6,8 @@ import type { NatsOptions, ReadPacket } from '@nestjs/microservices';
 import { ClientNats } from '@nestjs/microservices';
 import { requestContext } from '@roviq/request-context';
 import { Observable, ReplaySubject } from 'rxjs';
-import { RESILIENT_NATS_OPTIONS } from '../connection-options';
-import { natsServerOptions } from '../nats-url';
+import { RESILIENT_NATS_OPTIONS } from '../connection-options.ts';
+import { natsServerOptions } from '../nats-url.ts';
 
 /**
  * NestJS custom transport client that publishes events via JetStream

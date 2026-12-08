@@ -1,6 +1,6 @@
 import type { AdmissionApplicationStatus, EnquiryStatus } from '@roviq/common-types';
 import type { admissionApplications, enquiries } from '@roviq/database';
-import type { toApplicationModel, toEnquiryModel } from '../admission-records';
+import type { toApplicationModel, toEnquiryModel } from '../admission-records.ts';
 
 export type EnquiryRecord = ReturnType<typeof toEnquiryModel>;
 export type ApplicationRecord = ReturnType<typeof toApplicationModel>;

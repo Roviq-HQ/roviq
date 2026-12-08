@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eligibleComplianceReportTypes } from './export-eligibility';
+import { eligibleComplianceReportTypes } from './export-eligibility.ts';
 
 const NONE = { boards: [], state: null, identifierTypes: [] };
 

@@ -5,8 +5,8 @@ import { eq } from 'drizzle-orm';
 import {
   type AcademicTreeRows,
   readAcademicTreeRows,
-} from '../../../institute/management/academic-tree';
-import { ResellerAcademicRepository } from './reseller-academic.repository';
+} from '../../../institute/management/academic-tree.ts';
+import { ResellerAcademicRepository } from './reseller-academic.repository.ts';
 
 @Injectable()
 export class ResellerAcademicDrizzleRepository extends ResellerAcademicRepository {

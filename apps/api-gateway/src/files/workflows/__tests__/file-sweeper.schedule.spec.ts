@@ -12,7 +12,7 @@ import {
   ensureFileSweeperSchedule,
   FILE_MAINTENANCE_TASK_QUEUE,
   FILE_SWEEPER_SCHEDULE_ID,
-} from '../file-sweeper.schedule';
+} from '../file-sweeper.schedule.ts';
 
 const CURRENT_SPEC = {
   spec: { intervals: [{ every: '1 hour' }] },

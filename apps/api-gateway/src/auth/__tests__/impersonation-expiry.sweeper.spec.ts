@@ -1,7 +1,7 @@
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ImpersonationService } from '../impersonation.service';
-import { ImpersonationExpirySweeper } from '../impersonation-expiry.sweeper';
+import { ImpersonationService } from '../impersonation.service.ts';
+import { ImpersonationExpirySweeper } from '../impersonation-expiry.sweeper.ts';
 
 describe('ImpersonationExpirySweeper', () => {
   let service: ImpersonationService;

@@ -8,13 +8,13 @@ import {
   type NotificationModule,
   type NotificationTypeKey,
 } from '@roviq/common-types';
-import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
+import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model.ts';
 import type {
   NotificationDeliveryLogEntry,
   NotificationDeliveryLogFilterInput,
-} from './models/notification-delivery-log.model';
-import { NotificationDeliveryRepository } from './repositories/notification-delivery.repository';
-import type { DeliveryLogEntryRecord, DeliveryLogQuery } from './repositories/types';
+} from './models/notification-delivery-log.model.ts';
+import { NotificationDeliveryRepository } from './repositories/notification-delivery.repository.ts';
+import type { DeliveryLogEntryRecord, DeliveryLogQuery } from './repositories/types.ts';
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;

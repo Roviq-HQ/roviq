@@ -46,7 +46,7 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 interface Actor extends TestTeacher {
   token: string;

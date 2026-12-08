@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findForeignScope } from '../foreign-scope-finder';
+import { findForeignScope } from '../foreign-scope-finder.ts';
 
 const OWN = '019b0000-0000-7000-8000-0000000000aa';
 const OTHER = '019b0000-0000-7000-8000-0000000000bb';

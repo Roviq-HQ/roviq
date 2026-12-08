@@ -2,11 +2,11 @@ import { GuardianRelationship } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { vi } from 'vitest';
-import type { IdentityService } from '../../../auth/identity.service';
-import type { SignInDetailsService } from '../../sign-in-details/sign-in-details.service';
-import { GuardianService } from '../guardian.service';
-import { GuardianRepository } from '../repositories/guardian.repository';
-import type { StudentGuardianLinkRow } from '../repositories/types';
+import type { IdentityService } from '../../../auth/identity.service.ts';
+import type { SignInDetailsService } from '../../sign-in-details/sign-in-details.service.ts';
+import { GuardianService } from '../guardian.service.ts';
+import { GuardianRepository } from '../repositories/guardian.repository.ts';
+import type { StudentGuardianLinkRow } from '../repositories/types.ts';
 
 export function linkRow(overrides: Partial<StudentGuardianLinkRow>): StudentGuardianLinkRow {
   return {

@@ -9,13 +9,13 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { AcademicTreeModel } from '../../institute/management/models/academic-tree.model';
-import { InstituteModel } from '../../institute/management/models/institute.model';
-import { InstituteConnection } from '../../institute/management/models/institute-connection.model';
-import { InstituteStatisticsModel } from '../../institute/management/models/institute-statistics.model';
-import { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input';
-import { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input';
-import { ResellerInstituteService } from './reseller-institute.service';
+import { AcademicTreeModel } from '../../institute/management/models/academic-tree.model.ts';
+import { InstituteModel } from '../../institute/management/models/institute.model.ts';
+import { InstituteConnection } from '../../institute/management/models/institute-connection.model.ts';
+import { InstituteStatisticsModel } from '../../institute/management/models/institute-statistics.model.ts';
+import { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input.ts';
+import { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input.ts';
+import { ResellerInstituteService } from './reseller-institute.service.ts';
 
 // SECURITY: every id argument must pass through a *ByReseller lookup before any write (ROV-290).
 @UseGuards(GqlAuthGuard, ResellerScopeGuard, AbilityGuard)

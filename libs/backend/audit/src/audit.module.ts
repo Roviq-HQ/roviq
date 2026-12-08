@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { AuditEmitter } from './audit-emitter';
+import { AuditEmitter } from './audit-emitter.ts';
 
 /**
  * Provides AuditEmitter for service-level audit event emission.

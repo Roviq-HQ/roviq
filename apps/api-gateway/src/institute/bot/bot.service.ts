@@ -4,11 +4,11 @@ import { hash } from '@node-rs/argon2';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import type { CreateBotInput } from './dto/create-bot.input';
-import type { UpdateBotInput } from './dto/update-bot.input';
-import type { CreateBotResponse } from './models/create-bot-response.model';
-import { BotProfileRepository } from './repositories/bot-profile.repository';
-import type { BotProfileRecord } from './repositories/types';
+import type { CreateBotInput } from './dto/create-bot.input.ts';
+import type { UpdateBotInput } from './dto/update-bot.input.ts';
+import type { CreateBotResponse } from './models/create-bot-response.model.ts';
+import { BotProfileRepository } from './repositories/bot-profile.repository.ts';
+import type { BotProfileRecord } from './repositories/types.ts';
 
 /** API key prefix for bot service accounts */
 const BOT_KEY_PREFIX = 'skbot_';

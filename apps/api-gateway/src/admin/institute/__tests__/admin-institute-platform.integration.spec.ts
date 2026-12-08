@@ -18,10 +18,10 @@ import {
   type TestReseller,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
-import { AttendanceRepository } from '../../../institute/attendance/repositories/attendance.repository';
-import { InstituteSetupService } from '../../../institute/management/seed/institute-setup.service';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { AttendanceRepository } from '../../../institute/attendance/repositories/attendance.repository.ts';
+import { InstituteSetupService } from '../../../institute/management/seed/institute-setup.service.ts';
 
 const TREE = `query ($id: ID!) {
   adminGetInstituteAcademicTree(instituteId: $id) {

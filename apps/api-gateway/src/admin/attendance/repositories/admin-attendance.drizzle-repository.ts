@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DRIZZLE_DB, type DrizzleDB, mkAdminCtx, withAdmin } from '@roviq/database';
 import { sql } from 'drizzle-orm';
-import { AdminAttendanceRepository } from './admin-attendance.repository';
-import type { AdminAttendanceSummaryRow } from './types';
+import { AdminAttendanceRepository } from './admin-attendance.repository.ts';
+import type { AdminAttendanceSummaryRow } from './types.ts';
 
 @Injectable()
 export class AdminAttendanceDrizzleRepository extends AdminAttendanceRepository {

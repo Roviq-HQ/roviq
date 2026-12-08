@@ -1,4 +1,4 @@
-import type { AbilitiesRecord } from './types';
+import type { AbilitiesRecord } from './types.ts';
 
 export abstract class MembershipAbilityRepository {
   abstract findAbilities(membershipId: string, tenantId: string): Promise<AbilitiesRecord | null>;

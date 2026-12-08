@@ -11,11 +11,11 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { impersonationSessions } from '../auth/impersonation-sessions';
-import { users } from '../auth/users';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
-import { resellers } from '../reseller/resellers';
-import { institutes } from '../tenant/institutes';
+import { impersonationSessions } from '../auth/impersonation-sessions.ts';
+import { users } from '../auth/users.ts';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
+import { resellers } from '../reseller/resellers.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /** Immutable append-only audit trail — no update/delete columns */
 export const auditLogs = pgTable(

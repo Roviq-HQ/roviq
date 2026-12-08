@@ -8,16 +8,16 @@ import { createMock } from '@roviq/testing';
 import { NativeConnection } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { AuditPartitionWorkerService } from '../audit/workflows/partition.worker';
-import type { IdentityService } from '../auth/identity.service';
-import { FileSweeperWorkerService } from '../files/workflows/file-sweeper.worker';
-import { StudentAdmissionWorkerService } from '../institute/admission/workflows/student-admission.worker';
-import { ComplianceExportWorkerService } from '../institute/certificate/workflows/compliance-export.worker';
-import { TCIssuanceWorkerService } from '../institute/certificate/workflows/tc-issuance.worker';
-import { DataErasureWorkerService } from '../institute/data-erasure/workflows/data-erasure.worker';
-import type { InstituteSetupService } from '../institute/management/seed/institute-setup.service';
-import { InstituteSetupWorkerService } from '../institute/setup/institute-setup.worker';
-import { BulkStudentImportWorkerService } from '../institute/student/workflows/bulk-student-import.worker';
+import { AuditPartitionWorkerService } from '../audit/workflows/partition.worker.ts';
+import type { IdentityService } from '../auth/identity.service.ts';
+import { FileSweeperWorkerService } from '../files/workflows/file-sweeper.worker.ts';
+import { StudentAdmissionWorkerService } from '../institute/admission/workflows/student-admission.worker.ts';
+import { ComplianceExportWorkerService } from '../institute/certificate/workflows/compliance-export.worker.ts';
+import { TCIssuanceWorkerService } from '../institute/certificate/workflows/tc-issuance.worker.ts';
+import { DataErasureWorkerService } from '../institute/data-erasure/workflows/data-erasure.worker.ts';
+import type { InstituteSetupService } from '../institute/management/seed/institute-setup.service.ts';
+import { InstituteSetupWorkerService } from '../institute/setup/institute-setup.worker.ts';
+import { BulkStudentImportWorkerService } from '../institute/student/workflows/bulk-student-import.worker.ts';
 
 const cases: Array<{
   flag: string;

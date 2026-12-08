@@ -11,7 +11,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { gatewayConfigStatus } from './enums';
+import { gatewayConfigStatus } from './enums.ts';
 
 export const gatewayConfigs = pgTable(
   'payment_gateway_configs',

@@ -6,11 +6,14 @@ import type { BillingInterval } from '@roviq/ee-billing-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from '../billing.errors';
-import { PlanRepository } from '../repositories/plan.repository';
-import { mayChangePlan } from '../repositories/plan-usage';
-import { type PlanRefusal, SubscriptionRepository } from '../repositories/subscription.repository';
-import { InvoiceService } from './invoice.service';
+import { billingError } from '../billing.errors.ts';
+import { PlanRepository } from '../repositories/plan.repository.ts';
+import { mayChangePlan } from '../repositories/plan-usage.ts';
+import {
+  type PlanRefusal,
+  SubscriptionRepository,
+} from '../repositories/subscription.repository.ts';
+import { InvoiceService } from './invoice.service.ts';
 
 // Subscription transitions are validated via SUBSCRIPTION_STATE_MACHINE
 // (`@roviq/common-types/state-machines/subscription.ts`) — single source of

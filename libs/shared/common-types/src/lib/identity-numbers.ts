@@ -1,4 +1,4 @@
-import type { UserIdentifierType } from './enums';
+import type { UserIdentifierType } from './enums/index.ts';
 
 /** Identifier types stored encrypted: only a mask leaves the server. */
 export const SENSITIVE_IDENTIFIER_TYPES = [

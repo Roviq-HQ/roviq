@@ -10,10 +10,10 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { i18nText, tenantColumns } from '../common/columns';
-import { certificateTemplateType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { i18nText, tenantColumns } from '../common/columns.ts';
+import { certificateTemplateType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /**
  * Configurable certificate templates — one per certificate type per institute.

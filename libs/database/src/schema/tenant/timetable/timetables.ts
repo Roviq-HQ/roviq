@@ -11,11 +11,11 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { timetableStatus, weekday } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { academicYears } from '../academic-years';
-import { institutes } from '../institutes';
+import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { timetableStatus, weekday } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { academicYears } from '../academic-years.ts';
+import { institutes } from '../institutes.ts';
 
 /**
  * A weekly schedule template for a set of sections, valid over a date range

@@ -19,7 +19,7 @@ import {
 } from '@roviq/database';
 import { and, asc, desc, eq, gt, inArray, isNull, lte, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { ImpersonationRepository } from './impersonation.repository';
+import { ImpersonationRepository } from './impersonation.repository.ts';
 import type {
   ExpiredImpersonationSession,
   ImpersonationActorMembership,
@@ -32,7 +32,7 @@ import type {
   ImpersonatorRoleNames,
   NewImpersonationSession,
   RankedRole,
-} from './types';
+} from './types.ts';
 
 @Injectable()
 export class ImpersonationDrizzleRepository extends ImpersonationRepository {

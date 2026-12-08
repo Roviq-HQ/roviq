@@ -1,11 +1,11 @@
 import { MessageTemplateCategory } from '@roviq/common-types';
-import type { SmsTemplate } from '../delivery/sms/sms-template';
+import type { SmsTemplate } from '../delivery/sms/sms-template.ts';
 import {
   OPEN_ROVIQ,
   renderTemplate,
   type WhatsAppTemplate,
-} from '../delivery/whatsapp/whatsapp-template';
-import type { Locale, PlatformNotificationType } from './notification-type';
+} from '../delivery/whatsapp/whatsapp-template.ts';
+import type { Locale, PlatformNotificationType } from './notification-type.ts';
 
 export interface DeliveryCanaryParams {
   /** ISO time the schedule asked for this check. */

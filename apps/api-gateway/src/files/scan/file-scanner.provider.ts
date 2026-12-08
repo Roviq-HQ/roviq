@@ -1,9 +1,9 @@
 import { Logger, type Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ClamavFileScanner } from './clamav-file-scanner';
-import { DisabledFileScanner } from './disabled-file-scanner';
-import { EicarFileScanner } from './eicar-file-scanner';
-import { FileScanner } from './file-scanner';
+import { ClamavFileScanner } from './clamav-file-scanner.ts';
+import { DisabledFileScanner } from './disabled-file-scanner.ts';
+import { EicarFileScanner } from './eicar-file-scanner.ts';
+import { FileScanner } from './file-scanner.ts';
 
 export const FILE_SCANNER_VALUES = [
   // Real scanning through a clamd daemon (CLAMAV_HOST, CLAMAV_PORT)

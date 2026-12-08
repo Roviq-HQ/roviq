@@ -1,14 +1,14 @@
-import type { DrizzleDB } from '../../providers';
-import { mkAdminCtx, withAdmin } from '../../tenant-db';
-import { seedAdmissionSequences } from '../admission-sequences';
-import { seedDemo } from '../demo';
-import { SEED_ADMISSION_NUMBER_CONFIG, SEED_ADMISSIONS } from '../fixtures';
-import { SEED_IDS } from '../ids';
-import { seedE2eGuardians } from './guardians';
-import { seedE2eImpersonationSessions } from './impersonation';
-import { seedE2eSecondReseller } from './second-reseller';
-import { seedE2eStaff } from './staff';
-import { seedE2eStudents } from './students';
+import type { DrizzleDB } from '../../providers.ts';
+import { mkAdminCtx, withAdmin } from '../../tenant-db.ts';
+import { seedAdmissionSequences } from '../admission-sequences.ts';
+import { seedDemo } from '../demo/index.ts';
+import { SEED_ADMISSION_NUMBER_CONFIG, SEED_ADMISSIONS } from '../fixtures.ts';
+import { SEED_IDS } from '../ids.ts';
+import { seedE2eGuardians } from './guardians.ts';
+import { seedE2eImpersonationSessions } from './impersonation.ts';
+import { seedE2eSecondReseller } from './second-reseller.ts';
+import { seedE2eStaff } from './staff.ts';
+import { seedE2eStudents } from './students.ts';
 
 export async function seedE2e(db: DrizzleDB): Promise<void> {
   if (process.env.NODE_ENV === 'production') {

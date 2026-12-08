@@ -13,9 +13,9 @@ import type {
   studentProfiles,
   userDocuments,
 } from '@roviq/database';
-import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
-import type { FileRecord } from '../../../files/repositories/types';
-import type { CreateGuardianProfileData } from '../../guardian/repositories/types';
+import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
+import type { CreateGuardianProfileData } from '../../guardian/repositories/types.ts';
 
 export type { SectionStrengthNorms };
 

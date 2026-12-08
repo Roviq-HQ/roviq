@@ -10,12 +10,12 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { i18nText, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { gender } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { institutes } from '../tenant/institutes';
+import { users } from '../auth/users.ts';
+import { i18nText, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns.ts';
+import { gender } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 const tsvector = customType<{ data: string }>({
   dataType() {

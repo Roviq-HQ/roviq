@@ -1,15 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { NOTIFICATION_REDIS_KEYS, REDIS_CLIENT } from '@roviq/redis';
 import { TemporalClientService } from '@roviq/temporal';
-import type Redis from 'ioredis';
-import { registryHash } from '../delivery/whatsapp/template-submission';
-import { MessagingSenderRepository } from '../repositories/messaging-sender.repository';
+import type { Redis } from 'ioredis';
+import { registryHash } from '../delivery/whatsapp/template-submission.ts';
+import { MessagingSenderRepository } from '../repositories/messaging-sender.repository.ts';
 import {
   NOTIFICATION_TASK_QUEUE,
   TEMPLATE_SYNC_REQUESTED_SIGNAL,
   TEMPLATE_SYNC_WORKFLOW_TYPE,
   templateSyncWorkflowId,
-} from '../workflows/notification-workflow.types';
+} from '../workflows/notification-workflow.types.ts';
 
 /** Starts the WhatsApp template sync of an account (ROV-333): one run per account at a time. */
 @Injectable()

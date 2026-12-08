@@ -4,7 +4,7 @@ import { connectJetStreamMicroservice, STREAMS } from '@roviq/nats-jetstream';
 import { enableGracefulShutdown } from '@roviq/telemetry';
 import { Runtime } from '@temporalio/worker';
 import { Logger } from 'nestjs-pino';
-import { AppModule } from './app/app.module';
+import { AppModule } from './app/app.module.ts';
 
 async function bootstrap() {
   // enableGracefulShutdown owns SIGTERM/SIGINT and stops the worker in onModuleDestroy; Temporal's

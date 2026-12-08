@@ -1,9 +1,9 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { assertTenantContext, CurrentUser } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
-import { ClassTeacherLoaders } from './class-teacher.loaders';
-import { ClassTeacherModel } from './models/class-teacher.model';
-import { SectionModel } from './models/section.model';
+import { ClassTeacherLoaders } from './class-teacher.loaders.ts';
+import { ClassTeacherModel } from './models/class-teacher.model.ts';
+import { SectionModel } from './models/section.model.ts';
 
 // Field-only: the parent was already read through SectionResolver's guards.
 @Resolver(() => SectionModel)

@@ -14,10 +14,10 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { loadMembers } from '../../privacy/repositories/person-names';
-import { ErasurePolicyRepository } from './erasure-policy.repository';
-import { coversEveryRequest } from './erasure-scope';
-import type { ErasurePolicyRecord, ErasurePolicySaveResult } from './types';
+import { loadMembers } from '../../privacy/repositories/person-names.ts';
+import { ErasurePolicyRepository } from './erasure-policy.repository.ts';
+import { coversEveryRequest } from './erasure-scope.ts';
+import type { ErasurePolicyRecord, ErasurePolicySaveResult } from './types.ts';
 
 async function read(tx: DrizzleDB, tenantId: string): Promise<ErasurePolicy | null> {
   const [config] = await tx

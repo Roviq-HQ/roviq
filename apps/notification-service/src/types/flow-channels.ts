@@ -3,7 +3,7 @@
  * file: the sandbox bundle must not pull in `@roviq/common-types` (it imports NestJS).
  */
 import type { NotificationChannel } from '@roviq/common-types';
-import type { FlowStep, NotificationFlow, SendStep } from './flow';
+import type { FlowStep, NotificationFlow, SendStep } from './flow.ts';
 
 /** Channels that cost money per message; a flow sends them to one recipient at a time. */
 export const PAID_CHANNELS: ReadonlySet<NotificationChannel> = new Set(['WHATSAPP', 'SMS']);

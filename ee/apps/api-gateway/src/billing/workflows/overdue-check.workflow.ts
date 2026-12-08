@@ -4,7 +4,7 @@
  * Marks sent invoices past their due date as overdue.
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { BillingActivities } from './billing.activities';
+import type { BillingActivities } from './billing.activities.ts';
 
 const { markOverdueInvoices } = proxyActivities<BillingActivities>({
   startToCloseTimeout: '5 minutes',

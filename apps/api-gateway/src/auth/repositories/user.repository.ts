@@ -1,5 +1,5 @@
 import type { FormHelpMode, SignedInUser } from '@roviq/common-types';
-import type { OwnAccountName, UserRecord } from './types';
+import type { OwnAccountName, UserRecord } from './types.ts';
 
 export abstract class UserRepository {
   // Methods that take the signed-in user run as that person: the database gives them the

@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { boolean, date, foreignKey, index, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core';
-import { i18nText, tenantColumns } from '../common/columns';
-import { holidayType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from './institutes';
+import { i18nText, tenantColumns } from '../common/columns.ts';
+import { holidayType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from './institutes.ts';
 
 /**
  * Institute-published holidays and breaks.

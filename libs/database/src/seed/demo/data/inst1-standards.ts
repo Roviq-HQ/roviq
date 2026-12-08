@@ -1,5 +1,5 @@
 // libs/database/src/seed/demo/data/inst1-standards.ts
-import type { StandardDef } from './types';
+import type { StandardDef } from './types.ts';
 
 // ─── NEP Standards for Institute 1 (Nursery through Class 12) ────────
 export const INST1_STANDARDS: StandardDef[] = [

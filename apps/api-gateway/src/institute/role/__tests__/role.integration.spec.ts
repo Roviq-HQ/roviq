@@ -27,8 +27,8 @@ import {
 } from '@roviq/testing/integration';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const UPDATE_MUTATION = /* GraphQL */ `
   mutation UpdateRolePrimaryNav($input: UpdateRolePrimaryNavInput!) {
@@ -77,7 +77,7 @@ describe('InstituteRoleResolver (integration)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [tenantB],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   beforeAll(async () => {

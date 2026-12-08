@@ -11,21 +11,21 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { TemporalClientService } from '@roviq/temporal';
-import { FileService } from '../../files/file.service';
-import { complianceExportFileName } from './export-file-name';
-import { ExportReportRepository } from './repositories/export-report.repository';
+import { FileService } from '../../files/file.service.ts';
+import { complianceExportFileName } from './export-file-name.ts';
+import { ExportReportRepository } from './repositories/export-report.repository.ts';
 import type {
   ExportAcademicYearRecord,
   ExportReportCtx,
   ExportReportRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 import {
   COMPLIANCE_EXPORT_EXECUTION_TIMEOUT_MS,
   COMPLIANCE_EXPORT_STALE_AFTER_MS,
   COMPLIANCE_EXPORT_TASK_QUEUE,
   COMPLIANCE_EXPORT_WORKFLOW_TYPE,
   type ComplianceExportInput,
-} from './workflows/compliance-export.types';
+} from './workflows/compliance-export.types.ts';
 
 /** How many past exports a history list shows. */
 export const EXPORT_HISTORY_LIMIT = 50;

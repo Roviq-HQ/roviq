@@ -18,12 +18,12 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey } from '../common/columns';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { guardianProfiles } from './guardian-profiles';
-import { privacyNotices } from './privacy-notices';
-import { studentProfiles } from './student-profiles';
+import { sameTenantForeignKey } from '../common/columns.ts';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { guardianProfiles } from './guardian-profiles.ts';
+import { privacyNotices } from './privacy-notices.ts';
+import { studentProfiles } from './student-profiles.ts';
 
 const PURPOSES = sql.raw(CONSENT_PURPOSE_VALUES.map((v) => `'${v}'`).join(', '));
 const VERIFICATION_METHODS = sql.raw(

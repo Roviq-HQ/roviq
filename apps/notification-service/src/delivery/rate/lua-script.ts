@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 
 /** A Lua script run by its SHA, loaded on the first NOSCRIPT answer. Atomic on the server. */
 export class LuaScript {

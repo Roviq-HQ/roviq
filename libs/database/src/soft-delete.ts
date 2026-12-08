@@ -2,7 +2,7 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { getRequestContext } from '@roviq/request-context';
 import { eq, isNull, type SQL, sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
-import type { DrizzleDB } from './providers';
+import type { DrizzleDB } from './providers.ts';
 
 // Drizzle's PgTable generic doesn't expose column accessors — there is no typed way
 // to write a generic utility that operates on "any table with id/deletedAt/deletedBy".

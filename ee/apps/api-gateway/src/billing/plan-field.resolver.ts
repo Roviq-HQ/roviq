@@ -2,11 +2,11 @@ import { Int, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
 import DataLoader from 'dataloader';
-import { SubscriptionPlanModel } from './models/subscription-plan.model';
+import { SubscriptionPlanModel } from './models/subscription-plan.model.ts';
 import {
   type PlanSubscriberCounts,
   SubscriptionRepository,
-} from './repositories/subscription.repository';
+} from './repositories/subscription.repository.ts';
 
 interface CountKey {
   resellerId: string;

@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { InstituteDrizzleRepository } from './institute.drizzle-repository';
-import { InstituteRepository } from './institute.repository';
-import { InstituteDetailsDrizzleRepository } from './institute-details.drizzle-repository';
-import { InstituteDetailsRepository } from './institute-details.repository';
-import { OwnInstituteDrizzleRepository } from './own-institute.drizzle-repository';
-import { OwnInstituteRepository } from './own-institute.repository';
+import { InstituteDrizzleRepository } from './institute.drizzle-repository.ts';
+import { InstituteRepository } from './institute.repository.ts';
+import { InstituteDetailsDrizzleRepository } from './institute-details.drizzle-repository.ts';
+import { InstituteDetailsRepository } from './institute-details.repository.ts';
+import { OwnInstituteDrizzleRepository } from './own-institute.drizzle-repository.ts';
+import { OwnInstituteRepository } from './own-institute.repository.ts';
 
 @Module({
   providers: [

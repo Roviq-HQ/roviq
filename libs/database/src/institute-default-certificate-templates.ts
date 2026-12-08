@@ -1,8 +1,8 @@
 import type { CertificateTemplateField, CertificateTemplateType } from '@roviq/common-types';
 import { eq } from 'drizzle-orm';
-import type { DrizzleDB } from './providers';
-import { certificateTemplates } from './schema/admission/certificate-templates';
-import { certificateTemplatesLive } from './schema/live-views';
+import type { DrizzleDB } from './providers.ts';
+import { certificateTemplates } from './schema/admission/certificate-templates.ts';
+import { certificateTemplatesLive } from './schema/live-views.ts';
 
 interface DefaultCertificateTemplate {
   type: CertificateTemplateType;

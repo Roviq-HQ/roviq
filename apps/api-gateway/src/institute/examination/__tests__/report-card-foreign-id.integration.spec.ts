@@ -17,14 +17,14 @@ import {
 } from '@roviq/testing/integration';
 import { Connection } from '@temporalio/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 import {
   type ExamFixture,
   examSnapshot,
   fixtureIds,
   setUpExamFixture,
-} from './examination-foreign-id.fixture';
+} from './examination-foreign-id.fixture.ts';
 
 const unique = (label: string) => ({ en: `${label} ${randomUUID().slice(0, 8)}` });
 
@@ -67,7 +67,7 @@ describe('report cards: another institute id (ROV-293)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, b],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   const storage = new FakeStorageClient();
 

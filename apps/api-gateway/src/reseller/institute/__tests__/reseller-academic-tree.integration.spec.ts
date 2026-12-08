@@ -30,9 +30,9 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { InstituteSetupService } from '../../../institute/management/seed/institute-setup.service';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { InstituteSetupService } from '../../../institute/management/seed/institute-setup.service.ts';
 
 const ORIGIN = 'test:reseller-academic-tree';
 const TREE = /* GraphQL */ `
@@ -78,7 +78,7 @@ describe('the academic structure of a reseller’s institute (ROV-192)', () => {
   const request = foreignIdRequests({
     httpServer: () => app.httpServer,
     foreignIds: () => [other, foreign, platformOwned],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

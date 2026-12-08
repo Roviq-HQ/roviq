@@ -29,8 +29,8 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const ORIGIN = 'test:subject-catalog';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -101,7 +101,7 @@ describe('subject catalog (integration)', () => {
     httpServer: () => app.httpServer,
     foreignIds: () => [b, standardOfB],
     callerTokens: () => [tokenA],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

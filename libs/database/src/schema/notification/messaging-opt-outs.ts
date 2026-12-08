@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { check, index, pgPolicy, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { notificationChannel } from '../common/enums';
-import { roviqAdmin } from '../common/rls-policies';
-import { messagingSenders } from './messaging-senders';
+import { notificationChannel } from '../common/enums.ts';
+import { roviqAdmin } from '../common/rls-policies.ts';
+import { messagingSenders } from './messaging-senders.ts';
 
 /**
  * A person asked a sender to stop, or to start again. Append-only and platform role only: no

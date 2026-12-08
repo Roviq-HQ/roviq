@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AdmissionApplicationStatus, EnquiryStatus } from './enums/admission';
+import { AdmissionApplicationStatus, EnquiryStatus } from './enums/admission.ts';
 
 /**
  * Bounds of the two retention periods an institute may set. The lower bounds are the

@@ -3,22 +3,22 @@ import type { NotificationChannel } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { TemporalClientService } from '@roviq/temporal';
-import { ChannelSender, toPushData } from '../delivery/channel-sender';
-import { type ChannelSettings, resolveChannelSettings } from '../delivery/channel-settings';
-import { nextDigestRunOrDefault } from '../delivery/digest-schedule';
-import { smsDraftForSecret } from '../delivery/sms/sms-templates';
-import { NotificationConfigReadRepository } from '../repositories/notification-config-read.repository';
-import { NotificationWriteRepository } from '../repositories/notification-write.repository';
-import { RecipientReadRepository } from '../repositories/recipient-read.repository';
-import type { Audience, Recipient } from '../repositories/types';
-import { composeInApp, composeSecret } from '../types/compose';
-import { appOnlyFlow, channelsOf } from '../types/flow';
+import { ChannelSender, toPushData } from '../delivery/channel-sender.ts';
+import { type ChannelSettings, resolveChannelSettings } from '../delivery/channel-settings.ts';
+import { nextDigestRunOrDefault } from '../delivery/digest-schedule.ts';
+import { smsDraftForSecret } from '../delivery/sms/sms-templates.ts';
+import { NotificationConfigReadRepository } from '../repositories/notification-config-read.repository.ts';
+import { NotificationWriteRepository } from '../repositories/notification-write.repository.ts';
+import { RecipientReadRepository } from '../repositories/recipient-read.repository.ts';
+import type { Audience, Recipient } from '../repositories/types.ts';
+import { composeInApp, composeSecret } from '../types/compose.ts';
+import { appOnlyFlow, channelsOf } from '../types/flow.ts';
 import {
   REGULAR_TYPES,
   type RegularPayload,
   SECRET_TYPES,
   type SecretPayload,
-} from '../types/registry';
+} from '../types/registry.ts';
 import {
   DIGEST_ITEM_SIGNAL,
   DIGEST_WORKFLOW_TYPE,
@@ -31,7 +31,7 @@ import {
   flowWorkflowId,
   NOTIFICATION_TASK_QUEUE,
   type RecipientsRef,
-} from '../workflows/notification-workflow.types';
+} from '../workflows/notification-workflow.types.ts';
 
 interface DigestSchedule {
   tenantId: string;

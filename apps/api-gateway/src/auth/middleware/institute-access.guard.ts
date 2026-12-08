@@ -5,14 +5,14 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { DRIZZLE_DB, type DrizzleDB, institutesLive, mkAdminCtx, withAdmin } from '@roviq/database';
 import { REDIS_CLIENT } from '@roviq/redis';
 import { eq } from 'drizzle-orm';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import {
   INSTITUTE_ACCESS,
   INSTITUTE_ACCESS_CACHE_TTL_SECONDS,
   instituteAccessKeys,
   instituteAccessOf,
-} from '../institute-access-cache';
-import { readRequestTokenClaims } from './request-token-claims';
+} from '../institute-access-cache.ts';
+import { readRequestTokenClaims } from './request-token-claims.ts';
 
 /**
  * Rejects institute-scope tokens whose institute is not ACTIVE (pending activation, inactive,

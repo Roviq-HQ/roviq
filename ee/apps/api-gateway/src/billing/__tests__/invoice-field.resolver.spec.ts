@@ -1,9 +1,9 @@
 import { CryptoService } from '@roviq/ee-payments';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { InvoiceFieldResolver } from '../invoice-field.resolver';
-import type { InvoiceModel } from '../models/invoice.model';
-import { GatewayConfigRepository } from '../repositories/gateway-config.repository';
+import { InvoiceFieldResolver } from '../invoice-field.resolver.ts';
+import type { InvoiceModel } from '../models/invoice.model.ts';
+import { GatewayConfigRepository } from '../repositories/gateway-config.repository.ts';
 
 const RESELLER_ID = 'reseller-1';
 

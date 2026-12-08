@@ -18,8 +18,8 @@ import {
 import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { eq } from 'drizzle-orm';
-import type { InstituteSetupService } from '../management/seed/institute-setup.service';
-import type { InstituteSetupActivities, InstituteSetupProgress } from './institute-setup.types';
+import type { InstituteSetupService } from '../management/seed/institute-setup.service.ts';
+import type { InstituteSetupActivities, InstituteSetupProgress } from './institute-setup.types.ts';
 
 const logger = new Logger('InstituteSetupActivities');
 

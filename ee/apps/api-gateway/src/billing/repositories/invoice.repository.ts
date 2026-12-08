@@ -11,7 +11,7 @@ import {
 import { invoices, resellerInvoiceSequences, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, gte, lte, notInArray, type SQL, sql } from 'drizzle-orm';
-import { olderThanRow } from './older-than-row';
+import { olderThanRow } from './older-than-row.ts';
 
 @Injectable()
 export class InvoiceRepository {

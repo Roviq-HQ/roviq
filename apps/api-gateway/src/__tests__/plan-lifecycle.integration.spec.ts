@@ -28,9 +28,9 @@ import {
 } from '@roviq/testing/integration';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SubscriptionRepository } from '../../../../ee/apps/api-gateway/src/billing/repositories/subscription.repository';
-import { AppModule } from '../app/app.module';
-import { foreignIdRequests } from './foreign-id-requests';
+import { SubscriptionRepository } from '../../../../ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts';
+import { AppModule } from '../app/app.module.ts';
+import { foreignIdRequests } from './foreign-id-requests.ts';
 
 const ORIGIN = 'test:plan-lifecycle';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -108,7 +108,7 @@ describe('the life of a subscription plan (ROV-220)', () => {
   const request = foreignIdRequests({
     httpServer: () => app.httpServer,
     foreignIds: () => [other, otherPlanId],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DlqService } from '../dlq.service';
+import { DlqService } from '../dlq.service.ts';
 
 // `buildReplayPublish` is static + pure — the JetStreamServer envelope and
 // restored NATS headers are the contract the DLQ reader replays on, so test

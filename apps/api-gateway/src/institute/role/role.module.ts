@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { InstituteRoleRepositoryModule } from './repositories/role-repository.module';
-import { InstituteRoleResolver } from './role.resolver';
-import { InstituteRoleService } from './role.service';
+import { InstituteRoleRepositoryModule } from './repositories/role-repository.module.ts';
+import { InstituteRoleResolver } from './role.resolver.ts';
+import { InstituteRoleService } from './role.service.ts';
 
 @Module({
   imports: [InstituteRoleRepositoryModule],

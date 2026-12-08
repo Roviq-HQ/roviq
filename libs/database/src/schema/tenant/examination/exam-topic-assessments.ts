@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { competencyLevel } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { memberships } from '../memberships';
-import { examSchedules } from './exam-schedules';
-import { subjectTopics } from './subject-topics';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { competencyLevel } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { memberships } from '../memberships.ts';
+import { examSchedules } from './exam-schedules.ts';
+import { subjectTopics } from './subject-topics.ts';
 
 /**
  * A student's attainment of one {@link subjectTopics} learning outcome in one

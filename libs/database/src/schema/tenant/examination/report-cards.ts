@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { boolean, foreignKey, index, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { reportCardStatus } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { academicYears } from '../academic-years';
-import { institutes } from '../institutes';
+import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { reportCardStatus } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { academicYears } from '../academic-years.ts';
+import { institutes } from '../institutes.ts';
 
 /**
  * A report-card template/config. `examTermId` null = annual (rolls up terms).

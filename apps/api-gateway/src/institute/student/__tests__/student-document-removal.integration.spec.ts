@@ -41,8 +41,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const ORIGIN = 'test:student-document-removal';
 
@@ -245,7 +245,7 @@ describe('deleteStudentDocument (integration)', () => {
     httpServer: () => app.httpServer,
     foreignIds: () => documentsOfTenant,
     callerTokens: () => [foreignAdminToken],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const remove = (id: string, token: string) =>

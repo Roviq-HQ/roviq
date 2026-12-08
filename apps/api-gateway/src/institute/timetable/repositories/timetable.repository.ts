@@ -19,7 +19,7 @@ import type {
   UpdatePeriodData,
   UpdateTimetableData,
   UpsertEntryData,
-} from './types';
+} from './types.ts';
 
 /**
  * Persistence for the whole timetable aggregate (master, covered sections,

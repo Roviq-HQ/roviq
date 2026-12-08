@@ -1,6 +1,6 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
 import { IsEnum, IsUUID } from 'class-validator';
-import { ConsentPurpose } from './consent.enums';
+import { ConsentPurpose } from './consent.enums.ts';
 
 @InputType({
   description: 'Input for withdrawing parental consent for a specific data processing purpose',

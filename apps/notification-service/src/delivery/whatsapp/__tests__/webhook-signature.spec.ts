@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { isSignedByProvider } from '../webhook-signature';
+import { isSignedByProvider } from '../webhook-signature.ts';
 
 const SECRET = 'fake-app-secret';
 const BODY = Buffer.from('{"object":"whatsapp_business_account","entry":[]}', 'utf8');

@@ -5,7 +5,7 @@ import {
   getAllCircuitBreakers,
   getCircuitBreaker,
   removeCircuitBreaker,
-} from '../circuit-breaker';
+} from '../circuit-breaker.ts';
 
 // Reset breaker registry between tests
 beforeEach(() => {

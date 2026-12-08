@@ -6,13 +6,13 @@ import {
   type ApprovalResolvedEvent,
   NOTIFICATION_SUBJECTS,
 } from '@roviq/notifications';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
 import {
   instituteAudience,
   RecipientResolver,
   sourceOf,
-} from '../services/recipient-resolver.service';
-import type { RegularPayload } from '../types/registry';
+} from '../services/recipient-resolver.service.ts';
+import type { RegularPayload } from '../types/registry.ts';
 
 /** No producer emits approval events yet; their ids are membership ids. */
 @Controller()

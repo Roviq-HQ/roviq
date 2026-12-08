@@ -4,8 +4,8 @@ import {
   DefaultRoles,
 } from '@roviq/common-types';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { DrizzleDB } from './providers';
-import { roles } from './schema/tenant/roles';
+import type { DrizzleDB } from './providers.ts';
+import { roles } from './schema/tenant/roles.ts';
 
 /**
  * Creates the institute's default roles or refreshes their abilities from the code. The code is

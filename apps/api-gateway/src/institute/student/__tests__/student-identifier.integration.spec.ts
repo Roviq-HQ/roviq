@@ -47,9 +47,9 @@ import {
 import { asc, eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const AADHAAR = '234123412346';
@@ -104,7 +104,7 @@ describe('student identity numbers (ROV-272)', () => {
     httpServer: () => result.httpServer,
     foreignIds: () => [studentB.id],
     callerTokens: () => [adminToken],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   const send = <T>(token: string, query: string, variables?: Record<string, unknown>) =>
     request<T>({ query, variables, token });

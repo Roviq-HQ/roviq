@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OpenObserveClient, OpenObserveUnavailableError } from '../openobserve.client';
+import { OpenObserveClient, OpenObserveUnavailableError } from '../openobserve.client.ts';
 
 const CREDENTIALS = { OPENOBSERVE_USER: 'dev@roviq.local', OPENOBSERVE_PASSWORD: 'secret' };
 const BASE = { ...CREDENTIALS, OPENOBSERVE_URL: 'http://o2.test' };

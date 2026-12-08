@@ -8,8 +8,8 @@
  */
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asInstitute, asReseller, expectRefused, inRolledBackTx } from './role-helpers';
-import { TEST_POOLER_URL } from './test-helpers';
+import { asInstitute, asReseller, expectRefused, inRolledBackTx } from './role-helpers.ts';
+import { TEST_POOLER_URL } from './test-helpers.ts';
 
 const NOBODY = '00000000-0000-0000-0000-00000000dead';
 const DENIED = /permission denied/;

@@ -20,8 +20,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../app/app.module';
-import { IdentityService } from '../identity.service';
+import { AppModule } from '../../app/app.module.ts';
+import { IdentityService } from '../identity.service.ts';
 
 const ORIGIN = 'test:discard-new-user';
 

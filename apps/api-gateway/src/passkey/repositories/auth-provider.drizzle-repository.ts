@@ -11,8 +11,8 @@ import {
   withUser,
 } from '@roviq/database';
 import { and, count, desc, eq, isNull, ne } from 'drizzle-orm';
-import { AuthProviderRepository } from './auth-provider.repository';
-import type { AuthProviderRecord, CreatePasskeyData } from './types';
+import { AuthProviderRepository } from './auth-provider.repository.ts';
+import type { AuthProviderRecord, CreatePasskeyData } from './types.ts';
 
 @Injectable()
 export class AuthProviderDrizzleRepository extends AuthProviderRepository {

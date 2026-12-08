@@ -1,8 +1,8 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { UserDocumentType } from '@roviq/common-types';
 import { DateOnlyScalar, DateTimeScalar } from '@roviq/nestjs-graphql';
-import { FileRefModel } from '../../../files/models/file-ref.model';
-import type { FileRecord } from '../../../files/repositories/types';
+import { FileRefModel } from '../../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
 
 registerEnumType(UserDocumentType, {
   name: 'UserDocumentType',

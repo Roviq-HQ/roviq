@@ -1,8 +1,8 @@
 import type { ErasureRowKey } from '@roviq/common-types';
 import { ApplicationFailure } from '@temporalio/common';
-import { type DataErasureRun, ErasureExecutionOffError } from '../data-erasure-run';
-import type { ErasureRunInfo } from '../erasure.repository';
-import { type DataErasureInput, ERASURE_FAILURE } from './data-erasure.types';
+import { type DataErasureRun, ErasureExecutionOffError } from '../data-erasure-run.ts';
+import type { ErasureRunInfo } from '../erasure.repository.ts';
+import { type DataErasureInput, ERASURE_FAILURE } from './data-erasure.types.ts';
 
 /** Activities return ids and keys only: Temporal keeps them in its history. */
 export function createDataErasureActivities(run: DataErasureRun) {

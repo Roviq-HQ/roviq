@@ -10,7 +10,7 @@
  */
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers';
+import { TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const POOLER_URL = TEST_POOLER_URL;
 const SUPERUSER_URL = TEST_SUPERUSER_URL;
@@ -249,7 +249,7 @@ describe('Invariant 12: FORCE ROW LEVEL SECURITY on all tables', () => {
 
 describe('Business logic: Contact JSONB validation', () => {
   it('validates primary phone requirement', async () => {
-    const { instituteContactSchema } = await import('../schema/common/validators');
+    const { instituteContactSchema } = await import('../schema/common/validators.ts');
 
     // No primary phone — should fail
     const noPrimary = instituteContactSchema.safeParse({
@@ -283,7 +283,7 @@ describe('Business logic: Contact JSONB validation', () => {
   });
 
   it('validates Indian phone number length', async () => {
-    const { instituteContactSchema } = await import('../schema/common/validators');
+    const { instituteContactSchema } = await import('../schema/common/validators.ts');
 
     const shortNumber = instituteContactSchema.safeParse({
       phones: [
@@ -301,7 +301,7 @@ describe('Business logic: Contact JSONB validation', () => {
   });
 
   it('requires at least one WhatsApp-enabled phone', async () => {
-    const { instituteContactSchema } = await import('../schema/common/validators');
+    const { instituteContactSchema } = await import('../schema/common/validators.ts');
 
     const noWhatsapp = instituteContactSchema.safeParse({
       phones: [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SMS_TEMPLATE_IDS_ERROR, SmsRegistrations } from '../sms-registrations';
+import { SMS_TEMPLATE_IDS_ERROR, SmsRegistrations } from '../sms-registrations.ts';
 
 describe('SmsRegistrations', () => {
   it('should find the registration id of each key', () => {

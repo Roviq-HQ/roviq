@@ -10,13 +10,13 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, type SQL, sql } from 'drizzle-orm';
-import { ConsentRepository } from './consent.repository';
+import { ConsentRepository } from './consent.repository.ts';
 import type {
   ConsentGrantData,
   ConsentRecordRow,
   ConsentWriteData,
   LatestConsentRow,
-} from './types';
+} from './types.ts';
 
 /** What the INSERT returns; `execute` gives timestamps as text. */
 type InsertedConsentRow = {

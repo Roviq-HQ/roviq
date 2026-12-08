@@ -1,4 +1,4 @@
-import { createListedLogger } from './log-fields';
+import { createListedLogger } from './log-fields.ts';
 
 const isProduction = process.env.NODE_ENV === 'production';
 

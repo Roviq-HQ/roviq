@@ -6,9 +6,9 @@ import { createMock } from '@roviq/testing';
 import { NativeConnection, type State, Worker } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { ComplianceExportWorkerService } from '../workflows/compliance-export.worker';
+import { ComplianceExportWorkerService } from '../workflows/compliance-export.worker.ts';
 
-vi.mock('../workflows/compliance-export.workflows-path', () => ({
+vi.mock('../workflows/compliance-export.workflows-path.ts', () => ({
   complianceExportWorkflowsPath: () => '/workflows/compliance-export.workflow',
 }));
 

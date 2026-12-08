@@ -1,6 +1,6 @@
-import type { DrizzleDB } from '../../providers';
-import { impersonationSessions } from '../../schema';
-import { SEED_IDS } from '../ids';
+import type { DrizzleDB } from '../../providers.ts';
+import { impersonationSessions } from '../../schema/index.ts';
+import { SEED_IDS } from '../ids.ts';
 
 const MINUTE = 60_000;
 

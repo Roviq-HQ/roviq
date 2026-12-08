@@ -4,11 +4,11 @@ import { CurrentUser, GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-back
 import { AbilityGuard, CheckAbility, CurrentAbility } from '@roviq/casl';
 import { type AppAbility, type AuthUser, LeaveStatus, LeaveType } from '@roviq/common-types';
 import { DateOnlyScalar } from '@roviq/nestjs-graphql';
-import { CreateLeaveInput } from './dto/create-leave.input';
-import { UpdateLeaveInput } from './dto/update-leave.input';
-import { LeaveService } from './leave.service';
-import { LeaveModel } from './models/leave.model';
-import type { LeaveRecord } from './repositories/types';
+import { CreateLeaveInput } from './dto/create-leave.input.ts';
+import { UpdateLeaveInput } from './dto/update-leave.input.ts';
+import { LeaveService } from './leave.service.ts';
+import { LeaveModel } from './models/leave.model.ts';
+import type { LeaveRecord } from './repositories/types.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => LeaveModel)

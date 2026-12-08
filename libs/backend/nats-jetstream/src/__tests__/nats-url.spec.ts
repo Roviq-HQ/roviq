@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { natsServerOptions } from '../nats-url';
+import { natsServerOptions } from '../nats-url.ts';
 
 describe('natsServerOptions', () => {
   it('should leave a URL without credentials as it is', () => {

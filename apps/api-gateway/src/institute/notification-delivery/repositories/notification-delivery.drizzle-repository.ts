@@ -8,8 +8,8 @@ import {
 } from '@roviq/common-types';
 import { DRIZZLE_DB, type DrizzleDB, type I18nContent, withTenant } from '@roviq/database';
 import { type SQL, sql } from 'drizzle-orm';
-import { NotificationDeliveryRepository } from './notification-delivery.repository';
-import type { DeliveryLogEntryRecord, DeliveryLogPage, DeliveryLogQuery } from './types';
+import { NotificationDeliveryRepository } from './notification-delivery.repository.ts';
+import type { DeliveryLogEntryRecord, DeliveryLogPage, DeliveryLogQuery } from './types.ts';
 
 interface LogRow extends Record<string, unknown> {
   total_count: number;

@@ -8,9 +8,9 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { AdminTenantAnalyticsArgs } from './dto/tenant-analytics.args';
-import { TenantAnalyticsConnection } from './models/tenant-analytics.model';
-import { TenantAnalyticsService } from './tenant-analytics.service';
+import { AdminTenantAnalyticsArgs } from './dto/tenant-analytics.args.ts';
+import { TenantAnalyticsConnection } from './models/tenant-analytics.model.ts';
+import { TenantAnalyticsService } from './tenant-analytics.service.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver()

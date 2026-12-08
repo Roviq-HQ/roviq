@@ -16,9 +16,9 @@
 import type { AbilityFactory } from '@roviq/casl';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { InstituteRoleRepository } from '../repositories/role.repository';
-import type { RoleRecord } from '../repositories/types';
-import { InstituteRoleService } from '../role.service';
+import { InstituteRoleRepository } from '../repositories/role.repository.ts';
+import type { RoleRecord } from '../repositories/types.ts';
+import { InstituteRoleService } from '../role.service.ts';
 
 const TENANT_ID = '00000000-0000-7000-a000-000000000101';
 const ROLE_ID = '00000000-0000-7000-a000-000000000301';

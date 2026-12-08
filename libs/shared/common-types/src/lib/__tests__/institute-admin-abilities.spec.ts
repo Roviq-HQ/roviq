@@ -1,6 +1,6 @@
 import { createMongoAbility } from '@casl/ability';
 import { describe, expect, it } from 'vitest';
-import { type AppAbility, type AppAction, DEFAULT_ROLE_ABILITIES } from '../common-types';
+import { type AppAbility, type AppAction, DEFAULT_ROLE_ABILITIES } from '../common-types.ts';
 
 const ability = createMongoAbility<AppAbility>(DEFAULT_ROLE_ABILITIES.institute_admin);
 

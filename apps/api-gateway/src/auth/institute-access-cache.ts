@@ -1,6 +1,6 @@
 import type { InstituteStatus } from '@roviq/common-types';
-import type Redis from 'ioredis';
-import { REDIS_KEYS } from './redis-keys';
+import type { Redis } from 'ioredis';
+import { REDIS_KEYS } from './redis-keys.ts';
 
 export const INSTITUTE_ACCESS_CACHE_TTL_SECONDS = 60;
 // Must outlive the cache entry, or a stale "allowed" written by a racing guard could win.

@@ -1,5 +1,5 @@
 import { CatalogSubjectStatus } from '@roviq/common-types';
-import { type CatalogSubject, catalogNames, normalizedName } from './board-catalog';
+import { type CatalogSubject, catalogNames, normalizedName } from './board-catalog.ts';
 
 /** A subject of the institute, as far as it decides what an import does. */
 export interface InstituteSubject {

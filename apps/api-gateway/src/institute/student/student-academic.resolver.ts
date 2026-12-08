@@ -9,16 +9,16 @@ import {
   type InstituteReadAccess,
 } from '@roviq/casl';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { ChangeStudentClassInput } from './dto/change-student-class.input';
-import { EnrollStudentInput, UpdateStudentSectionInput } from './dto/enroll-student.input';
+import { ChangeStudentClassInput } from './dto/change-student-class.input.ts';
+import { EnrollStudentInput, UpdateStudentSectionInput } from './dto/enroll-student.input.ts';
 import {
   RenumberSectionRollNumbersInput,
   UpdateStudentRollNumberInput,
-} from './dto/roll-number.input';
-import { SetPromotionDecisionsInput } from './dto/set-promotion-decisions.input';
-import { StudentAcademicHistoryModel } from './models/student-academic-history.model';
-import { StudentAcademicService } from './student-academic.service';
-import { StudentQueryService } from './student-query.service';
+} from './dto/roll-number.input.ts';
+import { SetPromotionDecisionsInput } from './dto/set-promotion-decisions.input.ts';
+import { StudentAcademicHistoryModel } from './models/student-academic-history.model.ts';
+import { StudentAcademicService } from './student-academic.service.ts';
+import { StudentQueryService } from './student-query.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

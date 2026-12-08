@@ -32,8 +32,8 @@ import {
   cursorTimestamp,
   decodeCreatedAtCursor,
   withCreatedAtCursor,
-} from '../../../common/pagination/relay-pagination.model';
-import { InstituteGroupRepository } from './institute-group.repository';
+} from '../../../common/pagination/relay-pagination.model.ts';
+import { InstituteGroupRepository } from './institute-group.repository.ts';
 import type {
   CreateInstituteGroupData,
   GroupMembershipRecord,
@@ -41,7 +41,7 @@ import type {
   InstituteGroupRecord,
   InstituteGroupSearchParams,
   UpdateInstituteGroupData,
-} from './types';
+} from './types.ts';
 
 const groupColumns = {
   id: instituteGroupsLive.id,

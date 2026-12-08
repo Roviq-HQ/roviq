@@ -1,6 +1,6 @@
 import { requestContext } from '@roviq/request-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SubscriptionService } from '../reseller/subscription.service';
+import { SubscriptionService } from '../reseller/subscription.service.ts';
 
 const TEST_CTX: import('@roviq/request-context').RequestContext = {
   userId: 'test-user-1',

@@ -14,9 +14,9 @@ import { and, asc, count, eq, inArray, isNull, or, type SQL, sql } from 'drizzle
 import {
   cursorTimestamp,
   withCreatedAtCursor,
-} from '../../../common/pagination/relay-pagination.model';
-import { ResellerUserRepository } from './reseller-user.repository';
-import type { ResellerUserListQuery, ResellerUserListResult } from './types';
+} from '../../../common/pagination/relay-pagination.model.ts';
+import { ResellerUserRepository } from './reseller-user.repository.ts';
+import type { ResellerUserListQuery, ResellerUserListResult } from './types.ts';
 
 // The reseller role holds column privileges on user_profiles that leave some
 // columns out, and the live view selects every column; the join filters deleted rows itself.

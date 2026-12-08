@@ -3,8 +3,8 @@
  * by the `admission-offer-expiry` schedule, never by a request.
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { OfferExpirySummary } from '../offer-expiry';
-import type { OfferExpiryActivities } from './offer-expiry.activities';
+import type { OfferExpirySummary } from '../offer-expiry.ts';
+import type { OfferExpiryActivities } from './offer-expiry.activities.ts';
 
 const { expireOffers } = proxyActivities<OfferExpiryActivities>({
   startToCloseTimeout: '5 minutes',

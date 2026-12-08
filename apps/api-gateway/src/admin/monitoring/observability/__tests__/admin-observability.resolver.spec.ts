@@ -5,8 +5,8 @@ import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminObservabilityResolver } from '../admin-observability.resolver';
-import type { ObservabilityService } from '../observability.service';
+import { AdminObservabilityResolver } from '../admin-observability.resolver.ts';
+import type { ObservabilityService } from '../observability.service.ts';
 
 const reflector = new Reflector();
 

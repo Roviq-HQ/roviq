@@ -1,6 +1,6 @@
-import type { RestoreProfileResult } from '../../../auth/membership-lifecycle';
-import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
-import type { SignInTarget } from '../../sign-in-details/sign-in-details.service';
+import type { RestoreProfileResult } from '../../../auth/membership-lifecycle.ts';
+import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile.ts';
+import type { SignInTarget } from '../../sign-in-details/sign-in-details.service.ts';
 import type {
   CreateGuardianLinkData,
   CreateGuardianLinkResult,
@@ -16,7 +16,7 @@ import type {
   StudentGuardianLinkRow,
   UnlinkPlan,
   UpdateGuardianResult,
-} from './types';
+} from './types.ts';
 
 export abstract class GuardianRepository {
   abstract findById(tenantId: string, id: string): Promise<GuardianWithSignIn | null>;

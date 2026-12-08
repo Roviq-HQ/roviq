@@ -8,15 +8,15 @@ import {
 import type { ResellerBranding } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { FileService } from '../../files/file.service';
-import type { ResellerUpdateBrandingInput } from './dto/reseller-update-branding.input';
-import type { ResellerUpdateProfileInput } from './dto/reseller-update-profile.input';
+import { FileService } from '../../files/file.service.ts';
+import type { ResellerUpdateBrandingInput } from './dto/reseller-update-branding.input.ts';
+import type { ResellerUpdateProfileInput } from './dto/reseller-update-profile.input.ts';
 import {
   type ResellerFileChanges,
   type ResellerRecord,
   type ResellerSelfPatch,
   ResellerSettingsRepository,
-} from './repositories/reseller-settings.repository';
+} from './repositories/reseller-settings.repository.ts';
 
 const BRANDING_KEYS = ['primaryColor', 'secondaryColor', 'theme', 'customCss'] as const;
 

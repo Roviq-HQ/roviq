@@ -1,8 +1,8 @@
 // libs/database/src/seed/demo/staff-profiles.ts
 
-import { SYSTEM_USER_ID, staffProfiles } from '../..';
-import type { DrizzleDB } from '../../providers';
-import { SEED_IDS } from '../ids';
+import { SYSTEM_USER_ID, staffProfiles } from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { SEED_IDS } from '../ids.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 

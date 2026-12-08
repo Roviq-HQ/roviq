@@ -16,7 +16,7 @@ import type {
   StudentHistoryQuery,
   StudentHistoryRow,
   UpsertEntryData,
-} from './types';
+} from './types.ts';
 
 export abstract class AttendanceRepository {
   abstract findSessionById(

@@ -5,8 +5,8 @@ import {
   type AccountEvent,
   dailyLimitOf,
   parseAccountEvents,
-} from '../account-events';
-import { webhookChanges } from '../webhook-changes';
+} from '../account-events.ts';
+import { webhookChanges } from '../webhook-changes.ts';
 
 const TIME = 1_748_454_394;
 

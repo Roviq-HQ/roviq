@@ -17,29 +17,29 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { IdentityService } from '../../auth/identity.service';
-import type { TenantUserProfileFields } from '../../auth/tenant-user-profile';
-import { FileService } from '../../files/file.service';
-import { createGuardianAccount } from '../guardian/guardian-account';
-import { GuardianRepository } from '../guardian/repositories/guardian.repository';
-import { SignInDetailsService } from '../sign-in-details/sign-in-details.service';
-import { englishOrFirst } from '../sign-in-details/sign-in-target';
-import { admissionClassError, assertAdmissionClass } from './admission-class';
+import { IdentityService } from '../../auth/identity.service.ts';
+import type { TenantUserProfileFields } from '../../auth/tenant-user-profile.ts';
+import { FileService } from '../../files/file.service.ts';
+import { createGuardianAccount } from '../guardian/guardian-account.ts';
+import { GuardianRepository } from '../guardian/repositories/guardian.repository.ts';
+import { SignInDetailsService } from '../sign-in-details/sign-in-details.service.ts';
+import { englishOrFirst } from '../sign-in-details/sign-in-target.ts';
+import { admissionClassError, assertAdmissionClass } from './admission-class.ts';
 import type {
   CreateStudentGuardianInput,
   CreateStudentInput,
   NewStudentGuardianInput,
-} from './dto/create-student.input';
-import type { StudentFilterInput } from './dto/student-filter.input';
-import type { UpdateStudentInput } from './dto/update-student.input';
-import type { StudentModel } from './models/student.model';
-import type { StudentDocumentModel } from './models/student-document.model';
-import type { AdmitStudentData } from './repositories/admit-student';
-import type { AdmitWithGuardianResult } from './repositories/admit-with-guardian';
-import { StudentRepository } from './repositories/student.repository';
-import type { AdmittedGuardianData, SectionStrengthChange } from './repositories/types';
-import { capacityOverrideReason, emitSectionCapacityWarning } from './section-norms';
-import { StudentReadRepository } from './student-read.repository';
+} from './dto/create-student.input.ts';
+import type { StudentFilterInput } from './dto/student-filter.input.ts';
+import type { UpdateStudentInput } from './dto/update-student.input.ts';
+import type { StudentModel } from './models/student.model.ts';
+import type { StudentDocumentModel } from './models/student-document.model.ts';
+import type { AdmitStudentData } from './repositories/admit-student.ts';
+import type { AdmitWithGuardianResult } from './repositories/admit-with-guardian.ts';
+import { StudentRepository } from './repositories/student.repository.ts';
+import type { AdmittedGuardianData, SectionStrengthChange } from './repositories/types.ts';
+import { capacityOverrideReason, emitSectionCapacityWarning } from './section-norms.ts';
+import { StudentReadRepository } from './student-read.repository.ts';
 
 const DOCUMENT_FILE_PURPOSE = 'USER_DOCUMENT';
 

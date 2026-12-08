@@ -1,7 +1,7 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
-import GraphQLJSON from 'graphql-type-json';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { GraphQLJSON } from 'graphql-type-json';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 @ObjectType({ description: 'Admission application' })
 export class ApplicationModel {

@@ -1,12 +1,12 @@
 import type { AbilityRule } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, jsonb, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { membershipStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from './institutes';
-import { roles } from './roles';
+import { users } from '../auth/users.ts';
+import { sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns.ts';
+import { membershipStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from './institutes.ts';
+import { roles } from './roles.ts';
 
 export const memberships = pgTable(
   'memberships',

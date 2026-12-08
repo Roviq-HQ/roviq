@@ -18,9 +18,9 @@ import {
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../app/app.module';
-import { IdentityService } from '../identity.service';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../app/app.module.ts';
+import { IdentityService } from '../identity.service.ts';
 
 const TEMP_PASSWORD = 'Temp-Password-1';
 const NEW_PASSWORD = 'New-Password-2';

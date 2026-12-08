@@ -4,15 +4,15 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { isUUID } from 'class-validator';
-import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
-import { buildAcademicTree } from '../../institute/management/academic-tree';
-import { InstituteService } from '../../institute/management/institute.service';
-import type { AcademicTreeModel } from '../../institute/management/models/academic-tree.model';
-import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
-import { assertStatusChanged, assertStatusIs } from '../../institute/management/status-change';
-import type { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input';
-import type { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input';
-import { ResellerAcademicRepository } from './repositories/reseller-academic.repository';
+import { InstituteGroupService } from '../../institute/institute-group/institute-group.service.ts';
+import { buildAcademicTree } from '../../institute/management/academic-tree.ts';
+import { InstituteService } from '../../institute/management/institute.service.ts';
+import type { AcademicTreeModel } from '../../institute/management/models/academic-tree.model.ts';
+import { InstituteRepository } from '../../institute/management/repositories/institute.repository.ts';
+import { assertStatusChanged, assertStatusIs } from '../../institute/management/status-change.ts';
+import type { ResellerCreateInstituteRequestInput } from './dto/reseller-create-institute-request.input.ts';
+import type { ResellerInstituteFilterInput } from './dto/reseller-institute-filter.input.ts';
+import { ResellerAcademicRepository } from './repositories/reseller-academic.repository.ts';
 
 @Injectable()
 export class ResellerInstituteService {

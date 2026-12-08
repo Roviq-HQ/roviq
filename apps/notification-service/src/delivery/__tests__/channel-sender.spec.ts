@@ -1,20 +1,20 @@
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { ContactReadRepository } from '../../repositories/contact-read.repository';
-import { NotificationWriteRepository } from '../../repositories/notification-write.repository';
-import type { MessagingSenderRecord } from '../../repositories/types';
-import type { NotificationMetrics } from '../../telemetry/notification-metrics';
-import { type ChannelAdapter, ChannelAdapterError } from '../adapters/channel-adapter';
-import { ChannelAdapters } from '../adapters/channel-adapters';
-import { LogChannelAdapter } from '../adapters/log.adapter';
-import { type ChannelAttempt, ChannelSender } from '../channel-sender';
-import type { ConsentGate } from '../consent-gate';
-import type { ProviderBreaker } from '../rate/provider-breaker';
-import type { SenderRateLimiter } from '../rate/sender-rate-limiter';
-import type { SmsDraft } from '../sms/sms-template';
-import type { SenderUsageAlerts } from '../whatsapp/sender-usage-alerts';
-import { WhatsAppRoute } from '../whatsapp/whatsapp-route';
-import type { TemplateSend } from '../whatsapp/whatsapp-template';
+import { ContactReadRepository } from '../../repositories/contact-read.repository.ts';
+import { NotificationWriteRepository } from '../../repositories/notification-write.repository.ts';
+import type { MessagingSenderRecord } from '../../repositories/types.ts';
+import type { NotificationMetrics } from '../../telemetry/notification-metrics.ts';
+import { type ChannelAdapter, ChannelAdapterError } from '../adapters/channel-adapter.ts';
+import { ChannelAdapters } from '../adapters/channel-adapters.ts';
+import { LogChannelAdapter } from '../adapters/log.adapter.ts';
+import { type ChannelAttempt, ChannelSender } from '../channel-sender.ts';
+import type { ConsentGate } from '../consent-gate.ts';
+import type { ProviderBreaker } from '../rate/provider-breaker.ts';
+import type { SenderRateLimiter } from '../rate/sender-rate-limiter.ts';
+import type { SmsDraft } from '../sms/sms-template.ts';
+import type { SenderUsageAlerts } from '../whatsapp/sender-usage-alerts.ts';
+import { WhatsAppRoute } from '../whatsapp/whatsapp-route.ts';
+import type { TemplateSend } from '../whatsapp/whatsapp-template.ts';
 
 const INSTITUTE = {
   scope: 'institute',

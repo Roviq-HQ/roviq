@@ -10,9 +10,9 @@
 import { Resolver, Subscription } from '@nestjs/graphql';
 import { InstituteScope } from '@roviq/auth-backend';
 import type { InstituteContext } from '@roviq/common-types';
-import GraphQLJSON from 'graphql-type-json';
-import { pubSub } from '../../common/pubsub';
-import { InstituteModel } from './models/institute.model';
+import { GraphQLJSON } from 'graphql-type-json';
+import { pubSub } from '../../common/pubsub.ts';
+import { InstituteModel } from './models/institute.model.ts';
 
 @InstituteScope()
 @Resolver()

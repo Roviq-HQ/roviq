@@ -1,9 +1,9 @@
 import type { AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { InstituteRejectionLoaders } from '../institute-rejection.loaders';
-import { InstituteRejectionFieldResolver } from '../institute-rejection.resolver';
-import { InstituteDetailsRepository } from '../repositories/institute-details.repository';
+import { InstituteRejectionLoaders } from '../institute-rejection.loaders.ts';
+import { InstituteRejectionFieldResolver } from '../institute-rejection.resolver.ts';
+import { InstituteDetailsRepository } from '../repositories/institute-details.repository.ts';
 
 const base = { userId: 'u-1', membershipId: 'm-1', roleId: 'r-1', type: 'access' as const };
 const RESELLER: AuthUser = { ...base, _scope: 'reseller', scope: 'reseller', resellerId: 'res-1' };

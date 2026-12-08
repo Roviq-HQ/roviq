@@ -42,10 +42,10 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../app/app.module';
-import { ImpersonationService } from '../impersonation.service';
-import { ImpersonationRepository } from '../repositories/impersonation.repository';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../app/app.module.ts';
+import { ImpersonationService } from '../impersonation.service.ts';
+import { ImpersonationRepository } from '../repositories/impersonation.repository.ts';
 
 const REASON = 'integration test — impersonation verification list';
 

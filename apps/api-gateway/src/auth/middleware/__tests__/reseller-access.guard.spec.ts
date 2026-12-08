@@ -9,10 +9,10 @@ import { GqlExecutionContext } from '@nestjs/graphql';
 import { JwtService } from '@nestjs/jwt';
 import { type AuthUser, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectBusinessError } from '../../../__tests__/expect-business-error';
-import { ResellerAccessGuard } from '../reseller-access.guard';
+import { expectBusinessError } from '../../../__tests__/expect-business-error.ts';
+import { ResellerAccessGuard } from '../reseller-access.guard.ts';
 
 vi.mock('@roviq/database', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@roviq/database')>();

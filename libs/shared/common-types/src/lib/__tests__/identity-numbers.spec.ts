@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { USER_IDENTIFIER_TYPE_VALUES } from '../enums';
+import { USER_IDENTIFIER_TYPE_VALUES } from '../enums/index.ts';
 import {
   holdsSensitiveNumber,
   identifierDisplayValue,
@@ -8,7 +8,7 @@ import {
   maskIdentifier,
   normalizeIdentifier,
   validateIdentifier,
-} from '../identity-numbers';
+} from '../identity-numbers.ts';
 
 /** The made-up sample of ROV-272; it belongs to nobody and its check digit is right. */
 const AADHAAR = '234123412346';

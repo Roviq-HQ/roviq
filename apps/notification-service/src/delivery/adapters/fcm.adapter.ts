@@ -1,13 +1,13 @@
 import { Logger } from '@nestjs/common';
 import { JWT } from 'google-auth-library';
 import { z } from 'zod';
-import { type AdapterErrorCode, FCM_ERROR_KINDS, type FcmErrorCode } from './adapter-errors';
+import { type AdapterErrorCode, FCM_ERROR_KINDS, type FcmErrorCode } from './adapter-errors.ts';
 import {
   type ChannelAdapter,
   ChannelAdapterError,
   type ChannelMessage,
   type ChannelSendResult,
-} from './channel-adapter';
+} from './channel-adapter.ts';
 
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 const FCM_REQUEST_TIMEOUT_MS = 15_000;

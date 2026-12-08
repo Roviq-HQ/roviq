@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { AbilityFactory, type AbilityRequestContext, type InstituteReadAccess } from '@roviq/casl';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { AdmissionReadRepository } from './admission-read.repository';
-import type { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input';
-import type { ApplicationFilterInput, EnquiryFilterInput } from './dto/enquiry-filter.input';
+import { AdmissionReadRepository } from './admission-read.repository.ts';
+import type { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input.ts';
+import type { ApplicationFilterInput, EnquiryFilterInput } from './dto/enquiry-filter.input.ts';
 
 @Injectable()
 export class AdmissionQueryService {

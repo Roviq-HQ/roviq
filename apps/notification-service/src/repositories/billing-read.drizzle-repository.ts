@@ -13,8 +13,8 @@ import {
 } from '@roviq/database';
 import { plans, subscriptions } from '@roviq/ee-database';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { BillingReadRepository } from './billing-read.repository';
-import type { Recipient, SubscriptionDetails, UserIdRecord } from './types';
+import { BillingReadRepository } from './billing-read.repository.ts';
+import type { Recipient, SubscriptionDetails, UserIdRecord } from './types.ts';
 
 @Injectable()
 export class BillingReadDrizzleRepository extends BillingReadRepository {

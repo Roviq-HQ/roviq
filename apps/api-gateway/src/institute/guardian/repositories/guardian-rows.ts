@@ -10,14 +10,14 @@ import {
   studentGuardianLinksLive,
 } from '@roviq/database';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle';
-import { ensureTenantUserProfile } from '../../../auth/tenant-user-profile';
+import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle.ts';
+import { ensureTenantUserProfile } from '../../../auth/tenant-user-profile.ts';
 import type {
   CreateGuardianLinkData,
   CreateGuardianMembershipData,
   CreateGuardianProfileData,
   GuardianProfileRow,
-} from './types';
+} from './types.ts';
 
 /**
  * The rows of a guardian, written inside the caller's `withTenant` transaction: by the guardian

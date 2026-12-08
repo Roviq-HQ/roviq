@@ -4,7 +4,7 @@ import {
   PRIVACY_NOTICE_MAX_LENGTH,
   PRIVACY_NOTICE_MIN_LENGTH,
   privacyNoticeTextProblem,
-} from '../privacy-notice';
+} from '../privacy-notice.ts';
 
 describe('privacyNoticeTextProblem', () => {
   it('should accept the shortest and the longest text, with line breaks and tabs', () => {

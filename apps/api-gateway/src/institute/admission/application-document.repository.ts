@@ -20,10 +20,10 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { markFilesDeleted, markFilesReady } from '../../files/file-attachment';
-import { fileLiveColumns } from '../../files/repositories/file-columns';
-import type { FileRecord } from '../../files/repositories/types';
-import { admissionReadPredicate } from './admission-read-predicate';
+import { markFilesDeleted, markFilesReady } from '../../files/file-attachment.ts';
+import { fileLiveColumns } from '../../files/repositories/file-columns.ts';
+import type { FileRecord } from '../../files/repositories/types.ts';
+import { admissionReadPredicate } from './admission-read-predicate.ts';
 
 export const APPLICATION_DOCUMENT_PURPOSE = 'APPLICATION_DOCUMENT';
 

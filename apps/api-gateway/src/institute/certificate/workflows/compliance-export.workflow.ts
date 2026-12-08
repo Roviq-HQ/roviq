@@ -11,7 +11,7 @@ import type {
   ComplianceExportActivities,
   ComplianceExportInput,
   ComplianceExportResult,
-} from './compliance-export.types';
+} from './compliance-export.types.ts';
 
 const status = proxyActivities<ComplianceExportActivities>({
   startToCloseTimeout: '30 seconds',

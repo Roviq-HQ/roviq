@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { auditLogs, DRIZZLE_DB, type DrizzleDB } from '@roviq/database';
-import { AuditWriteRepository } from './audit-write.repository';
-import type { AuditEventData } from './types';
+import { AuditWriteRepository } from './audit-write.repository.ts';
+import type { AuditEventData } from './types.ts';
 
 @Injectable()
 export class AuditWriteDrizzleRepository extends AuditWriteRepository {

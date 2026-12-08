@@ -1,9 +1,9 @@
 import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import Redis from 'ioredis';
-import { REDIS_CLIENT } from './redis.constants';
+import { Redis } from 'ioredis';
+import { REDIS_CLIENT } from './redis.constants.ts';
 
-export { REDIS_CLIENT } from './redis.constants';
+export { REDIS_CLIENT } from './redis.constants.ts';
 
 const logger = new Logger('RedisModule');
 

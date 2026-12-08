@@ -1,6 +1,6 @@
 import { bigint, foreignKey, pgTable, primaryKey, uuid, varchar } from 'drizzle-orm/pg-core';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /**
  * Atomic per-tenant sequence generator.

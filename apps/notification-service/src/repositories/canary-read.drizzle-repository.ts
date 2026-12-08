@@ -8,7 +8,7 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, eq, max } from 'drizzle-orm';
-import { CanaryReadRepository, type CanarySuccessRecord } from './canary-read.repository';
+import { CanaryReadRepository, type CanarySuccessRecord } from './canary-read.repository.ts';
 
 const ORIGIN = 'repository:canary-read';
 

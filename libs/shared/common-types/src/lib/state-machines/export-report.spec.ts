@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EXPORT_REPORT_STATUS_VALUES, type ExportReportStatus } from '../enums/compliance-export';
-import { ErrorCode } from '../error-codes';
-import { EXPORT_REPORT_STATE_MACHINE } from './export-report';
+import {
+  EXPORT_REPORT_STATUS_VALUES,
+  type ExportReportStatus,
+} from '../enums/compliance-export.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { EXPORT_REPORT_STATE_MACHINE } from './export-report.ts';
 
 describe('EXPORT_REPORT_STATE_MACHINE', () => {
   it('should declare an entry for every ExportReportStatus value', () => {

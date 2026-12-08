@@ -10,9 +10,9 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { roviqAdmin, roviqAuditWriter } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { users } from '../auth/users.ts';
+import { roviqAdmin, roviqAuditWriter } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /** Dead-lettered NATS messages — platform-admin inspect/replay (ROV-19). */
 export const dlqMessages = pgTable(

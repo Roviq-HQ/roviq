@@ -10,15 +10,15 @@ import { type AppAbility, BusinessException, EmploymentType, ErrorCode } from '@
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { IdentityService, roleRefusal } from '../../auth/identity.service';
-import type { StaffRole } from '../../auth/role-assignment';
-import { SignInDetailsService } from '../sign-in-details/sign-in-details.service';
-import { englishOrFirst } from '../sign-in-details/sign-in-target';
-import type { CreateStaffInput } from './dto/create-staff.input';
-import type { ListStaffFilterInput } from './dto/list-staff-filter.input';
-import type { UpdateStaffInput } from './dto/update-staff.input';
-import { StaffRepository } from './repositories/staff.repository';
-import type { CreateStaffResult } from './repositories/staff.types';
+import { IdentityService, roleRefusal } from '../../auth/identity.service.ts';
+import type { StaffRole } from '../../auth/role-assignment.ts';
+import { SignInDetailsService } from '../sign-in-details/sign-in-details.service.ts';
+import { englishOrFirst } from '../sign-in-details/sign-in-target.ts';
+import type { CreateStaffInput } from './dto/create-staff.input.ts';
+import type { ListStaffFilterInput } from './dto/list-staff-filter.input.ts';
+import type { UpdateStaffInput } from './dto/update-staff.input.ts';
+import { StaffRepository } from './repositories/staff.repository.ts';
+import type { CreateStaffResult } from './repositories/staff.types.ts';
 
 /** The signed-in member who gives a role. */
 export interface StaffRoleCaller {

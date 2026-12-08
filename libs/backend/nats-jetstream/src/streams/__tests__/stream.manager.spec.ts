@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DLQ_STREAM, STREAMS } from '../stream.config';
+import { DEFAULT_DLQ_STREAM, STREAMS } from '../stream.config.ts';
 
 describe('STREAMS config', () => {
   // Domain streams that publishers (services) emit to. Each MUST be registered

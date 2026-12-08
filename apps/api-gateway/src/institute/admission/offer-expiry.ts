@@ -5,7 +5,7 @@ import {
 } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import type { OfferExpiryRepository } from './offer-expiry.repository';
+import type { OfferExpiryRepository } from './offer-expiry.repository.ts';
 
 const OLD_STATUS = AdmissionApplicationStatus.OFFER_MADE;
 const NEW_STATUS = AdmissionApplicationStatus.EXPIRED;

@@ -21,7 +21,7 @@ import {
 import { type AuthUser, isSyntheticContext } from '@roviq/common-types';
 import { withoutQueryValues } from '@roviq/telemetry';
 import { catchError, type Observable, tap } from 'rxjs';
-import { extractActionType, extractEntityType } from './audit.helpers';
+import { extractActionType, extractEntityType } from './audit.helpers.ts';
 
 /**
  * JSON-safe copy of the mutation args for the audit row: fields marked `@AuditMask()` are

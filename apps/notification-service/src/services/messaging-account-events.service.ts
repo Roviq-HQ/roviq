@@ -6,16 +6,16 @@ import {
   NotificationChannel,
 } from '@roviq/common-types';
 import { senderBreakerName } from '@roviq/redis';
-import { ProviderBreaker } from '../delivery/rate/provider-breaker';
-import type { AccountEvent } from '../delivery/whatsapp/account-events';
-import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
+import { ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
+import type { AccountEvent } from '../delivery/whatsapp/account-events.ts';
+import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
 import {
   type AccountEventDecision,
   type AccountSenderState,
   MessagingAccountRepository,
-} from '../repositories/messaging-account.repository';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
-import { eachSettled } from './each-settled';
+} from '../repositories/messaging-account.repository.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import { eachSettled } from './each-settled.ts';
 
 /** What an event does to the account's senders, and whether the platform is alerted. */
 export function decideAccountEvent(

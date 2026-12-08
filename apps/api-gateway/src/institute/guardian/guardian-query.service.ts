@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { InstituteReadAccess } from '@roviq/casl';
-import type { ListGuardiansFilterInput } from './dto/list-guardians-filter.input';
-import { GuardianReadRepository } from './guardian-read.repository';
+import type { ListGuardiansFilterInput } from './dto/list-guardians-filter.input.ts';
+import { GuardianReadRepository } from './guardian-read.repository.ts';
 
 @Injectable()
 export class GuardianQueryService {

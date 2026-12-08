@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import type { MessagingSenderStatus } from '../enums/notification';
-import { MESSAGING_SENDER_STATE_MACHINE } from './messaging-sender';
+import { BusinessException } from '../business-exception.ts';
+import type { MessagingSenderStatus } from '../enums/notification.ts';
+import { MESSAGING_SENDER_STATE_MACHINE } from './messaging-sender.ts';
 
 describe('MESSAGING_SENDER_STATE_MACHINE', () => {
   it.each<[MessagingSenderStatus, MessagingSenderStatus]>([

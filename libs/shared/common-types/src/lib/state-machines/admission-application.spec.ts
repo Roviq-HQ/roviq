@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
+import { BusinessException } from '../business-exception.ts';
 import {
   ADMISSION_APPLICATION_STATUS_VALUES,
   AdmissionApplicationStatus,
-} from '../enums/admission';
-import { ErrorCode } from '../error-codes';
+} from '../enums/admission.ts';
+import { ErrorCode } from '../error-codes.ts';
 import {
   ADMISSION_APPLICATION_STATE_MACHINE,
   FUNNEL_STAGES,
   TERMINAL_STATUSES,
-} from './admission-application';
+} from './admission-application.ts';
 
 const S = AdmissionApplicationStatus;
 

@@ -9,7 +9,7 @@ import {
   DefaultRoles,
   INSTITUTE_ROLE_RANK,
   instituteRoleRank,
-} from '../common-types';
+} from '../common-types.ts';
 
 describe('instituteRoleRank', () => {
   it('should rank every default role', () => {

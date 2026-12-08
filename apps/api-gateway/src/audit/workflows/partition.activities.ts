@@ -6,7 +6,7 @@ import {
   getPartitionName,
   getRetentionCutoff,
   parsePartitionDate,
-} from './partition.helpers';
+} from './partition.helpers.ts';
 
 const logger = new Logger('AuditPartitionActivities');
 

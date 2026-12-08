@@ -13,22 +13,22 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { parseAccountEvents } from '../delivery/whatsapp/account-events';
+import { parseAccountEvents } from '../delivery/whatsapp/account-events.ts';
 import {
   PREFERENCES_FIELD,
   parseMarketingPreferences,
-} from '../delivery/whatsapp/marketing-preferences';
-import { parseTemplateEvents } from '../delivery/whatsapp/template-events';
-import { webhookChanges } from '../delivery/whatsapp/webhook-changes';
-import { ignoredFieldLabels, UNPARSED_LABEL } from '../delivery/whatsapp/webhook-fields';
-import { parseMessageBatches } from '../delivery/whatsapp/webhook-payload';
-import { isSignedByProvider } from '../delivery/whatsapp/webhook-signature';
-import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud';
-import { Clock } from '../delivery/whatsapp/whatsapp-route';
-import { eachSettled } from '../services/each-settled';
-import { MessagingAccountEvents } from '../services/messaging-account-events.service';
-import { WhatsAppWebhookService } from '../services/whatsapp-webhook.service';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
+} from '../delivery/whatsapp/marketing-preferences.ts';
+import { parseTemplateEvents } from '../delivery/whatsapp/template-events.ts';
+import { webhookChanges } from '../delivery/whatsapp/webhook-changes.ts';
+import { ignoredFieldLabels, UNPARSED_LABEL } from '../delivery/whatsapp/webhook-fields.ts';
+import { parseMessageBatches } from '../delivery/whatsapp/webhook-payload.ts';
+import { isSignedByProvider } from '../delivery/whatsapp/webhook-signature.ts';
+import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud.ts';
+import { Clock } from '../delivery/whatsapp/whatsapp-route.ts';
+import { eachSettled } from '../services/each-settled.ts';
+import { MessagingAccountEvents } from '../services/messaging-account-events.service.ts';
+import { WhatsAppWebhookService } from '../services/whatsapp-webhook.service.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
 
 /**
  * The one address the WhatsApp provider calls. Each change is routed by its field; a field with no

@@ -2,17 +2,17 @@ import assert from 'node:assert';
 import { createMock } from '@roviq/testing';
 import { ApplicationFailure } from '@temporalio/activity';
 import { describe, expect, it, vi } from 'vitest';
-import { ChannelSender } from '../../delivery/channel-sender';
-import { smsDraftForRegular } from '../../delivery/sms/sms-templates';
+import { ChannelSender } from '../../delivery/channel-sender.ts';
+import { smsDraftForRegular } from '../../delivery/sms/sms-templates.ts';
 import {
   whatsappDigestTemplateFor,
   whatsappTemplateFor,
-} from '../../delivery/whatsapp/whatsapp-templates';
-import type { NotificationWriteRepository } from '../../repositories/notification-write.repository';
-import type { RecipientReadRepository } from '../../repositories/recipient-read.repository';
-import type { RegularDigest, RegularMessage } from '../../types/compose';
-import { createNotificationActivities } from '../notification.activities';
-import type { SendChannelInput } from '../notification-workflow.types';
+} from '../../delivery/whatsapp/whatsapp-templates.ts';
+import type { NotificationWriteRepository } from '../../repositories/notification-write.repository.ts';
+import type { RecipientReadRepository } from '../../repositories/recipient-read.repository.ts';
+import type { RegularDigest, RegularMessage } from '../../types/compose.ts';
+import { createNotificationActivities } from '../notification.activities.ts';
+import type { SendChannelInput } from '../notification-workflow.types.ts';
 
 const INPUT_MESSAGE = {
   type: 'LEAVE_DECIDED',

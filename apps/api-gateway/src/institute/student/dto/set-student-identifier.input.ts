@@ -2,7 +2,7 @@ import { Field, ID, InputType } from '@nestjs/graphql';
 import { AuditMask } from '@roviq/audit';
 import { DateOnlyScalar } from '@roviq/nestjs-graphql';
 import { IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
-import { UserIdentifierType } from '../../../user-profile/user-profile-enums';
+import { UserIdentifierType } from '../../../user-profile/user-profile-enums.ts';
 
 @InputType({
   description:

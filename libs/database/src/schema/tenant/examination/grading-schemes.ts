@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { boolean, foreignKey, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { i18nText, tenantColumns } from '../../common/columns';
-import { gradingSchemeKind } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
+import { i18nText, tenantColumns } from '../../common/columns.ts';
+import { gradingSchemeKind } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
 
 /**
  * A named grade scheme. SCHOLASTIC schemes map marks→grade via {@link gradeBands}

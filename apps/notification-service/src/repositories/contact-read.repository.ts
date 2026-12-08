@@ -1,4 +1,4 @@
-import type { ContactRecord } from './types';
+import type { ContactRecord } from './types.ts';
 
 /**
  * A user's addresses, read at send time from the user id. Users, phones and device tokens are

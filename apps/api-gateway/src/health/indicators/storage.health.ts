@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
 import { StorageClient } from '@roviq/storage';
-import { logProbeFailure, type ProbeResult, runProbe } from './probe';
+import { logProbeFailure, type ProbeResult, runProbe } from './probe.ts';
 
 @Injectable()
 export class StorageHealthIndicator {

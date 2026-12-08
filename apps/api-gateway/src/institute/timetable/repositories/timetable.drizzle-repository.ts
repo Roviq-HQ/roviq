@@ -42,7 +42,7 @@ import {
   ne,
   sql,
 } from 'drizzle-orm';
-import { TimetableRepository } from './timetable.repository';
+import { TimetableRepository } from './timetable.repository.ts';
 import type {
   ClearEntryQuery,
   CreateOverrideData,
@@ -63,7 +63,7 @@ import type {
   UpdatePeriodData,
   UpdateTimetableData,
   UpsertEntryData,
-} from './types';
+} from './types.ts';
 
 const timetableLiveColumns = {
   id: timetablesLive.id,

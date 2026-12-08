@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppResolver } from '../app.resolver';
+import { AppResolver } from '../app.resolver.ts';
 
 describe('AppResolver', () => {
   let resolver: AppResolver;

@@ -34,16 +34,16 @@ import {
   sql,
 } from 'drizzle-orm';
 import { alias, QueryBuilder } from 'drizzle-orm/pg-core';
-import { nameStartsWith } from '../../common/name-search';
+import { nameStartsWith } from '../../common/name-search.ts';
 import {
   decodeOffsetCursor,
   encodeOffsetCursor,
-} from '../../common/pagination/relay-pagination.model';
-import { loadUserDocumentFiles } from '../../files/user-document-files';
-import type { StudentFilterInput } from './dto/student-filter.input';
-import type { StudentStatisticsModel } from './models/student-statistics.model';
-import { activeAcademicYearIds, studentReadPredicate } from './student-read-predicate';
-import { CONTINUING_STATUSES } from './year-rollover';
+} from '../../common/pagination/relay-pagination.model.ts';
+import { loadUserDocumentFiles } from '../../files/user-document-files.ts';
+import type { StudentFilterInput } from './dto/student-filter.input.ts';
+import type { StudentStatisticsModel } from './models/student-statistics.model.ts';
+import { activeAcademicYearIds, studentReadPredicate } from './student-read-predicate.ts';
+import { CONTINUING_STATUSES } from './year-rollover.ts';
 
 const qb = new QueryBuilder();
 const earlierAcademic = alias(studentAcademicsLive, 'earlier_academic');

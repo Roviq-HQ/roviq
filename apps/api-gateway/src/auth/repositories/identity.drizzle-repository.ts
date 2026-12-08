@@ -26,7 +26,7 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
-import { insertOrRestoreMembership } from '../membership-lifecycle';
+import { insertOrRestoreMembership } from '../membership-lifecycle.ts';
 import {
   changeMemberRole,
   decideRoleAssignment,
@@ -35,9 +35,9 @@ import {
   listAssignableRoles,
   type RoleChangeResult,
   type StaffRole,
-} from '../role-assignment';
-import { ensureTenantUserProfile } from '../tenant-user-profile';
-import { IdentityRepository } from './identity.repository';
+} from '../role-assignment.ts';
+import { ensureTenantUserProfile } from '../tenant-user-profile.ts';
+import { IdentityRepository } from './identity.repository.ts';
 import type {
   InstituteRoleChange,
   NewInstituteMembership,
@@ -47,7 +47,7 @@ import type {
   NewUserRecord,
   UserContactRow,
   UserEmailMatch,
-} from './types';
+} from './types.ts';
 
 // The team invite checks first; only a second invite running at once gets here.
 const RESELLER_MEMBER_TAKEN: UniqueViolationErrors = {

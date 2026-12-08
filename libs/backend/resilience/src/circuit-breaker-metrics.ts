@@ -1,5 +1,5 @@
 import { metrics } from '@opentelemetry/api';
-import { getAllCircuitBreakers } from './circuit-breaker';
+import { getAllCircuitBreakers } from './circuit-breaker.ts';
 
 /** 0 = closed, 1 = half-open, 2 = open. */
 export function circuitBreakerStateValue(b: { opened: boolean; halfOpen: boolean }): number {

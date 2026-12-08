@@ -12,9 +12,9 @@ import { asc, eq, sql } from 'drizzle-orm';
 import {
   type AcademicTreeRows,
   readAcademicTreeRows,
-} from '../../../institute/management/academic-tree';
-import { AdminInstituteRepository } from './admin-institute.repository';
-import type { AdminResellerStatusRow } from './types';
+} from '../../../institute/management/academic-tree.ts';
+import { AdminInstituteRepository } from './admin-institute.repository.ts';
+import type { AdminResellerStatusRow } from './types.ts';
 
 @Injectable()
 export class AdminInstituteDrizzleRepository extends AdminInstituteRepository {

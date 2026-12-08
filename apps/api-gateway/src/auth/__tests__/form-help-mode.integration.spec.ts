@@ -29,8 +29,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../app/app.module';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../app/app.module.ts';
 
 const READ = 'query { myFormHelpMode }';
 const INSUFFICIENT_PRIVILEGE = '42501';

@@ -1,5 +1,5 @@
-import type { InvoiceStatus } from '../enums/billing';
-import { defineStateMachine } from '../state-machine';
+import type { InvoiceStatus } from '../enums/billing.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 // Transitions derived from observed behaviour in
 // `ee/apps/api-gateway/src/billing/reseller/invoice.service.ts` and

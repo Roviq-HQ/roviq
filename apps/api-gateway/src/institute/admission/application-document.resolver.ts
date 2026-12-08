@@ -13,9 +13,9 @@ import {
   type InstituteReadAccess,
 } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { ApplicationDocumentService } from './application-document.service';
-import { AddApplicationDocumentInput } from './dto/application-document.input';
-import { ApplicationDocumentModel } from './models/application-document.model';
+import { ApplicationDocumentService } from './application-document.service.ts';
+import { AddApplicationDocumentInput } from './dto/application-document.input.ts';
+import { ApplicationDocumentModel } from './models/application-document.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => ApplicationDocumentModel)

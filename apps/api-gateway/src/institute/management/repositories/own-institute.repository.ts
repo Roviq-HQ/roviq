@@ -4,7 +4,7 @@ import type {
   UpdateInstituteBrandingData,
   UpdateInstituteConfigData,
   UpdateInstituteInfoData,
-} from './types';
+} from './types.ts';
 
 /**
  * The caller's own institute, read and written as the institute database role. No method takes

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { ErrorCode } from '../error-codes';
-import { TIMETABLE_STATE_MACHINE } from './timetable';
+import { BusinessException } from '../business-exception.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { TIMETABLE_STATE_MACHINE } from './timetable.ts';
 
 describe('TIMETABLE_STATE_MACHINE', () => {
   it('allows publish/retire/re-activate/archive transitions', () => {

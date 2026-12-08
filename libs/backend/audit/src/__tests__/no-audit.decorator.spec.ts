@@ -1,6 +1,6 @@
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it } from 'vitest';
-import { NoAudit } from '../decorators/no-audit.decorator';
+import { NoAudit } from '../decorators/no-audit.decorator.ts';
 
 describe('NoAudit decorator', () => {
   const reflector = new Reflector();

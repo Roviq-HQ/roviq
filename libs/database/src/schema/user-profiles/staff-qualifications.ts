@@ -1,11 +1,15 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, integer, pgTable, uuid, varchar } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { qualificationType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { institutes } from '../tenant/institutes';
-import { staffProfiles } from './staff-profiles';
+import {
+  sameTenantForeignKey,
+  sameTenantOrNoneForeignKey,
+  tenantColumns,
+} from '../common/columns.ts';
+import { qualificationType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { staffProfiles } from './staff-profiles.ts';
 
 /**
  * Structured staff qualifications — one row per degree/certification.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FILE_STATUS_VALUES, type FileStatus } from '../enums/file';
-import { ErrorCode } from '../error-codes';
-import { FILE_STATE_MACHINE } from './file';
+import { FILE_STATUS_VALUES, type FileStatus } from '../enums/file.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { FILE_STATE_MACHINE } from './file.ts';
 
 describe('FILE_STATE_MACHINE', () => {
   it('should declare an entry for every FileStatus value', () => {

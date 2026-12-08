@@ -1,10 +1,10 @@
 import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { describe, expect, it, vi } from 'vitest';
-import { AuthEventService } from '../auth-event.service';
-import { LoginLockoutService } from '../login-lockout.service';
-import { REDIS_KEYS } from '../redis-keys';
+import { AuthEventService } from '../auth-event.service.ts';
+import { LoginLockoutService } from '../login-lockout.service.ts';
+import { REDIS_KEYS } from '../redis-keys.ts';
 
 const USERNAME = 'admin';
 const FAILURE_KEY = `${REDIS_KEYS.LOGIN_FAILURES}${USERNAME}`;

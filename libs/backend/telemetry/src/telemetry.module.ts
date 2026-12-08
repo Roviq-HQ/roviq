@@ -3,7 +3,7 @@ import { Module, RequestMethod } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule, type Params } from 'nestjs-pino';
 import type { Logger } from 'pino';
-import { createListedLogger, listedLogSerializers } from './log-fields';
+import { createListedLogger, listedLogSerializers } from './log-fields.ts';
 
 /**
  * How the request logger is set up around `logger`, which must come from

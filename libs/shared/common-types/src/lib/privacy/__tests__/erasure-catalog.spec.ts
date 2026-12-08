@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACADEMIC_STATUS_VALUES } from '../../enums/user-profile';
+import { ACADEMIC_STATUS_VALUES } from '../../enums/user-profile.ts';
 import {
   ERASURE_ERASES_IDENTIFIER,
   ERASURE_KEPT_KEYS,
@@ -13,7 +13,7 @@ import {
   erasureRowsSchema,
   RECOMMENDED_ERASURE_ROWS,
   readErasurePolicy,
-} from '../erasure-catalog';
+} from '../erasure-catalog.ts';
 
 const accepts = (rows: unknown) => erasureRowsSchema.safeParse(rows).success;
 const POLICY = {

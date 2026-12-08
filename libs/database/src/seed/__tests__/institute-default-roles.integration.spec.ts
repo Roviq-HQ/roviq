@@ -3,11 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { DEFAULT_ROLE_ABILITIES } from '@roviq/common-types';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
-import { SYSTEM_USER_ID } from '../../constants';
-import type { DrizzleDB } from '../../providers';
-import { institutes, resellers, roles } from '../../schema';
-import { refreshAllInstituteDefaultRoles } from '../essential/institute-roles';
-import { makeSeedTestDb } from './seed-test-helpers';
+import { SYSTEM_USER_ID } from '../../constants.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { institutes, resellers, roles } from '../../schema/index.ts';
+import { refreshAllInstituteDefaultRoles } from '../essential/institute-roles.ts';
+import { makeSeedTestDb } from './seed-test-helpers.ts';
 
 class Rollback extends Error {}
 

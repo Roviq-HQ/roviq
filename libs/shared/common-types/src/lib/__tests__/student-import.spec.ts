@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isStudentImportField, studentImportFieldForHeader } from '../student-import';
+import { isStudentImportField, studentImportFieldForHeader } from '../student-import.ts';
 
 describe('studentImportFieldForHeader', () => {
   it('should read a header written in words as the field it names', () => {

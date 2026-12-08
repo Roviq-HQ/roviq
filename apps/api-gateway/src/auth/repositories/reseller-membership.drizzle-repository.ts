@@ -9,8 +9,8 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, eq } from 'drizzle-orm';
-import { ResellerMembershipRepository } from './reseller-membership.repository';
-import type { ResellerMembershipWithResellerAndRole } from './types';
+import { ResellerMembershipRepository } from './reseller-membership.repository.ts';
+import type { ResellerMembershipWithResellerAndRole } from './types.ts';
 
 @Injectable()
 export class ResellerMembershipDrizzleRepository extends ResellerMembershipRepository {

@@ -32,9 +32,9 @@ import { Logger, PARAMS_PROVIDER_TOKEN } from 'nestjs-pino';
 import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../app/app.module';
-import { AuthService } from '../auth/auth.service';
+import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../app/app.module.ts';
+import { AuthService } from '../auth/auth.service.ts';
 
 const MARKERS = {
   header: 'marker-header-7f3a91',

@@ -10,7 +10,7 @@ import type {
   MembershipUserRow,
   RulePreview,
   UserNameRow,
-} from './types';
+} from './types.ts';
 
 export abstract class GroupRepository {
   /** Group, its rule and its composite children, in one transaction. */

@@ -14,7 +14,7 @@ import {
   type ClassSubjects,
   classSubjects,
   subjectsTaken,
-} from '../repositories/class-subjects';
+} from '../repositories/class-subjects.ts';
 import {
   formatDateDmy,
   fullName,
@@ -22,7 +22,7 @@ import {
   groupBy,
   identifierMap,
   rupees,
-} from './export-helpers';
+} from './export-helpers.ts';
 import {
   type GuardianNameRow,
   guardianNames,
@@ -31,7 +31,7 @@ import {
   personIdentifiers,
   type StudentYearRow,
   studentsInYear,
-} from './students-for-year';
+} from './students-for-year.ts';
 
 export interface CbseCandidateData {
   students: readonly StudentYearRow[];

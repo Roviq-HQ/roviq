@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { CryptoService } from './crypto/crypto.service';
-import { PaymentGatewayFactory } from './factory/payment-gateway.factory';
-import { PaymentGatewayConfigDrizzleRepository } from './repositories/payment-gateway-config.drizzle-repository';
-import { PaymentGatewayConfigRepository } from './repositories/payment-gateway-config.repository';
+import { CryptoService } from './crypto/crypto.service.ts';
+import { PaymentGatewayFactory } from './factory/payment-gateway.factory.ts';
+import { PaymentGatewayConfigDrizzleRepository } from './repositories/payment-gateway-config.drizzle-repository.ts';
+import { PaymentGatewayConfigRepository } from './repositories/payment-gateway-config.repository.ts';
 
 @Module({
   providers: [

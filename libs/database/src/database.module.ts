@@ -1,6 +1,6 @@
 import { Global, Module, type OnApplicationShutdown, type Provider } from '@nestjs/common';
 import type { Pool } from 'pg';
-import { DRIZZLE_POOL, drizzleProviders } from './providers';
+import { DRIZZLE_POOL, drizzleProviders } from './providers.ts';
 
 const DRIZZLE_POOL_CLOSER = Symbol('DRIZZLE_POOL_CLOSER');
 

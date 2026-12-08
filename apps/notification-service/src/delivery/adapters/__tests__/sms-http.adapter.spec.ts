@@ -1,10 +1,10 @@
 import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { SmsHttp } from '../../sms/sms-http';
-import type { SmsHttpClient } from '../../sms/sms-http.client';
-import type { SmsDraft, SmsSend } from '../../sms/sms-template';
-import { ChannelAdapterError, type ChannelMessage } from '../channel-adapter';
-import { SmsHttpAdapter } from '../sms-http.adapter';
+import type { SmsHttpClient } from '../../sms/sms-http.client.ts';
+import { SmsHttp } from '../../sms/sms-http.ts';
+import type { SmsDraft, SmsSend } from '../../sms/sms-template.ts';
+import { ChannelAdapterError, type ChannelMessage } from '../channel-adapter.ts';
+import { SmsHttpAdapter } from '../sms-http.adapter.ts';
 
 const DRAFT: SmsDraft = { registrationKey: 'AUTH_OTP:en', variables: ['739155'], unicode: false };
 const SEND: SmsSend = { ...DRAFT, templateId: 'reg-1001' };

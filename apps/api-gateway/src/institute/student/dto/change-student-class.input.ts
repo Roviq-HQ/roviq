@@ -1,7 +1,7 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
 import { CAPACITY_OVERRIDE_REASON_MAX } from '@roviq/common-types';
 import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { OVERRIDE_REASON_DESCRIPTION } from './enroll-student.input';
+import { OVERRIDE_REASON_DESCRIPTION } from './enroll-student.input.ts';
 
 @InputType({
   description:

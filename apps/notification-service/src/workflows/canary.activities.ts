@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { requestContext } from '@roviq/request-context';
-import type { CanaryRequest } from './notification-workflow.types';
+import type { CanaryRequest } from './notification-workflow.types.ts';
 
 /**
  * `requestCanary` publishes on the NOTIFICATION stream from inside the worker. A Temporal

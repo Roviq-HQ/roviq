@@ -9,13 +9,13 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { isUUID } from 'class-validator';
-import { decodeIdCursor, encodeCursor } from '../common/pagination/relay-pagination.model';
-import { assertValidDeviceToken, notificationViewerOf } from './notification-viewer';
-import { DeviceTokenRepository } from './repositories/device-token.repository';
+import { decodeIdCursor, encodeCursor } from '../common/pagination/relay-pagination.model.ts';
+import { assertValidDeviceToken, notificationViewerOf } from './notification-viewer.ts';
+import { DeviceTokenRepository } from './repositories/device-token.repository.ts';
 import {
   NotificationInboxRepository,
   type NotificationRecord,
-} from './repositories/notification-inbox.repository';
+} from './repositories/notification-inbox.repository.ts';
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;

@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { boolean, pgPolicy, pgTable, text, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
-import { trackingColumns } from '../common/columns';
-import { messageTemplateStatus } from '../common/enums';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
+import { trackingColumns } from '../common/columns.ts';
+import { messageTemplateStatus } from '../common/enums.ts';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
 
 /**
  * What the provider holds of each code-defined WhatsApp template, per provider account and

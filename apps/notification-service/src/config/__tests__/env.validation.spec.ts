@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { canarySettingsOf } from '../canary-settings';
-import { validate } from '../env.validation';
+import { canarySettingsOf } from '../canary-settings.ts';
+import { validate } from '../env.validation.ts';
 
 const BASE = {
   DATABASE_URL: 'postgresql://roviq_pooler@localhost/roviq',

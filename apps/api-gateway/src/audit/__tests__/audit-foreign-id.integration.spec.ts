@@ -18,8 +18,8 @@ import {
 } from '@roviq/testing/integration';
 import { inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../__tests__/foreign-id-requests';
-import { AppModule } from '../../app/app.module';
+import { foreignIdRequests } from '../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../app/app.module.ts';
 
 const ORIGIN = 'test:audit-foreign-id';
 
@@ -70,7 +70,7 @@ describe('audit log filters: another institute or reseller id (ROV-293)', () => 
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [resellerOther, instB, instDirect, sessionB, sessionDirect],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   const ownRowId = randomUUID();
   const secondOwnRowId = randomUUID();

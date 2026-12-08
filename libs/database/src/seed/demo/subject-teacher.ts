@@ -4,10 +4,10 @@
 // demo timetable seeder gives her the Hindi periods, which puts the section in
 // her `assignedSections`.
 import { type DefaultRole, DefaultRoles } from '@roviq/common-types';
-import type { DrizzleDB } from '../../providers';
-import { SEED_CREDENTIALS, SEED_PERSON_NAMES } from '../fixtures';
-import { SEED_IDS } from '../ids';
-import { seedDemoStaffUser } from './staff-user';
+import type { DrizzleDB } from '../../providers.ts';
+import { SEED_CREDENTIALS, SEED_PERSON_NAMES } from '../fixtures.ts';
+import { SEED_IDS } from '../ids.ts';
+import { seedDemoStaffUser } from './staff-user.ts';
 
 export async function seedDemoSubjectTeacher(
   tx: DrizzleDB,

@@ -7,9 +7,9 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import { AttendanceService } from './attendance.service';
-import { CreateAttendanceSessionInput } from './dto/create-attendance-session.input';
-import { BulkMarkAttendanceInput, MarkAttendanceInput } from './dto/mark-attendance.input';
+import { AttendanceService } from './attendance.service.ts';
+import { CreateAttendanceSessionInput } from './dto/create-attendance-session.input.ts';
+import { BulkMarkAttendanceInput, MarkAttendanceInput } from './dto/mark-attendance.input.ts';
 import {
   AbsenteeReportItem,
   AttendanceDateSummary,
@@ -19,7 +19,7 @@ import {
   AttendanceStatusCount,
   SectionDailyBreakdown,
   StudentHistoryItem,
-} from './models/attendance.model';
+} from './models/attendance.model.ts';
 import type {
   AbsenteeReportRow,
   AttendanceEntryRecord,
@@ -27,7 +27,7 @@ import type {
   AttendanceSessionRecord,
   SectionDailyBreakdownRow,
   StudentHistoryRow,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => AttendanceSessionModel)

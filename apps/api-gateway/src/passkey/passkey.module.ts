@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module';
-import { AuthRepositoryModule } from '../auth/repositories/auth-repository.module';
-import { PasskeyResolver } from './passkey.resolver';
-import { PasskeyService } from './passkey.service';
-import { PasskeyRepositoryModule } from './repositories/passkey-repository.module';
+import { AuthModule } from '../auth/auth.module.ts';
+import { AuthRepositoryModule } from '../auth/repositories/auth-repository.module.ts';
+import { PasskeyResolver } from './passkey.resolver.ts';
+import { PasskeyService } from './passkey.service.ts';
+import { PasskeyRepositoryModule } from './repositories/passkey-repository.module.ts';
 
 @Module({
   imports: [PasskeyRepositoryModule, AuthRepositoryModule, AuthModule],

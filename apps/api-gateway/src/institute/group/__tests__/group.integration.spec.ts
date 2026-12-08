@@ -16,7 +16,7 @@ import {
   RESELLER_DIRECT_ID,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 const FAKE = {
   USER: '00000000-0000-7000-a000-000000000dff',

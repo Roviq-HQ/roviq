@@ -34,8 +34,8 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { tallyErasure } from '../repositories/erasure-tally';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { tallyErasure } from '../repositories/erasure-tally.ts';
 
 export const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 

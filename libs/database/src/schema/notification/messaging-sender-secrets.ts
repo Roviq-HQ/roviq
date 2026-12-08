@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { pgPolicy, pgTable, uuid } from 'drizzle-orm/pg-core';
-import { trackingColumns } from '../common/columns';
-import { roviqAdmin } from '../common/rls-policies';
-import { encryptedBytea } from '../user-profiles/user-identifiers';
-import { messagingSenders } from './messaging-senders';
+import { trackingColumns } from '../common/columns.ts';
+import { roviqAdmin } from '../common/rls-policies.ts';
+import { encryptedBytea } from '../user-profiles/user-identifiers.ts';
+import { messagingSenders } from './messaging-senders.ts';
 
 /**
  * The provider access token of a sender, encrypted by the application. Platform role only:

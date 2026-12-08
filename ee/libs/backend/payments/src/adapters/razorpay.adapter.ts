@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
 import Razorpay from 'razorpay';
-import type { INormalizeError } from 'razorpay/dist/types/api';
-import type { Orders } from 'razorpay/dist/types/orders';
-import { validateWebhookSignature } from 'razorpay/dist/utils/razorpay-utils';
+import type { INormalizeError } from 'razorpay/dist/types/api.js';
+import type { Orders } from 'razorpay/dist/types/orders.js';
+import { validateWebhookSignature } from 'razorpay/dist/utils/razorpay-utils.js';
 import type {
   BillingInterval,
   CreateOrderInput,
@@ -22,9 +22,9 @@ import type {
   VerifiedPayment,
   VerifyPaymentInput,
   WebhookEvent,
-} from '../ports/payment-gateway.port';
-import { PaymentGatewayError } from '../ports/payment-gateway.port';
-import type { RazorpayWebhookBody } from './razorpay.types';
+} from '../ports/payment-gateway.port.ts';
+import { PaymentGatewayError } from '../ports/payment-gateway.port.ts';
+import type { RazorpayWebhookBody } from './razorpay.types.ts';
 
 const INTERVAL_MAP: Record<BillingInterval, 'daily' | 'weekly' | 'monthly' | 'yearly'> = {
   MONTHLY: 'monthly',

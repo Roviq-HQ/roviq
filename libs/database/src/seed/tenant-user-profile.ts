@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { SYSTEM_USER_ID, tenantUserProfiles } from '..';
-import type { DrizzleDB } from '../providers';
+import { SYSTEM_USER_ID, tenantUserProfiles } from '../index.ts';
+import type { DrizzleDB } from '../providers.ts';
 
 type TenantUserProfileSeed = Pick<
   typeof tenantUserProfiles.$inferInsert,

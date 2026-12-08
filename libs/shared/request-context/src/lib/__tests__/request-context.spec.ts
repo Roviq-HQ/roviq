@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getRequestContext, type RequestContext, requestContext } from '../request-context';
-import { withTestContext } from '../test-utils';
+import { getRequestContext, type RequestContext, requestContext } from '../request-context.ts';
+import { withTestContext } from '../test-utils.ts';
 
 const MOCK_CTX: RequestContext = {
   userId: 'u-1',

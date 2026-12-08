@@ -1,7 +1,7 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { deadLetterErrorText } from '../error-text';
+import { deadLetterErrorText } from '../error-text.ts';
 
 describe('deadLetterErrorText', () => {
   it('should store the name and message of a plain error', () => {

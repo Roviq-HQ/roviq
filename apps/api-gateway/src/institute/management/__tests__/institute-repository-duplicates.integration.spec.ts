@@ -3,11 +3,11 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { createDrizzleDb, SYSTEM_USER_ID } from '@roviq/database';
 import { withTestContext } from '@roviq/request-context';
 import { createMock } from '@roviq/testing/integration';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_POOLER_URL } from '../../../../../../libs/database/src/__tests__/test-helpers';
-import { InstituteDrizzleRepository } from '../repositories/institute.drizzle-repository';
+import { TEST_POOLER_URL } from '../../../../../../libs/database/src/__tests__/test-helpers.ts';
+import { InstituteDrizzleRepository } from '../repositories/institute.drizzle-repository.ts';
 
 let runtime: pg.Pool;
 beforeAll(() => {

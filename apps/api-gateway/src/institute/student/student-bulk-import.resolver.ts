@@ -17,13 +17,16 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { FileLoaders } from '../../files/file.loaders';
-import { FileRefModel } from '../../files/models/file-ref.model';
-import type { FileRecord } from '../../files/repositories/types';
-import { BulkCreateStudentsInput } from './dto/bulk-create-students.input';
-import { BulkImportProgressModel, BulkImportStatusEnum } from './models/bulk-import-progress.model';
-import { BulkImportStartResult } from './models/bulk-import-result.model';
-import { StudentBulkImportService } from './student-bulk-import.service';
+import { FileLoaders } from '../../files/file.loaders.ts';
+import { FileRefModel } from '../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../files/repositories/types.ts';
+import { BulkCreateStudentsInput } from './dto/bulk-create-students.input.ts';
+import {
+  BulkImportProgressModel,
+  BulkImportStatusEnum,
+} from './models/bulk-import-progress.model.ts';
+import { BulkImportStartResult } from './models/bulk-import-result.model.ts';
+import { StudentBulkImportService } from './student-bulk-import.service.ts';
 
 @Resolver()
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)

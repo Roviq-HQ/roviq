@@ -1,9 +1,9 @@
 import { Controller, Logger } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
 import { EVENT_PATTERNS, eventPayloadSchemas } from '@roviq/nats-jetstream';
-import { FlowArrivalRepository } from '../repositories/flow-arrival.repository';
-import { FlowArrivals } from '../services/flow-arrivals.service';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
+import { FlowArrivalRepository } from '../repositories/flow-arrival.repository.ts';
+import { FlowArrivals } from '../services/flow-arrivals.service.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
 
 /**
  * Proof from the gateway that a notification reached its recipient (ROV-332): the in-app copy

@@ -5,14 +5,14 @@ import { BusinessException, ErrorCode, ResellerStatus } from '@roviq/common-type
 import { DRIZZLE_DB, type DrizzleDB, mkAdminCtx, resellersLive, withAdmin } from '@roviq/database';
 import { REDIS_CLIENT } from '@roviq/redis';
 import { eq } from 'drizzle-orm';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import {
   RESELLER_ACCESS,
   RESELLER_ACCESS_CACHE_TTL_SECONDS,
   resellerAccessKeys,
   resellerMemberAccessKey,
-} from '../reseller-access-cache';
-import { readRequestTokenClaims } from './request-token-claims';
+} from '../reseller-access-cache.ts';
+import { readRequestTokenClaims } from './request-token-claims.ts';
 
 /**
  * Rejects reseller-scope tokens whose reseller is suspended or deleted, and tokens of a

@@ -1,5 +1,5 @@
-import type { AppAction, AppSubject } from '../common-types';
-import type { FilePurpose, FileVisibility, ImageVariant } from '../enums/file';
+import type { AppAction, AppSubject } from '../common-types.ts';
+import type { FilePurpose, FileVisibility, ImageVariant } from '../enums/file.ts';
 
 const MB = 1024 * 1024;
 

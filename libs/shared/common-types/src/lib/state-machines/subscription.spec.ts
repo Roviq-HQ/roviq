@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { SUBSCRIPTION_STATUS_VALUES, type SubscriptionStatus } from '../enums/billing';
-import { ErrorCode } from '../error-codes';
-import { SUBSCRIPTION_STATE_MACHINE } from './subscription';
+import { BusinessException } from '../business-exception.ts';
+import { SUBSCRIPTION_STATUS_VALUES, type SubscriptionStatus } from '../enums/billing.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { SUBSCRIPTION_STATE_MACHINE } from './subscription.ts';
 
 describe('SUBSCRIPTION_STATE_MACHINE', () => {
   it('declares an entry for every SubscriptionStatus value', () => {

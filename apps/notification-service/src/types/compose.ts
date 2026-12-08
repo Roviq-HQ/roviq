@@ -1,5 +1,5 @@
 import type { NotificationChannel } from '@roviq/common-types';
-import type { InAppCopy, Locale, OutsideCopy } from './notification-type';
+import type { InAppCopy, Locale, OutsideCopy } from './notification-type.ts';
 import {
   REGULAR_TYPES,
   type RegularParamsMap,
@@ -7,7 +7,7 @@ import {
   SECRET_TYPES,
   type SecretParamsMap,
   type SecretTypeKey,
-} from './registry';
+} from './registry.ts';
 
 export interface RegularMessage<K extends RegularTypeKey> {
   type: K;

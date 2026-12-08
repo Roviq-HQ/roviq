@@ -35,10 +35,10 @@ import {
 } from '@roviq/testing/integration';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests, pdfWithoutStamp } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { TimetableDrizzleRepository } from '../repositories/timetable.drizzle-repository';
-import { TimetableViewService } from '../timetable-view.service';
+import { foreignIdRequests, pdfWithoutStamp } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { TimetableDrizzleRepository } from '../repositories/timetable.drizzle-repository.ts';
+import { TimetableViewService } from '../timetable-view.service.ts';
 
 const ORIGIN = 'test:timetable-foreign-id';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -276,7 +276,7 @@ describe('timetable: another institute id (ROV-293)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, b],
-    specFile: __filename,
+    specFile: import.meta.filename,
     normalize: { sectionTimetablePdf: pdfWithoutStamp, staffTimetablePdf: pdfWithoutStamp },
   });
 

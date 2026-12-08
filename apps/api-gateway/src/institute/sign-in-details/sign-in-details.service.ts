@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode, isPlaceholderEmail } from '@roviq/common-types';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { IdentityService } from '../../auth/identity.service';
-import { REDIS_KEYS } from '../../auth/redis-keys';
+import type { Redis } from 'ioredis';
+import { IdentityService } from '../../auth/identity.service.ts';
+import { REDIS_KEYS } from '../../auth/redis-keys.ts';
 
 export const SIGN_IN_RESEND_MIN_INTERVAL_SECONDS = 60;
 export const SIGN_IN_RESEND_MAX_PER_DAY = 5;

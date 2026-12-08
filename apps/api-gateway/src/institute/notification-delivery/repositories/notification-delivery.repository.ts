@@ -1,5 +1,5 @@
 import type { InstituteContext } from '@roviq/common-types';
-import type { DeliveryLogPage, DeliveryLogQuery } from './types';
+import type { DeliveryLogPage, DeliveryLogQuery } from './types.ts';
 
 export abstract class NotificationDeliveryRepository {
   /**

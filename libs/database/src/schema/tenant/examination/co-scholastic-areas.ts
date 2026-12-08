@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, integer, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { i18nText, tenantColumns } from '../../common/columns';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { gradingSchemes } from './grading-schemes';
+import { i18nText, tenantColumns } from '../../common/columns.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { gradingSchemes } from './grading-schemes.ts';
 
 /**
  * A configurable co-scholastic domain (e.g. Work Education, Art, Health & PE,

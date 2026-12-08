@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { notAfter, toDate, type WebhookChange } from './webhook-changes';
-import { toPhone } from './webhook-payload';
+import { notAfter, toDate, type WebhookChange } from './webhook-changes.ts';
+import { toPhone } from './webhook-payload.ts';
 
 export const PREFERENCES_FIELD = 'user_preferences';
 

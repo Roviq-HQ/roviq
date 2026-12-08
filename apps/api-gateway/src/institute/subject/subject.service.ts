@@ -3,20 +3,20 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository';
-import { catalogBoards, catalogSubjects } from './catalog/board-catalog';
-import { catalogStatus, existingSubject, planCatalogImport } from './catalog/catalog-import';
-import type { CreateSubjectInput } from './dto/create-subject.input';
-import type { ImportCatalogSubjectsInput } from './dto/import-catalog-subjects.input';
-import type { UpdateSubjectInput } from './dto/update-subject.input';
-import type { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalog.model';
-import { SubjectRepository } from './repositories/subject.repository';
+import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository.ts';
+import { catalogBoards, catalogSubjects } from './catalog/board-catalog.ts';
+import { catalogStatus, existingSubject, planCatalogImport } from './catalog/catalog-import.ts';
+import type { CreateSubjectInput } from './dto/create-subject.input.ts';
+import type { ImportCatalogSubjectsInput } from './dto/import-catalog-subjects.input.ts';
+import type { UpdateSubjectInput } from './dto/update-subject.input.ts';
+import type { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalog.model.ts';
+import { SubjectRepository } from './repositories/subject.repository.ts';
 import type {
   SectionSubjectLink,
   SubjectLinkFailure,
   SubjectNameOption,
   SubjectRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 @Injectable()
 export class SubjectService {

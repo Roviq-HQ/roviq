@@ -16,8 +16,11 @@ import {
   type ObservableResult,
 } from '@opentelemetry/api';
 import { natsServerOptions, STREAMS } from '@roviq/nats-jetstream';
-import { NotificationWorkerService } from '../workflows/notification.worker';
-import { NOTIFICATION_METRIC_LABELS as L, NOTIFICATION_INSTRUMENTS } from './notification-metrics';
+import { NotificationWorkerService } from '../workflows/notification.worker.ts';
+import {
+  NOTIFICATION_METRIC_LABELS as L,
+  NOTIFICATION_INSTRUMENTS,
+} from './notification-metrics.ts';
 
 export const NOTIFICATION_STREAM = STREAMS.NOTIFICATION?.name ?? 'NOTIFICATION';
 

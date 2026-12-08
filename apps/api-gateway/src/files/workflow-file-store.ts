@@ -2,7 +2,7 @@ import type { FileContentType, FilePurpose } from '@roviq/common-types';
 import { type DrizzleDB, files, filesLive, mkInstituteCtx, withTenant } from '@roviq/database';
 import type { StorageClient } from '@roviq/storage';
 import { and, eq } from 'drizzle-orm';
-import { bucketOf, storageKeyFor, variantKeyOf } from './storage-keys';
+import { bucketOf, storageKeyFor, variantKeyOf } from './storage-keys.ts';
 
 const ORIGIN = 'workflow:file-store';
 

@@ -7,8 +7,8 @@ import { createMongoAbility } from '@casl/ability';
 import type { AbilityRule, AppAbility } from '@roviq/common-types';
 import { PgDialect, pgTable, uuid } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
-import { caslToSqlWhere } from '../casl-to-sql';
-import { substituteUserVars } from '../substitute-user-vars';
+import { caslToSqlWhere } from '../casl-to-sql.ts';
+import { substituteUserVars } from '../substitute-user-vars.ts';
 
 const studentProfiles = pgTable('student_profiles_live', {
   id: uuid().primaryKey(),

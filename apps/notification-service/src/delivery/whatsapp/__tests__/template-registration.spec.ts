@@ -3,31 +3,31 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { MessagingSenderRepository } from '../../../repositories/messaging-sender.repository';
+import type { MessagingSenderRepository } from '../../../repositories/messaging-sender.repository.ts';
 import type {
   MessagingTemplateRecord,
   MessagingTemplateRepository,
-} from '../../../repositories/messaging-template.repository';
-import type { MessagingSenderRecord } from '../../../repositories/types';
-import { LOCALES } from '../../../types/notification-type';
-import { ChannelAdapterError } from '../../adapters/channel-adapter';
-import type { ProviderBreaker } from '../../rate/provider-breaker';
-import { eventStatusOf, parseTemplateEvents as templateEventsOf } from '../template-events';
-import { TemplateSendability } from '../template-sendability';
+} from '../../../repositories/messaging-template.repository.ts';
+import type { MessagingSenderRecord } from '../../../repositories/types.ts';
+import { LOCALES } from '../../../types/notification-type.ts';
+import { ChannelAdapterError } from '../../adapters/channel-adapter.ts';
+import type { ProviderBreaker } from '../../rate/provider-breaker.ts';
+import { eventStatusOf, parseTemplateEvents as templateEventsOf } from '../template-events.ts';
+import { TemplateSendability } from '../template-sendability.ts';
 import {
   contentHashOf,
   publicPortalUrl,
   registeredTemplates,
   registrySubmissions,
   TemplatePortalUrlError,
-} from '../template-submission';
-import { TemplateSync, TemplateSyncPausedError } from '../template-sync';
-import { webhookChanges } from '../webhook-changes';
-import { placeholdersOf } from '../whatsapp-template';
-import { templateStatusOf, WhatsAppTemplateClient } from '../whatsapp-template.client';
+} from '../template-submission.ts';
+import { TemplateSync, TemplateSyncPausedError } from '../template-sync.ts';
+import { webhookChanges } from '../webhook-changes.ts';
+import { templateStatusOf, WhatsAppTemplateClient } from '../whatsapp-template.client.ts';
+import { placeholdersOf } from '../whatsapp-template.ts';
 
 const HASHES: Record<string, string> = JSON.parse(
-  readFileSync(path.join(__dirname, '../whatsapp-template-hashes.json'), 'utf8'),
+  readFileSync(path.join(import.meta.dirname, '../whatsapp-template-hashes.json'), 'utf8'),
 );
 const PORTAL = 'https://app.roviq.example.com';
 const PUBLIC_PORTAL = 'https://app.roviq.in';

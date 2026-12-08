@@ -15,12 +15,12 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { grievanceCategory, grievanceStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { studentProfiles } from '../user-profiles/student-profiles';
-import { institutes } from './institutes';
-import { memberships } from './memberships';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { grievanceCategory, grievanceStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { studentProfiles } from '../user-profiles/student-profiles.ts';
+import { institutes } from './institutes.ts';
+import { memberships } from './memberships.ts';
 
 /**
  * A concern about personal data that a member raises with the institute, and its answer.

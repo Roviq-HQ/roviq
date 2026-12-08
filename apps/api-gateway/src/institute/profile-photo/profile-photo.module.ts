@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { FilesModule } from '../../files/files.module';
-import { ProfilePhotoResolver } from './profile-photo.resolver';
-import { ProfilePhotoTargetRepository } from './profile-photo-target.repository';
+import { FilesModule } from '../../files/files.module.ts';
+import { ProfilePhotoResolver } from './profile-photo.resolver.ts';
+import { ProfilePhotoTargetRepository } from './profile-photo-target.repository.ts';
 
 @Module({
   imports: [FilesModule],

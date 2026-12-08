@@ -9,11 +9,11 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { admissionApplications } from './admission-applications';
+import { users } from '../auth/users.ts';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { admissionApplications } from './admission-applications.ts';
 
 /**
  * Documents submitted with an admission application — per-document verification tracking.

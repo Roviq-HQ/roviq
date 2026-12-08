@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { TC_STATUS_VALUES, type TcStatus } from '../enums/admission';
-import { ErrorCode } from '../error-codes';
-import { TC_STATE_MACHINE } from './tc';
+import { BusinessException } from '../business-exception.ts';
+import { TC_STATUS_VALUES, type TcStatus } from '../enums/admission.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { TC_STATE_MACHINE } from './tc.ts';
 
 describe('TC_STATE_MACHINE', () => {
   it('declares an entry for every TcStatus value', () => {

@@ -14,8 +14,8 @@ import type { EventBusService } from '@roviq/event-bus';
 import { requestContext } from '@roviq/request-context';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BillingRepository } from '../billing.repository';
-import { BillingService } from '../billing.service';
+import type { BillingRepository } from '../billing.repository.ts';
+import { BillingService } from '../billing.service.ts';
 
 // Derives a repo method's awaited return type (with null stripped) from its
 // signature, so partial mock literals can be wrapped in `createMock` and pass

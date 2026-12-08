@@ -4,14 +4,14 @@ import { AdmissionApplicationStatus, ErrorCode } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OwnInstituteRepository } from '../../management/repositories/own-institute.repository';
-import type { InstituteRecord } from '../../management/repositories/types';
-import { AdmissionService } from '../admission.service';
-import type { AdmissionReadRepository } from '../admission-read.repository';
-import { OfferExpiry } from '../offer-expiry';
-import type { OfferExpiryRepository } from '../offer-expiry.repository';
-import type { AdmissionRepository } from '../repositories/admission.repository';
-import type { ApplicationOfferState } from '../repositories/types';
+import type { OwnInstituteRepository } from '../../management/repositories/own-institute.repository.ts';
+import type { InstituteRecord } from '../../management/repositories/types.ts';
+import { AdmissionService } from '../admission.service.ts';
+import type { AdmissionReadRepository } from '../admission-read.repository.ts';
+import type { OfferExpiryRepository } from '../offer-expiry.repository.ts';
+import { OfferExpiry } from '../offer-expiry.ts';
+import type { AdmissionRepository } from '../repositories/admission.repository.ts';
+import type { ApplicationOfferState } from '../repositories/types.ts';
 
 vi.mock('@roviq/request-context', () => ({
   getRequestContext: () => ({ tenantId: 'tenant-1', userId: 'user-1', correlationId: 'test' }),

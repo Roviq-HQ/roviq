@@ -1,4 +1,4 @@
-import type { Locale } from './notification-type';
+import type { Locale } from './notification-type.ts';
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 

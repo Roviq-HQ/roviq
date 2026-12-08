@@ -9,8 +9,8 @@ import {
   Matches,
   ValidateNested,
 } from 'class-validator';
-import GraphQLJSON from 'graphql-type-json';
-import { TermConfigInput } from '../../management/dto/update-institute-config.input';
+import { GraphQLJSON } from 'graphql-type-json';
+import { TermConfigInput } from '../../management/dto/update-institute-config.input.ts';
 
 @InputType({
   description: 'Fields that can be updated on an existing academic year. All fields are optional.',

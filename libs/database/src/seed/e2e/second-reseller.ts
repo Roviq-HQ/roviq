@@ -1,8 +1,8 @@
 import { hash } from '@node-rs/argon2';
 import { DEFAULT_ROLE_ABILITIES, DefaultRoles, ResellerTier } from '@roviq/common-types';
-import { SYSTEM_USER_ID } from '../../constants';
-import type { DrizzleDB } from '../../providers';
-import { RESELLER_SYSTEM_ROLE_ABILITIES } from '../../reseller-system-roles';
+import { SYSTEM_USER_ID } from '../../constants.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { RESELLER_SYSTEM_ROLE_ABILITIES } from '../../reseller-system-roles.ts';
 import {
   institutes,
   memberships,
@@ -11,10 +11,10 @@ import {
   roles,
   userProfiles,
   users,
-} from '../../schema';
-import { SEED_CREDENTIALS, SEED_NAMES, SEED_SLUGS } from '../fixtures';
-import { SEED_IDS } from '../ids';
-import { seedTenantUserProfile } from '../tenant-user-profile';
+} from '../../schema/index.ts';
+import { SEED_CREDENTIALS, SEED_NAMES, SEED_SLUGS } from '../fixtures.ts';
+import { SEED_IDS } from '../ids.ts';
+import { seedTenantUserProfile } from '../tenant-user-profile.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const EMAIL_VERIFIED_AT = new Date('2026-01-01T00:00:00Z');

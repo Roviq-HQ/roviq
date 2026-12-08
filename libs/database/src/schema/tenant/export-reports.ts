@@ -10,13 +10,13 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { complianceReportType, exportReportStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { academicYears } from './academic-years';
-import { institutes } from './institutes';
+import { users } from '../auth/users.ts';
+import { sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns.ts';
+import { complianceReportType, exportReportStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { academicYears } from './academic-years.ts';
+import { institutes } from './institutes.ts';
 
 /** One requested compliance export of an institute, with its progress and its file. */
 export const exportReports = pgTable(

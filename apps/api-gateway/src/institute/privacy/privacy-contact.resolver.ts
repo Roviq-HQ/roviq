@@ -8,9 +8,9 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { UpdatePrivacyContactInput } from './dto/privacy-contact.input';
-import { PrivacyContactModel } from './models/privacy-contact.model';
-import { PrivacyContactService } from './privacy-contact.service';
+import { UpdatePrivacyContactInput } from './dto/privacy-contact.input.ts';
+import { PrivacyContactModel } from './models/privacy-contact.model.ts';
+import { PrivacyContactService } from './privacy-contact.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

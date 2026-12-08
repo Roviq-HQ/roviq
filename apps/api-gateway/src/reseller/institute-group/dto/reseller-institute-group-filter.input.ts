@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { IsBoolean, IsOptional } from 'class-validator';
-import { InstituteGroupFilterInput } from '../../../institute/institute-group/dto/institute-group-filter.input';
+import { InstituteGroupFilterInput } from '../../../institute/institute-group/dto/institute-group-filter.input.ts';
 
 @InputType({ description: 'Filters for listing the institute groups a reseller can see.' })
 export class ResellerInstituteGroupFilterInput extends InstituteGroupFilterInput {

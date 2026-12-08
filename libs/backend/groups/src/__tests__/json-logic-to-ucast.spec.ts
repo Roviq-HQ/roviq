@@ -5,7 +5,7 @@
  */
 import { CompoundCondition, FieldCondition } from '@ucast/core';
 import { describe, expect, it } from 'vitest';
-import { jsonLogicToUcast } from '../json-logic-to-ucast';
+import { jsonLogicToUcast } from '../json-logic-to-ucast.ts';
 
 describe('jsonLogicToUcast', () => {
   // ── Simple equality (==) ───────────────────────────────

@@ -13,12 +13,12 @@ import { requestContext } from '@roviq/request-context';
 import {
   SUBSCRIPTION_LAPSE_GRACE_DAYS,
   SUSPENSION_WARNING_DAYS,
-} from '../workflows/billing.constants';
+} from '../workflows/billing.constants.ts';
 import {
   type GraceCursor,
   type LapseSubscription,
   SubscriptionLapseRepository,
-} from './repositories/subscription-lapse.repository';
+} from './repositories/subscription-lapse.repository.ts';
 
 const DAY_MS = 86_400_000;
 /** Ended subscriptions read per page of the sweep. */

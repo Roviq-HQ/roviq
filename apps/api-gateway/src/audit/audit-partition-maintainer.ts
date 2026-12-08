@@ -1,6 +1,6 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { pgErrorCode } from '@roviq/database';
-import { AuditPartitionRepository } from './repositories/audit-partition.repository';
+import { AuditPartitionRepository } from './repositories/audit-partition.repository.ts';
 
 const MONTHS_AHEAD = 6;
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;

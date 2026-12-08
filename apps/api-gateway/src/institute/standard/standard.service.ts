@@ -2,11 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository';
-import type { CreateStandardInput } from './dto/create-standard.input';
-import type { UpdateStandardInput } from './dto/update-standard.input';
-import { StandardRepository } from './repositories/standard.repository';
-import type { StandardRecord } from './repositories/types';
+import { AcademicYearRepository } from '../academic-year/repositories/academic-year.repository.ts';
+import type { CreateStandardInput } from './dto/create-standard.input.ts';
+import type { UpdateStandardInput } from './dto/update-standard.input.ts';
+import { StandardRepository } from './repositories/standard.repository.ts';
+import type { StandardRecord } from './repositories/types.ts';
 
 @Injectable()
 export class StandardService {

@@ -1,12 +1,12 @@
 import assert from 'node:assert';
 import { describe, expect, it } from 'vitest';
-import { composeSecret } from '../../../types/compose';
-import { channelsOf } from '../../../types/flow';
-import { LOCALES, type Locale } from '../../../types/notification-type';
-import { REGULAR_TYPES, SECRET_TYPES, type SecretPayload } from '../../../types/registry';
-import { placeholdersOf, renderTemplate } from '../../whatsapp/whatsapp-template';
-import { isGsm7, SMS_VARIABLE_MAX, SmsVariableError, smsSegments } from '../sms-template';
-import { SMS_TEMPLATES, smsDraftForRegular, smsDraftForSecret } from '../sms-templates';
+import { composeSecret } from '../../../types/compose.ts';
+import { channelsOf } from '../../../types/flow.ts';
+import { LOCALES, type Locale } from '../../../types/notification-type.ts';
+import { REGULAR_TYPES, SECRET_TYPES, type SecretPayload } from '../../../types/registry.ts';
+import { placeholdersOf, renderTemplate } from '../../whatsapp/whatsapp-template.ts';
+import { isGsm7, SMS_VARIABLE_MAX, SmsVariableError, smsSegments } from '../sms-template.ts';
+import { SMS_TEMPLATES, smsDraftForRegular, smsDraftForSecret } from '../sms-templates.ts';
 
 const CODE = '482913';
 const PASSWORD = 'Ab3dEf6hIj9lMn2pQr5tUv';

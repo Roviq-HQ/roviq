@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@roviq/database';
-import { AdminNotificationDeliveryRepository } from './admin-notification-delivery.repository';
-import { AdminNotificationDeliveryResolver } from './admin-notification-delivery.resolver';
-import { AdminNotificationDeliveryService } from './admin-notification-delivery.service';
+import { AdminNotificationDeliveryRepository } from './admin-notification-delivery.repository.ts';
+import { AdminNotificationDeliveryResolver } from './admin-notification-delivery.resolver.ts';
+import { AdminNotificationDeliveryService } from './admin-notification-delivery.service.ts';
 
 @Module({
   imports: [DatabaseModule],

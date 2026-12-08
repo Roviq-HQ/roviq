@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { INSTITUTE_STATUS_VALUES, type InstituteStatus } from '../enums/institute';
-import { ErrorCode } from '../error-codes';
-import { INSTITUTE_STATE_MACHINE } from './institute';
+import { BusinessException } from '../business-exception.ts';
+import { INSTITUTE_STATUS_VALUES, type InstituteStatus } from '../enums/institute.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { INSTITUTE_STATE_MACHINE } from './institute.ts';
 
 describe('INSTITUTE_STATE_MACHINE', () => {
   it('declares an entry for every InstituteStatus value', () => {

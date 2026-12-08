@@ -1,5 +1,9 @@
 import type { RefreshTokenRevokeReason, SignedInUser } from '@roviq/common-types';
-import type { CreateRefreshTokenData, OwnSessionRecord, RefreshTokenWithRelations } from './types';
+import type {
+  CreateRefreshTokenData,
+  OwnSessionRecord,
+  RefreshTokenWithRelations,
+} from './types.ts';
 
 /**
  * Only `ROTATION` (or a missing reason) fires the reuse cascade in `AuthService.refresh`;

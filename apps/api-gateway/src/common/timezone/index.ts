@@ -4,4 +4,4 @@ export {
   getInstituteToday,
   type InstituteTzShape,
   instituteDayOf,
-} from './timezone';
+} from './timezone.ts';

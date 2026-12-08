@@ -14,9 +14,9 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
-import { MessagingSenderRepository } from './messaging-sender.repository';
-import { sameNumberSenderIds } from './same-number-senders';
-import type { MessagingSenderRecord, SenderSentCounts, SenderStateRecord } from './types';
+import { MessagingSenderRepository } from './messaging-sender.repository.ts';
+import { sameNumberSenderIds } from './same-number-senders.ts';
+import type { MessagingSenderRecord, SenderSentCounts, SenderStateRecord } from './types.ts';
 
 const ORIGIN = 'repository:messaging-sender';
 

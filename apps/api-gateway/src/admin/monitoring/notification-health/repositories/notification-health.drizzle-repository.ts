@@ -10,7 +10,7 @@ import {
   type CanarySuccessRecord,
   NotificationHealthRepository,
   type SendCountRecord,
-} from './notification-health.repository';
+} from './notification-health.repository.ts';
 
 @Injectable()
 export class NotificationHealthDrizzleRepository extends NotificationHealthRepository {

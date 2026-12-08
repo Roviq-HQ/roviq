@@ -10,9 +10,9 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment';
-import { qualificationNotFound } from '../staff-qualification.errors';
-import { StaffQualificationRepository } from './staff-qualification.repository';
+import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment.ts';
+import { qualificationNotFound } from '../staff-qualification.errors.ts';
+import { StaffQualificationRepository } from './staff-qualification.repository.ts';
 import type {
   CertificateReplacement,
   CreateStaffQualificationData,
@@ -20,7 +20,7 @@ import type {
   StaffQualificationPatch,
   StaffQualificationRow,
   StaffQualificationWriteRow,
-} from './staff-qualification.types';
+} from './staff-qualification.types.ts';
 
 const CERTIFICATE_PURPOSE = 'STAFF_CERTIFICATE';
 const ORIGIN = 'service:staff-qualification';

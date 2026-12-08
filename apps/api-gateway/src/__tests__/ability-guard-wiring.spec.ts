@@ -5,8 +5,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const REPO_ROOT = join(__dirname, '../../../..');
-const SOURCES = [join(__dirname, '..'), join(REPO_ROOT, 'ee/apps/api-gateway/src')];
+const REPO_ROOT = join(import.meta.dirname, '../../../..');
+const SOURCES = [join(import.meta.dirname, '..'), join(REPO_ROOT, 'ee/apps/api-gateway/src')];
 
 function resolverFiles(dir: string): string[] {
   const out: string[] = [];

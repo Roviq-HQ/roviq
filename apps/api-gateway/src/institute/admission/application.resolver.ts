@@ -8,18 +8,18 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import { pubSub } from '../../common/pubsub';
-import { AdmissionService } from './admission.service';
-import { AdmissionQueryService } from './admission-query.service';
-import { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input';
-import { CreateApplicationInput, UpdateApplicationInput } from './dto/create-application.input';
-import { ApplicationFilterInput } from './dto/enquiry-filter.input';
-import { AdmissionStatisticsModel } from './models/admission-statistics.model';
+import { pubSub } from '../../common/pubsub.ts';
+import { AdmissionService } from './admission.service.ts';
+import { AdmissionQueryService } from './admission-query.service.ts';
+import { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input.ts';
+import { CreateApplicationInput, UpdateApplicationInput } from './dto/create-application.input.ts';
+import { ApplicationFilterInput } from './dto/enquiry-filter.input.ts';
+import { AdmissionStatisticsModel } from './models/admission-statistics.model.ts';
 import {
   ApplicationConnection,
   ApplicationModel,
   ApplicationStatusUpdate,
-} from './models/application.model';
+} from './models/application.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => ApplicationModel)

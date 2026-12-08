@@ -8,13 +8,13 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { DEFAULT_SECTION_NORMS } from '../student/section-norms';
-import type { CreateAcademicYearInput } from './dto/create-academic-year.input';
-import type { RolloverSectionMapEntryInput } from './dto/set-rollover-section-map.input';
-import type { UpdateAcademicYearInput } from './dto/update-academic-year.input';
-import type { AcademicYearRolloverPreview } from './models/academic-year-rollover-preview.model';
-import { AcademicYearRepository } from './repositories/academic-year.repository';
-import type { AcademicYearRecord } from './repositories/types';
+import { DEFAULT_SECTION_NORMS } from '../student/section-norms.ts';
+import type { CreateAcademicYearInput } from './dto/create-academic-year.input.ts';
+import type { RolloverSectionMapEntryInput } from './dto/set-rollover-section-map.input.ts';
+import type { UpdateAcademicYearInput } from './dto/update-academic-year.input.ts';
+import type { AcademicYearRolloverPreview } from './models/academic-year-rollover-preview.model.ts';
+import { AcademicYearRepository } from './repositories/academic-year.repository.ts';
+import type { AcademicYearRecord } from './repositories/types.ts';
 
 /**
  * CU-004: institute types for which overlap validation is enforced. Coaching

@@ -17,8 +17,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const ORIGIN = 'test:reseller-institute-foreign-id';
 
@@ -53,7 +53,7 @@ describe('reseller institute status: another reseller or the platform (ROV-293)'
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [resellerOther, otherResellers, platformOwned],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

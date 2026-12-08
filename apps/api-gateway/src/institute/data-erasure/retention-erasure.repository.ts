@@ -21,7 +21,7 @@ import {
   ERASED_ENQUIRY,
   enquiriesDue,
   type RetentionClock,
-} from './retention-rows';
+} from './retention-rows.ts';
 
 const ORIGIN = 'workflow:data-retention';
 

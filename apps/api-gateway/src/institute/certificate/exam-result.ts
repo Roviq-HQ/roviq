@@ -2,8 +2,8 @@ import type { ResultStatus } from '@roviq/common-types';
 import {
   ExaminationGradingService,
   type SubjectOutcome,
-} from '../examination/examination-grading.service';
-import type { PublishedExam } from './repositories/student-academic-record';
+} from '../examination/examination-grading.service.ts';
+import type { PublishedExam } from './repositories/student-academic-record.ts';
 
 const grading = new ExaminationGradingService();
 

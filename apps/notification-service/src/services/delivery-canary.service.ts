@@ -1,16 +1,19 @@
 import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NotificationChannel } from '@roviq/common-types';
-import { type CanarySettings, canarySettingsOf } from '../config/canary-settings';
-import type { NotificationEnv } from '../config/env.validation';
-import { type AttemptOutcome, ChannelSender } from '../delivery/channel-sender';
-import { smsDraftForCanary } from '../delivery/sms/sms-templates';
-import { toTemplateSend } from '../delivery/whatsapp/whatsapp-template';
-import { CanaryReadRepository } from '../repositories/canary-read.repository';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
-import { type DeliveryCanaryParams, deliveryCanaryWhatsApp } from '../types/delivery-canary.type';
-import { PLATFORM_TYPES } from '../types/registry';
-import { PLATFORM_AUDIENCE } from './recipient-resolver.service';
+import { type CanarySettings, canarySettingsOf } from '../config/canary-settings.ts';
+import type { NotificationEnv } from '../config/env.validation.ts';
+import { type AttemptOutcome, ChannelSender } from '../delivery/channel-sender.ts';
+import { smsDraftForCanary } from '../delivery/sms/sms-templates.ts';
+import { toTemplateSend } from '../delivery/whatsapp/whatsapp-template.ts';
+import { CanaryReadRepository } from '../repositories/canary-read.repository.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import {
+  type DeliveryCanaryParams,
+  deliveryCanaryWhatsApp,
+} from '../types/delivery-canary.type.ts';
+import { PLATFORM_TYPES } from '../types/registry.ts';
+import { PLATFORM_AUDIENCE } from './recipient-resolver.service.ts';
 
 /**
  * Sends the platform's scheduled test message (ROV-329) through the same sender as every

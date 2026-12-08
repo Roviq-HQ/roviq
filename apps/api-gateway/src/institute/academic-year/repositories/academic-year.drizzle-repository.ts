@@ -20,8 +20,8 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
-import { rollOverStudents } from '../../student/year-rollover';
-import { AcademicYearRepository } from './academic-year.repository';
+import { rollOverStudents } from '../../student/year-rollover.ts';
+import { AcademicYearRepository } from './academic-year.repository.ts';
 import type {
   AcademicYearRecord,
   CreateAcademicYearData,
@@ -29,7 +29,7 @@ import type {
   RolloverSectionMapEntry,
   SetRolloverSectionMapResult,
   UpdateAcademicYearData,
-} from './types';
+} from './types.ts';
 
 // Read projection — `academic_years_live` view excludes soft-deleted rows.
 const liveColumns = {

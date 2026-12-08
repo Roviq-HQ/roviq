@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { decodeCreatedAtCursor } from '../../common/pagination/relay-pagination.model';
-import type { ResellerListUsersFilterInput } from './dto/reseller-list-users-filter.input';
-import { ResellerUserRepository } from './repositories/reseller-user.repository';
-import type { ResellerUserMembershipRow } from './repositories/types';
+import { decodeCreatedAtCursor } from '../../common/pagination/relay-pagination.model.ts';
+import type { ResellerListUsersFilterInput } from './dto/reseller-list-users-filter.input.ts';
+import { ResellerUserRepository } from './repositories/reseller-user.repository.ts';
+import type { ResellerUserMembershipRow } from './repositories/types.ts';
 
 @Injectable()
 export class ResellerUserService {

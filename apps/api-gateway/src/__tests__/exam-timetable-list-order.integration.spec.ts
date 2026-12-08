@@ -20,7 +20,7 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app/app.module';
+import { AppModule } from '../app/app.module.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const ROWS = 5;

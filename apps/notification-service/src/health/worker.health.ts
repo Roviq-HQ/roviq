@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
-import { NotificationWorkerService } from '../workflows/notification.worker';
+import { NotificationWorkerService } from '../workflows/notification.worker.ts';
 
 @Injectable()
 export class NotificationWorkerHealthIndicator {

@@ -2,7 +2,7 @@ import type {
   ConsumerExtras,
   JetStreamServerOptions,
   ResolvedConsumerConfig,
-} from '../interfaces/jetstream.options';
+} from '../interfaces/jetstream.options.ts';
 
 /**
  * Resolve a consumer's runtime config from the `@EventPattern` decorator's

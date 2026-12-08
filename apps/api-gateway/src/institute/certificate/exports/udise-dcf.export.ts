@@ -27,7 +27,7 @@ import {
   resolveI18n,
   socialCategoryLabel,
   yesNo,
-} from './export-helpers';
+} from './export-helpers.ts';
 import {
   academicYearOf,
   latestQualification,
@@ -35,7 +35,7 @@ import {
   type StaffYearRow,
   staffEmployedDuring,
   staffQualifications,
-} from './staff-for-year';
+} from './staff-for-year.ts';
 import {
   type GuardianNameRow,
   guardianNames,
@@ -46,8 +46,8 @@ import {
   previousYearStatuses,
   type StudentYearRow,
   studentsInYear,
-} from './students-for-year';
-import type { ComplianceExportOutput } from './types';
+} from './students-for-year.ts';
+import type { ComplianceExportOutput } from './types.ts';
 
 const ORIGIN = 'workflow:compliance-export-udise-dcf';
 

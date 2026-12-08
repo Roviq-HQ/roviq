@@ -3,24 +3,24 @@ import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { assertPlatformContext, CurrentUser, PlatformScope } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { AdminMessagingService } from './admin-messaging.service';
+import { AdminMessagingService } from './admin-messaging.service.ts';
 import {
   RegisterMessagingSenderInput,
   RotateMessagingSenderTokenArgs,
   UpdateMessagingSenderInput,
   UsageMonthArgs,
-} from './dto/messaging-sender.dto';
+} from './dto/messaging-sender.dto.ts';
 import {
   AdminMessagingSender,
   AdminMessagingTemplate,
   AdminSmsUsageRow,
   AdminWhatsAppUsageRow,
-} from './models/admin-messaging-sender.model';
+} from './models/admin-messaging-sender.model.ts';
 import type {
   MessagingSenderRecord,
   SmsUsageRecord,
   WhatsAppUsageRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 @PlatformScope()
 @Resolver(() => AdminMessagingSender)

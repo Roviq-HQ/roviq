@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { ACADEMIC_STATUS_VALUES, type AcademicStatus } from '../enums/user-profile';
-import { ErrorCode } from '../error-codes';
-import { STUDENT_ACADEMIC_STATE_MACHINE } from './student-academic';
+import { BusinessException } from '../business-exception.ts';
+import { ACADEMIC_STATUS_VALUES, type AcademicStatus } from '../enums/user-profile.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { STUDENT_ACADEMIC_STATE_MACHINE } from './student-academic.ts';
 
 describe('STUDENT_ACADEMIC_STATE_MACHINE', () => {
   it('declares an entry for every AcademicStatus value', () => {

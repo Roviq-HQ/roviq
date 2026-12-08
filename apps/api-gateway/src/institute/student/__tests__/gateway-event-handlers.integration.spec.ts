@@ -38,9 +38,9 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { GroupInvalidationHandler } from '../../group/group-invalidation.handler';
-import { StudentEventHandler } from '../student-event.handler';
+import { AppModule } from '../../../app/app.module.ts';
+import { GroupInvalidationHandler } from '../../group/group-invalidation.handler.ts';
+import { StudentEventHandler } from '../student-event.handler.ts';
 
 const ORIGIN = 'test:gateway-event-handlers';
 

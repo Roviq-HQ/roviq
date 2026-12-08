@@ -5,9 +5,9 @@ import { EventBusService } from '@roviq/event-bus';
 import type { AuthSecurityEvent } from '@roviq/notifications';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { REDIS_KEYS } from './redis-keys';
-import { UserRepository } from './repositories/user.repository';
+import type { Redis } from 'ioredis';
+import { REDIS_KEYS } from './redis-keys.ts';
+import { UserRepository } from './repositories/user.repository.ts';
 
 export const EMAIL_VERIFICATION_CODE_TTL_SECONDS = 10 * 60;
 export const EMAIL_VERIFICATION_RESEND_AFTER_SECONDS = 60;

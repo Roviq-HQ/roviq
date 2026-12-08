@@ -6,17 +6,17 @@ import { Connection } from '@temporalio/client';
 import { NativeConnection, type State, Worker } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import type { IdentityService } from '../../../../auth/identity.service';
-import * as workflows from '../admission.workflows';
-import { OFFER_EXPIRY_SCHEDULE_ID } from '../offer-expiry.schedule';
-import { StudentAdmissionWorkerService } from '../student-admission.worker';
+import type { IdentityService } from '../../../../auth/identity.service.ts';
+import * as workflows from '../admission.workflows.ts';
+import { OFFER_EXPIRY_SCHEDULE_ID } from '../offer-expiry.schedule.ts';
+import { StudentAdmissionWorkerService } from '../student-admission.worker.ts';
 
 const { ensureSchedule } = vi.hoisted(() => ({ ensureSchedule: vi.fn() }));
-vi.mock('../offer-expiry.schedule', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../offer-expiry.schedule')>()),
+vi.mock('../offer-expiry.schedule.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../offer-expiry.schedule.ts')>()),
   ensureOfferExpirySchedule: ensureSchedule,
 }));
-vi.mock('../student-admission.workflows-path', () => ({
+vi.mock('../student-admission.workflows-path.ts', () => ({
   studentAdmissionWorkflowsPath: () => '/workflows/admission.workflows',
 }));
 

@@ -21,8 +21,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const ORIGIN = 'test:academic-year-foreign-id';
 
@@ -81,7 +81,7 @@ describe('academic year: another institute id (ROV-293)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, yearB, completingYearB],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   /** PLANNING: a year that activateAcademicYear could move to ACTIVE. */
   let yearB: string;

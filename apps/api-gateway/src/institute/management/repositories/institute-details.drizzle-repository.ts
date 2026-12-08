@@ -17,14 +17,14 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
-import { InstituteDetailsRepository } from './institute-details.repository';
+import { InstituteDetailsRepository } from './institute-details.repository.ts';
 import type {
   InstituteAffiliationRecord,
   InstituteBrandingRecord,
   InstituteConfigRecord,
   InstituteIdentifierRecord,
   InstituteRejectionRecord,
-} from './types';
+} from './types.ts';
 
 const ORIGIN = 'repository:institute-details';
 

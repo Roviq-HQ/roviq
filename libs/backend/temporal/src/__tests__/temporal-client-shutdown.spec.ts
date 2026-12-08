@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TemporalClientService } from '../temporal-client.service';
+import { TemporalClientService } from '../temporal-client.service.ts';
 
 // Nothing listens here, so every call is answered UNAVAILABLE and the client keeps retrying.
 const NO_SERVER = '127.0.0.1:1';

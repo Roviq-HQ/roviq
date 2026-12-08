@@ -10,17 +10,17 @@ import {
   type InstituteReadAccess,
 } from '@roviq/casl';
 import { AcademicStatus, type AppAbility } from '@roviq/common-types';
-import { DeletedPersonModel } from '../../common/deleted-person.model';
-import { pubSub } from '../../common/pubsub';
-import { CreateStudentInput } from './dto/create-student.input';
-import { StudentFilterInput } from './dto/student-filter.input';
-import { UpdateStudentInput } from './dto/update-student.input';
-import { UploadStudentDocumentInput } from './dto/upload-student-document.input';
-import { StudentConnection, StudentModel } from './models/student.model';
-import { StudentDocumentModel } from './models/student-document.model';
-import { StudentStatisticsModel } from './models/student-statistics.model';
-import { StudentService } from './student.service';
-import { StudentQueryService } from './student-query.service';
+import { DeletedPersonModel } from '../../common/deleted-person.model.ts';
+import { pubSub } from '../../common/pubsub.ts';
+import { CreateStudentInput } from './dto/create-student.input.ts';
+import { StudentFilterInput } from './dto/student-filter.input.ts';
+import { UpdateStudentInput } from './dto/update-student.input.ts';
+import { UploadStudentDocumentInput } from './dto/upload-student-document.input.ts';
+import { StudentConnection, StudentModel } from './models/student.model.ts';
+import { StudentDocumentModel } from './models/student-document.model.ts';
+import { StudentStatisticsModel } from './models/student-statistics.model.ts';
+import { StudentService } from './student.service.ts';
+import { StudentQueryService } from './student-query.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => StudentModel)

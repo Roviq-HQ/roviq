@@ -2,21 +2,21 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { CreateTimetableDayOverrideInput } from './dto/timetable.inputs';
-import { TeacherOptionModel } from './models/teacher-option.model';
+import { CreateTimetableDayOverrideInput } from './dto/timetable.inputs.ts';
+import { TeacherOptionModel } from './models/teacher-option.model.ts';
 import {
   DayScheduleModel,
   DayScheduleSlotModel,
   TimetableDayOverrideModel,
   TimetableGridModel,
-} from './models/timetable.model';
-import type { TimetableDayOverrideRecord } from './repositories/types';
-import { TimetablePdfService } from './timetable-pdf.service';
+} from './models/timetable.model.ts';
+import type { TimetableDayOverrideRecord } from './repositories/types.ts';
+import { TimetablePdfService } from './timetable-pdf.service.ts';
 import {
   type DaySchedule,
   type DayScheduleSlot,
   TimetableViewService,
-} from './timetable-view.service';
+} from './timetable-view.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

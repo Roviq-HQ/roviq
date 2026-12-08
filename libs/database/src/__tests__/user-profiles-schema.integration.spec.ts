@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { AddressType, UserIdentifierType } from '@roviq/common-types';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_SUPERUSER_URL } from './test-helpers';
+import { TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const SUPERUSER_URL = TEST_SUPERUSER_URL;
 

@@ -4,11 +4,11 @@ import { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { Connection } from '@temporalio/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { InstituteService } from '../../../institute/management/institute.service';
-import { InstituteRepository } from '../../../institute/management/repositories/institute.repository';
-import type { InstituteRecord } from '../../../institute/management/repositories/types';
-import { AdminInstituteService } from '../admin-institute.service';
-import { AdminInstituteRepository } from '../repositories/admin-institute.repository';
+import { InstituteService } from '../../../institute/management/institute.service.ts';
+import { InstituteRepository } from '../../../institute/management/repositories/institute.repository.ts';
+import type { InstituteRecord } from '../../../institute/management/repositories/types.ts';
+import { AdminInstituteService } from '../admin-institute.service.ts';
+import { AdminInstituteRepository } from '../repositories/admin-institute.repository.ts';
 
 // ── Temporal mock — fire-and-forget path just logs the warning ────────────────
 

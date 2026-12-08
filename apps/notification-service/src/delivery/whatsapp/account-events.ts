@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { MessagingAccountAlert } from '@roviq/common-types';
 import { z } from 'zod';
-import { notAfter, type WebhookChange } from './webhook-changes';
+import { notAfter, type WebhookChange } from './webhook-changes.ts';
 
 /** The webhook fields about accounts and their numbers (ROV-334). */
 export const ACCOUNT_FIELDS = [

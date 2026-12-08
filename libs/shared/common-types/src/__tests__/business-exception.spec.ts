@@ -1,7 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../lib/business-exception';
-import { ErrorCode } from '../lib/error-codes';
+import { BusinessException } from '../lib/business-exception.ts';
+import { ErrorCode } from '../lib/error-codes.ts';
 
 describe('BusinessException', () => {
   // It extends the class file alone so that the web app can bundle this library. NestJS's

@@ -1,8 +1,8 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { AcademicYearStatus } from '@roviq/common-types';
 import { DateOnlyScalar, DateTimeScalar } from '@roviq/nestjs-graphql';
-import GraphQLJSON from 'graphql-type-json';
-import { TermConfigModel } from '../../management/models/institute-config.model';
+import { GraphQLJSON } from 'graphql-type-json';
+import { TermConfigModel } from '../../management/models/institute-config.model.ts';
 
 registerEnumType(AcademicYearStatus, { name: 'AcademicYearStatus' });
 

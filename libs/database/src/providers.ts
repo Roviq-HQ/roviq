@@ -2,8 +2,8 @@ import type { Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { drizzle, type NodePgDatabase, nodePgRawTextTypes } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { RoviqDrizzleLogger } from './logger';
-import { relations } from './schema/relations';
+import { RoviqDrizzleLogger } from './logger.ts';
+import { relations } from './schema/relations.ts';
 
 export const DRIZZLE_DB = Symbol('DRIZZLE_DB');
 /** The pg Pool behind DRIZZLE_DB, so DatabaseModule can end it on shutdown. */

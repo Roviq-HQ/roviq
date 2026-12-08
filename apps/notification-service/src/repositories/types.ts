@@ -5,7 +5,7 @@ import type {
   NotificationSkipReason,
   NotificationTypeKey,
 } from '@roviq/common-types';
-import type { DeferReason } from '../delivery/channel-gate';
+import type { DeferReason } from '../delivery/channel-gate.ts';
 
 export interface NotificationConfigRecord {
   inAppEnabled: boolean;

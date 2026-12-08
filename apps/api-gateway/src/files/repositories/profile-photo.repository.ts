@@ -2,7 +2,7 @@ import type {
   ProfilePhotoChange,
   SetInstituteProfilePhotoData,
   SetOwnProfilePhotoData,
-} from './types';
+} from './types.ts';
 
 /**
  * Each method, in one transaction: reads the current picture, attaches the new file, points the

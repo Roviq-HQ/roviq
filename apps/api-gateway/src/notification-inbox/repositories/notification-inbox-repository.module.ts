@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@roviq/database';
-import { DeviceTokenDrizzleRepository } from './device-token.drizzle-repository';
-import { DeviceTokenRepository } from './device-token.repository';
-import { NotificationInboxDrizzleRepository } from './notification-inbox.drizzle-repository';
-import { NotificationInboxRepository } from './notification-inbox.repository';
+import { DeviceTokenDrizzleRepository } from './device-token.drizzle-repository.ts';
+import { DeviceTokenRepository } from './device-token.repository.ts';
+import { NotificationInboxDrizzleRepository } from './notification-inbox.drizzle-repository.ts';
+import { NotificationInboxRepository } from './notification-inbox.repository.ts';
 
 @Module({
   imports: [DatabaseModule],

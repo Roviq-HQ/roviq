@@ -5,10 +5,10 @@ import type { AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { type GraphQLResolveInfo, OperationTypeNode } from 'graphql';
 import { describe, expect, it, vi } from 'vitest';
-import { ResponseScopePlugin } from '../response-scope.plugin';
-import { ResponseScopeGauge } from '../response-scope-gauge';
+import { ResponseScopePlugin } from '../response-scope.plugin.ts';
+import { ResponseScopeGauge } from '../response-scope-gauge.ts';
 
-vi.mock('../response-scope.allowlist', () => ({
+vi.mock('../response-scope.allowlist.ts', () => ({
   FOREIGN_SCOPE_ALLOWED: { listedOperation: 'a reason' },
 }));
 

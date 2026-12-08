@@ -11,11 +11,11 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { entityColumns, i18nText } from '../common/columns';
-import { roleStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { resellers } from '../reseller/resellers';
-import { institutes } from './institutes';
+import { entityColumns, i18nText } from '../common/columns.ts';
+import { roleStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { resellers } from '../reseller/resellers.ts';
+import { institutes } from './institutes.ts';
 
 export const roles = pgTable(
   'roles',

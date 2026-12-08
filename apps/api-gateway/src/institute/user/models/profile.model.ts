@@ -1,7 +1,7 @@
 import { createUnionType, Field, ID, ObjectType } from '@nestjs/graphql';
 import type { I18nContent } from '@roviq/database';
 import { DateOnlyScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import GraphQLJSON from 'graphql-type-json';
+import { GraphQLJSON } from 'graphql-type-json';
 
 @ObjectType({ description: 'Common user profile data (platform-level)' })
 export class UserProfileData {

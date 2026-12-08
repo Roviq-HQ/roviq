@@ -5,7 +5,7 @@ import { NodeCompiler } from '@myriaddreamin/typst-ts-node-compiler';
 import { Injectable, Logger } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 
-const FONT_DIR = join(__dirname, '..', 'assets', 'fonts');
+const FONT_DIR = join(import.meta.dirname, '..', 'assets', 'fonts');
 
 /** Font families the templates may name, in fallback order; one bundled font file each. */
 export const PDF_FONT_FAMILIES = ['Noto Sans', 'Noto Sans Devanagari'] as const;

@@ -1,7 +1,7 @@
 import { createServer, type Server, type Socket } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ChannelAdapterError } from '../channel-adapter';
-import { SmtpEmailAdapter, type SmtpLimits } from '../smtp.adapter';
+import { ChannelAdapterError } from '../channel-adapter.ts';
+import { SmtpEmailAdapter, type SmtpLimits } from '../smtp.adapter.ts';
 
 const MESSAGE = {
   channel: 'EMAIL',

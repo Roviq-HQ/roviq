@@ -27,8 +27,8 @@ import {
   MESSAGING_SENDER_CHANNEL,
   USAGE_TIMEZONE,
   WHATSAPP_CLOUD_PROVIDER,
-} from '../messaging.constants';
-import { AdminMessagingRepository } from './admin-messaging.repository';
+} from '../messaging.constants.ts';
+import { AdminMessagingRepository } from './admin-messaging.repository.ts';
 import type {
   MessagingAccountEventRecord,
   MessagingSenderRecord,
@@ -38,7 +38,7 @@ import type {
   SmsUsageRecord,
   UpdateMessagingSenderData,
   WhatsAppUsageRecord,
-} from './types';
+} from './types.ts';
 
 /** Unique indexes that mean "this sender already exists". */
 const SENDER_UNIQUE_KEYS = new Set([

@@ -8,11 +8,11 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { GrievanceFilterInput } from './dto/grievance-filter.input';
-import { RaiseGrievanceInput } from './dto/raise-grievance.input';
-import { ResolveGrievanceInput } from './dto/resolve-grievance.input';
-import { type GrievanceConnectionResult, GrievanceService } from './grievance.service';
-import { GrievanceConnection, GrievanceModel, MyGrievanceModel } from './models/grievance.model';
+import { GrievanceFilterInput } from './dto/grievance-filter.input.ts';
+import { RaiseGrievanceInput } from './dto/raise-grievance.input.ts';
+import { ResolveGrievanceInput } from './dto/resolve-grievance.input.ts';
+import { type GrievanceConnectionResult, GrievanceService } from './grievance.service.ts';
+import { GrievanceConnection, GrievanceModel, MyGrievanceModel } from './models/grievance.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

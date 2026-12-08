@@ -10,7 +10,7 @@ import type {
   TenantUserProfileRow,
   UpdatedUserProfileRow,
   UserProfileRow,
-} from './types';
+} from './types.ts';
 
 export abstract class ProfileRepository {
   abstract findMembership(

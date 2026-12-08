@@ -1,6 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
-import { ConsentPurpose } from '../dto/consent.enums';
+import { ConsentPurpose } from '../dto/consent.enums.ts';
 
 @ObjectType({ description: 'Current consent state for one purpose for one child' })
 export class ConsentStatus {

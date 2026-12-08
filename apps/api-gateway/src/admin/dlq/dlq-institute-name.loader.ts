@@ -1,7 +1,7 @@
 import { Injectable, Scope } from '@nestjs/common';
 import type { I18nContent } from '@roviq/database';
 import DataLoader from 'dataloader';
-import { DlqService } from '../../dlq/dlq.service';
+import { DlqService } from '../../dlq/dlq.service.ts';
 
 /** Institute names for one page of dead-lettered messages: one query per request. */
 @Injectable({ scope: Scope.REQUEST })

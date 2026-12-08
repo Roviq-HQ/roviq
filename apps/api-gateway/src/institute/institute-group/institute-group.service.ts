@@ -3,15 +3,15 @@ import { BusinessException, ErrorCode, type SignedInUser } from '@roviq/common-t
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { isUUID } from 'class-validator';
-import type { CreateInstituteGroupInput } from './dto/create-institute-group.input';
-import type { InstituteGroupFilterInput } from './dto/institute-group-filter.input';
-import type { UpdateInstituteGroupInput } from './dto/update-institute-group.input';
-import { InstituteGroupRepository } from './repositories/institute-group.repository';
+import type { CreateInstituteGroupInput } from './dto/create-institute-group.input.ts';
+import type { InstituteGroupFilterInput } from './dto/institute-group-filter.input.ts';
+import type { UpdateInstituteGroupInput } from './dto/update-institute-group.input.ts';
+import { InstituteGroupRepository } from './repositories/institute-group.repository.ts';
 import type {
   GroupMembershipRecord,
   InstituteGroupListRecord,
   InstituteGroupRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 @Injectable()
 export class InstituteGroupService {

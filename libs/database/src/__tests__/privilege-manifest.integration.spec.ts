@@ -13,9 +13,9 @@ import {
   MANIFEST_ROLES,
   readManifest,
   writeManifest,
-} from './privilege-manifest';
-import { expectRefused } from './role-helpers';
-import { TEST_SUPERUSER_URL } from './test-helpers';
+} from './privilege-manifest.ts';
+import { expectRefused } from './role-helpers.ts';
+import { TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const DENIED = /permission denied/;
 

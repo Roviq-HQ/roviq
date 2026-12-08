@@ -34,14 +34,14 @@ import {
 import { inArray } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ChannelSender } from '../delivery/channel-sender';
-import { AttendanceListener } from '../listeners/attendance.listener';
-import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository';
-import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository';
-import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
-import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service';
-import { RecipientResolver } from '../services/recipient-resolver.service';
-import type { DigestWorkflowInput } from '../workflows/notification-workflow.types';
+import { ChannelSender } from '../delivery/channel-sender.ts';
+import { AttendanceListener } from '../listeners/attendance.listener.ts';
+import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository.ts';
+import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository.ts';
+import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
+import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service.ts';
+import { RecipientResolver } from '../services/recipient-resolver.service.ts';
+import type { DigestWorkflowInput } from '../workflows/notification-workflow.types.ts';
 
 const CTX = 'test:guardian-order';
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

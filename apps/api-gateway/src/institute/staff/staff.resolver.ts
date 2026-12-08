@@ -9,13 +9,13 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility, CurrentAbility } from '@roviq/casl';
 import type { AppAbility, AuthUser } from '@roviq/common-types';
-import type { StaffRole } from '../../auth/role-assignment';
-import { DeletedPersonModel } from '../../common/deleted-person.model';
-import { CreateStaffInput } from './dto/create-staff.input';
-import { ListStaffFilterInput } from './dto/list-staff-filter.input';
-import { UpdateStaffInput } from './dto/update-staff.input';
-import { StaffModel, StaffRoleModel, StaffStatistics } from './models/staff.model';
-import { StaffService } from './staff.service';
+import type { StaffRole } from '../../auth/role-assignment.ts';
+import { DeletedPersonModel } from '../../common/deleted-person.model.ts';
+import { CreateStaffInput } from './dto/create-staff.input.ts';
+import { ListStaffFilterInput } from './dto/list-staff-filter.input.ts';
+import { UpdateStaffInput } from './dto/update-staff.input.ts';
+import { StaffModel, StaffRoleModel, StaffStatistics } from './models/staff.model.ts';
+import { StaffService } from './staff.service.ts';
 
 const toRoleModel = (role: StaffRole): StaffRoleModel => ({
   id: role.id,

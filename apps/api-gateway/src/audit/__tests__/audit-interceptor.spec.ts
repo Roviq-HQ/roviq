@@ -12,7 +12,7 @@ import {
   extractEntityType,
   maskChanges,
   snapshotForDelete,
-} from '../audit.helpers';
+} from '../audit.helpers.ts';
 
 // ── Mock AuditEmitter ──
 const mockEmit = vi.fn().mockResolvedValue(undefined);
@@ -29,11 +29,11 @@ const { mockNoAudit, mockAuditInstitute, mockAuditEntity, mockMarked } = vi.hois
 vi.mock('@roviq/audit', async () => ({
   // The real redaction: the interceptor's output is asserted against it.
   ...(await vi.importActual<typeof import('@roviq/audit')>(
-    '../../../../../libs/backend/audit/src/decorators/audit-mask.decorator',
+    '../../../../../libs/backend/audit/src/decorators/audit-mask.decorator.ts',
   )),
   // The real marker: a mark must not outlive the mutation that made it.
   ...(await vi.importActual<typeof import('@roviq/audit')>(
-    '../../../../../libs/backend/audit/src/audit-changes',
+    '../../../../../libs/backend/audit/src/audit-changes.ts',
   )),
   AuditEmitter: vi.fn(),
   AuditModule: vi.fn(),
@@ -51,7 +51,7 @@ vi.mock('@nestjs/graphql', () => ({
 }));
 
 import { GqlExecutionContext } from '@nestjs/graphql';
-import { AuditInterceptor } from '../audit.interceptor';
+import { AuditInterceptor } from '../audit.interceptor.ts';
 
 const mockedGqlCreate = vi.mocked(GqlExecutionContext.create);
 

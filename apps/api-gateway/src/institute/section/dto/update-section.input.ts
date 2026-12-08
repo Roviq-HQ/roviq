@@ -11,7 +11,7 @@ import {
   Matches,
   Min,
 } from 'class-validator';
-import { StreamInput } from '../models/section.model';
+import { StreamInput } from '../models/section.model.ts';
 
 @InputType({
   description: 'Fields that can be updated on an existing section. All fields are optional.',

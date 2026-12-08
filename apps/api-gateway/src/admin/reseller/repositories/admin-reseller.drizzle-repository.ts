@@ -33,8 +33,8 @@ import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } 
 import {
   cursorTimestamp,
   withCreatedAtCursor,
-} from '../../../common/pagination/relay-pagination.model';
-import { AdminResellerRepository } from './admin-reseller.repository';
+} from '../../../common/pagination/relay-pagination.model.ts';
+import { AdminResellerRepository } from './admin-reseller.repository.ts';
 import type {
   AdminResellerListQuery,
   AdminResellerTeamMemberRow,
@@ -51,7 +51,7 @@ import type {
   ResellerTierChangeRules,
   ResellerUnsuspendResult,
   ResellerUpdateResult,
-} from './types';
+} from './types.ts';
 
 /** The active admins of each institute, as they are in the caller's transaction. */
 async function findInstituteAdmins(

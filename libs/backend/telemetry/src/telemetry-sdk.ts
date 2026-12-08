@@ -1,3 +1,4 @@
+import { register } from 'node:module';
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-grpc';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-grpc';
@@ -12,9 +13,21 @@ import {
   TraceIdRatioBasedSampler,
 } from '@opentelemetry/sdk-trace';
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions';
-import { isUntracedPath, serializeRedisCommand } from './redaction';
-import { ListedAttributesSpanExporter } from './span-fields';
-import type { TelemetryOptions } from './telemetry-lifecycle';
+import { createAddHookMessageChannel } from 'import-in-the-middle';
+import { isUntracedPath, serializeRedisCommand } from './redaction.ts';
+import { ListedAttributesSpanExporter } from './span-fields.ts';
+import type { TelemetryOptions } from './telemetry-lifecycle.ts';
+
+/**
+ * Lets the instrumentations patch packages that an ES module imports: their `require` hooks see
+ * only CommonJS loads. The loader intercepts only the packages an instrumentation names; await
+ * the returned function after `sdk.start()`, before the app imports anything.
+ */
+export function interceptModuleImports(): () => Promise<void> {
+  const { registerOptions, waitForAllMessagesAcknowledged } = createAddHookMessageChannel();
+  register('import-in-the-middle/hook.mjs', import.meta.url, registerOptions);
+  return waitForAllMessagesAcknowledged;
+}
 
 export function createTelemetrySdk(endpoint: string, options: TelemetryOptions): NodeSDK {
   const isProduction = options.environment === 'production';

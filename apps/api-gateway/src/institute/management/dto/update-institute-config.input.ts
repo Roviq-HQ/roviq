@@ -15,7 +15,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import GraphQLJSON from 'graphql-type-json';
+import { GraphQLJSON } from 'graphql-type-json';
 
 /** The config query returns PostgreSQL's `HH:mm:ss`, so a form sending it back unchanged is valid. */
 const TIME_OF_DAY = /^\d{2}:\d{2}(:\d{2})?$/;

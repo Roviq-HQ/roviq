@@ -7,8 +7,8 @@ import {
 } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import '../../../common/notification-channel.enum';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import '../../../common/notification-channel.enum.ts';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 registerEnumType(NotificationDeliveryStatus, {
   name: 'NotificationDeliveryStatus',

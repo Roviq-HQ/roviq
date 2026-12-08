@@ -9,8 +9,8 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, eq } from 'drizzle-orm';
-import { NotificationWriteRepository } from './notification-write.repository';
-import type { DeferralRow, DeliveryRow, InAppRow } from './types';
+import { NotificationWriteRepository } from './notification-write.repository.ts';
+import type { DeferralRow, DeliveryRow, InAppRow } from './types.ts';
 
 const ORIGIN = 'repository:notification-write';
 

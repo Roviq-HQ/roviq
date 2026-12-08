@@ -4,8 +4,8 @@ import { NoAudit } from '@roviq/audit';
 import { CurrentUser, GqlAuthGuard } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
 import { assertOwnSession } from '@roviq/common-types';
-import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
-import { EmailVerificationService } from './email-verification.service';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator.ts';
+import { EmailVerificationService } from './email-verification.service.ts';
 
 @ObjectType({
   description: "Whether the signed-in user has proved they read their account's email",

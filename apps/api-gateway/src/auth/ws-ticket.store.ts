@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { AuthUser } from '@roviq/common-types';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { z } from 'zod';
-import { REDIS_KEYS } from './redis-keys';
+import { REDIS_KEYS } from './redis-keys.ts';
 
 export const WS_TICKET_TTL_SECONDS = 30;
 

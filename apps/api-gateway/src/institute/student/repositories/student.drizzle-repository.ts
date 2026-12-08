@@ -30,23 +30,23 @@ import {
   decideMembershipRestore,
   endMembership,
   restoreMembership,
-} from '../../../auth/membership-lifecycle';
+} from '../../../auth/membership-lifecycle.ts';
 import {
   type TenantUserProfileFields,
   updateTenantUserProfile,
-} from '../../../auth/tenant-user-profile';
-import { markFilesReady } from '../../../files/file-attachment';
+} from '../../../auth/tenant-user-profile.ts';
+import { markFilesReady } from '../../../files/file-attachment.ts';
 import {
   attachUserDocumentFiles,
   loadUserDocumentFiles,
   removeUserDocument,
-} from '../../../files/user-document-files';
-import { studentReadPredicate } from '../student-read-predicate';
-import { type AdmitStudentData, type AdmitStudentResult, admitStudent } from './admit-student';
-import { type AdmitWithGuardianResult, admitWithGuardian } from './admit-with-guardian';
-import { findYearAndClass } from './class-lookup';
-import { lockStudentSections, strengthChanges } from './section-strength';
-import { StudentRepository } from './student.repository';
+} from '../../../files/user-document-files.ts';
+import { studentReadPredicate } from '../student-read-predicate.ts';
+import { type AdmitStudentData, type AdmitStudentResult, admitStudent } from './admit-student.ts';
+import { type AdmitWithGuardianResult, admitWithGuardian } from './admit-with-guardian.ts';
+import { findYearAndClass } from './class-lookup.ts';
+import { lockStudentSections, strengthChanges } from './section-strength.ts';
+import { StudentRepository } from './student.repository.ts';
 import type {
   AdmissionClassData,
   AdmissionClassResult,
@@ -58,7 +58,7 @@ import type {
   RestoreStudentResult,
   StudentStatusRecord,
   UserDocumentRecord,
-} from './types';
+} from './types.ts';
 
 const ORIGIN = 'service:student';
 

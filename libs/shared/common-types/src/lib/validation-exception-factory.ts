@@ -1,6 +1,6 @@
 import type { ValidationError } from '@nestjs/common';
-import { BusinessException } from './business-exception';
-import { ErrorCode } from './error-codes';
+import { BusinessException } from './business-exception.ts';
+import { ErrorCode } from './error-codes.ts';
 
 function collectMessages(errors: ValidationError[]): string[] {
   return errors.flatMap((error) => [

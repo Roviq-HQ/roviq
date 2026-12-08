@@ -19,9 +19,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { billingInterval, planStatus } from './enums';
-import { money } from './helpers';
-import type { PlanEntitlements } from './types';
+import { billingInterval, planStatus } from './enums.ts';
+import { money } from './helpers.ts';
+import type { PlanEntitlements } from './types.ts';
 
 export const plans = pgTable(
   'plans',

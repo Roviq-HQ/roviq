@@ -27,8 +27,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { type ExamFixture, setUpExamFixture } from './examination-foreign-id.fixture';
+import { AppModule } from '../../../app/app.module.ts';
+import { type ExamFixture, setUpExamFixture } from './examination-foreign-id.fixture.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const INSTANCES = 'query ($id: ID!) { reportCardInstances(reportCardId: $id) { id } }';

@@ -7,7 +7,12 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { endOfInstituteDay, getInstituteNow, getInstituteToday, instituteDayOf } from './timezone';
+import {
+  endOfInstituteDay,
+  getInstituteNow,
+  getInstituteToday,
+  instituteDayOf,
+} from './timezone.ts';
 
 describe('timezone helpers', () => {
   beforeEach(() => {

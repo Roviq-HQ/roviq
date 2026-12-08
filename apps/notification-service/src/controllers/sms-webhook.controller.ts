@@ -8,9 +8,9 @@ import {
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
-import { SmsHttp } from '../delivery/sms/sms-http';
-import { parseSmsReports } from '../delivery/sms/sms-report';
-import { SmsWebhookService } from '../services/sms-webhook.service';
+import { SmsHttp } from '../delivery/sms/sms-http.ts';
+import { parseSmsReports } from '../delivery/sms/sms-report.ts';
+import { SmsWebhookService } from '../services/sms-webhook.service.ts';
 
 function sameSecret(given: string, expected: string): boolean {
   const a = Buffer.from(given, 'utf8');

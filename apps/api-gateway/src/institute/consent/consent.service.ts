@@ -12,10 +12,10 @@ import { type AppAbility, BusinessException, ErrorCode } from '@roviq/common-typ
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import type { GrantConsentInput } from './dto/grant-consent.input';
-import type { WithdrawConsentInput } from './dto/withdraw-consent.input';
-import { ConsentRepository } from './repositories/consent.repository';
-import type { LatestConsentRow } from './repositories/types';
+import type { GrantConsentInput } from './dto/grant-consent.input.ts';
+import type { WithdrawConsentInput } from './dto/withdraw-consent.input.ts';
+import { ConsentRepository } from './repositories/consent.repository.ts';
+import type { LatestConsentRow } from './repositories/types.ts';
 
 interface ConsentMetadata {
   ipAddress?: string;

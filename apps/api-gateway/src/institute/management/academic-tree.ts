@@ -11,7 +11,7 @@ import {
   subjectsLive,
 } from '@roviq/database';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import type { AcademicTreeModel } from './models/academic-tree.model';
+import type { AcademicTreeModel } from './models/academic-tree.model.ts';
 
 type StandardRow = Pick<
   typeof standards.$inferSelect,

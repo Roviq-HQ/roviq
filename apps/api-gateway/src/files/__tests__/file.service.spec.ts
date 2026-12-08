@@ -15,7 +15,7 @@ import { requestContext } from '@roviq/request-context';
 import { FakeStorageClient } from '@roviq/storage';
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RequestFileUploadInput } from '../dto/request-file-upload.input';
+import type { RequestFileUploadInput } from '../dto/request-file-upload.input.ts';
 import {
   AUDITED_DOWNLOAD_URL_TTL_SECONDS,
   DOWNLOAD_URL_TTL_SECONDS,
@@ -23,13 +23,17 @@ import {
   MAX_PENDING_UPLOADS_PER_USER,
   THUMBNAIL_URL_TTL_SECONDS,
   THUMBNAIL_URL_WINDOW_SECONDS,
-} from '../file.service';
-import type { FileSweeper } from '../file-sweeper';
-import { ImageProcessor, InvalidImageError, type ProcessedImage } from '../image/image-processor';
-import type { FileRepository } from '../repositories/file.repository';
-import type { CreateFileData, FileRecord } from '../repositories/types';
-import { EICAR_TEST_STRING, EicarFileScanner } from '../scan/eicar-file-scanner';
-import { FileScanner, ScannerUnavailableError, type ScanResult } from '../scan/file-scanner';
+} from '../file.service.ts';
+import type { FileSweeper } from '../file-sweeper.ts';
+import {
+  ImageProcessor,
+  InvalidImageError,
+  type ProcessedImage,
+} from '../image/image-processor.ts';
+import type { FileRepository } from '../repositories/file.repository.ts';
+import type { CreateFileData, FileRecord } from '../repositories/types.ts';
+import { EICAR_TEST_STRING, EicarFileScanner } from '../scan/eicar-file-scanner.ts';
+import { FileScanner, ScannerUnavailableError, type ScanResult } from '../scan/file-scanner.ts';
 
 const TENANT_ID = '00000000-0000-7000-a000-000000000001';
 const USER_ID = '00000000-0000-7000-a000-000000000002';

@@ -45,9 +45,9 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { BY, erasureFixtures, type Family, type Member } from './erasure-fixtures';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { BY, erasureFixtures, type Family, type Member } from './erasure-fixtures.ts';
 
 const PERSON = '{ firstName lastName admissionNumber }';
 const REQUEST = `id studentProfileId channel status note overdue requestedByCaller canWithdraw rejectionReason studentState policyVersion eraseItems failureCode student ${PERSON} requestedBy ${PERSON} guardian ${PERSON} decidedBy ${PERSON} isOwnRequest requesterStillLinked report { filesRemoved filesKept items { key erased kept reason } }`;
@@ -117,7 +117,7 @@ describe('erasure requests (ROV-271)', () => {
     httpServer: () => result.httpServer,
     foreignIds: () => [foreignRequest, familyB.child.id, familyB.guardianProfileId],
     callerTokens: () => [adminToken, principal.token],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   const send = <T>(token: string, query: string, variables?: Record<string, unknown>) =>
     request<T>({ query, variables, token });

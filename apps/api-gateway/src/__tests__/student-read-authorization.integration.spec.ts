@@ -38,9 +38,9 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app/app.module';
-import { AdmissionQueryService } from '../institute/admission/admission-query.service';
-import { StudentQueryService } from '../institute/student/student-query.service';
+import { AppModule } from '../app/app.module.ts';
+import { AdmissionQueryService } from '../institute/admission/admission-query.service.ts';
+import { StudentQueryService } from '../institute/student/student-query.service.ts';
 
 interface Actor extends TestTeacher {
   token: string;

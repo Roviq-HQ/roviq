@@ -3,10 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import type { DrizzleDB } from '@roviq/database';
 import { StorageClient } from '@roviq/storage';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
-import { IdentityService } from '../../../auth/identity.service';
-import { WorkflowFileStore } from '../../../files/workflow-file-store';
-import { createBulkStudentImportActivities } from './bulk-student-import.activities';
-import { bulkStudentImportWorkflowsPath } from './bulk-student-import.workflows-path';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { WorkflowFileStore } from '../../../files/workflow-file-store.ts';
+import { createBulkStudentImportActivities } from './bulk-student-import.activities.ts';
+import { bulkStudentImportWorkflowsPath } from './bulk-student-import.workflows-path.ts';
 
 const TASK_QUEUE = 'student-bulk-import';
 

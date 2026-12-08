@@ -20,14 +20,14 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { SectionRepository } from './section.repository';
+import { SectionRepository } from './section.repository.ts';
 import type {
   ClassTeacherOption,
   CreateSectionData,
   SectionRecord,
   SectionWriteResult,
   UpdateSectionData,
-} from './types';
+} from './types.ts';
 
 // Read projection — pulls from `sections_live` (security_invoker view that
 // hides soft-deleted rows). Repositories that need trashed rows query the

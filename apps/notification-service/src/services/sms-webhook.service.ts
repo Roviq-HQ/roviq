@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { SMS_HTTP_PROVIDER } from '../delivery/sms/sms-http.client';
-import type { SmsReport } from '../delivery/sms/sms-report';
-import { DeliveryReceiptRepository } from '../repositories/delivery-receipt.repository';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
-import { FlowArrivals } from './flow-arrivals.service';
+import { SMS_HTTP_PROVIDER } from '../delivery/sms/sms-http.client.ts';
+import type { SmsReport } from '../delivery/sms/sms-report.ts';
+import { DeliveryReceiptRepository } from '../repositories/delivery-receipt.repository.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import { FlowArrivals } from './flow-arrivals.service.ts';
 
 /**
  * Turns the SMS provider's delivery reports into delivery rows, and tells the flow a message

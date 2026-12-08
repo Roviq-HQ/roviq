@@ -46,9 +46,9 @@ import {
   FilePurgeRepository,
   type PurgeCandidate,
   type SweepSelection,
-} from '../file-purge.repository';
-import { FileSweeper, type SweepCounts } from '../file-sweeper';
-import { pendingKeyOf, storedKeysOf } from '../storage-keys';
+} from '../file-purge.repository.ts';
+import { FileSweeper, type SweepCounts } from '../file-sweeper.ts';
+import { pendingKeyOf, storedKeysOf } from '../storage-keys.ts';
 
 const hasTestDb = !!process.env.DATABASE_URL_TEST;
 const ORIGIN = 'test:file-sweeper';

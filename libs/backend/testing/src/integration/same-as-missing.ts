@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Server } from 'node:http';
 import { Kind, parse } from 'graphql';
-import { type GqlRequestOptions, type GqlResponse, gqlRequest } from './gql-request.js';
+import { type GqlRequestOptions, type GqlResponse, gqlRequest } from './gql-request.ts';
 
 /** What a caller can tell apart: the error codes, messages and paths, and the data. */
 export interface ComparableAnswer {

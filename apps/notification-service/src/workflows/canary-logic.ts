@@ -1,4 +1,4 @@
-import type { CanaryRequest, CanaryWorkflowInput } from './notification-workflow.types';
+import type { CanaryRequest, CanaryWorkflowInput } from './notification-workflow.types.ts';
 
 /**
  * Asks for one canary per channel. A channel whose request fails does not stop the others; the

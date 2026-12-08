@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
-import { ConsentPurpose, ConsentVerificationMethod } from '../dto/consent.enums';
+import { ConsentPurpose, ConsentVerificationMethod } from '../dto/consent.enums.ts';
 
 @ObjectType({ description: 'DPDP Act 2023 verifiable parental consent record (append-only)' })
 export class ConsentRecordModel {

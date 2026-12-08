@@ -1,5 +1,5 @@
 import type { I18nContent } from '@roviq/database';
-import type { NotificationViewer } from '../notification-viewer';
+import type { NotificationViewer } from '../notification-viewer.ts';
 
 export interface NotificationRecord {
   id: string;

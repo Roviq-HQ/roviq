@@ -3,9 +3,9 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SYSTEM_USER_ID } from '../constants';
-import { i18nLocaleEquals, i18nNameSearch } from '../i18n';
-import { TEST_SUPERUSER_URL } from './test-helpers';
+import { SYSTEM_USER_ID } from '../constants.ts';
+import { i18nLocaleEquals, i18nNameSearch } from '../i18n.ts';
+import { TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 let pool: pg.Pool;
 beforeAll(() => {

@@ -38,16 +38,16 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm';
-import { toPrefixTsQuery } from '../../../common/name-search';
+import { toPrefixTsQuery } from '../../../common/name-search.ts';
 import {
   cursorTimestamp,
   decodeCreatedAtCursor,
   encodeCursor,
-} from '../../../common/pagination/relay-pagination.model';
-import { fileLiveColumns } from '../../../files/repositories/file-columns';
-import type { FileRecord } from '../../../files/repositories/types';
-import { loadUserDocumentFiles } from '../../../files/user-document-files';
-import { AdminUserRepository } from './admin-user.repository';
+} from '../../../common/pagination/relay-pagination.model.ts';
+import { fileLiveColumns } from '../../../files/repositories/file-columns.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
+import { loadUserDocumentFiles } from '../../../files/user-document-files.ts';
+import { AdminUserRepository } from './admin-user.repository.ts';
 import type {
   AdminUserDetailRecord,
   AdminUserIdentifierRecord,
@@ -57,7 +57,7 @@ import type {
   AdminUserPhoneRecord,
   AdminUserRecord,
   AdminUserStatisticsRecord,
-} from './types';
+} from './types.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

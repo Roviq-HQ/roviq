@@ -7,8 +7,8 @@ import { Field, ID, InputType, Int, ObjectType, registerEnumType } from '@nestjs
 import type { DlqStatus } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
 import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
-import GraphQLJSON from 'graphql-type-json';
-import { createConnectionType } from '../../common/pagination/relay-pagination.model';
+import { GraphQLJSON } from 'graphql-type-json';
+import { createConnectionType } from '../../common/pagination/relay-pagination.model.ts';
 
 /**
  * Lifecycle of a dead-lettered message — guarded by `DLQ_STATE_MACHINE`:

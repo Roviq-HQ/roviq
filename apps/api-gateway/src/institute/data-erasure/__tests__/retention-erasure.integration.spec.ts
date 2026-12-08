@@ -47,16 +47,16 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { FilePurgeRepository } from '../../../files/file-purge.repository';
-import { FileSweeper } from '../../../files/file-sweeper';
+import { AppModule } from '../../../app/app.module.ts';
+import { FilePurgeRepository } from '../../../files/file-purge.repository.ts';
+import { FileSweeper } from '../../../files/file-sweeper.ts';
+import { RetentionErasureRepository } from '../retention-erasure.repository.ts';
 import {
   RETENTION_BATCH_SIZE,
   RETENTION_MAX_BATCHES,
   RETENTION_MAX_FILES,
   RetentionErasure,
-} from '../retention-erasure';
-import { RetentionErasureRepository } from '../retention-erasure.repository';
+} from '../retention-erasure.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const SECRET = 'Zubeida Retention';

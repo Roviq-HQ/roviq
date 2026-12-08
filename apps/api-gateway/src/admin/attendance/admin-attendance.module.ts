@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AdminAttendanceResolver } from './admin-attendance.resolver';
-import { AdminAttendanceService } from './admin-attendance.service';
-import { AdminAttendanceRepositoryModule } from './repositories/admin-attendance-repository.module';
+import { AdminAttendanceResolver } from './admin-attendance.resolver.ts';
+import { AdminAttendanceService } from './admin-attendance.service.ts';
+import { AdminAttendanceRepositoryModule } from './repositories/admin-attendance-repository.module.ts';
 
 @Module({
   imports: [AdminAttendanceRepositoryModule],

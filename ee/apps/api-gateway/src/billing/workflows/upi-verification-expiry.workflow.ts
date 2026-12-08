@@ -6,7 +6,7 @@
  * revert subscription to PAST_DUE if applicable.
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { BillingActivities } from './billing.activities';
+import type { BillingActivities } from './billing.activities.ts';
 
 const { expireUpiVerifications } = proxyActivities<BillingActivities>({
   startToCloseTimeout: '5 minutes',

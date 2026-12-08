@@ -10,14 +10,14 @@ import {
   withReseller,
 } from '@roviq/database';
 import { and, count, eq, sql } from 'drizzle-orm';
-import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment';
+import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment.ts';
 import {
   type ResellerCounts,
   type ResellerFileChanges,
   type ResellerRecord,
   type ResellerSelfPatch,
   ResellerSettingsRepository,
-} from './reseller-settings.repository';
+} from './reseller-settings.repository.ts';
 
 @Injectable()
 export class ResellerSettingsDrizzleRepository extends ResellerSettingsRepository {

@@ -10,19 +10,19 @@ import { BusinessException, ErrorCode, type GuardianEducationLevel } from '@rovi
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { IdentityService } from '../../auth/identity.service';
-import { SignInDetailsService } from '../sign-in-details/sign-in-details.service';
-import { englishOrFirst } from '../sign-in-details/sign-in-target';
-import type { CreateGuardianInput } from './dto/create-guardian.input';
+import { IdentityService } from '../../auth/identity.service.ts';
+import { SignInDetailsService } from '../sign-in-details/sign-in-details.service.ts';
+import { englishOrFirst } from '../sign-in-details/sign-in-target.ts';
+import type { CreateGuardianInput } from './dto/create-guardian.input.ts';
 import type {
   LinkGuardianInput,
   RestoreGuardianAccessInput,
   RevokeGuardianAccessInput,
   UnlinkGuardianInput,
-} from './dto/link-guardian.input';
-import { createGuardianAccount } from './guardian-account';
-import { GuardianRepository } from './repositories/guardian.repository';
-import type { LockedGuardianLink, UnlinkPlan } from './repositories/types';
+} from './dto/link-guardian.input.ts';
+import { createGuardianAccount } from './guardian-account.ts';
+import { GuardianRepository } from './repositories/guardian.repository.ts';
+import type { LockedGuardianLink, UnlinkPlan } from './repositories/types.ts';
 
 /** Refuses an unlink the rules forbid; otherwise names the link to remove and the new primary. */
 function planUnlink(links: LockedGuardianLink[], input: UnlinkGuardianInput): UnlinkPlan {

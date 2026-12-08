@@ -8,10 +8,10 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { UpdateNotificationConfigInput } from './dto/update-notification-config.input';
-import { NotificationConfigModel } from './models/notification-config.model';
-import { NotificationConfigService } from './notification-config.service';
-import type { NotificationConfigRecord } from './repositories/types';
+import { UpdateNotificationConfigInput } from './dto/update-notification-config.input.ts';
+import { NotificationConfigModel } from './models/notification-config.model.ts';
+import { NotificationConfigService } from './notification-config.service.ts';
+import type { NotificationConfigRecord } from './repositories/types.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

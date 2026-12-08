@@ -11,17 +11,17 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { entityColumns, i18nText } from '../common/columns';
+import { users } from '../auth/users.ts';
+import { entityColumns, i18nText } from '../common/columns.ts';
 import {
   currentUserId,
   roviqAdmin,
   roviqApp,
   roviqReseller,
   roviqUser,
-} from '../common/rls-policies';
-import { resellers } from '../reseller/resellers';
-import { institutes } from '../tenant/institutes';
+} from '../common/rls-policies.ts';
+import { resellers } from '../reseller/resellers.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 const ownInstitute = sql`scope = 'institute' AND tenant_id = current_setting('app.current_tenant_id', true)::uuid`;
 /** A platform notification belongs to no institute or reseller, only to its recipient. */

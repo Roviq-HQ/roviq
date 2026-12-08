@@ -15,18 +15,18 @@ import {
   EnterCoScholasticInput,
   EnterTopicAssessmentsInput,
   UpdateReportCardInput,
-} from './dto/examination.inputs';
-import { ExaminationConfigService } from './examination-config.service';
-import { ExaminationMarksService } from './examination-marks.service';
+} from './dto/examination.inputs.ts';
+import { ExaminationConfigService } from './examination-config.service.ts';
+import { ExaminationMarksService } from './examination-marks.service.ts';
 import {
   CoScholasticAreaModel,
   ReportCardInstanceModel,
   ReportCardModel,
   SubjectTopicModel,
-} from './models/examination.model';
-import { ReportCardService } from './report-card.service';
-import { ReportCardPdfService } from './report-card-pdf.service';
-import type { ReportCardInstanceRecord } from './repositories/types';
+} from './models/examination.model.ts';
+import { ReportCardService } from './report-card.service.ts';
+import { ReportCardPdfService } from './report-card-pdf.service.ts';
+import type { ReportCardInstanceRecord } from './repositories/types.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

@@ -9,10 +9,10 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { tenantColumns } from '../common/columns';
-import { subjectType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from './institutes';
+import { tenantColumns } from '../common/columns.ts';
+import { subjectType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from './institutes.ts';
 
 export const subjects = pgTable(
   'subjects',

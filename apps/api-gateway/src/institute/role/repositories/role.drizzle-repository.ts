@@ -11,8 +11,8 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { InstituteRoleRepository } from './role.repository';
-import type { RoleRecord } from './types';
+import { InstituteRoleRepository } from './role.repository.ts';
+import type { RoleRecord } from './types.ts';
 
 const liveColumns = {
   id: rolesLive.id,

@@ -6,9 +6,14 @@ import {
   guardiansInOrder,
   type NotificationFlow,
   step,
-} from '../../types/flow';
-import { REGULAR_TYPES } from '../../types/registry';
-import { type FlowRunnerDeps, type FlowSkipReason, runFlow, type SendResult } from '../flow-runner';
+} from '../../types/flow.ts';
+import { REGULAR_TYPES } from '../../types/registry.ts';
+import {
+  type FlowRunnerDeps,
+  type FlowSkipReason,
+  runFlow,
+  type SendResult,
+} from '../flow-runner.ts';
 
 type Event =
   | { kind: 'send'; to: string; channel: NotificationChannel }

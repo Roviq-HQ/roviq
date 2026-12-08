@@ -36,8 +36,8 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm';
-import { AttendanceRepository } from './attendance.repository';
-import { entryInScope, sectionInScope, sessionInScope } from './attendance-scope';
+import { AttendanceRepository } from './attendance.repository.ts';
+import { entryInScope, sectionInScope, sessionInScope } from './attendance-scope.ts';
 import type {
   AbsenteeReportRow,
   AbsenteesReportQuery,
@@ -56,7 +56,7 @@ import type {
   StudentHistoryQuery,
   StudentHistoryRow,
   UpsertEntryData,
-} from './types';
+} from './types.ts';
 
 // Read projection — pulls from `attendance_sessions_live` (security_invoker
 // view that hides soft-deleted rows). INSERT … RETURNING and

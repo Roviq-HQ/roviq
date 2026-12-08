@@ -9,12 +9,12 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, desc, eq, max, sql } from 'drizzle-orm';
-import { PrivacyNoticeRepository } from './privacy-notice.repository';
+import { PrivacyNoticeRepository } from './privacy-notice.repository.ts';
 import type {
   ActivePrivacyNoticeRecord,
   PrivacyNoticeText,
   PrivacyNoticeVersionRecord,
-} from './types';
+} from './types.ts';
 
 @Injectable()
 export class PrivacyNoticeDrizzleRepository extends PrivacyNoticeRepository {

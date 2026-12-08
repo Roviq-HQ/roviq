@@ -13,21 +13,21 @@ import {
   createTestInstitute,
   type TestInstitute,
 } from '@roviq/testing/integration';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ProviderBreaker } from '../delivery/rate/provider-breaker';
-import { parseTemplateEvents } from '../delivery/whatsapp/template-events';
-import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
-import { registrySubmissions } from '../delivery/whatsapp/template-submission';
-import { TemplateSync } from '../delivery/whatsapp/template-sync';
-import { webhookChanges } from '../delivery/whatsapp/webhook-changes';
-import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route';
-import { WhatsAppTemplateClient } from '../delivery/whatsapp/whatsapp-template.client';
-import { MessagingSenderDrizzleRepository } from '../repositories/messaging-sender.drizzle-repository';
-import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository';
-import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
-import { testRedis } from './delivery-limits';
+import { ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
+import { parseTemplateEvents } from '../delivery/whatsapp/template-events.ts';
+import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
+import { registrySubmissions } from '../delivery/whatsapp/template-submission.ts';
+import { TemplateSync } from '../delivery/whatsapp/template-sync.ts';
+import { webhookChanges } from '../delivery/whatsapp/webhook-changes.ts';
+import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route.ts';
+import { WhatsAppTemplateClient } from '../delivery/whatsapp/whatsapp-template.client.ts';
+import { MessagingSenderDrizzleRepository } from '../repositories/messaging-sender.drizzle-repository.ts';
+import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository.ts';
+import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
+import { testRedis } from './delivery-limits.ts';
 
 const PORTAL = 'https://app.roviq.in';
 const SYSTEM = '00000000-0000-0000-0000-000000000000';

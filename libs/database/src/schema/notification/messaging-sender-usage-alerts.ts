@@ -9,9 +9,9 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { roviqAdmin } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { messagingSenders } from './messaging-senders';
+import { roviqAdmin } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { messagingSenders } from './messaging-senders.ts';
 
 /**
  * One row per level of a sender's daily limit that was reached on a day, so each level is

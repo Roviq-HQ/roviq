@@ -34,7 +34,7 @@ import {
   waitForCondition,
 } from '@roviq/testing/integration';
 import { eq, inArray, sql } from 'drizzle-orm';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import {
   afterAll,
   beforeAll,
@@ -45,11 +45,11 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { REDIS_KEYS } from '../../../auth/redis-keys';
-import { createStudentAdmissionActivities } from '../../admission/workflows/student-admission.activities';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { REDIS_KEYS } from '../../../auth/redis-keys.ts';
+import { createStudentAdmissionActivities } from '../../admission/workflows/student-admission.activities.ts';
 
 const ORIGIN = 'test:sign-in-details';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -183,7 +183,7 @@ describe('Sign-in details for staff and guardians (integration)', () => {
   const request = foreignIdRequests({
     httpServer: () => app.httpServer,
     foreignIds: () => peopleOfB,
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const gql = <T>(query: string, variables: Record<string, unknown>, token: string) =>

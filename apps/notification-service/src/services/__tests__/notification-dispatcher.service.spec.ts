@@ -3,23 +3,23 @@ import { EventBusService } from '@roviq/event-bus';
 import { TemporalClientService } from '@roviq/temporal';
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChannelSender } from '../../delivery/channel-sender';
-import { smsDraftForSecret } from '../../delivery/sms/sms-templates';
-import { NotificationConfigReadRepository } from '../../repositories/notification-config-read.repository';
-import { NotificationWriteRepository } from '../../repositories/notification-write.repository';
-import { RecipientReadRepository } from '../../repositories/recipient-read.repository';
-import type { DeliveryOutcome } from '../../repositories/types';
-import { guardianAlertFlow } from '../../types/flow';
+import { ChannelSender } from '../../delivery/channel-sender.ts';
+import { smsDraftForSecret } from '../../delivery/sms/sms-templates.ts';
+import { NotificationConfigReadRepository } from '../../repositories/notification-config-read.repository.ts';
+import { NotificationWriteRepository } from '../../repositories/notification-write.repository.ts';
+import { RecipientReadRepository } from '../../repositories/recipient-read.repository.ts';
+import type { DeliveryOutcome } from '../../repositories/types.ts';
+import { guardianAlertFlow } from '../../types/flow.ts';
 import type {
   DigestWorkflowInput,
   FlowWorkflowInput,
-} from '../../workflows/notification-workflow.types';
+} from '../../workflows/notification-workflow.types.ts';
 import {
   NotificationDispatcher,
   type RegularDispatch,
   RetryWait,
   type SecretDispatch,
-} from '../notification-dispatcher.service';
+} from '../notification-dispatcher.service.ts';
 
 const TENANT = '019a0000-0000-7000-8000-000000000001';
 const INSTITUTE = { scope: 'institute', tenantId: TENANT, resellerId: null } as const;

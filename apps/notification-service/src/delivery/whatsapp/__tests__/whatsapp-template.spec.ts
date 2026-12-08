@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buttonPathOf, clipVariable, nameList } from '../template-variables';
+import { buttonPathOf, clipVariable, nameList } from '../template-variables.ts';
 import {
   cleanVariable,
   OPEN_ROVIQ,
@@ -7,7 +7,7 @@ import {
   renderTemplate,
   toTemplateSend,
   type WhatsAppTemplate,
-} from '../whatsapp-template';
+} from '../whatsapp-template.ts';
 
 describe('placeholdersOf', () => {
   it('should list each position once in order of first appearance', () => {

@@ -13,7 +13,7 @@ import {
 import {
   InstituteAddressInput,
   InstituteContactInput,
-} from '../../../institute/management/dto/create-institute.input';
+} from '../../../institute/management/dto/create-institute.input.ts';
 
 @InputType({
   description:

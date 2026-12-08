@@ -2,9 +2,9 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import type { InstituteContext } from '@roviq/common-types';
 import { REDIS_CLIENT } from '@roviq/redis';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { WsTicketController } from '../ws-ticket.controller';
+import { WsTicketController } from '../ws-ticket.controller.ts';
 
 const user: InstituteContext = {
   _scope: 'institute',

@@ -41,15 +41,15 @@ import {
   type SQLWrapper,
   sql,
 } from 'drizzle-orm';
-import { findClassInYear } from './class-lookup';
+import { findClassInYear } from './class-lookup.ts';
 import {
   findRollNumberHolder,
   nextRollNumber,
   sectionHasRollNumbers,
   setRollNumberSequence,
-} from './roll-number';
-import { lockSectionForPlacement, strengthChange } from './section-strength';
-import { StudentAcademicRepository } from './student-academic.repository';
+} from './roll-number.ts';
+import { lockSectionForPlacement, strengthChange } from './section-strength.ts';
+import { StudentAcademicRepository } from './student-academic.repository.ts';
 import type {
   ChangeClassData,
   ChangeClassResult,
@@ -69,7 +69,7 @@ import type {
   StudentAcademicHistoryRecord,
   UpdateRollNumberData,
   UpdateRollNumberResult,
-} from './types';
+} from './types.ts';
 
 const ORIGIN = 'service:student-academic';
 

@@ -42,8 +42,8 @@ import {
 import { Connection } from '@temporalio/client';
 import { asc, eq, inArray, or } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../app/app.module';
-import { foreignIdRequests } from './foreign-id-requests';
+import { AppModule } from '../app/app.module.ts';
+import { foreignIdRequests } from './foreign-id-requests.ts';
 
 const ORIGIN = 'test:billing-foreign-id';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -183,7 +183,7 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [resellerB, b, billsB],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   /** Institutes of reseller A: the caller of the institute-scope operations, and two more. */
   let a: [TestInstitute, TestInstitute, TestInstitute];

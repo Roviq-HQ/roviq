@@ -16,22 +16,22 @@ import {
 } from '@roviq/common-types';
 import { TemporalClientService, tenantWorkflowId } from '@roviq/temporal';
 import { WorkflowExecutionAlreadyStartedError } from '@temporalio/client';
-import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
-import { erasureExecutionEnabled } from './data-erasure-switch';
-import type { DataErasureFilterInput } from './dto/data-erasure-filter.input';
-import type { RequestDataErasureInput } from './dto/request-data-erasure.input';
-import { ErasurePolicyRepository } from './repositories/erasure-policy.repository';
-import { ErasureRequestRepository } from './repositories/erasure-request.repository';
+import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model.ts';
+import { erasureExecutionEnabled } from './data-erasure-switch.ts';
+import type { DataErasureFilterInput } from './dto/data-erasure-filter.input.ts';
+import type { RequestDataErasureInput } from './dto/request-data-erasure.input.ts';
+import { ErasurePolicyRepository } from './repositories/erasure-policy.repository.ts';
+import { ErasureRequestRepository } from './repositories/erasure-request.repository.ts';
 import type {
   ErasureApprovalExpectation,
   ErasureDecisionResult,
   ErasurePreviewRecord,
   ErasureRequestRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 import {
   DATA_ERASURE_TASK_QUEUE,
   DATA_ERASURE_WORKFLOW_KIND,
-} from './workflows/data-erasure.types';
+} from './workflows/data-erasure.types.ts';
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;

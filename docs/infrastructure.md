@@ -61,12 +61,11 @@ Check these before debugging the code:
 `api-gateway` and `notification-service` run from their TypeScript sources, not from `dist/`
 (`pnpm run dev:gateway`, `pnpm run dev:notifications`, which Tilt runs):
 
-- `node --watch` with `@swc-node/register`: SWC transpiles each file as it loads, with decorator
-  metadata, using the app's `tsconfig.app.json`. Node resolves `@roviq/*` through the app's own
-  `node_modules` link and the library's `exports` to the library's source
-  (`docs/architecture.md` → "Libraries"). `scripts/dev-ts-resolve.ts` maps a relative `./x.js`
-  import to `./x.ts`, as tsc's Node resolution does (the `import()` of the billing module needs
-  it).
+- `node --watch --import @swc-node/register/esm-register`: the apps are ES modules, and SWC's
+  module loader transpiles each file as it loads, with decorator metadata, using the app's
+  `tsconfig.app.json` (`SWC_NODE_PROJECT`). A relative import names the source file (`./x.ts`),
+  so it needs no mapping. Node resolves `@roviq/*` through the app's own `node_modules` link and
+  the library's `exports` to the library's source (`docs/architecture.md` → "Libraries").
 - An edit to any file the process loaded, app or library, restarts it: the old process shuts down
   gracefully (below) and the new one answers about 5 s later. No `pnpm tilt trigger` is needed.
 - Nothing reads `dist/`, so `nx build`, `pnpm codegen` or `pnpm e2e:up` beside the dev servers
@@ -191,7 +190,7 @@ gateway and admin portal ◀──HTTP queries── OpenObserve (5080) ──al
 ```
 
 - **Turning it on in dev**: `pnpm tilt trigger observability` starts the `openobserve` container, runs `pnpm observability:load` and restarts the two backend dev servers. A dev server exports telemetry when this instance's OpenObserve answers at its start (`scripts/dev-telemetry-env.sh` sets `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS`); otherwise no OpenTelemetry SDK loads, the metric instruments in the code are no-ops and log lines carry no trace ids. `pnpm tilt trigger observability-off` stops the container and restarts the dev servers without telemetry. Sign in to the UI at `http://localhost:<DEV_OPENOBSERVE_PORT>` with the dev credentials in `.env.example`.
-- **What exports**: the api-gateway and the notification service both preload `libs/backend/telemetry/src/init-telemetry.ts` (the dev scripts with `-r`, the production images with `node --require`). The notification service reports as `OTEL_SERVICE_NAME=notification-service`.
+- **What exports**: the api-gateway and the notification service both preload `libs/backend/telemetry/src/init-telemetry.ts` with `node --import` (the dev scripts, the e2e stack, the production images), so the instrumentations patch a package before the app imports it. When telemetry is on, it also registers `import-in-the-middle`'s module loader hook for the packages the instrumentations name: their `require` hooks alone would miss a package an ES module imports. The notification service reports as `OTEL_SERVICE_NAME=notification-service`.
 - **Traces**: auto-instrumented via `@opentelemetry/auto-instrumentations-node`. Sampling: 100% in dev, 10% in production. Requests to `/api/health*` and to the notification service's `/webhooks/` (a secret travels in the path or the query) are not traced.
 - **Metrics**: exported every 10s in dev (60s in production). A series is named after its instrument with dots turned into underscores (`http.server.duration` is `http_server_duration_bucket`, `_count`, `_sum`); the service is the label `service_name`. Query them with PromQL in OpenObserve or through its PromQL-compatible HTTP API, which `OpenObserveClient` and the admin portal's `/api/metrics` route use.
 - **Logs**: the Pino instrumentation sends every log record to OpenObserve with its `trace_id` and `span_id`, so a trace shows its log lines.

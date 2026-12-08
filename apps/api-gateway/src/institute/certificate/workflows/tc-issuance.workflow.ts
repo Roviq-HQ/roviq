@@ -15,7 +15,7 @@ import type {
   TCIssuanceActivities,
   TCIssuanceInput,
   TCIssuanceResult,
-} from './tc-issuance.types';
+} from './tc-issuance.types.ts';
 
 const activities = proxyActivities<TCIssuanceActivities>({
   startToCloseTimeout: '30 seconds',

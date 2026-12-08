@@ -1,17 +1,17 @@
 import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CashfreeAdapter } from '../../adapters/cashfree.adapter';
-import { RazorpayAdapter } from '../../adapters/razorpay.adapter';
-import { CryptoService } from '../../crypto/crypto.service';
-import { PaymentGatewayConfigRepository } from '../../repositories/payment-gateway-config.repository';
-import { PaymentGatewayFactory } from '../payment-gateway.factory';
+import { CashfreeAdapter } from '../../adapters/cashfree.adapter.ts';
+import { RazorpayAdapter } from '../../adapters/razorpay.adapter.ts';
+import { CryptoService } from '../../crypto/crypto.service.ts';
+import { PaymentGatewayConfigRepository } from '../../repositories/payment-gateway-config.repository.ts';
+import { PaymentGatewayFactory } from '../payment-gateway.factory.ts';
 
 vi.mock('razorpay', () => ({
   default: vi.fn(class MockRazorpay {}),
   validateWebhookSignature: vi.fn(),
 }));
 
-vi.mock('razorpay/dist/utils/razorpay-utils', () => ({
+vi.mock('razorpay/dist/utils/razorpay-utils.js', () => ({
   validateWebhookSignature: vi.fn(),
 }));
 

@@ -1,8 +1,8 @@
 import type { AuthScope, AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { AuthResolver } from '../auth.resolver';
-import { AuthService } from '../auth.service';
+import { AuthResolver } from '../auth.resolver.ts';
+import { AuthService } from '../auth.service.ts';
 
 const scopes: AuthScope[] = ['platform', 'reseller', 'institute'];
 

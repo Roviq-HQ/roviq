@@ -8,7 +8,7 @@ import {
   serializeError,
   stackWithoutQueryValues,
   withoutQueryValues,
-} from '../log-fields';
+} from '../log-fields.ts';
 
 const PHONE = '9876500011';
 const NAME = 'Aarav Marker';

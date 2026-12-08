@@ -1,7 +1,7 @@
-import type { SmsHttp } from '../sms/sms-http';
-import { SMS_HTTP_PROVIDER } from '../sms/sms-http.client';
-import type { SmsDraft, SmsSend } from '../sms/sms-template';
-import type { ChannelAdapter, ChannelMessage, ChannelSendResult } from './channel-adapter';
+import { SMS_HTTP_PROVIDER } from '../sms/sms-http.client.ts';
+import type { SmsHttp } from '../sms/sms-http.ts';
+import type { SmsDraft, SmsSend } from '../sms/sms-template.ts';
+import type { ChannelAdapter, ChannelMessage, ChannelSendResult } from './channel-adapter.ts';
 
 /** Sends only registered SMS templates; a draft without a registration is never sent. */
 export class SmsHttpAdapter implements ChannelAdapter {

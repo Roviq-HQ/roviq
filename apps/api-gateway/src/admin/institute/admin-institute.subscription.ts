@@ -8,9 +8,9 @@
  */
 import { Args, ID, Resolver, Subscription } from '@nestjs/graphql';
 import { PlatformScope } from '@roviq/auth-backend';
-import { pubSub } from '../../common/pubsub';
-import { InstituteModel } from '../../institute/management/models/institute.model';
-import { SetupProgressModel } from './models/setup-progress.model';
+import { pubSub } from '../../common/pubsub.ts';
+import { InstituteModel } from '../../institute/management/models/institute.model.ts';
+import { SetupProgressModel } from './models/setup-progress.model.ts';
 
 @PlatformScope()
 @Resolver()

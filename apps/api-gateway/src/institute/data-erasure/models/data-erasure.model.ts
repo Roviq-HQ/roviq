@@ -8,7 +8,7 @@ import {
   ErasureStudentState,
 } from '@roviq/common-types';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 registerEnumType(DataErasureStatus, {
   name: 'DataErasureStatus',

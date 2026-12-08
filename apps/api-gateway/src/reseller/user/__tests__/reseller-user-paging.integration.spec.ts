@@ -22,8 +22,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { encodeCursor } from '../../../common/pagination/relay-pagination.model';
+import { AppModule } from '../../../app/app.module.ts';
+import { encodeCursor } from '../../../common/pagination/relay-pagination.model.ts';
 
 const LIST = `query ($filter: ResellerListUsersFilterInput) {
   resellerListUsers(filter: $filter) {

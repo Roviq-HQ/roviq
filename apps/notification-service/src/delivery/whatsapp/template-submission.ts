@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { MessageTemplateCategory } from '@roviq/common-types';
-import { deliveryCanaryWhatsApp } from '../../types/delivery-canary.type';
-import { LOCALES, type Locale } from '../../types/notification-type';
-import type { RegularTypeKey } from '../../types/registry';
-import type { WhatsAppTemplate } from './whatsapp-template';
-import { WHATSAPP_TEMPLATES } from './whatsapp-templates';
+import { deliveryCanaryWhatsApp } from '../../types/delivery-canary.type.ts';
+import { LOCALES, type Locale } from '../../types/notification-type.ts';
+import type { RegularTypeKey } from '../../types/registry.ts';
+import type { WhatsAppTemplate } from './whatsapp-template.ts';
+import { WHATSAPP_TEMPLATES } from './whatsapp-templates.ts';
 
 /** Exactly what the provider is asked to approve for one template in one language. */
 export interface TemplateSubmission {

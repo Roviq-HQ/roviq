@@ -9,7 +9,7 @@ import {
   BillingInvoiceEvent,
   BillingPaymentEvent,
   BillingSubscriptionEvent,
-} from './models/billing-event.model';
+} from './models/billing-event.model.ts';
 
 interface EventOwner {
   tenantId?: unknown;

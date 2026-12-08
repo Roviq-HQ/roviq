@@ -8,11 +8,11 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { BotService } from './bot.service';
-import { CreateBotInput } from './dto/create-bot.input';
-import { UpdateBotInput } from './dto/update-bot.input';
-import { BotModel } from './models/bot.model';
-import { CreateBotResponse } from './models/create-bot-response.model';
+import { BotService } from './bot.service.ts';
+import { CreateBotInput } from './dto/create-bot.input.ts';
+import { UpdateBotInput } from './dto/update-bot.input.ts';
+import { BotModel } from './models/bot.model.ts';
+import { CreateBotResponse } from './models/create-bot-response.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => BotModel)

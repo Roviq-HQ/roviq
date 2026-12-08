@@ -1,8 +1,8 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { CryptoService } from '@roviq/ee-payments';
 import DataLoader from 'dataloader';
-import { InvoiceModel } from './models/invoice.model';
-import { GatewayConfigRepository } from './repositories/gateway-config.repository';
+import { InvoiceModel } from './models/invoice.model.ts';
+import { GatewayConfigRepository } from './repositories/gateway-config.repository.ts';
 
 /** Statuses where a UPI payment URI should be shown */
 const PAYABLE_STATUSES = new Set(['SENT', 'PARTIALLY_PAID', 'OVERDUE']);

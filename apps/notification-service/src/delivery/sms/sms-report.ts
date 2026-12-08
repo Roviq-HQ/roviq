@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AdapterErrorCode } from '../adapters/adapter-errors';
+import type { AdapterErrorCode } from '../adapters/adapter-errors.ts';
 
 /** One recipient's delivery state from a provider's report. */
 export interface SmsReport {

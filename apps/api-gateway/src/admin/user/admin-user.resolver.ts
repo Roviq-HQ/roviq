@@ -2,14 +2,14 @@ import { ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { AdminUserService } from './admin-user.service';
-import { AdminListUsersFilterInput } from './dto/admin-list-users-filter.input';
+import { AdminUserService } from './admin-user.service.ts';
+import { AdminListUsersFilterInput } from './dto/admin-list-users-filter.input.ts';
 import {
   AdminUserConnection,
   AdminUserDetailModel,
   AdminUserModel,
   AdminUserStatisticsModel,
-} from './models/admin-user.model';
+} from './models/admin-user.model.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver(() => AdminUserModel)

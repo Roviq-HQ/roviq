@@ -8,7 +8,7 @@ import {
   ServiceError,
 } from '@temporalio/client';
 import { describe, expect, it, vi } from 'vitest';
-import { CANARY_SCHEDULE_ID, syncCanarySchedule } from '../canary.schedule';
+import { CANARY_SCHEDULE_ID, syncCanarySchedule } from '../canary.schedule.ts';
 
 const WANTED = {
   spec: { intervals: [{ every: '15 minutes' }] },

@@ -45,11 +45,11 @@ import {
 } from '@roviq/testing/integration';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { ExaminationRepository } from '../../examination/repositories/examination.repository';
-import { nextRollNumber } from '../repositories/roll-number';
-import { lockSectionForPlacement } from '../repositories/section-strength';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { ExaminationRepository } from '../../examination/repositories/examination.repository.ts';
+import { nextRollNumber } from '../repositories/roll-number.ts';
+import { lockSectionForPlacement } from '../repositories/section-strength.ts';
 
 const ORIGIN = 'test:student-roll-numbers';
 
@@ -452,7 +452,7 @@ describe('student roll numbers (ROV-406)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, b],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

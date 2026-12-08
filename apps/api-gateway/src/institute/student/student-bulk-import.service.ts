@@ -10,13 +10,13 @@ import { ConfigService } from '@nestjs/config';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { isTenantWorkflowId, tenantWorkflowId } from '@roviq/temporal';
 import { Client, Connection } from '@temporalio/client';
-import { FileService } from '../../files/file.service';
-import { assertAdmissionClass } from './admission-class';
-import { StudentRepository } from './repositories/student.repository';
+import { FileService } from '../../files/file.service.ts';
+import { assertAdmissionClass } from './admission-class.ts';
+import { StudentRepository } from './repositories/student.repository.ts';
 import type {
   BulkImportProgress,
   BulkStudentImportResult,
-} from './workflows/bulk-student-import.types';
+} from './workflows/bulk-student-import.types.ts';
 
 const TASK_QUEUE = 'student-bulk-import';
 

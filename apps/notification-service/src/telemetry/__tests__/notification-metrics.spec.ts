@@ -5,7 +5,7 @@ import {
   NOTIFICATION_METRIC_LABELS,
   NotificationMetrics,
   reasonLabel,
-} from '../notification-metrics';
+} from '../notification-metrics.ts';
 
 /** The only label names a notification metric may carry; none can hold a person or an institute. */
 const ALLOWED_LABELS = ['channel', 'status', 'provider', 'reason', 'stream', 'consumer', 'field'];

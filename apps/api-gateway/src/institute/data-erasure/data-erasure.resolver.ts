@@ -13,12 +13,12 @@ import {
   type InstituteReadAccess,
 } from '@roviq/casl';
 import { type AuthUser, ErasureStudentState } from '@roviq/common-types';
-import { DataErasureService, type ErasureRequestConnectionResult } from './data-erasure.service';
-import { DataErasureFilterInput } from './dto/data-erasure-filter.input';
-import { RejectDataErasureInput } from './dto/reject-data-erasure.input';
-import { RequestDataErasureInput } from './dto/request-data-erasure.input';
-import { SaveDataErasurePolicyInput } from './dto/save-data-erasure-policy.input';
-import { ErasurePolicyService } from './erasure-policy.service';
+import { DataErasureService, type ErasureRequestConnectionResult } from './data-erasure.service.ts';
+import { DataErasureFilterInput } from './dto/data-erasure-filter.input.ts';
+import { RejectDataErasureInput } from './dto/reject-data-erasure.input.ts';
+import { RequestDataErasureInput } from './dto/request-data-erasure.input.ts';
+import { SaveDataErasurePolicyInput } from './dto/save-data-erasure-policy.input.ts';
+import { ErasurePolicyService } from './erasure-policy.service.ts';
 import {
   DataErasureAvailabilityModel,
   DataErasureRequestConnection,
@@ -26,7 +26,7 @@ import {
   DataErasureRunModel,
   ErasurePolicyModel,
   ErasurePreviewModel,
-} from './models/data-erasure.model';
+} from './models/data-erasure.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

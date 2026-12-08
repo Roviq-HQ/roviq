@@ -13,11 +13,11 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { FileService } from '../../files/file.service';
-import type { CreateLeaveInput } from './dto/create-leave.input';
-import type { UpdateLeaveInput } from './dto/update-leave.input';
-import { LeaveRepository } from './repositories/leave.repository';
-import type { LeaveApplicantRecord, LeaveRecord, LeaveWriteResult } from './repositories/types';
+import { FileService } from '../../files/file.service.ts';
+import type { CreateLeaveInput } from './dto/create-leave.input.ts';
+import type { UpdateLeaveInput } from './dto/update-leave.input.ts';
+import { LeaveRepository } from './repositories/leave.repository.ts';
+import type { LeaveApplicantRecord, LeaveRecord, LeaveWriteResult } from './repositories/types.ts';
 
 const MIN_DOCUMENTED_DAYS = 3;
 

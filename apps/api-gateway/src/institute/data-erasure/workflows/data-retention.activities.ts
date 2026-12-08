@@ -1,4 +1,4 @@
-import type { RetentionErasure, RetentionSummary } from '../retention-erasure';
+import type { RetentionErasure, RetentionSummary } from '../retention-erasure.ts';
 
 export function createDataRetentionActivities(erasure: RetentionErasure) {
   return {

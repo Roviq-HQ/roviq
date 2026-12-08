@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DashboardRepository } from '../repositories/dashboard.repository';
+import { DashboardRepository } from '../repositories/dashboard.repository.ts';
 
 /** Normalize plan interval to monthly factor */
 const INTERVAL_MONTHLY_FACTOR: Record<string, number> = {

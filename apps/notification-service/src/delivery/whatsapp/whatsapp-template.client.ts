@@ -3,9 +3,9 @@ import {
   type MessageTemplateCategory,
   type MessageTemplateStatus,
 } from '@roviq/common-types';
-import { ChannelAdapterError } from '../adapters/channel-adapter';
-import type { TemplateSubmission } from './template-submission';
-import { retryAfterMsOf } from './whatsapp-cloud.client';
+import { ChannelAdapterError } from '../adapters/channel-adapter.ts';
+import type { TemplateSubmission } from './template-submission.ts';
+import { retryAfterMsOf } from './whatsapp-cloud.client.ts';
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const PAGE_LIMIT = 100;

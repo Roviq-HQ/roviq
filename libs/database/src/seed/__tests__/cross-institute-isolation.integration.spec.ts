@@ -1,9 +1,9 @@
 import { count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { guardianProfiles, staffProfiles, studentProfiles } from '../../schema';
-import { seedE2e } from '../e2e';
-import { SEED_IDS } from '../ids';
-import { makeSeedTestDb, SEED_HOOK_TIMEOUT_MS } from './seed-test-helpers';
+import { guardianProfiles, staffProfiles, studentProfiles } from '../../schema/index.ts';
+import { seedE2e } from '../e2e/index.ts';
+import { SEED_IDS } from '../ids.ts';
+import { makeSeedTestDb, SEED_HOOK_TIMEOUT_MS } from './seed-test-helpers.ts';
 
 describe('Institute 2 stays people-free after seedE2e', () => {
   const { pool, db } = makeSeedTestDb();

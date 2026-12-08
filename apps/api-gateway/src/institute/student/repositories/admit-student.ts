@@ -7,22 +7,25 @@ import {
   uniqueViolationConstraint,
 } from '@roviq/database';
 import { and, eq, sql } from 'drizzle-orm';
-import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle';
+import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle.ts';
 import {
   ensureTenantUserProfile,
   type TenantUserProfileFields,
-} from '../../../auth/tenant-user-profile';
-import { nextAdmissionNumber, recordSuppliedAdmissionNumber } from '../admission-number.sequence';
-import { findYearAndClass, findYearAndStandard } from './class-lookup';
-import { nextRollNumber } from './roll-number';
-import { type LockedSection, lockSectionForPlacement, strengthChange } from './section-strength';
+} from '../../../auth/tenant-user-profile.ts';
+import {
+  nextAdmissionNumber,
+  recordSuppliedAdmissionNumber,
+} from '../admission-number.sequence.ts';
+import { findYearAndClass, findYearAndStandard } from './class-lookup.ts';
+import { nextRollNumber } from './roll-number.ts';
+import { type LockedSection, lockSectionForPlacement, strengthChange } from './section-strength.ts';
 import type {
   AdmissionClassData,
   AdmissionClassResult,
   CapacityRule,
   NewStudentProfileData,
   SectionStrengthChange,
-} from './types';
+} from './types.ts';
 
 export interface AdmitStudentData extends Omit<AdmissionClassData, 'sectionId'> {
   /** Null admits the student to the standard with no section and no enrolment row yet. */

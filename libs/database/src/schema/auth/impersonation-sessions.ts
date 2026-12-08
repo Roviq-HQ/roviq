@@ -10,9 +10,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { users } from './users';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { users } from './users.ts';
 
 export const impersonationSessions = pgTable(
   'impersonation_sessions',

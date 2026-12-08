@@ -8,11 +8,11 @@ import {
   ServiceError,
 } from '@temporalio/client';
 import { describe, expect, it, vi } from 'vitest';
-import { DATA_ERASURE_TASK_QUEUE } from '../data-erasure.types';
+import { DATA_ERASURE_TASK_QUEUE } from '../data-erasure.types.ts';
 import {
   DATA_RETENTION_SCHEDULE_ID,
   ensureDataRetentionSchedule,
-} from '../data-retention.schedule';
+} from '../data-retention.schedule.ts';
 
 const CURRENT_SPEC = {
   spec: { calendars: [{ hour: 21, minute: 0 }], timezone: 'UTC' },

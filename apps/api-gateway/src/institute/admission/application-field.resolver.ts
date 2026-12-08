@@ -3,10 +3,10 @@ import { assertTenantContext, CurrentUser } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { I18nTextScalar } from '@roviq/nestjs-graphql';
-import { instituteDayOf } from '../../common/timezone';
-import { InstituteTimezoneLoader } from './institute-timezone.loader';
-import { ApplicationModel } from './models/application.model';
-import { StandardNameLoaders } from './standard-name.loaders';
+import { instituteDayOf } from '../../common/timezone/index.ts';
+import { InstituteTimezoneLoader } from './institute-timezone.loader.ts';
+import { ApplicationModel } from './models/application.model.ts';
+import { StandardNameLoaders } from './standard-name.loaders.ts';
 
 // Field-only: the parent was already read through ApplicationResolver's guards.
 @Resolver(() => ApplicationModel)

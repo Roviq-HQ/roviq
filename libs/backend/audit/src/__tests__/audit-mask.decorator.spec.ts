@@ -3,7 +3,7 @@ import {
   AuditMask,
   getAuditMaskedFields,
   redactAuditMasked,
-} from '../decorators/audit-mask.decorator';
+} from '../decorators/audit-mask.decorator.ts';
 
 describe('AuditMask decorator', () => {
   it('returns masked field names for a decorated class', () => {

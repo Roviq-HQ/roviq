@@ -13,15 +13,15 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { admissionApplicationStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { academicYears } from '../tenant/academic-years';
-import { institutes } from '../tenant/institutes';
-import { sections } from '../tenant/sections';
-import { standards } from '../tenant/standards';
-import { studentProfiles } from '../user-profiles/student-profiles';
-import { enquiries } from './enquiries';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { admissionApplicationStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { academicYears } from '../tenant/academic-years.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { sections } from '../tenant/sections.ts';
+import { standards } from '../tenant/standards.ts';
+import { studentProfiles } from '../user-profiles/student-profiles.ts';
+import { enquiries } from './enquiries.ts';
 
 /**
  * Formal admission application — created after enquiry conversion or submitted directly.

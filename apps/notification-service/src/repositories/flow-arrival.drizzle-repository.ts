@@ -8,9 +8,9 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { FlowArrivalRepository } from './flow-arrival.repository';
-import { arrivalOf } from './flow-arrival-of';
-import type { FlowArrivalRecord, WrittenDelivery } from './types';
+import { FlowArrivalRepository } from './flow-arrival.repository.ts';
+import { arrivalOf } from './flow-arrival-of.ts';
+import type { FlowArrivalRecord, WrittenDelivery } from './types.ts';
 
 const ORIGIN = 'repository:flow-arrival';
 

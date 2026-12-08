@@ -16,8 +16,8 @@ import {
 import { metrics } from '@opentelemetry/api';
 import { publishToDlq } from '@roviq/nats-jetstream';
 import type pg from 'pg';
-import { AUDIT_DB_POOL } from './audit-db.provider';
-import { NATS_CONNECTION } from './nats.provider';
+import { AUDIT_DB_POOL } from './audit-db.provider.ts';
+import { NATS_CONNECTION } from './nats.provider.ts';
 
 /**
  * Must match the audit_logs table schema from ROV-64 exactly (19 columns).

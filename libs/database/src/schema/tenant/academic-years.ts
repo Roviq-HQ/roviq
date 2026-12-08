@@ -11,11 +11,11 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { tenantColumns } from '../common/columns';
-import { academicYearStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import type { TermConfig } from './institute-configs';
-import { institutes } from './institutes';
+import { tenantColumns } from '../common/columns.ts';
+import { academicYearStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import type { TermConfig } from './institute-configs.ts';
+import { institutes } from './institutes.ts';
 
 /** Derived type from the pgEnum — 'PLANNING' | 'ACTIVE' | 'COMPLETING' | 'ARCHIVED' */
 export type AcademicYearStatus = (typeof academicYearStatus.enumValues)[number];

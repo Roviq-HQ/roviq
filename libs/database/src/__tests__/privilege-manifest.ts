@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type pg from 'pg';
 
-export const MANIFEST_PATH = join(__dirname, '..', '..', 'privileges.manifest.txt');
+export const MANIFEST_PATH = join(import.meta.dirname, '..', '..', 'privileges.manifest.txt');
 
 /** The roles a request, a consumer or the pool can act as. The platform role is not listed. */
 export const MANIFEST_ROLES = [

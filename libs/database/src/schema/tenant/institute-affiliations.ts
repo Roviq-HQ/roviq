@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { date, foreignKey, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { tenantColumns } from '../common/columns';
-import { affiliationStatus, boardType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from './institutes';
+import { tenantColumns } from '../common/columns.ts';
+import { affiliationStatus, boardType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from './institutes.ts';
 
 export const instituteAffiliations = pgTable(
   'institute_affiliations',

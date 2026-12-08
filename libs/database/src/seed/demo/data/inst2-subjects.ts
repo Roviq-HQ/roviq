@@ -1,5 +1,5 @@
 // libs/database/src/seed/demo/data/inst2-subjects.ts
-import type { SubjectDef, SubjectMapping } from './types';
+import type { SubjectDef, SubjectMapping } from './types.ts';
 
 // ─── Institute 2 Subjects (BSEH / state board) ──────────────────────
 export const INST2_SUBJECTS: SubjectDef[] = [

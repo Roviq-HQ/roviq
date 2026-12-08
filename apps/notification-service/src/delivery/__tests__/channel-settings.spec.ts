@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { NotificationConfigRecord } from '../../repositories/types';
-import { resolveChannelSettings } from '../channel-settings';
+import type { NotificationConfigRecord } from '../../repositories/types.ts';
+import { resolveChannelSettings } from '../channel-settings.ts';
 
 const ROW: NotificationConfigRecord = {
   inAppEnabled: false,

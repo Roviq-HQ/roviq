@@ -10,7 +10,7 @@ import {
   CANARY_WORKFLOW_TYPE,
   type CanaryWorkflowInput,
   NOTIFICATION_TASK_QUEUE,
-} from './notification-workflow.types';
+} from './notification-workflow.types.ts';
 
 export const CANARY_SCHEDULE_ID = 'notification-delivery-canary';
 

@@ -13,7 +13,7 @@ import type {
   MarkCertificateIssuedData,
   RecordCertificateDecisionData,
   TemplateWriteResult,
-} from './certificate.types';
+} from './certificate.types.ts';
 
 /** Access to `issued_certificates` and `certificate_templates` under the caller's institute. */
 export abstract class CertificateRepository {

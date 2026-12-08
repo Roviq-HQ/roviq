@@ -7,7 +7,7 @@ import {
   RESELLER_STATUS_VALUES,
 } from '@roviq/common-types';
 import { z } from 'zod';
-import type { EventPattern } from './event-patterns';
+import type { EventPattern } from './event-patterns.ts';
 
 // ── Reusable field building blocks ────────────────────────────────────────────
 

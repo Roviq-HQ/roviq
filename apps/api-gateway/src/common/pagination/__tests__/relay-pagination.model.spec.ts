@@ -5,7 +5,7 @@ import {
   encodeCursor,
   encodeDateCursor,
   encodeOffsetCursor,
-} from '../relay-pagination.model';
+} from '../relay-pagination.model.ts';
 
 const refusal = expect.objectContaining({ code: 'VALIDATION_FAILED' });
 

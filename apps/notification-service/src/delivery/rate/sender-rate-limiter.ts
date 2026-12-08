@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NOTIFICATION_REDIS_KEYS } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { LuaScript, NOW_MS_LUA, pairOf } from './lua-script';
+import type { Redis } from 'ioredis';
+import { LuaScript, NOW_MS_LUA, pairOf } from './lua-script.ts';
 
 /**
  * At most one message to one person from one sender in this time. The provider limits how

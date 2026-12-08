@@ -10,7 +10,7 @@ import type {
   ErasureRequestPage,
   ErasureRequestQuery,
   ErasureRequestRecord,
-} from './types';
+} from './types.ts';
 
 export abstract class ErasureRequestRepository {
   /**

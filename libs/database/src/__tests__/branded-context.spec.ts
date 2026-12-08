@@ -7,7 +7,7 @@
 
 import type { InstituteContext, PlatformContext, ResellerContext } from '@roviq/common-types';
 import { describe, expectTypeOf, it } from 'vitest';
-import type { withAdmin, withReseller, withTenant } from '../tenant-db';
+import type { withAdmin, withReseller, withTenant } from '../tenant-db.ts';
 
 describe('Branded RequestContext — wrapper signature invariants', () => {
   it('withTenant accepts only InstituteContext', () => {

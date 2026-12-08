@@ -5,9 +5,9 @@ import {
   insertGuardianMembership,
   insertGuardianProfile,
   lockGuardian,
-} from '../../guardian/repositories/guardian-rows';
-import { type AdmitStudentData, type AdmitStudentResult, admitStudent } from './admit-student';
-import type { AdmittedGuardianData } from './types';
+} from '../../guardian/repositories/guardian-rows.ts';
+import { type AdmitStudentData, type AdmitStudentResult, admitStudent } from './admit-student.ts';
+import type { AdmittedGuardianData } from './types.ts';
 
 export type AdmitWithGuardianResult =
   | Exclude<AdmitStudentResult, { kind: 'ok' }>

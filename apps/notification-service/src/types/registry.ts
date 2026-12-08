@@ -1,41 +1,41 @@
 import type { NotificationTypeKey } from '@roviq/common-types';
-import type { ApprovalRequestedParams, ApprovalResolvedParams } from './approval.types';
-import { approvalRequestedType, approvalResolvedType } from './approval.types';
-import type { AttendanceAbsentParams } from './attendance-absent.type';
-import { attendanceAbsentType } from './attendance-absent.type';
-import type { AuthSecurityParams } from './auth-security.types';
+import type { ApprovalRequestedParams, ApprovalResolvedParams } from './approval.types.ts';
+import { approvalRequestedType, approvalResolvedType } from './approval.types.ts';
+import type { AttendanceAbsentParams } from './attendance-absent.type.ts';
+import { attendanceAbsentType } from './attendance-absent.type.ts';
+import type { AuthSecurityParams } from './auth-security.types.ts';
 import {
   authAccountLockedType,
   authLoginType,
   authNewDeviceType,
   authPasswordResetType,
   authSessionRevokedType,
-} from './auth-security.types';
-import type { BillingEventParams } from './billing-event.type';
-import { billingEventType } from './billing-event.type';
-import type { DeliveryCanaryParams } from './delivery-canary.type';
-import { deliveryCanaryType } from './delivery-canary.type';
-import type { FeeOverdueParams, FeeReminderParams } from './fee.types';
-import { feeOverdueType, feeReminderType } from './fee.types';
-import type { LeaveDecidedParams } from './leave-decided.type';
-import { leaveDecidedType } from './leave-decided.type';
-import type { MessagingSenderUsageParams } from './messaging-sender-usage.type';
-import { messagingSenderUsageType } from './messaging-sender-usage.type';
+} from './auth-security.types.ts';
+import type { BillingEventParams } from './billing-event.type.ts';
+import { billingEventType } from './billing-event.type.ts';
+import type { DeliveryCanaryParams } from './delivery-canary.type.ts';
+import { deliveryCanaryType } from './delivery-canary.type.ts';
+import type { FeeOverdueParams, FeeReminderParams } from './fee.types.ts';
+import { feeOverdueType, feeReminderType } from './fee.types.ts';
+import type { LeaveDecidedParams } from './leave-decided.type.ts';
+import { leaveDecidedType } from './leave-decided.type.ts';
+import type { MessagingSenderUsageParams } from './messaging-sender-usage.type.ts';
+import { messagingSenderUsageType } from './messaging-sender-usage.type.ts';
 import type {
   PlatformNotificationType,
   RegularNotificationType,
   SecretNotificationType,
-} from './notification-type';
-import type { ResellerDeletedParams } from './reseller-deleted.type';
-import { resellerDeletedType } from './reseller-deleted.type';
+} from './notification-type.ts';
+import type { ResellerDeletedParams } from './reseller-deleted.type.ts';
+import { resellerDeletedType } from './reseller-deleted.type.ts';
 import type {
   EmailVerificationParams,
   ImpersonationOtpParams,
   UserWelcomeParams,
-} from './secret.types';
-import { emailVerificationType, impersonationOtpType, userWelcomeType } from './secret.types';
-import type { SectionCapacityWarningParams } from './section-capacity.type';
-import { sectionCapacityWarningType } from './section-capacity.type';
+} from './secret.types.ts';
+import { emailVerificationType, impersonationOtpType, userWelcomeType } from './secret.types.ts';
+import type { SectionCapacityWarningParams } from './section-capacity.type.ts';
+import { sectionCapacityWarningType } from './section-capacity.type.ts';
 
 /** Params each type's copy is composed from. Secret params never leave the listener call. */
 export interface SecretParamsMap {

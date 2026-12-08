@@ -1,4 +1,4 @@
-import type { ResellerUserListQuery, ResellerUserListResult } from './types';
+import type { ResellerUserListQuery, ResellerUserListResult } from './types.ts';
 
 export abstract class ResellerUserRepository {
   /**

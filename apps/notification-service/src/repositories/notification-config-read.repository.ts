@@ -1,4 +1,4 @@
-import type { NotificationConfigRecord } from './types';
+import type { NotificationConfigRecord } from './types.ts';
 
 export abstract class NotificationConfigReadRepository {
   abstract findByTenantAndType(

@@ -5,8 +5,8 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asInstitute, asReseller, expectRefused, inRolledBackTx } from './role-helpers';
-import { TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers';
+import { asInstitute, asReseller, expectRefused, inRolledBackTx } from './role-helpers.ts';
+import { TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const SYSTEM = '00000000-0000-0000-0000-000000000000';
 const DENIED = /permission denied/;

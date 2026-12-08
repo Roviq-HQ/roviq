@@ -36,37 +36,37 @@ import { eq } from 'drizzle-orm';
 import type { Request } from 'express';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WhatsAppWebhookController } from '../controllers/whatsapp-webhook.controller';
-import { ChannelAdapters } from '../delivery/adapters/channel-adapters';
-import { WhatsAppCloudAdapter } from '../delivery/adapters/whatsapp-cloud.adapter';
-import { ChannelSender } from '../delivery/channel-sender';
-import { GuardianConsentGate } from '../delivery/consent-gate';
-import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
-import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud';
-import { WHATSAPP_CLOUD_PROVIDER } from '../delivery/whatsapp/whatsapp-cloud.client';
-import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route';
-import { ConsentReadDrizzleRepository } from '../repositories/consent-read.drizzle-repository';
-import { ContactReadDrizzleRepository } from '../repositories/contact-read.drizzle-repository';
-import { MessagingInboundDrizzleRepository } from '../repositories/messaging-inbound.drizzle-repository';
-import { MessagingSenderDrizzleRepository } from '../repositories/messaging-sender.drizzle-repository';
-import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository';
-import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository';
-import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
-import type { Audience } from '../repositories/types';
-import { FlowArrivals } from '../services/flow-arrivals.service';
-import type { MessagingAccountEvents } from '../services/messaging-account-events.service';
-import type { TemplateSyncStarter } from '../services/template-sync-starter.service';
+import { WhatsAppWebhookController } from '../controllers/whatsapp-webhook.controller.ts';
+import { ChannelAdapters } from '../delivery/adapters/channel-adapters.ts';
+import { WhatsAppCloudAdapter } from '../delivery/adapters/whatsapp-cloud.adapter.ts';
+import { ChannelSender } from '../delivery/channel-sender.ts';
+import { GuardianConsentGate } from '../delivery/consent-gate.ts';
+import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
+import { WHATSAPP_CLOUD_PROVIDER } from '../delivery/whatsapp/whatsapp-cloud.client.ts';
+import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud.ts';
+import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route.ts';
+import { ConsentReadDrizzleRepository } from '../repositories/consent-read.drizzle-repository.ts';
+import { ContactReadDrizzleRepository } from '../repositories/contact-read.drizzle-repository.ts';
+import { MessagingInboundDrizzleRepository } from '../repositories/messaging-inbound.drizzle-repository.ts';
+import { MessagingSenderDrizzleRepository } from '../repositories/messaging-sender.drizzle-repository.ts';
+import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository.ts';
+import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository.ts';
+import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
+import type { Audience } from '../repositories/types.ts';
+import { FlowArrivals } from '../services/flow-arrivals.service.ts';
+import type { MessagingAccountEvents } from '../services/messaging-account-events.service.ts';
+import type { TemplateSyncStarter } from '../services/template-sync-starter.service.ts';
 import {
   AUTO_REPLY,
   START_CONFIRMATION,
   STOP_CONFIRMATION,
   WhatsAppWebhookService,
-} from '../services/whatsapp-webhook.service';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
-import type { RegularPayload } from '../types/registry';
-import { createNotificationActivities } from '../workflows/notification.activities';
-import { noDeliveryLimits } from './delivery-limits';
-import { approveRegistryTemplates, SPEC_PROVIDER_ACCOUNT } from './template-fixtures';
+} from '../services/whatsapp-webhook.service.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import type { RegularPayload } from '../types/registry.ts';
+import { createNotificationActivities } from '../workflows/notification.activities.ts';
+import { noDeliveryLimits } from './delivery-limits.ts';
+import { approveRegistryTemplates, SPEC_PROVIDER_ACCOUNT } from './template-fixtures.ts';
 
 const CTX = 'test:whatsapp-delivery';
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

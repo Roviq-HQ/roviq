@@ -1,9 +1,9 @@
 // libs/database/src/seed/essential/reseller.ts
 import { ResellerTier } from '@roviq/common-types';
-import { SYSTEM_USER_ID } from '../../constants';
-import type { DrizzleDB } from '../../providers';
-import { resellers } from '../../schema';
-import { SEED_IDS } from '../ids';
+import { SYSTEM_USER_ID } from '../../constants.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { resellers } from '../../schema/index.ts';
+import { SEED_IDS } from '../ids.ts';
 
 export async function seedReseller(tx: DrizzleDB): Promise<void> {
   await tx

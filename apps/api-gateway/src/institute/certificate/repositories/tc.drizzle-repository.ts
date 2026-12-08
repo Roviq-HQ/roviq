@@ -27,9 +27,9 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
-import { markFilesReady } from '../../../files/file-attachment';
-import { nextTcSerialNumber } from '../tc-serial';
-import { TcRepository } from './tc.repository';
+import { markFilesReady } from '../../../files/file-attachment.ts';
+import { nextTcSerialNumber } from '../tc-serial.ts';
+import { TcRepository } from './tc.repository.ts';
 import type {
   CreateDuplicateTcData,
   CreateTcRequestData,
@@ -45,7 +45,7 @@ import type {
   TcDetailsRow,
   TcListFilter,
   TcRow,
-} from './tc.types';
+} from './tc.types.ts';
 
 const rowColumns = {
   id: tcRegisterLive.id,

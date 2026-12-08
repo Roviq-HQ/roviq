@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { boolean, pgPolicy, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
-import { roviqAdmin, selfPolicies } from '../common/rls-policies';
-import { instituteGroups } from './institute-groups';
-import { roles } from './roles';
+import { users } from '../auth/users.ts';
+import { entityColumns } from '../common/columns.ts';
+import { roviqAdmin, selfPolicies } from '../common/rls-policies.ts';
+import { instituteGroups } from './institute-groups.ts';
+import { roles } from './roles.ts';
 
 export const groupMemberships = pgTable(
   'group_memberships',

@@ -10,7 +10,7 @@ import {
 } from '@roviq/database';
 import DataLoader from 'dataloader';
 import { and, eq, inArray } from 'drizzle-orm';
-import type { ClassTeacherModel } from './models/class-teacher.model';
+import type { ClassTeacherModel } from './models/class-teacher.model.ts';
 
 /** Class teachers' names by membership id, staff members only: one query per batch, under the caller's own tenant. */
 @Injectable({ scope: Scope.REQUEST })

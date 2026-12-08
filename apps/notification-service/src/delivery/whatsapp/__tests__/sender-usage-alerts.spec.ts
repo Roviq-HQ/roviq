@@ -1,9 +1,9 @@
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { SenderUsageRepository } from '../../../repositories/sender-usage.repository';
-import { SenderUsageAlerts, USAGE_SHUTDOWN_WAIT_MS } from '../sender-usage-alerts';
-import { Clock } from '../whatsapp-route';
+import type { SenderUsageRepository } from '../../../repositories/sender-usage.repository.ts';
+import { SenderUsageAlerts, USAGE_SHUTDOWN_WAIT_MS } from '../sender-usage-alerts.ts';
+import { Clock } from '../whatsapp-route.ts';
 
 function newAlerts(
   repository: SenderUsageRepository,

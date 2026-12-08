@@ -2,13 +2,13 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { CreateInstituteGroupInput } from '../../institute/institute-group/dto/create-institute-group.input';
-import { InstituteGroupFilterInput } from '../../institute/institute-group/dto/institute-group-filter.input';
-import { UpdateInstituteGroupInput } from '../../institute/institute-group/dto/update-institute-group.input';
-import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
-import { GroupMembershipModel } from '../../institute/institute-group/models/group-membership.model';
-import { InstituteGroupModel } from '../../institute/institute-group/models/institute-group.model';
-import { InstituteGroupConnection } from '../../institute/institute-group/models/institute-group-connection.model';
+import { CreateInstituteGroupInput } from '../../institute/institute-group/dto/create-institute-group.input.ts';
+import { InstituteGroupFilterInput } from '../../institute/institute-group/dto/institute-group-filter.input.ts';
+import { UpdateInstituteGroupInput } from '../../institute/institute-group/dto/update-institute-group.input.ts';
+import { InstituteGroupService } from '../../institute/institute-group/institute-group.service.ts';
+import { GroupMembershipModel } from '../../institute/institute-group/models/group-membership.model.ts';
+import { InstituteGroupModel } from '../../institute/institute-group/models/institute-group.model.ts';
+import { InstituteGroupConnection } from '../../institute/institute-group/models/institute-group-connection.model.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver(() => InstituteGroupModel)

@@ -1,6 +1,6 @@
-import type { WhatsAppCloud } from '../whatsapp/whatsapp-cloud';
-import { WHATSAPP_CLOUD_PROVIDER } from '../whatsapp/whatsapp-cloud.client';
-import type { ChannelAdapter, ChannelMessage, ChannelSendResult } from './channel-adapter';
+import { WHATSAPP_CLOUD_PROVIDER } from '../whatsapp/whatsapp-cloud.client.ts';
+import type { WhatsAppCloud } from '../whatsapp/whatsapp-cloud.ts';
+import type { ChannelAdapter, ChannelMessage, ChannelSendResult } from './channel-adapter.ts';
 
 /** Sends an approved template through the sender chosen for the message. */
 export class WhatsAppCloudAdapter implements ChannelAdapter {

@@ -1,7 +1,7 @@
 // libs/database/src/seed/demo/populated-section.ts
 import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
-import { sections, studentAcademics, studentProfiles } from '../..';
-import type { DrizzleDB } from '../../providers';
+import { sections, studentAcademics, studentProfiles } from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
 
 export interface PopulatedSection {
   id: string;

@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { UpdateInstituteConfigInput } from '../dto/update-institute-config.input';
+import { UpdateInstituteConfigInput } from '../dto/update-institute-config.input.ts';
 
 async function errorsFor(input: Record<string, unknown>) {
   const errors = await validate(plainToInstance(UpdateInstituteConfigInput, input));

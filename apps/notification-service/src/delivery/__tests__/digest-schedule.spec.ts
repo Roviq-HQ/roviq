@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextDigestRun, nextDigestRunOrDefault } from '../digest-schedule';
+import { nextDigestRun, nextDigestRunOrDefault } from '../digest-schedule.ts';
 
 describe('nextDigestRun', () => {
   it('should fire at 18:00 in the institute timezone, not in UTC', () => {

@@ -28,16 +28,16 @@ import { eq, inArray } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as XLSX from 'xlsx';
-import { WorkflowFileStore } from '../../../files/workflow-file-store';
-import { generateBsehStaffStatementExport } from '../exports/bseh-staff-statement.export';
-import { generateShalaDarpanExport } from '../exports/shala-darpan.export';
-import { ExportReportDrizzleRepository } from '../repositories/export-report.drizzle-repository';
+import { WorkflowFileStore } from '../../../files/workflow-file-store.ts';
+import { generateBsehStaffStatementExport } from '../exports/bseh-staff-statement.export.ts';
+import { generateShalaDarpanExport } from '../exports/shala-darpan.export.ts';
+import { ExportReportDrizzleRepository } from '../repositories/export-report.drizzle-repository.ts';
 import {
   COMPLIANCE_EXPORT_GENERATORS,
   type ComplianceExportGenerator,
   createComplianceExportActivities,
-} from '../workflows/compliance-export.activities';
-import type { ComplianceExportInput } from '../workflows/compliance-export.types';
+} from '../workflows/compliance-export.activities.ts';
+import type { ComplianceExportInput } from '../workflows/compliance-export.types.ts';
 
 const hasTestDb = !!process.env.DATABASE_URL_TEST;
 const ORIGIN = 'test:compliance-export-activities';

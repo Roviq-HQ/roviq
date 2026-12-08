@@ -12,7 +12,10 @@ import {
   type I18nContent,
 } from '@roviq/database';
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
-import type { ComponentMark, GradeBandInput } from '../../examination/examination-grading.service';
+import type {
+  ComponentMark,
+  GradeBandInput,
+} from '../../examination/examination-grading.service.ts';
 
 /**
  * Examinations a certificate names. The form asks for the "School/Board annual examination last

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type ChannelGateChecks, evaluateChannelGate } from '../channel-gate';
+import { type ChannelGateChecks, evaluateChannelGate } from '../channel-gate.ts';
 
 function checks(overrides: Partial<ChannelGateChecks> = {}): ChannelGateChecks {
   return {

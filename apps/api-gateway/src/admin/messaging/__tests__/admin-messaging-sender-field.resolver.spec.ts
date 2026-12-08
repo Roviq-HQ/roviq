@@ -1,9 +1,9 @@
 import type { AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { AccountEventLoaders } from '../account-event.loaders';
-import { AdminMessagingSenderFieldResolver } from '../admin-messaging-sender-field.resolver';
-import type { AdminMessagingSender } from '../models/admin-messaging-sender.model';
+import type { AccountEventLoaders } from '../account-event.loaders.ts';
+import { AdminMessagingSenderFieldResolver } from '../admin-messaging-sender-field.resolver.ts';
+import type { AdminMessagingSender } from '../models/admin-messaging-sender.model.ts';
 
 describe('AdminMessagingSenderFieldResolver', () => {
   it.each(['institute', 'reseller'] as const)('should refuse a %s caller', async (scope) => {

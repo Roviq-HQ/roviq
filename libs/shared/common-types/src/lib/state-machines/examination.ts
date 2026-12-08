@@ -1,5 +1,5 @@
-import type { ExamStatus, ReportCardStatus } from '../enums/examination';
-import { defineStateMachine } from '../state-machine';
+import type { ExamStatus, ReportCardStatus } from '../enums/examination.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 /**
  * DRAFT → SCHEDULED (publish datesheet) / ARCHIVED.

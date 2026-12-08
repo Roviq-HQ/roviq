@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { pgPolicy, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { roviqAdmin, roviqApp } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { instituteGroups } from './institute-groups';
+import { entityColumns } from '../common/columns.ts';
+import { roviqAdmin, roviqApp } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { instituteGroups } from './institute-groups.ts';
 
 export const instituteGroupBranding = pgTable(
   'institute_group_branding',

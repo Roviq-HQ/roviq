@@ -53,8 +53,8 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app/app.module';
-import { studentReadPredicate } from '../institute/student/student-read-predicate';
+import { AppModule } from '../app/app.module.ts';
+import { studentReadPredicate } from '../institute/student/student-read-predicate.ts';
 
 const CTX = 'test:user-groups-security-invariants';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

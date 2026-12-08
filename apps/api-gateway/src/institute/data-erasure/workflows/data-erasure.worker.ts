@@ -6,18 +6,21 @@ import { EventBusService } from '@roviq/event-bus';
 import { StorageClient } from '@roviq/storage';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
 import { Client, Connection } from '@temporalio/client';
-import { FilePurgeRepository } from '../../../files/file-purge.repository';
-import { FileSweeper } from '../../../files/file-sweeper';
-import { DataErasureRun } from '../data-erasure-run';
-import { erasureExecutionEnabled } from '../data-erasure-switch';
-import { ErasureRepository } from '../erasure.repository';
-import { RetentionErasure } from '../retention-erasure';
-import { RetentionErasureRepository } from '../retention-erasure.repository';
-import { createDataErasureActivities } from './data-erasure.activities';
-import { DATA_ERASURE_TASK_QUEUE } from './data-erasure.types';
-import { dataErasureWorkflowsPath } from './data-erasure.workflows-path';
-import { createDataRetentionActivities } from './data-retention.activities';
-import { DATA_RETENTION_SCHEDULE_ID, ensureDataRetentionSchedule } from './data-retention.schedule';
+import { FilePurgeRepository } from '../../../files/file-purge.repository.ts';
+import { FileSweeper } from '../../../files/file-sweeper.ts';
+import { DataErasureRun } from '../data-erasure-run.ts';
+import { erasureExecutionEnabled } from '../data-erasure-switch.ts';
+import { ErasureRepository } from '../erasure.repository.ts';
+import { RetentionErasureRepository } from '../retention-erasure.repository.ts';
+import { RetentionErasure } from '../retention-erasure.ts';
+import { createDataErasureActivities } from './data-erasure.activities.ts';
+import { DATA_ERASURE_TASK_QUEUE } from './data-erasure.types.ts';
+import { dataErasureWorkflowsPath } from './data-erasure.workflows-path.ts';
+import { createDataRetentionActivities } from './data-retention.activities.ts';
+import {
+  DATA_RETENTION_SCHEDULE_ID,
+  ensureDataRetentionSchedule,
+} from './data-retention.schedule.ts';
 
 /**
  * Runs the erasure of approved requests (ROV-271) and the daily retention job (ROV-172) in this

@@ -34,17 +34,17 @@ import type { ClearanceRecord, I18nContent, TcClearances } from '@roviq/database
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { TemporalClientService } from '@roviq/temporal';
-import { CertificatePdfService } from './certificate-pdf.service';
-import { dateToWords } from './date-words';
-import type { ClearanceEntryObject } from './models/tc.model';
-import { CertificateRepository } from './repositories/certificate.repository';
+import { CertificatePdfService } from './certificate-pdf.service.ts';
+import { dateToWords } from './date-words.ts';
+import type { ClearanceEntryObject } from './models/tc.model.ts';
+import { CertificateRepository } from './repositories/certificate.repository.ts';
 import type {
   CertificateDetailsRow,
   CertificateListFilter,
   CertificateStudentRow,
   CertificateTemplateRow,
-} from './repositories/certificate.types';
-import { TcRepository } from './repositories/tc.repository';
+} from './repositories/certificate.types.ts';
+import { TcRepository } from './repositories/tc.repository.ts';
 import type {
   DeciderNameRow,
   LockedTcClearances,
@@ -53,12 +53,12 @@ import type {
   TcDetailsRow,
   TcListFilter,
   TcRow,
-} from './repositories/tc.types';
+} from './repositories/tc.types.ts';
 import {
   DEFAULT_TC_TASK_QUEUE,
   type TCDataPopulationInput,
   tcDataPopulationWorkflowId,
-} from './workflows/tc-issuance.types';
+} from './workflows/tc-issuance.types.ts';
 
 /** A TC as the API returns it: clearances as a list instead of the stored department map. */
 export type TcRecord = Omit<

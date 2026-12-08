@@ -13,16 +13,16 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment';
-import { BRANDING_IMAGES, type BrandingImageColumn } from '../branding-images';
-import { instituteColumns, instituteLiveColumns } from './institute-columns';
-import { OwnInstituteRepository } from './own-institute.repository';
+import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment.ts';
+import { BRANDING_IMAGES, type BrandingImageColumn } from '../branding-images.ts';
+import { instituteColumns, instituteLiveColumns } from './institute-columns.ts';
+import { OwnInstituteRepository } from './own-institute.repository.ts';
 import type {
   InstituteRecord,
   UpdateInstituteBrandingData,
   UpdateInstituteConfigData,
   UpdateInstituteInfoData,
-} from './types';
+} from './types.ts';
 
 async function readOwn(tx: DrizzleDB, tenantId: string): Promise<InstituteRecord | null> {
   const rows = await tx

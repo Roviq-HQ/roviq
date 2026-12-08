@@ -41,8 +41,8 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app/app.module';
-import { AuthProviderRepository } from '../passkey/repositories/auth-provider.repository';
+import { AppModule } from '../app/app.module.ts';
+import { AuthProviderRepository } from '../passkey/repositories/auth-provider.repository.ts';
 
 const PASSWORD = 'Rov84-soft-delete!';
 

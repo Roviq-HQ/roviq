@@ -4,8 +4,8 @@ import type { BillingInterval, FeatureLimits } from '@roviq/ee-billing-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from '../billing.errors';
-import { type PlanListParams, PlanRepository } from '../repositories/plan.repository';
+import { billingError } from '../billing.errors.ts';
+import { type PlanListParams, PlanRepository } from '../repositories/plan.repository.ts';
 
 @Injectable()
 export class PlanService {

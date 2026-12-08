@@ -22,12 +22,15 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { EVENT_PATTERNS, flattenEventPatterns } from '../event-patterns';
-import { STREAMS } from '../stream.config';
+import { EVENT_PATTERNS, flattenEventPatterns } from '../event-patterns.ts';
+import { STREAMS } from '../stream.config.ts';
 
-const API_GATEWAY_SRC = join(__dirname, '../../../../../../apps/api-gateway/src');
-const NOTIFICATION_SERVICE_SRC = join(__dirname, '../../../../../../apps/notification-service/src');
-const EE_API_GATEWAY_SRC = join(__dirname, '../../../../../../ee/apps/api-gateway/src');
+const API_GATEWAY_SRC = join(import.meta.dirname, '../../../../../../apps/api-gateway/src');
+const NOTIFICATION_SERVICE_SRC = join(
+  import.meta.dirname,
+  '../../../../../../apps/notification-service/src',
+);
+const EE_API_GATEWAY_SRC = join(import.meta.dirname, '../../../../../../ee/apps/api-gateway/src');
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -192,7 +195,7 @@ describe('STREAMS registry coverage', () => {
 
 describe('AUDIT_LOG_CONSUMER', () => {
   it('filter_subject matches the AUDIT.log subject in the registry', async () => {
-    const { AUDIT_LOG_CONSUMER } = await import('../stream.config');
+    const { AUDIT_LOG_CONSUMER } = await import('../stream.config.ts');
     expect(AUDIT_LOG_CONSUMER.filter_subject).toBe(EVENT_PATTERNS.AUDIT.log);
   });
 });

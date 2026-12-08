@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { AuditQueryRepository, type AuthEventRow } from './repositories/audit-query.repository';
-import type { AuditLogQueryResult, FindAuditLogsParams } from './repositories/types';
+import { AuditQueryRepository, type AuthEventRow } from './repositories/audit-query.repository.ts';
+import type { AuditLogQueryResult, FindAuditLogsParams } from './repositories/types.ts';
 
 @Injectable()
 export class AuditService {

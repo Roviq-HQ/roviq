@@ -56,8 +56,8 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, between, count, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { ExaminationRepository } from './examination.repository';
-import { reportCardInScope, reportCardInstanceInScope } from './report-card-scope';
+import { ExaminationRepository } from './examination.repository.ts';
+import { reportCardInScope, reportCardInstanceInScope } from './report-card-scope.ts';
 import type {
   AttendanceTally,
   CoScholasticAreaRecord,
@@ -92,7 +92,7 @@ import type {
   UpsertExamMarkData,
   UpsertReportCardInstanceData,
   UpsertTopicAssessmentData,
-} from './types';
+} from './types.ts';
 
 const schemeCols = {
   id: gradingSchemesLive.id,

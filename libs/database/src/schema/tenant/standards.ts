@@ -9,11 +9,11 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { i18nText, sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { educationLevel, nepStage } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { academicYears } from './academic-years';
-import { institutes } from './institutes';
+import { i18nText, sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { educationLevel, nepStage } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { academicYears } from './academic-years.ts';
+import { institutes } from './institutes.ts';
 
 export const standards = pgTable(
   'standards',

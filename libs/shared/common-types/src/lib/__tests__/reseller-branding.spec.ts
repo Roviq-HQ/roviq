@@ -4,7 +4,7 @@ import {
   isSafeCustomCss,
   RESELLER_BRAND_COLOR_RE,
   RESELLER_CUSTOM_CSS_MAX_LENGTH,
-} from '../reseller-branding';
+} from '../reseller-branding.ts';
 
 describe('findForbiddenCustomCss', () => {
   it('should accept plain rules, variables, media queries and gradients', () => {

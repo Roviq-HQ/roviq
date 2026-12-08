@@ -1,4 +1,4 @@
-import { type RequestContext, requestContext } from './request-context';
+import { type RequestContext, requestContext } from './request-context.ts';
 
 export function withTestContext<T>(fn: () => T | Promise<T>, overrides?: Partial<RequestContext>) {
   return requestContext.run(

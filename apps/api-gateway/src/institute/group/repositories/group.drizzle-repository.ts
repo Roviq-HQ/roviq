@@ -25,7 +25,7 @@ import {
 } from '@roviq/database';
 import { groupRuleToDrizzleSql, type JsonLogicRule } from '@roviq/groups';
 import { and, count, eq, ilike, inArray, isNull, type SQL, sql } from 'drizzle-orm';
-import { GroupRepository } from './group.repository';
+import { GroupRepository } from './group.repository.ts';
 import type {
   CreateGroupData,
   GroupListQuery,
@@ -37,7 +37,7 @@ import type {
   MembershipUserRow,
   RulePreview,
   UserNameRow,
-} from './types';
+} from './types.ts';
 
 const ORIGIN = 'service:group';
 

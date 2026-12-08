@@ -27,9 +27,9 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { OpenObserveClient } from '../../admin/monitoring/openobserve.client';
-import { AppModule } from '../../app/app.module';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { OpenObserveClient } from '../../admin/monitoring/openobserve.client.ts';
+import { AppModule } from '../../app/app.module.ts';
 
 const ORIGIN = 'test:storage-quota';
 const MB = 1024 * 1024;

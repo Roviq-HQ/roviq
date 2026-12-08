@@ -38,7 +38,7 @@ import {
   type TeamMemberRecord,
   type TeamRoleRecord,
   type TeamSessionRecord,
-} from './reseller-team.repository';
+} from './reseller-team.repository.ts';
 
 const CTX = 'repository:reseller-team';
 

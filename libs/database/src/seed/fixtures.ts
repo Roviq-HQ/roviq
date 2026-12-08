@@ -1,13 +1,13 @@
 // Canonical seed literals shared by seed implementations and e2e fixtures.
 // Keep this file free of @roviq/* imports so test projects can resolve it directly.
-import type { AdmissionNumberConfig } from '../schema/tenant/institute-configs';
+import type { AdmissionNumberConfig } from '../schema/tenant/institute-configs.ts';
 import {
   admissionSeriesName,
   formatSequenceValue,
   resolveAdmissionPrefix,
   resolveAdmissionYear,
-} from '../sequences/admission-number';
-import credentials from './credentials.json';
+} from '../sequences/admission-number.ts';
+import credentials from './credentials.json' with { type: 'json' };
 
 // JSON, because the web app's dev-only sign-in list reads it too and cannot bundle this CommonJS library.
 export const SEED_CREDENTIALS = credentials;

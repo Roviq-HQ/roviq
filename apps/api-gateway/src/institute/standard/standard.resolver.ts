@@ -2,11 +2,11 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { CreateStandardInput } from './dto/create-standard.input';
-import { UpdateStandardInput } from './dto/update-standard.input';
-import { StandardModel } from './models/standard.model';
-import type { StandardRecord } from './repositories/types';
-import { StandardService } from './standard.service';
+import { CreateStandardInput } from './dto/create-standard.input.ts';
+import { UpdateStandardInput } from './dto/update-standard.input.ts';
+import { StandardModel } from './models/standard.model.ts';
+import type { StandardRecord } from './repositories/types.ts';
+import { StandardService } from './standard.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => StandardModel)

@@ -12,12 +12,12 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { enquirySource, enquiryStatus, guardianRelationship } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { academicYears } from '../tenant/academic-years';
-import { institutes } from '../tenant/institutes';
+import { users } from '../auth/users.ts';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { enquirySource, enquiryStatus, guardianRelationship } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { academicYears } from '../tenant/academic-years.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /**
  * Pre-admission enquiry — tracks potential students before formal application.

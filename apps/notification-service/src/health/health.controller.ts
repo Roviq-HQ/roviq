@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
-import { NotificationWorkerHealthIndicator } from './worker.health';
+import { NotificationWorkerHealthIndicator } from './worker.health.ts';
 
 @Controller('health')
 export class HealthController {

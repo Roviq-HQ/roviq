@@ -5,16 +5,16 @@ import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { createMock } from '@roviq/testing';
 import { ApplicationFailure } from '@temporalio/activity';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorkflowFileStore } from '../../../files/workflow-file-store';
-import type { ExportReportRepository } from '../repositories/export-report.repository';
-import type { ExportReportRecord } from '../repositories/types';
+import type { WorkflowFileStore } from '../../../files/workflow-file-store.ts';
+import type { ExportReportRepository } from '../repositories/export-report.repository.ts';
+import type { ExportReportRecord } from '../repositories/types.ts';
 import {
   COMPLIANCE_EXPORT_GENERATORS,
   type ComplianceExportGenerator,
   createComplianceExportActivities,
   exportErrorCode,
-} from '../workflows/compliance-export.activities';
-import type { ComplianceExportInput } from '../workflows/compliance-export.types';
+} from '../workflows/compliance-export.activities.ts';
+import type { ComplianceExportInput } from '../workflows/compliance-export.types.ts';
 
 const TENANT = '00000000-0000-7000-a000-0000000000a1';
 const REPORT = '00000000-0000-7000-a000-0000000000b1';

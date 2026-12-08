@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { getRequestContext } from '@roviq/request-context';
-import { FileService } from './file.service';
-import { ProfilePhotoRepository } from './repositories/profile-photo.repository';
+import { FileService } from './file.service.ts';
+import { ProfilePhotoRepository } from './repositories/profile-photo.repository.ts';
 
 const PURPOSE = 'PROFILE_PHOTO';
 

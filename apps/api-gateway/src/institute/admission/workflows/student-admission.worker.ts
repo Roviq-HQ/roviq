@@ -4,14 +4,14 @@ import type { DrizzleDB } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
 import { Client, Connection } from '@temporalio/client';
-import { IdentityService } from '../../../auth/identity.service';
-import { OfferExpiry } from '../offer-expiry';
-import { OfferExpiryRepository } from '../offer-expiry.repository';
-import { createOfferExpiryActivities } from './offer-expiry.activities';
-import { ensureOfferExpirySchedule, OFFER_EXPIRY_SCHEDULE_ID } from './offer-expiry.schedule';
-import { createStudentAdmissionActivities } from './student-admission.activities';
-import { STUDENT_ADMISSION_TASK_QUEUE } from './student-admission.types';
-import { studentAdmissionWorkflowsPath } from './student-admission.workflows-path';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { OfferExpiryRepository } from '../offer-expiry.repository.ts';
+import { OfferExpiry } from '../offer-expiry.ts';
+import { createOfferExpiryActivities } from './offer-expiry.activities.ts';
+import { ensureOfferExpirySchedule, OFFER_EXPIRY_SCHEDULE_ID } from './offer-expiry.schedule.ts';
+import { createStudentAdmissionActivities } from './student-admission.activities.ts';
+import { STUDENT_ADMISSION_TASK_QUEUE } from './student-admission.types.ts';
+import { studentAdmissionWorkflowsPath } from './student-admission.workflows-path.ts';
 
 /**
  * Runs StudentAdmissionWorkflow (ROV-159) in this gateway when STUDENT_ADMISSION_WORKER_ENABLED

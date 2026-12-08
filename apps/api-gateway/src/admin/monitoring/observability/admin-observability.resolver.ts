@@ -3,9 +3,9 @@ import { Args, Int, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import GraphQLJSON from 'graphql-type-json';
-import { ObservabilityService } from './observability.service';
-import { METRIC_ENDPOINTS, type MetricEndpoint } from './observability-query';
+import { GraphQLJSON } from 'graphql-type-json';
+import { ObservabilityService } from './observability.service.ts';
+import { METRIC_ENDPOINTS, type MetricEndpoint } from './observability-query.ts';
 
 const SERVICES = {
   type: () => [String],

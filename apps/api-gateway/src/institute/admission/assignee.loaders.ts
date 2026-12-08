@@ -9,7 +9,7 @@ import {
 } from '@roviq/database';
 import DataLoader from 'dataloader';
 import { and, eq, inArray } from 'drizzle-orm';
-import type { EnquiryAssigneeModel } from './models/enquiry-assignee.model';
+import type { EnquiryAssigneeModel } from './models/enquiry-assignee.model.ts';
 
 /**
  * Enquiry assignees by user id: one query per batch, read under the caller's own tenant, so a

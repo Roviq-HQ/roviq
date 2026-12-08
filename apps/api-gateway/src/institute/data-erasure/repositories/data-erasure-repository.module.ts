@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ErasurePolicyDrizzleRepository } from './erasure-policy.drizzle-repository';
-import { ErasurePolicyRepository } from './erasure-policy.repository';
-import { ErasureRequestDrizzleRepository } from './erasure-request.drizzle-repository';
-import { ErasureRequestRepository } from './erasure-request.repository';
+import { ErasurePolicyDrizzleRepository } from './erasure-policy.drizzle-repository.ts';
+import { ErasurePolicyRepository } from './erasure-policy.repository.ts';
+import { ErasureRequestDrizzleRepository } from './erasure-request.drizzle-repository.ts';
+import { ErasureRequestRepository } from './erasure-request.repository.ts';
 
 @Module({
   providers: [

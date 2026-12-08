@@ -19,10 +19,10 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser, ResellerContext } from '@roviq/common-types';
-import { SetupProgressModel } from '../../admin/institute/models/setup-progress.model';
-import { pubSub } from '../../common/pubsub';
-import { InstituteModel } from '../../institute/management/models/institute.model';
-import { ResellerInstituteService } from './reseller-institute.service';
+import { SetupProgressModel } from '../../admin/institute/models/setup-progress.model.ts';
+import { pubSub } from '../../common/pubsub.ts';
+import { InstituteModel } from '../../institute/management/models/institute.model.ts';
+import { ResellerInstituteService } from './reseller-institute.service.ts';
 
 interface SubscriberContext {
   req: { user: ResellerContext };

@@ -1,6 +1,6 @@
 import { NOTIFICATION_REDIS_KEYS } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { LuaScript, NOW_MS_LUA, pairOf } from './lua-script';
+import type { Redis } from 'ioredis';
+import { LuaScript, NOW_MS_LUA, pairOf } from './lua-script.ts';
 
 /** Consecutive "cannot send now" answers inside `BREAKER_WINDOW_MS` that open a breaker. */
 export const BREAKER_FAILURES = 5;

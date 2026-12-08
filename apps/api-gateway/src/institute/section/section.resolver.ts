@@ -2,12 +2,12 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { CreateSectionInput } from './dto/create-section.input';
-import { UpdateSectionInput } from './dto/update-section.input';
-import { ClassTeacherModel } from './models/class-teacher.model';
-import { SectionModel } from './models/section.model';
-import type { ClassTeacherOption, SectionRecord } from './repositories/types';
-import { SectionService } from './section.service';
+import { CreateSectionInput } from './dto/create-section.input.ts';
+import { UpdateSectionInput } from './dto/update-section.input.ts';
+import { ClassTeacherModel } from './models/class-teacher.model.ts';
+import { SectionModel } from './models/section.model.ts';
+import type { ClassTeacherOption, SectionRecord } from './repositories/types.ts';
+import { SectionService } from './section.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => SectionModel)

@@ -8,13 +8,13 @@ import {
   type PrivacyNoticeLanguage,
   privacyNoticeTextProblem,
 } from '@roviq/common-types';
-import type { PublishPrivacyNoticeInput } from './dto/publish-privacy-notice.input';
-import { PrivacyNoticeRepository } from './repositories/privacy-notice.repository';
+import type { PublishPrivacyNoticeInput } from './dto/publish-privacy-notice.input.ts';
+import { PrivacyNoticeRepository } from './repositories/privacy-notice.repository.ts';
 import type {
   ActivePrivacyNoticeRecord,
   PrivacyNoticeText,
   PrivacyNoticeVersionRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 function invalid(message: string): BusinessException {
   return new BusinessException(ErrorCode.PRIVACY_NOTICE_INVALID, message);

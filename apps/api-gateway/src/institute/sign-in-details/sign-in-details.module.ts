@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../../auth/auth.module';
-import { SignInDetailsService } from './sign-in-details.service';
+import { AuthModule } from '../../auth/auth.module.ts';
+import { SignInDetailsService } from './sign-in-details.service.ts';
 
 @Module({
   imports: [AuthModule],

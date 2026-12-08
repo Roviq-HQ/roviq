@@ -22,10 +22,10 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, desc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
-import { markFilesReady } from '../../../files/file-attachment';
-import { fileLiveColumns } from '../../../files/repositories/file-columns';
-import type { FileRecord } from '../../../files/repositories/types';
-import { ExportReportRepository } from './export-report.repository';
+import { markFilesReady } from '../../../files/file-attachment.ts';
+import { fileLiveColumns } from '../../../files/repositories/file-columns.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
+import { ExportReportRepository } from './export-report.repository.ts';
 import type {
   CompleteExportReportData,
   CreatedExportReport,
@@ -36,7 +36,7 @@ import type {
   ExportReportRecord,
   FailExportReportData,
   TimedOutExport,
-} from './types';
+} from './types.ts';
 
 const recordColumns = {
   id: exportReportsLive.id,

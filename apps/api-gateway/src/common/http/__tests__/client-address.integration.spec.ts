@@ -17,8 +17,8 @@ import {
 import { desc, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { applyTrustProxy } from '../trust-proxy';
+import { AppModule } from '../../../app/app.module.ts';
+import { applyTrustProxy } from '../trust-proxy.ts';
 
 const PASSWORD = 'Client-Address-1';
 const LOGIN = `mutation ($u: String!, $p: String!) {
