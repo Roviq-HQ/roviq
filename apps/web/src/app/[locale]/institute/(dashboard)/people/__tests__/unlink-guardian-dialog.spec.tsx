@@ -151,7 +151,12 @@ describe('UnlinkGuardianButton', () => {
     expect(screen.getByTestId('guardian-unlink-dialog')).toBeInTheDocument();
   });
 
-  it('should hide the button for roles that cannot update guardians', () => {
+  // As `unlinkGuardianFromStudent` checks: `delete Guardian`.
+  it.each([
+    { action: 'read', shown: false },
+    { action: 'update', shown: false },
+    { action: 'delete', shown: true },
+  ] as const)('with only $action Guardian, the button is shown: $shown', ({ action, shown }) => {
     renderWithProviders(
       <UnlinkGuardianButton
         linkId="link-x"
@@ -160,9 +165,9 @@ describe('UnlinkGuardianButton', () => {
         studentName={names.student}
         guardianName={names.guardian}
       />,
-      { abilityRules: [{ action: 'read', subject: 'Guardian' }] },
+      { abilityRules: [{ action, subject: 'Guardian' }] },
     );
 
-    expect(screen.queryByTestId('guardian-unlink-btn-link-x')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('guardian-unlink-btn-link-x') !== null).toBe(shown);
   });
 });

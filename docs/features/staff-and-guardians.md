@@ -120,9 +120,10 @@ Two entry points:
 
 Both dialogs share the same UX contract:
 
-- **CASL-gated CTA** — the "Link student" / "Link guardian" button is
-  wrapped in `<Can I="update" a="Guardian">`, matching the backend
-  resolver guard. Read-only roles never see the button.
+- **CASL-gated CTA** — the "Link guardian" button and its dialog are shown only to a person
+  with both `create Guardian` (the guard of `linkGuardianToStudent`) and `read Guardian` (the
+  picker's `listGuardians`). The "Link student" button is wrapped in
+  `<Can I="update" a="Guardian">`.
 - **Searchable picker** — debounced 250ms via
   [use-debounced-value.ts](<../../apps/web/src/hooks/use-debounced-value.ts>),
   and the picker `useQuery` is `skip: !open` so it stays idle until the
@@ -147,7 +148,7 @@ Both dialogs share the same UX contract:
 
 Both tabs show an **Unlink** button per link (`UnlinkGuardianButton` in
 [unlink-guardian-dialog.tsx](<../../apps/web/src/app/[locale]/institute/(dashboard)/people/unlink-guardian-dialog.tsx>),
-gated by `update Guardian`). The dialog reads the student's guardians first, so the rules
+gated by `delete Guardian`, as `unlinkGuardianFromStudent` is). The dialog reads the student's guardians first, so the rules
 `unlinkGuardianFromStudent` enforces are visible before submitting:
 
 - **Only guardian** — Unlink is disabled with an explanation (`LAST_GUARDIAN_CANNOT_BE_DELETED`).

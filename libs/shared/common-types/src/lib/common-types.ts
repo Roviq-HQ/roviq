@@ -578,6 +578,8 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
     { action: 'read', subject: 'Guardian' },
+    // Admitting a student includes adding or linking their guardian (ROV-411).
+    { action: 'create', subject: 'Guardian' },
     { action: 'read', subject: 'Group' },
     // Principal can read Aadhaar/PAN (via fields)
     { action: 'read', subject: 'Student', fields: ['aadhaar', 'pan'] },
@@ -609,6 +611,8 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'AcademicYear' },
     { action: 'read', subject: 'Institute' },
     { action: 'read', subject: 'Guardian' },
+    // Admitting a student includes adding or linking their guardian (ROV-411).
+    { action: 'create', subject: 'Guardian' },
     { action: 'read', subject: 'Group' },
     // Vice-principal can approve/reject leaves and publish holidays.
     { action: 'manage', subject: 'Leave' },
@@ -648,6 +652,8 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Institute' },
     // Aadhaar + annual income access for RTE verification
     { action: 'read', subject: 'Student', fields: ['aadhaar', 'pan', 'annual_income'] },
+    // Admitting a student includes adding or linking their guardian (ROV-411).
+    { action: 'create', subject: 'Guardian' },
     // Clerks file leave applications on behalf of users + read holiday list.
     { action: 'create', subject: 'Leave' },
     { action: 'read', subject: 'Leave' },
