@@ -8,7 +8,7 @@
     "defaultBranch": "main"
   },
   "files": {
-    "includes": ["**", "!libs/database/migrations/**/snapshot.json"]
+    "includes": ["**", "!libs/database/migrations/**/snapshot.json", "!!.nx", "!!.e2e"]
   },
   "linter": {
     "enabled": true,
