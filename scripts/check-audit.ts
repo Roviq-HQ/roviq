@@ -39,20 +39,12 @@ export const AUDIT_ALLOWLIST: Readonly<Record<string, AllowlistEntry>> = {
       'another library is an owner decision.',
     reviewBy: '2027-01-31',
   },
-  'GHSA-m9gg-hp2v-232j': {
-    package: '@grpc/grpc-js',
-    reason:
-      'Affects gRPC servers that read getAuthContext with requireClientCertificate false. ' +
-      'This copy belongs to @firebase/firestore (firebase 12 pins grpc-js ~1.9.0), which no ' +
-      'code imports: the web app loads firebase/app and firebase/messaging only.',
-    reviewBy: '2027-02-28',
-  },
   'GHSA-c4qx-w738-7hr3': {
     package: '@graphql-tools/utils',
     reason:
       'mergeIncrementalResult, which merges @defer/@stream parts on a client. Neither ' +
       '@apollo/server, @nestjs/graphql nor our code calls it. Fixed only in 12.0.2, which ' +
-      '@apollo/server 5.5.2 (latest) excludes.',
+      '@apollo/server 5.5.4 (latest) excludes.',
     reviewBy: '2027-02-28',
   },
 };
@@ -76,6 +68,24 @@ export const OVERRIDE_REASONS: Readonly<Record<string, string>> = {
   'drizzle-orm>mysql2': `${UNUSED_DRIZZLE_PEER} (GHSA-3f6p-5ww8-9rcr)`,
   'drizzle-orm>postgres': UNUSED_DRIZZLE_PEER,
   'drizzle-orm>valibot': `${UNUSED_DRIZZLE_PEER} (GHSA-5qjj-4xww-7phc)`,
+  'gaxios>rimraf':
+    'gaxios 7.1.3 lists rimraf under dependencies but no file of it loads rimraf; gaxios 8 ' +
+    'dropped it, and gcp-metadata 8 (through the OpenTelemetry GCP resource detector) pins ' +
+    '7.1.3. It pulled glob 10 and minimatch 9 (GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g, ' +
+    'GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).',
+  'firebase>@firebase/firestore':
+    'The firebase package depends on every Firebase product; the web app loads firebase/app ' +
+    'and firebase/messaging only. Firestore pins @grpc/grpc-js ~1.9.0 in its latest release ' +
+    '(GHSA-m9gg-hp2v-232j, GHSA-f596-whhp-79r4).',
+  'firebase>@firebase/firestore-compat':
+    'As firebase>@firebase/firestore: the compat wrapper depends on Firestore.',
+  'minimatch@11.0.8':
+    'nx, @nx/devkit and @nx/playwright 24.1.1 (latest) pin minimatch 11.0.8 exactly ' +
+    '(GHSA-3924-r96c-gp9w, fixed in 11.0.10). Remove it when an Nx release moves the pin.',
+  'graphql-config>minimatch':
+    'graphql-config asks for minimatch ^10 in every release, and 10.x has no fix ' +
+    '(GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). Its one call, minimatch(path, pattern, ' +
+    '{ dot: true }), is the same in 11; `pnpm codegen` output is unchanged.',
 };
 
 const GATED = new Set(['high', 'critical']);

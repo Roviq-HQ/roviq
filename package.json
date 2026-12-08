@@ -277,7 +277,12 @@
       "drizzle-orm>better-sqlite3": "-",
       "drizzle-orm>mysql2": "-",
       "drizzle-orm>postgres": "-",
-      "drizzle-orm>valibot": "-"
+      "drizzle-orm>valibot": "-",
+      "gaxios>rimraf": "-",
+      "firebase>@firebase/firestore": "-",
+      "firebase>@firebase/firestore-compat": "-",
+      "minimatch@11.0.8": "11.0.10",
+      "graphql-config>minimatch": "^11.0.10"
     }
   }
 }

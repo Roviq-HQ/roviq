@@ -366,7 +366,10 @@ advisory does not say enough; do not assume a path is unreachable. Then, in this
 3. **Upgrade the parent** that pulls the vulnerable package. When the parent's own range
    already allows a fixed version, only the lockfile is stale: add a temporary override
    (`"package@1": "^1.2.3"`), run `pnpm install`, remove the override and run `pnpm install`
-   again. The fixed version stays in the lockfile because the parent's range allows it.
+   again. The fixed version stays in the lockfile because the parent's range allows it. A
+   package that is in the tree only as a peer pnpm installed by itself (`eslint`, through
+   `@nx/eslint`) keeps its locked version under an override: add it as a direct dependency at
+   the fixed version (`pnpm add -wD <package>@<range>`), then remove it again.
 4. **Override** the transitive version (`"parent>package": "^x.y.z"`) only when the parent has
    no fixed release in its major. Add the reason with the advisory id to `OVERRIDE_REASONS`.
 5. **Allowlist** only what cannot be fixed without a framework major or an owner decision: an
