@@ -14,14 +14,11 @@ import {
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { ComponentMark, GradeBandInput } from '../../examination/examination-grading.service';
 
-/** Examinations a certificate names; class tests, practicals and pre-boards are not. */
-const CERTIFICATE_EXAM_TYPES = [
-  ExamType.MID_TERM,
-  ExamType.HALF_YEARLY,
-  ExamType.FINAL_TERM,
-  ExamType.ANNUAL,
-  ExamType.BOARD,
-];
+/**
+ * Examinations a certificate names. The form asks for the "School/Board annual examination last
+ * taken": the year-end examination (final term where the institute runs terms) or a board one.
+ */
+const CERTIFICATE_EXAM_TYPES = [ExamType.FINAL_TERM, ExamType.ANNUAL, ExamType.BOARD];
 
 export interface PublishedExam {
   name: I18nContent;
@@ -36,8 +33,8 @@ export interface PublishedExam {
 }
 
 /**
- * The last examination the student sat whose results are published, with every paper of their
- * section. Run inside `withTenant`. `membershipId` is the student's own membership.
+ * The last year-end or board examination the student sat whose results are published, with every
+ * paper of their section. Run inside `withTenant`. `membershipId` is the student's own membership.
  */
 export async function lastPublishedExam(
   tx: DrizzleDB,

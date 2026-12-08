@@ -279,7 +279,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
             tenantId: f.tenantId,
             academicYearId: exam.yearId ?? f.yearId,
             name: { en: exam.name },
-            type: exam.type ?? 'HALF_YEARLY',
+            type: exam.type ?? 'ANNUAL',
             status: exam.status ?? 'RESULTS_PUBLISHED',
             endDate: exam.endDate ?? '2025-09-30',
             ...BY,
@@ -392,26 +392,22 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
     expect((await snapshot(f)).subjectsStudied).toBe(NEUTRAL);
   });
 
-  it('last examination: the latest published one, with its result', async () => {
+  it('last examination: the latest published year-end one, with its result', async () => {
     const f = await fixture();
     await addScheme(f);
     const science = await addSubject(f, 'Science');
     const maths = await addSubject(f, 'Maths');
     await addExam(f, {
       name: 'Annual Exam',
-      type: 'ANNUAL',
       yearId: f.previousYearId,
       endDate: '2025-03-10',
-      marks: [[science, 20]],
-    });
-    await addExam(f, {
-      name: 'Half Yearly',
       marks: [
         [science, 70],
         [maths, 55],
       ],
     });
-    // A class test is no examination of the certificate, though it is later.
+    // Later, published and failed, but no year-end examination: the form does not ask for them.
+    await addExam(f, { name: 'Half Yearly', type: 'HALF_YEARLY', marks: [[science, 5]] });
     await addExam(f, {
       name: 'Unit Test',
       type: 'UNIT_TEST',
@@ -419,8 +415,32 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
       marks: [[science, 5]],
     });
 
-    expect((await snapshot(f)).lastExamResult).toBe('Half Yearly (2025-26): Passed');
+    expect((await snapshot(f)).lastExamResult).toMatch(/^Annual Exam \(.+\): Passed$/);
   });
+
+  it.each(['FINAL_TERM', 'BOARD'] as const)(
+    'last examination: a %s examination is named',
+    async (type) => {
+      const f = await fixture();
+      await addScheme(f);
+      const science = await addSubject(f, 'Science');
+      await addExam(f, { name: 'Year End', type, marks: [[science, 70]] });
+
+      expect((await snapshot(f)).lastExamResult).toBe('Year End (2025-26): Passed');
+    },
+  );
+
+  it.each(['MID_TERM', 'HALF_YEARLY'] as const)(
+    'last examination: neutral when only a %s examination exists',
+    async (type) => {
+      const f = await fixture();
+      await addScheme(f);
+      const science = await addSubject(f, 'Science');
+      await addExam(f, { name: 'Mid Year', type, marks: [[science, 70]] });
+
+      expect((await snapshot(f)).lastExamResult).toBe(NEUTRAL);
+    },
+  );
 
   it.each(['MARKS_ENTRY', 'LOCKED', 'ARCHIVED'] as const)(
     'last examination: results in %s are never used',
@@ -428,7 +448,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
       const f = await fixture();
       await addScheme(f);
       const science = await addSubject(f, 'Science');
-      await addExam(f, { name: 'Half Yearly', marks: [[science, 70]] });
+      await addExam(f, { name: 'First Annual', marks: [[science, 70]] });
       await addExam(f, {
         name: 'Annual Exam',
         type: 'ANNUAL',
@@ -437,7 +457,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
         marks: [[science, 10]],
       });
 
-      expect((await snapshot(f)).lastExamResult).toBe('Half Yearly (2025-26): Passed');
+      expect((await snapshot(f)).lastExamResult).toBe('First Annual (2025-26): Passed');
     },
   );
 
@@ -445,7 +465,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
     const f = await fixture();
     await addScheme(f);
     const science = await addSubject(f, 'Science');
-    await addExam(f, { name: 'Half Yearly', status: 'LOCKED', marks: [[science, 70]] });
+    await addExam(f, { name: 'First Annual', status: 'LOCKED', marks: [[science, 70]] });
 
     expect((await snapshot(f)).lastExamResult).toBe(NEUTRAL);
   });
@@ -454,7 +474,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
     const missing = await fixture();
     await addScheme(missing);
     await addExam(missing, {
-      name: 'Half Yearly',
+      name: 'First Annual',
       marks: [
         [await addSubject(missing, 'Science'), 70],
         [await addSubject(missing, 'Maths'), null],
@@ -464,7 +484,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
 
     const noScheme = await fixture();
     await addExam(noScheme, {
-      name: 'Half Yearly',
+      name: 'First Annual',
       marks: [[await addSubject(noScheme, 'Science'), 70]],
     });
     expect((await snapshot(noScheme)).lastExamResult).toBe(NEUTRAL);
@@ -509,7 +529,7 @@ describe.skipIf(!hasTestDb)('TC snapshot: subjects, last examination, attendance
     const other = await fixture();
     await addScheme(other);
     const science = await addSubject(other, 'Science');
-    await addExam(other, { name: 'Half Yearly', marks: [[science, 70]] });
+    await addExam(other, { name: 'First Annual', marks: [[science, 70]] });
     await mark(other, '2025-04-07', 'PRESENT');
 
     const mine = await fixture(other.userId);
