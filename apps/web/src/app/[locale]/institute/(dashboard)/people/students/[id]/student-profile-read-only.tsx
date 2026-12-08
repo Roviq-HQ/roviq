@@ -193,18 +193,32 @@ export function MedicalInfoSection({ student }: { student: StudentDetailNode }) 
   const ability = useAbility();
   if (!ability.can('read', 'Student', 'medicalInfo')) return null;
 
+  const info = student.medicalInfo;
+  const contact = info?.emergency_contact;
+  const rows = [
+    { key: 'allergies' as const, value: info?.allergies?.join(', ') },
+    { key: 'conditions' as const, value: info?.conditions?.join(', ') },
+    { key: 'medications' as const, value: info?.medications?.join(', ') },
+    {
+      key: 'emergencyContact' as const,
+      value: [contact?.name, contact?.relationship, contact?.phone].filter(Boolean).join(' · '),
+    },
+  ]
+    .filter((row) => row.value)
+    .map((row) => ({ ...row, label: t(`detail.profile.medical.${row.key}`) }));
+
   return (
     <FieldSet
       className="print:break-inside-avoid"
       data-testid={instituteStudents.detailMedicalInfo}
     >
       <FieldLegend>{t('detail.profile.medicalInfo')}</FieldLegend>
-      {student.medicalInfo && Object.keys(student.medicalInfo).length > 0 ? (
+      {rows.length > 0 ? (
         <FieldGroup className="grid gap-4 sm:grid-cols-2">
-          {Object.entries(student.medicalInfo).map(([key, value]) => (
-            <Field key={key}>
-              <FieldLabel className="capitalize">{key.replace(/_/g, ' ')}</FieldLabel>
-              <p className="text-sm">{String(value ?? '—')}</p>
+          {rows.map((row) => (
+            <Field key={row.key}>
+              <FieldLabel>{row.label}</FieldLabel>
+              <p className="text-sm">{row.value}</p>
             </Field>
           ))}
         </FieldGroup>
