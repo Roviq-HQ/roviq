@@ -150,8 +150,9 @@ const EVALUATORS: Readonly<
   DataErasureRequest: { predicate: (ability, action) => erasureRequestInScope(ability, action) },
   // `ConsentService.consentStatusForStudent` checks `subject('Consent', { studentProfileId })`.
   Consent: { fields: ['studentProfileId'] },
-  // `ExaminationMarksService.assertMayEnterMarks` checks `subject('Exam', { sectionSubject })`.
-  Exam: { fields: ['sectionSubject'] },
+  // `ExaminationMarksService.assertMayEnterMarks` checks `subject('Exam', { sectionSubject })`,
+  // `assertMayReadMarks` checks `subject('Exam', { sectionId })`.
+  Exam: { fields: ['sectionSubject', 'sectionId'] },
   // `CertificateService.decidesFor` checks `subject('TcClearance', { tenantId, department })`.
   TcClearance: { fields: ['tenantId', 'department'] },
 };

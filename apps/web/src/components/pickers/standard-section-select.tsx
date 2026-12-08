@@ -29,6 +29,7 @@ export function StandardSectionSelect({
   initialStandardId,
   standardTestId,
   sectionTestId,
+  offersSection,
 }: {
   academicYearId?: string | null;
   sectionId: string | null;
@@ -39,6 +40,8 @@ export function StandardSectionSelect({
   initialStandardId?: string | null;
   standardTestId?: string;
   sectionTestId?: string;
+  /** Leaves out the sections the caller may not pick, e.g. results a teacher may not read. */
+  offersSection?: (sectionId: string) => boolean;
 }) {
   const t = useTranslations('timetable');
   const resolveI18n = useI18nField();
@@ -83,11 +86,13 @@ export function StandardSectionSelect({
             <SelectValue placeholder={t('view.selectSection')} />
           </SelectTrigger>
           <SelectContent>
-            {sections.map((section) => (
-              <SelectItem key={section.id} value={section.id}>
-                {section.displayLabel ?? resolveI18n(section.name)}
-              </SelectItem>
-            ))}
+            {sections
+              .filter((section) => offersSection?.(section.id) ?? true)
+              .map((section) => (
+                <SelectItem key={section.id} value={section.id}>
+                  {section.displayLabel ?? resolveI18n(section.name)}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       </Field>

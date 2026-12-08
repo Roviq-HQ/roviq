@@ -93,7 +93,7 @@ export class ReportCardGenerationService {
     >();
     const subjectNames = new Map<string, string>();
     for (const exam of exams) {
-      const results = await this.marks.computeSectionResults(exam.id, sectionId);
+      const results = await this.marks.computeSectionResultsForReportCard(exam.id, sectionId);
       const byStudent = new Map<string, Map<string, SubjectResultLite>>();
       for (const r of results) {
         const subjects = new Map<string, SubjectResultLite>();

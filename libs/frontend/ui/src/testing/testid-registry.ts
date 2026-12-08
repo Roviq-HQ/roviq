@@ -2223,6 +2223,8 @@ export const testIds = {
     resultsTable: 'exam-results-table',
     resultsSkeleton: 'exam-results-skeleton',
     resultsEmpty: 'exam-results-empty',
+    resultsError: 'exam-results-error',
+    resultsAccessDenied: 'exam-results-access-denied',
     resultsSectionSelect: 'exam-results-section-select',
     // Link from the exam detail header to the dedicated results page (published exams only).
     resultsLink: 'exam-results-link',

@@ -463,11 +463,11 @@ export function useExamMarksSheet(examScheduleId: string | null) {
   return { sheet: data?.examMarksSheet ?? null, loading, refetch };
 }
 export function useExamResults(examId: string | null, sectionId: string | null) {
-  const { data, loading, refetch } = useQuery<{ examResults: StudentExamResult[] }>(EXAM_RESULTS, {
-    variables: { examId, sectionId },
-    skip: !examId || !sectionId,
-  });
-  return { results: data?.examResults ?? [], loading, refetch };
+  const { data, loading, error, refetch } = useQuery<{ examResults: StudentExamResult[] }>(
+    EXAM_RESULTS,
+    { variables: { examId, sectionId }, skip: !examId || !sectionId },
+  );
+  return { results: data?.examResults ?? [], loading, error, refetch };
 }
 export function useReportCards(academicYearId: string | null) {
   const { data, loading, refetch } = useQuery<{ reportCards: ReportCard[] }>(REPORT_CARDS, {

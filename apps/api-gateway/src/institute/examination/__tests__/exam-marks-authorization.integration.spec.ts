@@ -1,6 +1,8 @@
 /**
  * ROV-339: a subject teacher enters marks and topic assessments only for the (section, subject)
  * pairs of their active timetable, and does not run exams; the roles that run exams keep both.
+ * ROV-409: a subject teacher reads the marks sheet and the results only of the sections they
+ * teach; the roles that run exams read every section.
  */
 import assert from 'node:assert';
 import {
@@ -16,6 +18,7 @@ import {
   memberships,
   roles,
   SYSTEM_USER_ID,
+  sections,
   subjects,
   subjectTopics,
   timetableEntries,
@@ -33,6 +36,7 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
 import { AppModule } from '../../../app/app.module';
 import {
   asAdmin,
@@ -49,6 +53,15 @@ const ENTER_TOPICS =
 const ENTER_CO =
   'mutation ($input: EnterCoScholasticInput!) { enterCoScholasticAssessments(input: $input) }';
 const byId = (operation: string) => `mutation ($id: ID!) { ${operation}(id: $id) { id } }`;
+const MARKS_SHEET =
+  'query ($id: ID!) { examMarksSheet(examScheduleId: $id) { rows { studentId } } }';
+const RESULTS = /* GraphQL */ `
+  query ($examId: ID!, $sectionId: ID!) {
+    examResults(examId: $examId, sectionId: $sectionId) {
+      studentId
+    }
+  }
+`;
 
 describe('marks entry by subject and section (ROV-339)', () => {
   let app: IntegrationAppResult;
@@ -61,6 +74,9 @@ describe('marks entry by subject and section (ROV-339)', () => {
   let otherSubjectScheduleId: string;
   let otherSectionScheduleId: string;
   let otherSubjectTopicId: string;
+  /** A section of the institute where the teacher has no period, and its paper of the exam. */
+  let untaughtSectionId: string;
+  let untaughtScheduleId: string;
 
   const actor = async (role: DefaultRole, institute = inst, abilities?: AbilityRule[]) => {
     const person = await createTestTeacher(app.db, institute.tenantId);
@@ -137,6 +153,12 @@ describe('marks entry by subject and section (ROV-339)', () => {
 
   const send = (query: string, variables: Record<string, unknown>, token: string) =>
     gqlRequest<Record<string, unknown>>(app.httpServer, { query, variables, token });
+
+  const foreignRequest = foreignIdRequests({
+    httpServer: () => app.httpServer,
+    foreignIds: () => [other, foreign],
+    specFile: __filename,
+  });
 
   const refused = async (
     query: string,
@@ -236,6 +258,20 @@ describe('marks entry by subject and section (ROV-339)', () => {
       };
       otherSubjectScheduleId = await addPaper(fx.sectionId, subject.id);
       otherSectionScheduleId = await addPaper(fx.otherSectionId, fx.subjectId);
+      const [untaught] = await tx
+        .insert(sections)
+        .values({
+          tenantId: inst.tenantId,
+          standardId: fx.standardId,
+          academicYearId: fx.yearId,
+          name: { en: 'C' },
+          displayLabel: 'Class 5-C',
+          capacity: 40,
+          ...BY,
+        })
+        .returning({ id: sections.id });
+      untaughtSectionId = untaught.id;
+      untaughtScheduleId = await addPaper(untaught.id, fx.subjectId);
       return subject.id;
     });
 
@@ -407,6 +443,134 @@ describe('marks entry by subject and section (ROV-339)', () => {
       const idle = await actor('subject_teacher');
 
       await refused(ENTER_MARKS, marks(fx.marksScheduleId), idle.token);
+    });
+  });
+
+  describe('reading marks and results (ROV-409)', () => {
+    const sheetOf = (id: string) => ({ id });
+    const resultsOf = (sectionId: string, examId = fx.marksExamId) => ({ examId, sectionId });
+
+    it('a subject teacher reads the marks sheet and the results of a section they teach', async () => {
+      const sheet = await send(MARKS_SHEET, sheetOf(fx.marksScheduleId), teacherToken);
+      expect(sheet.errors).toBeUndefined();
+      expect(sheet.data?.examMarksSheet).toEqual({
+        rows: [{ studentId: fx.student.membershipId }],
+      });
+
+      const results = await send(RESULTS, resultsOf(fx.sectionId), teacherToken);
+      expect(results.errors).toBeUndefined();
+      expect(results.data?.examResults).toEqual([{ studentId: fx.student.membershipId }]);
+    });
+
+    it('a subject teacher reads every paper of a section they teach, of any subject', async () => {
+      const res = await send(MARKS_SHEET, sheetOf(otherSubjectScheduleId), teacherToken);
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.examMarksSheet).toEqual({
+        rows: [{ studentId: fx.student.membershipId }],
+      });
+    });
+
+    it('a subject teacher is refused the marks sheet and the results of a section they do not teach', async () => {
+      await refused(MARKS_SHEET, sheetOf(untaughtScheduleId), teacherToken);
+      await refused(RESULTS, resultsOf(untaughtSectionId), teacherToken);
+    });
+
+    it('a teacher with no period in an active timetable reads no marks', async () => {
+      const idle = await actor('subject_teacher');
+
+      await refused(MARKS_SHEET, sheetOf(fx.marksScheduleId), idle.token);
+      await refused(RESULTS, resultsOf(fx.sectionId), idle.token);
+    });
+
+    it.each([
+      ['a class teacher', 'class_teacher' as const, undefined],
+      [
+        'a role that holds only read Exam',
+        'subject_teacher' as const,
+        [{ action: 'read', subject: 'Exam' }] satisfies AbilityRule[],
+      ],
+    ])('%s is refused both', async (_who, role, abilities) => {
+      const { token } = await actor(role, inst, abilities);
+
+      await refused(MARKS_SHEET, sheetOf(fx.marksScheduleId), token);
+      await refused(RESULTS, resultsOf(fx.sectionId), token);
+    });
+
+    it.each(['exam_coordinator', 'principal'] as const)(
+      '%s reads the marks sheet and the results of every section',
+      async (role) => {
+        const { token } = await actor(role);
+
+        for (const [scheduleId, studentId] of [
+          [fx.marksScheduleId, fx.student.membershipId],
+          [otherSectionScheduleId, fx.otherStudent.membershipId],
+        ]) {
+          const res = await send(MARKS_SHEET, sheetOf(scheduleId), token);
+          expect(res.errors).toBeUndefined();
+          expect(res.data?.examMarksSheet).toEqual({ rows: [{ studentId }] });
+        }
+        const untaught = await send(MARKS_SHEET, sheetOf(untaughtScheduleId), token);
+        expect(untaught.errors).toBeUndefined();
+        expect(untaught.data?.examMarksSheet).toEqual({ rows: [] });
+
+        for (const [sectionId, students] of [
+          [fx.sectionId, [{ studentId: fx.student.membershipId }]],
+          [fx.otherSectionId, [{ studentId: fx.otherStudent.membershipId }]],
+          [untaughtSectionId, []],
+        ] as const) {
+          const res = await send(RESULTS, resultsOf(sectionId), token);
+          expect(res.errors).toBeUndefined();
+          expect(res.data?.examResults).toEqual(students);
+        }
+      },
+    );
+
+    describe('ids of another institute', () => {
+      const foreignRefused = async (
+        query: string,
+        variables: Record<string, unknown>,
+        token: string,
+        code: string,
+      ) => {
+        const before = await snapshot();
+        const res = await foreignRequest({ query, variables, token });
+        expect(res.errors?.[0]?.extensions?.code).toBe(code);
+        expect(res.data).toBeNull();
+        expect(await snapshot()).toEqual(before);
+      };
+
+      it('examMarksSheet refuses a paper of another institute as not found', () =>
+        foreignRefused(
+          MARKS_SHEET,
+          sheetOf(foreign.marksScheduleId),
+          teacherToken,
+          ErrorCode.EXAM_NOT_FOUND,
+        ));
+
+      it('examResults refuses an exam of another institute as not found', () =>
+        foreignRefused(
+          RESULTS,
+          resultsOf(fx.sectionId, foreign.marksExamId),
+          teacherToken,
+          ErrorCode.EXAM_NOT_FOUND,
+        ));
+
+      it('examResults refuses a subject teacher a section of another institute like a section of no row', () =>
+        foreignRefused(RESULTS, resultsOf(foreign.sectionId), teacherToken, ErrorCode.FORBIDDEN));
+
+      it('examResults shows an exam coordinator nothing of a section of another institute', async () => {
+        const { token } = await actor('exam_coordinator');
+
+        const res = await foreignRequest({
+          query: RESULTS,
+          variables: resultsOf(foreign.sectionId),
+          token,
+        });
+
+        expect(res.errors).toBeUndefined();
+        expect(res.data).toEqual({ examResults: [] });
+      });
     });
   });
 

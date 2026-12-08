@@ -6989,10 +6989,14 @@ type Query {
     staffId: ID
   ): String!
 
-  """Roster + existing marks for a datesheet row."""
+  """
+  Roster + existing marks for a datesheet row. A subject teacher reads only the papers of the sections they teach.
+  """
   examMarksSheet(examScheduleId: ID!): MarksSheetModel!
 
-  """Computed results for an exam + section, with rank."""
+  """
+  Computed results for an exam + section, with rank. A subject teacher reads only the sections they teach.
+  """
   examResults(examId: ID!, sectionId: ID!): [StudentExamResultModel!]!
   examTerms(academicYearId: ID!): [ExamTermModel!]!
 
