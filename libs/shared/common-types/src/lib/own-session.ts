@@ -1,6 +1,6 @@
-import { BusinessException } from './business-exception';
-import type { AuthUser } from './common-types';
-import { ErrorCode } from './error-codes';
+import { BusinessException } from './business-exception.ts';
+import type { AuthUser } from './common-types.ts';
+import { ErrorCode } from './error-codes.ts';
 
 /**
  * Operations on an account itself (sessions, passkeys, password, profile, preferences,

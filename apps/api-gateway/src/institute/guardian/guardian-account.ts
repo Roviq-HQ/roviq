@@ -1,5 +1,5 @@
-import type { IdentityService } from '../../auth/identity.service';
-import type { CreateGuardianInput } from './dto/create-guardian.input';
+import type { IdentityService } from '../../auth/identity.service.ts';
+import type { CreateGuardianInput } from './dto/create-guardian.input.ts';
 
 /**
  * The account of a new guardian. Always a new one: a typed number never picks an existing

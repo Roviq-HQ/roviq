@@ -12,11 +12,11 @@ import {
   NotificationDeliveryLogConnection,
   NotificationDeliveryLogEntry,
   NotificationDeliveryLogFilterInput,
-} from './models/notification-delivery-log.model';
+} from './models/notification-delivery-log.model.ts';
 import {
   type NotificationDeliveryLogConnectionResult,
   NotificationDeliveryService,
-} from './notification-delivery.service';
+} from './notification-delivery.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => NotificationDeliveryLogEntry)

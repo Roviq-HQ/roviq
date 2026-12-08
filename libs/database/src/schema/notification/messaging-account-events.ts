@@ -12,8 +12,8 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
-import { messagingSenders } from './messaging-senders';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
+import { messagingSenders } from './messaging-senders.ts';
 
 /**
  * What the provider reported about an account a live sender belongs to, or about one of its

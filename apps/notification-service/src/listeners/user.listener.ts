@@ -2,12 +2,12 @@ import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { JetStreamContext } from '@roviq/nats-jetstream';
 import { NOTIFICATION_SUBJECTS, type UserCreatedEvent } from '@roviq/notifications';
-import { Portals } from '../config/portals';
-import { RecipientReadRepository } from '../repositories/recipient-read.repository';
-import type { Audience } from '../repositories/types';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
-import { PLATFORM_AUDIENCE } from '../services/recipient-resolver.service';
-import type { UserWelcomeParams } from '../types/secret.types';
+import { Portals } from '../config/portals.ts';
+import { RecipientReadRepository } from '../repositories/recipient-read.repository.ts';
+import type { Audience } from '../repositories/types.ts';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
+import { PLATFORM_AUDIENCE } from '../services/recipient-resolver.service.ts';
+import type { UserWelcomeParams } from '../types/secret.types.ts';
 
 function welcomeAudience(event: UserCreatedEvent): Audience {
   if (event.scope === 'institute' && event.tenantId) {

@@ -51,11 +51,11 @@ import {
 import { eq } from 'drizzle-orm';
 import { Logger, PARAMS_PROVIDER_TOKEN } from 'nestjs-pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { lockGuardian } from '../../guardian/repositories/guardian-rows';
-import { admitWithGuardian } from '../repositories/admit-with-guardian';
-import { StudentRepository } from '../repositories/student.repository';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { lockGuardian } from '../../guardian/repositories/guardian-rows.ts';
+import { admitWithGuardian } from '../repositories/admit-with-guardian.ts';
+import { StudentRepository } from '../repositories/student.repository.ts';
 
 const ORIGIN = 'test:student-create-guardian';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

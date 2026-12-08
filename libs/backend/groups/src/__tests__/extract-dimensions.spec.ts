@@ -3,7 +3,7 @@
  * Tests dimension extraction from JsonLogic rules for cache invalidation.
  */
 import { describe, expect, it } from 'vitest';
-import { extractDimensions } from '../extract-dimensions';
+import { extractDimensions } from '../extract-dimensions.ts';
 
 describe('extractDimensions', () => {
   it('single dimension', () => {

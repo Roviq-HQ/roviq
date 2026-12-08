@@ -1,8 +1,8 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
 import { UserDocumentType } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
-import { FileRefModel } from '../../../files/models/file-ref.model';
-import type { FileRecord } from '../../../files/repositories/types';
+import { FileRefModel } from '../../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
 
 @ObjectType({ description: 'A document submitted with an admission application' })
 export class ApplicationDocumentModel {

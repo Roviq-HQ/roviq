@@ -13,9 +13,9 @@ import {
   rootFieldOf,
 } from '@roviq/testing/integration';
 import { afterAll, expect, vi } from 'vitest';
-import { FOREIGN_ID_COVERAGE } from './foreign-id-coverage';
+import { FOREIGN_ID_COVERAGE } from './foreign-id-coverage.ts';
 
-const ROOT = join(__dirname, '../../../..');
+const ROOT = join(import.meta.dirname, '../../../..');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ForeignIdRequestsSetup {
@@ -31,7 +31,7 @@ export interface ForeignIdRequestsSetup {
    * request of the spec comes from such a caller.
    */
   callerTokens?: () => readonly string[];
-  /** `__filename` of the spec. */
+  /** `import.meta.filename` of the spec. */
   specFile: string;
   /**
    * Operations this file covers that are not compared with an id of no row, each with the

@@ -1,2 +1,2 @@
-export { EventBusModule } from './event-bus.module';
-export { EventBusService, toSubscriptionKey } from './event-bus.service';
+export { EventBusModule } from './event-bus.module.ts';
+export { EventBusService, toSubscriptionKey } from './event-bus.service.ts';

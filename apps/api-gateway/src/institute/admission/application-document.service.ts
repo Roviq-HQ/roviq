@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { InstituteReadAccess } from '@roviq/casl';
 import type { InstituteContext } from '@roviq/common-types';
-import { FileService } from '../../files/file.service';
+import { FileService } from '../../files/file.service.ts';
 import {
   APPLICATION_DOCUMENT_PURPOSE,
   type ApplicationDocumentRecord,
   ApplicationDocumentRepository,
-} from './application-document.repository';
-import type { AddApplicationDocumentInput } from './dto/application-document.input';
+} from './application-document.repository.ts';
+import type { AddApplicationDocumentInput } from './dto/application-document.input.ts';
 
 @Injectable()
 export class ApplicationDocumentService {

@@ -13,11 +13,11 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { tenantColumns } from '../common/columns';
-import { userIdentifierType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { users } from '../auth/users.ts';
+import { tenantColumns } from '../common/columns.ts';
+import { userIdentifierType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /**
  * Drizzle custom type for BYTEA columns storing AES-256-GCM encrypted data.

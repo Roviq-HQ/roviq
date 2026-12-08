@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   type GeneratePeriodsInput,
   TimetableGenerationService,
-} from '../timetable-generation.service';
+} from '../timetable-generation.service.ts';
 
 describe('TimetableGenerationService', () => {
   let service: TimetableGenerationService;

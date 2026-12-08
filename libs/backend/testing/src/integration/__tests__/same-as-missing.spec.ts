@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import { createServer, type Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
-import { idOfNoRow, requestSameAsMissing, rootFieldOf } from '../same-as-missing';
+import { idOfNoRow, requestSameAsMissing, rootFieldOf } from '../same-as-missing.ts';
 
 const HOLIDAY = /* GraphQL */ `
   query Holiday($id: ID!) {

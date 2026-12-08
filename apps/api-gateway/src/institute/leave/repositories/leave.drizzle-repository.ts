@@ -25,11 +25,11 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
-import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment';
-import { fileLiveColumns } from '../../../files/repositories/file-columns';
-import type { FileRecord } from '../../../files/repositories/types';
-import { LeaveRepository } from './leave.repository';
-import { leaveInScope, mayApplyFor } from './leave-scope';
+import { markFilesDeleted, markFilesReady } from '../../../files/file-attachment.ts';
+import { fileLiveColumns } from '../../../files/repositories/file-columns.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
+import { LeaveRepository } from './leave.repository.ts';
+import { leaveInScope, mayApplyFor } from './leave-scope.ts';
 import type {
   CreateLeaveData,
   LeaveApplicantRecord,
@@ -39,7 +39,7 @@ import type {
   LeaveViewerActions,
   LeaveWriteResult,
   UpdateLeaveData,
-} from './types';
+} from './types.ts';
 
 // Read projection — `leaves_live` view excludes soft-deleted rows.
 const liveColumns = {

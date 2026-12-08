@@ -13,9 +13,9 @@ import { type AuthUser, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import type { GraphQLResolveInfo } from 'graphql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectBusinessError } from '../../__tests__/expect-business-error';
-import { ALLOW_WHEN_PASSWORD_CHANGE_REQUIRED } from '../decorators/allow-when-password-change-required.decorator';
-import { MustChangePasswordGuard } from '../middleware/must-change-password.guard';
+import { expectBusinessError } from '../../__tests__/expect-business-error.ts';
+import { ALLOW_WHEN_PASSWORD_CHANGE_REQUIRED } from '../decorators/allow-when-password-change-required.decorator.ts';
+import { MustChangePasswordGuard } from '../middleware/must-change-password.guard.ts';
 
 vi.mock('@nestjs/graphql', () => ({
   GqlExecutionContext: { create: vi.fn() },

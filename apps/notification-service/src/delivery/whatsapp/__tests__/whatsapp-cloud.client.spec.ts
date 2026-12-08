@@ -1,12 +1,12 @@
 import { describe, expect, it, type Mock, vi } from 'vitest';
-import { ChannelAdapterError } from '../../adapters/channel-adapter';
+import { ChannelAdapterError } from '../../adapters/channel-adapter.ts';
 import {
   type CloudSender,
   errorCodeForProviderCode,
   retryAfterMsOf,
   WhatsAppCloudClient,
-} from '../whatsapp-cloud.client';
-import type { TemplateSend } from '../whatsapp-template';
+} from '../whatsapp-cloud.client.ts';
+import type { TemplateSend } from '../whatsapp-template.ts';
 
 const TOKEN = 'fake-access-token-XYZ';
 const PHONE = '+919000000001';

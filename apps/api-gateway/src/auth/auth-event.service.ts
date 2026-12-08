@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { AuthEventType, AuthFailureReason, AuthScope } from '@roviq/common-types';
-import { AuthEventRepository } from './repositories/auth-event.repository';
+import { AuthEventRepository } from './repositories/auth-event.repository.ts';
 
 interface AuthEventBase {
   userId?: string;

@@ -17,13 +17,13 @@ import {
 } from '@roviq/testing/integration';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SmsWebhookController } from '../controllers/sms-webhook.controller';
-import type { SmsHttp } from '../delivery/sms/sms-http';
-import { SMS_HTTP_PROVIDER } from '../delivery/sms/sms-http.client';
-import { DeliveryReceiptDrizzleRepository } from '../repositories/delivery-receipt.drizzle-repository';
-import { FlowArrivals } from '../services/flow-arrivals.service';
-import { SmsWebhookService } from '../services/sms-webhook.service';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
+import { SmsWebhookController } from '../controllers/sms-webhook.controller.ts';
+import { SMS_HTTP_PROVIDER } from '../delivery/sms/sms-http.client.ts';
+import type { SmsHttp } from '../delivery/sms/sms-http.ts';
+import { DeliveryReceiptDrizzleRepository } from '../repositories/delivery-receipt.drizzle-repository.ts';
+import { FlowArrivals } from '../services/flow-arrivals.service.ts';
+import { SmsWebhookService } from '../services/sms-webhook.service.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
 
 const SECRET = `spec-secret-${randomUUID()}`;
 

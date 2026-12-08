@@ -6,9 +6,9 @@ import type {
   studentGuardianLinksLive,
   tenantUserProfilesLive,
 } from '@roviq/database';
-import type { DeleteProfileResult } from '../../../auth/membership-lifecycle';
-import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
-import type { SignInState } from '../../sign-in-details/sign-in-status';
+import type { DeleteProfileResult } from '../../../auth/membership-lifecycle.ts';
+import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile.ts';
+import type { SignInState } from '../../sign-in-details/sign-in-status.ts';
 
 type GuardianLive = typeof guardianProfilesLive.$inferSelect;
 type InstituteProfile = typeof tenantUserProfilesLive.$inferSelect;

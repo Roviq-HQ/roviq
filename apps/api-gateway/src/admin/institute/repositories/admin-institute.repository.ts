@@ -1,5 +1,5 @@
-import type { AcademicTreeRows } from '../../../institute/management/academic-tree';
-import type { AdminResellerStatusRow } from './types';
+import type { AcademicTreeRows } from '../../../institute/management/academic-tree.ts';
+import type { AdminResellerStatusRow } from './types.ts';
 
 /** Platform-scope reads for institute administration; every query runs as `roviq_admin`. */
 export abstract class AdminInstituteRepository {

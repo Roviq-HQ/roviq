@@ -9,7 +9,7 @@ import {
   DROPPED_ATTRIBUTES_KEY,
   ListedAttributesSpanExporter,
   SPAN_ATTRIBUTES,
-} from '../span-fields';
+} from '../span-fields.ts';
 
 const PHONE = '9876500011';
 const PASSWORD = 'Marker#Pass1';

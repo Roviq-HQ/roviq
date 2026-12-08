@@ -22,7 +22,7 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { WorkflowFileStore } from '../workflow-file-store';
+import { WorkflowFileStore } from '../workflow-file-store.ts';
 
 const hasTestDb = !!process.env.DATABASE_URL_TEST;
 const ORIGIN = 'test:workflow-file-store';

@@ -1,6 +1,6 @@
 import { and, eq, inArray, TransactionRollbackError } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { DrizzleDB } from '../../providers';
+import type { DrizzleDB } from '../../providers.ts';
 import {
   institutes,
   roles,
@@ -9,10 +9,10 @@ import {
   studentProfiles,
   tenantSequences,
   users,
-} from '../../schema';
-import { seedDemo, seedE2e, seedEssential } from '..';
-import { SEED_IDS } from '../ids';
-import { makeSeedTestDb } from './seed-test-helpers';
+} from '../../schema/index.ts';
+import { SEED_IDS } from '../ids.ts';
+import { seedDemo, seedE2e, seedEssential } from '../index.ts';
+import { makeSeedTestDb } from './seed-test-helpers.ts';
 
 const SEEDED_STUDENT_PROFILE_IDS = [
   SEED_IDS.STUDENT_PROFILE_1,

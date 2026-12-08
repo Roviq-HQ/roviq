@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { type AppAbility, BusinessException, ErrorCode } from '@roviq/common-types';
-import { assertExamRefs } from './examination-refs';
-import { ReportCardGenerationService } from './report-card-generation.service';
-import { ExaminationRepository } from './repositories/examination.repository';
+import { assertExamRefs } from './examination-refs.ts';
+import { ReportCardGenerationService } from './report-card-generation.service.ts';
+import { ExaminationRepository } from './repositories/examination.repository.ts';
 import type {
   CreateReportCardData,
   ReportCardInstanceRecord,
   ReportCardRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 /** Report-card config CRUD + generate/publish orchestration + instance reads. */
 @Injectable()

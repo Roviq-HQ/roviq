@@ -1,27 +1,26 @@
 import type { NatsConnection } from '@nats-io/nats-core';
 import { pubSub } from '@roviq/pubsub';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
-import type { ChainableCommander } from 'ioredis';
+import type { ChainableCommander, Redis } from 'ioredis';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import type { DlqService } from '../../../../dlq/dlq.service';
-import type { NatsHealthIndicator } from '../../../../health/indicators/nats.health';
-import type { PostgresHealthIndicator } from '../../../../health/indicators/postgres.health';
-import type { ProbeResult } from '../../../../health/indicators/probe';
-import type { RedisHealthIndicator } from '../../../../health/indicators/redis.health';
-import type { StorageHealthIndicator } from '../../../../health/indicators/storage.health';
-import type { TemporalHealthIndicator } from '../../../../health/indicators/temporal.health';
-import { ConnectionTracker } from '../../connections/connection-tracker';
+import type { DlqService } from '../../../../dlq/dlq.service.ts';
+import type { NatsHealthIndicator } from '../../../../health/indicators/nats.health.ts';
+import type { PostgresHealthIndicator } from '../../../../health/indicators/postgres.health.ts';
+import type { ProbeResult } from '../../../../health/indicators/probe.ts';
+import type { RedisHealthIndicator } from '../../../../health/indicators/redis.health.ts';
+import type { StorageHealthIndicator } from '../../../../health/indicators/storage.health.ts';
+import type { TemporalHealthIndicator } from '../../../../health/indicators/temporal.health.ts';
+import { ConnectionTracker } from '../../connections/connection-tracker.ts';
 import {
   type FiringAlert,
   type OpenObserveClient,
   OpenObserveUnavailableError,
-} from '../../openobserve.client';
+} from '../../openobserve.client.ts';
 import {
   SYSTEM_HEALTH_POLL_INTERVAL_MS,
   SYSTEM_HEALTH_UPDATED_TOPIC,
   UPTIME_BUCKET_SECONDS,
-} from '../system-health.constants';
+} from '../system-health.constants.ts';
 import {
   classifyProbe,
   computeUptimePercent,
@@ -32,7 +31,7 @@ import {
   toActiveAlert,
   uptimeBucket,
   uptimeKey,
-} from '../system-health.service';
+} from '../system-health.service.ts';
 
 const jsm = vi.hoisted(() => ({
   streams: [] as Array<{ name: string; pending: number[] }>,

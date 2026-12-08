@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { PlatformContext } from '@roviq/common-types';
 import { DRIZZLE_DB, type DrizzleDB, notificationDeliveries, withAdmin } from '@roviq/database';
 import { and, count, desc, eq, lt, type SQL } from 'drizzle-orm';
-import type { NotificationDeliveryFilterInput } from './models/notification-delivery.model';
+import type { NotificationDeliveryFilterInput } from './models/notification-delivery.model.ts';
 
 export type NotificationDeliveryRecord = typeof notificationDeliveries.$inferSelect;
 

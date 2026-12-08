@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { ChannelAdapterError, type ChannelMessage } from '../channel-adapter';
-import { type DeviceTokenRetirer, FcmPushAdapter } from '../fcm.adapter';
+import { ChannelAdapterError, type ChannelMessage } from '../channel-adapter.ts';
+import { type DeviceTokenRetirer, FcmPushAdapter } from '../fcm.adapter.ts';
 
 const { getAccessToken } = vi.hoisted(() => ({
   getAccessToken: vi.fn<() => Promise<{ token?: string | null }>>(),

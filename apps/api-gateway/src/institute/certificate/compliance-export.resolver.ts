@@ -8,10 +8,10 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { ComplianceExportService } from './compliance-export.service';
-import { ExportComplianceReportInput } from './dto/export-report.input';
-import { ExportReportModel } from './models/export-report.model';
-import type { ExportReportRecord } from './repositories/types';
+import { ComplianceExportService } from './compliance-export.service.ts';
+import { ExportComplianceReportInput } from './dto/export-report.input.ts';
+import { ExportReportModel } from './models/export-report.model.ts';
+import type { ExportReportRecord } from './repositories/types.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

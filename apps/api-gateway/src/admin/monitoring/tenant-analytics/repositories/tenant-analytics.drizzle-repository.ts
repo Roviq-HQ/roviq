@@ -16,7 +16,7 @@ import {
   TenantAnalyticsRepository,
   type TenantInstituteRecord,
   type TenantStorageRecord,
-} from './tenant-analytics.repository';
+} from './tenant-analytics.repository.ts';
 
 @Injectable()
 export class TenantAnalyticsDrizzleRepository extends TenantAnalyticsRepository {

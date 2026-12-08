@@ -18,7 +18,7 @@
 
 import type { GraphQLFormattedError } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { formatGraphQLError } from '../lib/format-graphql-error';
+import { formatGraphQLError } from '../lib/format-graphql-error.ts';
 
 describe('formatGraphQLError', () => {
   // ── 1. instituteLogin with wrong password ──────────────────────────────

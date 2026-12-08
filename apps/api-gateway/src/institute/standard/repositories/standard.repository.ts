@@ -3,7 +3,7 @@ import type {
   CreateStandardResult,
   StandardRecord,
   UpdateStandardData,
-} from './types';
+} from './types.ts';
 
 export abstract class StandardRepository {
   abstract findById(id: string): Promise<StandardRecord | null>;

@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, jsonb, pgTable, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { tenantColumns } from '../common/columns';
-import { addressType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { users } from '../auth/users.ts';
+import { tenantColumns } from '../common/columns.ts';
+import { addressType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /** Geographic coordinates for OASIS geo-tagging */
 export type Coordinates = {

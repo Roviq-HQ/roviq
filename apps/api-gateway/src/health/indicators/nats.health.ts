@@ -1,8 +1,8 @@
 import type { NatsConnection } from '@nats-io/nats-core';
 import { Inject, Injectable } from '@nestjs/common';
 import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
-import { DLQ_NATS_CONNECTION } from '../../dlq/dlq-nats.provider';
-import { logProbeFailure, type ProbeResult, runProbe } from './probe';
+import { DLQ_NATS_CONNECTION } from '../../dlq/dlq-nats.provider.ts';
+import { logProbeFailure, type ProbeResult, runProbe } from './probe.ts';
 
 @Injectable()
 export class NatsHealthIndicator {

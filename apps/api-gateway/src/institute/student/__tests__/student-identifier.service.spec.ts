@@ -10,13 +10,13 @@ import {
 import type { IdentityCryptoService } from '@roviq/crypto';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { SetStudentIdentifierInput } from '../dto/set-student-identifier.input';
+import { SetStudentIdentifierInput } from '../dto/set-student-identifier.input.ts';
 import type {
   IdentifierStudent,
   StudentIdentifierRecord,
   StudentIdentifierRepository,
-} from '../repositories/student-identifier.repository';
-import { StudentIdentifierService } from '../student-identifier.service';
+} from '../repositories/student-identifier.repository.ts';
+import { StudentIdentifierService } from '../student-identifier.service.ts';
 
 const AADHAAR = '234123412346';
 const PAN = 'ABCDE1234F';

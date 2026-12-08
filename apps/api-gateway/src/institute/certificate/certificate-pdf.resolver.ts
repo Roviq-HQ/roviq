@@ -1,8 +1,8 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
-import { FileLoaders } from '../../files/file.loaders';
-import { FileRefModel } from '../../files/models/file-ref.model';
-import type { FileRecord } from '../../files/repositories/types';
-import { CertificateModel, TCModel } from './models/tc.model';
+import { FileLoaders } from '../../files/file.loaders.ts';
+import { FileRefModel } from '../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../files/repositories/types.ts';
+import { CertificateModel, TCModel } from './models/tc.model.ts';
 
 const PDF_DESCRIPTION =
   'The rendered PDF once issued. Sensitive: `url` is null; download through `fileDownloadUrl`.';

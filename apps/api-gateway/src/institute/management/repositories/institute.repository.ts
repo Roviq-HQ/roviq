@@ -9,7 +9,7 @@ import type {
   InstituteStatistics,
   ResellerInstituteSearchParams,
   UpdateInstituteOwnershipData,
-} from './types';
+} from './types.ts';
 
 export abstract class InstituteRepository {
   abstract searchByName(query: string): Promise<InstituteRecord[]>;

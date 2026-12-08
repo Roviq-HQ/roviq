@@ -1,5 +1,5 @@
-import type { EventPattern } from './event-patterns';
-import { STREAMS } from './stream.config';
+import type { EventPattern } from './event-patterns.ts';
+import { STREAMS } from './stream.config.ts';
 
 /** The `@EventPattern` extras of a gateway consumer: its stream and durable name. */
 export interface GatewayConsumer {

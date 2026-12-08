@@ -24,8 +24,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const ORIGIN = 'test:reseller-institute-pages';
 const PAGE_FIELDS = 'totalCount pageInfo { hasNextPage endCursor } edges { node { id } }';

@@ -10,8 +10,8 @@ import {
   type IntegrationAppResult,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const QUERY = `query($filter: NotificationDeliveryFilterInput) {
   adminNotificationDeliveries(filter: $filter, first: 5) { totalCount }

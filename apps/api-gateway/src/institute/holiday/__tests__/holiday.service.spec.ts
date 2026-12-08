@@ -29,9 +29,9 @@ vi.mock('@roviq/request-context', () => ({
   })),
 }));
 
-import { HolidayService } from '../holiday.service';
-import type { HolidayRepository } from '../repositories/holiday.repository';
-import type { HolidayRecord } from '../repositories/types';
+import { HolidayService } from '../holiday.service.ts';
+import type { HolidayRepository } from '../repositories/holiday.repository.ts';
+import type { HolidayRecord } from '../repositories/types.ts';
 
 function buildHoliday(overrides: Partial<HolidayRecord> = {}): HolidayRecord {
   return {

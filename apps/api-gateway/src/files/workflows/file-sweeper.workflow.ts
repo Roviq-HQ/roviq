@@ -3,8 +3,8 @@
  * `file-sweeper-hourly` schedule, never by a request.
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { SweepSummary } from '../file-sweeper';
-import type { FileSweeperActivities } from './file-sweeper.activities';
+import type { SweepSummary } from '../file-sweeper.ts';
+import type { FileSweeperActivities } from './file-sweeper.activities.ts';
 
 const { sweepFiles } = proxyActivities<FileSweeperActivities>({
   startToCloseTimeout: '10 minutes',

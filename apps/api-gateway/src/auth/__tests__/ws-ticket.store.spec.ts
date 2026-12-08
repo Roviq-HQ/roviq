@@ -1,8 +1,8 @@
 import type { InstituteContext, PlatformContext, ResellerContext } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { consumeWsTicket, issueWsTicket, WS_TICKET_TTL_SECONDS } from '../ws-ticket.store';
+import { consumeWsTicket, issueWsTicket, WS_TICKET_TTL_SECONDS } from '../ws-ticket.store.ts';
 
 const UNKNOWN_TICKET = '0b9d6a2e-5d0f-4c56-9d0a-0f3f6f3f8a11';
 

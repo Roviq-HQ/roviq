@@ -1,9 +1,9 @@
-import type { DrizzleDB } from '../../providers';
-import { mkAdminCtx, withAdmin } from '../../tenant-db';
-import { refreshAllInstituteDefaultRoles } from './institute-roles';
-import { seedReseller } from './reseller';
-import { seedSystemRoles } from './system-roles';
-import { seedSystemUser } from './system-user';
+import type { DrizzleDB } from '../../providers.ts';
+import { mkAdminCtx, withAdmin } from '../../tenant-db.ts';
+import { refreshAllInstituteDefaultRoles } from './institute-roles.ts';
+import { seedReseller } from './reseller.ts';
+import { seedSystemRoles } from './system-roles.ts';
+import { seedSystemUser } from './system-user.ts';
 
 export async function seedEssential(db: DrizzleDB): Promise<void> {
   await withAdmin(db, mkAdminCtx('seeder:essential'), async (tx) => {

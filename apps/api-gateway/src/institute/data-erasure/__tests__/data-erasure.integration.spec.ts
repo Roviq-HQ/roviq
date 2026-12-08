@@ -56,15 +56,18 @@ import {
 } from '@roviq/testing/integration';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { insertOrRestoreMembership, restoreMembership } from '../../../auth/membership-lifecycle';
-import { FilePurgeRepository } from '../../../files/file-purge.repository';
-import { FileSweeper } from '../../../files/file-sweeper';
-import { DataErasureRun } from '../data-erasure-run';
-import { ERASERS } from '../erasers';
-import { ErasureRepository } from '../erasure.repository';
-import { createDataErasureActivities } from '../workflows/data-erasure.activities';
-import { BY, type Child, erasureFixtures, type Family } from './erasure-fixtures';
+import { AppModule } from '../../../app/app.module.ts';
+import {
+  insertOrRestoreMembership,
+  restoreMembership,
+} from '../../../auth/membership-lifecycle.ts';
+import { FilePurgeRepository } from '../../../files/file-purge.repository.ts';
+import { FileSweeper } from '../../../files/file-sweeper.ts';
+import { DataErasureRun } from '../data-erasure-run.ts';
+import { ERASERS } from '../erasers.ts';
+import { ErasureRepository } from '../erasure.repository.ts';
+import { createDataErasureActivities } from '../workflows/data-erasure.activities.ts';
+import { BY, type Child, erasureFixtures, type Family } from './erasure-fixtures.ts';
 
 const SECRET = 'Zubeida Erasure';
 const EVERYTHING = Object.fromEntries(

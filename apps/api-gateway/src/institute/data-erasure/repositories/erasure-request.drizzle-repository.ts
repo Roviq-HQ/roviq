@@ -29,12 +29,12 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, count, desc, eq, inArray, isNull, lt, type SQL, sql } from 'drizzle-orm';
-import { loadMembers, loadStudents } from '../../privacy/repositories/person-names';
-import { guardianWhoAsked } from '../erasers';
-import { EMPTY_REPORT, withoutNumbers, withUnticked } from '../erasure-report';
-import { ErasureRequestRepository } from './erasure-request.repository';
-import { coversEveryRequest, erasureRequestInScope } from './erasure-scope';
-import { tallyErasure } from './erasure-tally';
+import { loadMembers, loadStudents } from '../../privacy/repositories/person-names.ts';
+import { guardianWhoAsked } from '../erasers.ts';
+import { EMPTY_REPORT, withoutNumbers, withUnticked } from '../erasure-report.ts';
+import { ErasureRequestRepository } from './erasure-request.repository.ts';
+import { coversEveryRequest, erasureRequestInScope } from './erasure-scope.ts';
+import { tallyErasure } from './erasure-tally.ts';
 import type {
   CreateErasureRequestData,
   CreateErasureRequestResult,
@@ -45,7 +45,7 @@ import type {
   ErasureRequestPage,
   ErasureRequestQuery,
   ErasureRequestRecord,
-} from './types';
+} from './types.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_INDEX = 'uq_data_erasure_requests_open';

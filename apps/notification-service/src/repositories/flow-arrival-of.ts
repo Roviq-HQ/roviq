@@ -1,5 +1,5 @@
 import type { NotificationChannel } from '@roviq/common-types';
-import type { FlowArrivalRecord } from './types';
+import type { FlowArrivalRecord } from './types.ts';
 
 /** The arrival a newly appended report row proves: a DELIVERED row of a flow. */
 export function arrivalOf(

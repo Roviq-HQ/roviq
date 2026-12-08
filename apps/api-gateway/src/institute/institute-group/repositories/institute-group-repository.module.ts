@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { InstituteGroupDrizzleRepository } from './institute-group.drizzle-repository';
-import { InstituteGroupRepository } from './institute-group.repository';
+import { InstituteGroupDrizzleRepository } from './institute-group.drizzle-repository.ts';
+import { InstituteGroupRepository } from './institute-group.repository.ts';
 
 @Module({
   providers: [{ provide: InstituteGroupRepository, useClass: InstituteGroupDrizzleRepository }],

@@ -6,9 +6,9 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../seed/ids';
-import { asInstitute, asReseller, become, expectRefused, inRolledBackTx } from './role-helpers';
-import { TEST_POOLER_URL } from './test-helpers';
+import { SEED_IDS } from '../seed/ids.ts';
+import { asInstitute, asReseller, become, expectRefused, inRolledBackTx } from './role-helpers.ts';
+import { TEST_POOLER_URL } from './test-helpers.ts';
 
 const SYSTEM = '00000000-0000-0000-0000-000000000000';
 

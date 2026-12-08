@@ -11,12 +11,12 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { botRateLimitTier, botStatus, botType as botTypeEnum } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { memberships } from '../tenant/memberships';
+import { users } from '../auth/users.ts';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { botRateLimitTier, botStatus, botType as botTypeEnum } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { memberships } from '../tenant/memberships.ts';
 
 /**
  * Tenant-scoped bot profiles — automated service accounts for notifications,

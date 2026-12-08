@@ -9,10 +9,10 @@ import {
   erasureRowsSchema,
   type InstituteContext,
 } from '@roviq/common-types';
-import type { SaveDataErasurePolicyInput } from './dto/save-data-erasure-policy.input';
-import type { ErasurePolicyModel } from './models/data-erasure.model';
-import { ErasurePolicyRepository } from './repositories/erasure-policy.repository';
-import type { ErasurePolicyRecord } from './repositories/types';
+import type { SaveDataErasurePolicyInput } from './dto/save-data-erasure-policy.input.ts';
+import type { ErasurePolicyModel } from './models/data-erasure.model.ts';
+import { ErasurePolicyRepository } from './repositories/erasure-policy.repository.ts';
+import type { ErasurePolicyRecord } from './repositories/types.ts';
 
 function toModel({ policy, savedBy }: ErasurePolicyRecord): ErasurePolicyModel {
   return {

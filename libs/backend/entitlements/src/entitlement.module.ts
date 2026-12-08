@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { EntitlementService } from './entitlement.service';
+import { EntitlementService } from './entitlement.service.ts';
 
 @Module({
   // SUBSCRIPTION_READER comes from the global EE BillingModule when EE is on; a provider

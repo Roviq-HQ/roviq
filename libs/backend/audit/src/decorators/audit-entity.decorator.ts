@@ -1,5 +1,5 @@
 import { Reflector } from '@nestjs/core';
-import type { AuditEventPayload } from '../audit-emitter';
+import type { AuditEventPayload } from '../audit-emitter.ts';
 
 export interface AuditEntityOptions {
   entityType: string;

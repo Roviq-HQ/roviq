@@ -8,9 +8,9 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { InstituteGroupService } from './institute-group.service';
-import { GroupMembershipModel } from './models/group-membership.model';
-import { InstituteGroupModel } from './models/institute-group.model';
+import { InstituteGroupService } from './institute-group.service.ts';
+import { GroupMembershipModel } from './models/group-membership.model.ts';
+import { InstituteGroupModel } from './models/institute-group.model.ts';
 
 // Group management is platform scope (AdminInstituteGroupResolver); an institute only reads its own.
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)

@@ -9,7 +9,7 @@ import {
 import { gatewayConfigs, gatewayConfigsLive, payments } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, isNull } from 'drizzle-orm';
-import { billingError } from '../billing.errors';
+import { billingError } from '../billing.errors.ts';
 
 /** Every column of a gateway config as of today; its readers decrypt and mask the secrets. */
 export const GATEWAY_CONFIG_COLUMNS = [

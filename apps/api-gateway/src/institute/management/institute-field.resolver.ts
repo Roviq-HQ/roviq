@@ -9,12 +9,12 @@ import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { InstituteService } from './institute.service';
-import { InstituteModel } from './models/institute.model';
-import { InstituteAffiliationModel } from './models/institute-affiliation.model';
-import { InstituteBrandingModel } from './models/institute-branding.model';
-import { InstituteConfigModel } from './models/institute-config.model';
-import { InstituteIdentifierModel } from './models/institute-identifier.model';
+import { InstituteService } from './institute.service.ts';
+import { InstituteModel } from './models/institute.model.ts';
+import { InstituteAffiliationModel } from './models/institute-affiliation.model.ts';
+import { InstituteBrandingModel } from './models/institute-branding.model.ts';
+import { InstituteConfigModel } from './models/institute-config.model.ts';
+import { InstituteIdentifierModel } from './models/institute-identifier.model.ts';
 
 // Guards do not run on field resolvers: each method checks the caller.
 @Resolver(() => InstituteModel)

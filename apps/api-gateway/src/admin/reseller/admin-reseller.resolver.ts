@@ -12,18 +12,18 @@ import { CurrentUser, GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backe
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
 import { ResellerTier } from '@roviq/common-types';
-import { FileLoaders } from '../../files/file.loaders';
-import { FileRefModel } from '../../files/models/file-ref.model';
-import type { FileRecord } from '../../files/repositories/types';
-import { AdminResellerService } from './admin-reseller.service';
-import { AdminCreateResellerInput } from './dto/admin-create-reseller.input';
-import { AdminListResellersFilterInput } from './dto/admin-list-resellers-filter.input';
-import { AdminUpdateResellerInput } from './dto/admin-update-reseller.input';
+import { FileLoaders } from '../../files/file.loaders.ts';
+import { FileRefModel } from '../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../files/repositories/types.ts';
+import { AdminResellerService } from './admin-reseller.service.ts';
+import { AdminCreateResellerInput } from './dto/admin-create-reseller.input.ts';
+import { AdminListResellersFilterInput } from './dto/admin-list-resellers-filter.input.ts';
+import { AdminUpdateResellerInput } from './dto/admin-update-reseller.input.ts';
 import {
   AdminResellerConnection,
   AdminResellerModel,
   AdminResellerTeamMemberModel,
-} from './models/admin-reseller.model';
+} from './models/admin-reseller.model.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver(() => AdminResellerModel)

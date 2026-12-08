@@ -11,7 +11,7 @@ import {
 import { getTableName, is } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
-import * as schema from '../schema';
+import * as schema from '../schema/index.ts';
 
 /** A reference to one of these makes a row about a person. */
 const PERSON_TABLES = new Set([

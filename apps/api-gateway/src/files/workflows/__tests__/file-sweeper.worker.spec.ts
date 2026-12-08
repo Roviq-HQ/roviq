@@ -6,16 +6,16 @@ import { Connection } from '@temporalio/client';
 import { NativeConnection, type State, Worker } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { FILE_SWEEPER_SCHEDULE_ID } from '../file-sweeper.schedule';
-import { FileSweeperWorkerService } from '../file-sweeper.worker';
+import { FILE_SWEEPER_SCHEDULE_ID } from '../file-sweeper.schedule.ts';
+import { FileSweeperWorkerService } from '../file-sweeper.worker.ts';
 
 const { ensureSchedule } = vi.hoisted(() => ({ ensureSchedule: vi.fn() }));
-vi.mock('../file-sweeper.schedule', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../file-sweeper.schedule')>()),
+vi.mock('../file-sweeper.schedule.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../file-sweeper.schedule.ts')>()),
   ensureFileSweeperSchedule: ensureSchedule,
 }));
 
-vi.mock('../file-sweeper.workflows-path', () => ({
+vi.mock('../file-sweeper.workflows-path.ts', () => ({
   fileSweeperWorkflowsPath: () => '/workflows/file-sweeper.workflow',
 }));
 

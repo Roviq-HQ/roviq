@@ -10,15 +10,15 @@ import {
   ExaminationGradingService,
   type GradeBandInput,
   round2,
-} from './examination-grading.service';
-import { ExaminationMarksService } from './examination-marks.service';
-import { ExaminationRepository } from './repositories/examination.repository';
+} from './examination-grading.service.ts';
+import { ExaminationMarksService } from './examination-marks.service.ts';
+import { ExaminationRepository } from './repositories/examination.repository.ts';
 import type {
   GradeBandRecord,
   ReportCardInstanceRecord,
   ReportCardRecord,
   UpsertReportCardInstanceData,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 interface SubjectLine {
   subjectId: string;

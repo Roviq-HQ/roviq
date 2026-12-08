@@ -10,7 +10,7 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 // A malformed id used to reach the database and come back as INTERNAL_ERROR.
 describe('file id arguments are checked as UUIDs', () => {

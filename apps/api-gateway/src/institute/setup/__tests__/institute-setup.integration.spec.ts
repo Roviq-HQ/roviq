@@ -45,15 +45,15 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AdminInstituteService } from '../../../admin/institute/admin-institute.service';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { UserRepository } from '../../../auth/repositories/user.repository';
-import { InstituteService } from '../../management/institute.service';
-import { InstituteRepository } from '../../management/repositories/institute.repository';
-import { InstituteSetupService } from '../../management/seed/institute-setup.service';
-import { createInstituteSetupActivities } from '../institute-setup.activities';
-import type { InstituteSetupInput } from '../institute-setup.types';
+import { AdminInstituteService } from '../../../admin/institute/admin-institute.service.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { UserRepository } from '../../../auth/repositories/user.repository.ts';
+import { InstituteService } from '../../management/institute.service.ts';
+import { InstituteRepository } from '../../management/repositories/institute.repository.ts';
+import { InstituteSetupService } from '../../management/seed/institute-setup.service.ts';
+import { createInstituteSetupActivities } from '../institute-setup.activities.ts';
+import type { InstituteSetupInput } from '../institute-setup.types.ts';
 
 const temporal = vi.hoisted(() => ({ start: vi.fn() }));
 

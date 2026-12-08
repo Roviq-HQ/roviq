@@ -19,7 +19,7 @@ import {
   MessagingTemplateRepository,
   PENDING_LONG_HOURS,
   type TemplateEventChange,
-} from './messaging-template.repository';
+} from './messaging-template.repository.ts';
 
 const ORIGIN = 'repository:messaging-template';
 const t = messagingTemplates;

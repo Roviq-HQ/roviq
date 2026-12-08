@@ -14,7 +14,7 @@ import { GuardianRelationship } from '@roviq/common-types';
 import type { DrizzleDB } from '@roviq/database';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CbseTcData } from '../workflows/tc-issuance.types';
+import type { CbseTcData } from '../workflows/tc-issuance.types.ts';
 
 // ── Sequential result queue (same pattern as guardian tests) ──
 
@@ -203,18 +203,18 @@ const record = vi.hoisted(() => ({
   lastPublishedExam: vi.fn(),
   attendanceDays: vi.fn(),
 }));
-vi.mock('../repositories/class-subjects', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../repositories/class-subjects')>()),
+vi.mock('../repositories/class-subjects.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../repositories/class-subjects.ts')>()),
   classSubjects: record.classSubjects,
 }));
-vi.mock('../repositories/student-academic-record', () => ({
+vi.mock('../repositories/student-academic-record.ts', () => ({
   lastPublishedExam: record.lastPublishedExam,
   attendanceDays: record.attendanceDays,
 }));
 
 describe('TC Data Snapshot — All 20 CBSE Fields', () => {
   let activities: Awaited<
-    ReturnType<typeof import('../workflows/tc-issuance.activities').createTCIssuanceActivities>
+    ReturnType<typeof import('../workflows/tc-issuance.activities.ts').createTCIssuanceActivities>
   >;
 
   beforeEach(async () => {
@@ -224,7 +224,7 @@ describe('TC Data Snapshot — All 20 CBSE Fields', () => {
     record.lastPublishedExam.mockResolvedValue(null);
     record.attendanceDays.mockResolvedValue({ working: 0, present: 0 });
 
-    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities');
+    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities.ts');
     activities = createTCIssuanceActivities(createMock<DrizzleDB>());
   });
 
@@ -428,7 +428,7 @@ describe('Fees paid on the TC (field 12)', () => {
   });
 
   async function feesPaidWith(clearances: Record<string, unknown>) {
-    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities');
+    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities.ts');
     const activities = createTCIssuanceActivities(createMock<DrizzleDB>());
     queueResult([{ id: 'sp1', userId: 'u1', socialCategory: 'GENERAL', isRteAdmitted: false }]);
     queueResult([{ firstName: { en: 'Riya' }, lastName: null, dateOfBirth: null }]);
@@ -459,7 +459,7 @@ describe('Fees paid on the TC (field 12)', () => {
 describe('TC Status Transitions', () => {
   it('validateRequest throws if student not enrolled', async () => {
     resetQueue();
-    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities');
+    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities.ts');
     const activities = createTCIssuanceActivities(createMock<DrizzleDB>());
 
     queueResult([{ academicStatus: 'transferred_out' }]); // student not enrolled
@@ -471,7 +471,7 @@ describe('TC Status Transitions', () => {
 
   it('validateRequest throws if student not found', async () => {
     resetQueue();
-    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities');
+    const { createTCIssuanceActivities } = await import('../workflows/tc-issuance.activities.ts');
     const activities = createTCIssuanceActivities(createMock<DrizzleDB>());
 
     queueResult([]); // student not found

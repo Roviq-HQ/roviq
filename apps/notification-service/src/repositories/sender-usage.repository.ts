@@ -4,7 +4,7 @@ import type {
   SenderUsageDetails,
   SenderUsageQuery,
   UsageLevelRef,
-} from './types';
+} from './types.ts';
 
 export abstract class SenderUsageRepository {
   /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSmsReports } from '../sms-report';
+import { parseSmsReports } from '../sms-report.ts';
 
 const item = (requestId: string, ...statuses: Array<string | number>) => ({
   requestId,

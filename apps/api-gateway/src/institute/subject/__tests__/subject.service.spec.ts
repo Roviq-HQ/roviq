@@ -2,10 +2,10 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AcademicYearRepository } from '../../academic-year/repositories/academic-year.repository';
-import type { AcademicYearRecord } from '../../academic-year/repositories/types';
-import type { SubjectRepository } from '../repositories/subject.repository';
-import { SubjectService } from '../subject.service';
+import type { AcademicYearRepository } from '../../academic-year/repositories/academic-year.repository.ts';
+import type { AcademicYearRecord } from '../../academic-year/repositories/types.ts';
+import type { SubjectRepository } from '../repositories/subject.repository.ts';
+import { SubjectService } from '../subject.service.ts';
 
 function yearRec(over: Partial<AcademicYearRecord> = {}): AcademicYearRecord {
   return {

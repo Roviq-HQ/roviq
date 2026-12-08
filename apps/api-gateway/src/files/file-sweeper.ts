@@ -2,8 +2,12 @@ import type { LoggerService } from '@nestjs/common';
 import { type Counter, metrics } from '@opentelemetry/api';
 import type { FileStatus } from '@roviq/common-types';
 import type { StorageClient } from '@roviq/storage';
-import type { FilePurgeRepository, PurgeCandidate, SweepSelection } from './file-purge.repository';
-import { bucketOf, pendingKeyOf, storedKeysOf } from './storage-keys';
+import type {
+  FilePurgeRepository,
+  PurgeCandidate,
+  SweepSelection,
+} from './file-purge.repository.ts';
+import { bucketOf, pendingKeyOf, storedKeysOf } from './storage-keys.ts';
 
 /** Rows fetched per query. */
 export const SWEEP_BATCH_SIZE = 100;

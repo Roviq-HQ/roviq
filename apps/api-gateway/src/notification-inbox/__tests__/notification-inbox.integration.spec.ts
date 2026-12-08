@@ -48,13 +48,13 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { foreignIdRequests } from '../../__tests__/foreign-id-requests';
-import { AppModule } from '../../app/app.module';
-import { notificationFeedTopic } from '../notification-feed';
-import { NotificationInboxResolver } from '../notification-inbox.resolver';
-import { NotificationInboxService } from '../notification-inbox.service';
-import { MAX_DEVICE_TOKENS_PER_USER } from '../repositories/device-token.drizzle-repository';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { foreignIdRequests } from '../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../app/app.module.ts';
+import { notificationFeedTopic } from '../notification-feed.ts';
+import { NotificationInboxResolver } from '../notification-inbox.resolver.ts';
+import { NotificationInboxService } from '../notification-inbox.service.ts';
+import { MAX_DEVICE_TOKENS_PER_USER } from '../repositories/device-token.drizzle-repository.ts';
 
 const SYSTEM = '00000000-0000-0000-0000-000000000000';
 const FIELDS = 'id type title body data readAt archivedAt createdAt';
@@ -133,7 +133,7 @@ describe('Notification inbox (integration)', () => {
     httpServer: () => result.httpServer,
     foreignIds: () => notOwn,
     callerTokens: () => [tokenX],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const gql = <T>(query: string, token?: string, variables?: Record<string, unknown>) =>

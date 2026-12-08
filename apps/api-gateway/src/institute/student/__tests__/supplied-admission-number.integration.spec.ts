@@ -40,16 +40,16 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { nextAdmissionNumber } from '../admission-number.sequence';
-import { type AdmitStudentData, admitStudent } from '../repositories/admit-student';
-import { StudentRepository } from '../repositories/student.repository';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { nextAdmissionNumber } from '../admission-number.sequence.ts';
+import { type AdmitStudentData, admitStudent } from '../repositories/admit-student.ts';
+import { StudentRepository } from '../repositories/student.repository.ts';
 import {
   createBulkStudentImportActivities,
   ROW_ADMISSION_NUMBERS_EXHAUSTED,
-} from '../workflows/bulk-student-import.activities';
-import type { ImportFileStore, ValidatedRow } from '../workflows/bulk-student-import.types';
+} from '../workflows/bulk-student-import.activities.ts';
+import type { ImportFileStore, ValidatedRow } from '../workflows/bulk-student-import.types.ts';
 
 const ORIGIN = 'test:supplied-admission-number';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

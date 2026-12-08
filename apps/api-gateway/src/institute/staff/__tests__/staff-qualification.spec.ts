@@ -8,16 +8,16 @@
 import { ErrorCode, QualificationType } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import type { FileService } from '../../../files/file.service';
-import { StaffQualificationRepository } from '../repositories/staff-qualification.repository';
+import type { FileService } from '../../../files/file.service.ts';
+import { StaffQualificationRepository } from '../repositories/staff-qualification.repository.ts';
 import type {
   StaffQualificationRow,
   StaffQualificationWriteRow,
-} from '../repositories/staff-qualification.types';
-import { StaffQualificationService } from '../staff-qualification.service';
+} from '../repositories/staff-qualification.types.ts';
+import { StaffQualificationService } from '../staff-qualification.service.ts';
 
 // The service imports FileService for its type only; its module pulls in storage and sharp.
-vi.mock('../../../files/file.service', () => ({ FileService: class {} }));
+vi.mock('../../../files/file.service.ts', () => ({ FileService: class {} }));
 
 vi.mock('@roviq/request-context', () => ({
   getRequestContext: vi.fn(() => ({

@@ -4,7 +4,7 @@ import type { InvoiceLineItem, invoices } from '@roviq/ee-database';
 import { DateTimeScalar, Paginated } from '@roviq/nestjs-graphql';
 import { GraphQLBigInt } from 'graphql-scalars';
 import { GraphQLJSON } from 'graphql-type-json';
-import { InstituteRef } from './institute-ref.model';
+import { InstituteRef } from './institute-ref.model.ts';
 
 type InvoiceRow = typeof invoices.$inferSelect;
 

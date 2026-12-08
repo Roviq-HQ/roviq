@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from './institutes';
-import { standards } from './standards';
-import { subjects } from './subjects';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from './institutes.ts';
+import { standards } from './standards.ts';
+import { subjects } from './subjects.ts';
 
 export const standardSubjects = pgTable(
   'standard_subjects',

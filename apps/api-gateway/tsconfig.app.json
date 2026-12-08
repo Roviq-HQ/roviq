@@ -2,10 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
-    "module": "node20",
     "types": ["node"],
-    "target": "es2024",
-    "moduleResolution": "node16"
+    "target": "es2024"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["**/__tests__/**", "**/*.spec.ts"]

@@ -7,9 +7,9 @@ import {
   ErrorCode,
   type InstituteContext,
 } from '@roviq/common-types';
-import type { DataRetentionInput } from './dto/data-retention.input';
-import { DataRetentionRepository } from './repositories/data-retention.repository';
-import type { DataRetentionPreviewRecord, DataRetentionRecord } from './repositories/types';
+import type { DataRetentionInput } from './dto/data-retention.input.ts';
+import { DataRetentionRepository } from './repositories/data-retention.repository.ts';
+import type { DataRetentionPreviewRecord, DataRetentionRecord } from './repositories/types.ts';
 
 @Injectable()
 export class DataRetentionService {

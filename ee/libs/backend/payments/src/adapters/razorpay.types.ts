@@ -1,4 +1,4 @@
-import type { Subscriptions } from 'razorpay/dist/types/subscriptions';
+import type { Subscriptions } from 'razorpay/dist/types/subscriptions.js';
 
 /**
  * Razorpay webhook event envelope.

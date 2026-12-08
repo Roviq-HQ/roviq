@@ -1,8 +1,8 @@
 import { Args, Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { ImageVariant } from '@roviq/common-types';
-import { FileService } from './file.service';
-import { FileRefModel } from './models/file-ref.model';
-import type { FileRecord } from './repositories/types';
+import { FileService } from './file.service.ts';
+import { FileRefModel } from './models/file-ref.model.ts';
+import type { FileRecord } from './repositories/types.ts';
 
 /**
  * Resolves `FileRef` from a file row. A resolver that exposes files returns the rows it is

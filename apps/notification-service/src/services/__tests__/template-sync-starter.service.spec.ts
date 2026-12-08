@@ -1,12 +1,12 @@
 import { NOTIFICATION_REDIS_KEYS } from '@roviq/redis';
 import type { TemporalClientService } from '@roviq/temporal';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { describe, expect, it, vi } from 'vitest';
-import { registryHash } from '../../delivery/whatsapp/template-submission';
-import { TemplateSyncListener } from '../../listeners/template-sync.listener';
-import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository';
-import { TemplateSyncStarter } from '../template-sync-starter.service';
+import { registryHash } from '../../delivery/whatsapp/template-submission.ts';
+import { TemplateSyncListener } from '../../listeners/template-sync.listener.ts';
+import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository.ts';
+import { TemplateSyncStarter } from '../template-sync-starter.service.ts';
 
 function setup(storedHash: string | null) {
   const temporal = createMock<TemporalClientService>({

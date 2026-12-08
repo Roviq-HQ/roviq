@@ -10,12 +10,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
-import { filePurpose, fileStatus, fileVisibility } from '../common/enums';
-import { filePolicies } from '../common/rls-policies';
-import { resellers } from '../reseller/resellers';
-import { institutes } from '../tenant/institutes';
+import { users } from '../auth/users.ts';
+import { entityColumns } from '../common/columns.ts';
+import { filePurpose, fileStatus, fileVisibility } from '../common/enums.ts';
+import { filePolicies } from '../common/rls-policies.ts';
+import { resellers } from '../reseller/resellers.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /** One stored size of an image. Its object key is derived from the file's key and `name`. */
 export interface StoredImageVariant {

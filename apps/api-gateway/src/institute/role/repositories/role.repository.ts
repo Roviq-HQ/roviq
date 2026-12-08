@@ -1,4 +1,4 @@
-import type { RoleRecord } from './types';
+import type { RoleRecord } from './types.ts';
 
 export abstract class InstituteRoleRepository {
   abstract list(): Promise<RoleRecord[]>;

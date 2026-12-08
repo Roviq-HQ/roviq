@@ -1,10 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, pgTable, smallint, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { institutes } from '../tenant/institutes';
-import { applicationDocuments } from './application-documents';
+import {
+  sameTenantForeignKey,
+  sameTenantOrNoneForeignKey,
+  tenantColumns,
+} from '../common/columns.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { applicationDocuments } from './application-documents.ts';
 
 /** Pages of an admission application document, in order. */
 export const applicationDocumentFiles = pgTable(

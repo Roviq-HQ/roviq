@@ -4,9 +4,9 @@ import { Reflector } from '@nestjs/core';
 import { type AppAbility, BusinessException, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { AbilityFactory } from '../ability.factory';
-import { AbilityGuard } from '../ability.guard';
-import { CheckAbility } from '../check-ability.decorator';
+import type { AbilityFactory } from '../ability.factory.ts';
+import { AbilityGuard } from '../ability.guard.ts';
+import { CheckAbility } from '../check-ability.decorator.ts';
 
 class FixtureResolver {
   @CheckAbility({ action: 'create', subject: 'Attendance' })

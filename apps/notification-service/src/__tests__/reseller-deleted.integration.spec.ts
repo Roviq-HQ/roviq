@@ -27,13 +27,13 @@ import {
 import { and, eq, inArray } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ChannelSender } from '../delivery/channel-sender';
-import { ResellerListener } from '../listeners/reseller.listener';
-import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository';
-import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository';
-import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
-import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service';
-import { RecipientResolver } from '../services/recipient-resolver.service';
+import { ChannelSender } from '../delivery/channel-sender.ts';
+import { ResellerListener } from '../listeners/reseller.listener.ts';
+import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository.ts';
+import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository.ts';
+import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
+import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service.ts';
+import { RecipientResolver } from '../services/recipient-resolver.service.ts';
 
 const CTX = 'test:reseller-deleted';
 

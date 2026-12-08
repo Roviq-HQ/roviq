@@ -5,8 +5,8 @@ import { GqlExecutionContext } from '@nestjs/graphql';
 import { JwtService } from '@nestjs/jwt';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import type { GraphQLResolveInfo } from 'graphql';
-import { ALLOW_WHEN_PASSWORD_CHANGE_REQUIRED } from '../decorators/allow-when-password-change-required.decorator';
-import { readRequestTokenClaims } from './request-token-claims';
+import { ALLOW_WHEN_PASSWORD_CHANGE_REQUIRED } from '../decorators/allow-when-password-change-required.decorator.ts';
+import { readRequestTokenClaims } from './request-token-claims.ts';
 
 /**
  * First-login enforcement (ROV-96). A caller whose access token carries

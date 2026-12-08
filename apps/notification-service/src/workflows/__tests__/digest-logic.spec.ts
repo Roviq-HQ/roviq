@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DigestBuffer, runDigestLoop } from '../digest-logic';
+import { DigestBuffer, runDigestLoop } from '../digest-logic.ts';
 
 const CLOSE = '2026-04-10T12:30:00.000Z';
 const LATER = '2026-04-11T12:30:00.000Z';

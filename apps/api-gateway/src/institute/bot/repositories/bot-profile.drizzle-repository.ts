@@ -22,8 +22,8 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, eq, isNull } from 'drizzle-orm';
-import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle';
-import { BotProfileRepository } from './bot-profile.repository';
+import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle.ts';
+import { BotProfileRepository } from './bot-profile.repository.ts';
 import type {
   BotProfileRecord,
   CreateBotMembershipData,
@@ -31,7 +31,7 @@ import type {
   CreateBotUserData,
   InstituteRoleRecord,
   UpdateBotProfileData,
-} from './types';
+} from './types.ts';
 
 const liveColumns = {
   id: botProfilesLive.id,

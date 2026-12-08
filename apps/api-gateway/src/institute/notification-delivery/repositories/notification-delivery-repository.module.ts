@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { NotificationDeliveryDrizzleRepository } from './notification-delivery.drizzle-repository';
-import { NotificationDeliveryRepository } from './notification-delivery.repository';
+import { NotificationDeliveryDrizzleRepository } from './notification-delivery.drizzle-repository.ts';
+import { NotificationDeliveryRepository } from './notification-delivery.repository.ts';
 
 @Module({
   providers: [

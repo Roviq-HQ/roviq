@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
-import { applyTrustProxy } from '../trust-proxy';
+import { applyTrustProxy } from '../trust-proxy.ts';
 
 const configOf = (values: Record<string, string>) => new ConfigService(values);
 

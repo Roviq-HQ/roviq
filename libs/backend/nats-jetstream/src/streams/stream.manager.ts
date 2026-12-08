@@ -6,8 +6,8 @@ import {
 } from '@nats-io/jetstream';
 import { type NatsConnection, nanos } from '@nats-io/nats-core';
 import { Logger } from '@nestjs/common';
-import type { StreamConfig } from '../interfaces/jetstream.options';
-import { assertDriftRecreateAllowed } from './drift-gate';
+import type { StreamConfig } from '../interfaces/jetstream.options.ts';
+import { assertDriftRecreateAllowed } from './drift-gate.ts';
 
 const logger = new Logger('JetStreamStreamManager');
 

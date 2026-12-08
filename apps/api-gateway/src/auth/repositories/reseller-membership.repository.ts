@@ -1,4 +1,4 @@
-import type { ResellerMembershipWithResellerAndRole } from './types';
+import type { ResellerMembershipWithResellerAndRole } from './types.ts';
 
 export abstract class ResellerMembershipRepository {
   abstract findByUserId(userId: string): Promise<ResellerMembershipWithResellerAndRole[]>;

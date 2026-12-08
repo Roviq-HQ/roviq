@@ -1,8 +1,8 @@
 import { ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { type OpenObserveClient, OpenObserveUnavailableError } from '../../openobserve.client';
-import { ObservabilityService } from '../observability.service';
+import { type OpenObserveClient, OpenObserveUnavailableError } from '../../openobserve.client.ts';
+import { ObservabilityService } from '../observability.service.ts';
 
 function setup(overrides: Partial<OpenObserveClient> = {}) {
   const client = createMock<OpenObserveClient>({

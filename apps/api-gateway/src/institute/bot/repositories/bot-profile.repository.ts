@@ -5,7 +5,7 @@ import type {
   CreateBotUserData,
   InstituteRoleRecord,
   UpdateBotProfileData,
-} from './types';
+} from './types.ts';
 
 export abstract class BotProfileRepository {
   abstract findById(id: string): Promise<BotProfileRecord | null>;

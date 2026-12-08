@@ -1,6 +1,6 @@
-export { CryptoService } from './crypto/crypto.service';
-export { PaymentGatewayFactory } from './factory/payment-gateway.factory';
-export { PaymentsModule } from './payments.module';
+export { CryptoService } from './crypto/crypto.service.ts';
+export { PaymentGatewayFactory } from './factory/payment-gateway.factory.ts';
+export { PaymentsModule } from './payments.module.ts';
 export type {
   CreateOrderInput,
   CreateOrderResult,
@@ -18,5 +18,5 @@ export type {
   VerifiedPayment,
   VerifyPaymentInput,
   WebhookEvent,
-} from './ports/payment-gateway.port';
-export { PaymentGatewayError } from './ports/payment-gateway.port';
+} from './ports/payment-gateway.port.ts';
+export { PaymentGatewayError } from './ports/payment-gateway.port.ts';

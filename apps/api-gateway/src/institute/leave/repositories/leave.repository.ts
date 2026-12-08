@@ -6,7 +6,7 @@ import type {
   LeaveRecord,
   LeaveWriteResult,
   UpdateLeaveData,
-} from './types';
+} from './types.ts';
 
 export abstract class LeaveRepository {
   /** The leave, when the ability's read rules cover it. */

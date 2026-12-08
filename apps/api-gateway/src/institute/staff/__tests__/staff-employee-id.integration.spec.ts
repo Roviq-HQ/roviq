@@ -22,7 +22,7 @@ import {
 } from '@roviq/testing/integration';
 import { count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 const ORIGIN = 'test:staff-employee-id';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

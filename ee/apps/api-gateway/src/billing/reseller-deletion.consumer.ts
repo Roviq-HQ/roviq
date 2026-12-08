@@ -3,7 +3,7 @@ import { EventPattern, Payload } from '@nestjs/microservices';
 import { ResellerStatus } from '@roviq/common-types';
 import { EVENT_PATTERNS, eventPayloadSchemas, gatewayConsumer } from '@roviq/nats-jetstream';
 import { TemporalClientService } from '@roviq/temporal';
-import { BILLING_TASK_QUEUE } from './workflows/billing.constants';
+import { BILLING_TASK_QUEUE } from './workflows/billing.constants.ts';
 
 const SUBJECT = EVENT_PATTERNS.RESELLER.status_changed;
 

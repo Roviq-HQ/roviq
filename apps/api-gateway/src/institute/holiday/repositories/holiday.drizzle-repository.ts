@@ -11,14 +11,14 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
-import { HolidayRepository } from './holiday.repository';
+import { HolidayRepository } from './holiday.repository.ts';
 import type {
   CreateHolidayData,
   HolidayListQuery,
   HolidayOnDateQuery,
   HolidayRecord,
   UpdateHolidayData,
-} from './types';
+} from './types.ts';
 
 // Read projection — `holidays_live` view excludes soft-deleted rows.
 const liveColumns = {

@@ -26,9 +26,9 @@ import {
   type InstituteContext,
 } from '@roviq/common-types';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { AttendanceService } from '../attendance.service';
-import type { AttendanceRepository } from '../repositories/attendance.repository';
-import type { AttendanceEntryRecord, AttendanceSessionRecord } from '../repositories/types';
+import { AttendanceService } from '../attendance.service.ts';
+import type { AttendanceRepository } from '../repositories/attendance.repository.ts';
+import type { AttendanceEntryRecord, AttendanceSessionRecord } from '../repositories/types.ts';
 
 const TENANT_ID = '00000000-0000-7000-a000-000000000001';
 const SECTION_ID = '00000000-0000-7000-a000-000000000002';

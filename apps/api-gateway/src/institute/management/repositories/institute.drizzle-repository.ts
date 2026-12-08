@@ -33,15 +33,15 @@ import {
   type SQL,
   sql,
 } from 'drizzle-orm';
-import type Redis from 'ioredis';
-import { recordInstituteAccess } from '../../../auth/institute-access-cache';
+import type { Redis } from 'ioredis';
+import { recordInstituteAccess } from '../../../auth/institute-access-cache.ts';
 import {
   cursorTimestamp,
   decodeCreatedAtCursor,
   withCreatedAtCursor,
-} from '../../../common/pagination/relay-pagination.model';
-import { InstituteRepository } from './institute.repository';
-import { instituteColumns, instituteLiveColumns } from './institute-columns';
+} from '../../../common/pagination/relay-pagination.model.ts';
+import { InstituteRepository } from './institute.repository.ts';
+import { instituteColumns, instituteLiveColumns } from './institute-columns.ts';
 import type {
   CreateInstituteData,
   DeletedInstituteRecord,
@@ -51,7 +51,7 @@ import type {
   InstituteStatistics,
   ResellerInstituteSearchParams,
   UpdateInstituteOwnershipData,
-} from './types';
+} from './types.ts';
 
 // ── Helper functions to reduce cognitive complexity of search() ──
 

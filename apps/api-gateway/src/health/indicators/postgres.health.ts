@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
 import { DRIZZLE_DB, type DrizzleDB } from '@roviq/database';
 import { sql } from 'drizzle-orm';
-import { logProbeFailure, type ProbeResult, runProbe } from './probe';
+import { logProbeFailure, type ProbeResult, runProbe } from './probe.ts';
 
 @Injectable()
 export class PostgresHealthIndicator {

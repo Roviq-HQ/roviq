@@ -1,12 +1,12 @@
 import type { AbilityRule } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
-import { roles, SYSTEM_USER_ID } from '../..';
-import type { DrizzleDB } from '../../providers';
+import { roles, SYSTEM_USER_ID } from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
 import {
   RESELLER_SYSTEM_ROLE_ABILITIES,
   refreshResellerSystemRoleAbilities,
-} from '../../reseller-system-roles';
-import { SEED_IDS } from '../ids';
+} from '../../reseller-system-roles.ts';
+import { SEED_IDS } from '../ids.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 

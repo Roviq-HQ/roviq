@@ -3,18 +3,18 @@ import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { assertInstituteWithReseller, CurrentUser, InstituteScope } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { billingError } from '../billing.errors';
-import { BillingFilterInput } from '../dto/billing-filter.input';
-import { SubmitUpiProofInput } from '../dto/submit-upi-proof.input';
-import { VerifyPaymentGqlInput } from '../dto/verify-payment.input';
-import { InitiatePaymentResult } from '../models/initiate-payment-result.model';
-import { InvoiceModel } from '../models/invoice.model';
-import { PaymentModel } from '../models/payment.model';
-import { SubscriptionModel } from '../models/subscription.model';
-import { InvoiceService } from '../reseller/invoice.service';
-import { InvoicePdfService } from '../reseller/invoice-pdf.service';
-import { PaymentService } from '../reseller/payment.service';
-import { SubscriptionService } from '../reseller/subscription.service';
+import { billingError } from '../billing.errors.ts';
+import { BillingFilterInput } from '../dto/billing-filter.input.ts';
+import { SubmitUpiProofInput } from '../dto/submit-upi-proof.input.ts';
+import { VerifyPaymentGqlInput } from '../dto/verify-payment.input.ts';
+import { InitiatePaymentResult } from '../models/initiate-payment-result.model.ts';
+import { InvoiceModel } from '../models/invoice.model.ts';
+import { PaymentModel } from '../models/payment.model.ts';
+import { SubscriptionModel } from '../models/subscription.model.ts';
+import { InvoiceService } from '../reseller/invoice.service.ts';
+import { InvoicePdfService } from '../reseller/invoice-pdf.service.ts';
+import { PaymentService } from '../reseller/payment.service.ts';
+import { SubscriptionService } from '../reseller/subscription.service.ts';
 
 /**
  * Institute-scoped billing resolver.

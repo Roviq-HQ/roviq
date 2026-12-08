@@ -8,12 +8,12 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { getRequestContext } from '@roviq/request-context';
-import { FileService } from '../../files/file.service';
-import type { CreateStaffQualificationInput } from './dto/create-staff-qualification.input';
-import type { UpdateStaffQualificationInput } from './dto/update-staff-qualification.input';
-import { StaffQualificationRepository } from './repositories/staff-qualification.repository';
-import type { StaffQualificationPatch } from './repositories/staff-qualification.types';
-import { qualificationNotFound } from './staff-qualification.errors';
+import { FileService } from '../../files/file.service.ts';
+import type { CreateStaffQualificationInput } from './dto/create-staff-qualification.input.ts';
+import type { UpdateStaffQualificationInput } from './dto/update-staff-qualification.input.ts';
+import { StaffQualificationRepository } from './repositories/staff-qualification.repository.ts';
+import type { StaffQualificationPatch } from './repositories/staff-qualification.types.ts';
+import { qualificationNotFound } from './staff-qualification.errors.ts';
 
 const CERTIFICATE_PURPOSE = 'STAFF_CERTIFICATE';
 

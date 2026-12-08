@@ -20,23 +20,23 @@ import {
 } from '@nestjs/microservices';
 import { AuthScope } from '@roviq/common-types';
 import { type RequestContext, requestContext } from '@roviq/request-context';
-import { RESILIENT_NATS_OPTIONS } from '../connection-options';
-import { JetStreamContext, type JetStreamMeta } from '../context/jetstream.context';
-import { publishToDlq } from '../dlq/dlq.handler';
+import { RESILIENT_NATS_OPTIONS } from '../connection-options.ts';
+import { JetStreamContext, type JetStreamMeta } from '../context/jetstream.context.ts';
+import { publishToDlq } from '../dlq/dlq.handler.ts';
 import type {
   ConsumerExtras,
   JetStreamServerOptions,
   ResolvedConsumerConfig,
-} from '../interfaces/jetstream.options';
-import { natsServerOptions } from '../nats-url';
-import { assertDriftRecreateAllowed } from '../streams/drift-gate';
-import { DEFAULT_DLQ_STREAM } from '../streams/stream.config';
-import { ensureStreams } from '../streams/stream.manager';
-import { deadLetterErrorText } from './error-text';
-import { DeserializationError, HandlerTimeoutError } from './errors';
-import { assertConsistentExtras, type ChainHandler, runHandlerChain } from './handler-chain';
-import { resolveConsumerConfig } from './resolve-consumer-config';
-import { Semaphore } from './semaphore';
+} from '../interfaces/jetstream.options.ts';
+import { natsServerOptions } from '../nats-url.ts';
+import { assertDriftRecreateAllowed } from '../streams/drift-gate.ts';
+import { DEFAULT_DLQ_STREAM } from '../streams/stream.config.ts';
+import { ensureStreams } from '../streams/stream.manager.ts';
+import { deadLetterErrorText } from './error-text.ts';
+import { DeserializationError, HandlerTimeoutError } from './errors.ts';
+import { assertConsistentExtras, type ChainHandler, runHandlerChain } from './handler-chain.ts';
+import { resolveConsumerConfig } from './resolve-consumer-config.ts';
+import { Semaphore } from './semaphore.ts';
 
 /**
  * NestJS microservice event packet: client serializers wrap the outgoing

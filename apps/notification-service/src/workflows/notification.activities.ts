@@ -1,19 +1,19 @@
 import { ApplicationFailure, Context } from '@temporalio/activity';
-import type { ChannelSender } from '../delivery/channel-sender';
-import { smsDraftForRegular } from '../delivery/sms/sms-templates';
+import type { ChannelSender } from '../delivery/channel-sender.ts';
+import { smsDraftForRegular } from '../delivery/sms/sms-templates.ts';
 import {
   whatsappDigestTemplateFor,
   whatsappTemplateFor,
-} from '../delivery/whatsapp/whatsapp-templates';
-import type { NotificationWriteRepository } from '../repositories/notification-write.repository';
-import type { RecipientReadRepository } from '../repositories/recipient-read.repository';
-import { composeDigest, composeOutside } from '../types/compose';
-import { REGULAR_TYPES } from '../types/registry';
+} from '../delivery/whatsapp/whatsapp-templates.ts';
+import type { NotificationWriteRepository } from '../repositories/notification-write.repository.ts';
+import type { RecipientReadRepository } from '../repositories/recipient-read.repository.ts';
+import { composeDigest, composeOutside } from '../types/compose.ts';
+import { REGULAR_TYPES } from '../types/registry.ts';
 import type {
   NotificationActivities,
   RecordSkipInput,
   SendChannelInput,
-} from './notification-workflow.types';
+} from './notification-workflow.types.ts';
 
 export interface NotificationActivityDeps {
   sender: ChannelSender;

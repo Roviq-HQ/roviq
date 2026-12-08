@@ -1,6 +1,6 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { metrics, type ObservableResult } from '@opentelemetry/api';
-import { DlqRepository, type DlqStreamCount } from './repositories/dlq.repository';
+import { DlqRepository, type DlqStreamCount } from './repositories/dlq.repository.ts';
 
 /** The span `nats_dlq_messages_recent` counts over. */
 export const DLQ_RECENT_WINDOW_MS = 5 * 60_000;

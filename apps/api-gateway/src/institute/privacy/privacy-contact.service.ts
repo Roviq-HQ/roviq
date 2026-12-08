@@ -7,8 +7,8 @@ import {
   grievanceTextProblem,
   type InstituteContext,
 } from '@roviq/common-types';
-import type { UpdatePrivacyContactInput } from './dto/privacy-contact.input';
-import { PrivacyContactRepository } from './repositories/privacy-contact.repository';
+import type { UpdatePrivacyContactInput } from './dto/privacy-contact.input.ts';
+import { PrivacyContactRepository } from './repositories/privacy-contact.repository.ts';
 
 @Injectable()
 export class PrivacyContactService {

@@ -11,7 +11,7 @@ import type {
   InstituteContact as DbInstituteContact,
 } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import GraphQLJSON from 'graphql-type-json';
+import { GraphQLJSON } from 'graphql-type-json';
 
 // ── Contact sub-types ──
 

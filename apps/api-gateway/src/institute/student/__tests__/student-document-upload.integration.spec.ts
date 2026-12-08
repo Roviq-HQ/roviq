@@ -48,14 +48,14 @@ import {
 import { eq, inArray, or } from 'drizzle-orm';
 import { of } from 'rxjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { EICAR_TEST_STRING, EicarFileScanner } from '../../../files/scan/eicar-file-scanner';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { EICAR_TEST_STRING, EicarFileScanner } from '../../../files/scan/eicar-file-scanner.ts';
 import {
   FileScanner,
   ScannerUnavailableError,
   type ScanResult,
-} from '../../../files/scan/file-scanner';
+} from '../../../files/scan/file-scanner.ts';
 
 const ORIGIN = 'test:student-document-upload';
 const PDF = Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n');
@@ -287,7 +287,7 @@ describe('uploadStudentDocument (integration)', () => {
   const request = foreignIdRequests({
     httpServer: () => app.httpServer,
     foreignIds: () => foreign,
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const upload = (type: UserDocumentType, pageIds: string[], token: string) =>

@@ -1,5 +1,5 @@
-import type { SubscriptionStatus } from '../enums/billing';
-import { defineStateMachine } from '../state-machine';
+import type { SubscriptionStatus } from '../enums/billing.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 // Transitions derived from observed behaviour in
 // `ee/apps/api-gateway/src/billing/billing.service.ts` (manual cancel/pause/

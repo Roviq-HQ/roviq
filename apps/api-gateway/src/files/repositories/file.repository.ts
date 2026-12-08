@@ -7,7 +7,7 @@ import type {
   FileRecord,
   ProcessedImageData,
   StorageUsageRecord,
-} from './types';
+} from './types.ts';
 
 /**
  * Access to `files` as the caller: an institute or a reseller. Owner and actor come from the

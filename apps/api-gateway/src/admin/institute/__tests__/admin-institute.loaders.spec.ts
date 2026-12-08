@@ -12,7 +12,7 @@
  */
 import { getTableName } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AdminInstituteLoaders } from '../admin-institute.loaders';
+import { AdminInstituteLoaders } from '../admin-institute.loaders.ts';
 
 // ── withAdmin / Drizzle mock ──────────────────────────────────────────────────
 

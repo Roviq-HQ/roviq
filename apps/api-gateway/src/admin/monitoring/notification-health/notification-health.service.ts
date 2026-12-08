@@ -4,8 +4,8 @@ import {
   type NotificationChannel,
   type PlatformContext,
 } from '@roviq/common-types';
-import type { NotificationHealthModel } from './models/notification-health.model';
-import { NotificationHealthRepository } from './repositories/notification-health.repository';
+import type { NotificationHealthModel } from './models/notification-health.model.ts';
+import { NotificationHealthRepository } from './repositories/notification-health.repository.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

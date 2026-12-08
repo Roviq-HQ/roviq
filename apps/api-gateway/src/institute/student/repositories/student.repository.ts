@@ -1,8 +1,8 @@
 import type { AcademicStatus, AppAbility, UserDocumentType } from '@roviq/common-types';
-import type { DeleteProfileResult } from '../../../auth/membership-lifecycle';
-import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
-import type { AdmitStudentData, AdmitStudentResult } from './admit-student';
-import type { AdmitWithGuardianResult } from './admit-with-guardian';
+import type { DeleteProfileResult } from '../../../auth/membership-lifecycle.ts';
+import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile.ts';
+import type { AdmitStudentData, AdmitStudentResult } from './admit-student.ts';
+import type { AdmitWithGuardianResult } from './admit-with-guardian.ts';
 import type {
   AdmissionClassData,
   AdmissionClassResult,
@@ -14,7 +14,7 @@ import type {
   RestoreStudentResult,
   StudentStatusRecord,
   UserDocumentRecord,
-} from './types';
+} from './types.ts';
 
 export abstract class StudentRepository {
   /** Reads the year, class and section under the institute and checks they belong together. */

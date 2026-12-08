@@ -11,10 +11,10 @@ import {
 } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, jsonb, pgTable, time, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { tenantColumns } from '../common/columns';
-import { attendanceType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from './institutes';
+import { tenantColumns } from '../common/columns.ts';
+import { attendanceType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from './institutes.ts';
 
 // ── JSONB type definitions ─────────────────────────────
 

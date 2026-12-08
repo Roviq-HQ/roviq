@@ -1,6 +1,6 @@
-import type { AdapterErrorCode } from '../adapters/adapter-errors';
-import { ChannelAdapterError } from '../adapters/channel-adapter';
-import type { TemplateSend } from './whatsapp-template';
+import type { AdapterErrorCode } from '../adapters/adapter-errors.ts';
+import { ChannelAdapterError } from '../adapters/channel-adapter.ts';
+import type { TemplateSend } from './whatsapp-template.ts';
 
 export const WHATSAPP_CLOUD_PROVIDER = 'whatsapp_cloud';
 

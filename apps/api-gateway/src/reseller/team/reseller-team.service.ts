@@ -7,20 +7,20 @@ import {
   type ResellerTier,
 } from '@roviq/common-types';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { IdentityService } from '../../auth/identity.service';
+import type { Redis } from 'ioredis';
+import { IdentityService } from '../../auth/identity.service.ts';
 import {
   RESELLER_MEMBER_BLOCKED,
   requireResellerMemberRole,
-} from '../../auth/reseller-access-cache';
-import { decodeCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
-import type { ResellerInviteTeamMemberInput } from './dto/reseller-invite-team-member.input';
-import type { ResellerTeamFilterInput } from './dto/reseller-team-filter.input';
+} from '../../auth/reseller-access-cache.ts';
+import { decodeCursor, encodeCursor } from '../../common/pagination/relay-pagination.model.ts';
+import type { ResellerInviteTeamMemberInput } from './dto/reseller-invite-team-member.input.ts';
+import type { ResellerTeamFilterInput } from './dto/reseller-team-filter.input.ts';
 import {
   ResellerTeamRepository,
   type TeamMemberRecord,
   type TeamRoleRecord,
-} from './repositories/reseller-team.repository';
+} from './repositories/reseller-team.repository.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

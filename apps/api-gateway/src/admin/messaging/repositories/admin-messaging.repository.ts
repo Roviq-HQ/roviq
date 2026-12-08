@@ -8,7 +8,7 @@ import type {
   SmsUsageRecord,
   UpdateMessagingSenderData,
   WhatsAppUsageRecord,
-} from './types';
+} from './types.ts';
 
 export abstract class AdminMessagingRepository {
   /** Every live sender, the platform's first. */

@@ -19,15 +19,15 @@ import { type DrizzleDB, mkInstituteCtx, studentProfilesLive, withTenant } from 
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { eq } from 'drizzle-orm';
 import Papa from 'papaparse';
-import type { IdentityService } from '../../../auth/identity.service';
-import { admitStudent, findStudentRoleId } from '../repositories/admit-student';
-import { capacityOverrideReason, emitSectionCapacityWarning } from '../section-norms';
+import type { IdentityService } from '../../../auth/identity.service.ts';
+import { admitStudent, findStudentRoleId } from '../repositories/admit-student.ts';
+import { capacityOverrideReason, emitSectionCapacityWarning } from '../section-norms.ts';
 import type {
   BulkStudentImportActivities,
   ImportFileStore,
   RowError,
   ValidatedRow,
-} from './bulk-student-import.types';
+} from './bulk-student-import.types.ts';
 
 const logger = new Logger('BulkStudentImportActivities');
 

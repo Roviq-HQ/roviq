@@ -1,6 +1,6 @@
 import type { InstituteReadAccess } from '@roviq/casl';
 import type { ErasureRows, InstituteContext } from '@roviq/common-types';
-import type { ErasurePolicyRecord, ErasurePolicySaveResult } from './types';
+import type { ErasurePolicyRecord, ErasurePolicySaveResult } from './types.ts';
 
 export abstract class ErasurePolicyRepository {
   /** Null: not set up. */

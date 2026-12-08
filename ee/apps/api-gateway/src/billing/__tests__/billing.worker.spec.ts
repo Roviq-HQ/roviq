@@ -6,8 +6,8 @@ import { createMock } from '@roviq/testing';
 import { NativeConnection } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import type { SubscriptionLapseService } from '../lapse/subscription-lapse.service';
-import { BillingWorkerService } from '../workflows/billing.worker';
+import type { SubscriptionLapseService } from '../lapse/subscription-lapse.service.ts';
+import { BillingWorkerService } from '../workflows/billing.worker.ts';
 
 describe('BillingWorkerService', () => {
   let warn: MockInstance<Logger['warn']>;

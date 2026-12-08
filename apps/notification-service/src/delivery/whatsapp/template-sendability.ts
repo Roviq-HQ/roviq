@@ -1,5 +1,5 @@
 import type { MessageTemplateCategory } from '@roviq/common-types';
-import { MessagingTemplateRepository } from '../../repositories/messaging-template.repository';
+import { MessagingTemplateRepository } from '../../repositories/messaging-template.repository.ts';
 
 /** How long one process trusts a template's state before reading it again. */
 export const SENDABILITY_TTL_MS = 30_000;

@@ -2,8 +2,8 @@ import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/com
 import { Reflector } from '@nestjs/core';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { type AppAbility, BusinessException, ErrorCode } from '@roviq/common-types';
-import { AbilityFactory } from './ability.factory';
-import { type AbilityCheck, CheckAbility } from './check-ability.decorator';
+import { AbilityFactory } from './ability.factory.ts';
+import { type AbilityCheck, CheckAbility } from './check-ability.decorator.ts';
 
 @Injectable()
 export class AbilityGuard implements CanActivate {

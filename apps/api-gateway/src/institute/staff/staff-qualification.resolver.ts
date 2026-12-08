@@ -2,13 +2,13 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { FileLoaders } from '../../files/file.loaders';
-import { FileRefModel } from '../../files/models/file-ref.model';
-import type { FileRecord } from '../../files/repositories/types';
-import { CreateStaffQualificationInput } from './dto/create-staff-qualification.input';
-import { UpdateStaffQualificationInput } from './dto/update-staff-qualification.input';
-import { StaffQualificationModel } from './models/staff-qualification.model';
-import { StaffQualificationService } from './staff-qualification.service';
+import { FileLoaders } from '../../files/file.loaders.ts';
+import { FileRefModel } from '../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../files/repositories/types.ts';
+import { CreateStaffQualificationInput } from './dto/create-staff-qualification.input.ts';
+import { UpdateStaffQualificationInput } from './dto/update-staff-qualification.input.ts';
+import { StaffQualificationModel } from './models/staff-qualification.model.ts';
+import { StaffQualificationService } from './staff-qualification.service.ts';
 
 /**
  * GraphQL resolver exposing structured staff qualifications. All operations

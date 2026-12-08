@@ -1,9 +1,9 @@
 import { createMock } from '@roviq/testing';
 import { describe, expect, it } from 'vitest';
-import type { SmsHttp } from '../../sms/sms-http';
-import type { WhatsAppCloud } from '../../whatsapp/whatsapp-cloud';
-import { buildChannelAdapters, type ProviderSettings } from '../channel-adapters';
-import type { DeviceTokenRetirer } from '../fcm.adapter';
+import type { SmsHttp } from '../../sms/sms-http.ts';
+import type { WhatsAppCloud } from '../../whatsapp/whatsapp-cloud.ts';
+import { buildChannelAdapters, type ProviderSettings } from '../channel-adapters.ts';
+import type { DeviceTokenRetirer } from '../fcm.adapter.ts';
 
 function build(settings: ProviderSettings) {
   return buildChannelAdapters(

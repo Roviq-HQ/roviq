@@ -12,7 +12,7 @@ import pino, {
   type Logger,
   type LoggerOptions,
 } from 'pino';
-import { serializeRequest, serializeResponse } from './redaction';
+import { serializeRequest, serializeResponse } from './redaction.ts';
 
 export const LOG_FIELDS: ReadonlySet<string> = new Set([
   // Set by pino and the OpenTelemetry log bridge.

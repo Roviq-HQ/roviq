@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@roviq/database';
-import { AdminNotificationHealthResolver } from './admin-notification-health.resolver';
-import { NotificationHealthService } from './notification-health.service';
-import { NotificationHealthDrizzleRepository } from './repositories/notification-health.drizzle-repository';
-import { NotificationHealthRepository } from './repositories/notification-health.repository';
+import { AdminNotificationHealthResolver } from './admin-notification-health.resolver.ts';
+import { NotificationHealthService } from './notification-health.service.ts';
+import { NotificationHealthDrizzleRepository } from './repositories/notification-health.drizzle-repository.ts';
+import { NotificationHealthRepository } from './repositories/notification-health.repository.ts';
 
 @Module({
   imports: [DatabaseModule],

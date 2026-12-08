@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NOTIFICATION_SKIP_REASON_VALUES } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
-import { ADAPTER_ERROR_KINDS } from '../adapter-errors';
+import { ADAPTER_ERROR_KINDS } from '../adapter-errors.ts';
 
 const LOCALES = ['en', 'hi'] as const;
 const FALLBACK = 'other';
@@ -10,7 +10,7 @@ const FALLBACK = 'other';
 /** The institute delivery log shows `reasons.<skip reason or error code>`, else `reasons.other`. */
 function reasonKeys(locale: (typeof LOCALES)[number]): string[] {
   const file = resolve(
-    __dirname,
+    import.meta.dirname,
     `../../../../../web/messages/${locale}/notificationDelivery.json`,
   );
   const messages: { reasons?: Record<string, string> } = JSON.parse(readFileSync(file, 'utf8'));

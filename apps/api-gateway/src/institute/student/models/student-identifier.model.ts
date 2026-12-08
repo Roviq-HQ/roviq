@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
 import { DateOnlyScalar, DateTimeScalar } from '@roviq/nestjs-graphql';
-import { UserIdentifierType } from '../../../user-profile/user-profile-enums';
+import { UserIdentifierType } from '../../../user-profile/user-profile-enums.ts';
 
 @ObjectType({ description: 'An identity number the institute recorded for a student' })
 export class StudentIdentifierModel {

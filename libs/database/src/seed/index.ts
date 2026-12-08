@@ -1,8 +1,8 @@
 // libs/database/src/seed/index.ts
 
-export { seedDemo } from './demo';
-export { seedE2e } from './e2e';
-export { seedEssential } from './essential';
+export { seedDemo } from './demo/index.ts';
+export { seedE2e } from './e2e/index.ts';
+export { seedEssential } from './essential/index.ts';
 export {
   SEED_ADMISSION_NUMBER_CONFIG,
   SEED_ADMISSIONS,
@@ -11,5 +11,5 @@ export {
   SEED_PERSON_NAMES,
   SEED_SLUGS,
   type SeedAdmission,
-} from './fixtures';
-export { SEED_IDS } from './ids';
+} from './fixtures.ts';
+export { SEED_IDS } from './ids.ts';

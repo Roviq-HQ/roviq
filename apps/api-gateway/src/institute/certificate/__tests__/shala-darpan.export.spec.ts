@@ -5,8 +5,8 @@ import {
   SHALA_DARPAN_STAFF_HEADERS,
   SHALA_DARPAN_STUDENT_HEADERS,
   type ShalaDarpanData,
-} from '../exports/shala-darpan.export';
-import type { StaffYearRow } from '../exports/staff-for-year';
+} from '../exports/shala-darpan.export.ts';
+import type { StaffYearRow } from '../exports/staff-for-year.ts';
 
 type StudentRow = ShalaDarpanData['students'][number];
 

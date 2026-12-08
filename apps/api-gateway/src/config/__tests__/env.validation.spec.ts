@@ -5,7 +5,7 @@ import {
   DEV_IDENTITY_ENCRYPTION_KEY,
   DEV_MESSAGING_ENCRYPTION_KEY,
   validate,
-} from '../env.validation';
+} from '../env.validation.ts';
 
 const BASE = {
   DATABASE_URL: 'postgresql://roviq_pooler@localhost/roviq',

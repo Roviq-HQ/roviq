@@ -9,8 +9,8 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { asInstitute, asReseller, become, expectRefused, inRolledBackTx } from './role-helpers';
-import { TEST_POOLER_URL } from './test-helpers';
+import { asInstitute, asReseller, become, expectRefused, inRolledBackTx } from './role-helpers.ts';
+import { TEST_POOLER_URL } from './test-helpers.ts';
 
 const SYSTEM = '00000000-0000-0000-0000-000000000000';
 // Neither role holds the write privilege, so the refusal comes before any row rule.

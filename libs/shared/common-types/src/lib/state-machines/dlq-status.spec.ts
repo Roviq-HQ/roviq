@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DLQ_STATE_MACHINE } from './dlq-status';
+import { DLQ_STATE_MACHINE } from './dlq-status.ts';
 
 describe('DLQ_STATE_MACHINE', () => {
   it('allows pending → replayed', () => {

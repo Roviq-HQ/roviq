@@ -1,4 +1,4 @@
-import type { AbilitiesRecord } from './types';
+import type { AbilitiesRecord } from './types.ts';
 
 export abstract class RoleRepository {
   /** Any role, read as the platform role: sign-in, and reseller and platform callers. */

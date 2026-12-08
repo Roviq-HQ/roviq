@@ -2,9 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthScope } from '@roviq/common-types';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { AuthEventService } from './auth-event.service';
-import { REDIS_KEYS } from './redis-keys';
+import type { Redis } from 'ioredis';
+import { AuthEventService } from './auth-event.service.ts';
+import { REDIS_KEYS } from './redis-keys.ts';
 
 const DEFAULT_MAX_ATTEMPTS = 5;
 const DEFAULT_LOCKOUT_SECONDS = 30 * 60; // 30 minutes

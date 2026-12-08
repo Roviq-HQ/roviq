@@ -1,5 +1,5 @@
-import { BusinessException } from './business-exception';
-import { ErrorCode } from './error-codes';
+import { BusinessException } from './business-exception.ts';
+import { ErrorCode } from './error-codes.ts';
 
 export type TransitionMap<S extends string> = Readonly<Record<S, readonly S[]>>;
 

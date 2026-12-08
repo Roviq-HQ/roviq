@@ -10,8 +10,8 @@ import {
   type NotificationFlow,
   type SendStep,
   step,
-} from '../flow';
-import { REGULAR_TYPES } from '../registry';
+} from '../flow.ts';
+import { REGULAR_TYPES } from '../registry.ts';
 
 describe('registered flows', () => {
   it.each(Object.values(REGULAR_TYPES).map((type) => [type.key, type.flow] as const))(

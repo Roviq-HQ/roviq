@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { type AppAbility, BusinessException, ErrorCode } from '@roviq/common-types';
 import PDFDocument from 'pdfkit';
-import type { ReportCardPayload } from './report-card-generation.service';
-import { ExaminationRepository } from './repositories/examination.repository';
-import type { ReportCardInstanceRecord } from './repositories/types';
+import type { ReportCardPayload } from './report-card-generation.service.ts';
+import { ExaminationRepository } from './repositories/examination.repository.ts';
+import type { ReportCardInstanceRecord } from './repositories/types.ts';
 
 const PAGE = { width: 595, height: 842, margin: 40 } as const; // A4 portrait
 const COL = { subject: 200, exams: 200, pct: 75, grade: 60 } as const;

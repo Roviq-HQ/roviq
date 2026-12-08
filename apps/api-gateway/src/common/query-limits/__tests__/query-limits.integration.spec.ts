@@ -9,8 +9,8 @@ import {
 } from '@roviq/testing/integration';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { DEFAULT_QUERY_LIMITS } from '../query-limits';
+import { AppModule } from '../../../app/app.module.ts';
+import { DEFAULT_QUERY_LIMITS } from '../query-limits.ts';
 
 describe('GraphQL operation size limits (integration)', () => {
   let result: IntegrationAppResult;

@@ -12,7 +12,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { UserStatusEnum } from '../models/admin-user.model';
+import { UserStatusEnum } from '../models/admin-user.model.ts';
 
 @InputType({ description: 'Filters for the adminListUsers query' })
 export class AdminListUsersFilterInput {

@@ -6,7 +6,7 @@ import type {
   UserIdentifierType,
 } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
-import type { FileRecord } from '../../../files/repositories/types';
+import type { FileRecord } from '../../../files/repositories/types.ts';
 
 export type AdminUserStatus = 'ACTIVE' | 'SUSPENDED' | 'LOCKED';
 

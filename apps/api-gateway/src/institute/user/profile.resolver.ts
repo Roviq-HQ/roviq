@@ -2,9 +2,9 @@ import { UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser, GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
-import { UpdateMyProfileInput } from './dto/update-my-profile.input';
-import { MyGuardianProfile, MyProfileUnion, UserProfileData } from './models/profile.model';
-import { ProfileService } from './profile.service';
+import { UpdateMyProfileInput } from './dto/update-my-profile.input.ts';
+import { MyGuardianProfile, MyProfileUnion, UserProfileData } from './models/profile.model.ts';
+import { ProfileService } from './profile.service.ts';
 
 /**
  * Self-service profile resolver — every authenticated institute user can

@@ -5,7 +5,7 @@
  * 2. Expire trials past their end date
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { BillingActivities } from './billing.activities';
+import type { BillingActivities } from './billing.activities.ts';
 
 const { processTrialExpiry } = proxyActivities<BillingActivities>({
   startToCloseTimeout: '5 minutes',

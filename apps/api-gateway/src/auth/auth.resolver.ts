@@ -3,14 +3,14 @@ import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { NoAudit } from '@roviq/audit';
 import { assertTenantContext, CurrentUser, GqlAuthGuard } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
-import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
-import { AuthService } from './auth.service';
-import { AllowWhenPasswordChangeRequired } from './decorators/allow-when-password-change-required.decorator';
-import { AuthPayload, InstituteLoginResult, SessionInfo, UserType } from './dto/auth-payload';
-import { ChangePasswordArgs } from './dto/change-password.args';
-import { FormHelpMode } from './dto/form-help-mode.enum';
-import { UpdateLocaleInput } from './dto/update-locale.input';
-import { extractMeta, type GqlContext } from './gql-context';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator.ts';
+import { AuthService } from './auth.service.ts';
+import { AllowWhenPasswordChangeRequired } from './decorators/allow-when-password-change-required.decorator.ts';
+import { AuthPayload, InstituteLoginResult, SessionInfo, UserType } from './dto/auth-payload.ts';
+import { ChangePasswordArgs } from './dto/change-password.args.ts';
+import { FormHelpMode } from './dto/form-help-mode.enum.ts';
+import { UpdateLocaleInput } from './dto/update-locale.input.ts';
+import { extractMeta, type GqlContext } from './gql-context.ts';
 
 @Resolver()
 export class AuthResolver {

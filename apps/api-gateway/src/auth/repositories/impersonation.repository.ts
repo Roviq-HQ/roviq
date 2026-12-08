@@ -10,7 +10,7 @@ import type {
   ImpersonationTargetMembership,
   NewImpersonationSession,
   RankedRole,
-} from './types';
+} from './types.ts';
 
 /**
  * Queries behind ImpersonationService. A reseller's institute is read as the reseller; the

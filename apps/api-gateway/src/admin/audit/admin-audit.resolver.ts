@@ -2,10 +2,10 @@ import { UseGuards } from '@nestjs/common';
 import { Args, Int, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { AuditService } from '../../audit/audit.service';
-import { AuditLogFilterInput } from '../../audit/dto/audit-log-filter.input';
-import { AuditLogConnection } from '../../audit/models/audit-log-connection.model';
-import { AuthEventModel } from '../../audit/models/auth-event.model';
+import { AuditService } from '../../audit/audit.service.ts';
+import { AuditLogFilterInput } from '../../audit/dto/audit-log-filter.input.ts';
+import { AuditLogConnection } from '../../audit/models/audit-log-connection.model.ts';
+import { AuthEventModel } from '../../audit/models/auth-event.model.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver()

@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { DataRetentionResolver } from './data-retention.resolver';
-import { DataRetentionService } from './data-retention.service';
-import { GrievanceResolver } from './grievance.resolver';
-import { GrievanceService } from './grievance.service';
-import { PrivacyContactResolver } from './privacy-contact.resolver';
-import { PrivacyContactService } from './privacy-contact.service';
-import { PrivacyRepositoryModule } from './repositories/privacy-repository.module';
+import { DataRetentionResolver } from './data-retention.resolver.ts';
+import { DataRetentionService } from './data-retention.service.ts';
+import { GrievanceResolver } from './grievance.resolver.ts';
+import { GrievanceService } from './grievance.service.ts';
+import { PrivacyContactResolver } from './privacy-contact.resolver.ts';
+import { PrivacyContactService } from './privacy-contact.service.ts';
+import { PrivacyRepositoryModule } from './repositories/privacy-repository.module.ts';
 
 @Module({
   imports: [PrivacyRepositoryModule],

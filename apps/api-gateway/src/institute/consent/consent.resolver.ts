@@ -3,12 +3,12 @@ import { Args, Context, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser, GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility, CurrentAbility } from '@roviq/casl';
 import type { AppAbility, AuthUser } from '@roviq/common-types';
-import { extractMeta, type GqlContext } from '../../auth/gql-context';
-import { ConsentService } from './consent.service';
-import { GrantConsentInput } from './dto/grant-consent.input';
-import { WithdrawConsentInput } from './dto/withdraw-consent.input';
-import { ConsentRecordModel } from './models/consent-record.model';
-import { ConsentStatus } from './models/consent-status.model';
+import { extractMeta, type GqlContext } from '../../auth/gql-context.ts';
+import { ConsentService } from './consent.service.ts';
+import { GrantConsentInput } from './dto/grant-consent.input.ts';
+import { WithdrawConsentInput } from './dto/withdraw-consent.input.ts';
+import { ConsentRecordModel } from './models/consent-record.model.ts';
+import { ConsentStatus } from './models/consent-status.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

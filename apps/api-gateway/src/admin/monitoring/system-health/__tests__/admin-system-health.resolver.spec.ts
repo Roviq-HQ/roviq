@@ -4,8 +4,8 @@ import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminSystemHealthResolver } from '../admin-system-health.resolver';
-import type { SystemHealthService } from '../system-health.service';
+import { AdminSystemHealthResolver } from '../admin-system-health.resolver.ts';
+import type { SystemHealthService } from '../system-health.service.ts';
 
 const reflector = new Reflector();
 

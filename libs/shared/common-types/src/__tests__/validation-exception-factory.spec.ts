@@ -1,7 +1,7 @@
 import type { ValidationError } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../lib/business-exception';
-import { validationExceptionFactory } from '../lib/validation-exception-factory';
+import { BusinessException } from '../lib/business-exception.ts';
+import { validationExceptionFactory } from '../lib/validation-exception-factory.ts';
 
 describe('validationExceptionFactory', () => {
   it('should build a VALIDATION_FAILED exception from the validator messages', () => {

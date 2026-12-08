@@ -42,8 +42,8 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { GroupInvalidationHandler } from '../group-invalidation.handler';
+import { AppModule } from '../../../app/app.module.ts';
+import { GroupInvalidationHandler } from '../group-invalidation.handler.ts';
 
 const ORIGIN = 'test:group-invalidation';
 const audit = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

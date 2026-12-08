@@ -32,15 +32,19 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { dateToWords } from '../date-words';
-import { publishedResult } from '../exam-result';
-import { type ClassSubjects, classSubjects, subjectsTaken } from '../repositories/class-subjects';
+import { dateToWords } from '../date-words.ts';
+import { publishedResult } from '../exam-result.ts';
+import {
+  type ClassSubjects,
+  classSubjects,
+  subjectsTaken,
+} from '../repositories/class-subjects.ts';
 import {
   attendanceDays,
   lastPublishedExam,
   type PublishedExam,
-} from '../repositories/student-academic-record';
-import type { CbseTcData, TCIssuanceActivities } from './tc-issuance.types';
+} from '../repositories/student-academic-record.ts';
+import type { CbseTcData, TCIssuanceActivities } from './tc-issuance.types.ts';
 
 const logger = new Logger('TCIssuanceActivities');
 

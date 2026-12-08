@@ -4,7 +4,7 @@ import {
   type ErasureReportItem,
   type ErasureRowKey,
 } from '@roviq/common-types';
-import type { ErasureTally } from './erasers';
+import type { ErasureTally } from './erasers.ts';
 
 export const EMPTY_REPORT: ErasureReport = { items: [], filesRemoved: 0, filesKept: 0 };
 

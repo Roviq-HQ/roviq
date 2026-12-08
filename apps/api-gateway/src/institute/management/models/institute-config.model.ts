@@ -1,7 +1,7 @@
 import { Field, Float, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { AttendanceType, TcClearanceDepartment } from '@roviq/common-types';
 import { DateOnlyScalar } from '@roviq/nestjs-graphql';
-import GraphQLJSON from 'graphql-type-json';
+import { GraphQLJSON } from 'graphql-type-json';
 
 registerEnumType(AttendanceType, { name: 'AttendanceType' });
 

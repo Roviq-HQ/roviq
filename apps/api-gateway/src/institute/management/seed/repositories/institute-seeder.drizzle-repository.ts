@@ -13,9 +13,9 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { SubjectTemplate } from '../board-templates';
-import { InstituteSeederRepository } from './institute-seeder.repository';
-import type { StandardSeed } from './types';
+import type { SubjectTemplate } from '../board-templates.ts';
+import { InstituteSeederRepository } from './institute-seeder.repository.ts';
+import type { StandardSeed } from './types.ts';
 
 @Injectable()
 export class InstituteSeederDrizzleRepository extends InstituteSeederRepository {

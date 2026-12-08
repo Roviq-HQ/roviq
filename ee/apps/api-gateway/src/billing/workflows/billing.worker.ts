@@ -4,12 +4,12 @@ import type { DrizzleDB } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
 import { Client, Connection } from '@temporalio/client';
-import { SubscriptionLapseService } from '../lapse/subscription-lapse.service';
-import { createBillingActivities } from './billing.activities';
-import { BILLING_TASK_QUEUE } from './billing.constants';
-import { ensureBillingSchedules } from './billing.schedules';
-import { billingWorkflowsPath } from './billing.workflows-path';
-import { createSubscriptionLapseActivities } from './subscription-lapse.activities';
+import { SubscriptionLapseService } from '../lapse/subscription-lapse.service.ts';
+import { createBillingActivities } from './billing.activities.ts';
+import { BILLING_TASK_QUEUE } from './billing.constants.ts';
+import { ensureBillingSchedules } from './billing.schedules.ts';
+import { billingWorkflowsPath } from './billing.workflows-path.ts';
+import { createSubscriptionLapseActivities } from './subscription-lapse.activities.ts';
 
 /**
  * Runs the billing automation workflows (ROV-124) in this gateway when BILLING_WORKER_ENABLED is

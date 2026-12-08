@@ -1,4 +1,4 @@
-import type { ProviderReceipt, ReceiptResult } from './types';
+import type { ProviderReceipt, ReceiptResult } from './types.ts';
 
 export abstract class DeliveryReceiptRepository {
   /**

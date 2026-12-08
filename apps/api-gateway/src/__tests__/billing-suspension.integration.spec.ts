@@ -44,9 +44,9 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../app/app.module';
-import { InstituteService } from '../institute/management/institute.service';
+import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../app/app.module.ts';
+import { InstituteService } from '../institute/management/institute.service.ts';
 
 const ORIGIN = 'test:billing-suspension';
 const DAY = 86_400_000;

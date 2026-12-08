@@ -2,8 +2,8 @@ import type { JetStreamContext } from '@roviq/nats-jetstream';
 import type { AuthSecurityEvent } from '@roviq/notifications';
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotificationDispatcher } from '../../services/notification-dispatcher.service';
-import { AuthListener, authAudience, displayIp } from '../auth.listener';
+import { NotificationDispatcher } from '../../services/notification-dispatcher.service.ts';
+import { AuthListener, authAudience, displayIp } from '../auth.listener.ts';
 
 const TENANT = '019a0000-0000-7000-8000-000000000001';
 const RESELLER = '019a0000-0000-7000-8000-000000000003';

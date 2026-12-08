@@ -40,9 +40,9 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { StaffRepository } from '../repositories/staff.repository';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { StaffRepository } from '../repositories/staff.repository.ts';
 
 const ORIGIN = 'test:staff-role';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -112,7 +112,7 @@ describe('the role of a staff member (ROV-341)', () => {
   const request = foreignIdRequests({
     httpServer: () => app.httpServer,
     foreignIds: () => [b, personOfB],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

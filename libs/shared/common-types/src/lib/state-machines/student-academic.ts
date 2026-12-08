@@ -1,5 +1,5 @@
-import type { AcademicStatus } from '../enums/user-profile';
-import { defineStateMachine } from '../state-machine';
+import type { AcademicStatus } from '../enums/user-profile.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 export const STUDENT_ACADEMIC_STATE_MACHINE = defineStateMachine<AcademicStatus>(
   'StudentAcademic',

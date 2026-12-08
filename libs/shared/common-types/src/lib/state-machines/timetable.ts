@@ -1,5 +1,5 @@
-import type { TimetableStatus } from '../enums/timetable';
-import { defineStateMachine } from '../state-machine';
+import type { TimetableStatus } from '../enums/timetable.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 /**
  * DRAFT → ACTIVE (publish) / ARCHIVED (discard).

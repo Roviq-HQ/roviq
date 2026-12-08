@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { AdminMessagingDrizzleRepository } from './admin-messaging.drizzle-repository';
-import { AdminMessagingRepository } from './admin-messaging.repository';
+import { AdminMessagingDrizzleRepository } from './admin-messaging.drizzle-repository.ts';
+import { AdminMessagingRepository } from './admin-messaging.repository.ts';
 
 @Module({
   providers: [{ provide: AdminMessagingRepository, useClass: AdminMessagingDrizzleRepository }],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { webhookChanges } from '../webhook-changes';
-import { parseMessageBatches } from '../webhook-payload';
+import { webhookChanges } from '../webhook-changes.ts';
+import { parseMessageBatches } from '../webhook-payload.ts';
 
 const NUMBER_ID = 'fake-number-id-1';
 const PROFILE_NAME = 'Sunita Guardian';

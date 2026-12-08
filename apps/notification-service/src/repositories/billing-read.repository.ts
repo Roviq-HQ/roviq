@@ -1,4 +1,4 @@
-import type { Recipient, SubscriptionDetails, UserIdRecord } from './types';
+import type { Recipient, SubscriptionDetails, UserIdRecord } from './types.ts';
 
 export abstract class BillingReadRepository {
   abstract findSubscriptionDetails(subscriptionId: string): Promise<SubscriptionDetails | null>;

@@ -52,9 +52,9 @@ import {
 import { WorkflowExecutionAlreadyStartedError } from '@temporalio/client';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { createStudentAdmissionActivities } from '../workflows/student-admission.activities';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { createStudentAdmissionActivities } from '../workflows/student-admission.activities.ts';
 
 const temporal = vi.hoisted(() => ({ start: vi.fn() }));
 

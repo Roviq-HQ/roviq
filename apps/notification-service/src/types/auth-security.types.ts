@@ -1,14 +1,14 @@
 import { MessageTemplateCategory, type NotificationTypeKey } from '@roviq/common-types';
-import { buttonPathOf } from '../delivery/whatsapp/template-variables';
+import { buttonPathOf } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
   OPEN_ROVIQ,
   renderTemplate,
   type WhatsAppTemplate,
-} from '../delivery/whatsapp/whatsapp-template';
-import type { TypeTemplates } from '../delivery/whatsapp/whatsapp-templates';
-import { defineFlow, type NotificationFlow, step } from './flow';
-import { type Locale, localized, type RegularNotificationType } from './notification-type';
+} from '../delivery/whatsapp/whatsapp-template.ts';
+import type { TypeTemplates } from '../delivery/whatsapp/whatsapp-templates.ts';
+import { defineFlow, type NotificationFlow, step } from './flow.ts';
+import { type Locale, localized, type RegularNotificationType } from './notification-type.ts';
 
 export interface AuthSecurityParams {
   ip: string | null;

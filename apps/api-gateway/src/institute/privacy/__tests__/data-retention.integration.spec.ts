@@ -38,9 +38,9 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
-import { RetentionErasureRepository } from '../../data-erasure/retention-erasure.repository';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { RetentionErasureRepository } from '../../data-erasure/retention-erasure.repository.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const LONG_AGO = new Date('2020-01-01T00:00:00.000Z');

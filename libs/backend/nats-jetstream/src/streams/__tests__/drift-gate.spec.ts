@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { assertDriftRecreateAllowed } from '../drift-gate';
+import { assertDriftRecreateAllowed } from '../drift-gate.ts';
 
 describe('assertDriftRecreateAllowed', () => {
   const ORIGINAL = process.env.NATS_STREAM_DRIFT_RECREATE;

@@ -1,7 +1,7 @@
-import { ACCOUNT_FIELDS } from './account-events';
-import { PREFERENCES_FIELD } from './marketing-preferences';
-import { TEMPLATE_FIELDS } from './template-events';
-import type { WebhookChange } from './webhook-changes';
+import { ACCOUNT_FIELDS } from './account-events.ts';
+import { PREFERENCES_FIELD } from './marketing-preferences.ts';
+import { TEMPLATE_FIELDS } from './template-events.ts';
+import type { WebhookChange } from './webhook-changes.ts';
 
 export const MESSAGES_FIELD = 'messages';
 

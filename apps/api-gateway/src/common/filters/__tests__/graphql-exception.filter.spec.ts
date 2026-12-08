@@ -4,7 +4,7 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { GraphQLError } from 'graphql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GraphqlExceptionFilter } from '../graphql-exception.filter';
+import { GraphqlExceptionFilter } from '../graphql-exception.filter.ts';
 
 const CORRELATION_ID = '0190a1b2-0000-7000-8000-000000000001';
 

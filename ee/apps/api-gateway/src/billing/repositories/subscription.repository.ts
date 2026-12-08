@@ -11,14 +11,14 @@ import {
 import { plans, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm';
-import { olderThanRow } from './older-than-row';
+import { olderThanRow } from './older-than-row.ts';
 import {
   lockAssignablePlan,
   mayChangePlan,
   PLAN_COLUMNS,
   PREVIOUS_PLANS,
   usedPlan,
-} from './plan-usage';
+} from './plan-usage.ts';
 
 type SubscriptionRow = typeof subscriptions.$inferSelect;
 type PlanRow = typeof plans.$inferSelect;

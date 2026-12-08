@@ -1,7 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { NotificationChannel } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
-import '../../../../common/notification-channel.enum';
+import '../../../../common/notification-channel.enum.ts';
 
 @ObjectType('NotificationChannelHealth', {
   description: 'Delivery attempts on one channel over the last 24 hours, from the delivery rows',

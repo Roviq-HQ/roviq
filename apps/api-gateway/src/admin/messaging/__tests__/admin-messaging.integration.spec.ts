@@ -20,7 +20,7 @@ import {
   type TestInstitute,
   type TestReseller,
 } from '@roviq/testing/integration';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import pg from 'pg';
 import {
   afterAll,
@@ -33,9 +33,9 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
-import { WhatsAppAccountCheck } from '../whatsapp-account-check';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { WhatsAppAccountCheck } from '../whatsapp-account-check.ts';
 
 /** The provider account every sender here belongs to; the provider check is a stand-in. */
 const SPEC_ACCOUNT = '900000000000335';

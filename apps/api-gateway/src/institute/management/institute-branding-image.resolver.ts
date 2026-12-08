@@ -1,8 +1,8 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
-import { FileLoaders } from '../../files/file.loaders';
-import { FileRefModel } from '../../files/models/file-ref.model';
-import type { FileRecord } from '../../files/repositories/types';
-import { InstituteBrandingModel } from './models/institute-branding.model';
+import { FileLoaders } from '../../files/file.loaders.ts';
+import { FileRefModel } from '../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../files/repositories/types.ts';
+import { InstituteBrandingModel } from './models/institute-branding.model.ts';
 
 /** Branding images, loaded as the caller's own database role. Their links are public. */
 @Resolver(() => InstituteBrandingModel)

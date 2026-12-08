@@ -1,9 +1,9 @@
 import { Args, Context, Mutation, Resolver } from '@nestjs/graphql';
 import { NoAudit } from '@roviq/audit';
-import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
-import { ImpersonationAuthPayload } from './dto/impersonation.dto';
-import { extractMeta, type GqlContext } from './gql-context';
-import { ImpersonationService } from './impersonation.service';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator.ts';
+import { ImpersonationAuthPayload } from './dto/impersonation.dto.ts';
+import { extractMeta, type GqlContext } from './gql-context.ts';
+import { ImpersonationService } from './impersonation.service.ts';
 
 /**
  * Unauthenticated exchange endpoint — the impersonator has already obtained a one-time code

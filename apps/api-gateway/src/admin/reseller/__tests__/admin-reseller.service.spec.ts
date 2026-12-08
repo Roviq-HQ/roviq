@@ -22,19 +22,19 @@ import {
 } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthEventService } from '../../../auth/auth-event.service';
-import { IdentityService } from '../../../auth/identity.service';
-import { AdminResellerService } from '../admin-reseller.service';
-import { AdminResellerRepository } from '../repositories/admin-reseller.repository';
+import { AuthEventService } from '../../../auth/auth-event.service.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { AdminResellerService } from '../admin-reseller.service.ts';
+import { AdminResellerRepository } from '../repositories/admin-reseller.repository.ts';
 import type {
   MemberRoleMove,
   ResellerMemberRole,
   ResellerPatch,
   ResellerRecord,
   ResellerSystemRoleIds,
-} from '../repositories/types';
+} from '../repositories/types.ts';
 
 const SYSTEM_RESELLER_ID = '00000000-0000-7000-a000-000000000011';
 const NORMAL_RESELLER_ID = '11111111-1111-4111-a111-111111111111';

@@ -12,8 +12,8 @@ import {
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
 import { IsBoolean, IsDate, IsIn, IsOptional, IsUUID } from 'class-validator';
-import '../../../common/notification-channel.enum';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import '../../../common/notification-channel.enum.ts';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 registerEnumType(NotificationModule, {
   name: 'NotificationModule',

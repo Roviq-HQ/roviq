@@ -1,6 +1,6 @@
 import { academicYearsLive, type DrizzleDB, sectionsLive, standardsLive } from '@roviq/database';
 import { and, eq } from 'drizzle-orm';
-import type { ClassLookupFailure } from './types';
+import type { ClassLookupFailure } from './types.ts';
 
 export type YearClassLookup =
   | { kind: 'year_not_found' }

@@ -5,7 +5,7 @@ import {
   limitExceeded,
   measureOperation,
   queryLimitsRule,
-} from '../query-limits';
+} from '../query-limits.ts';
 
 function sizeOf(source: string) {
   const document = parse(source);

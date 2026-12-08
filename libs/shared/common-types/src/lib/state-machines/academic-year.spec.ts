@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { ACADEMIC_YEAR_STATUS_VALUES, type AcademicYearStatus } from '../enums/institute';
-import { ErrorCode } from '../error-codes';
-import { ACADEMIC_YEAR_STATE_MACHINE } from './academic-year';
+import { BusinessException } from '../business-exception.ts';
+import { ACADEMIC_YEAR_STATUS_VALUES, type AcademicYearStatus } from '../enums/institute.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { ACADEMIC_YEAR_STATE_MACHINE } from './academic-year.ts';
 
 describe('ACADEMIC_YEAR_STATE_MACHINE', () => {
   it('declares an entry for every AcademicYearStatus value', () => {

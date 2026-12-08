@@ -1,8 +1,8 @@
 import { ApplicationFailure } from '@temporalio/activity';
-import { ChannelAdapterError } from '../delivery/adapters/channel-adapter';
-import { TemplatePortalUrlError } from '../delivery/whatsapp/template-submission';
-import { type TemplateSync, TemplateSyncPausedError } from '../delivery/whatsapp/template-sync';
-import type { TemplateSyncInput, TemplateSyncOutcome } from './notification-workflow.types';
+import { ChannelAdapterError } from '../delivery/adapters/channel-adapter.ts';
+import { TemplatePortalUrlError } from '../delivery/whatsapp/template-submission.ts';
+import { type TemplateSync, TemplateSyncPausedError } from '../delivery/whatsapp/template-sync.ts';
+import type { TemplateSyncInput, TemplateSyncOutcome } from './notification-workflow.types.ts';
 
 /**
  * The template sync as a Temporal activity. Errors keep a stable type so the workflow's retry

@@ -3,10 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import type { DrizzleDB } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
-import { InstituteSetupService } from '../management/seed/institute-setup.service';
-import { createInstituteSetupActivities } from './institute-setup.activities';
-import { INSTITUTE_SETUP_TASK_QUEUE } from './institute-setup.types';
-import { instituteSetupWorkflowsPath } from './institute-setup.workflows-path';
+import { InstituteSetupService } from '../management/seed/institute-setup.service.ts';
+import { createInstituteSetupActivities } from './institute-setup.activities.ts';
+import { INSTITUTE_SETUP_TASK_QUEUE } from './institute-setup.types.ts';
+import { instituteSetupWorkflowsPath } from './institute-setup.workflows-path.ts';
 
 /**
  * Runs InstituteSetupWorkflow (ROV-126, ROV-232) in this gateway when

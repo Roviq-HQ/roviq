@@ -1,7 +1,7 @@
-export { FakeStorageClient } from './fake-storage-client';
-export { S3_CHECKSUM_OPTIONS } from './s3-checksum-options';
-export { S3StorageClient } from './s3-storage-client';
-export { StorageModule } from './storage.module';
+export { FakeStorageClient } from './fake-storage-client.ts';
+export { S3_CHECKSUM_OPTIONS } from './s3-checksum-options.ts';
+export { S3StorageClient } from './s3-storage-client.ts';
+export { StorageModule } from './storage.module.ts';
 export {
   contentDisposition,
   type PresignedPut,
@@ -11,4 +11,4 @@ export {
   type StorageBucket,
   StorageClient,
   type StoredObjectInfo,
-} from './storage-client';
+} from './storage-client.ts';

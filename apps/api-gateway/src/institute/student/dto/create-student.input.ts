@@ -22,8 +22,8 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { CreateGuardianInput } from '../../guardian/dto/create-guardian.input';
-import { OVERRIDE_REASON_DESCRIPTION } from './enroll-student.input';
+import { CreateGuardianInput } from '../../guardian/dto/create-guardian.input.ts';
+import { OVERRIDE_REASON_DESCRIPTION } from './enroll-student.input.ts';
 
 @InputType({ description: 'A new guardian, saved together with the student.' })
 export class NewStudentGuardianInput extends PickType(CreateGuardianInput, [

@@ -2,10 +2,10 @@ import { createMongoAbility } from '@casl/ability';
 import { Inject, Injectable } from '@nestjs/common';
 import type { AbilityRule, AppAbility } from '@roviq/common-types';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { MembershipAbilityRepository } from './repositories/membership-ability.repository';
-import { RoleRepository } from './repositories/role.repository';
-import { substituteUserVars, type UserContext } from './substitute-user-vars';
+import type { Redis } from 'ioredis';
+import { MembershipAbilityRepository } from './repositories/membership-ability.repository.ts';
+import { RoleRepository } from './repositories/role.repository.ts';
+import { substituteUserVars, type UserContext } from './substitute-user-vars.ts';
 
 const ROLE_CACHE_PREFIX = 'casl:role:';
 const ROLE_CACHE_TTL = 300; // 5 minutes

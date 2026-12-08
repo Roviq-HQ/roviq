@@ -1,9 +1,9 @@
 import type { NotificationChannel, NotificationSkipReason } from '@roviq/common-types';
-import type { DeferReason } from '../delivery/channel-gate';
-import type { Audience } from '../repositories/types';
-import type { RegularDigest, RegularMessage } from '../types/compose';
-import type { NotificationFlow } from '../types/flow';
-import type { RegularTypeKey } from '../types/registry';
+import type { DeferReason } from '../delivery/channel-gate.ts';
+import type { Audience } from '../repositories/types.ts';
+import type { RegularDigest, RegularMessage } from '../types/compose.ts';
+import type { NotificationFlow } from '../types/flow.ts';
+import type { RegularTypeKey } from '../types/registry.ts';
 
 export const NOTIFICATION_TASK_QUEUE = 'notifications';
 export const FLOW_WORKFLOW_TYPE = 'NotificationFlowWorkflow';

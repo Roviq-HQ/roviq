@@ -9,9 +9,9 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
-import { encodeCursor } from '../../../common/pagination/relay-pagination.model';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { encodeCursor } from '../../../common/pagination/relay-pagination.model.ts';
 
 const RESELLER_FIELDS = 'id name slug tier status version instituteCount teamSize';
 const CREATE = `mutation ($input: AdminCreateResellerInput!) {

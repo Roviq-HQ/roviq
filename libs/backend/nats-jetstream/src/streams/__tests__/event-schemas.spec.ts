@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
-import { flattenEventPatterns } from '../event-patterns';
-import { _DOMAIN_SCHEMA_MAPS, flatEventSchemas } from '../event-schemas';
+import { flattenEventPatterns } from '../event-patterns.ts';
+import { _DOMAIN_SCHEMA_MAPS, flatEventSchemas } from '../event-schemas.ts';
 
 /**
  * Test-local replacement for the previously-exported `getMissingSchemaPatterns`

@@ -12,15 +12,15 @@ import {
   studentProfiles,
   timetableEntries,
   users,
-} from '../../schema';
-import { seedDemo } from '../demo';
-import { SEED_CREDENTIALS } from '../fixtures';
-import { SEED_IDS } from '../ids';
+} from '../../schema/index.ts';
+import { seedDemo } from '../demo/index.ts';
+import { SEED_CREDENTIALS } from '../fixtures.ts';
+import { SEED_IDS } from '../ids.ts';
 import {
   expectSeededAdmissionsMatchSeries,
   makeSeedTestDb,
   SEED_HOOK_TIMEOUT_MS,
-} from './seed-test-helpers';
+} from './seed-test-helpers.ts';
 
 describe('seedDemo', () => {
   const { pool, db } = makeSeedTestDb();

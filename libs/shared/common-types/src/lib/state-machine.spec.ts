@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from './business-exception';
-import { ErrorCode } from './error-codes';
-import { defineStateMachine } from './state-machine';
+import { BusinessException } from './business-exception.ts';
+import { ErrorCode } from './error-codes.ts';
+import { defineStateMachine } from './state-machine.ts';
 
 type Status = 'OPEN' | 'CLOSED' | 'ARCHIVED';
 

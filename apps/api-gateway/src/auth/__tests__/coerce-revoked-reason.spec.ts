@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coerceRevokedReason } from '../repositories/refresh-token.drizzle-repository';
+import { coerceRevokedReason } from '../repositories/refresh-token.drizzle-repository.ts';
 
 describe('coerceRevokedReason', () => {
   it.each(['ROTATION', 'USER_INITIATED', 'PASSWORD_CHANGE', 'ADMIN_REVOKED'] as const)(

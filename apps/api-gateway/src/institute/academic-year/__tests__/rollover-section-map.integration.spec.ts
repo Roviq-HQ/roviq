@@ -45,9 +45,9 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { StudentEventHandler } from '../../student/student-event.handler';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { StudentEventHandler } from '../../student/student-event.handler.ts';
 
 const ORIGIN = 'test:rollover-section-map';
 
@@ -251,7 +251,7 @@ describe('Rollover section capacity and overrides (integration)', () => {
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, b],
     callerTokens: () => [tokenA, teacherToken],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const tokenFor = (inst: TestInstitute) =>

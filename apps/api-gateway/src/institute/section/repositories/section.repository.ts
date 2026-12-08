@@ -4,7 +4,7 @@ import type {
   SectionRecord,
   SectionWriteResult,
   UpdateSectionData,
-} from './types';
+} from './types.ts';
 
 export abstract class SectionRepository {
   abstract searchByName(query: string): Promise<SectionRecord[]>;

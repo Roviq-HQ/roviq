@@ -10,20 +10,20 @@ import { MessagingTokenCipher } from '@roviq/crypto';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { REDIS_CLIENT, senderResetKeys } from '@roviq/redis';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import type {
   RegisterMessagingSenderInput,
   UpdateMessagingSenderInput,
-} from './dto/messaging-sender.dto';
-import { AdminMessagingRepository } from './repositories/admin-messaging.repository';
+} from './dto/messaging-sender.dto.ts';
+import { AdminMessagingRepository } from './repositories/admin-messaging.repository.ts';
 import type {
   MessagingSenderRecord,
   MessagingTemplateRecord,
   SmsUsageRecord,
   UpdateMessagingSenderData,
   WhatsAppUsageRecord,
-} from './repositories/types';
-import { WhatsAppAccountCheck } from './whatsapp-account-check';
+} from './repositories/types.ts';
+import { WhatsAppAccountCheck } from './whatsapp-account-check.ts';
 
 @Injectable()
 export class AdminMessagingService {

@@ -1,5 +1,5 @@
 import type { DataRetention, GrievanceCategory, GrievanceStatus } from '@roviq/common-types';
-import type { PersonRecord } from './person-names';
+import type { PersonRecord } from './person-names.ts';
 
 export interface GrievanceRecord {
   id: string;

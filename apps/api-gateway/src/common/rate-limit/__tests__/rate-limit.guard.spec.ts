@@ -5,10 +5,10 @@ import { JwtService } from '@nestjs/jwt';
 import { ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { RATE_LIMIT_BUCKETS, type RateLimits, rateLimitsFrom } from '../rate-limit.buckets';
-import { RATE_LIMIT_KEY } from '../rate-limit.decorator';
-import { RateLimitGuard } from '../rate-limit.guard';
-import type { RateLimitStore } from '../rate-limit.store';
+import { RATE_LIMIT_BUCKETS, type RateLimits, rateLimitsFrom } from '../rate-limit.buckets.ts';
+import { RATE_LIMIT_KEY } from '../rate-limit.decorator.ts';
+import { RateLimitGuard } from '../rate-limit.guard.ts';
+import type { RateLimitStore } from '../rate-limit.store.ts';
 
 const SECRET = 'unit-test-secret';
 const configOf = (values: Record<string, string>) => new ConfigService(values);

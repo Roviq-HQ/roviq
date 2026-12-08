@@ -2,8 +2,8 @@ import { Field, ID, ObjectType } from '@nestjs/graphql';
 import { SubscriptionStatus } from '@roviq/ee-billing-types';
 import type { subscriptions } from '@roviq/ee-database';
 import { DateTimeScalar, Paginated } from '@roviq/nestjs-graphql';
-import { InstituteRef } from './institute-ref.model';
-import { SubscriptionPlanModel } from './subscription-plan.model';
+import { InstituteRef } from './institute-ref.model.ts';
+import { SubscriptionPlanModel } from './subscription-plan.model.ts';
 
 type SubscriptionRow = typeof subscriptions.$inferSelect;
 

@@ -16,11 +16,11 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, gt, isNull, or } from 'drizzle-orm';
-import { lockSectionForPlacement } from '../../student/repositories/section-strength';
-import type { SectionCapacityRecord } from '../../student/repositories/types';
-import { APPLICATION_COLUMNS, toApplicationModel, toEnquiryModel } from '../admission-records';
-import { nextEnquiryNumber } from '../enquiry-number.sequence';
-import { AdmissionRepository } from './admission.repository';
+import { lockSectionForPlacement } from '../../student/repositories/section-strength.ts';
+import type { SectionCapacityRecord } from '../../student/repositories/types.ts';
+import { APPLICATION_COLUMNS, toApplicationModel, toEnquiryModel } from '../admission-records.ts';
+import { nextEnquiryNumber } from '../enquiry-number.sequence.ts';
+import { AdmissionRepository } from './admission.repository.ts';
 import type {
   ApplicationOfferState,
   ApplicationRecord,
@@ -32,7 +32,7 @@ import type {
   EnquiryUpdateResult,
   NewApplicationData,
   NewEnquiryData,
-} from './types';
+} from './types.ts';
 
 const ORIGIN = 'service:admission';
 

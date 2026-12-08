@@ -23,7 +23,7 @@ import {
 import { eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BillingReadDrizzleRepository } from '../repositories/billing-read.drizzle-repository';
+import { BillingReadDrizzleRepository } from '../repositories/billing-read.drizzle-repository.ts';
 
 describe('recipients of billing notices (integration)', () => {
   let pool: pg.Pool;

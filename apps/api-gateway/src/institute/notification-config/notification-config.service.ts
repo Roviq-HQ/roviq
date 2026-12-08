@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { UpdateNotificationConfigInput } from './dto/update-notification-config.input';
-import { NotificationConfigRepository } from './repositories/notification-config.repository';
-import type { NotificationConfigRecord } from './repositories/types';
+import type { UpdateNotificationConfigInput } from './dto/update-notification-config.input.ts';
+import { NotificationConfigRepository } from './repositories/notification-config.repository.ts';
+import type { NotificationConfigRecord } from './repositories/types.ts';
 
 @Injectable()
 export class NotificationConfigService {

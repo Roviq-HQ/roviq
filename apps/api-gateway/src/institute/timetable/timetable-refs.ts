@@ -1,6 +1,6 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import type { TimetableRepository } from './repositories/timetable.repository';
-import type { TimetableRefs } from './repositories/types';
+import type { TimetableRepository } from './repositories/timetable.repository.ts';
+import type { TimetableRefs } from './repositories/types.ts';
 
 /**
  * Refuses a write that names a year, section, subject or teacher the caller's institute does

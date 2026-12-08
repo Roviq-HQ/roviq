@@ -9,12 +9,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
-import { groupStatus, groupType } from '../common/enums';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
-import { resellers } from '../reseller/resellers';
-import type { InstituteAddress, InstituteContact } from './institutes';
+import { users } from '../auth/users.ts';
+import { entityColumns } from '../common/columns.ts';
+import { groupStatus, groupType } from '../common/enums.ts';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
+import { resellers } from '../reseller/resellers.ts';
+import type { InstituteAddress, InstituteContact } from './institutes.ts';
 
 export const instituteGroups = pgTable(
   'institute_groups',

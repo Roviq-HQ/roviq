@@ -9,9 +9,9 @@ import {
   staffProfiles,
   userProfiles,
   users,
-} from '../..';
-import type { DrizzleDB } from '../../providers';
-import { seedTenantUserProfile } from '../tenant-user-profile';
+} from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { seedTenantUserProfile } from '../tenant-user-profile.ts';
 
 // Seeded people own their addresses: their email can identify them when a role is granted.
 const SEED_EMAIL_VERIFIED_AT = new Date('2026-01-01T00:00:00Z');

@@ -6,7 +6,7 @@ import type {
   memberships,
   users,
 } from '@roviq/database';
-import type { RefreshTokenRevokeReason } from './refresh-token.repository';
+import type { RefreshTokenRevokeReason } from './refresh-token.repository.ts';
 
 type UserStatus = (typeof users.$inferSelect)['status'];
 type MembershipStatus = (typeof memberships.$inferSelect)['status'];

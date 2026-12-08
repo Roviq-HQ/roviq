@@ -4,9 +4,9 @@ import { Test } from '@nestjs/testing';
 import type { EmbeddedWorkerStatus } from '@roviq/temporal';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it } from 'vitest';
-import { NotificationWorkerService } from '../../workflows/notification.worker';
-import { HealthController } from '../health.controller';
-import { NotificationWorkerHealthIndicator } from '../worker.health';
+import { NotificationWorkerService } from '../../workflows/notification.worker.ts';
+import { HealthController } from '../health.controller.ts';
+import { NotificationWorkerHealthIndicator } from '../worker.health.ts';
 
 // The real HealthCheckService turns a down indicator into the 503 body the container probe sees.
 async function controllerWith(workerStatus: EmbeddedWorkerStatus) {

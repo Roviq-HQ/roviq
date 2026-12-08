@@ -233,6 +233,9 @@ importers:
       helmet:
         specifier: ^8.3.0
         version: 8.3.0
+      import-in-the-middle:
+        specifier: ^3.7.1
+        version: 3.7.1
       ioredis:
         specifier: ^6.1.1
         version: 6.1.1

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { CreateInstituteGroupInput } from '../../institute/institute-group/dto/create-institute-group.input';
-import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
-import type { ResellerInstituteGroupFilterInput } from './dto/reseller-institute-group-filter.input';
+import type { CreateInstituteGroupInput } from '../../institute/institute-group/dto/create-institute-group.input.ts';
+import { InstituteGroupService } from '../../institute/institute-group/institute-group.service.ts';
+import type { ResellerInstituteGroupFilterInput } from './dto/reseller-institute-group-filter.input.ts';
 
 @Injectable()
 export class ResellerInstituteGroupService {

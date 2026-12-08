@@ -8,16 +8,16 @@ import { Connection } from '@temporalio/client';
 import { NativeConnection, type State, Worker } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { DataErasureWorkerService } from '../data-erasure.worker';
-import * as workflows from '../data-erasure.workflows';
-import { DATA_RETENTION_SCHEDULE_ID } from '../data-retention.schedule';
+import { DataErasureWorkerService } from '../data-erasure.worker.ts';
+import * as workflows from '../data-erasure.workflows.ts';
+import { DATA_RETENTION_SCHEDULE_ID } from '../data-retention.schedule.ts';
 
 const { ensureSchedule } = vi.hoisted(() => ({ ensureSchedule: vi.fn() }));
-vi.mock('../data-retention.schedule', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../data-retention.schedule')>()),
+vi.mock('../data-retention.schedule.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../data-retention.schedule.ts')>()),
   ensureDataRetentionSchedule: ensureSchedule,
 }));
-vi.mock('../data-erasure.workflows-path', () => ({
+vi.mock('../data-erasure.workflows-path.ts', () => ({
   dataErasureWorkflowsPath: () => '/workflows/data-erasure.workflows',
 }));
 

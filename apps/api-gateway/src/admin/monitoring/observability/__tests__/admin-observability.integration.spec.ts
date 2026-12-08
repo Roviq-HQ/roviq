@@ -20,9 +20,9 @@ import {
   type TestReseller,
 } from '@roviq/testing/integration';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../../app/app.module';
-import { OpenObserveClient } from '../../openobserve.client';
+import { SEED_IDS } from '../../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../../app/app.module.ts';
+import { OpenObserveClient } from '../../openobserve.client.ts';
 
 const QUERIES: Readonly<Record<string, string>> = {
   adminObservabilityLogs: 'query { adminObservabilityLogs(services: ["api-gateway"], limit: 5) }',

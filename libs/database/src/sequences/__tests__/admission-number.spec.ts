@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AdmissionNumberConfig } from '../../schema/tenant/institute-configs';
+import type { AdmissionNumberConfig } from '../../schema/tenant/institute-configs.ts';
 import {
   admissionSeriesName,
   formatSequenceValue,
@@ -8,7 +8,7 @@ import {
   resolveAdmissionPrefix,
   resolveAdmissionYear,
   sequenceLiteralPrefix,
-} from '../admission-number';
+} from '../admission-number.ts';
 
 const DEFAULT_CONFIG: AdmissionNumberConfig = {
   format: '{prefix}{year}/{value:04d}',

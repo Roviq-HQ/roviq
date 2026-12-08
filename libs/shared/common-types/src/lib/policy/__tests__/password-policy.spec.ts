@@ -4,7 +4,7 @@ import {
   meetsPasswordRule,
   NEW_PASSWORD_MIN_LENGTH,
   PASSWORD_RULE_IDS,
-} from '../password-policy';
+} from '../password-policy.ts';
 
 describe('failedPasswordRules', () => {
   it('should accept a password that meets every rule', () => {

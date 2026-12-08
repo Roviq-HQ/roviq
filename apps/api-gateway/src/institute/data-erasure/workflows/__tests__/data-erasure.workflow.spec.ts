@@ -28,7 +28,7 @@ vi.mock('@temporalio/workflow', async (importOriginal) => ({
   CancellationScope: { nonCancellable: (work: () => Promise<unknown>) => work() },
 }));
 
-const { eraseStudentData } = await import('../data-erasure.workflow');
+const { eraseStudentData } = await import('../data-erasure.workflow.ts');
 
 const INPUT = { tenantId: 't', requestId: 'r' };
 

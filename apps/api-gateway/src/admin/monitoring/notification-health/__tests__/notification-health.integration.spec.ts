@@ -23,9 +23,9 @@ import {
 import { eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../../app/app.module';
-import { NotificationHealthRepository } from '../repositories/notification-health.repository';
+import { SEED_IDS } from '../../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../../app/app.module.ts';
+import { NotificationHealthRepository } from '../repositories/notification-health.repository.ts';
 
 const CTX = 'test:notification-health';
 const SUPERUSER_URL =

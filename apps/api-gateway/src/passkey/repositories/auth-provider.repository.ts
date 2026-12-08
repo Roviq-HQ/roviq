@@ -1,5 +1,5 @@
 import type { SignedInUser } from '@roviq/common-types';
-import type { AuthProviderRecord, CreatePasskeyData } from './types';
+import type { AuthProviderRecord, CreatePasskeyData } from './types.ts';
 
 export abstract class AuthProviderRepository {
   /**

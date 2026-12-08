@@ -6,7 +6,7 @@
  */
 import { requestContext } from '@roviq/request-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PaymentService } from '../reseller/payment.service';
+import { PaymentService } from '../reseller/payment.service.ts';
 
 const TEST_CTX: import('@roviq/request-context').RequestContext = {
   userId: 'test-user-1',

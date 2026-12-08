@@ -84,6 +84,24 @@
       "includes": [
         "apps/api-gateway/**",
         "apps/notification-service/**",
+        "ee/apps/api-gateway/**",
+        "ee/libs/**",
+        "libs/backend/**",
+        "libs/database/**",
+        "libs/shared/**"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useImportExtensions": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/api-gateway/**",
+        "apps/notification-service/**",
         "libs/backend/**",
         "ee/apps/api-gateway/**",
         "ee/libs/backend/**"

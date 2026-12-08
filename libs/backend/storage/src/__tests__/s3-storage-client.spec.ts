@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { S3StorageClient } from '../s3-storage-client';
+import { S3StorageClient } from '../s3-storage-client.ts';
 
 const VALUES: Record<string, string> = {
   S3_REGION: 'us-east-1',

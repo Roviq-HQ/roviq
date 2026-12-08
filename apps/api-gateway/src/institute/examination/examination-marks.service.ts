@@ -11,9 +11,9 @@ import {
   type ComponentMark,
   ExaminationGradingService,
   type GradeBandInput,
-} from './examination-grading.service';
-import { assertExamRefs } from './examination-refs';
-import { ExaminationRepository } from './repositories/examination.repository';
+} from './examination-grading.service.ts';
+import { assertExamRefs } from './examination-refs.ts';
+import { ExaminationRepository } from './repositories/examination.repository.ts';
 import type {
   CoScholasticAssessmentRecord,
   ExamMarkRecord,
@@ -24,7 +24,7 @@ import type {
   UpsertCoScholasticAssessmentData,
   UpsertExamMarkData,
   UpsertTopicAssessmentData,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 /** One student's row in a marks sheet (existing mark merged onto the roster). */
 export interface MarksSheetRow {

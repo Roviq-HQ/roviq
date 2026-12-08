@@ -10,8 +10,8 @@ import { SEED_ADMISSIONS, SEED_IDS, seedE2e } from '@roviq/database/seed';
 import { createIntegrationApp, type IntegrationAppResult } from '@roviq/testing/integration';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { nextAdmissionNumber } from '../admission-number.sequence';
+import { AppModule } from '../../../app/app.module.ts';
+import { nextAdmissionNumber } from '../admission-number.sequence.ts';
 
 class Rollback extends Error {}
 

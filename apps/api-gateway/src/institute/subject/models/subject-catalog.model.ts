@@ -1,6 +1,6 @@
 import { Field, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { BoardType, CatalogSubjectStatus, SubjectType } from '@roviq/common-types';
-import { SubjectModel } from './subject.model';
+import { SubjectModel } from './subject.model.ts';
 
 registerEnumType(CatalogSubjectStatus, {
   name: 'CatalogSubjectStatus',

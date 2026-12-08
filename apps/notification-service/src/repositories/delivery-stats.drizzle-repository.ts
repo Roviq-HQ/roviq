@@ -8,7 +8,7 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, count, eq, gte } from 'drizzle-orm';
-import { DeliveryStatsRepository, type SkippedCount } from './delivery-stats.repository';
+import { DeliveryStatsRepository, type SkippedCount } from './delivery-stats.repository.ts';
 
 const ORIGIN = 'repository:delivery-stats';
 

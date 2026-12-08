@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { AdmissionApplicationStatus, EnquirySource, EnquiryStatus } from '@roviq/common-types';
 import { DateOnlyScalar, DateTimeScalar } from '@roviq/nestjs-graphql';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 registerEnumType(EnquiryStatus, { name: 'EnquiryStatus' });
 registerEnumType(EnquirySource, { name: 'EnquirySource' });

@@ -35,10 +35,10 @@ import {
 import { Connection } from '@temporalio/client';
 import { asc, eq, inArray, or } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { EicarFileScanner } from '../../../files/scan/eicar-file-scanner';
-import { FileScanner } from '../../../files/scan/file-scanner';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { EicarFileScanner } from '../../../files/scan/eicar-file-scanner.ts';
+import { FileScanner } from '../../../files/scan/file-scanner.ts';
 
 const ORIGIN = 'test:admission-foreign-id';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -201,7 +201,7 @@ describe('admission: another institute id (ROV-293)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, b, callerFileInB],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   const storage = new FakeStorageClient();
   let instA: TestInstitute;

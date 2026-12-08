@@ -12,11 +12,11 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { resellerStatus, resellerTier } from '../common/enums';
-import { roviqAdmin, roviqReseller } from '../common/rls-policies';
-import { files } from '../storage/files';
-import type { InstituteAddress, InstituteContact } from '../tenant/institutes';
+import { entityColumns } from '../common/columns.ts';
+import { resellerStatus, resellerTier } from '../common/enums.ts';
+import { roviqAdmin, roviqReseller } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import type { InstituteAddress, InstituteContact } from '../tenant/institutes.ts';
 
 /** Shape of `resellers.branding`. Every key is optional; an absent key means "use the default". */
 export interface ResellerBranding {

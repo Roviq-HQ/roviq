@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { GrievanceCategory, GrievanceStatus } from '@roviq/common-types';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 registerEnumType(GrievanceCategory, {
   name: 'GrievanceCategory',

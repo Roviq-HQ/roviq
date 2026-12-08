@@ -8,7 +8,7 @@ import {
 } from '@roviq/database';
 import { type AnyColumn, and, eq, exists, inArray, type SQL, sql } from 'drizzle-orm';
 import { alias, QueryBuilder } from 'drizzle-orm/pg-core';
-import { activeAcademicYearIds } from '../../student/student-read-predicate';
+import { activeAcademicYearIds } from '../../student/student-read-predicate.ts';
 
 const qb = new QueryBuilder();
 const scopeLeave = alias(leavesLive, 'leave_scope_leave');

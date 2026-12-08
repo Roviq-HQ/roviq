@@ -24,7 +24,7 @@ import {
   withUser,
 } from '@roviq/database';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { ProfileRepository } from './profile.repository';
+import { ProfileRepository } from './profile.repository.ts';
 import {
   type GuardianChildRecord,
   type GuardianProfileRow,
@@ -38,7 +38,7 @@ import {
   type TenantUserProfileRow,
   type UpdatedUserProfileRow,
   type UserProfileRow,
-} from './types';
+} from './types.ts';
 
 @Injectable()
 export class ProfileDrizzleRepository extends ProfileRepository {

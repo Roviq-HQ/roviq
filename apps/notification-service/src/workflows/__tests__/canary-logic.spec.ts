@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { runCanary } from '../canary-logic';
-import type { CanaryRequest } from '../notification-workflow.types';
+import { runCanary } from '../canary-logic.ts';
+import type { CanaryRequest } from '../notification-workflow.types.ts';
 
 const AT = '2026-11-24T10:15:00.000Z';
 

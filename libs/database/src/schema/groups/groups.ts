@@ -11,10 +11,10 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { domainGroupType, dynamicGroupStatus, groupMembershipType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { domainGroupType, dynamicGroupStatus, groupMembershipType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /**
  * Dynamic groups — the core entity for the Groups Engine.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCalendarDate } from '../date-range';
+import { isCalendarDate } from '../date-range.ts';
 
 describe('isCalendarDate', () => {
   it.each(['2030-01-01', '2028-02-29', '2030-12-31'])('should accept %s', (value) => {

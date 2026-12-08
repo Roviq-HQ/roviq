@@ -1,15 +1,15 @@
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { ProviderBreaker } from '../../delivery/rate/provider-breaker';
-import type { AccountEvent } from '../../delivery/whatsapp/account-events';
-import type { SenderUsageAlerts } from '../../delivery/whatsapp/sender-usage-alerts';
+import type { ProviderBreaker } from '../../delivery/rate/provider-breaker.ts';
+import type { AccountEvent } from '../../delivery/whatsapp/account-events.ts';
+import type { SenderUsageAlerts } from '../../delivery/whatsapp/sender-usage-alerts.ts';
 import type {
   AccountEventResult,
   AccountSenderState,
   MessagingAccountRepository,
-} from '../../repositories/messaging-account.repository';
-import type { NotificationMetrics } from '../../telemetry/notification-metrics';
-import { decideAccountEvent, MessagingAccountEvents } from '../messaging-account-events.service';
+} from '../../repositories/messaging-account.repository.ts';
+import type { NotificationMetrics } from '../../telemetry/notification-metrics.ts';
+import { decideAccountEvent, MessagingAccountEvents } from '../messaging-account-events.service.ts';
 
 const event = (over: Partial<AccountEvent> = {}): AccountEvent => ({
   providerAccountId: 'acct-1',

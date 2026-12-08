@@ -1,7 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
 import { EVENT_PATTERNS, eventPayloadSchemas } from '@roviq/nats-jetstream';
-import { TemplateSyncStarter } from '../services/template-sync-starter.service';
+import { TemplateSyncStarter } from '../services/template-sync-starter.service.ts';
 
 /** The gateway's request to sync a provider account's WhatsApp templates (ROV-333). */
 @Controller()

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { FileService } from '../../files/file.service';
-import type { AdminListUsersFilterInput } from './dto/admin-list-users-filter.input';
-import { AdminUserRepository } from './repositories/admin-user.repository';
+import { FileService } from '../../files/file.service.ts';
+import type { AdminListUsersFilterInput } from './dto/admin-list-users-filter.input.ts';
+import { AdminUserRepository } from './repositories/admin-user.repository.ts';
 
 const DEFAULT_PAGE_SIZE = 20;
 

@@ -1,7 +1,7 @@
 import { requestContext } from '@roviq/request-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InvoiceRepository } from '../repositories/invoice.repository';
-import { InvoiceService } from '../reseller/invoice.service';
+import type { InvoiceRepository } from '../repositories/invoice.repository.ts';
+import { InvoiceService } from '../reseller/invoice.service.ts';
 
 type CreateForPeriodResult = Awaited<ReturnType<InvoiceRepository['createForPeriod']>>;
 

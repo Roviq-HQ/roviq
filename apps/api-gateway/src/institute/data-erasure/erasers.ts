@@ -43,7 +43,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
-import { ERASED_APPLICATION, ERASED_ENQUIRY, enquiryHoldsPersonalData } from './retention-rows';
+import { ERASED_APPLICATION, ERASED_ENQUIRY, enquiryHoldsPersonalData } from './retention-rows.ts';
 
 /**
  * Whose data is erased. Read from the request's own student row under the institute's context;

@@ -5,8 +5,8 @@ import {
   EXAM_STATE_MACHINE,
   type ExamStatus,
 } from '@roviq/common-types';
-import { assertExamRefs } from './examination-refs';
-import { ExaminationRepository } from './repositories/examination.repository';
+import { assertExamRefs } from './examination-refs.ts';
+import { ExaminationRepository } from './repositories/examination.repository.ts';
 import type {
   CreateExamData,
   CreateExamScheduleData,
@@ -16,7 +16,7 @@ import type {
   PaginatedExams,
   UpdateExamData,
   UpdateExamScheduleData,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 /** Exam master CRUD, named lifecycle transitions, and the datesheet (schedules). */
 @Injectable()

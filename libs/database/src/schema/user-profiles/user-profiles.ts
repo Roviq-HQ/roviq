@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { check, customType, date, index, pgTable, text, uuid, varchar } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { entityColumns, i18nText } from '../common/columns';
-import { gender } from '../common/enums';
-import { selfPolicies, userScopedPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
+import { users } from '../auth/users.ts';
+import { entityColumns, i18nText } from '../common/columns.ts';
+import { gender } from '../common/enums.ts';
+import { selfPolicies, userScopedPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
 
 /**
  * Drizzle custom type for a PostgreSQL `tsvector` column.

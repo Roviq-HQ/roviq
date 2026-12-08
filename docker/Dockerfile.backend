@@ -146,6 +146,8 @@ FROM ${NODE_IMAGE} AS api-gateway
 WORKDIR /app
 ENV NODE_ENV=production
 
+# The app's built package.json lands at /app/dist/package.json: `"type": "module"` makes
+# dist/src/main.js an ES module.
 COPY --from=build /app/dist/apps/api-gateway ./dist
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist/libs ./node_modules/@roviq
@@ -154,11 +156,10 @@ COPY --from=build /app/package.json ./
 USER node
 EXPOSE 3000
 # The preload starts OpenTelemetry before the app loads; without OTEL_EXPORTER_OTLP_ENDPOINT it does nothing.
-CMD ["node", "--require", "./node_modules/@roviq/telemetry/src/init-telemetry.js", "dist/src/main.js"]
+CMD ["node", "--import", "./node_modules/@roviq/telemetry/src/init-telemetry.js", "dist/src/main.js"]
 
 # ── Production: notification-service ─────────────────────────
-# Mirrors the api-gateway stage. The dist/libs → node_modules/@roviq copy
-# replaces the runtime symlink dance previously inlined in compose.e2e.yaml.
+# Mirrors the api-gateway stage.
 FROM ${NODE_IMAGE} AS notification-service
 
 WORKDIR /app
@@ -171,7 +172,7 @@ COPY --from=build /app/package.json ./
 
 USER node
 EXPOSE 3002
-CMD ["node", "--require", "./node_modules/@roviq/telemetry/src/init-telemetry.js", "dist/src/main.js"]
+CMD ["node", "--import", "./node_modules/@roviq/telemetry/src/init-telemetry.js", "dist/src/main.js"]
 
 # ── Migrator: Drizzle migrations ─────────────────────────────
 # drizzle.config.ts conditionally pulls in ee/libs/database when ROVIQ_EE=true

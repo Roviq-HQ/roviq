@@ -42,7 +42,7 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { markFilesReady } from '../file-attachment';
+import { markFilesReady } from '../file-attachment.ts';
 
 const hasTestDb = !!process.env.DATABASE_URL_TEST;
 const ORIGIN = 'test:files-rls';

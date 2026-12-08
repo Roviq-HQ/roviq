@@ -8,10 +8,10 @@ import {
   instituteNotificationConfigs,
   institutes,
   SYSTEM_USER_ID,
-} from '../..';
-import type { DrizzleDB } from '../../providers';
-import { SEED_ADMISSION_NUMBER_CONFIG, SEED_NAMES, SEED_SLUGS } from '../fixtures';
-import { SEED_IDS } from '../ids';
+} from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { SEED_ADMISSION_NUMBER_CONFIG, SEED_NAMES, SEED_SLUGS } from '../fixtures.ts';
+import { SEED_IDS } from '../ids.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 

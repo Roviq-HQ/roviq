@@ -4,9 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   TEST_POOLER_URL,
   TEST_SUPERUSER_URL,
-} from '../../../../../../libs/database/src/__tests__/test-helpers';
-import { createPartitionActivities, type PartitionActivities } from '../partition.activities';
-import { getNextMonthStart, getPartitionName } from '../partition.helpers';
+} from '../../../../../../libs/database/src/__tests__/test-helpers.ts';
+import { createPartitionActivities, type PartitionActivities } from '../partition.activities.ts';
+import { getNextMonthStart, getPartitionName } from '../partition.helpers.ts';
 
 let admin: pg.Pool;
 let runtime: pg.Pool;

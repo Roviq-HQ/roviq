@@ -52,10 +52,10 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { createTCIssuanceActivities } from '../workflows/tc-issuance.activities';
-import type { TCDataPopulationInput } from '../workflows/tc-issuance.types';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { createTCIssuanceActivities } from '../workflows/tc-issuance.activities.ts';
+import type { TCDataPopulationInput } from '../workflows/tc-issuance.types.ts';
 
 const ORIGIN = 'test:tc-clearance';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -140,7 +140,7 @@ describe('TC department clearance (integration)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, foreignTcId],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

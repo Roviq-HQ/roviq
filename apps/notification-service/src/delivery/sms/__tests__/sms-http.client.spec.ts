@@ -1,7 +1,7 @@
 import { describe, expect, it, type Mock, vi } from 'vitest';
-import { ChannelAdapterError } from '../../adapters/channel-adapter';
-import { SMS_HTTP_PROVIDER, SmsHttpClient, smsErrorFor } from '../sms-http.client';
-import type { SmsSend } from '../sms-template';
+import { ChannelAdapterError } from '../../adapters/channel-adapter.ts';
+import { SMS_HTTP_PROVIDER, SmsHttpClient, smsErrorFor } from '../sms-http.client.ts';
+import type { SmsSend } from '../sms-template.ts';
 
 const AUTH_KEY = 'fake-auth-key-QWERTY';
 const PHONE = '+919000000001';

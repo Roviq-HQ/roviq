@@ -3,8 +3,8 @@ import { jetstream, jetstreamManager, RetentionPolicy, StorageType } from '@nats
 import { type NatsConnection, nanos } from '@nats-io/nats-core';
 import { connect } from '@nats-io/transport-node';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { STREAMS } from '../stream.config';
-import { ensureStreams } from '../stream.manager';
+import { STREAMS } from '../stream.config.ts';
+import { ensureStreams } from '../stream.manager.ts';
 
 const NATS_URL =
   process.env.NATS_TEST_URL ?? `nats://localhost:${process.env.DEV_NATS_TEST_PORT ?? '4224'}`;

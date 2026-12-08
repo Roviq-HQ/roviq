@@ -1,7 +1,7 @@
 import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
-import { IdentityCryptoService } from '../encrypted-field';
+import { IdentityCryptoService } from '../encrypted-field.ts';
 
 const KEY = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
 const SCOPE = 'institute:0190a0b0-0000-7000-8000-000000000001';

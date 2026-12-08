@@ -1,31 +1,31 @@
 import type { NotificationChannel, NotificationTypeKey } from '@roviq/common-types';
 import { senderBreakerName } from '@roviq/redis';
-import type { ContactReadRepository } from '../repositories/contact-read.repository';
-import type { NotificationWriteRepository } from '../repositories/notification-write.repository';
+import type { ContactReadRepository } from '../repositories/contact-read.repository.ts';
+import type { NotificationWriteRepository } from '../repositories/notification-write.repository.ts';
 import type {
   Audience,
   ContactRecord,
   DeliveryOutcome,
   DeliveryRoute,
   MessagingSenderRecord,
-} from '../repositories/types';
-import type { NotificationMetrics } from '../telemetry/notification-metrics';
-import type { Locale, OutsideCopy } from '../types/notification-type';
-import type { AdapterErrorCode } from './adapters/adapter-errors';
+} from '../repositories/types.ts';
+import type { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import type { Locale, OutsideCopy } from '../types/notification-type.ts';
+import type { AdapterErrorCode } from './adapters/adapter-errors.ts';
 import {
   type ChannelAdapter,
   ChannelAdapterError,
   type ChannelMessage,
-} from './adapters/channel-adapter';
-import type { ChannelAdapters } from './adapters/channel-adapters';
-import { type DeferReason, evaluateChannelGate, type SenderCapacity } from './channel-gate';
-import type { ConsentGate } from './consent-gate';
-import { adapterBreakerName, type ProviderBreaker } from './rate/provider-breaker';
-import type { SenderRateLimiter } from './rate/sender-rate-limiter';
-import { type SmsDraft, type SmsSend, SmsVariableError } from './sms/sms-template';
-import type { SenderUsageAlerts } from './whatsapp/sender-usage-alerts';
-import type { WhatsAppRoute } from './whatsapp/whatsapp-route';
-import type { TemplateSend } from './whatsapp/whatsapp-template';
+} from './adapters/channel-adapter.ts';
+import type { ChannelAdapters } from './adapters/channel-adapters.ts';
+import { type DeferReason, evaluateChannelGate, type SenderCapacity } from './channel-gate.ts';
+import type { ConsentGate } from './consent-gate.ts';
+import { adapterBreakerName, type ProviderBreaker } from './rate/provider-breaker.ts';
+import type { SenderRateLimiter } from './rate/sender-rate-limiter.ts';
+import { type SmsDraft, type SmsSend, SmsVariableError } from './sms/sms-template.ts';
+import type { SenderUsageAlerts } from './whatsapp/sender-usage-alerts.ts';
+import type { WhatsAppRoute } from './whatsapp/whatsapp-route.ts';
+import type { TemplateSend } from './whatsapp/whatsapp-template.ts';
 
 export interface ChannelAttempt {
   type: NotificationTypeKey;

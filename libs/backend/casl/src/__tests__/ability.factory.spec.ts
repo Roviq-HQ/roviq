@@ -1,11 +1,11 @@
 import { subject } from '@casl/ability';
 import { type AbilityRule, DEFAULT_ROLE_ABILITIES } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AbilityFactory } from '../ability.factory';
-import { MembershipAbilityRepository } from '../repositories/membership-ability.repository';
-import { RoleRepository } from '../repositories/role.repository';
+import { AbilityFactory } from '../ability.factory.ts';
+import { MembershipAbilityRepository } from '../repositories/membership-ability.repository.ts';
+import { RoleRepository } from '../repositories/role.repository.ts';
 
 function createMockRedis() {
   return createMock<Redis>({

@@ -1,6 +1,6 @@
 import { Injectable, Scope } from '@nestjs/common';
-import type { InstituteTzShape } from '../../common/timezone';
-import { OwnInstituteRepository } from '../management/repositories/own-institute.repository';
+import type { InstituteTzShape } from '../../common/timezone/index.ts';
+import { OwnInstituteRepository } from '../management/repositories/own-institute.repository.ts';
 
 /** The caller's own institute's timezone, read at most once per request. */
 @Injectable({ scope: Scope.REQUEST })

@@ -29,7 +29,7 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBillingActivities } from '../workflows/billing.activities';
+import { createBillingActivities } from '../workflows/billing.activities.ts';
 
 const hasTestDb = !!process.env.DATABASE_URL_TEST;
 const ORIGIN = 'test:billing-activities';

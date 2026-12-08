@@ -1,12 +1,12 @@
 import type { AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { SubscriptionPlanModel } from '../models/subscription-plan.model';
-import { PlanFieldResolver } from '../plan-field.resolver';
+import type { SubscriptionPlanModel } from '../models/subscription-plan.model.ts';
+import { PlanFieldResolver } from '../plan-field.resolver.ts';
 import {
   type PlanSubscriberCounts,
   SubscriptionRepository,
-} from '../repositories/subscription.repository';
+} from '../repositories/subscription.repository.ts';
 
 const PLAN_A = 'plan-a';
 const PLAN_B = 'plan-b';

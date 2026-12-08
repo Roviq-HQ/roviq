@@ -18,7 +18,7 @@ import { type DrizzleDB, mkInstituteCtx } from '@roviq/database';
 import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { ApplicationFailure } from '@temporalio/activity';
-import type { WorkflowFileStore } from '../../../files/workflow-file-store';
+import type { WorkflowFileStore } from '../../../files/workflow-file-store.ts';
 import {
   type ComplianceExportOutput,
   generateAwrExport,
@@ -29,16 +29,16 @@ import {
   generateShalaDarpanExport,
   generateTcRegisterExport,
   generateUdiseDcfExport,
-} from '../exports';
-import type { ExportReportRepository } from '../repositories/export-report.repository';
-import type { ExportReportRecord } from '../repositories/types';
+} from '../exports/index.ts';
+import type { ExportReportRepository } from '../repositories/export-report.repository.ts';
+import type { ExportReportRecord } from '../repositories/types.ts';
 import type {
   CompleteExportInput,
   ComplianceExportActivities,
   ComplianceExportInput,
   FailExportInput,
   GeneratedExport,
-} from './compliance-export.types';
+} from './compliance-export.types.ts';
 
 const ORIGIN = 'workflow:compliance-export';
 

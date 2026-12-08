@@ -13,7 +13,7 @@
 import { ResellerStatus } from '@roviq/common-types';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers';
+import { TEST_POOLER_URL, TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const POOLER_URL = TEST_POOLER_URL;
 const SUPERUSER_URL = TEST_SUPERUSER_URL;

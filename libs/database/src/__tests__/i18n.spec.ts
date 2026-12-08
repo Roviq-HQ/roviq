@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeLikePattern } from '../i18n';
+import { escapeLikePattern } from '../i18n.ts';
 
 describe('escapeLikePattern', () => {
   it('preserves literal search characters', () => {

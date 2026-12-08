@@ -1,13 +1,13 @@
 import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { EVENT_PATTERNS, eventPayloadSchemas, JetStreamContext } from '@roviq/nats-jetstream';
-import { RecipientReadRepository } from '../repositories/recipient-read.repository';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
+import { RecipientReadRepository } from '../repositories/recipient-read.repository.ts';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
 import {
   instituteAudience,
   RecipientResolver,
   sourceOf,
-} from '../services/recipient-resolver.service';
+} from '../services/recipient-resolver.service.ts';
 
 const SUBJECT = EVENT_PATTERNS.NOTIFICATION.RESELLER_DELETED;
 

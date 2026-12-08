@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientAddressKey } from '../client-address-key';
+import { clientAddressKey } from '../client-address-key.ts';
 
 describe('clientAddressKey', () => {
   it('should keep an IPv4 address as it is', () => {

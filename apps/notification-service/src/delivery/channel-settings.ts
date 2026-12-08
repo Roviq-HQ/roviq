@@ -1,5 +1,5 @@
 import type { NotificationChannel } from '@roviq/common-types';
-import type { NotificationConfigRecord } from '../repositories/types';
+import type { NotificationConfigRecord } from '../repositories/types.ts';
 
 export interface ChannelSettings {
   inApp: boolean;

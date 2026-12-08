@@ -4,8 +4,8 @@ import {
   BSEH_STAFF_HEADERS,
   type BsehStaffStatementData,
   buildBsehStaffStatement,
-} from '../exports/bseh-staff-statement.export';
-import type { StaffYearRow } from '../exports/staff-for-year';
+} from '../exports/bseh-staff-statement.export.ts';
+import type { StaffYearRow } from '../exports/staff-for-year.ts';
 
 function staffRow(overrides: Partial<StaffYearRow> = {}): StaffYearRow {
   return {

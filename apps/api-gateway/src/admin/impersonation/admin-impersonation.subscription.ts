@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType, Resolver, Subscription } from '@nestjs/graphql';
 import { PlatformScope } from '@roviq/auth-backend';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { pubSub } from '../../common/pubsub';
+import { pubSub } from '../../common/pubsub.ts';
 
 @ObjectType({
   description:

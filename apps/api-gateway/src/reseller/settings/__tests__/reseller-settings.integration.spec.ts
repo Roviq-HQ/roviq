@@ -25,7 +25,7 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 const PROFILE = `id name slug tier status isSystem customDomain registrationNumber registrationState version
   logo { id } favicon { id }

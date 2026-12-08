@@ -4,7 +4,7 @@ import type { TemporalClientService } from '@roviq/temporal';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
-import { ResellerDeletionConsumer } from '../reseller-deletion.consumer';
+import { ResellerDeletionConsumer } from '../reseller-deletion.consumer.ts';
 
 function setUp() {
   const startWorkflowOnce = vi.fn<TemporalClientService['startWorkflowOnce']>();

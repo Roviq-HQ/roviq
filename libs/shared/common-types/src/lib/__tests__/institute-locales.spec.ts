@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validInstituteLocales } from '../institute-locales';
+import { validInstituteLocales } from '../institute-locales.ts';
 
 describe('validInstituteLocales', () => {
   it('accepts English plus a regional default', () => {

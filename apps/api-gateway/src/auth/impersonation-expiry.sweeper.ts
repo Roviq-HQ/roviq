@@ -1,5 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { ImpersonationService } from './impersonation.service';
+import { ImpersonationService } from './impersonation.service.ts';
 
 const SWEEP_INTERVAL_MS = 60 * 1000;
 

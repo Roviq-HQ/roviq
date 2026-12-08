@@ -1,7 +1,7 @@
 import type { AuthUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it } from 'vitest';
-import { isOwnGroupResolution } from '../group-subscription-filter';
+import { isOwnGroupResolution } from '../group-subscription-filter.ts';
 
 const TENANT_A = '019a0000-0000-7000-8000-00000000000a';
 const TENANT_B = '019a0000-0000-7000-8000-00000000000b';

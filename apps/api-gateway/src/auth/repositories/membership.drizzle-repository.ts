@@ -13,9 +13,9 @@ import {
 import { StorageClient } from '@roviq/storage';
 import { and, asc, eq, ne } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
-import { variantKeyOf } from '../../files/storage-keys';
-import { MembershipRepository } from './membership.repository';
-import type { MembershipWithInstituteAndRole } from './types';
+import { variantKeyOf } from '../../files/storage-keys.ts';
+import { MembershipRepository } from './membership.repository.ts';
+import type { MembershipWithInstituteAndRole } from './types.ts';
 
 // A membership counts for login only while its institute is ACTIVE (SF-042).
 const USABLE_INSTITUTE = eq(institutesLive.status, 'ACTIVE');

@@ -21,9 +21,9 @@ import {
   cursorTimestamp,
   decodeCreatedAtCursor,
   withCreatedAtCursor,
-} from '../../common/pagination/relay-pagination.model';
-import { AuditQueryRepository, type AuthEventRow } from './audit-query.repository';
-import type { AuditLogQueryResult, AuditLogRow, FindAuditLogsParams } from './types';
+} from '../../common/pagination/relay-pagination.model.ts';
+import { AuditQueryRepository, type AuthEventRow } from './audit-query.repository.ts';
+import type { AuditLogQueryResult, AuditLogRow, FindAuditLogsParams } from './types.ts';
 
 /**
  * Builds the conditions of an audit-log query: what the filter selects, and where the page

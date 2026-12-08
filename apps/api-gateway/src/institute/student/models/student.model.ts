@@ -10,7 +10,7 @@ import {
 } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateOnlyScalar, DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 @ObjectType({ description: 'Emergency contact within medical info' })
 export class EmergencyContactObject {

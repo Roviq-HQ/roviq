@@ -1,14 +1,26 @@
 // Run after the backend build (`pnpm build:backend`): points every built library's
-// package.json at its compiled output.
+// package.json at its compiled output and makes the built apps find the built libraries.
 //
 // A library's manifest names its source (`"exports": { ".": "./src/index.ts" }`), and the build
 // copies it into `dist/libs/<name>/` unchanged, where no `.ts` file exists. This rewrites each
 // `exports`, `main` and `types` target to the emitted file (`.js`, or `.d.ts` under `types`),
-// then fails if any target is missing, so the built apps never start with a library that cannot
-// load. Plain Node runs it (type stripping), so a build image needs no TypeScript runner.
+// links `dist/node_modules/@roviq` to `dist/libs`, so `dist/apps/<app>/src/main.js` and the
+// libraries resolve `@roviq/<name>` by Node's upward walk, then fails if any target, folder name
+// or relative import of the emitted JavaScript names no file, so the built apps never start with
+// a module that cannot load. Plain Node runs it (type stripping), so a build image needs no
+// TypeScript runner.
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, posix, relative } from 'node:path';
 
 type ExportTarget = string | { [condition: string]: ExportTarget };
 
@@ -82,6 +94,11 @@ export function rewriteDistManifests(distLibs: string): { libraries: number; mis
     const manifestPath = join(distLibs, entry.name, 'package.json');
     if (!existsSync(manifestPath)) continue;
     const manifest: DistManifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    if (manifest.name !== `@roviq/${entry.name}`) {
+      missing.push(
+        `${manifestPath}: name ${manifest.name} is not @roviq/${entry.name}, the name dist/node_modules/@roviq gives this folder`,
+      );
+    }
     const rewritten = rewriteManifest(manifest);
     writeFileSync(manifestPath, `${JSON.stringify(rewritten, null, 2)}\n`);
     libraries += 1;
@@ -96,23 +113,68 @@ export function rewriteDistManifests(distLibs: string): { libraries: number; mis
   return { libraries, missing };
 }
 
+/** Makes `<dist>/node_modules/@roviq` a relative link to `<dist>/libs`, replacing what was there. */
+export function linkDistLibraries(dist: string): void {
+  const link = join(dist, 'node_modules', '@roviq');
+  mkdirSync(dirname(link), { recursive: true });
+  // lstat, not exists: a dangling link from an older layout must go too.
+  if (lstatSync(link, { throwIfNoEntry: false })) rmSync(link, { recursive: true, force: true });
+  symlinkSync(relative(dirname(link), join(dist, 'libs')), link, 'dir');
+}
+
+const RELATIVE_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"]+)\1/g;
+
+/** Relative imports in the emitted JavaScript under `dir` that name no file (`file: specifier`). */
+export function unresolvedRelativeImports(dir: string): string[] {
+  const unresolved: string[] = [];
+  const walk = (folder: string): void => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== 'node_modules') walk(path);
+      } else if (entry.name.endsWith('.js')) {
+        for (const [, , specifier] of readFileSync(path, 'utf8').matchAll(RELATIVE_SPECIFIER)) {
+          if (specifier && !existsSync(join(dirname(path), specifier))) {
+            unresolved.push(`${path}: ${specifier}`);
+          }
+        }
+      }
+    }
+  };
+  walk(dir);
+  return unresolved;
+}
+
 function main(): number {
-  const distLibs = join(process.cwd(), 'dist', 'libs');
+  const dist = join(process.cwd(), 'dist');
+  const distLibs = join(dist, 'libs');
   if (!existsSync(distLibs)) {
     process.stderr.write(`dist-manifests — ${distLibs} does not exist; build the backend first.\n`);
     return 1;
   }
   const { libraries, missing } = rewriteDistManifests(distLibs);
+  linkDistLibraries(dist);
+  const unresolved = [join(dist, 'apps'), distLibs]
+    .filter((dir) => existsSync(dir))
+    .flatMap(unresolvedRelativeImports);
+  if (unresolved.length > 0) {
+    process.stderr.write(
+      `dist-manifests — ${unresolved.length} relative import${unresolved.length === 1 ? '' : 's'} of the build name no file:\n\n` +
+        `${unresolved.map((line) => `  ${line}`).join('\n')}\n\n` +
+        'The compiler left a specifier it did not rewrite to the emitted `.js`.\n',
+    );
+    return 1;
+  }
   if (missing.length > 0) {
     process.stderr.write(
-      `dist-manifests — ${missing.length} entr${missing.length === 1 ? 'y points' : 'ies point'} at no built file:\n\n` +
+      `dist-manifests — ${missing.length} librar${missing.length === 1 ? 'y entry' : 'y entries'} cannot load:\n\n` +
         `${missing.map((line) => `  ${line}`).join('\n')}\n\n` +
         'A library entry the build did not emit cannot load in the built apps.\n',
     );
     return 1;
   }
   process.stdout.write(
-    `dist-manifests — ${libraries} built librar${libraries === 1 ? 'y' : 'ies'} point at their compiled files.\n`,
+    `dist-manifests — ${libraries} built librar${libraries === 1 ? 'y' : 'ies'} point at their compiled files, linked as dist/node_modules/@roviq.\n`,
   );
   return 0;
 }

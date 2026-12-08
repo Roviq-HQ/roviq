@@ -1,5 +1,5 @@
 import type { I18nContent } from '@roviq/database';
-import type { DlqListQuery, DlqMessageRecord, DlqTransitionResult } from './types';
+import type { DlqListQuery, DlqMessageRecord, DlqTransitionResult } from './types.ts';
 
 export interface DlqStreamCount {
   originStream: string;

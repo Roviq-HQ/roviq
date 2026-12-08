@@ -5,7 +5,7 @@ import {
   usersLive,
 } from '@roviq/database';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import type { SignInTarget } from './sign-in-details.service';
+import type { SignInTarget } from './sign-in-details.service.ts';
 
 /** One plain name for a message to the person: English, else the first locale. */
 export function englishOrFirst(name: Record<string, string> | null | undefined): string | null {

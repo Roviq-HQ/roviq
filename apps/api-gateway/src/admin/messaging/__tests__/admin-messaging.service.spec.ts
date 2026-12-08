@@ -2,13 +2,13 @@ import { ErrorCode, type MessagingSenderStatus, type PlatformContext } from '@ro
 import type { MessagingTokenCipher } from '@roviq/crypto';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminMessagingService } from '../admin-messaging.service';
-import type { RegisterMessagingSenderInput } from '../dto/messaging-sender.dto';
-import type { AdminMessagingRepository } from '../repositories/admin-messaging.repository';
-import type { MessagingSenderRecord } from '../repositories/types';
-import type { AccountCheck, WhatsAppAccountCheck } from '../whatsapp-account-check';
+import { AdminMessagingService } from '../admin-messaging.service.ts';
+import type { RegisterMessagingSenderInput } from '../dto/messaging-sender.dto.ts';
+import type { AdminMessagingRepository } from '../repositories/admin-messaging.repository.ts';
+import type { MessagingSenderRecord } from '../repositories/types.ts';
+import type { AccountCheck, WhatsAppAccountCheck } from '../whatsapp-account-check.ts';
 
 const TOKEN = 'unit-spec-secret-token';
 const CIPHERTEXT = Buffer.from('sealed');

@@ -9,8 +9,8 @@ import {
   withTenant,
 } from '@roviq/database';
 import { eq } from 'drizzle-orm';
-import { RoleRepository } from './role.repository';
-import type { AbilitiesRecord } from './types';
+import { RoleRepository } from './role.repository.ts';
+import type { AbilitiesRecord } from './types.ts';
 
 @Injectable()
 export class RoleDrizzleRepository extends RoleRepository {

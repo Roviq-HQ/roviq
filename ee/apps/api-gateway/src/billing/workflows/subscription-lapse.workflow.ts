@@ -7,7 +7,7 @@
  * 4. Lifts billing suspensions of institutes that are covered again (repairs a missed event).
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { SubscriptionLapseActivities } from './subscription-lapse.activities';
+import type { SubscriptionLapseActivities } from './subscription-lapse.activities.ts';
 
 const {
   endScheduledCancellations,

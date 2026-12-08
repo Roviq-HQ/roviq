@@ -4,9 +4,9 @@ import type { InvoiceLineItem } from '@roviq/ee-database';
 import { CryptoService } from '@roviq/ee-payments';
 import PDFDocument from 'pdfkit';
 import * as QRCode from 'qrcode';
-import { billingError } from '../billing.errors';
-import { GatewayConfigRepository } from '../repositories/gateway-config.repository';
-import { InvoiceRepository } from '../repositories/invoice.repository';
+import { billingError } from '../billing.errors.ts';
+import { GatewayConfigRepository } from '../repositories/gateway-config.repository.ts';
+import { InvoiceRepository } from '../repositories/invoice.repository.ts';
 
 /** GST rate for display */
 const GST_RATE = 18;

@@ -1,7 +1,7 @@
 import { Field, ID, InputType, Int } from '@nestjs/graphql';
 import { AdmissionApplicationStatus } from '@roviq/common-types';
 import { IsBoolean, IsEnum, IsInt, IsObject, IsOptional, IsString, IsUUID } from 'class-validator';
-import GraphQLJSON from 'graphql-type-json';
+import { GraphQLJSON } from 'graphql-type-json';
 
 @InputType({ description: 'Input for creating an admission application (ROV-159)' })
 export class CreateApplicationInput {

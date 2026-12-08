@@ -1,5 +1,5 @@
-import type { MessagingSenderStatus } from '../enums/notification';
-import { defineStateMachine } from '../state-machine';
+import type { MessagingSenderStatus } from '../enums/notification.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 export const MESSAGING_SENDER_STATE_MACHINE = defineStateMachine<MessagingSenderStatus>(
   'MessagingSender',

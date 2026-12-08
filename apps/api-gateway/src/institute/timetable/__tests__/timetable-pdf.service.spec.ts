@@ -1,14 +1,14 @@
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { TimetableRepository } from '../repositories/timetable.repository';
+import type { TimetableRepository } from '../repositories/timetable.repository.ts';
 import type {
   TimetableEntryRecord,
   TimetableLabelMaps,
   TimetablePeriodRecord,
   TimetableRecord,
-} from '../repositories/types';
-import { TimetablePdfService } from '../timetable-pdf.service';
-import type { TimetableGrid, TimetableViewService } from '../timetable-view.service';
+} from '../repositories/types.ts';
+import { TimetablePdfService } from '../timetable-pdf.service.ts';
+import type { TimetableGrid, TimetableViewService } from '../timetable-view.service.ts';
 
 const TT = '11111111-1111-1111-1111-111111111111';
 const SECTION = '22222222-2222-2222-2222-222222222222';

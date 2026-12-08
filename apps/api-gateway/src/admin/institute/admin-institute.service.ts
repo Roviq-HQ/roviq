@@ -10,15 +10,15 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { Client, Connection } from '@temporalio/client';
-import { buildAcademicTree } from '../../institute/management/academic-tree';
-import { InstituteService } from '../../institute/management/institute.service';
-import type { AcademicTreeModel } from '../../institute/management/models/academic-tree.model';
-import { InstituteRepository } from '../../institute/management/repositories/institute.repository';
-import type { InstituteRecord } from '../../institute/management/repositories/types';
-import { assertStatusChanged } from '../../institute/management/status-change';
-import { INSTITUTE_SETUP_TASK_QUEUE } from '../../institute/setup/institute-setup.types';
-import type { AdminListInstitutesFilterInput } from './dto/admin-list-institutes-filter.input';
-import { AdminInstituteRepository } from './repositories/admin-institute.repository';
+import { buildAcademicTree } from '../../institute/management/academic-tree.ts';
+import { InstituteService } from '../../institute/management/institute.service.ts';
+import type { AcademicTreeModel } from '../../institute/management/models/academic-tree.model.ts';
+import { InstituteRepository } from '../../institute/management/repositories/institute.repository.ts';
+import type { InstituteRecord } from '../../institute/management/repositories/types.ts';
+import { assertStatusChanged } from '../../institute/management/status-change.ts';
+import { INSTITUTE_SETUP_TASK_QUEUE } from '../../institute/setup/institute-setup.types.ts';
+import type { AdminListInstitutesFilterInput } from './dto/admin-list-institutes-filter.input.ts';
+import { AdminInstituteRepository } from './repositories/admin-institute.repository.ts';
 
 @Injectable()
 export class AdminInstituteService {

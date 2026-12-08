@@ -3,9 +3,9 @@ import type { InvoiceLineItem } from '@roviq/ee-database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from '../billing.errors';
-import { InvoiceRepository } from '../repositories/invoice.repository';
-import { GST_RATE, GST_SAC_CODE, INVOICE_DUE_DAYS } from '../workflows/billing.constants';
+import { billingError } from '../billing.errors.ts';
+import { InvoiceRepository } from '../repositories/invoice.repository.ts';
+import { GST_RATE, GST_SAC_CODE, INVOICE_DUE_DAYS } from '../workflows/billing.constants.ts';
 
 function periodAlreadyBilled(): never {
   billingError(

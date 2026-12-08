@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { LEAVE_STATUS_VALUES, type LeaveStatus } from '../enums/leave';
-import { ErrorCode } from '../error-codes';
-import { LEAVE_STATE_MACHINE } from './leave';
+import { BusinessException } from '../business-exception.ts';
+import { LEAVE_STATUS_VALUES, type LeaveStatus } from '../enums/leave.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { LEAVE_STATE_MACHINE } from './leave.ts';
 
 describe('LEAVE_STATE_MACHINE', () => {
   it('declares an entry for every LeaveStatus value', () => {

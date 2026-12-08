@@ -1,7 +1,7 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { mapUniqueViolation, uniqueViolationConstraint } from '../pg-errors';
+import { mapUniqueViolation, uniqueViolationConstraint } from '../pg-errors.ts';
 
 function queryError(code: string, constraint?: string): DrizzleQueryError {
   const cause = new DatabaseError('duplicate key value violates unique constraint', 0, 'error');

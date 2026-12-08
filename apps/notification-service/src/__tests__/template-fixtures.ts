@@ -1,6 +1,6 @@
 import type pg from 'pg';
-import { registeredTemplates } from '../delivery/whatsapp/template-submission';
-import { LOCALES } from '../types/notification-type';
+import { registeredTemplates } from '../delivery/whatsapp/template-submission.ts';
+import { LOCALES } from '../types/notification-type.ts';
 
 /** The provider account every spec's WhatsApp senders belong to. */
 export const SPEC_PROVIDER_ACCOUNT = '900000000000333';

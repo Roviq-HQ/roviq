@@ -14,14 +14,14 @@ import {
 import type { I18nContent } from '@roviq/database';
 import QRCode from 'qrcode';
 import sharp from 'sharp';
-import { WorkflowFileStore } from '../../files/workflow-file-store';
-import { type PdfData, PdfService } from '../../pdf/pdf.service';
-import { CERTIFICATE_TEMPLATE } from '../../pdf/templates/certificate.template';
-import { TC_TEMPLATE } from '../../pdf/templates/tc.template';
-import { CertificateRepository } from './repositories/certificate.repository';
-import type { IssuedCertificateRow } from './repositories/certificate.types';
-import { TcRepository } from './repositories/tc.repository';
-import type { InstituteLetterheadRow, TcDetailsRow } from './repositories/tc.types';
+import { WorkflowFileStore } from '../../files/workflow-file-store.ts';
+import { type PdfData, PdfService } from '../../pdf/pdf.service.ts';
+import { CERTIFICATE_TEMPLATE } from '../../pdf/templates/certificate.template.ts';
+import { TC_TEMPLATE } from '../../pdf/templates/tc.template.ts';
+import { CertificateRepository } from './repositories/certificate.repository.ts';
+import type { IssuedCertificateRow } from './repositories/certificate.types.ts';
+import { TcRepository } from './repositories/tc.repository.ts';
+import type { InstituteLetterheadRow, TcDetailsRow } from './repositories/tc.types.ts';
 
 const ISSUED_TC_STATUSES: readonly TcStatus[] = [TcStatus.ISSUED, TcStatus.DUPLICATE_ISSUED];
 

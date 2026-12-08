@@ -4,10 +4,10 @@
  */
 import { randomUUID } from 'node:crypto';
 import { NOTIFICATION_REDIS_KEYS } from '@roviq/redis';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { testRedis } from '../../../__tests__/delivery-limits';
-import { SenderRateLimiter } from '../sender-rate-limiter';
+import { testRedis } from '../../../__tests__/delivery-limits.ts';
+import { SenderRateLimiter } from '../sender-rate-limiter.ts';
 
 describe('SenderRateLimiter (real Redis)', () => {
   let redis: Redis;

@@ -2,6 +2,6 @@ export {
   NOTIFICATION_REDIS_KEYS,
   senderBreakerName,
   senderResetKeys,
-} from './notification-keys';
-export { REDIS_CLIENT } from './redis.constants';
-export { RedisModule } from './redis.module';
+} from './notification-keys.ts';
+export { REDIS_CLIENT } from './redis.constants.ts';
+export { RedisModule } from './redis.module.ts';

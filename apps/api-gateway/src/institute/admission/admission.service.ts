@@ -22,21 +22,25 @@ import {
   Connection as TemporalConnection,
   WorkflowExecutionAlreadyStartedError,
 } from '@temporalio/client';
-import { endOfInstituteDay, instituteDayOf } from '../../common/timezone';
-import { OwnInstituteRepository } from '../management/repositories/own-institute.repository';
-import { capacityOverrideReason } from '../student/section-norms';
-import { AdmissionReadRepository } from './admission-read.repository';
+import { endOfInstituteDay, instituteDayOf } from '../../common/timezone/index.ts';
+import { OwnInstituteRepository } from '../management/repositories/own-institute.repository.ts';
+import { capacityOverrideReason } from '../student/section-norms.ts';
+import { AdmissionReadRepository } from './admission-read.repository.ts';
 import type {
   CreateApplicationInput,
   UpdateApplicationInput,
-} from './dto/create-application.input';
-import type { CreateEnquiryInput } from './dto/create-enquiry.input';
-import type { UpdateEnquiryInput } from './dto/update-enquiry.input';
-import type { ApplicationModel } from './models/application.model';
-import type { EnquiryModel } from './models/enquiry.model';
-import { AdmissionRepository } from './repositories/admission.repository';
-import type { ApplicationOfferState, ApplicationUpdate, EnquiryUpdate } from './repositories/types';
-import { STUDENT_ADMISSION_TASK_QUEUE } from './workflows/student-admission.types';
+} from './dto/create-application.input.ts';
+import type { CreateEnquiryInput } from './dto/create-enquiry.input.ts';
+import type { UpdateEnquiryInput } from './dto/update-enquiry.input.ts';
+import type { ApplicationModel } from './models/application.model.ts';
+import type { EnquiryModel } from './models/enquiry.model.ts';
+import { AdmissionRepository } from './repositories/admission.repository.ts';
+import type {
+  ApplicationOfferState,
+  ApplicationUpdate,
+  EnquiryUpdate,
+} from './repositories/types.ts';
+import { STUDENT_ADMISSION_TASK_QUEUE } from './workflows/student-admission.types.ts';
 
 @Injectable()
 export class AdmissionService {

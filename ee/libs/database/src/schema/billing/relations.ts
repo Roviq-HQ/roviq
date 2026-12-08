@@ -1,6 +1,6 @@
 import * as coreSchema from '@roviq/database/schema';
 import { type AnyRelations, defineRelationsPart } from 'drizzle-orm';
-import * as eeSchema from './index';
+import * as eeSchema from './index.ts';
 
 const schema = { ...coreSchema, ...eeSchema };
 

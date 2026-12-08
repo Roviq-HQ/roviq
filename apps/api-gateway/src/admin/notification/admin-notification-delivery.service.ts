@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { PlatformContext } from '@roviq/common-types';
-import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
+import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model.ts';
 import {
   AdminNotificationDeliveryRepository,
   type NotificationDeliveryRecord,
-} from './admin-notification-delivery.repository';
-import type { NotificationDeliveryFilterInput } from './models/notification-delivery.model';
+} from './admin-notification-delivery.repository.ts';
+import type { NotificationDeliveryFilterInput } from './models/notification-delivery.model.ts';
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;

@@ -21,22 +21,22 @@ import {
   endMembership,
   type RestoreProfileResult,
   restoreMembership,
-} from '../../../auth/membership-lifecycle';
+} from '../../../auth/membership-lifecycle.ts';
 import {
   type TenantUserProfileFields,
   updateTenantUserProfile,
-} from '../../../auth/tenant-user-profile';
-import type { SignInTarget } from '../../sign-in-details/sign-in-details.service';
-import { withSignInStates } from '../../sign-in-details/sign-in-status';
-import { readSignInTarget } from '../../sign-in-details/sign-in-target';
-import { GuardianRepository } from './guardian.repository';
+} from '../../../auth/tenant-user-profile.ts';
+import type { SignInTarget } from '../../sign-in-details/sign-in-details.service.ts';
+import { withSignInStates } from '../../sign-in-details/sign-in-status.ts';
+import { readSignInTarget } from '../../sign-in-details/sign-in-target.ts';
+import { GuardianRepository } from './guardian.repository.ts';
 import {
   findParentRoleId,
   guardianLinkValues,
   insertGuardianMembership,
   insertGuardianProfile,
   isOnlyGuardian,
-} from './guardian-rows';
+} from './guardian-rows.ts';
 import type {
   CreateGuardianLinkData,
   CreateGuardianLinkResult,
@@ -52,7 +52,7 @@ import type {
   StudentGuardianLinkRow,
   UnlinkPlan,
   UpdateGuardianResult,
-} from './types';
+} from './types.ts';
 
 const ORIGIN = 'service:guardian';
 

@@ -3,10 +3,10 @@ import { Controller, type INestApplication, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { EventPattern, type MessageHandler } from '@nestjs/microservices';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { connectJetStreamMicroservice } from '../connect';
-import { deadLetterErrorText } from '../error-text';
-import { runHandlerChain } from '../handler-chain';
-import { JetStreamServer } from '../jetstream.server';
+import { connectJetStreamMicroservice } from '../connect.ts';
+import { deadLetterErrorText } from '../error-text.ts';
+import { runHandlerChain } from '../handler-chain.ts';
+import { JetStreamServer } from '../jetstream.server.ts';
 
 const PATTERN = 'TEST.failed';
 const original = new SyntaxError('payload shape changed');

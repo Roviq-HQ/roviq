@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { CashfreeAdapter } from '../adapters/cashfree.adapter';
-import { RazorpayAdapter } from '../adapters/razorpay.adapter';
-import { CryptoService } from '../crypto/crypto.service';
-import type { PaymentGateway } from '../ports/payment-gateway.port';
-import { PaymentGatewayConfigRepository } from '../repositories/payment-gateway-config.repository';
+import { CashfreeAdapter } from '../adapters/cashfree.adapter.ts';
+import { RazorpayAdapter } from '../adapters/razorpay.adapter.ts';
+import { CryptoService } from '../crypto/crypto.service.ts';
+import type { PaymentGateway } from '../ports/payment-gateway.port.ts';
+import { PaymentGatewayConfigRepository } from '../repositories/payment-gateway-config.repository.ts';
 
 /** LRU cache entry with 60s TTL */
 interface CacheEntry {

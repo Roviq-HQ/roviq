@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import type { gatewayConfigs } from '@roviq/ee-database';
 import { CryptoService } from '@roviq/ee-payments';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from '../billing.errors';
-import { GatewayConfigRepository } from '../repositories/gateway-config.repository';
+import { billingError } from '../billing.errors.ts';
+import { GatewayConfigRepository } from '../repositories/gateway-config.repository.ts';
 
 type GatewayConfigRow = typeof gatewayConfigs.$inferSelect;
 

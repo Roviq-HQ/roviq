@@ -13,7 +13,7 @@ import { Gender, SocialCategory } from '@roviq/common-types';
 import type { DrizzleDB } from '@roviq/database';
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ImportFileStore } from '../workflows/bulk-student-import.types';
+import type { ImportFileStore } from '../workflows/bulk-student-import.types.ts';
 
 interface MockNatsEmitter {
   emit(
@@ -140,7 +140,7 @@ beforeEach(() => {
 describe('BulkStudentImport — CSV Parsing', () => {
   let activities: Awaited<
     ReturnType<
-      typeof import('../workflows/bulk-student-import.activities').createBulkStudentImportActivities
+      typeof import('../workflows/bulk-student-import.activities.ts').createBulkStudentImportActivities
     >
   >;
 
@@ -149,7 +149,7 @@ describe('BulkStudentImport — CSV Parsing', () => {
   // tree. Bump the hook timeout so the test isn't flaky in CI.
   beforeEach(async () => {
     const { createBulkStudentImportActivities } = await import(
-      '../workflows/bulk-student-import.activities'
+      '../workflows/bulk-student-import.activities.ts'
     );
     const db = createMockDb();
     const nats = createMockNats();
@@ -373,7 +373,7 @@ describe('BulkStudentImport — Performance', () => {
 
   it('parses 500 rows within 5 seconds', async () => {
     const { createBulkStudentImportActivities } = await import(
-      '../workflows/bulk-student-import.activities'
+      '../workflows/bulk-student-import.activities.ts'
     );
     const db = createMockDb();
     const nats = createMockNats();
@@ -411,7 +411,7 @@ describe('BulkStudentImport — Report Generation', () => {
 
   it('should neutralise a cell that a spreadsheet would run as a formula', async () => {
     const { createBulkStudentImportActivities } = await import(
-      '../workflows/bulk-student-import.activities'
+      '../workflows/bulk-student-import.activities.ts'
     );
     const activities = createBulkStudentImportActivities(
       createMockDb(),
@@ -443,7 +443,7 @@ describe('BulkStudentImport — Report Generation', () => {
 
   it('should store the report as a CSV file under the id the workflow chose', async () => {
     const { createBulkStudentImportActivities } = await import(
-      '../workflows/bulk-student-import.activities'
+      '../workflows/bulk-student-import.activities.ts'
     );
     const activities = createBulkStudentImportActivities(
       createMockDb(),

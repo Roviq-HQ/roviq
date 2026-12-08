@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quietHoursEnd } from '../quiet-hours';
+import { quietHoursEnd } from '../quiet-hours.ts';
 
 describe('quietHoursEnd', () => {
   it.each([

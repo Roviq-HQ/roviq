@@ -4,7 +4,7 @@
  * Tests that rules produce parameterized SQL with correct table-qualified column names.
  */
 import { describe, expect, it } from 'vitest';
-import { groupRuleToSql } from '../group-rule-interpreter';
+import { groupRuleToSql } from '../group-rule-interpreter.ts';
 
 describe('groupRuleToSql', () => {
   it('simple equality → parameterized SQL with table-qualified column', () => {

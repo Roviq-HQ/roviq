@@ -7,8 +7,8 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq } from 'drizzle-orm';
-import { NotificationConfigReadRepository } from './notification-config-read.repository';
-import type { NotificationConfigRecord } from './types';
+import { NotificationConfigReadRepository } from './notification-config-read.repository.ts';
+import type { NotificationConfigRecord } from './types.ts';
 
 @Injectable()
 export class NotificationConfigReadDrizzleRepository extends NotificationConfigReadRepository {

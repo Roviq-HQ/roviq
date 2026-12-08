@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it } from 'vitest';
-import { assertConsistentExtras, type ChainHandler, runHandlerChain } from '../handler-chain';
-import { JetStreamServer } from '../jetstream.server';
+import { assertConsistentExtras, type ChainHandler, runHandlerChain } from '../handler-chain.ts';
+import { JetStreamServer } from '../jetstream.server.ts';
 
 type Ctx = { id: string };
 const CTX: Ctx = { id: 'ctx' };

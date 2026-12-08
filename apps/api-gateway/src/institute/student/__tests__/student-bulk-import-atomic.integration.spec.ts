@@ -27,10 +27,10 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { createBulkStudentImportActivities } from '../workflows/bulk-student-import.activities';
-import type { ImportFileStore, ValidatedRow } from '../workflows/bulk-student-import.types';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { createBulkStudentImportActivities } from '../workflows/bulk-student-import.activities.ts';
+import type { ImportFileStore, ValidatedRow } from '../workflows/bulk-student-import.types.ts';
 
 const ORIGIN = 'test:student-bulk-import-atomic';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

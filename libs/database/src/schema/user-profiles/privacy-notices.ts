@@ -11,9 +11,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { tenantColumns } from '../common/columns';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { tenantColumns } from '../common/columns.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 /**
  * Versioned privacy notices per institute per language.

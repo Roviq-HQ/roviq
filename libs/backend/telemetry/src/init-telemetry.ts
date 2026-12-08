@@ -1,8 +1,8 @@
-import { startTelemetry } from './telemetry-lifecycle';
+import { startTelemetry } from './telemetry-lifecycle.ts';
 
-// Preloaded with `--require` before the app, so instrumentations patch modules before they load.
+// Preloaded with `--import` before the app, so instrumentations patch modules before they load.
 const env = process.env;
-startTelemetry({
+await startTelemetry({
   endpoint: env['OTEL_EXPORTER_OTLP_ENDPOINT'],
   serviceName: env['OTEL_SERVICE_NAME'],
   serviceVersion: env['OTEL_SERVICE_VERSION'],

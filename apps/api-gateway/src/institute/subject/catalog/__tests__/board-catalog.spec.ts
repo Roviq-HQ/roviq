@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { catalogBoards, catalogNames, catalogSubjects, parseBoardCatalog } from '../board-catalog';
+import {
+  catalogBoards,
+  catalogNames,
+  catalogSubjects,
+  parseBoardCatalog,
+} from '../board-catalog.ts';
 
 const subject = {
   name: 'Physics',

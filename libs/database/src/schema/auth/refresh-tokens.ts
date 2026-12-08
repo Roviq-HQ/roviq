@@ -1,9 +1,9 @@
 import { REFRESH_TOKEN_REVOKE_REASON_VALUES } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import { check, index, inet, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { selfPolicies, tenantPolicies } from '../common/rls-policies';
-import { users } from './users';
+import { entityColumns } from '../common/columns.ts';
+import { selfPolicies, tenantPolicies } from '../common/rls-policies.ts';
+import { users } from './users.ts';
 
 const REVOKE_REASONS = sql.raw(REFRESH_TOKEN_REVOKE_REASON_VALUES.map((v) => `'${v}'`).join(', '));
 

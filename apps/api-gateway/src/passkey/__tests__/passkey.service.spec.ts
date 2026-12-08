@@ -1,14 +1,14 @@
 import { ConfigService } from '@nestjs/config';
 import { ErrorCode, type SignedInUser } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectBusinessError } from '../../__tests__/expect-business-error';
-import { AuthService } from '../../auth/auth.service';
-import { AuthEventService } from '../../auth/auth-event.service';
-import { UserRepository } from '../../auth/repositories/user.repository';
-import { PasskeyService } from '../passkey.service';
-import { AuthProviderRepository } from '../repositories/auth-provider.repository';
+import { expectBusinessError } from '../../__tests__/expect-business-error.ts';
+import { AuthService } from '../../auth/auth.service.ts';
+import { AuthEventService } from '../../auth/auth-event.service.ts';
+import { UserRepository } from '../../auth/repositories/user.repository.ts';
+import { PasskeyService } from '../passkey.service.ts';
+import { AuthProviderRepository } from '../repositories/auth-provider.repository.ts';
 
 /** The signed-in person, as a verified token gives it. */
 const OWNER: SignedInUser = {

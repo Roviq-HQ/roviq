@@ -5,7 +5,7 @@ import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { requestContext } from '@roviq/request-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PaymentService } from '../reseller/payment.service';
+import { PaymentService } from '../reseller/payment.service.ts';
 
 const TEST_CTX: import('@roviq/request-context').RequestContext = {
   userId: 'test-user-1',

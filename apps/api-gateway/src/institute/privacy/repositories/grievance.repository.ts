@@ -7,7 +7,7 @@ import type {
   OwnGrievanceRecord,
   RaiseGrievanceData,
   RaiseGrievanceResult,
-} from './types';
+} from './types.ts';
 
 export abstract class GrievanceRepository {
   /**

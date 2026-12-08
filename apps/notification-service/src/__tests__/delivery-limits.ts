@@ -1,9 +1,9 @@
 import { createMock } from '@roviq/testing';
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
 import { vi } from 'vitest';
-import type { ProviderBreaker } from '../delivery/rate/provider-breaker';
-import type { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter';
-import type { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
+import type { ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
+import type { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter.ts';
+import type { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
 
 /**
  * For specs about something else: every sender has a token, every breaker is closed and no

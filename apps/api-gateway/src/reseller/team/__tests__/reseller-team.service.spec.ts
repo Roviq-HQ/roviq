@@ -1,14 +1,14 @@
 import { ErrorCode, type ResellerTier } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectBusinessError } from '../../../__tests__/expect-business-error';
-import { IdentityService } from '../../../auth/identity.service';
+import { expectBusinessError } from '../../../__tests__/expect-business-error.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
 import {
   ResellerTeamRepository,
   type TeamMemberRecord,
-} from '../repositories/reseller-team.repository';
-import { ResellerTeamService } from '../reseller-team.service';
+} from '../repositories/reseller-team.repository.ts';
+import { ResellerTeamService } from '../reseller-team.service.ts';
 
 const RESELLER_ID = '11111111-1111-4111-a111-111111111111';
 const FULL = '00000000-0000-4000-a000-000000000001';

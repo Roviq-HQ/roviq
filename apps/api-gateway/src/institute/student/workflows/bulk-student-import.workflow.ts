@@ -16,7 +16,7 @@ import type {
   BulkStudentImportInput,
   BulkStudentImportResult,
   RowError,
-} from './bulk-student-import.types';
+} from './bulk-student-import.types.ts';
 
 /** Batch size — 50 rows per Temporal activity (ROV-155 spec) */
 const BATCH_SIZE = 50;

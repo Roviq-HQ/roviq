@@ -4,15 +4,15 @@ import {
   MessageTemplateCategory,
   MessagingSenderStatus,
 } from '@roviq/common-types';
-import { MessagingSenderRepository } from '../../repositories/messaging-sender.repository';
-import { RecipientReadRepository } from '../../repositories/recipient-read.repository';
-import type { MessagingSenderRecord } from '../../repositories/types';
-import type { SenderCapacity } from '../channel-gate';
-import { effectiveDailyCap } from './effective-cap';
-import { quietHoursEnd } from './quiet-hours';
-import { TemplateSendability } from './template-sendability';
-import { WHATSAPP_CLOUD_PROVIDER } from './whatsapp-cloud.client';
-import type { TemplateSend } from './whatsapp-template';
+import { MessagingSenderRepository } from '../../repositories/messaging-sender.repository.ts';
+import { RecipientReadRepository } from '../../repositories/recipient-read.repository.ts';
+import type { MessagingSenderRecord } from '../../repositories/types.ts';
+import type { SenderCapacity } from '../channel-gate.ts';
+import { effectiveDailyCap } from './effective-cap.ts';
+import { quietHoursEnd } from './quiet-hours.ts';
+import { TemplateSendability } from './template-sendability.ts';
+import { WHATSAPP_CLOUD_PROVIDER } from './whatsapp-cloud.client.ts';
+import type { TemplateSend } from './whatsapp-template.ts';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long a critical message waits before the cap is looked at again. */

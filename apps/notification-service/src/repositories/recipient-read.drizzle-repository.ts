@@ -17,8 +17,13 @@ import {
 } from '@roviq/database';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { RecipientReadRepository } from './recipient-read.repository';
-import type { GuardianRecord, MembershipRecord, Recipient, SectionCapacityAudience } from './types';
+import { RecipientReadRepository } from './recipient-read.repository.ts';
+import type {
+  GuardianRecord,
+  MembershipRecord,
+  Recipient,
+  SectionCapacityAudience,
+} from './types.ts';
 
 const ORIGIN = 'repository:notification-recipients';
 

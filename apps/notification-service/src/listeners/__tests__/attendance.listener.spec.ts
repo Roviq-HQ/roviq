@@ -2,9 +2,9 @@ import type { JetStreamContext } from '@roviq/nats-jetstream';
 import type { AttendanceAbsentEvent } from '@roviq/notifications';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotificationDispatcher } from '../../services/notification-dispatcher.service';
-import { RecipientResolver } from '../../services/recipient-resolver.service';
-import { AttendanceListener } from '../attendance.listener';
+import { NotificationDispatcher } from '../../services/notification-dispatcher.service.ts';
+import { RecipientResolver } from '../../services/recipient-resolver.service.ts';
+import { AttendanceListener } from '../attendance.listener.ts';
 
 const TENANT = '019a0000-0000-7000-8000-000000000001';
 const STUDENT = '019a0000-0000-7000-8000-000000000002';

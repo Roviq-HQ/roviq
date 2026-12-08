@@ -9,12 +9,12 @@ import {
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { UpdateInstituteBrandingInput } from './dto/update-institute-branding.input';
-import { UpdateInstituteConfigInput } from './dto/update-institute-config.input';
-import { UpdateInstituteInfoInput } from './dto/update-institute-info.input';
-import { UpdateInstituteLocalesInput } from './dto/update-institute-locales.input';
-import { InstituteService } from './institute.service';
-import { InstituteModel } from './models/institute.model';
+import { UpdateInstituteBrandingInput } from './dto/update-institute-branding.input.ts';
+import { UpdateInstituteConfigInput } from './dto/update-institute-config.input.ts';
+import { UpdateInstituteInfoInput } from './dto/update-institute-info.input.ts';
+import { UpdateInstituteLocalesInput } from './dto/update-institute-locales.input.ts';
+import { InstituteService } from './institute.service.ts';
+import { InstituteModel } from './models/institute.model.ts';
 
 // No handler here takes an institute id: the institute is the caller's own, read and written as
 // the institute database role. Platform-level operations belong in admin/.

@@ -1,9 +1,9 @@
 import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { EVENT_PATTERNS, eventPayloadSchemas, JetStreamContext } from '@roviq/nats-jetstream';
-import { SenderUsageRepository } from '../repositories/sender-usage.repository';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
-import { PLATFORM_AUDIENCE, sourceOf } from '../services/recipient-resolver.service';
+import { SenderUsageRepository } from '../repositories/sender-usage.repository.ts';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
+import { PLATFORM_AUDIENCE, sourceOf } from '../services/recipient-resolver.service.ts';
 
 /**
  * A sender, or one institute's share of the platform's, reached a level of its daily limit:

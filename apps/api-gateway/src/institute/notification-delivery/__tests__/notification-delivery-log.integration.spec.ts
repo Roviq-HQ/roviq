@@ -41,9 +41,9 @@ import {
 import { eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const CTX = 'test:notification-delivery-log';
 const SUPERUSER_URL =
@@ -139,7 +139,7 @@ describe('notificationDeliveryLog (integration)', () => {
   const request = foreignIdRequests({
     httpServer: () => app.httpServer,
     foreignIds: () => [studentB, guardianB, sessionB],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   async function log(

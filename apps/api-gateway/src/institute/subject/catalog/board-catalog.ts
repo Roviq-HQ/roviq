@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { BOARD_TYPE_VALUES, type BoardType, SUBJECT_TYPE_VALUES } from '@roviq/common-types';
 import { z } from 'zod';
 
-const CATALOG_DIR = join(__dirname, '..', '..', '..', 'assets', 'board-catalogs');
+const CATALOG_DIR = join(import.meta.dirname, '..', '..', '..', 'assets', 'board-catalogs');
 const CATALOG_FILES = ['bseh.json', 'cbse.json', 'rbse.json'] as const;
 
 const marks = z.int().min(0);

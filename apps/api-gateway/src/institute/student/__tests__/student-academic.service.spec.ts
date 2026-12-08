@@ -14,14 +14,14 @@ import {
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StudentAcademicRepository } from '../repositories/student-academic.repository';
+import type { StudentAcademicRepository } from '../repositories/student-academic.repository.ts';
 import type {
   ChangeSectionResult,
   RollNumberPlace,
   SectionCapacityRecord,
   SectionStrengthChange,
-} from '../repositories/types';
-import { StudentAcademicService } from '../student-academic.service';
+} from '../repositories/types.ts';
+import { StudentAcademicService } from '../student-academic.service.ts';
 
 vi.mock('@roviq/request-context', () => ({
   getRequestContext: vi.fn(() => ({

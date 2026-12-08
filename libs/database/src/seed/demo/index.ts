@@ -1,13 +1,13 @@
-import { SYSTEM_USER_ID } from '../../constants';
-import { createDefaultCertificateTemplates } from '../../institute-default-certificate-templates';
-import type { DrizzleDB } from '../../providers';
-import { mkAdminCtx, withAdmin } from '../../tenant-db';
-import { seedAdmissionSequences } from '../admission-sequences';
-import { seedEssential } from '../essential';
-import { SEED_ADMISSION_NUMBER_CONFIG, SEED_ADMISSIONS } from '../fixtures';
-import { SEED_IDS } from '../ids';
-import { linkSubjectsToStructure, seedAcademicStructure, seedSubjects } from './academics';
-import { seedAttendanceAndLeaves } from './attendance';
+import { SYSTEM_USER_ID } from '../../constants.ts';
+import { createDefaultCertificateTemplates } from '../../institute-default-certificate-templates.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import { mkAdminCtx, withAdmin } from '../../tenant-db.ts';
+import { seedAdmissionSequences } from '../admission-sequences.ts';
+import { seedEssential } from '../essential/index.ts';
+import { SEED_ADMISSION_NUMBER_CONFIG, SEED_ADMISSIONS } from '../fixtures.ts';
+import { SEED_IDS } from '../ids.ts';
+import { linkSubjectsToStructure, seedAcademicStructure, seedSubjects } from './academics.ts';
+import { seedAttendanceAndLeaves } from './attendance.ts';
 import {
   INST1_STANDARDS,
   INST1_SUBJECT_MAPPINGS,
@@ -15,21 +15,21 @@ import {
   INST2_STANDARDS,
   INST2_SUBJECT_MAPPINGS,
   INST2_SUBJECTS,
-} from './data';
-import { seedExaminations } from './examinations';
+} from './data/index.ts';
+import { seedExaminations } from './examinations.ts';
 import {
   seedBrandingAndConfigs,
   seedIdentifiersAndAffiliations,
   seedInstitutes,
   seedNotificationConfigs,
-} from './institutes';
-import { seedDemoMultiChildGuardian } from './multi-child-guardian';
-import { seedDemoPrincipal } from './principal';
-import { seedPrivacyNotices } from './privacy-notices';
-import { seedDemoStaffProfiles } from './staff-profiles';
-import { seedDemoSubjectTeacher } from './subject-teacher';
-import { seedTimetable } from './timetable';
-import { seedInstituteRoles, seedUsersAndMemberships } from './users';
+} from './institutes.ts';
+import { seedDemoMultiChildGuardian } from './multi-child-guardian.ts';
+import { seedDemoPrincipal } from './principal.ts';
+import { seedPrivacyNotices } from './privacy-notices.ts';
+import { seedDemoStaffProfiles } from './staff-profiles.ts';
+import { seedDemoSubjectTeacher } from './subject-teacher.ts';
+import { seedTimetable } from './timetable.ts';
+import { seedInstituteRoles, seedUsersAndMemberships } from './users.ts';
 
 export async function seedDemo(db: DrizzleDB): Promise<void> {
   if (process.env.NODE_ENV === 'production') {

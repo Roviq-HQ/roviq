@@ -6,15 +6,15 @@ import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import type { TemporalClientService } from '@roviq/temporal';
 import { createMock } from '@roviq/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FileService } from '../../../files/file.service';
-import type { FileRecord } from '../../../files/repositories/types';
-import { ComplianceExportService, EXPORT_HISTORY_LIMIT } from '../compliance-export.service';
-import type { ExportReportRepository } from '../repositories/export-report.repository';
-import type { ExportInstituteRecord, ExportReportRecord } from '../repositories/types';
+import type { FileService } from '../../../files/file.service.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
+import { ComplianceExportService, EXPORT_HISTORY_LIMIT } from '../compliance-export.service.ts';
+import type { ExportReportRepository } from '../repositories/export-report.repository.ts';
+import type { ExportInstituteRecord, ExportReportRecord } from '../repositories/types.ts';
 import {
   COMPLIANCE_EXPORT_EXECUTION_TIMEOUT_MS,
   COMPLIANCE_EXPORT_STALE_AFTER_MS,
-} from '../workflows/compliance-export.types';
+} from '../workflows/compliance-export.types.ts';
 
 const TENANT = '00000000-0000-7000-a000-0000000000a1';
 const YEAR = '00000000-0000-7000-a000-0000000000c1';

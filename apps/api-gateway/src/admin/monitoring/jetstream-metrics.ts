@@ -13,7 +13,7 @@ import {
   metrics,
   type ObservableGauge,
 } from '@opentelemetry/api';
-import { DLQ_NATS_CONNECTION } from '../../dlq/dlq-nats.provider';
+import { DLQ_NATS_CONNECTION } from '../../dlq/dlq-nats.provider.ts';
 
 type Reading = [gauge: ObservableGauge, value: number, attributes: Attributes];
 

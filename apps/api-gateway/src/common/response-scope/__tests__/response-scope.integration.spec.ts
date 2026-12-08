@@ -27,10 +27,10 @@ import {
   type TestReseller,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
-import { MAX_SCAN_NODES } from '../foreign-scope-finder';
-import { ResponseScopeGauge } from '../response-scope-gauge';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { MAX_SCAN_NODES } from '../foreign-scope-finder.ts';
+import { ResponseScopeGauge } from '../response-scope-gauge.ts';
 
 /** The GraphQL type exposes no institute id: the check reads what the resolver returned. */
 @ObjectType()

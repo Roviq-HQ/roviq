@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { institutes } from './institutes';
+import { sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { institutes } from './institutes.ts';
 
 export const instituteBranding = pgTable(
   'institute_branding',

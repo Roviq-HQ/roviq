@@ -40,11 +40,11 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app/app.module';
-import { IdentityRepository } from '../auth/repositories/identity.repository';
-import { BotProfileRepository } from '../institute/bot/repositories/bot-profile.repository';
-import { GuardianRepository } from '../institute/guardian/repositories/guardian.repository';
-import { StaffRepository } from '../institute/staff/repositories/staff.repository';
+import { AppModule } from '../app/app.module.ts';
+import { IdentityRepository } from '../auth/repositories/identity.repository.ts';
+import { BotProfileRepository } from '../institute/bot/repositories/bot-profile.repository.ts';
+import { GuardianRepository } from '../institute/guardian/repositories/guardian.repository.ts';
+import { StaffRepository } from '../institute/staff/repositories/staff.repository.ts';
 
 const ORIGIN = 'test:membership-ends-with-last-profile';
 const AUDIT = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

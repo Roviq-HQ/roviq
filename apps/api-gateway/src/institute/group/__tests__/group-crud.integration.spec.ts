@@ -17,8 +17,8 @@ import {
   type TestTeacher,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const CREATE_GROUP = /* GraphQL */ `
   mutation CreateGroup($input: CreateGroupInput!) {
@@ -73,7 +73,7 @@ describe('Group CRUD (integration)', () => {
     httpServer: () => result.httpServer,
     foreignIds: () => groupsOfA,
     callerTokens: () => [tokenB],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   function tokenFor(institute: TestInstitute) {

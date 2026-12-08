@@ -14,7 +14,7 @@ import {
   type GraceCursor,
   type LapseSubscription,
   SubscriptionLapseRepository,
-} from './subscription-lapse.repository';
+} from './subscription-lapse.repository.ts';
 
 const ORIGIN = 'repository:subscription-lapse';
 

@@ -15,15 +15,19 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantForeignKey, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { certificateStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { institutes } from '../tenant/institutes';
-import { staffProfiles } from '../user-profiles/staff-profiles';
-import { studentProfiles } from '../user-profiles/student-profiles';
-import { certificateTemplates } from './certificate-templates';
+import { users } from '../auth/users.ts';
+import {
+  sameTenantForeignKey,
+  sameTenantOrNoneForeignKey,
+  tenantColumns,
+} from '../common/columns.ts';
+import { certificateStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { staffProfiles } from '../user-profiles/staff-profiles.ts';
+import { studentProfiles } from '../user-profiles/student-profiles.ts';
+import { certificateTemplates } from './certificate-templates.ts';
 
 /**
  * Issued certificates — one row per certificate issued to a student or staff member.

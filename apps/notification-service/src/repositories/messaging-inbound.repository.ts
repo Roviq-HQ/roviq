@@ -1,4 +1,4 @@
-import type { InboundPerson, ReceiptInput, ReceiptResult } from './types';
+import type { InboundPerson, ReceiptInput, ReceiptResult } from './types.ts';
 
 export abstract class MessagingInboundRepository {
   /**

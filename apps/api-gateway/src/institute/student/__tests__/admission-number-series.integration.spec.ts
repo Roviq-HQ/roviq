@@ -27,7 +27,7 @@ import {
   type IntegrationAppResult,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 const K_BAND_CONFIG: AdmissionNumberConfig = {
   format: '{prefix}{value:04d}',

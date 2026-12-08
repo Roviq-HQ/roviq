@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { DataRetentionDrizzleRepository } from './data-retention.drizzle-repository';
-import { DataRetentionRepository } from './data-retention.repository';
-import { GrievanceDrizzleRepository } from './grievance.drizzle-repository';
-import { GrievanceRepository } from './grievance.repository';
-import { PrivacyContactDrizzleRepository } from './privacy-contact.drizzle-repository';
-import { PrivacyContactRepository } from './privacy-contact.repository';
+import { DataRetentionDrizzleRepository } from './data-retention.drizzle-repository.ts';
+import { DataRetentionRepository } from './data-retention.repository.ts';
+import { GrievanceDrizzleRepository } from './grievance.drizzle-repository.ts';
+import { GrievanceRepository } from './grievance.repository.ts';
+import { PrivacyContactDrizzleRepository } from './privacy-contact.drizzle-repository.ts';
+import { PrivacyContactRepository } from './privacy-contact.repository.ts';
 
 @Module({
   providers: [

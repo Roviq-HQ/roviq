@@ -8,8 +8,8 @@ import {
   ServiceError,
 } from '@temporalio/client';
 import { describe, expect, it, vi } from 'vitest';
-import { ensureOfferExpirySchedule, OFFER_EXPIRY_SCHEDULE_ID } from '../offer-expiry.schedule';
-import { STUDENT_ADMISSION_TASK_QUEUE } from '../student-admission.types';
+import { ensureOfferExpirySchedule, OFFER_EXPIRY_SCHEDULE_ID } from '../offer-expiry.schedule.ts';
+import { STUDENT_ADMISSION_TASK_QUEUE } from '../student-admission.types.ts';
 
 const CURRENT_SPEC = {
   spec: { intervals: [{ every: '15 minutes' }] },

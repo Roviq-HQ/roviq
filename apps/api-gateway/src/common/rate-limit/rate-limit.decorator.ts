@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import type { NamedRateLimitBucket } from './rate-limit.buckets';
+import type { NamedRateLimitBucket } from './rate-limit.buckets.ts';
 
 export const RATE_LIMIT_KEY = 'rate-limit:bucket';
 

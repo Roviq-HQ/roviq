@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { resellers, roles, users } from '../../schema';
-import { seedEssential } from '../essential';
-import { SEED_IDS } from '../ids';
-import { makeSeedTestDb, SEED_HOOK_TIMEOUT_MS } from './seed-test-helpers';
+import { resellers, roles, users } from '../../schema/index.ts';
+import { seedEssential } from '../essential/index.ts';
+import { SEED_IDS } from '../ids.ts';
+import { makeSeedTestDb, SEED_HOOK_TIMEOUT_MS } from './seed-test-helpers.ts';
 
 describe('seedEssential', () => {
   const { pool, db } = makeSeedTestDb();

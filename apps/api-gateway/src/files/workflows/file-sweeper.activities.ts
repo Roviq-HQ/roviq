@@ -1,4 +1,4 @@
-import type { FileSweeper, SweepSummary } from '../file-sweeper';
+import type { FileSweeper, SweepSummary } from '../file-sweeper.ts';
 
 export function createFileSweeperActivities(sweeper: FileSweeper) {
   return {

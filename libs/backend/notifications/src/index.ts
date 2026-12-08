@@ -11,6 +11,6 @@ export type {
   SectionCapacityWarningEvent,
   UserCreatedEvent,
   UserSyncEvent,
-} from './types/notification-events';
-export { NOTIFICATION_SUBJECTS, type NotificationSubject } from './types/notification-subjects';
-export { NotificationType } from './types/notification-types.enum';
+} from './types/notification-events.ts';
+export { NOTIFICATION_SUBJECTS, type NotificationSubject } from './types/notification-subjects.ts';
+export { NotificationType } from './types/notification-types.enum.ts';

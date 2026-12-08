@@ -55,8 +55,8 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { GroupInvalidationHandler } from '../../group/group-invalidation.handler';
+import { AppModule } from '../../../app/app.module.ts';
+import { GroupInvalidationHandler } from '../../group/group-invalidation.handler.ts';
 
 interface StudentFixture {
   studentProfileId: string;

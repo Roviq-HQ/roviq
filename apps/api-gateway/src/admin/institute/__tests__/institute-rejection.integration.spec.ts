@@ -17,11 +17,11 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../../app/app.module';
-import { InstituteAccessGuard } from '../../../auth/middleware/institute-access.guard';
-import { InstituteRepository } from '../../../institute/management/repositories/institute.repository';
-import { InstituteDetailsRepository } from '../../../institute/management/repositories/institute-details.repository';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { InstituteAccessGuard } from '../../../auth/middleware/institute-access.guard.ts';
+import { InstituteRepository } from '../../../institute/management/repositories/institute.repository.ts';
+import { InstituteDetailsRepository } from '../../../institute/management/repositories/institute-details.repository.ts';
 
 const ORIGIN = 'test:institute-rejection';
 const REASON = 'The affiliation certificate is not readable';

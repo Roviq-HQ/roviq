@@ -4,10 +4,10 @@
  */
 import { randomUUID } from 'node:crypto';
 import { NOTIFICATION_REDIS_KEYS } from '@roviq/redis';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { testRedis } from '../../../__tests__/delivery-limits';
-import { ProviderBreaker } from '../provider-breaker';
+import { testRedis } from '../../../__tests__/delivery-limits.ts';
+import { ProviderBreaker } from '../provider-breaker.ts';
 
 const COOLDOWN_MS = 300;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

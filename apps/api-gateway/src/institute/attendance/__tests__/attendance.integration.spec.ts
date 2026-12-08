@@ -43,8 +43,8 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { AttendanceRepository } from '../repositories/attendance.repository';
+import { AppModule } from '../../../app/app.module.ts';
+import { AttendanceRepository } from '../repositories/attendance.repository.ts';
 
 interface AttendanceFixture {
   academicYearId: string;

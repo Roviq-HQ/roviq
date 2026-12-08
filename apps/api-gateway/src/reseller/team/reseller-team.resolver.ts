@@ -8,15 +8,15 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { ResellerInviteTeamMemberInput } from './dto/reseller-invite-team-member.input';
-import { ResellerTeamFilterInput } from './dto/reseller-team-filter.input';
+import { ResellerInviteTeamMemberInput } from './dto/reseller-invite-team-member.input.ts';
+import { ResellerTeamFilterInput } from './dto/reseller-team-filter.input.ts';
 import {
   ResellerTeamMemberConnection,
   ResellerTeamMemberDetailModel,
   ResellerTeamMemberModel,
   ResellerTeamRoleModel,
-} from './models/reseller-team-member.model';
-import { ResellerTeamService, type TeamActor } from './reseller-team.service';
+} from './models/reseller-team-member.model.ts';
+import { ResellerTeamService, type TeamActor } from './reseller-team.service.ts';
 
 function actorOf(user: AuthUser): TeamActor {
   assertResellerContext(user);

@@ -1,6 +1,6 @@
-import { fitVariables, type SmsTemplate, SmsVariableError } from '../delivery/sms/sms-template';
-import { cleanVariable, renderTemplate } from '../delivery/whatsapp/whatsapp-template';
-import type { Locale, SecretNotificationType } from './notification-type';
+import { fitVariables, type SmsTemplate, SmsVariableError } from '../delivery/sms/sms-template.ts';
+import { cleanVariable, renderTemplate } from '../delivery/whatsapp/whatsapp-template.ts';
+import type { Locale, SecretNotificationType } from './notification-type.ts';
 
 /** The text the registered template produces; unshortened when a value cannot be sent exactly. */
 function smsText<P>(template: SmsTemplate<P>, params: P, locale: Locale): string {

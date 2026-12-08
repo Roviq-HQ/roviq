@@ -30,8 +30,8 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { of } from 'rxjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../app/app.module';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../app/app.module.ts';
 
 const ORIGIN = 'test:audit-subject-institute';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ExaminationGradingService, type GradeBandInput } from '../examination-grading.service';
+import { ExaminationGradingService, type GradeBandInput } from '../examination-grading.service.ts';
 
 // CBSE-style scholastic bands.
 const BANDS: GradeBandInput[] = [

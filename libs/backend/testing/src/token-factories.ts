@@ -1,5 +1,5 @@
 import type { SignedInUser } from '@roviq/common-types';
-import { type SignOptions, sign } from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 
 /**
  * JWT secret used for test token signing.
@@ -36,7 +36,7 @@ interface BaseTokenOptions {
 export function createInstituteToken(
   options: BaseTokenOptions & { tenantId: string; resellerId?: string },
 ): string {
-  return sign(
+  return jwt.sign(
     {
       sub: options.sub,
       scope: 'institute' as const,
@@ -70,7 +70,7 @@ export function signedInAs(userId: string): SignedInUser {
  * Mint a platform-scoped JWT identical in shape to one issued by `adminLogin`.
  */
 export function createPlatformToken(options: BaseTokenOptions): string {
-  return sign(
+  return jwt.sign(
     {
       sub: options.sub,
       scope: 'platform' as const,
@@ -87,7 +87,7 @@ export function createPlatformToken(options: BaseTokenOptions): string {
  * Mint a reseller-scoped JWT identical in shape to one issued by `resellerLogin`.
  */
 export function createResellerToken(options: BaseTokenOptions & { resellerId: string }): string {
-  return sign(
+  return jwt.sign(
     {
       sub: options.sub,
       scope: 'reseller' as const,
@@ -114,7 +114,7 @@ export function createImpersonationToken(
     readOnly?: boolean;
   },
 ): string {
-  return sign(
+  return jwt.sign(
     {
       sub: options.sub,
       scope: 'institute' as const,

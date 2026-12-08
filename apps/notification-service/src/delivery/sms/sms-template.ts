@@ -1,4 +1,4 @@
-import type { Locale } from '../../types/notification-type';
+import type { Locale } from '../../types/notification-type.ts';
 
 /**
  * An SMS template registered in advance with the telecom registry, per language. A commercial

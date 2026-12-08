@@ -11,7 +11,7 @@ vi.mock('@temporalio/workflow', async (importOriginal) => ({
   log: { error: vi.fn() },
 }));
 
-const { applyDataRetention } = await import('../data-retention.workflow');
+const { applyDataRetention } = await import('../data-retention.workflow.ts');
 
 const summary = (enquiries: number) => ({ enquiries, applications: 1, files: 2 });
 

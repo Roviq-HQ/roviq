@@ -16,7 +16,7 @@ import {
   isServerFault,
   toGraphQLError,
   toStructuredError,
-} from '../graphql-error.mapper';
+} from '../graphql-error.mapper.ts';
 
 describe('toStructuredError', () => {
   it('should use the BusinessException code and its mapped status', () => {

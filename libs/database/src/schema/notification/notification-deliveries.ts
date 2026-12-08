@@ -10,14 +10,14 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantOrNoneForeignKey } from '../common/columns';
-import { notificationChannel, notificationDeliveryStatus } from '../common/enums';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
-import { resellers } from '../reseller/resellers';
-import { institutes } from '../tenant/institutes';
-import { messagingSenders } from './messaging-senders';
-import { notifications } from './notifications';
+import { users } from '../auth/users.ts';
+import { sameTenantOrNoneForeignKey } from '../common/columns.ts';
+import { notificationChannel, notificationDeliveryStatus } from '../common/enums.ts';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
+import { resellers } from '../reseller/resellers.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { messagingSenders } from './messaging-senders.ts';
+import { notifications } from './notifications.ts';
 
 /**
  * Append-only log: one row per attempt on a channel outside the app, written when the

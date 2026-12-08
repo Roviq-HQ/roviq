@@ -21,16 +21,16 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
-import type Redis from 'ioredis';
-import { AuthService } from '../auth/auth.service';
-import { AuthEventService } from '../auth/auth-event.service';
-import type { InstituteLoginResult } from '../auth/dto/auth-payload';
-import type { RequestMeta } from '../auth/gql-context';
-import { REDIS_KEYS } from '../auth/redis-keys';
-import { UserRepository } from '../auth/repositories/user.repository';
-import type { PasskeyAuthOptions, PasskeyInfo } from './dto/passkey-info.model';
-import type { PasskeyProviderData } from './dto/passkey-provider-data';
-import { AuthProviderRepository } from './repositories/auth-provider.repository';
+import type { Redis } from 'ioredis';
+import { AuthService } from '../auth/auth.service.ts';
+import { AuthEventService } from '../auth/auth-event.service.ts';
+import type { InstituteLoginResult } from '../auth/dto/auth-payload.ts';
+import type { RequestMeta } from '../auth/gql-context.ts';
+import { REDIS_KEYS } from '../auth/redis-keys.ts';
+import { UserRepository } from '../auth/repositories/user.repository.ts';
+import type { PasskeyAuthOptions, PasskeyInfo } from './dto/passkey-info.model.ts';
+import type { PasskeyProviderData } from './dto/passkey-provider-data.ts';
+import { AuthProviderRepository } from './repositories/auth-provider.repository.ts';
 
 const CHALLENGE_TTL = 300; // 5 minutes
 

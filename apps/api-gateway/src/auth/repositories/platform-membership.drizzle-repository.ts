@@ -8,8 +8,8 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, eq } from 'drizzle-orm';
-import { PlatformMembershipRepository } from './platform-membership.repository';
-import type { PlatformMembershipWithRole } from './types';
+import { PlatformMembershipRepository } from './platform-membership.repository.ts';
+import type { PlatformMembershipWithRole } from './types.ts';
 
 @Injectable()
 export class PlatformMembershipDrizzleRepository extends PlatformMembershipRepository {

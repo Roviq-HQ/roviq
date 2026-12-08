@@ -1,8 +1,8 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@roviq/auth-backend';
 import { type AuthUser, BusinessException, ErrorCode } from '@roviq/common-types';
-import { IdentityService } from '../../auth/identity.service';
-import { InstituteFirstAdminObject, InstituteModel } from './models/institute.model';
+import { IdentityService } from '../../auth/identity.service.ts';
+import { InstituteFirstAdminObject, InstituteModel } from './models/institute.model.ts';
 
 /** Indian numbers without +91, as the form takes them; others keep their country code. */
 function formatPhone(phone: { countryCode: string; number: string }): string {

@@ -1,11 +1,11 @@
 import { type AddressInfo, createServer, type Server } from 'node:net';
 import { ConfigService } from '@nestjs/config';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ClamavFileScanner, parseClamdReply } from '../clamav-file-scanner';
-import { DisabledFileScanner } from '../disabled-file-scanner';
-import { EICAR_TEST_STRING, EicarFileScanner } from '../eicar-file-scanner';
-import { ScannerUnavailableError } from '../file-scanner';
-import { createFileScanner } from '../file-scanner.provider';
+import { ClamavFileScanner, parseClamdReply } from '../clamav-file-scanner.ts';
+import { DisabledFileScanner } from '../disabled-file-scanner.ts';
+import { EICAR_TEST_STRING, EicarFileScanner } from '../eicar-file-scanner.ts';
+import { createFileScanner } from '../file-scanner.provider.ts';
+import { ScannerUnavailableError } from '../file-scanner.ts';
 
 /** Speaks clamd's INSTREAM protocol: collects the chunks, answers once the zero chunk arrives. */
 function fakeClamd(reply: (stream: Buffer) => string | null): Promise<Server> {

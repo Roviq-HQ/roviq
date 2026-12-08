@@ -18,7 +18,7 @@ import {
 } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, count, desc, eq, gte, isNull, lte, type SQL, sql } from 'drizzle-orm';
-import { GATEWAY_CONFIG_COLUMNS } from './repositories/gateway-config.repository';
+import { GATEWAY_CONFIG_COLUMNS } from './repositories/gateway-config.repository.ts';
 
 // TODO: Phase 4 — replace with proper CASL-to-Drizzle adapter (@roviq/casl-drizzle)
 // For now, CASL ability filtering is a no-op. The RLS policies still enforce tenant isolation.

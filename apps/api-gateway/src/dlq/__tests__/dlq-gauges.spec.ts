@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dlqRecentReadings } from '../dlq-gauges';
+import { dlqRecentReadings } from '../dlq-gauges.ts';
 
 describe('dlqRecentReadings', () => {
   it('should report a stream seen before as 0 once its rows leave the window', () => {

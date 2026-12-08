@@ -2,17 +2,17 @@ import assert from 'node:assert';
 import { and, eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
-import { TEST_SUPERUSER_URL } from '../../__tests__/test-helpers';
-import { SYSTEM_USER_ID } from '../../constants';
-import type { DrizzleDB } from '../../providers';
+import { TEST_SUPERUSER_URL } from '../../__tests__/test-helpers.ts';
+import { SYSTEM_USER_ID } from '../../constants.ts';
+import type { DrizzleDB } from '../../providers.ts';
 import {
   provisionResellerSystemRoles,
   RESELLER_SYSTEM_ROLE_ABILITIES,
-} from '../../reseller-system-roles';
-import { resellers, roles } from '../../schema';
-import { seedSystemRoles } from '../essential/system-roles';
-import { SEED_IDS } from '../ids';
-import { makeSeedTestDb } from './seed-test-helpers';
+} from '../../reseller-system-roles.ts';
+import { resellers, roles } from '../../schema/index.ts';
+import { seedSystemRoles } from '../essential/system-roles.ts';
+import { SEED_IDS } from '../ids.ts';
+import { makeSeedTestDb } from './seed-test-helpers.ts';
 
 class Rollback extends Error {}
 

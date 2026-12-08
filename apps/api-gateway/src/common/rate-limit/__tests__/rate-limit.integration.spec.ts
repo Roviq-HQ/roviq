@@ -16,8 +16,8 @@ import {
 } from '@roviq/testing/integration';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { RATE_LIMITS, type RateLimits } from '../rate-limit.buckets';
+import { AppModule } from '../../../app/app.module.ts';
+import { RATE_LIMITS, type RateLimits } from '../rate-limit.buckets.ts';
 
 const LIMITS: RateLimits = {
   general: { limit: 12, windowSeconds: 60 },

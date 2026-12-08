@@ -9,7 +9,7 @@ import type {
   SectionCapacityRecord,
   SectionStrengthChange,
   SectionStrengthNorms,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 /** Used when the institute's configuration has no section strength norms. */
 export const DEFAULT_SECTION_NORMS: SectionStrengthNorms = { ...DEFAULT_SECTION_STRENGTH_NORMS };

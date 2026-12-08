@@ -6,7 +6,7 @@ import { mkInstituteCtx } from '@roviq/database';
 import { createMock } from '@roviq/testing';
 import { GraphQLID, GraphQLObjectType, type GraphQLResolveInfo } from 'graphql';
 import { describe, expect, it } from 'vitest';
-import { readFieldMiddleware, redactSensitiveJson } from '../read-field.middleware';
+import { readFieldMiddleware, redactSensitiveJson } from '../read-field.middleware.ts';
 
 function abilityFor(role: DefaultRole) {
   return createMongoAbility<AppAbility>(

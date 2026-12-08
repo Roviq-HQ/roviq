@@ -4,8 +4,11 @@
  */
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { migrationRoleProblems, readMigrationRole } from '../../../../scripts/check-migration-role';
-import { TEST_SUPERUSER_URL } from './test-helpers';
+import {
+  migrationRoleProblems,
+  readMigrationRole,
+} from '../../../../scripts/check-migration-role.ts';
+import { TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 let pool: pg.Pool;
 

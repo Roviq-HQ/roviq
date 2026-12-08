@@ -1,6 +1,6 @@
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { UpdateLocaleInput } from '../dto/update-locale.input';
+import { UpdateLocaleInput } from '../dto/update-locale.input.ts';
 
 describe('UpdateLocaleInput', () => {
   it.each(['en', 'hi', null, undefined])('should accept %s', async (locale) => {

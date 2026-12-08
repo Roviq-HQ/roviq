@@ -4,15 +4,15 @@ import type { DrizzleDB } from '@roviq/database';
 import { StorageClient } from '@roviq/storage';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
 import { Client, Connection } from '@temporalio/client';
-import { FilePurgeRepository } from '../file-purge.repository';
-import { FileSweeper } from '../file-sweeper';
-import { createFileSweeperActivities } from './file-sweeper.activities';
+import { FilePurgeRepository } from '../file-purge.repository.ts';
+import { FileSweeper } from '../file-sweeper.ts';
+import { createFileSweeperActivities } from './file-sweeper.activities.ts';
 import {
   ensureFileSweeperSchedule,
   FILE_MAINTENANCE_TASK_QUEUE,
   FILE_SWEEPER_SCHEDULE_ID,
-} from './file-sweeper.schedule';
-import { fileSweeperWorkflowsPath } from './file-sweeper.workflows-path';
+} from './file-sweeper.schedule.ts';
+import { fileSweeperWorkflowsPath } from './file-sweeper.workflows-path.ts';
 
 /**
  * Runs the hourly file sweeper (ROV-300) in this gateway when FILE_SWEEPER_WORKER_ENABLED is

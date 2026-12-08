@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseMarketingPreferences } from '../marketing-preferences';
-import { webhookChanges } from '../webhook-changes';
+import { parseMarketingPreferences } from '../marketing-preferences.ts';
+import { webhookChanges } from '../webhook-changes.ts';
 import {
   ignoredFieldLabels,
   SUBSCRIBED_WEBHOOK_FIELDS,
   UNUSED_WEBHOOK_FIELDS,
-} from '../webhook-fields';
+} from '../webhook-fields.ts';
 
 const NOW = new Date('2026-11-23T06:30:00.000Z');
-const ROOT = path.resolve(__dirname, '../../../../../..');
+const ROOT = path.resolve(import.meta.dirname, '../../../../../..');
 
 describe('subscribed webhook fields', () => {
   it('should be the list docs/deployment.md tells the operator to subscribe', () => {

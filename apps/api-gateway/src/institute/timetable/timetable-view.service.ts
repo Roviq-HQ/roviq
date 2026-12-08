@@ -8,15 +8,15 @@ import {
 } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { TimetableRepository } from './repositories/timetable.repository';
+import { TimetableRepository } from './repositories/timetable.repository.ts';
 import type {
   TeacherNameOption,
   TimetableDayOverrideRecord,
   TimetableEntryRecord,
   TimetablePeriodRecord,
   TimetableRecord,
-} from './repositories/types';
-import { assertTimetableCell, assertTimetableRefs } from './timetable-refs';
+} from './repositories/types.ts';
+import { assertTimetableCell, assertTimetableRefs } from './timetable-refs.ts';
 
 /** A section or staff weekly grid: the period rows, the working days, and the cells. */
 export interface TimetableGrid {

@@ -16,9 +16,9 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, count, desc, eq, inArray, isNull, lt, ne, type SQL, sql } from 'drizzle-orm';
-import { nextGrievanceNumber } from '../grievance-number.sequence';
-import { GrievanceRepository } from './grievance.repository';
-import { loadMembers, loadStudents } from './person-names';
+import { nextGrievanceNumber } from '../grievance-number.sequence.ts';
+import { GrievanceRepository } from './grievance.repository.ts';
+import { loadMembers, loadStudents } from './person-names.ts';
 import type {
   GrievancePage,
   GrievanceQuery,
@@ -27,7 +27,7 @@ import type {
   OwnGrievanceRecord,
   RaiseGrievanceData,
   RaiseGrievanceResult,
-} from './types';
+} from './types.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OWN_LIST_LIMIT = 100;

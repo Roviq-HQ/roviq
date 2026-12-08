@@ -1,5 +1,5 @@
-import type { Locale } from '../../types/notification-type';
-import { cleanVariable } from './whatsapp-template';
+import type { Locale } from '../../types/notification-type.ts';
+import { cleanVariable } from './whatsapp-template.ts';
 
 const MAX_LISTED_NAMES = 3;
 const MAX_NAME_LENGTH = 50;

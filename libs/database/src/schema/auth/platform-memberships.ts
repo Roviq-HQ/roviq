@@ -1,10 +1,10 @@
 import type { AbilityRule } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
 import { boolean, jsonb, pgPolicy, pgTable, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { roviqAdmin } from '../common/rls-policies';
-import { roles } from '../tenant/roles';
-import { users } from './users';
+import { entityColumns } from '../common/columns.ts';
+import { roviqAdmin } from '../common/rls-policies.ts';
+import { roles } from '../tenant/roles.ts';
+import { users } from './users.ts';
 
 export const platformMemberships = pgTable(
   'platform_memberships',

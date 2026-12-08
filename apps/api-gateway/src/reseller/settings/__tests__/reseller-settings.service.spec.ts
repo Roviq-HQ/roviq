@@ -8,12 +8,12 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FileService } from '../../../files/file.service';
+import { FileService } from '../../../files/file.service.ts';
 import {
   type ResellerRecord,
   ResellerSettingsRepository,
-} from '../repositories/reseller-settings.repository';
-import { mergeBranding, ResellerSettingsService } from '../reseller-settings.service';
+} from '../repositories/reseller-settings.repository.ts';
+import { mergeBranding, ResellerSettingsService } from '../reseller-settings.service.ts';
 
 const RESELLER_ID = '019a0000-0000-7000-8000-000000000001';
 const USER_ID = '019a0000-0000-7000-8000-000000000002';

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AbilityFactory } from '@roviq/casl';
-import { InstituteRoleRepository } from './repositories/role.repository';
-import type { RoleRecord } from './repositories/types';
+import { InstituteRoleRepository } from './repositories/role.repository.ts';
+import type { RoleRecord } from './repositories/types.ts';
 
 @Injectable()
 export class InstituteRoleService {

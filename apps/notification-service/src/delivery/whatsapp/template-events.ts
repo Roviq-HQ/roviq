@@ -1,8 +1,8 @@
 import type { MessageTemplateStatus } from '@roviq/common-types';
 import { z } from 'zod';
-import type { TemplateEventChange } from '../../repositories/messaging-template.repository';
-import type { WebhookChange } from './webhook-changes';
-import { templateCategoryOf } from './whatsapp-template.client';
+import type { TemplateEventChange } from '../../repositories/messaging-template.repository.ts';
+import type { WebhookChange } from './webhook-changes.ts';
+import { templateCategoryOf } from './whatsapp-template.client.ts';
 
 /** One provider event about one template of one account, reduced to the change it makes. */
 export interface TemplateEvent {

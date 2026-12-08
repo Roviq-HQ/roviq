@@ -14,11 +14,11 @@ import {
   UpdateExamScheduleInput,
   UpdateExamTermInput,
   UpdateGradingSchemeInput,
-} from './dto/examination.inputs';
-import { ExaminationService } from './examination.service';
-import { ExaminationConfigService } from './examination-config.service';
-import { ExaminationDatesheetPdfService } from './examination-datesheet-pdf.service';
-import { ExaminationMarksService } from './examination-marks.service';
+} from './dto/examination.inputs.ts';
+import { ExaminationService } from './examination.service.ts';
+import { ExaminationConfigService } from './examination-config.service.ts';
+import { ExaminationDatesheetPdfService } from './examination-datesheet-pdf.service.ts';
+import { ExaminationMarksService } from './examination-marks.service.ts';
 import {
   ExamModel,
   ExamScheduleModel,
@@ -28,7 +28,7 @@ import {
   MarksSheetModel,
   PaginatedExamsModel,
   StudentExamResultModel,
-} from './models/examination.model';
+} from './models/examination.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { INSTITUTE_BILLING_ACCESS } from '@roviq/common-types';
-import { InstituteModule } from './institute.module';
-import { InstituteService } from './institute.service';
+import { InstituteModule } from './institute.module.ts';
+import { InstituteService } from './institute.service.ts';
 
 // Global so EE billing can suspend and lift through InstituteService without importing OSS.
 @Global()

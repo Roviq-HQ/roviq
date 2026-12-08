@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../../auth/auth.module';
-import { FilesModule } from '../../files/files.module';
-import { ResellerFileResolver } from '../file/reseller-file.resolver';
-import { ResellerSettingsDrizzleRepository } from './repositories/reseller-settings.drizzle-repository';
-import { ResellerSettingsRepository } from './repositories/reseller-settings.repository';
-import { ResellerSettingsResolver } from './reseller-settings.resolver';
-import { ResellerSettingsService } from './reseller-settings.service';
+import { AuthModule } from '../../auth/auth.module.ts';
+import { FilesModule } from '../../files/files.module.ts';
+import { ResellerFileResolver } from '../file/reseller-file.resolver.ts';
+import { ResellerSettingsDrizzleRepository } from './repositories/reseller-settings.drizzle-repository.ts';
+import { ResellerSettingsRepository } from './repositories/reseller-settings.repository.ts';
+import { ResellerSettingsResolver } from './reseller-settings.resolver.ts';
+import { ResellerSettingsService } from './reseller-settings.service.ts';
 
 @Module({
   imports: [AuthModule, FilesModule],

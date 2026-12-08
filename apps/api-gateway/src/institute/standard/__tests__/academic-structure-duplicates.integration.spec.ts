@@ -12,7 +12,7 @@ import {
   type IntegrationAppResult,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 const CREATE_YEAR = /* GraphQL */ `
   mutation ($input: CreateAcademicYearInput!) {

@@ -2,9 +2,9 @@ import type { ConfigService } from '@nestjs/config';
 import { ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FileService } from '../../../files/file.service';
-import type { StudentRepository } from '../repositories/student.repository';
-import { StudentBulkImportService } from '../student-bulk-import.service';
+import type { FileService } from '../../../files/file.service.ts';
+import type { StudentRepository } from '../repositories/student.repository.ts';
+import { StudentBulkImportService } from '../student-bulk-import.service.ts';
 
 const connect = vi.hoisted(() => vi.fn());
 const start = vi.hoisted(() => vi.fn());

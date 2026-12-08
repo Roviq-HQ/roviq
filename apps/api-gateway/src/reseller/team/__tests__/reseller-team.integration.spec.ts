@@ -34,9 +34,9 @@ import {
 } from '@roviq/testing/integration';
 import { eq, inArray, like } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
 
 const PASSWORD = 'Team-Test-9!';
 const TAG = `team-${randomUUID().slice(0, 8)}`;
@@ -120,7 +120,7 @@ describe('Reseller team management (integration)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => foreign,
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const gql = <T = unknown>(query: string, variables?: Record<string, unknown>, token?: string) =>

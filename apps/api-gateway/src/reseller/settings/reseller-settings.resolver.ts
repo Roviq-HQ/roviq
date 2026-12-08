@@ -8,13 +8,13 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { FileLoaders } from '../../files/file.loaders';
-import { FileRefModel } from '../../files/models/file-ref.model';
-import type { FileRecord } from '../../files/repositories/types';
-import { ResellerUpdateBrandingInput } from './dto/reseller-update-branding.input';
-import { ResellerUpdateProfileInput } from './dto/reseller-update-profile.input';
-import { ResellerProfileModel } from './models/reseller-profile.model';
-import { ResellerSettingsService } from './reseller-settings.service';
+import { FileLoaders } from '../../files/file.loaders.ts';
+import { FileRefModel } from '../../files/models/file-ref.model.ts';
+import type { FileRecord } from '../../files/repositories/types.ts';
+import { ResellerUpdateBrandingInput } from './dto/reseller-update-branding.input.ts';
+import { ResellerUpdateProfileInput } from './dto/reseller-update-profile.input.ts';
+import { ResellerProfileModel } from './models/reseller-profile.model.ts';
+import { ResellerSettingsService } from './reseller-settings.service.ts';
 
 @UseGuards(GqlAuthGuard, ResellerScopeGuard, AbilityGuard)
 @Resolver(() => ResellerProfileModel)

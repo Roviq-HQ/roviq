@@ -5,14 +5,14 @@ import {
   staffProfiles,
   studentGuardianLinks,
   studentProfiles,
-} from '../../schema';
-import { seedE2e } from '../e2e';
-import { SEED_IDS } from '../ids';
+} from '../../schema/index.ts';
+import { seedE2e } from '../e2e/index.ts';
+import { SEED_IDS } from '../ids.ts';
 import {
   expectSeededAdmissionsMatchSeries,
   makeSeedTestDb,
   SEED_HOOK_TIMEOUT_MS,
-} from './seed-test-helpers';
+} from './seed-test-helpers.ts';
 
 const SEEDED_STUDENT_PROFILE_IDS = [
   SEED_IDS.STUDENT_PROFILE_1,

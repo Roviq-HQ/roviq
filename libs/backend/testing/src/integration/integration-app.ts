@@ -9,8 +9,8 @@ import type { JetStreamClient } from '@roviq/nats-jetstream';
 import { REDIS_CLIENT } from '@roviq/redis';
 import type { Redis } from 'ioredis';
 import { Pool } from 'pg';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.js';
-import { setupTestEnv } from './test-env.js';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { setupTestEnv } from './test-env.ts';
 
 /**
  * One place to type provider overrides — matches `overrideProvider().useValue()`.

@@ -4,7 +4,7 @@ import {
   canManageResellerMember,
   resellerRoleAfterTierChange,
   resellerRoleRank,
-} from '../reseller-roles';
+} from '../reseller-roles.ts';
 
 describe('resellerRoleRank', () => {
   it('orders full admin above support admin above viewer', () => {

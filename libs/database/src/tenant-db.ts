@@ -11,7 +11,7 @@ import type {
 } from '@roviq/common-types';
 import { assertOwnSession } from '@roviq/common-types';
 import { sql } from 'drizzle-orm';
-import type { DrizzleDB } from './providers';
+import type { DrizzleDB } from './providers.ts';
 
 /**
  * Execute a callback within a tenant-scoped transaction.

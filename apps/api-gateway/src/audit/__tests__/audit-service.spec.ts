@@ -1,7 +1,7 @@
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuditService } from '../audit.service';
-import { AuditQueryRepository } from '../repositories/audit-query.repository';
+import { AuditService } from '../audit.service.ts';
+import { AuditQueryRepository } from '../repositories/audit-query.repository.ts';
 
 function createMockAuditQueryRepo() {
   return createMock<AuditQueryRepository>({

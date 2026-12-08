@@ -14,8 +14,15 @@ import {
   withUser,
 } from '@roviq/database';
 import { and, eq, gt, isNull, ne } from 'drizzle-orm';
-import { RefreshTokenRepository, type RefreshTokenRevokeReason } from './refresh-token.repository';
-import type { CreateRefreshTokenData, OwnSessionRecord, RefreshTokenWithRelations } from './types';
+import {
+  RefreshTokenRepository,
+  type RefreshTokenRevokeReason,
+} from './refresh-token.repository.ts';
+import type {
+  CreateRefreshTokenData,
+  OwnSessionRecord,
+  RefreshTokenWithRelations,
+} from './types.ts';
 
 const VALID_REVOKE_REASONS: ReadonlySet<RefreshTokenRevokeReason> = new Set(
   REFRESH_TOKEN_REVOKE_REASON_VALUES,

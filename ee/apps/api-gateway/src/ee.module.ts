@@ -1,6 +1,9 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+// Outside the class: TypeScript 6 leaves the `.ts` of an `import()` inside a decorated class.
+const loadBillingModule = () => import('./billing/billing.module.ts');
+
 @Module({})
 // biome-ignore lint/complexity/noStaticOnlyClass: NestJS module convention requires a class with @Module decorator
 export class EeModule {
@@ -12,7 +15,7 @@ export class EeModule {
 
     const modules = [];
 
-    const { BillingModule } = await import('./billing/billing.module.js');
+    const { BillingModule } = await loadBillingModule();
     modules.push(BillingModule);
 
     return {

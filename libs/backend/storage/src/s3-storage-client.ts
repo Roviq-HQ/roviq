@@ -11,7 +11,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3_CHECKSUM_OPTIONS } from './s3-checksum-options';
+import { S3_CHECKSUM_OPTIONS } from './s3-checksum-options.ts';
 import {
   contentDisposition,
   type PresignedPut,
@@ -21,7 +21,7 @@ import {
   type StorageBucket,
   StorageClient,
   type StoredObjectInfo,
-} from './storage-client';
+} from './storage-client.ts';
 
 const DELETE_BATCH_SIZE = 1000;
 

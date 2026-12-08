@@ -6,13 +6,13 @@ import { AcademicStatus, AdmissionType, ErrorCode, SocialCategory } from '@roviq
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IdentityService } from '../../../auth/identity.service';
-import type { FileService } from '../../../files/file.service';
-import type { GuardianRepository } from '../../guardian/repositories/guardian.repository';
-import type { SignInDetailsService } from '../../sign-in-details/sign-in-details.service';
-import type { StudentRepository } from '../repositories/student.repository';
-import { StudentService } from '../student.service';
-import type { StudentReadRepository } from '../student-read.repository';
+import type { IdentityService } from '../../../auth/identity.service.ts';
+import type { FileService } from '../../../files/file.service.ts';
+import type { GuardianRepository } from '../../guardian/repositories/guardian.repository.ts';
+import type { SignInDetailsService } from '../../sign-in-details/sign-in-details.service.ts';
+import type { StudentRepository } from '../repositories/student.repository.ts';
+import { StudentService } from '../student.service.ts';
+import type { StudentReadRepository } from '../student-read.repository.ts';
 
 vi.mock('@roviq/request-context', () => ({
   getRequestContext: vi.fn(() => ({

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import type { NotificationChannel } from '@roviq/common-types';
-import type { ChannelAdapter, ChannelMessage, ChannelSendResult } from './channel-adapter';
+import type { ChannelAdapter, ChannelMessage, ChannelSendResult } from './channel-adapter.ts';
 
 /**
  * Dev and e2e stand-in for a real provider. Logs that a send happened and to whom (user id),

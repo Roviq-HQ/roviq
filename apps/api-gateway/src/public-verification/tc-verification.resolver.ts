@@ -1,8 +1,8 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { TcStatus } from '@roviq/common-types';
-import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
-import { TcVerificationModel } from './tc-verification.model';
-import { TcVerificationRepository } from './tc-verification.repository';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator.ts';
+import { TcVerificationModel } from './tc-verification.model.ts';
+import { TcVerificationRepository } from './tc-verification.repository.ts';
 
 const VALID_STATUSES: readonly TcStatus[] = [TcStatus.ISSUED, TcStatus.DUPLICATE_ISSUED];
 // 24 random bytes in base64url; anything else cannot be a token and is not looked up.

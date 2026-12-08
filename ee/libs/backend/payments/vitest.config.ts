@@ -1,11 +1,11 @@
 import swc from 'unplugin-swc';
 import { defineConfig, mergeConfig } from 'vitest/config';
-import shared from '../../../../vitest.shared';
+import shared from '../../../../vitest.shared.ts';
 
 export default mergeConfig(
   shared,
   defineConfig({
-    root: __dirname,
+    root: import.meta.dirname,
     plugins: [swc.vite({ module: { type: 'es6' } })],
     test: {
       include: ['src/**/*.spec.ts'],

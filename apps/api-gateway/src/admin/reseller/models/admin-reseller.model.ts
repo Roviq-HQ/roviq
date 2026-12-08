@@ -15,11 +15,11 @@ import {
 } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 import {
   InstituteAddressObject,
   InstituteContactObject,
-} from '../../../institute/management/models/institute.model';
+} from '../../../institute/management/models/institute.model.ts';
 
 registerEnumType(ResellerTier, {
   name: 'ResellerTier',

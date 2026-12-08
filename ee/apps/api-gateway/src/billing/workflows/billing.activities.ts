@@ -15,7 +15,7 @@ import { gatewayConfigs, invoices, payments, plans, subscriptions } from '@roviq
 import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { and, eq, inArray, isNull, lt, lte, notInArray } from 'drizzle-orm';
-import { nextInvoiceNumberIn } from '../repositories/invoice.repository';
+import { nextInvoiceNumberIn } from '../repositories/invoice.repository.ts';
 import {
   GST_RATE,
   GST_SAC_CODE,
@@ -23,7 +23,7 @@ import {
   PAST_DUE_GRACE_DAYS,
   RENEWAL_LEAD_DAYS,
   RESELLER_INVOICE_CODE,
-} from './billing.constants';
+} from './billing.constants.ts';
 
 const logger = new Logger('BillingActivities');
 const DAY_MS = 86_400_000;

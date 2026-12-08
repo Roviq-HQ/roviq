@@ -10,12 +10,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { i18nText, sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { batchStatus, genderRestriction } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { academicYears } from './academic-years';
-import { institutes } from './institutes';
-import { standards } from './standards';
+import { i18nText, sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { batchStatus, genderRestriction } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { academicYears } from './academic-years.ts';
+import { institutes } from './institutes.ts';
+import { standards } from './standards.ts';
 
 /** Stream assignment for senior secondary sections (e.g., Science PCM, Commerce) */
 export type StreamConfig = {

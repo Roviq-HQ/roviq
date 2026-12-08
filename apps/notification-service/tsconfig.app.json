@@ -2,12 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
-    "module": "node20",
     "types": ["node"],
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "target": "es2021",
-    "moduleResolution": "node16"
+    "target": "es2021"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["**/__tests__/**", "**/*.spec.ts"]

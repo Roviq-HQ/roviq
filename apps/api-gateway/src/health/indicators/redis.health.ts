@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { logProbeFailure, type ProbeResult, runProbe } from './probe';
+import type { Redis } from 'ioredis';
+import { logProbeFailure, type ProbeResult, runProbe } from './probe.ts';
 
 @Injectable()
 export class RedisHealthIndicator {

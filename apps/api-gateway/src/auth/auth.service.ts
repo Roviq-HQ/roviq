@@ -25,17 +25,21 @@ import { EventBusService } from '@roviq/event-bus';
 import type { AuthSecurityEvent } from '@roviq/notifications';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { AuthEventService } from './auth-event.service';
-import type { AuthPayload, InstituteLoginResult } from './dto/auth-payload';
-import { LoginLockoutService } from './login-lockout.service';
-import { MembershipRepository } from './repositories/membership.repository';
-import { PlatformMembershipRepository } from './repositories/platform-membership.repository';
-import { RefreshTokenRepository } from './repositories/refresh-token.repository';
-import { ResellerMembershipRepository } from './repositories/reseller-membership.repository';
-import type { OwnAccountName, RefreshTokenWithRelations, UserRecord } from './repositories/types';
-import { UserRepository } from './repositories/user.repository';
-import { recordTokenVersion } from './token-version-cache';
+import type { Redis } from 'ioredis';
+import { AuthEventService } from './auth-event.service.ts';
+import type { AuthPayload, InstituteLoginResult } from './dto/auth-payload.ts';
+import { LoginLockoutService } from './login-lockout.service.ts';
+import { MembershipRepository } from './repositories/membership.repository.ts';
+import { PlatformMembershipRepository } from './repositories/platform-membership.repository.ts';
+import { RefreshTokenRepository } from './repositories/refresh-token.repository.ts';
+import { ResellerMembershipRepository } from './repositories/reseller-membership.repository.ts';
+import type {
+  OwnAccountName,
+  RefreshTokenWithRelations,
+  UserRecord,
+} from './repositories/types.ts';
+import { UserRepository } from './repositories/user.repository.ts';
+import { recordTokenVersion } from './token-version-cache.ts';
 
 const ACCOUNT_LOCKED_MESSAGE = 'Too many attempts. Try again in 30 minutes.';
 

@@ -9,8 +9,8 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { roviqAdmin } from '../common/rls-policies';
-import { messagingSenders } from './messaging-senders';
+import { roviqAdmin } from '../common/rls-policies.ts';
+import { messagingSenders } from './messaging-senders.ts';
 
 /**
  * One row per provider webhook event that was acted on, so a repeated event does nothing.

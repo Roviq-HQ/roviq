@@ -9,7 +9,7 @@ import type {
   StudentAdmissionActivities,
   StudentAdmissionInput,
   StudentAdmissionResult,
-} from './student-admission.types';
+} from './student-admission.types.ts';
 
 const activities = proxyActivities<StudentAdmissionActivities>({
   startToCloseTimeout: '2 minutes',

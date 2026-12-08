@@ -49,10 +49,10 @@ import {
 } from '@roviq/testing/integration';
 import { asc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { PdfService } from '../../../pdf/pdf.service';
+import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { PdfService } from '../../../pdf/pdf.service.ts';
 
 const ORIGIN = 'test:certificate-template';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -201,7 +201,7 @@ describe('certificate templates and approvals (ROV-370)', () => {
       teacherToken,
       impersonatedPrincipal,
     ],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
 
   const asAdmin = <T>(fn: (tx: DrizzleDB) => Promise<T>) =>

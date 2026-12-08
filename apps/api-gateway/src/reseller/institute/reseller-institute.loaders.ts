@@ -1,8 +1,8 @@
 import { Injectable, Scope } from '@nestjs/common';
 import type { ResellerContext } from '@roviq/common-types';
 import DataLoader from 'dataloader';
-import { InstituteGroupService } from '../../institute/institute-group/institute-group.service';
-import type { InstituteGroupRecord } from '../../institute/institute-group/repositories/types';
+import { InstituteGroupService } from '../../institute/institute-group/institute-group.service.ts';
+import type { InstituteGroupRecord } from '../../institute/institute-group/repositories/types.ts';
 
 /** Groups of the institutes in one request, one query per batch, as the calling reseller. */
 @Injectable({ scope: Scope.REQUEST })

@@ -8,10 +8,10 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { tenantPolicies } from '../../common/rls-policies';
-import { academicYears } from '../academic-years';
-import { institutes } from '../institutes';
+import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { academicYears } from '../academic-years.ts';
+import { institutes } from '../institutes.ts';
 
 /**
  * A term within an academic year (e.g. "Term 1", "Term 2") that report cards

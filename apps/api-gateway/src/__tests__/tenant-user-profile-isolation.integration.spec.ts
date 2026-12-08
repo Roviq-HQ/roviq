@@ -42,14 +42,14 @@ import {
 import { and, eq, inArray } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app/app.module';
-import { IdentityService } from '../auth/identity.service';
-import { EicarFileScanner } from '../files/scan/eicar-file-scanner';
-import { FileScanner } from '../files/scan/file-scanner';
-import { createStudentAdmissionActivities } from '../institute/admission/workflows/student-admission.activities';
-import { createBulkStudentImportActivities } from '../institute/student/workflows/bulk-student-import.activities';
-import type { ImportFileStore } from '../institute/student/workflows/bulk-student-import.types';
-import { ProfileService } from '../institute/user/profile.service';
+import { AppModule } from '../app/app.module.ts';
+import { IdentityService } from '../auth/identity.service.ts';
+import { EicarFileScanner } from '../files/scan/eicar-file-scanner.ts';
+import { FileScanner } from '../files/scan/file-scanner.ts';
+import { createStudentAdmissionActivities } from '../institute/admission/workflows/student-admission.activities.ts';
+import { createBulkStudentImportActivities } from '../institute/student/workflows/bulk-student-import.activities.ts';
+import type { ImportFileStore } from '../institute/student/workflows/bulk-student-import.types.ts';
+import { ProfileService } from '../institute/user/profile.service.ts';
 
 const ORIGIN = 'test:tenant-user-profile-isolation';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

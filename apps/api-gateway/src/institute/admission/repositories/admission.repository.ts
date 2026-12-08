@@ -1,5 +1,5 @@
 import type { AdmissionApplicationStatus } from '@roviq/common-types';
-import type { SectionCapacityRecord } from '../../student/repositories/types';
+import type { SectionCapacityRecord } from '../../student/repositories/types.ts';
 import type {
   ApplicationOfferState,
   ApplicationRecord,
@@ -11,7 +11,7 @@ import type {
   EnquiryUpdateResult,
   NewApplicationData,
   NewEnquiryData,
-} from './types';
+} from './types.ts';
 
 export abstract class AdmissionRepository {
   /** A live enquiry with the same parent phone and class. */

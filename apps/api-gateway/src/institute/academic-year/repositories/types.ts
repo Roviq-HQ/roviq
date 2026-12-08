@@ -1,5 +1,5 @@
 import type { AcademicYearStatus, I18nContent } from '@roviq/database';
-import type { YearRolloverCounts, YearRolloverMove } from '../../student/year-rollover';
+import type { YearRolloverCounts, YearRolloverMove } from '../../student/year-rollover.ts';
 
 export interface AcademicYearRecord {
   id: string;

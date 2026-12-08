@@ -1,6 +1,6 @@
 import type { BoardType } from '@roviq/common-types';
 import type { SubjectType } from '@roviq/database';
-import type { InstituteSubject } from '../catalog/catalog-import';
+import type { InstituteSubject } from '../catalog/catalog-import.ts';
 
 /** A subject linked to a standard, reduced to label/dropdown identity. */
 export interface SubjectNameOption {

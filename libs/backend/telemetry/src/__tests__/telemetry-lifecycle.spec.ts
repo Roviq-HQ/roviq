@@ -7,7 +7,7 @@ import {
   shutdownTelemetry,
   startTelemetry,
   type TelemetryOptions,
-} from '../telemetry-lifecycle';
+} from '../telemetry-lifecycle.ts';
 
 const OPTIONS: TelemetryOptions = {
   endpoint: 'http://collector:4317',
@@ -19,7 +19,15 @@ const OPTIONS: TelemetryOptions = {
 function fakeSdkModule() {
   const sdk = createMock<NodeSDK>({ start: vi.fn(), shutdown: vi.fn(async () => undefined) });
   const createTelemetrySdk = vi.fn(() => sdk);
-  return { sdk, load: vi.fn(() => ({ createTelemetrySdk })), createTelemetrySdk };
+  const acknowledged = vi.fn(async () => undefined);
+  const interceptModuleImports = vi.fn(() => acknowledged);
+  return {
+    sdk,
+    load: vi.fn(async () => ({ createTelemetrySdk, interceptModuleImports })),
+    createTelemetrySdk,
+    interceptModuleImports,
+    acknowledged,
+  };
 }
 
 describe('startTelemetry', () => {
@@ -28,27 +36,27 @@ describe('startTelemetry', () => {
     vi.unstubAllEnvs();
   });
 
-  it('should not load or start the SDK when no endpoint is set', () => {
+  it('should not load or start the SDK when no endpoint is set', async () => {
     const { load } = fakeSdkModule();
 
-    const started = startTelemetry({ ...OPTIONS, endpoint: undefined }, load);
+    const started = await startTelemetry({ ...OPTIONS, endpoint: undefined }, load);
 
     expect(started).toBe(false);
     expect(load).not.toHaveBeenCalled();
     expect(isTelemetryActive()).toBe(false);
   });
 
-  it('should treat an empty endpoint as unset', () => {
+  it('should treat an empty endpoint as unset', async () => {
     const { load } = fakeSdkModule();
 
-    expect(startTelemetry({ ...OPTIONS, endpoint: '' }, load)).toBe(false);
+    expect(await startTelemetry({ ...OPTIONS, endpoint: '' }, load)).toBe(false);
     expect(load).not.toHaveBeenCalled();
   });
 
-  it('should start the SDK for the endpoint when one is set', () => {
+  it('should start the SDK for the endpoint when one is set', async () => {
     const { load, sdk, createTelemetrySdk } = fakeSdkModule();
 
-    const started = startTelemetry(OPTIONS, load);
+    const started = await startTelemetry(OPTIONS, load);
 
     expect(started).toBe(true);
     expect(createTelemetrySdk).toHaveBeenCalledWith('http://collector:4317', OPTIONS);
@@ -56,21 +64,40 @@ describe('startTelemetry', () => {
     expect(isTelemetryActive()).toBe(true);
   });
 
-  it('should start the SDK only once', () => {
-    const first = fakeSdkModule();
-    const second = fakeSdkModule();
+  it('should hook ES module imports before the SDK starts and wait for the loader', async () => {
+    const { load, sdk, interceptModuleImports, acknowledged } = fakeSdkModule();
 
-    startTelemetry(OPTIONS, first.load);
+    await startTelemetry(OPTIONS, load);
 
-    expect(startTelemetry(OPTIONS, second.load)).toBe(false);
-    expect(second.load).not.toHaveBeenCalled();
+    expect(interceptModuleImports).toHaveBeenCalledTimes(1);
+    expect(interceptModuleImports.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(sdk.start).mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(acknowledged).toHaveBeenCalledTimes(1);
+    expect(acknowledged.mock.invocationCallOrder[0]).toBeGreaterThan(
+      vi.mocked(sdk.start).mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
+    );
   });
 
-  it('should register no signal handler in either branch', () => {
+  it('should start the SDK only once, also while the first start is loading it', async () => {
+    const first = fakeSdkModule();
+    const second = fakeSdkModule();
+    const third = fakeSdkModule();
+
+    const starting = startTelemetry(OPTIONS, first.load);
+
+    expect(await startTelemetry(OPTIONS, second.load)).toBe(false);
+    expect(await starting).toBe(true);
+    expect(await startTelemetry(OPTIONS, third.load)).toBe(false);
+    expect(second.load).not.toHaveBeenCalled();
+    expect(third.load).not.toHaveBeenCalled();
+  });
+
+  it('should register no signal handler in either branch', async () => {
     const before = process.listenerCount('SIGTERM') + process.listenerCount('SIGINT');
 
-    startTelemetry({ ...OPTIONS, endpoint: undefined }, fakeSdkModule().load);
-    startTelemetry(OPTIONS, fakeSdkModule().load);
+    await startTelemetry({ ...OPTIONS, endpoint: undefined }, fakeSdkModule().load);
+    await startTelemetry(OPTIONS, fakeSdkModule().load);
 
     expect(process.listenerCount('SIGTERM') + process.listenerCount('SIGINT')).toBe(before);
   });
@@ -79,8 +106,8 @@ describe('startTelemetry', () => {
     vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', '');
     vi.resetModules();
 
-    await import('../init-telemetry');
-    const lifecycle = await import('../telemetry-lifecycle');
+    await import('../init-telemetry.ts');
+    const lifecycle = await import('../telemetry-lifecycle.ts');
 
     expect(lifecycle.isTelemetryActive()).toBe(false);
   });
@@ -89,7 +116,7 @@ describe('startTelemetry', () => {
 describe('shutdownTelemetry', () => {
   it('should flush and stop a started SDK once', async () => {
     const { load, sdk } = fakeSdkModule();
-    startTelemetry(OPTIONS, load);
+    await startTelemetry(OPTIONS, load);
 
     await shutdownTelemetry();
     await shutdownTelemetry();

@@ -2,7 +2,7 @@ import { Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
 import { Connection } from '@temporalio/client';
-import { logProbeFailure, PROBE_TIMEOUT_MS, type ProbeResult, runProbe } from './probe';
+import { logProbeFailure, PROBE_TIMEOUT_MS, type ProbeResult, runProbe } from './probe.ts';
 
 const SERVING = 1;
 

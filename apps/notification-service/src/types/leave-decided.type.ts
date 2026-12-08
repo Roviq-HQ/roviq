@@ -1,6 +1,6 @@
-import { formatCalendarDate } from './calendar-date';
-import { guardianAlertFlow } from './flow';
-import { type Locale, localized, type RegularNotificationType } from './notification-type';
+import { formatCalendarDate } from './calendar-date.ts';
+import { guardianAlertFlow } from './flow.ts';
+import { type Locale, localized, type RegularNotificationType } from './notification-type.ts';
 
 export interface LeaveDecidedParams {
   leaveId: string;

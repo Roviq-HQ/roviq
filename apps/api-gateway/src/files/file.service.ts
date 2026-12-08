@@ -23,14 +23,20 @@ import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
 import { StorageClient } from '@roviq/storage';
-import type { RequestFileUploadInput } from './dto/request-file-upload.input';
-import { FileSweeper, type PurgeResult } from './file-sweeper';
-import { ImageProcessor, InvalidImageError } from './image/image-processor';
-import type { FileUploadTicket } from './models/file-upload-ticket.model';
-import { FileRepository } from './repositories/file.repository';
-import type { FileRecord } from './repositories/types';
-import { FileScanner, ScannerUnavailableError } from './scan/file-scanner';
-import { bucketOf, pendingKeyOf, storageKeyFor, storedKeysOf, variantKeyOf } from './storage-keys';
+import type { RequestFileUploadInput } from './dto/request-file-upload.input.ts';
+import { FileSweeper, type PurgeResult } from './file-sweeper.ts';
+import { ImageProcessor, InvalidImageError } from './image/image-processor.ts';
+import type { FileUploadTicket } from './models/file-upload-ticket.model.ts';
+import { FileRepository } from './repositories/file.repository.ts';
+import type { FileRecord } from './repositories/types.ts';
+import { FileScanner, ScannerUnavailableError } from './scan/file-scanner.ts';
+import {
+  bucketOf,
+  pendingKeyOf,
+  storageKeyFor,
+  storedKeysOf,
+  variantKeyOf,
+} from './storage-keys.ts';
 
 export const UPLOAD_URL_TTL_SECONDS = 5 * 60;
 export const DOWNLOAD_URL_TTL_SECONDS = 10 * 60;

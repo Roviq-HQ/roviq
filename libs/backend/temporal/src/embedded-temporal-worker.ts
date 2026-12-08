@@ -3,7 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { DrizzleDB } from '@roviq/database';
 import { NativeConnection, Worker, type WorkerOptions } from '@temporalio/worker';
 import type { Pool } from 'pg';
-import { openWorkerDb } from './worker-db';
+import { openWorkerDb } from './worker-db.ts';
 
 /**
  * `disabled`: flag off. `stopped`: failed to start, crashed or shut down; it stays `stopped`

@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { foreignKey, index, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { standards } from '../standards';
-import { subjects } from '../subjects';
+import { i18nText, sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { standards } from '../standards.ts';
+import { subjects } from '../subjects.ts';
 
 /**
  * NEP learning outcomes / topics for a subject (optionally scoped to a standard).

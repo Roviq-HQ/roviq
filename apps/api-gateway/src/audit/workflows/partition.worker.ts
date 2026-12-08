@@ -3,13 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import type { DrizzleDB } from '@roviq/database';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
 import { Client, Connection } from '@temporalio/client';
-import { createPartitionActivities } from './partition.activities';
+import { createPartitionActivities } from './partition.activities.ts';
 import {
   AUDIT_MAINTENANCE_TASK_QUEUE,
   AUDIT_PARTITION_SCHEDULE_ID,
   ensureAuditPartitionSchedule,
-} from './partition.schedule';
-import { auditPartitionWorkflowsPath } from './partition.workflows-path';
+} from './partition.schedule.ts';
+import { auditPartitionWorkflowsPath } from './partition.workflows-path.ts';
 
 /**
  * Runs the monthly audit partition workflow (ROV-77, ROV-232) in this gateway when

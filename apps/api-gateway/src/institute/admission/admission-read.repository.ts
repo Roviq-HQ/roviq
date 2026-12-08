@@ -24,19 +24,19 @@ import {
   decodeDateCursor,
   encodeDateCursor,
   withCreatedAtCursor,
-} from '../../common/pagination/relay-pagination.model';
-import { admissionReadPredicate } from './admission-read-predicate';
+} from '../../common/pagination/relay-pagination.model.ts';
+import { admissionReadPredicate } from './admission-read-predicate.ts';
 import {
   APPLICATION_COLUMNS,
   ENQUIRY_COLUMNS,
   toApplicationModel,
   toEnquiryModel,
-} from './admission-records';
-import type { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input';
-import type { ApplicationFilterInput, EnquiryFilterInput } from './dto/enquiry-filter.input';
-import type { AdmissionStatisticsModel } from './models/admission-statistics.model';
-import type { ApplicationModel } from './models/application.model';
-import type { EnquiryModel } from './models/enquiry.model';
+} from './admission-records.ts';
+import type { AdmissionStatisticsFilterInput } from './dto/admission-statistics-filter.input.ts';
+import type { ApplicationFilterInput, EnquiryFilterInput } from './dto/enquiry-filter.input.ts';
+import type { AdmissionStatisticsModel } from './models/admission-statistics.model.ts';
+import type { ApplicationModel } from './models/application.model.ts';
+import type { EnquiryModel } from './models/enquiry.model.ts';
 
 /** Enquiries after the cursor's in the list order: follow-up date ascending, none last, then id. */
 function afterEnquiry(cursor: { date: string | null; id: string }): SQL | undefined {

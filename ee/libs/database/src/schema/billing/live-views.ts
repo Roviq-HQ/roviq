@@ -3,8 +3,8 @@
 
 import { liveView } from '@roviq/database';
 import { isNull } from 'drizzle-orm';
-import { gatewayConfigs } from './gateway-configs';
-import { plans } from './plans';
+import { gatewayConfigs } from './gateway-configs.ts';
+import { plans } from './plans.ts';
 
 export const plansLive = liveView('plans_live').as((qb) =>
   qb.select().from(plans).where(isNull(plans.deletedAt)),

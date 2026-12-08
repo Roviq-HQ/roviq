@@ -1,14 +1,13 @@
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
-import type { RedisKey } from 'ioredis';
+import type { Redis, RedisKey } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IdentityService } from '../../../auth/identity.service';
+import type { IdentityService } from '../../../auth/identity.service.ts';
 import {
   SignInDetailsService,
   type SignInTarget,
   welcomeAddresses,
-} from '../sign-in-details.service';
+} from '../sign-in-details.service.ts';
 
 const TENANT = '01a2075e-0000-7000-8000-000000000001';
 const ACTOR = '01a2075e-0000-7000-8000-000000000002';

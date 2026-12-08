@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../../auth/auth.module';
-import { FilesModule } from '../../files/files.module';
-import { SignInDetailsModule } from '../sign-in-details/sign-in-details.module';
-import { StaffRepositoryModule } from './repositories/staff-repository.module';
-import { StaffResolver } from './staff.resolver';
-import { StaffService } from './staff.service';
-import { StaffQualificationResolver } from './staff-qualification.resolver';
-import { StaffQualificationService } from './staff-qualification.service';
+import { AuthModule } from '../../auth/auth.module.ts';
+import { FilesModule } from '../../files/files.module.ts';
+import { SignInDetailsModule } from '../sign-in-details/sign-in-details.module.ts';
+import { StaffRepositoryModule } from './repositories/staff-repository.module.ts';
+import { StaffResolver } from './staff.resolver.ts';
+import { StaffService } from './staff.service.ts';
+import { StaffQualificationResolver } from './staff-qualification.resolver.ts';
+import { StaffQualificationService } from './staff-qualification.service.ts';
 
 @Module({
   imports: [AuthModule, FilesModule, SignInDetailsModule, StaffRepositoryModule],

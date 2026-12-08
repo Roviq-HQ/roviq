@@ -1,5 +1,5 @@
 import type { MessagingSenderStatus, NotificationChannel } from '@roviq/common-types';
-import type { MessagingSenderRecord, SenderSentCounts, SenderStateRecord } from './types';
+import type { MessagingSenderRecord, SenderSentCounts, SenderStateRecord } from './types.ts';
 
 export abstract class MessagingSenderRepository {
   /** The institute's own ACTIVE sender, else the platform's ACTIVE sender, else null. */

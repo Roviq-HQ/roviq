@@ -15,8 +15,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const API_GATEWAY_SRC = join(__dirname, '..');
-const EE_API_GATEWAY_SRC = join(__dirname, '../../../../ee/apps/api-gateway/src');
+const API_GATEWAY_SRC = join(import.meta.dirname, '..');
+const EE_API_GATEWAY_SRC = join(import.meta.dirname, '../../../../ee/apps/api-gateway/src');
 
 function walk(dir: string): string[] {
   const out: string[] = [];

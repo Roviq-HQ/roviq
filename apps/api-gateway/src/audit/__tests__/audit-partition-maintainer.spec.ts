@@ -2,8 +2,8 @@ import { createMock } from '@golevelup/ts-vitest';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuditPartitionMaintainer } from '../audit-partition-maintainer';
-import type { AuditPartitionRepository } from '../repositories/audit-partition.repository';
+import { AuditPartitionMaintainer } from '../audit-partition-maintainer.ts';
+import type { AuditPartitionRepository } from '../repositories/audit-partition.repository.ts';
 
 function queryError(code: string): DrizzleQueryError {
   const cause = new DatabaseError('refused', 0, 'error');

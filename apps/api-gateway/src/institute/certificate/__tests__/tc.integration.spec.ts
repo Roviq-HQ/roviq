@@ -52,9 +52,9 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, notInArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { createTCIssuanceActivities } from '../workflows/tc-issuance.activities';
-import { DEFAULT_TC_TASK_QUEUE } from '../workflows/tc-issuance.types';
+import { AppModule } from '../../../app/app.module.ts';
+import { createTCIssuanceActivities } from '../workflows/tc-issuance.activities.ts';
+import { DEFAULT_TC_TASK_QUEUE } from '../workflows/tc-issuance.types.ts';
 
 const EMPTY_TC_DATA: CbseTcData = {
   studentName: '',

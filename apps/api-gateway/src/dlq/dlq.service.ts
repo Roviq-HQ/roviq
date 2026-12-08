@@ -7,10 +7,10 @@ import {
   type DlqStatus,
   ErrorCode,
 } from '@roviq/common-types';
-import { decodeIdCursor, encodeCursor } from '../common/pagination/relay-pagination.model';
-import { DLQ_NATS_CONNECTION } from './dlq-nats.provider';
-import type { DlqMessageFilterInput } from './models/dlq-message.model';
-import { DlqRepository } from './repositories/dlq.repository';
+import { decodeIdCursor, encodeCursor } from '../common/pagination/relay-pagination.model.ts';
+import { DLQ_NATS_CONNECTION } from './dlq-nats.provider.ts';
+import type { DlqMessageFilterInput } from './models/dlq-message.model.ts';
+import { DlqRepository } from './repositories/dlq.repository.ts';
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;

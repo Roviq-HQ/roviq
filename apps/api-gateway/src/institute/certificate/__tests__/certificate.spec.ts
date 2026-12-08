@@ -17,16 +17,16 @@ import type { EventBusService } from '@roviq/event-bus';
 import type { TemporalClientService } from '@roviq/temporal';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CertificateService } from '../certificate.service';
-import { CertificatePdfService } from '../certificate-pdf.service';
-import { CertificateRepository } from '../repositories/certificate.repository';
+import { CertificateService } from '../certificate.service.ts';
+import { CertificatePdfService } from '../certificate-pdf.service.ts';
+import { CertificateRepository } from '../repositories/certificate.repository.ts';
 import type {
   CertificateDetailsRow,
   CertificateStudentRow,
   CertificateTemplateRow,
-} from '../repositories/certificate.types';
-import { TcRepository } from '../repositories/tc.repository';
-import type { TcDetailsRow } from '../repositories/tc.types';
+} from '../repositories/certificate.types.ts';
+import { TcRepository } from '../repositories/tc.repository.ts';
+import type { TcDetailsRow } from '../repositories/tc.types.ts';
 
 const ctx: InstituteContext = {
   _scope: 'institute',

@@ -1,8 +1,8 @@
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { describe, expect, it, vi } from 'vitest';
-import { REDIS_KEYS } from '../../../auth/redis-keys';
-import { RateLimitStore } from '../rate-limit.store';
+import { REDIS_KEYS } from '../../../auth/redis-keys.ts';
+import { RateLimitStore } from '../rate-limit.store.ts';
 
 const SUBJECT = { kind: 'address', id: '198.51.100.7' } as const;
 

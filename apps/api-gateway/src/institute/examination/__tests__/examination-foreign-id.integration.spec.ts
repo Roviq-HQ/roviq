@@ -17,15 +17,15 @@ import {
 } from '@roviq/testing/integration';
 import { Connection } from '@temporalio/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests, pdfWithoutStamp } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { ExaminationDrizzleRepository } from '../repositories/examination.drizzle-repository';
+import { foreignIdRequests, pdfWithoutStamp } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { ExaminationDrizzleRepository } from '../repositories/examination.drizzle-repository.ts';
 import {
   type ExamFixture,
   examSnapshot,
   fixtureIds,
   setUpExamFixture,
-} from './examination-foreign-id.fixture';
+} from './examination-foreign-id.fixture.ts';
 
 const unique = (label: string) => ({ en: `${label} ${randomUUID().slice(0, 8)}` });
 
@@ -128,7 +128,7 @@ describe('examination: another institute id (ROV-293)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [instB, b],
-    specFile: __filename,
+    specFile: import.meta.filename,
     normalize: { examDatesheetPdf: pdfWithoutStamp },
   });
   const storage = new FakeStorageClient();

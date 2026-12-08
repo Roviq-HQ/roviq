@@ -24,12 +24,12 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 import {
   encodeCursor,
   encodeDateCursor,
   encodeOffsetCursor,
-} from '../../../common/pagination/relay-pagination.model';
+} from '../../../common/pagination/relay-pagination.model.ts';
 
 interface Connection {
   totalCount: number;

@@ -40,12 +40,12 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { endOfInstituteDay, getInstituteToday } from '../../../common/timezone';
-import { OwnInstituteRepository } from '../../management/repositories/own-institute.repository';
-import { OfferExpiry } from '../offer-expiry';
-import { OfferExpiryRepository } from '../offer-expiry.repository';
-import { AdmissionRepository } from '../repositories/admission.repository';
+import { AppModule } from '../../../app/app.module.ts';
+import { endOfInstituteDay, getInstituteToday } from '../../../common/timezone/index.ts';
+import { OwnInstituteRepository } from '../../management/repositories/own-institute.repository.ts';
+import { OfferExpiryRepository } from '../offer-expiry.repository.ts';
+import { OfferExpiry } from '../offer-expiry.ts';
+import { AdmissionRepository } from '../repositories/admission.repository.ts';
 
 const ORIGIN = 'test:offer-expiry';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

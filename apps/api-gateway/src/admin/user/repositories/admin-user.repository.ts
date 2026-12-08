@@ -1,11 +1,11 @@
-import type { FileRecord } from '../../../files/repositories/types';
+import type { FileRecord } from '../../../files/repositories/types.ts';
 import type {
   AdminUserDetailRecord,
   AdminUserListQuery,
   AdminUserListResult,
   AdminUserRecord,
   AdminUserStatisticsRecord,
-} from './types';
+} from './types.ts';
 
 export abstract class AdminUserRepository {
   abstract list(query: AdminUserListQuery): Promise<AdminUserListResult>;

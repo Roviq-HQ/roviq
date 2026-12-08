@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { intentOf, isStartRequest, isStopRequest } from '../stop-words';
+import { intentOf, isStartRequest, isStopRequest } from '../stop-words.ts';
 
 const STOP_WORDS = [
   'stop',

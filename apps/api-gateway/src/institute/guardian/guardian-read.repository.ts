@@ -15,11 +15,11 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, ilike, inArray, or, sql } from 'drizzle-orm';
-import { nameStartsWith } from '../../common/name-search';
-import { withSignInStates } from '../sign-in-details/sign-in-status';
-import { activeAcademicYearIds, studentReadPredicate } from '../student/student-read-predicate';
-import type { ListGuardiansFilterInput } from './dto/list-guardians-filter.input';
-import { guardianLinkedReadPredicate, guardianReadPredicate } from './guardian-read-predicate';
+import { nameStartsWith } from '../../common/name-search.ts';
+import { withSignInStates } from '../sign-in-details/sign-in-status.ts';
+import { activeAcademicYearIds, studentReadPredicate } from '../student/student-read-predicate.ts';
+import type { ListGuardiansFilterInput } from './dto/list-guardians-filter.input.ts';
+import { guardianLinkedReadPredicate, guardianReadPredicate } from './guardian-read-predicate.ts';
 
 @Injectable()
 export class GuardianReadRepository {

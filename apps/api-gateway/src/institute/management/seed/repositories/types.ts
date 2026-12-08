@@ -1,4 +1,4 @@
-import type { StandardTemplate } from '../board-templates';
+import type { StandardTemplate } from '../board-templates.ts';
 
 export interface StandardSeed {
   template: StandardTemplate;

@@ -8,17 +8,17 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { CertificateTemplateService } from './certificate-template.service';
+import { CertificateTemplateService } from './certificate-template.service.ts';
 import {
   CertificateTemplateVersionInput,
   CreateCertificateTemplateInput,
   UpdateCertificateTemplateInput,
-} from './dto/certificate-template.input';
+} from './dto/certificate-template.input.ts';
 import {
   CertificateApproverRoleModel,
   CertificateTemplateDetailsModel,
   CertificateTemplateModel,
-} from './models/tc.model';
+} from './models/tc.model.ts';
 
 /**
  * The template editor: reading every template and writing them under `CertificateTemplate`.

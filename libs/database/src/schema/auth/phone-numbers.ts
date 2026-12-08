@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { boolean, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { selfPolicies, userScopedPolicies } from '../common/rls-policies';
-import { users } from './users';
+import { entityColumns } from '../common/columns.ts';
+import { selfPolicies, userScopedPolicies } from '../common/rls-policies.ts';
+import { users } from './users.ts';
 
 export const phoneNumbers = pgTable(
   'phone_numbers',

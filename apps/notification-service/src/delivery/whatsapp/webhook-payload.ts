@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { type InboundIntent, intentOf } from './stop-words';
-import type { WebhookChange } from './webhook-changes';
+import { type InboundIntent, intentOf } from './stop-words.ts';
+import type { WebhookChange } from './webhook-changes.ts';
 
 /** A delivery report for a message this service sent. */
 export interface InboundReceipt {

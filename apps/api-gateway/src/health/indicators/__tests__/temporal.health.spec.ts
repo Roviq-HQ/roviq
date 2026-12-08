@@ -3,7 +3,7 @@ import { HealthIndicatorService } from '@nestjs/terminus';
 import { createMock } from '@roviq/testing';
 import { Connection } from '@temporalio/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TemporalHealthIndicator } from '../temporal.health';
+import { TemporalHealthIndicator } from '../temporal.health.ts';
 
 const healthIndicatorService = new HealthIndicatorService();
 

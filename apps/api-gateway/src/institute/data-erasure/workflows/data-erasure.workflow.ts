@@ -10,8 +10,8 @@ import {
   log,
   proxyActivities,
 } from '@temporalio/workflow';
-import type { DataErasureActivities } from './data-erasure.activities';
-import type { DataErasureInput, ErasureFailure } from './data-erasure.types';
+import type { DataErasureActivities } from './data-erasure.activities.ts';
+import type { DataErasureInput, ErasureFailure } from './data-erasure.types.ts';
 
 const { beginErasure, eraseItem, purgeErasedFiles, storeErasureResult } =
   proxyActivities<DataErasureActivities>({

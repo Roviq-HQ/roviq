@@ -41,9 +41,9 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray, like, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { StudentRepository } from '../repositories/student.repository';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { StudentRepository } from '../repositories/student.repository.ts';
 
 const ORIGIN = 'test:student-create-atomic';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

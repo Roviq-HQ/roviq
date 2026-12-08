@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AbilityFactory, type AbilityRequestContext, type InstituteReadAccess } from '@roviq/casl';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import type { StudentFilterInput } from './dto/student-filter.input';
-import { StudentReadRepository } from './student-read.repository';
+import type { StudentFilterInput } from './dto/student-filter.input.ts';
+import { StudentReadRepository } from './student-read.repository.ts';
 
 @Injectable()
 export class StudentQueryService {

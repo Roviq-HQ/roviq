@@ -1,4 +1,4 @@
-import { defineStateMachine } from '../state-machine';
+import { defineStateMachine } from '../state-machine.ts';
 
 export type DlqStatus = 'pending' | 'replayed' | 'discarded';
 

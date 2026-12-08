@@ -2,8 +2,8 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, PlatformScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { BillingDashboardModel } from '../models/billing-dashboard.model';
-import { DashboardService } from '../reseller/dashboard.service';
+import { BillingDashboardModel } from '../models/billing-dashboard.model.ts';
+import { DashboardService } from '../reseller/dashboard.service.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver()

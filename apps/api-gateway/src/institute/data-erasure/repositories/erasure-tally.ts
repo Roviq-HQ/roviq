@@ -1,7 +1,7 @@
 import { ERASURE_ROW_KEYS, type ErasureReport, type ErasureReportItem } from '@roviq/common-types';
 import type { DrizzleDB } from '@roviq/database';
-import { ERASERS, type ErasureSubject, otherRoleHere } from '../erasers';
-import { EMPTY_REPORT, withOutcome } from '../erasure-report';
+import { ERASERS, type ErasureSubject, otherRoleHere } from '../erasers.ts';
+import { EMPTY_REPORT, withOutcome } from '../erasure-report.ts';
 
 /**
  * What erasing every row would erase and keep now: the erasers' own counts, in the institute's

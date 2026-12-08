@@ -40,19 +40,19 @@ import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { ApplicationFailure } from '@temporalio/common';
 import { and, eq, sql } from 'drizzle-orm';
-import type { IdentityService } from '../../../auth/identity.service';
-import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle';
+import type { IdentityService } from '../../../auth/identity.service.ts';
+import { insertOrRestoreMembership } from '../../../auth/membership-lifecycle.ts';
 import {
   ensureTenantUserProfile,
   findActiveGuardianByPhone,
-} from '../../../auth/tenant-user-profile';
-import { admitStudent as admitStudentInTx } from '../../student/repositories/admit-student';
-import { capacityOverrideReason, emitSectionCapacityWarning } from '../../student/section-norms';
+} from '../../../auth/tenant-user-profile.ts';
+import { admitStudent as admitStudentInTx } from '../../student/repositories/admit-student.ts';
+import { capacityOverrideReason, emitSectionCapacityWarning } from '../../student/section-norms.ts';
 import type {
   ApplicationPayload,
   EnquiryPayload,
   StudentAdmissionActivities,
-} from './student-admission.types';
+} from './student-admission.types.ts';
 
 const logger = new Logger('StudentAdmissionActivities');
 

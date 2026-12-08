@@ -32,13 +32,13 @@ import { ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthEventService } from '../auth-event.service';
-import { ImpersonationSessionStatus } from '../dto/impersonation-session.model';
-import { ImpersonationService } from '../impersonation.service';
-import { REDIS_KEYS } from '../redis-keys';
-import { ImpersonationRepository } from '../repositories/impersonation.repository';
+import { AuthEventService } from '../auth-event.service.ts';
+import { ImpersonationSessionStatus } from '../dto/impersonation-session.model.ts';
+import { ImpersonationService } from '../impersonation.service.ts';
+import { REDIS_KEYS } from '../redis-keys.ts';
+import { ImpersonationRepository } from '../repositories/impersonation.repository.ts';
 import type {
   ImpersonationActorMembership,
   ImpersonationExchangeRows,
@@ -46,7 +46,7 @@ import type {
   ImpersonationSessionListRow,
   ImpersonationTargetMembership,
   ImpersonatorRoleNames,
-} from '../repositories/types';
+} from '../repositories/types.ts';
 
 // ── Module-level mocks ─────────────────────────────────────────
 

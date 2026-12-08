@@ -2,10 +2,10 @@ import assert from 'node:assert';
 import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { ChannelAttempt, ChannelSender } from '../../delivery/channel-sender';
-import type { CanaryReadRepository } from '../../repositories/canary-read.repository';
-import { NotificationMetrics } from '../../telemetry/notification-metrics';
-import { DeliveryCanary } from '../delivery-canary.service';
+import type { ChannelAttempt, ChannelSender } from '../../delivery/channel-sender.ts';
+import type { CanaryReadRepository } from '../../repositories/canary-read.repository.ts';
+import { NotificationMetrics } from '../../telemetry/notification-metrics.ts';
+import { DeliveryCanary } from '../delivery-canary.service.ts';
 
 const USER = '019a0000-0000-7000-8000-0000000000aa';
 const AT = '2026-11-24T10:15:00.000Z';

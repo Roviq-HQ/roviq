@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { index, pgPolicy, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { entityColumns } from '../common/columns';
-import { devicePlatform } from '../common/enums';
-import { roviqAdmin } from '../common/rls-policies';
+import { users } from '../auth/users.ts';
+import { entityColumns } from '../common/columns.ts';
+import { devicePlatform } from '../common/enums.ts';
+import { roviqAdmin } from '../common/rls-policies.ts';
 
 /**
  * Push tokens of a user's devices. Platform-role only: a token registered for the wrong

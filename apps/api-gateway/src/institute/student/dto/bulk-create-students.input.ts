@@ -1,6 +1,6 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
 import { IsObject, IsUUID } from 'class-validator';
-import GraphQLJSON from 'graphql-type-json';
+import { GraphQLJSON } from 'graphql-type-json';
 
 @InputType({ description: 'Input for bulk student import via CSV file' })
 export class BulkCreateStudentsInput {

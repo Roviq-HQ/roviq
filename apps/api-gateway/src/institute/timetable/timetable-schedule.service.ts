@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode, type Weekday } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { TimetableRepository } from './repositories/timetable.repository';
-import type { TimetableEntryRecord } from './repositories/types';
-import { assertTimetableCell, assertTimetableRefs } from './timetable-refs';
+import { TimetableRepository } from './repositories/timetable.repository.ts';
+import type { TimetableEntryRecord } from './repositories/types.ts';
+import { assertTimetableCell, assertTimetableRefs } from './timetable-refs.ts';
 
 /** One parallel group within a cell (whole class = single split with index 0). */
 export interface AssignSplitInput {

@@ -10,12 +10,12 @@ import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import type { Request } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { WhatsAppCloud } from '../../delivery/whatsapp/whatsapp-cloud';
-import { Clock } from '../../delivery/whatsapp/whatsapp-route';
-import { MessagingAccountEvents } from '../../services/messaging-account-events.service';
-import { WhatsAppWebhookService } from '../../services/whatsapp-webhook.service';
-import { NotificationMetrics } from '../../telemetry/notification-metrics';
-import { WhatsAppWebhookController } from '../whatsapp-webhook.controller';
+import { WhatsAppCloud } from '../../delivery/whatsapp/whatsapp-cloud.ts';
+import { Clock } from '../../delivery/whatsapp/whatsapp-route.ts';
+import { MessagingAccountEvents } from '../../services/messaging-account-events.service.ts';
+import { WhatsAppWebhookService } from '../../services/whatsapp-webhook.service.ts';
+import { NotificationMetrics } from '../../telemetry/notification-metrics.ts';
+import { WhatsAppWebhookController } from '../whatsapp-webhook.controller.ts';
 
 const APP_SECRET = 'fake-app-secret';
 const VERIFY_TOKEN = 'fake-verify-token';

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { providersOf } from '../../config/channel-providers';
-import { SmsHttpClient } from './sms-http.client';
-import { SmsRegistrations } from './sms-registrations';
+import { providersOf } from '../../config/channel-providers.ts';
+import { SmsHttpClient } from './sms-http.client.ts';
+import { SmsRegistrations } from './sms-registrations.ts';
 
 /**
  * What the SMS provider needs, built only when `NOTIFICATION_SMS_PROVIDER` names `http` (env validation

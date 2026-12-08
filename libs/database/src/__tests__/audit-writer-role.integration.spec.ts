@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_SUPERUSER_URL } from './test-helpers';
+import { TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const USER_ADMIN = '00000000-0000-7000-a000-000000000201';
 const RESELLER_DIRECT = '00000000-0000-7000-a000-000000000011';

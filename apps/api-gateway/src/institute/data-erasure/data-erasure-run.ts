@@ -4,10 +4,10 @@ import type { ErasureRowKey } from '@roviq/common-types';
 import { SYSTEM_USER_ID } from '@roviq/database';
 import type { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import type { FileSweeper } from '../../files/file-sweeper';
-import type { ErasureRepository, ErasureRunInfo } from './erasure.repository';
-import { withoutNumbers } from './erasure-report';
-import { ERASURE_FAILURE } from './workflows/data-erasure.types';
+import type { FileSweeper } from '../../files/file-sweeper.ts';
+import type { ErasureRepository, ErasureRunInfo } from './erasure.repository.ts';
+import { withoutNumbers } from './erasure-report.ts';
+import { ERASURE_FAILURE } from './workflows/data-erasure.types.ts';
 
 export interface ErasureRunDeps {
   repo: ErasureRepository;

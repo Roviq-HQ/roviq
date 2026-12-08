@@ -6,8 +6,8 @@
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createDrizzleDb } from '../providers';
-import { TEST_SUPERUSER_URL } from './test-helpers';
+import { createDrizzleDb } from '../providers.ts';
+import { TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 let pool: pg.Pool;
 

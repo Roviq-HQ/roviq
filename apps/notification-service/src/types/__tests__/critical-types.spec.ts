@@ -1,6 +1,11 @@
 import { CRITICAL_NOTIFICATION_TYPES } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
-import { REGULAR_TYPES, type RegularTypeKey, SECRET_TYPES, type SecretTypeKey } from '../registry';
+import {
+  REGULAR_TYPES,
+  type RegularTypeKey,
+  SECRET_TYPES,
+  type SecretTypeKey,
+} from '../registry.ts';
 
 describe('CRITICAL_NOTIFICATION_TYPES', () => {
   it("should list exactly the registry's critical types and every secret type", () => {

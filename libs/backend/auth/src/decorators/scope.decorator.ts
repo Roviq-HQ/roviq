@@ -1,6 +1,10 @@
 import { applyDecorators, UseGuards } from '@nestjs/common';
-import { GqlAuthGuard } from '../guards/gql-auth.guard';
-import { InstituteScopeGuard, PlatformScopeGuard, ResellerScopeGuard } from '../guards/scope.guard';
+import { GqlAuthGuard } from '../guards/gql-auth.guard.ts';
+import {
+  InstituteScopeGuard,
+  PlatformScopeGuard,
+  ResellerScopeGuard,
+} from '../guards/scope.guard.ts';
 
 /** Apply to resolver class — requires authenticated platform-scope token */
 export const PlatformScope = () => applyDecorators(UseGuards(GqlAuthGuard, PlatformScopeGuard));

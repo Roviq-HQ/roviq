@@ -1,9 +1,9 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { assertTenantContext, CurrentUser } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
-import { AssigneeLoaders } from './assignee.loaders';
-import { EnquiryModel } from './models/enquiry.model';
-import { EnquiryAssigneeModel } from './models/enquiry-assignee.model';
+import { AssigneeLoaders } from './assignee.loaders.ts';
+import { EnquiryModel } from './models/enquiry.model.ts';
+import { EnquiryAssigneeModel } from './models/enquiry-assignee.model.ts';
 
 // Field-only: the parent was already read through EnquiryResolver's guards.
 @Resolver(() => EnquiryModel)

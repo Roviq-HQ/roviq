@@ -1,22 +1,22 @@
 import { NOTIFICATION_TYPE_VALUES } from '@roviq/common-types';
 import { describe, expect, it, vi } from 'vitest';
-import { billingEventType } from '../billing-event.type';
+import { billingEventType } from '../billing-event.type.ts';
 import {
   composeDigest,
   composeInApp,
   composeOutside,
   composeSecret,
   type RegularMessage,
-} from '../compose';
-import { channelsOf } from '../flow';
-import { LOCALES } from '../notification-type';
+} from '../compose.ts';
+import { channelsOf } from '../flow.ts';
+import { LOCALES } from '../notification-type.ts';
 import {
   PLATFORM_TYPES,
   REGULAR_TYPES,
   type RegularPayload,
   type RegularTypeKey,
   SECRET_TYPES,
-} from '../registry';
+} from '../registry.ts';
 
 const SAMPLES: { [K in RegularTypeKey]: RegularMessage<K> } = {
   ATTENDANCE_ABSENT: {

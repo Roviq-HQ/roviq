@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies';
+import { roviqAdmin, roviqApp, roviqReseller } from '../common/rls-policies.ts';
 
 const SCOPES = sql.raw(AUTH_SCOPE_VALUES.map((v) => `'${v}'`).join(', '));
 const FAILURE_REASONS = sql.raw(AUTH_FAILURE_REASON_VALUES.map((v) => `'${v}'`).join(', '));

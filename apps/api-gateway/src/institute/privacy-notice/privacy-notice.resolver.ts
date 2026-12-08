@@ -8,9 +8,12 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { PublishPrivacyNoticeInput } from './dto/publish-privacy-notice.input';
-import { ActivePrivacyNoticeModel, PrivacyNoticeVersionModel } from './models/privacy-notice.model';
-import { PrivacyNoticeService } from './privacy-notice.service';
+import { PublishPrivacyNoticeInput } from './dto/publish-privacy-notice.input.ts';
+import {
+  ActivePrivacyNoticeModel,
+  PrivacyNoticeVersionModel,
+} from './models/privacy-notice.model.ts';
+import { PrivacyNoticeService } from './privacy-notice.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

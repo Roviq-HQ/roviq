@@ -8,8 +8,8 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { NotificationHealthModel } from './models/notification-health.model';
-import { NotificationHealthService } from './notification-health.service';
+import { NotificationHealthModel } from './models/notification-health.model.ts';
+import { NotificationHealthService } from './notification-health.service.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver()

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FILE_PURPOSE_VALUES } from '../../enums/file';
+import { FILE_PURPOSE_VALUES } from '../../enums/file.ts';
 import {
   FILE_PURPOSE_POLICY,
   fileContentMatchesType,
   fileExtensionFor,
   isFileContentType,
-} from '../file-purpose-policy';
+} from '../file-purpose-policy.ts';
 
 const bytes = (...values: number[]) => Uint8Array.from(values);
 const text = (value: string) => new TextEncoder().encode(value);

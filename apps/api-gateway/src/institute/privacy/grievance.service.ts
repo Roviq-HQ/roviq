@@ -14,15 +14,15 @@ import {
   type InstituteContext,
   normalizeGrievanceText,
 } from '@roviq/common-types';
-import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model';
-import type { GrievanceFilterInput } from './dto/grievance-filter.input';
-import type { RaiseGrievanceInput } from './dto/raise-grievance.input';
-import { GrievanceRepository } from './repositories/grievance.repository';
+import { decodeIdCursor, encodeCursor } from '../../common/pagination/relay-pagination.model.ts';
+import type { GrievanceFilterInput } from './dto/grievance-filter.input.ts';
+import type { RaiseGrievanceInput } from './dto/raise-grievance.input.ts';
+import { GrievanceRepository } from './repositories/grievance.repository.ts';
 import type {
   GrievanceRecord,
   GrievanceTransitionResult,
   OwnGrievanceRecord,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FakeStorageClient } from '../fake-storage-client';
-import { contentDisposition } from '../storage-client';
+import { FakeStorageClient } from '../fake-storage-client.ts';
+import { contentDisposition } from '../storage-client.ts';
 
 describe('contentDisposition', () => {
   it('should keep an ASCII name in both forms', () => {

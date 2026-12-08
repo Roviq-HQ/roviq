@@ -11,10 +11,10 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { entityColumns } from '../common/columns';
-import { formHelpMode, userStatus } from '../common/enums';
-import { roviqAdmin, roviqApp, roviqReseller, selfPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
+import { entityColumns } from '../common/columns.ts';
+import { formHelpMode, userStatus } from '../common/enums.ts';
+import { roviqAdmin, roviqApp, roviqReseller, selfPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
 
 export const users = pgTable(
   'users',

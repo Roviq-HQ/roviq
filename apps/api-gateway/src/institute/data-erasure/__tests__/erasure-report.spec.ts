@@ -5,8 +5,8 @@ import {
   type ErasureRowKey,
 } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
-import { ERASERS } from '../erasers';
-import { withOutcome, withoutNumbers, withUnticked } from '../erasure-report';
+import { ERASERS } from '../erasers.ts';
+import { withOutcome, withoutNumbers, withUnticked } from '../erasure-report.ts';
 
 const EMPTY = { items: [], filesRemoved: 0, filesKept: 0 };
 const done = (erased: number, kept = 0) => ({

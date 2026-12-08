@@ -49,11 +49,11 @@ import {
   type MockInstance,
   vi,
 } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
-import { createStudentAdmissionActivities } from '../../admission/workflows/student-admission.activities';
-import { createBulkStudentImportActivities } from '../workflows/bulk-student-import.activities';
-import type { ImportFileStore } from '../workflows/bulk-student-import.types';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { createStudentAdmissionActivities } from '../../admission/workflows/student-admission.activities.ts';
+import { createBulkStudentImportActivities } from '../workflows/bulk-student-import.activities.ts';
+import type { ImportFileStore } from '../workflows/bulk-student-import.types.ts';
 
 const ORIGIN = 'test:section-capacity-warning';
 const OPTIMAL = 3;

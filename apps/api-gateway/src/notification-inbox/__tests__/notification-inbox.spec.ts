@@ -8,16 +8,16 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { feedEventOf } from '../notification-inbox.consumer';
-import { NotificationInboxService } from '../notification-inbox.service';
+import { feedEventOf } from '../notification-inbox.consumer.ts';
+import { NotificationInboxService } from '../notification-inbox.service.ts';
 import {
   assertValidDeviceToken,
   DEVICE_TOKEN_MAX_LENGTH,
   notificationViewerOf,
-} from '../notification-viewer';
-import { ownFeedIterator } from '../own-feed-iterator';
-import { DeviceTokenRepository } from '../repositories/device-token.repository';
-import { NotificationInboxRepository } from '../repositories/notification-inbox.repository';
+} from '../notification-viewer.ts';
+import { ownFeedIterator } from '../own-feed-iterator.ts';
+import { DeviceTokenRepository } from '../repositories/device-token.repository.ts';
+import { NotificationInboxRepository } from '../repositories/notification-inbox.repository.ts';
 
 const USER = '019a0000-0000-7000-8000-000000000001';
 const MEMBERSHIP = '019a0000-0000-7000-8000-000000000002';

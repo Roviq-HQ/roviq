@@ -5,13 +5,13 @@ import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { I18nTextScalar } from '@roviq/nestjs-graphql';
-import { DlqService } from '../../dlq/dlq.service';
+import { DlqService } from '../../dlq/dlq.service.ts';
 import {
   DlqMessageConnection,
   DlqMessageFilterInput,
   DlqMessageModel,
-} from '../../dlq/models/dlq-message.model';
-import { DlqInstituteNameLoader } from './dlq-institute-name.loader';
+} from '../../dlq/models/dlq-message.model.ts';
+import { DlqInstituteNameLoader } from './dlq-institute-name.loader.ts';
 
 @UseGuards(GqlAuthGuard, PlatformScopeGuard, AbilityGuard)
 @Resolver(() => DlqMessageModel)

@@ -6,7 +6,7 @@ import {
   InvalidImageError,
   type ProcessedImage,
   type ProcessedVariant,
-} from './image-processor';
+} from './image-processor.ts';
 
 /**
  * A decoded image needs memory in proportion to its pixels, however small the file is. 50 million

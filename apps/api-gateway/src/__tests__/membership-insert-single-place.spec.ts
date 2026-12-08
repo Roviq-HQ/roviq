@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const ROOT = join(__dirname, '../../../..');
+const ROOT = join(import.meta.dirname, '../../../..');
 const SOURCE_DIRS = ['apps', 'ee/apps', 'libs/backend'];
 const ONLY_PLACE = 'apps/api-gateway/src/auth/membership-lifecycle.ts';
 

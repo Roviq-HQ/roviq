@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { HealthIndicatorService } from '@nestjs/terminus';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TemporalHealthIndicator } from '../temporal.health';
+import { TemporalHealthIndicator } from '../temporal.health.ts';
 
 // Nothing listens here, so the probe is answered "unavailable".
 const NO_SERVER = '127.0.0.1:1';

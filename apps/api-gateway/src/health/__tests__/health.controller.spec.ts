@@ -2,12 +2,12 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { HealthCheckService } from '@nestjs/terminus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { HEALTH_ANSWER_TTL_MS, HealthController } from '../health.controller';
-import { NatsHealthIndicator } from '../indicators/nats.health';
-import { PostgresHealthIndicator } from '../indicators/postgres.health';
-import { RedisHealthIndicator } from '../indicators/redis.health';
-import { StorageHealthIndicator } from '../indicators/storage.health';
-import { TemporalHealthIndicator } from '../indicators/temporal.health';
+import { HEALTH_ANSWER_TTL_MS, HealthController } from '../health.controller.ts';
+import { NatsHealthIndicator } from '../indicators/nats.health.ts';
+import { PostgresHealthIndicator } from '../indicators/postgres.health.ts';
+import { RedisHealthIndicator } from '../indicators/redis.health.ts';
+import { StorageHealthIndicator } from '../indicators/storage.health.ts';
+import { TemporalHealthIndicator } from '../indicators/temporal.health.ts';
 
 function createMockHealthCheckService() {
   return createMock<HealthCheckService>({

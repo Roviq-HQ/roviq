@@ -6,9 +6,9 @@ import {
   userDocuments,
 } from '@roviq/database';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { markFilesDeleted } from './file-attachment';
-import { fileLiveColumns } from './repositories/file-columns';
-import type { FileRecord } from './repositories/types';
+import { markFilesDeleted } from './file-attachment.ts';
+import { fileLiveColumns } from './repositories/file-columns.ts';
+import type { FileRecord } from './repositories/types.ts';
 
 /** READY pages of each document, in page order. RLS of the caller's role decides what exists. */
 export async function loadUserDocumentFiles(

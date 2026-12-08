@@ -9,13 +9,13 @@ import {
   withUser,
 } from '@roviq/database';
 import { type Column, count, desc, eq, isNull, lt, type SQL, sql } from 'drizzle-orm';
-import type { NotificationViewer } from '../notification-viewer';
+import type { NotificationViewer } from '../notification-viewer.ts';
 import {
   type ListNotificationsQuery,
   NotificationInboxRepository,
   type NotificationPage,
   type NotificationRecord,
-} from './notification-inbox.repository';
+} from './notification-inbox.repository.ts';
 
 interface OwnerColumns {
   scope: Column;

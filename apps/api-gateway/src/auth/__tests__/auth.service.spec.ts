@@ -7,24 +7,24 @@ import type { AuthScope, InstituteContext, SignedInUser } from '@roviq/common-ty
 import { ErrorCode, NEW_PASSWORD_MIN_LENGTH, ResellerStatus } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectBusinessError } from '../../__tests__/expect-business-error';
-import { AuthService } from '../auth.service';
-import { AuthEventService } from '../auth-event.service';
-import { LoginLockoutService } from '../login-lockout.service';
-import { MembershipRepository } from '../repositories/membership.repository';
-import { PlatformMembershipRepository } from '../repositories/platform-membership.repository';
-import { RefreshTokenRepository } from '../repositories/refresh-token.repository';
-import { ResellerMembershipRepository } from '../repositories/reseller-membership.repository';
+import { expectBusinessError } from '../../__tests__/expect-business-error.ts';
+import { AuthService } from '../auth.service.ts';
+import { AuthEventService } from '../auth-event.service.ts';
+import { LoginLockoutService } from '../login-lockout.service.ts';
+import { MembershipRepository } from '../repositories/membership.repository.ts';
+import { PlatformMembershipRepository } from '../repositories/platform-membership.repository.ts';
+import { RefreshTokenRepository } from '../repositories/refresh-token.repository.ts';
+import { ResellerMembershipRepository } from '../repositories/reseller-membership.repository.ts';
 import type {
   MembershipWithInstituteAndRole,
   OwnSessionRecord,
   RefreshTokenWithRelations,
   ResellerMembershipWithResellerAndRole,
   UserRecord,
-} from '../repositories/types';
-import { UserRepository } from '../repositories/user.repository';
+} from '../repositories/types.ts';
+import { UserRepository } from '../repositories/user.repository.ts';
 
 /** A signed-in person, as a verified token gives it. */
 function signedIn(userId: string, isImpersonated = false): SignedInUser {

@@ -3,15 +3,15 @@ import { Args, Context, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AuditEntity, markAuditChanges } from '@roviq/audit';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import { CreateSubjectInput } from './dto/create-subject.input';
-import { ImportCatalogSubjectsInput } from './dto/import-catalog-subjects.input';
-import { UpdateSubjectInput } from './dto/update-subject.input';
-import { SectionSubjectLinkModel } from './models/section-subject-link.model';
-import { SubjectModel } from './models/subject.model';
-import { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalog.model';
-import { SubjectOptionModel } from './models/subject-option.model';
-import type { SectionSubjectLink, SubjectNameOption, SubjectRecord } from './repositories/types';
-import { SubjectService } from './subject.service';
+import { CreateSubjectInput } from './dto/create-subject.input.ts';
+import { ImportCatalogSubjectsInput } from './dto/import-catalog-subjects.input.ts';
+import { UpdateSubjectInput } from './dto/update-subject.input.ts';
+import { SectionSubjectLinkModel } from './models/section-subject-link.model.ts';
+import { SubjectModel } from './models/subject.model.ts';
+import { CatalogImportModel, SubjectCatalogModel } from './models/subject-catalog.model.ts';
+import { SubjectOptionModel } from './models/subject-option.model.ts';
+import type { SectionSubjectLink, SubjectNameOption, SubjectRecord } from './repositories/types.ts';
+import { SubjectService } from './subject.service.ts';
 
 const auditSubject = ({ id, name }: SubjectModel) => ({ id, name });
 

@@ -1,11 +1,11 @@
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MessagingSenderRepository } from '../../../repositories/messaging-sender.repository';
-import { MessagingTemplateRepository } from '../../../repositories/messaging-template.repository';
-import { RecipientReadRepository } from '../../../repositories/recipient-read.repository';
-import type { MessagingSenderRecord } from '../../../repositories/types';
-import { TemplateSendability } from '../template-sendability';
-import { CAP_RETRY_MS, Clock, WhatsAppRoute } from '../whatsapp-route';
+import { MessagingSenderRepository } from '../../../repositories/messaging-sender.repository.ts';
+import { MessagingTemplateRepository } from '../../../repositories/messaging-template.repository.ts';
+import { RecipientReadRepository } from '../../../repositories/recipient-read.repository.ts';
+import type { MessagingSenderRecord } from '../../../repositories/types.ts';
+import { TemplateSendability } from '../template-sendability.ts';
+import { CAP_RETRY_MS, Clock, WhatsAppRoute } from '../whatsapp-route.ts';
 
 const TENANT = '019a0000-0000-7000-8000-000000000001';
 // 22:30 in India: inside quiet hours there.

@@ -2,7 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RazorpayAdapter } from '../razorpay.adapter';
+import { RazorpayAdapter } from '../razorpay.adapter.ts';
 
 const mockPlans = { create: vi.fn(), fetch: vi.fn() };
 const mockSubscriptions = {
@@ -32,7 +32,7 @@ const { mockValidateWebhookSignature } = vi.hoisted(() => ({
   mockValidateWebhookSignature: vi.fn(),
 }));
 
-vi.mock('razorpay/dist/utils/razorpay-utils', () => ({
+vi.mock('razorpay/dist/utils/razorpay-utils.js', () => ({
   validateWebhookSignature: mockValidateWebhookSignature,
 }));
 

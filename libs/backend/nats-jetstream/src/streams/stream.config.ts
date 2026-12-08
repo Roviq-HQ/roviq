@@ -1,4 +1,4 @@
-import type { StreamConfig } from '../interfaces/jetstream.options';
+import type { StreamConfig } from '../interfaces/jetstream.options.ts';
 
 export const STREAMS: Record<string, StreamConfig> = {
   INSTITUTE: {

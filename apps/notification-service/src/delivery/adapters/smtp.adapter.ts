@@ -1,11 +1,11 @@
 import { createTransport, type Transporter } from 'nodemailer';
-import { type AdapterErrorCode, SMTP_ERROR_KINDS, type SmtpErrorCode } from './adapter-errors';
+import { type AdapterErrorCode, SMTP_ERROR_KINDS, type SmtpErrorCode } from './adapter-errors.ts';
 import {
   type ChannelAdapter,
   ChannelAdapterError,
   type ChannelMessage,
   type ChannelSendResult,
-} from './channel-adapter';
+} from './channel-adapter.ts';
 
 export interface SmtpLimits {
   connectionTimeoutMs: number;

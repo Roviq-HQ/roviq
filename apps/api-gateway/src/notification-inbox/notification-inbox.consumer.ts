@@ -21,8 +21,8 @@ import {
   inAppCreatedSchema,
   type NotificationFeedEvent,
   notificationFeedTopic,
-} from './notification-feed';
-import { NOTIFICATION_INBOX_NATS } from './notification-inbox-nats.provider';
+} from './notification-feed.ts';
+import { NOTIFICATION_INBOX_NATS } from './notification-inbox-nats.provider.ts';
 
 export const NOTIFICATION_FEED_CONSUMER = 'api-gateway-notification-feed';
 

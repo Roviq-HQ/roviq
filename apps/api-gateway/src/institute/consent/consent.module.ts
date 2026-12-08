@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ConsentResolver } from './consent.resolver';
-import { ConsentService } from './consent.service';
-import { ConsentRepositoryModule } from './repositories/consent-repository.module';
+import { ConsentResolver } from './consent.resolver.ts';
+import { ConsentService } from './consent.service.ts';
+import { ConsentRepositoryModule } from './repositories/consent-repository.module.ts';
 
 @Module({
   imports: [ConsentRepositoryModule],

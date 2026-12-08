@@ -5,7 +5,7 @@ import {
   ScheduleNotFoundError,
   type ScheduleOptions,
 } from '@temporalio/client';
-import { DATA_ERASURE_TASK_QUEUE } from './data-erasure.types';
+import { DATA_ERASURE_TASK_QUEUE } from './data-erasure.types.ts';
 
 export const DATA_RETENTION_SCHEDULE_ID = 'privacy-retention-daily';
 

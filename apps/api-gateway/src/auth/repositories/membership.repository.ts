@@ -1,4 +1,4 @@
-import type { MembershipWithInstituteAndRole } from './types';
+import type { MembershipWithInstituteAndRole } from './types.ts';
 
 export abstract class MembershipRepository {
   /** True when the user holds an active membership in an institute that is not ACTIVE. */

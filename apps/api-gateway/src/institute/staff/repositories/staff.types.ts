@@ -5,9 +5,12 @@ import type {
   staffProfilesLive,
   tenantUserProfilesLive,
 } from '@roviq/database';
-import type { DeleteProfileResult, RestoreProfileResult } from '../../../auth/membership-lifecycle';
-import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile';
-import type { SignInState } from '../../sign-in-details/sign-in-status';
+import type {
+  DeleteProfileResult,
+  RestoreProfileResult,
+} from '../../../auth/membership-lifecycle.ts';
+import type { TenantUserProfileFields } from '../../../auth/tenant-user-profile.ts';
+import type { SignInState } from '../../sign-in-details/sign-in-status.ts';
 
 type StaffLive = typeof staffProfilesLive.$inferSelect;
 type InstituteProfile = typeof tenantUserProfilesLive.$inferSelect;

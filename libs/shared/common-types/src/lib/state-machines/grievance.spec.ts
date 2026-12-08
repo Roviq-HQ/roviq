@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../business-exception';
-import { GRIEVANCE_STATUS_VALUES, type GrievanceStatus } from '../enums/grievance';
-import { ErrorCode } from '../error-codes';
-import { GRIEVANCE_STATE_MACHINE } from './grievance';
+import { BusinessException } from '../business-exception.ts';
+import { GRIEVANCE_STATUS_VALUES, type GrievanceStatus } from '../enums/grievance.ts';
+import { ErrorCode } from '../error-codes.ts';
+import { GRIEVANCE_STATE_MACHINE } from './grievance.ts';
 
 describe('GRIEVANCE_STATE_MACHINE', () => {
   it('should declare an entry for every GrievanceStatus value', () => {

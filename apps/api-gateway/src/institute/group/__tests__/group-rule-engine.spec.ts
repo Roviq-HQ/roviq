@@ -14,8 +14,8 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GroupRepository } from '../repositories/group.repository';
-import type { GroupRecord } from '../repositories/types';
+import { GroupRepository } from '../repositories/group.repository.ts';
+import type { GroupRecord } from '../repositories/types.ts';
 
 vi.mock('@roviq/groups', () => ({
   extractDimensions: vi.fn((_rule: unknown) => ['academic_status']),
@@ -28,7 +28,7 @@ vi.mock('@roviq/request-context', () => ({
 
 import { extractDimensions } from '@roviq/groups';
 // Import AFTER mocks.
-import { GroupService } from '../group.service';
+import { GroupService } from '../group.service.ts';
 
 function groupRecord(overrides: Partial<GroupRecord>): GroupRecord {
   return {

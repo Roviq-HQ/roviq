@@ -14,8 +14,8 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, eq, isNull } from 'drizzle-orm';
-import { MembershipAbilityRepository } from './membership-ability.repository';
-import type { AbilitiesRecord } from './types';
+import { MembershipAbilityRepository } from './membership-ability.repository.ts';
+import type { AbilitiesRecord } from './types.ts';
 
 @Injectable()
 export class MembershipAbilityDrizzleRepository extends MembershipAbilityRepository {

@@ -1,5 +1,5 @@
-import type Redis from 'ioredis';
-import { REDIS_KEYS } from './redis-keys';
+import type { Redis } from 'ioredis';
+import { REDIS_KEYS } from './redis-keys.ts';
 
 // Must outlive the guard's 60s session cache, or the stale entry it shadows could win.
 const TOMBSTONE_TTL_SECONDS = 70;

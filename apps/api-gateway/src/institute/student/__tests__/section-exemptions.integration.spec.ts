@@ -43,14 +43,14 @@ import {
 } from '@roviq/testing/integration';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { foreignIdRequests } from '../../../__tests__/foreign-id-requests';
-import { AppModule } from '../../../app/app.module';
-import { IdentityService } from '../../../auth/identity.service';
+import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../../app/app.module.ts';
+import { IdentityService } from '../../../auth/identity.service.ts';
 import {
   createBulkStudentImportActivities,
   ROW_SECTION_FULL,
-} from '../workflows/bulk-student-import.activities';
-import type { ImportFileStore } from '../workflows/bulk-student-import.types';
+} from '../workflows/bulk-student-import.activities.ts';
+import type { ImportFileStore } from '../workflows/bulk-student-import.types.ts';
 
 const ORIGIN = 'test:section-exemptions';
 
@@ -652,7 +652,7 @@ describe('Section exemptions (ROV-352, integration)', () => {
       httpServer: () => result.httpServer,
       foreignIds: () => ({ full: off.full, class1: off.class1 }),
       callerTokens: () => [on.token],
-      specFile: __filename,
+      specFile: import.meta.filename,
       notCompared: {},
     });
 

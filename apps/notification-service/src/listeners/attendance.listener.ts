@@ -2,13 +2,13 @@ import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { JetStreamContext } from '@roviq/nats-jetstream';
 import { type AttendanceAbsentEvent, NOTIFICATION_SUBJECTS } from '@roviq/notifications';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
 import {
   instituteAudience,
   RecipientResolver,
   sourceOf,
-} from '../services/recipient-resolver.service';
-import { attendanceAbsentDedupeKey } from '../types/attendance-absent.type';
+} from '../services/recipient-resolver.service.ts';
+import { attendanceAbsentDedupeKey } from '../types/attendance-absent.type.ts';
 
 @Controller()
 export class AttendanceListener {

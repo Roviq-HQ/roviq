@@ -16,7 +16,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..');
+const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 
 interface Case {
   readonly name: string;

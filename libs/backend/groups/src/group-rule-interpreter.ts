@@ -9,7 +9,7 @@
 import type { GroupRuleDimension } from '@roviq/common-types';
 import { allInterpreters, createSqlInterpreter, pg } from '@ucast/sql';
 import { type SQL, sql } from 'drizzle-orm';
-import { jsonLogicToUcast } from './json-logic-to-ucast';
+import { jsonLogicToUcast } from './json-logic-to-ucast.ts';
 
 const interpret = createSqlInterpreter(allInterpreters);
 

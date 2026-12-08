@@ -6,7 +6,7 @@ import {
   SMS_VARIABLE_MAX,
   SmsVariableError,
   smsSegments,
-} from '../sms-template';
+} from '../sms-template.ts';
 
 function thrownBy(fn: () => unknown): unknown {
   try {

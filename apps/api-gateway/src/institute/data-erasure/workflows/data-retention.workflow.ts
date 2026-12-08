@@ -3,7 +3,7 @@
  * `data-erasure`. Started by the `privacy-retention-daily` schedule, never by a request.
  */
 import { ApplicationFailure, isCancellation, log, proxyActivities } from '@temporalio/workflow';
-import type { DataRetentionActivities } from './data-retention.activities';
+import type { DataRetentionActivities } from './data-retention.activities.ts';
 
 const { listRetentionInstitutes, eraseRetainedData } = proxyActivities<DataRetentionActivities>({
   startToCloseTimeout: '15 minutes',

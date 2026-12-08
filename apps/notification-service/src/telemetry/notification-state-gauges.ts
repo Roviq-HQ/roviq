@@ -13,29 +13,29 @@ import {
   type NotificationChannel,
 } from '@roviq/common-types';
 import { senderBreakerName } from '@roviq/redis';
-import { ChannelAdapters } from '../delivery/adapters/channel-adapters';
-import { adapterBreakerName, ProviderBreaker } from '../delivery/rate/provider-breaker';
+import { ChannelAdapters } from '../delivery/adapters/channel-adapters.ts';
+import { adapterBreakerName, ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
 import {
   DeliveryStatsRepository,
   type SkippedCount,
-} from '../repositories/delivery-stats.repository';
+} from '../repositories/delivery-stats.repository.ts';
 import {
   type AccountAlertCount,
   MessagingAccountRepository,
-} from '../repositories/messaging-account.repository';
-import { MessagingSenderRepository } from '../repositories/messaging-sender.repository';
+} from '../repositories/messaging-account.repository.ts';
+import { MessagingSenderRepository } from '../repositories/messaging-sender.repository.ts';
 import {
   type AccountTemplateProblems,
   MessagingTemplateRepository,
   TEMPLATE_PROBLEMS,
   type TemplateProblem,
-} from '../repositories/messaging-template.repository';
-import type { SenderStateRecord } from '../repositories/types';
+} from '../repositories/messaging-template.repository.ts';
+import type { SenderStateRecord } from '../repositories/types.ts';
 import {
   NOTIFICATION_METRIC_LABELS as L,
   NOTIFICATION_INSTRUMENTS,
   reasonLabel,
-} from './notification-metrics';
+} from './notification-metrics.ts';
 
 /** The span `notification.skipped.recent` counts over. */
 export const SKIPPED_RECENT_WINDOW_MS = 15 * 60_000;

@@ -3,9 +3,9 @@ import { RpcExceptionsHandler } from '@nestjs/microservices/exceptions/rpc-excep
 import { createMock } from '@roviq/testing';
 import { lastValueFrom } from 'rxjs';
 import { describe, expect, it } from 'vitest';
-import { deadLetterErrorText } from '../error-text';
-import { runHandlerChain } from '../handler-chain';
-import { RethrowRpcExceptionFilter } from '../rethrow-rpc-exception.filter';
+import { deadLetterErrorText } from '../error-text.ts';
+import { runHandlerChain } from '../handler-chain.ts';
+import { RethrowRpcExceptionFilter } from '../rethrow-rpc-exception.filter.ts';
 
 function handlerWithFilter(filter: RethrowRpcExceptionFilter | null) {
   const handler = new RpcExceptionsHandler();

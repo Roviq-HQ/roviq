@@ -39,21 +39,21 @@ import {
 import { eq } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { ChannelSender } from '../delivery/channel-sender';
-import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts';
-import { usageDay } from '../delivery/whatsapp/usage-levels';
-import { Clock } from '../delivery/whatsapp/whatsapp-route';
-import { MessagingSenderListener } from '../listeners/messaging-sender.listener';
-import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository';
-import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository';
-import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository';
+import { ChannelSender } from '../delivery/channel-sender.ts';
+import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
+import { usageDay } from '../delivery/whatsapp/usage-levels.ts';
+import { Clock } from '../delivery/whatsapp/whatsapp-route.ts';
+import { MessagingSenderListener } from '../listeners/messaging-sender.listener.ts';
+import { NotificationConfigReadDrizzleRepository } from '../repositories/notification-config-read.drizzle-repository.ts';
+import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository.ts';
+import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
 import {
   SenderUsageDrizzleRepository,
   USAGE_STATEMENT_TIMEOUT_MS,
-} from '../repositories/sender-usage.drizzle-repository';
-import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service';
-import type { RegularMessage } from '../types/compose';
-import type { FlowWorkflowInput } from '../workflows/notification-workflow.types';
+} from '../repositories/sender-usage.drizzle-repository.ts';
+import { NotificationDispatcher, RetryWait } from '../services/notification-dispatcher.service.ts';
+import type { RegularMessage } from '../types/compose.ts';
+import type { FlowWorkflowInput } from '../workflows/notification-workflow.types.ts';
 
 const CTX = 'test:sender-usage';
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };

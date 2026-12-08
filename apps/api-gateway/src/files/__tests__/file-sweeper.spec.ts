@@ -9,8 +9,8 @@ import {
   type FilePurgeRepository,
   type PurgeCandidate,
   type SweepSelection,
-} from '../file-purge.repository';
-import { FileSweeper, SWEEP_BATCH_SIZE, SWEEP_MAX_BATCHES } from '../file-sweeper';
+} from '../file-purge.repository.ts';
+import { FileSweeper, SWEEP_BATCH_SIZE, SWEEP_MAX_BATCHES } from '../file-sweeper.ts';
 
 const NOW = new Date('2026-11-20T10:00:00Z');
 const FILE_A = '00000000-0000-7000-a000-00000000000a';

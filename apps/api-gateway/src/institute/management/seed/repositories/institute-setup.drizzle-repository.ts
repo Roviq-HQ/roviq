@@ -15,8 +15,8 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, eq, sql } from 'drizzle-orm';
-import { InstituteSetupRepository } from './institute-setup.repository';
-import type { FirstAcademicYearData, SectionStrengthNorms, SetupStatus } from './types';
+import { InstituteSetupRepository } from './institute-setup.repository.ts';
+import type { FirstAcademicYearData, SectionStrengthNorms, SetupStatus } from './types.ts';
 
 @Injectable()
 export class InstituteSetupDrizzleRepository extends InstituteSetupRepository {

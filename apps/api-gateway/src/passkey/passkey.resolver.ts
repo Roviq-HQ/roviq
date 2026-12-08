@@ -4,16 +4,16 @@ import { CurrentUser, GqlAuthGuard } from '@roviq/auth-backend';
 import type { AuthUser } from '@roviq/common-types';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/server';
 import { GraphQLJSON } from 'graphql-type-json';
-import { InstituteLoginResult } from '../auth/dto/auth-payload';
-import { extractMeta, type GqlContext } from '../auth/gql-context';
-import { RateLimit } from '../common/rate-limit/rate-limit.decorator';
+import { InstituteLoginResult } from '../auth/dto/auth-payload.ts';
+import { extractMeta, type GqlContext } from '../auth/gql-context.ts';
+import { RateLimit } from '../common/rate-limit/rate-limit.decorator.ts';
 import {
   GeneratePasskeyRegistrationInput,
   VerifyPasskeyAuthInput,
   VerifyPasskeyRegistrationInput,
-} from './dto/passkey.input';
-import { PasskeyAuthOptions, PasskeyInfo } from './dto/passkey-info.model';
-import { PasskeyService } from './passkey.service';
+} from './dto/passkey.input.ts';
+import { PasskeyAuthOptions, PasskeyInfo } from './dto/passkey-info.model.ts';
+import { PasskeyService } from './passkey.service.ts';
 
 @Resolver()
 export class PasskeyResolver {

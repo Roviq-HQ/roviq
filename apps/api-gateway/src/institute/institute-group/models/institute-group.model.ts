@@ -4,7 +4,7 @@ import { DateTimeScalar } from '@roviq/nestjs-graphql';
 import {
   InstituteAddressObject,
   InstituteContactObject,
-} from '../../management/models/institute.model';
+} from '../../management/models/institute.model.ts';
 
 registerEnumType(GroupType, {
   name: 'GroupType',

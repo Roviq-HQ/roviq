@@ -5,8 +5,8 @@ export {
   getAllCircuitBreakers,
   getCircuitBreaker,
   removeCircuitBreaker,
-} from './circuit-breaker';
+} from './circuit-breaker.ts';
 export {
   circuitBreakerStateValue,
   registerCircuitBreakerGauge,
-} from './circuit-breaker-metrics';
+} from './circuit-breaker-metrics.ts';

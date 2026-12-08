@@ -5,10 +5,10 @@ import {
   DefaultRoles,
   ErrorCode,
 } from '@roviq/common-types';
-import { IdentityService } from '../../../auth/identity.service';
-import { InstituteSeederService } from './institute-seeder.service';
-import { InstituteSetupRepository } from './repositories/institute-setup.repository';
-import type { SectionStrengthNorms, SetupStatus } from './repositories/types';
+import { IdentityService } from '../../../auth/identity.service.ts';
+import { InstituteSeederService } from './institute-seeder.service.ts';
+import { InstituteSetupRepository } from './repositories/institute-setup.repository.ts';
+import type { SectionStrengthNorms, SetupStatus } from './repositories/types.ts';
 
 export interface SetupInput {
   instituteId: string;

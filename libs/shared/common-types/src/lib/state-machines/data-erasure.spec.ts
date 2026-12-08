@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DATA_ERASURE_STATUS_VALUES } from '../enums/data-erasure';
-import { DATA_ERASURE_STATE_MACHINE } from './data-erasure';
+import { DATA_ERASURE_STATUS_VALUES } from '../enums/data-erasure.ts';
+import { DATA_ERASURE_STATE_MACHINE } from './data-erasure.ts';
 
 const ALLOWED = [
   'PENDING>APPROVED',

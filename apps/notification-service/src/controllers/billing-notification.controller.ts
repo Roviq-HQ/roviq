@@ -1,15 +1,15 @@
 import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload } from '@nestjs/microservices';
 import { JetStreamContext } from '@roviq/nats-jetstream';
-import { BillingReadRepository } from '../repositories/billing-read.repository';
-import type { Recipient, SubscriptionDetails } from '../repositories/types';
-import { NotificationDispatcher } from '../services/notification-dispatcher.service';
+import { BillingReadRepository } from '../repositories/billing-read.repository.ts';
+import type { Recipient, SubscriptionDetails } from '../repositories/types.ts';
+import { NotificationDispatcher } from '../services/notification-dispatcher.service.ts';
 import {
   instituteAudience,
   PLATFORM_AUDIENCE,
   sourceOf,
-} from '../services/recipient-resolver.service';
-import type { BillingMessageKind } from '../types/billing-event.type';
+} from '../services/recipient-resolver.service.ts';
+import type { BillingMessageKind } from '../types/billing-event.type.ts';
 
 interface SubscriptionEventPayload {
   subscriptionId: string;

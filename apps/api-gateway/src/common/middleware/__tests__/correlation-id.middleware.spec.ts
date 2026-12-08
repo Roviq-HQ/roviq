@@ -1,7 +1,7 @@
 import { createMock } from '@roviq/testing';
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
-import { CorrelationIdMiddleware } from '../correlation-id.middleware';
+import { CorrelationIdMiddleware } from '../correlation-id.middleware.ts';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

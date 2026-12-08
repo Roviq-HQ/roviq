@@ -16,7 +16,7 @@ import {
   RESELLER_DIRECT_ID,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../../../app/app.module';
+import { AppModule } from '../../../app/app.module.ts';
 
 const LIST_QUERY = /* GraphQL */ `
   query ListStudents($filter: StudentFilterInput) {

@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@roviq/database';
-import { AdminMonitoringModule } from '../admin-monitoring.module';
-import { AdminTenantAnalyticsResolver } from './admin-tenant-analytics.resolver';
-import { TenantAnalyticsDrizzleRepository } from './repositories/tenant-analytics.drizzle-repository';
-import { TenantAnalyticsRepository } from './repositories/tenant-analytics.repository';
-import { TenantAnalyticsService } from './tenant-analytics.service';
-import { TenantApiRequestsPlugin } from './tenant-api-requests.plugin';
+import { AdminMonitoringModule } from '../admin-monitoring.module.ts';
+import { AdminTenantAnalyticsResolver } from './admin-tenant-analytics.resolver.ts';
+import { TenantAnalyticsDrizzleRepository } from './repositories/tenant-analytics.drizzle-repository.ts';
+import { TenantAnalyticsRepository } from './repositories/tenant-analytics.repository.ts';
+import { TenantAnalyticsService } from './tenant-analytics.service.ts';
+import { TenantApiRequestsPlugin } from './tenant-api-requests.plugin.ts';
 
 @Module({
   imports: [DatabaseModule, AdminMonitoringModule],

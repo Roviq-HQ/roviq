@@ -12,7 +12,7 @@
 
 import pg from 'pg';
 import { describe, expect, it } from 'vitest';
-import { TEST_SUPERUSER_URL } from './test-helpers';
+import { TEST_SUPERUSER_URL } from './test-helpers.ts';
 
 const DATABASE_URL = TEST_SUPERUSER_URL;
 

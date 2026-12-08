@@ -4,7 +4,7 @@ import {
   type NotificationChannel,
   type NotificationTypeKey,
 } from '@roviq/common-types';
-import { ConsentReadRepository } from '../repositories/consent-read.repository';
+import { ConsentReadRepository } from '../repositories/consent-read.repository.ts';
 
 export interface ConsentQuery {
   recipientUserId: string;

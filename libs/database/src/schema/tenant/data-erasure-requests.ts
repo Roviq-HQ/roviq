@@ -17,13 +17,13 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { dataErasureChannel, dataErasureStatus, erasureStudentState } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { guardianProfiles } from '../user-profiles/guardian-profiles';
-import { studentProfiles } from '../user-profiles/student-profiles';
-import { institutes } from './institutes';
-import { memberships } from './memberships';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { dataErasureChannel, dataErasureStatus, erasureStudentState } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { guardianProfiles } from '../user-profiles/guardian-profiles.ts';
+import { studentProfiles } from '../user-profiles/student-profiles.ts';
+import { institutes } from './institutes.ts';
+import { memberships } from './memberships.ts';
 
 /**
  * A request to erase a student's personal data, its decision and its result.

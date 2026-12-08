@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { FileDrizzleRepository } from './file.drizzle-repository';
-import { FileRepository } from './file.repository';
-import { ProfilePhotoDrizzleRepository } from './profile-photo.drizzle-repository';
-import { ProfilePhotoRepository } from './profile-photo.repository';
+import { FileDrizzleRepository } from './file.drizzle-repository.ts';
+import { FileRepository } from './file.repository.ts';
+import { ProfilePhotoDrizzleRepository } from './profile-photo.drizzle-repository.ts';
+import { ProfilePhotoRepository } from './profile-photo.repository.ts';
 
 @Module({
   providers: [

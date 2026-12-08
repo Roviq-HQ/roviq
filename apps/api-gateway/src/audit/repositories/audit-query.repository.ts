@@ -1,4 +1,4 @@
-import type { AuditLogQueryResult, FindAuditLogsParams } from './types';
+import type { AuditLogQueryResult, FindAuditLogsParams } from './types.ts';
 
 export abstract class AuditQueryRepository {
   abstract findAuditLogs(params: FindAuditLogsParams): Promise<AuditLogQueryResult>;

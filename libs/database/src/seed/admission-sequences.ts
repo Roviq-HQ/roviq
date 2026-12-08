@@ -1,10 +1,10 @@
 // Seeded students carry admission numbers from the runtime's series. Each series counter
 // is set to the highest seeded value so the first generated number follows them (ROV-276).
 import { sql } from 'drizzle-orm';
-import type { DrizzleDB } from '../providers';
-import { tenantSequences } from '../schema/sequences/tenant-sequences';
-import type { AdmissionNumberConfig } from '../schema/tenant/institute-configs';
-import type { SeedAdmission } from './fixtures';
+import type { DrizzleDB } from '../providers.ts';
+import { tenantSequences } from '../schema/sequences/tenant-sequences.ts';
+import type { AdmissionNumberConfig } from '../schema/tenant/institute-configs.ts';
+import type { SeedAdmission } from './fixtures.ts';
 
 export async function seedAdmissionSequences(
   tx: DrizzleDB,

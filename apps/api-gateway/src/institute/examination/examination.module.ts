@@ -1,15 +1,15 @@
 import { Module } from '@nestjs/common';
-import { ExaminationResolver } from './examination.resolver';
-import { ExaminationService } from './examination.service';
-import { ExaminationConfigService } from './examination-config.service';
-import { ExaminationDatesheetPdfService } from './examination-datesheet-pdf.service';
-import { ExaminationGradingService } from './examination-grading.service';
-import { ExaminationMarksService } from './examination-marks.service';
-import { ReportCardResolver } from './report-card.resolver';
-import { ReportCardService } from './report-card.service';
-import { ReportCardGenerationService } from './report-card-generation.service';
-import { ReportCardPdfService } from './report-card-pdf.service';
-import { ExaminationRepositoryModule } from './repositories/examination-repository.module';
+import { ExaminationResolver } from './examination.resolver.ts';
+import { ExaminationService } from './examination.service.ts';
+import { ExaminationConfigService } from './examination-config.service.ts';
+import { ExaminationDatesheetPdfService } from './examination-datesheet-pdf.service.ts';
+import { ExaminationGradingService } from './examination-grading.service.ts';
+import { ExaminationMarksService } from './examination-marks.service.ts';
+import { ReportCardResolver } from './report-card.resolver.ts';
+import { ReportCardService } from './report-card.service.ts';
+import { ReportCardGenerationService } from './report-card-generation.service.ts';
+import { ReportCardPdfService } from './report-card-pdf.service.ts';
+import { ExaminationRepositoryModule } from './repositories/examination-repository.module.ts';
 
 @Module({
   imports: [ExaminationRepositoryModule],

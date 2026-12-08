@@ -19,15 +19,15 @@ import {
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { EMPTY } from 'rxjs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../app/app.module';
+import { AppModule } from '../../app/app.module.ts';
 import {
   EMAIL_VERIFICATION_MAX_ATTEMPTS,
   EMAIL_VERIFICATION_MAX_CODES_PER_DAY,
   EmailVerificationService,
-} from '../email-verification.service';
+} from '../email-verification.service.ts';
 
 const STATE = 'query { myEmailVerification { email isVerified } }';
 const REQUEST = 'mutation { requestEmailVerification }';

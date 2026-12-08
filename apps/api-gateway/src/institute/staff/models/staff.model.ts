@@ -2,7 +2,7 @@ import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { EmploymentType, Gender, SocialCategory } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateOnlyScalar, DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { SignInStatus } from '../../sign-in-details/sign-in-status.enum';
+import { SignInStatus } from '../../sign-in-details/sign-in-status.enum.ts';
 
 registerEnumType(EmploymentType, {
   name: 'EmploymentType',

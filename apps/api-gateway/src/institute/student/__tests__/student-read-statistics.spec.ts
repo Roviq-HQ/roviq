@@ -8,7 +8,7 @@ import type { AppAbility } from '@roviq/common-types';
 import type { DrizzleDB } from '@roviq/database';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StudentReadRepository } from '../student-read.repository';
+import { StudentReadRepository } from '../student-read.repository.ts';
 
 // ── Sequential result queue ───────────────────────────────────
 
@@ -194,7 +194,7 @@ vi.mock('drizzle-orm/pg-core', () => {
   };
 });
 
-vi.mock('../../../files/user-document-files', () => ({
+vi.mock('../../../files/user-document-files.ts', () => ({
   loadUserDocumentFiles: vi.fn(),
 }));
 

@@ -10,12 +10,12 @@ import {
 } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
-import { HolidayService } from '../holiday/holiday.service';
-import { LeaveService } from '../leave/leave.service';
-import { StudentService } from '../student/student.service';
-import type { CreateAttendanceSessionInput } from './dto/create-attendance-session.input';
-import type { BulkMarkAttendanceInput, MarkAttendanceInput } from './dto/mark-attendance.input';
-import { AttendanceRepository } from './repositories/attendance.repository';
+import { HolidayService } from '../holiday/holiday.service.ts';
+import { LeaveService } from '../leave/leave.service.ts';
+import { StudentService } from '../student/student.service.ts';
+import type { CreateAttendanceSessionInput } from './dto/create-attendance-session.input.ts';
+import type { BulkMarkAttendanceInput, MarkAttendanceInput } from './dto/mark-attendance.input.ts';
+import { AttendanceRepository } from './repositories/attendance.repository.ts';
 import type {
   AbsenteeReportRow,
   AbsenteesReportQuery,
@@ -27,7 +27,7 @@ import type {
   SectionDailyBreakdownQuery,
   SectionDailyBreakdownRow,
   StudentHistoryRow,
-} from './repositories/types';
+} from './repositories/types.ts';
 
 @Injectable()
 export class AttendanceService {

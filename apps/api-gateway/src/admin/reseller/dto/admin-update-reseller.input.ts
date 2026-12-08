@@ -20,8 +20,8 @@ import {
 import {
   InstituteAddressInput,
   InstituteContactInput,
-} from '../../../institute/management/dto/create-institute.input';
-import { AdminResellerBrandingInput } from './admin-create-reseller.input';
+} from '../../../institute/management/dto/create-institute.input.ts';
+import { AdminResellerBrandingInput } from './admin-create-reseller.input.ts';
 
 @InputType({
   description: 'Payload for adminUpdateReseller — slug and tier are not updatable here',

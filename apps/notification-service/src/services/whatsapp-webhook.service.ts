@@ -1,28 +1,28 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ChannelAdapterError } from '../delivery/adapters/channel-adapter';
-import type { MarketingPreference } from '../delivery/whatsapp/marketing-preferences';
-import type { TemplateEvent } from '../delivery/whatsapp/template-events';
-import { TemplateSendability } from '../delivery/whatsapp/template-sendability';
-import { registeredTemplates } from '../delivery/whatsapp/template-submission';
+import { ChannelAdapterError } from '../delivery/adapters/channel-adapter.ts';
+import type { MarketingPreference } from '../delivery/whatsapp/marketing-preferences.ts';
+import type { TemplateEvent } from '../delivery/whatsapp/template-events.ts';
+import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
+import { registeredTemplates } from '../delivery/whatsapp/template-submission.ts';
 import type {
   InboundBatch,
   InboundMessage,
   InboundReceipt,
-} from '../delivery/whatsapp/webhook-payload';
-import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud';
+} from '../delivery/whatsapp/webhook-payload.ts';
 import {
   errorCodeForProviderCode,
   WHATSAPP_CLOUD_PROVIDER,
-} from '../delivery/whatsapp/whatsapp-cloud.client';
-import { Clock } from '../delivery/whatsapp/whatsapp-route';
-import { MessagingInboundRepository } from '../repositories/messaging-inbound.repository';
-import { MessagingSenderRepository } from '../repositories/messaging-sender.repository';
-import { MessagingTemplateRepository } from '../repositories/messaging-template.repository';
-import type { MessagingSenderRecord } from '../repositories/types';
-import { NotificationMetrics } from '../telemetry/notification-metrics';
-import { eachSettled } from './each-settled';
-import { FlowArrivals } from './flow-arrivals.service';
-import { TemplateSyncStarter } from './template-sync-starter.service';
+} from '../delivery/whatsapp/whatsapp-cloud.client.ts';
+import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud.ts';
+import { Clock } from '../delivery/whatsapp/whatsapp-route.ts';
+import { MessagingInboundRepository } from '../repositories/messaging-inbound.repository.ts';
+import { MessagingSenderRepository } from '../repositories/messaging-sender.repository.ts';
+import { MessagingTemplateRepository } from '../repositories/messaging-template.repository.ts';
+import type { MessagingSenderRecord } from '../repositories/types.ts';
+import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import { eachSettled } from './each-settled.ts';
+import { FlowArrivals } from './flow-arrivals.service.ts';
+import { TemplateSyncStarter } from './template-sync-starter.service.ts';
 
 /** Sent once when a person asks to stop. Both languages: the person's own is not known here. */
 export const STOP_CONFIRMATION =

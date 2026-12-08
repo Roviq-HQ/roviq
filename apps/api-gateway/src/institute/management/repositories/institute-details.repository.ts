@@ -5,7 +5,7 @@ import type {
   InstituteConfigRecord,
   InstituteIdentifierRecord,
   InstituteRejectionRecord,
-} from './types';
+} from './types.ts';
 
 /**
  * The branding, configuration, identifiers and affiliations of one institute, read as the

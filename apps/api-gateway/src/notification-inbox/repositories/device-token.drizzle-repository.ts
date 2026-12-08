@@ -9,7 +9,7 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { desc, eq, inArray, isNull, type SQL, sql } from 'drizzle-orm';
-import { DeviceTokenRepository } from './device-token.repository';
+import { DeviceTokenRepository } from './device-token.repository.ts';
 
 /** Oldest-seen devices beyond this are retired when a new one registers. */
 export const MAX_DEVICE_TOKENS_PER_USER = 10;

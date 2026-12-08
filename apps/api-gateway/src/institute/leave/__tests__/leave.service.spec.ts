@@ -20,11 +20,11 @@ import {
 } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import type { FileService } from '../../../files/file.service';
-import type { FileRecord } from '../../../files/repositories/types';
-import { LeaveService } from '../leave.service';
-import type { LeaveRepository } from '../repositories/leave.repository';
-import type { LeaveRecord } from '../repositories/types';
+import type { FileService } from '../../../files/file.service.ts';
+import type { FileRecord } from '../../../files/repositories/types.ts';
+import { LeaveService } from '../leave.service.ts';
+import type { LeaveRepository } from '../repositories/leave.repository.ts';
+import type { LeaveRecord } from '../repositories/types.ts';
 
 const TENANT_ID = '00000000-0000-7000-a000-000000000001';
 const LEAVE_ID = '00000000-0000-7000-a000-000000000002';

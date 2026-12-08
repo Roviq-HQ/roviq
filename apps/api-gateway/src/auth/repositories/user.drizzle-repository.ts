@@ -10,8 +10,8 @@ import {
   withUser,
 } from '@roviq/database';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { OwnAccountName, UserRecord } from './types';
-import { UserRepository } from './user.repository';
+import type { OwnAccountName, UserRecord } from './types.ts';
+import { UserRepository } from './user.repository.ts';
 
 const userSelect = {
   id: users.id,

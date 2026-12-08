@@ -1,4 +1,4 @@
-import type { FirstAcademicYearData, SectionStrengthNorms, SetupStatus } from './types';
+import type { FirstAcademicYearData, SectionStrengthNorms, SetupStatus } from './types.ts';
 
 /**
  * Setup writes for an institute being created or approved, as `roviq_admin`: no request

@@ -21,9 +21,9 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { paymentMethod, paymentStatus } from './enums';
-import { money } from './helpers';
-import { invoices } from './invoices';
+import { paymentMethod, paymentStatus } from './enums.ts';
+import { money } from './helpers.ts';
+import { invoices } from './invoices.ts';
 
 export const payments = pgTable(
   'payments',

@@ -5,8 +5,8 @@ import {
   type NotificationChannel,
   type NotificationDeliveryStatus,
 } from '@roviq/common-types';
-import { isTableCode } from '../delivery/adapters/adapter-errors';
-import type { WrittenDelivery } from '../repositories/types';
+import { isTableCode } from '../delivery/adapters/adapter-errors.ts';
+import type { WrittenDelivery } from '../repositories/types.ts';
 
 /**
  * Every label any notification metric carries. Only bounded, non-personal values: never a user

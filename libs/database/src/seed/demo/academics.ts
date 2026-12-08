@@ -8,9 +8,9 @@ import {
   standardSubjects,
   standards,
   subjects,
-} from '../..';
-import type { DrizzleDB } from '../../providers';
-import type { StandardDef, SubjectDef, SubjectMapping } from './data';
+} from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
+import type { StandardDef, SubjectDef, SubjectMapping } from './data/index.ts';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 

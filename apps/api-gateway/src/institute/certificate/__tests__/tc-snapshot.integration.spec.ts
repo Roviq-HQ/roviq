@@ -37,7 +37,7 @@ import { createTestInstitute, type TestInstitute } from '@roviq/testing/integrat
 import { and, eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTCIssuanceActivities } from '../workflows/tc-issuance.activities';
+import { createTCIssuanceActivities } from '../workflows/tc-issuance.activities.ts';
 
 const hasTestDb = !!process.env.DATABASE_URL_TEST;
 const ORIGIN = 'test:tc-snapshot';

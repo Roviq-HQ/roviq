@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reachedLevels, usageDay } from '../usage-levels';
+import { reachedLevels, usageDay } from '../usage-levels.ts';
 
 describe('reachedLevels', () => {
   it.each([

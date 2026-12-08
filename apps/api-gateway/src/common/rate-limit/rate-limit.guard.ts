@@ -10,11 +10,11 @@ import { Reflector } from '@nestjs/core';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { JwtService } from '@nestjs/jwt';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
-import { readRequestTokenClaims } from '../../auth/middleware/request-token-claims';
-import { clientAddressKey } from './client-address-key';
-import { RATE_LIMITS, type RateLimitBucket, type RateLimits } from './rate-limit.buckets';
-import { RATE_LIMIT_KEY } from './rate-limit.decorator';
-import { RateLimitStore, type RateLimitSubject } from './rate-limit.store';
+import { readRequestTokenClaims } from '../../auth/middleware/request-token-claims.ts';
+import { clientAddressKey } from './client-address-key.ts';
+import { RATE_LIMITS, type RateLimitBucket, type RateLimits } from './rate-limit.buckets.ts';
+import { RATE_LIMIT_KEY } from './rate-limit.decorator.ts';
+import { RateLimitStore, type RateLimitSubject } from './rate-limit.store.ts';
 
 const WEBHOOK_PATH = '/api/webhooks/';
 

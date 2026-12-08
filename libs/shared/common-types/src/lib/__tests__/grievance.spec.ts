@@ -1,7 +1,7 @@
 import { createMongoAbility } from '@casl/ability';
 import { describe, expect, it } from 'vitest';
-import { type AppAbility, DEFAULT_ROLE_ABILITIES, type DefaultRole } from '../common-types';
-import { grievanceContactSchema } from '../grievance';
+import { type AppAbility, DEFAULT_ROLE_ABILITIES, type DefaultRole } from '../common-types.ts';
+import { grievanceContactSchema } from '../grievance.ts';
 
 const ROLES = Object.keys(DEFAULT_ROLE_ABILITIES) as DefaultRole[];
 /** The roles that read every grievance of the institute and answer them. */

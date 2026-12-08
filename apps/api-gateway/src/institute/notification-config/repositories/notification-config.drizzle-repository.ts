@@ -9,8 +9,8 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { asc } from 'drizzle-orm';
-import { NotificationConfigRepository } from './notification-config.repository';
-import type { NotificationConfigRecord, UpsertNotificationConfigData } from './types';
+import { NotificationConfigRepository } from './notification-config.repository.ts';
+import type { NotificationConfigRecord, UpsertNotificationConfigData } from './types.ts';
 
 @Injectable()
 export class NotificationConfigDrizzleRepository extends NotificationConfigRepository {

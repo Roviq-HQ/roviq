@@ -6,21 +6,21 @@ import {
   type MetricSeries,
   OpenObserveClient,
   OpenObserveUnavailableError,
-} from '../../openobserve.client';
-import type { AdminTenantAnalyticsArgs } from '../dto/tenant-analytics.args';
+} from '../../openobserve.client.ts';
+import type { AdminTenantAnalyticsArgs } from '../dto/tenant-analytics.args.ts';
 import {
   type TenantActiveUsersRecord,
   TenantAnalyticsRepository,
   type TenantInstituteRecord,
   type TenantStorageRecord,
-} from '../repositories/tenant-analytics.repository';
+} from '../repositories/tenant-analytics.repository.ts';
 import {
   decodeOffsetCursor,
   encodeOffsetCursor,
   TENANT_API_REQUESTS_SERIES,
   TenantAnalyticsService,
   zeroFillTrend,
-} from '../tenant-analytics.service';
+} from '../tenant-analytics.service.ts';
 
 const NOW_SEC = 1_800_000_000;
 const DAY = 86_400;

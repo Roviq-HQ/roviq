@@ -21,14 +21,14 @@ import type {
   CreateGroupInput,
   GroupFilterInput,
   UpdateGroupInput,
-} from './dto/create-group.input';
+} from './dto/create-group.input.ts';
 import type {
   GroupMemberModel,
   GroupResolutionUpdate,
   RulePreviewResult,
-} from './models/group.model';
-import { GroupRepository } from './repositories/group.repository';
-import type { GroupRecord, GroupUpdate } from './repositories/types';
+} from './models/group.model.ts';
+import { GroupRepository } from './repositories/group.repository.ts';
+import type { GroupRecord, GroupUpdate } from './repositories/types.ts';
 
 @Injectable()
 export class GroupService {

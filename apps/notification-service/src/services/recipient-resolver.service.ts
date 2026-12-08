@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { JetStreamContext } from '@roviq/nats-jetstream';
-import { RecipientReadRepository } from '../repositories/recipient-read.repository';
-import type { Audience, Recipient, SectionCapacityAudience } from '../repositories/types';
-import type { EventSource } from './notification-dispatcher.service';
+import { RecipientReadRepository } from '../repositories/recipient-read.repository.ts';
+import type { Audience, Recipient, SectionCapacityAudience } from '../repositories/types.ts';
+import type { EventSource } from './notification-dispatcher.service.ts';
 
 export const instituteAudience = (tenantId: string): Audience => ({
   scope: 'institute',

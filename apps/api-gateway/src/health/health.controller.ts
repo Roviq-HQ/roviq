@@ -1,11 +1,11 @@
 import { Controller, Get, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { HealthCheckService, type HealthIndicatorFunction } from '@nestjs/terminus';
-import { NoRateLimit } from '../common/rate-limit/rate-limit.decorator';
-import { NatsHealthIndicator } from './indicators/nats.health';
-import { PostgresHealthIndicator } from './indicators/postgres.health';
-import { RedisHealthIndicator } from './indicators/redis.health';
-import { StorageHealthIndicator } from './indicators/storage.health';
-import { TemporalHealthIndicator } from './indicators/temporal.health';
+import { NoRateLimit } from '../common/rate-limit/rate-limit.decorator.ts';
+import { NatsHealthIndicator } from './indicators/nats.health.ts';
+import { PostgresHealthIndicator } from './indicators/postgres.health.ts';
+import { RedisHealthIndicator } from './indicators/redis.health.ts';
+import { StorageHealthIndicator } from './indicators/storage.health.ts';
+import { TemporalHealthIndicator } from './indicators/temporal.health.ts';
 
 /** How long one answer is reused: a probe every few seconds costs one round of checks. */
 export const HEALTH_ANSWER_TTL_MS = 5000;

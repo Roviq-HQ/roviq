@@ -45,9 +45,9 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { StudentEventHandler } from '../student-event.handler';
-import { rollOverStudents } from '../year-rollover';
+import { AppModule } from '../../../app/app.module.ts';
+import { StudentEventHandler } from '../student-event.handler.ts';
+import { rollOverStudents } from '../year-rollover.ts';
 
 const ORIGIN = 'test:year-end-promotion';
 

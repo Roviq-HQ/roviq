@@ -4,7 +4,7 @@
  * Historical invoices retain original resellerId (audit trail).
  */
 import { proxyActivities } from '@temporalio/workflow';
-import type { BillingActivities } from './billing.activities';
+import type { BillingActivities } from './billing.activities.ts';
 
 const { cleanupResellerDeletion } = proxyActivities<BillingActivities>({
   startToCloseTimeout: '10 minutes',

@@ -5,7 +5,7 @@ import {
   getPartitionName,
   getRetentionCutoff,
   parsePartitionDate,
-} from '../partition.helpers';
+} from '../partition.helpers.ts';
 
 describe('getNextMonthStart', () => {
   it('March → April', () => {

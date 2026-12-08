@@ -7,7 +7,7 @@ import type {
   RolloverSectionMapEntry,
   SetRolloverSectionMapResult,
   UpdateAcademicYearData,
-} from './types';
+} from './types.ts';
 
 export abstract class AcademicYearRepository {
   abstract findById(id: string): Promise<AcademicYearRecord | null>;

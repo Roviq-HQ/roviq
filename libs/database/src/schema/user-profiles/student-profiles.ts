@@ -12,18 +12,18 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
+import { users } from '../auth/users.ts';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
 import {
   academicStatus,
   admissionType,
   minorityType,
   socialCategory,
   studentStream,
-} from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { memberships } from '../tenant/memberships';
+} from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { memberships } from '../tenant/memberships.ts';
 
 // ── JSONB type definitions ─────────────────────────────
 

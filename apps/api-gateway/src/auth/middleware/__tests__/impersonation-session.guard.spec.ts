@@ -19,10 +19,10 @@ import { GqlExecutionContext } from '@nestjs/graphql';
 import { JwtService } from '@nestjs/jwt';
 import { type AuthUser, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
-import type Redis from 'ioredis';
+import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expectBusinessError } from '../../../__tests__/expect-business-error';
-import { ImpersonationSessionGuard } from '../impersonation-session.guard';
+import { expectBusinessError } from '../../../__tests__/expect-business-error.ts';
+import { ImpersonationSessionGuard } from '../impersonation-session.guard.ts';
 
 // ── Module-level mocks ─────────────────────────────────────────
 

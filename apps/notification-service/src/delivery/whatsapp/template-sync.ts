@@ -1,20 +1,20 @@
 import { senderBreakerName } from '@roviq/redis';
-import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository';
+import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository.ts';
 import type {
   MessagingTemplateRecord,
   MessagingTemplateRepository,
-} from '../../repositories/messaging-template.repository';
-import type { MessagingSenderRecord } from '../../repositories/types';
-import { ChannelAdapterError } from '../adapters/channel-adapter';
-import type { ProviderBreaker } from '../rate/provider-breaker';
-import type { TemplateSendability } from './template-sendability';
+} from '../../repositories/messaging-template.repository.ts';
+import type { MessagingSenderRecord } from '../../repositories/types.ts';
+import { ChannelAdapterError } from '../adapters/channel-adapter.ts';
+import type { ProviderBreaker } from '../rate/provider-breaker.ts';
+import type { TemplateSendability } from './template-sendability.ts';
 import {
   publicPortalUrl,
   registrySubmissions,
   type TemplateSubmission,
-} from './template-submission';
-import type { CloudSender } from './whatsapp-cloud.client';
-import type { ProviderTemplate, WhatsAppTemplateClient } from './whatsapp-template.client';
+} from './template-submission.ts';
+import type { CloudSender } from './whatsapp-cloud.client.ts';
+import type { ProviderTemplate, WhatsAppTemplateClient } from './whatsapp-template.client.ts';
 
 export interface TemplateSyncResult {
   /** Submitted to the provider in this run. */

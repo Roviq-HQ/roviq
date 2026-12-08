@@ -1,5 +1,5 @@
 import type { MessagingAccountAlert, MessagingSenderStatus } from '@roviq/common-types';
-import type { AccountEvent } from '../delivery/whatsapp/account-events';
+import type { AccountEvent } from '../delivery/whatsapp/account-events.ts';
 
 /** A live sender of the event's account, as it was before the event. */
 export interface AccountSenderState {

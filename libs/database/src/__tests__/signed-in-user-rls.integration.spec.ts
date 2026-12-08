@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { TEST_POOLER_URL } from './test-helpers';
+import { TEST_POOLER_URL } from './test-helpers.ts';
 
 const SYSTEM = '00000000-0000-0000-0000-000000000000';
 const DENIED = /permission denied/;

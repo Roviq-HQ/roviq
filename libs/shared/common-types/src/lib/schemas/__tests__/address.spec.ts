@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { addressSchema, createAddressSchema, optionalAddressSchema } from '../address';
+import { addressSchema, createAddressSchema, optionalAddressSchema } from '../address.ts';
 
 describe('addressSchema', () => {
   const validAddress = {

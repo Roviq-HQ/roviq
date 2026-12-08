@@ -1,7 +1,7 @@
 import type { LoggerService } from '@nestjs/common';
 import { ensureSchedule } from '@roviq/temporal';
 import type { ScheduleClient } from '@temporalio/client';
-import { BILLING_SCHEDULES, BILLING_TASK_QUEUE } from './billing.constants';
+import { BILLING_SCHEDULES, BILLING_TASK_QUEUE } from './billing.constants.ts';
 
 /** Brings every billing schedule to its spec, creating the ones that do not exist. */
 export async function ensureBillingSchedules(

@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
-import { createConnectionType } from '../../../common/pagination/relay-pagination.model';
+import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
 
 @ObjectType({ description: 'Profile snapshot for a reseller team member' })
 export class ResellerTeamMemberProfileModel {

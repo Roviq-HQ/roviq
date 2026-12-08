@@ -15,16 +15,16 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, asc, count, eq, gte, inArray, isNull, max, sql } from 'drizzle-orm';
-import { effectiveDailyCap } from '../delivery/whatsapp/effective-cap';
-import { HIGHEST_LEVEL, levelsUpTo, reachedLevels } from '../delivery/whatsapp/usage-levels';
-import { SenderUsageRepository } from './sender-usage.repository';
+import { effectiveDailyCap } from '../delivery/whatsapp/effective-cap.ts';
+import { HIGHEST_LEVEL, levelsUpTo, reachedLevels } from '../delivery/whatsapp/usage-levels.ts';
+import { SenderUsageRepository } from './sender-usage.repository.ts';
 import type {
   ReachedUsageLevel,
   Recipient,
   SenderUsageDetails,
   SenderUsageQuery,
   UsageLevelRef,
-} from './types';
+} from './types.ts';
 
 const ORIGIN = 'repository:sender-usage';
 /** The check is a side read: it gives up rather than hold a connection. */

@@ -1,11 +1,14 @@
-import { approvalRequestedWhatsApp, approvalResolvedWhatsApp } from '../../types/approval.types';
-import { attendanceAbsentWhatsApp } from '../../types/attendance-absent.type';
-import { authNewDeviceWhatsApp, authPasswordResetWhatsApp } from '../../types/auth-security.types';
-import type { RegularDigest, RegularMessage } from '../../types/compose';
-import { feeOverdueWhatsApp, feeReminderWhatsApp } from '../../types/fee.types';
-import type { Locale } from '../../types/notification-type';
-import type { RegularParamsMap, RegularTypeKey } from '../../types/registry';
-import { type TemplateSend, toTemplateSend, type WhatsAppTemplate } from './whatsapp-template';
+import { approvalRequestedWhatsApp, approvalResolvedWhatsApp } from '../../types/approval.types.ts';
+import { attendanceAbsentWhatsApp } from '../../types/attendance-absent.type.ts';
+import {
+  authNewDeviceWhatsApp,
+  authPasswordResetWhatsApp,
+} from '../../types/auth-security.types.ts';
+import type { RegularDigest, RegularMessage } from '../../types/compose.ts';
+import { feeOverdueWhatsApp, feeReminderWhatsApp } from '../../types/fee.types.ts';
+import type { Locale } from '../../types/notification-type.ts';
+import type { RegularParamsMap, RegularTypeKey } from '../../types/registry.ts';
+import { type TemplateSend, toTemplateSend, type WhatsAppTemplate } from './whatsapp-template.ts';
 
 export interface TypeTemplates<P> {
   single: WhatsAppTemplate<P>;

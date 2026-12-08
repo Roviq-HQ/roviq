@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { describe, expect, it } from 'vitest';
-import { Portals } from '../portals';
+import { Portals } from '../portals.ts';
 
 describe('Portals', () => {
   it('should name each portal by its own setting, without a trailing slash', () => {

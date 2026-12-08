@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
 import { type INestApplication, Logger, type LoggerService } from '@nestjs/common';
 import { ModulesContainer } from '@nestjs/core';
-import { shutdownTelemetry } from './telemetry-lifecycle';
+import { shutdownTelemetry } from './telemetry-lifecycle.ts';
 
 /** Longest a signal-driven shutdown may take before the process exits with code 1. */
 export const SHUTDOWN_TIMEOUT_MS = 10_000;

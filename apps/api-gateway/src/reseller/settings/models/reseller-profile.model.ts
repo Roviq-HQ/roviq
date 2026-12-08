@@ -1,11 +1,11 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { IndianState, ResellerStatus, ResellerTier } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
-import { ResellerBrandingModel } from '../../../admin/reseller/models/admin-reseller.model';
+import { ResellerBrandingModel } from '../../../admin/reseller/models/admin-reseller.model.ts';
 import {
   InstituteAddressObject,
   InstituteContactObject,
-} from '../../../institute/management/models/institute.model';
+} from '../../../institute/management/models/institute.model.ts';
 
 @ObjectType({ description: "The signed-in reseller's own record, as its staff see it" })
 export class ResellerProfileModel {

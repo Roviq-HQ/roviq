@@ -1,5 +1,5 @@
-import type { SubjectTemplate } from '../board-templates';
-import type { StandardSeed } from './types';
+import type { SubjectTemplate } from '../board-templates.ts';
+import type { StandardSeed } from './types.ts';
 
 /**
  * Seeding writes, each method one transaction as the institute. Every row is looked up

@@ -10,10 +10,10 @@ import {
 } from '@roviq/testing/integration';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../../app/app.module';
-import { DlqService } from '../dlq.service';
-import { DlqRepository } from '../repositories/dlq.repository';
+import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../../app/app.module.ts';
+import { DlqService } from '../dlq.service.ts';
+import { DlqRepository } from '../repositories/dlq.repository.ts';
 
 /** Superuser connection: dlq_messages rows are written by the DLQ consumer's own pool. */
 const SUPERUSER_URL =

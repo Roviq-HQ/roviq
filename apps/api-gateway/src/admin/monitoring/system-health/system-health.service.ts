@@ -16,23 +16,23 @@ import {
 } from '@roviq/common-types';
 import { pubSub } from '@roviq/pubsub';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { REDIS_KEYS } from '../../../auth/redis-keys';
-import { DlqService } from '../../../dlq/dlq.service';
-import { DLQ_NATS_CONNECTION } from '../../../dlq/dlq-nats.provider';
-import { NatsHealthIndicator } from '../../../health/indicators/nats.health';
-import { PostgresHealthIndicator } from '../../../health/indicators/postgres.health';
-import type { ProbeResult } from '../../../health/indicators/probe';
-import { RedisHealthIndicator } from '../../../health/indicators/redis.health';
-import { StorageHealthIndicator } from '../../../health/indicators/storage.health';
-import { TemporalHealthIndicator } from '../../../health/indicators/temporal.health';
-import { type ConnectionCounts, ConnectionTracker } from '../connections/connection-tracker';
+import type { Redis } from 'ioredis';
+import { REDIS_KEYS } from '../../../auth/redis-keys.ts';
+import { DlqService } from '../../../dlq/dlq.service.ts';
+import { DLQ_NATS_CONNECTION } from '../../../dlq/dlq-nats.provider.ts';
+import { NatsHealthIndicator } from '../../../health/indicators/nats.health.ts';
+import { PostgresHealthIndicator } from '../../../health/indicators/postgres.health.ts';
+import type { ProbeResult } from '../../../health/indicators/probe.ts';
+import { RedisHealthIndicator } from '../../../health/indicators/redis.health.ts';
+import { StorageHealthIndicator } from '../../../health/indicators/storage.health.ts';
+import { TemporalHealthIndicator } from '../../../health/indicators/temporal.health.ts';
+import { type ConnectionCounts, ConnectionTracker } from '../connections/connection-tracker.ts';
 import {
   type AlertCondition,
   type FiringAlert,
   type MetricSample,
   OpenObserveClient,
-} from '../openobserve.client';
+} from '../openobserve.client.ts';
 import {
   DEGRADED_THRESHOLD_MS,
   SYSTEM_HEALTH_POLL_INTERVAL_MS,
@@ -40,7 +40,7 @@ import {
   UPTIME_BUCKET_SECONDS,
   UPTIME_BUCKET_TTL_SECONDS,
   UPTIME_WINDOW_BUCKETS,
-} from './system-health.constants';
+} from './system-health.constants.ts';
 
 export interface ServiceHealth {
   name: MonitoredService;

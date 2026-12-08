@@ -1,13 +1,13 @@
 import type { NotificationChannel } from '@roviq/common-types';
-import { providersOf } from '../../config/channel-providers';
-import type { SmsHttp } from '../sms/sms-http';
-import type { WhatsAppCloud } from '../whatsapp/whatsapp-cloud';
-import type { ChannelAdapter } from './channel-adapter';
-import { type DeviceTokenRetirer, FcmPushAdapter } from './fcm.adapter';
-import { LogChannelAdapter } from './log.adapter';
-import { SmsHttpAdapter } from './sms-http.adapter';
-import { SmtpEmailAdapter } from './smtp.adapter';
-import { WhatsAppCloudAdapter } from './whatsapp-cloud.adapter';
+import { providersOf } from '../../config/channel-providers.ts';
+import type { SmsHttp } from '../sms/sms-http.ts';
+import type { WhatsAppCloud } from '../whatsapp/whatsapp-cloud.ts';
+import type { ChannelAdapter } from './channel-adapter.ts';
+import { type DeviceTokenRetirer, FcmPushAdapter } from './fcm.adapter.ts';
+import { LogChannelAdapter } from './log.adapter.ts';
+import { SmsHttpAdapter } from './sms-http.adapter.ts';
+import { SmtpEmailAdapter } from './smtp.adapter.ts';
+import { WhatsAppCloudAdapter } from './whatsapp-cloud.adapter.ts';
 
 /**
  * The providers of each channel, first choice first; a channel without one is skipped as

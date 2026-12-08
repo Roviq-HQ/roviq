@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, Logger } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { GqlArgumentsHost, type GqlContextType } from '@nestjs/graphql';
 import type { GraphQLError } from 'graphql';
-import { isServerFault, toGraphQLError } from './graphql-error.mapper';
+import { isServerFault, toGraphQLError } from './graphql-error.mapper.ts';
 
 interface GqlRequestContext {
   req?: { correlationId?: string };

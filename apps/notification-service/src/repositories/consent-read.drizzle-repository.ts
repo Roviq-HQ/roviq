@@ -11,7 +11,7 @@ import {
   withTenant,
 } from '@roviq/database';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
-import { ConsentReadRepository, type GuardianConsentState } from './consent-read.repository';
+import { ConsentReadRepository, type GuardianConsentState } from './consent-read.repository.ts';
 
 const ORIGIN = 'repository:notification-consent';
 

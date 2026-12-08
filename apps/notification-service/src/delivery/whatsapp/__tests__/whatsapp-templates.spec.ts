@@ -1,20 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { composeDigest, composeInApp, composeOutside } from '../../../types/compose';
-import { deliveryCanaryWhatsApp } from '../../../types/delivery-canary.type';
-import { channelsOf } from '../../../types/flow';
-import { LOCALES, type Locale } from '../../../types/notification-type';
-import { REGULAR_TYPES, type RegularParamsMap, type RegularTypeKey } from '../../../types/registry';
+import { composeDigest, composeInApp, composeOutside } from '../../../types/compose.ts';
+import { deliveryCanaryWhatsApp } from '../../../types/delivery-canary.type.ts';
+import { channelsOf } from '../../../types/flow.ts';
+import { LOCALES, type Locale } from '../../../types/notification-type.ts';
+import {
+  REGULAR_TYPES,
+  type RegularParamsMap,
+  type RegularTypeKey,
+} from '../../../types/registry.ts';
 import {
   placeholdersOf,
   renderTemplate,
   templateBodyProblems,
   type WhatsAppTemplate,
-} from '../whatsapp-template';
+} from '../whatsapp-template.ts';
 import {
   WHATSAPP_TEMPLATES,
   whatsappDigestTemplateFor,
   whatsappTemplateFor,
-} from '../whatsapp-templates';
+} from '../whatsapp-templates.ts';
 
 /** One fully filled param set and one with every nullable or free-text field missing. */
 const SAMPLES: { [K in RegularTypeKey]?: readonly [RegularParamsMap[K], RegularParamsMap[K]] } = {

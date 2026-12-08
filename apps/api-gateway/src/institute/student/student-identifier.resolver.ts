@@ -8,10 +8,10 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import { UserIdentifierType } from '../../user-profile/user-profile-enums';
-import { SetStudentIdentifierInput } from './dto/set-student-identifier.input';
-import { StudentIdentifierModel } from './models/student-identifier.model';
-import { StudentIdentifierService } from './student-identifier.service';
+import { UserIdentifierType } from '../../user-profile/user-profile-enums.ts';
+import { SetStudentIdentifierInput } from './dto/set-student-identifier.input.ts';
+import { StudentIdentifierModel } from './models/student-identifier.model.ts';
+import { StudentIdentifierService } from './student-identifier.service.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver()

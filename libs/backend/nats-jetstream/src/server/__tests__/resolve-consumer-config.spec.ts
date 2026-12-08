@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { JetStreamServerOptions } from '../../interfaces/jetstream.options';
-import { resolveConsumerConfig } from '../resolve-consumer-config';
+import type { JetStreamServerOptions } from '../../interfaces/jetstream.options.ts';
+import { resolveConsumerConfig } from '../resolve-consumer-config.ts';
 
 const BASE_OPTIONS: JetStreamServerOptions = {
   servers: ['nats://localhost:4222'],

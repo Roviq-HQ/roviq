@@ -8,12 +8,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { groupMemberSource } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { memberships } from '../tenant/memberships';
-import { groups } from './groups';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { groupMemberSource } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { memberships } from '../tenant/memberships.ts';
+import { groups } from './groups.ts';
 
 /**
  * Group membership — static (manually added), rule-resolved, or inherited from parent group.

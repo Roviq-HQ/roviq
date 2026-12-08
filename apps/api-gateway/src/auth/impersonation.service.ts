@@ -17,17 +17,17 @@ import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import type { AuthSecurityEvent } from '@roviq/notifications';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
-import type Redis from 'ioredis';
-import { AuthEventService } from './auth-event.service';
-import type { ImpersonationAuthPayload } from './dto/impersonation.dto';
+import type { Redis } from 'ioredis';
+import { AuthEventService } from './auth-event.service.ts';
+import type { ImpersonationAuthPayload } from './dto/impersonation.dto.ts';
 import {
   type ImpersonationSessionModel,
   ImpersonationSessionStatus,
-} from './dto/impersonation-session.model';
-import { invalidateImpersonationSessions } from './impersonation-session-cache';
-import { REDIS_KEYS } from './redis-keys';
-import { ImpersonationRepository } from './repositories/impersonation.repository';
-import type { ImpersonatorRoleNames } from './repositories/types';
+} from './dto/impersonation-session.model.ts';
+import { invalidateImpersonationSessions } from './impersonation-session-cache.ts';
+import { REDIS_KEYS } from './redis-keys.ts';
+import { ImpersonationRepository } from './repositories/impersonation.repository.ts';
+import type { ImpersonatorRoleNames } from './repositories/types.ts';
 
 // ── Constants ──────────────────────────────────────────────
 

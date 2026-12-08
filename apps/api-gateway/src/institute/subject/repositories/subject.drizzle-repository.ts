@@ -18,8 +18,8 @@ import {
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
 import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
-import type { CatalogImportPlan } from '../catalog/catalog-import';
-import { SubjectRepository } from './subject.repository';
+import type { CatalogImportPlan } from '../catalog/catalog-import.ts';
+import { SubjectRepository } from './subject.repository.ts';
 import type {
   CatalogContext,
   CatalogContextResult,
@@ -32,7 +32,7 @@ import type {
   SubjectNameOption,
   SubjectRecord,
   UpdateSubjectData,
-} from './types';
+} from './types.ts';
 
 // Read-side columns are pulled from `subjects_live` (security_invoker view that
 // hides soft-deleted rows). Writes target the underlying `subjects` table.

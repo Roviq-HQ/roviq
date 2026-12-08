@@ -39,8 +39,8 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { EnquiryResolver } from '../enquiry.resolver';
+import { AppModule } from '../../../app/app.module.ts';
+import { EnquiryResolver } from '../enquiry.resolver.ts';
 
 interface AdmissionFixture {
   academicYearId: string;

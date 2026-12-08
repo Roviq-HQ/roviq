@@ -3,7 +3,7 @@ import { createMock } from '@roviq/testing';
 import { Cashfree } from 'cashfree-pg';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CashfreeAdapter } from '../cashfree.adapter';
+import { CashfreeAdapter } from '../cashfree.adapter.ts';
 
 const mockSubsCreatePlan = vi.fn();
 const mockSubsFetchPlan = vi.fn();

@@ -1,3 +1,3 @@
-export { SubscriptionLapseService } from './billing/lapse/subscription-lapse.service';
-export { ResellerDeletionConsumer } from './billing/reseller-deletion.consumer';
-export { EeModule } from './ee.module';
+export { SubscriptionLapseService } from './billing/lapse/subscription-lapse.service.ts';
+export { ResellerDeletionConsumer } from './billing/reseller-deletion.consumer.ts';
+export { EeModule } from './ee.module.ts';

@@ -8,11 +8,11 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { CreateInstituteGroupInput } from '../../institute/institute-group/dto/create-institute-group.input';
-import { InstituteGroupModel } from '../../institute/institute-group/models/institute-group.model';
-import { InstituteGroupConnection } from '../../institute/institute-group/models/institute-group-connection.model';
-import { ResellerInstituteGroupFilterInput } from './dto/reseller-institute-group-filter.input';
-import { ResellerInstituteGroupService } from './reseller-institute-group.service';
+import { CreateInstituteGroupInput } from '../../institute/institute-group/dto/create-institute-group.input.ts';
+import { InstituteGroupModel } from '../../institute/institute-group/models/institute-group.model.ts';
+import { InstituteGroupConnection } from '../../institute/institute-group/models/institute-group-connection.model.ts';
+import { ResellerInstituteGroupFilterInput } from './dto/reseller-institute-group-filter.input.ts';
+import { ResellerInstituteGroupService } from './reseller-institute-group.service.ts';
 
 // SECURITY: the reseller id always comes from the token, never from an argument (ROV-290).
 @UseGuards(GqlAuthGuard, ResellerScopeGuard, AbilityGuard)

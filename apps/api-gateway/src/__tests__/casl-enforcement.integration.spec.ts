@@ -31,8 +31,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures';
-import { AppModule } from '../app/app.module';
+import { SEED_IDS } from '../../../../e2e/shared/seed-fixtures.ts';
+import { AppModule } from '../app/app.module.ts';
 
 const FAKE_ID = '00000000-0000-7000-a000-00000000dead';
 

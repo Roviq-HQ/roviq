@@ -8,7 +8,7 @@ import {
 import { createMock } from '@roviq/testing';
 import type { Redis } from 'ioredis';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EntitlementService } from '../entitlement.service';
+import { EntitlementService } from '../entitlement.service.ts';
 
 const TENANT_ID = '00000000-0000-7000-a000-000000000001';
 const MB = 1024 * 1024;

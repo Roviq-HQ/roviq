@@ -2,7 +2,7 @@
   "name": "@roviq/compliance",
   "version": "0.0.1",
   "private": true,
-  "type": "commonjs",
+  "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./package.json": "./package.json"

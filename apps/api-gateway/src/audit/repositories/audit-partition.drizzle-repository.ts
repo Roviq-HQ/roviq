@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DRIZZLE_DB, type DrizzleDB, mkAdminCtx, withAdmin } from '@roviq/database';
 import { sql } from 'drizzle-orm';
-import { AuditPartitionRepository } from './audit-partition.repository';
+import { AuditPartitionRepository } from './audit-partition.repository.ts';
 
 @Injectable()
 export class AuditPartitionDrizzleRepository extends AuditPartitionRepository {

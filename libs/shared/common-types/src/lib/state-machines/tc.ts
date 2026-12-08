@@ -1,5 +1,5 @@
-import type { TcStatus } from '../enums/admission';
-import { defineStateMachine } from '../state-machine';
+import type { TcStatus } from '../enums/admission.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 // Transitions derived from
 // `apps/api-gateway/src/institute/certificate/certificate.service.ts` and

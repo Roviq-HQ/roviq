@@ -3,8 +3,8 @@ import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { DRIZZLE_DB, type DrizzleDB, institutes, mkAdminCtx, withAdmin } from '@roviq/database';
 import { gatewayConfigs } from '@roviq/ee-database';
 import { and, eq, isNull } from 'drizzle-orm';
-import { PaymentGatewayConfigRepository } from './payment-gateway-config.repository';
-import type { PaymentGatewayConfigRecord } from './types';
+import { PaymentGatewayConfigRepository } from './payment-gateway-config.repository.ts';
+import type { PaymentGatewayConfigRecord } from './types.ts';
 
 @Injectable()
 export class PaymentGatewayConfigDrizzleRepository extends PaymentGatewayConfigRepository {

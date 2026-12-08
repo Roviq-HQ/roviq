@@ -1,8 +1,8 @@
 import { Injectable, Scope } from '@nestjs/common';
 import type { AuthUser } from '@roviq/common-types';
 import DataLoader from 'dataloader';
-import { InstituteDetailsRepository } from './repositories/institute-details.repository';
-import type { InstituteRejectionRecord } from './repositories/types';
+import { InstituteDetailsRepository } from './repositories/institute-details.repository.ts';
+import type { InstituteRejectionRecord } from './repositories/types.ts';
 
 type Viewer = Extract<AuthUser, { scope: 'platform' | 'reseller' }>;
 

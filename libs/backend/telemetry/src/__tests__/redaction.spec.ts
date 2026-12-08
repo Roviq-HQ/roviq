@@ -4,7 +4,7 @@ import {
   serializeRedisCommand,
   serializeRequest,
   serializeResponse,
-} from '../redaction';
+} from '../redaction.ts';
 
 describe('serializeRequest', () => {
   it('should keep the request line and drop headers, body and remote address', () => {

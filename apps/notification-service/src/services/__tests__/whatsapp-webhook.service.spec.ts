@@ -1,31 +1,31 @@
 import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { ChannelAdapterError } from '../../delivery/adapters/channel-adapter';
-import type { MarketingPreference } from '../../delivery/whatsapp/marketing-preferences';
-import type { TemplateEvent } from '../../delivery/whatsapp/template-events';
-import { TemplateSendability } from '../../delivery/whatsapp/template-sendability';
-import type { InboundBatch } from '../../delivery/whatsapp/webhook-payload';
-import { WhatsAppCloud } from '../../delivery/whatsapp/whatsapp-cloud';
-import type { WhatsAppCloudClient } from '../../delivery/whatsapp/whatsapp-cloud.client';
-import { Clock } from '../../delivery/whatsapp/whatsapp-route';
-import { MessagingInboundRepository } from '../../repositories/messaging-inbound.repository';
-import { MessagingSenderRepository } from '../../repositories/messaging-sender.repository';
-import { MessagingTemplateRepository } from '../../repositories/messaging-template.repository';
+import { ChannelAdapterError } from '../../delivery/adapters/channel-adapter.ts';
+import type { MarketingPreference } from '../../delivery/whatsapp/marketing-preferences.ts';
+import type { TemplateEvent } from '../../delivery/whatsapp/template-events.ts';
+import { TemplateSendability } from '../../delivery/whatsapp/template-sendability.ts';
+import type { InboundBatch } from '../../delivery/whatsapp/webhook-payload.ts';
+import type { WhatsAppCloudClient } from '../../delivery/whatsapp/whatsapp-cloud.client.ts';
+import { WhatsAppCloud } from '../../delivery/whatsapp/whatsapp-cloud.ts';
+import { Clock } from '../../delivery/whatsapp/whatsapp-route.ts';
+import { MessagingInboundRepository } from '../../repositories/messaging-inbound.repository.ts';
+import { MessagingSenderRepository } from '../../repositories/messaging-sender.repository.ts';
+import { MessagingTemplateRepository } from '../../repositories/messaging-template.repository.ts';
 import type {
   MessagingSenderRecord,
   ReceiptResult,
   WrittenDelivery,
-} from '../../repositories/types';
-import type { NotificationMetrics } from '../../telemetry/notification-metrics';
-import { FlowArrivals } from '../flow-arrivals.service';
-import type { TemplateSyncStarter } from '../template-sync-starter.service';
+} from '../../repositories/types.ts';
+import type { NotificationMetrics } from '../../telemetry/notification-metrics.ts';
+import { FlowArrivals } from '../flow-arrivals.service.ts';
+import type { TemplateSyncStarter } from '../template-sync-starter.service.ts';
 import {
   AUTO_REPLY,
   START_CONFIRMATION,
   STOP_CONFIRMATION,
   WhatsAppWebhookService,
-} from '../whatsapp-webhook.service';
+} from '../whatsapp-webhook.service.ts';
 
 const TOKEN = 'fake-access-token-1';
 const NUMBER_ID = 'fake-number-id-1';

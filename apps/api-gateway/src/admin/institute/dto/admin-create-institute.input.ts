@@ -19,7 +19,7 @@ import {
   InstituteAddressInput,
   InstituteContactInput,
   InstituteFirstAdminInput,
-} from '../../../institute/management/dto/create-institute.input';
+} from '../../../institute/management/dto/create-institute.input.ts';
 
 @InputType({
   description:

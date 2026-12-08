@@ -11,13 +11,13 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { reportCardStatus, resultStatus } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { studentProfiles } from '../../user-profiles/student-profiles';
-import { academicYears } from '../academic-years';
-import { institutes } from '../institutes';
-import { reportCards } from './report-cards';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { reportCardStatus, resultStatus } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { studentProfiles } from '../../user-profiles/student-profiles.ts';
+import { academicYears } from '../academic-years.ts';
+import { institutes } from '../institutes.ts';
+import { reportCards } from './report-cards.ts';
 
 /**
  * A materialised, per-student report card. `payload` holds the immutable

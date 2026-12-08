@@ -2,20 +2,20 @@ import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import {
   AdminUserDetailProfileModel,
   AdminUserProfileModel,
-} from '../admin/user/models/admin-user.model';
+} from '../admin/user/models/admin-user.model.ts';
 import {
   GuardianLinkedStudentModel,
   GuardianModel,
   StudentGuardianModel,
-} from '../institute/guardian/models/guardian.model';
-import { StaffModel } from '../institute/staff/models/staff.model';
-import { StudentModel } from '../institute/student/models/student.model';
-import { UserProfileData } from '../institute/user/models/profile.model';
-import { ResellerTeamMemberProfileModel } from '../reseller/team/models/reseller-team-member.model';
-import { ResellerUserProfileModel } from '../reseller/user/models/reseller-user.model';
-import { FileLoaders } from './file.loaders';
-import { FileRefModel } from './models/file-ref.model';
-import type { FileRecord } from './repositories/types';
+} from '../institute/guardian/models/guardian.model.ts';
+import { StaffModel } from '../institute/staff/models/staff.model.ts';
+import { StudentModel } from '../institute/student/models/student.model.ts';
+import { UserProfileData } from '../institute/user/models/profile.model.ts';
+import { ResellerTeamMemberProfileModel } from '../reseller/team/models/reseller-team-member.model.ts';
+import { ResellerUserProfileModel } from '../reseller/user/models/reseller-user.model.ts';
+import { FileLoaders } from './file.loaders.ts';
+import { FileRefModel } from './models/file-ref.model.ts';
+import type { FileRecord } from './repositories/types.ts';
 
 interface WithProfileImage {
   profileImageFileId?: string | null;

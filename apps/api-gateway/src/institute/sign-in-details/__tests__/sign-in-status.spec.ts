@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveSignInState } from '../sign-in-status';
+import { deriveSignInState } from '../sign-in-status.ts';
 
 const at = (iso: string) => new Date(iso);
 

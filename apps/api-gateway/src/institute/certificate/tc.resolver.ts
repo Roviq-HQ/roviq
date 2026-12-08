@@ -13,10 +13,14 @@ import {
   type InstituteReadAccess,
 } from '@roviq/casl';
 import { type AuthUser, TcClearanceDepartment } from '@roviq/common-types';
-import { CertificateService } from './certificate.service';
-import { ListTCFilterInput, RequestDuplicateTCInput, RequestTCInput } from './dto/request-tc.input';
-import { OverrideTcClearanceInput, RecordTcClearanceInput } from './dto/tc-clearance.input';
-import { TCModel, TcClearanceDecisionModel, TcClearanceRequestModel } from './models/tc.model';
+import { CertificateService } from './certificate.service.ts';
+import {
+  ListTCFilterInput,
+  RequestDuplicateTCInput,
+  RequestTCInput,
+} from './dto/request-tc.input.ts';
+import { OverrideTcClearanceInput, RecordTcClearanceInput } from './dto/tc-clearance.input.ts';
+import { TCModel, TcClearanceDecisionModel, TcClearanceRequestModel } from './models/tc.model.ts';
 
 @UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
 @Resolver(() => TCModel)

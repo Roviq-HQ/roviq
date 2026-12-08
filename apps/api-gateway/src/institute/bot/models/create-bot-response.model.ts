@@ -1,6 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import type { BotProfileRecord } from '../repositories/types';
-import { BotModel } from './bot.model';
+import type { BotProfileRecord } from '../repositories/types.ts';
+import { BotModel } from './bot.model.ts';
 
 @ObjectType()
 export class CreateBotResponse {

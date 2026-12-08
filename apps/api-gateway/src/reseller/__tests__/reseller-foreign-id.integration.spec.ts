@@ -30,10 +30,10 @@ import {
 import { asc, eq, inArray, or } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { foreignIdRequests } from '../../__tests__/foreign-id-requests';
-import { AppModule } from '../../app/app.module';
-import { EicarFileScanner } from '../../files/scan/eicar-file-scanner';
-import { FileScanner } from '../../files/scan/file-scanner';
+import { foreignIdRequests } from '../../__tests__/foreign-id-requests.ts';
+import { AppModule } from '../../app/app.module.ts';
+import { EicarFileScanner } from '../../files/scan/eicar-file-scanner.ts';
+import { FileScanner } from '../../files/scan/file-scanner.ts';
 
 const ORIGIN = 'test:reseller-foreign-id';
 
@@ -86,7 +86,7 @@ describe('reseller operations: another reseller id (ROV-293)', () => {
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
     foreignIds: () => [resellerB, foreignInstitute, platformInstitute, foreignGroupId, unusable],
-    specFile: __filename,
+    specFile: import.meta.filename,
   });
   const storage = new FakeStorageClient();
   const uploaderIds: string[] = [];

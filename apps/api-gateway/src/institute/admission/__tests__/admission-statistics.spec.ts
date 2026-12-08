@@ -96,11 +96,11 @@ function setNextTx(tx: ReturnType<typeof buildMockTx>): void {
 describe('AdmissionReadRepository.statistics() (unit)', () => {
   // Use dynamic import so the `vi.mock('@roviq/database', …)` call above is
   // hoisted before the service file pulls in `@roviq/database`.
-  let AdmissionReadRepository: typeof import('../admission-read.repository').AdmissionReadRepository;
+  let AdmissionReadRepository: typeof import('../admission-read.repository.ts').AdmissionReadRepository;
 
   beforeEach(async () => {
     nextTx = undefined;
-    ({ AdmissionReadRepository } = await import('../admission-read.repository'));
+    ({ AdmissionReadRepository } = await import('../admission-read.repository.ts'));
   });
 
   const access = {

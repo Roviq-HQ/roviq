@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type ConsumerLagInfo, eventLags } from '../notification-gauges';
+import { type ConsumerLagInfo, eventLags } from '../notification-gauges.ts';
 
 const NOW = new Date('2026-11-24T10:00:00.000Z');
 

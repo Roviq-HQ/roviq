@@ -10,14 +10,14 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
-import type { AccountEvent } from '../delivery/whatsapp/account-events';
+import type { AccountEvent } from '../delivery/whatsapp/account-events.ts';
 import {
   type AccountAlertCount,
   type AccountEventDecision,
   type AccountEventResult,
   type AccountSenderState,
   MessagingAccountRepository,
-} from './messaging-account.repository';
+} from './messaging-account.repository.ts';
 
 const ORIGIN = 'repository:messaging-account';
 

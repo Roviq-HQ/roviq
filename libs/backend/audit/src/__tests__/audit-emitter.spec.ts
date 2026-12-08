@@ -2,7 +2,7 @@ import type { ClientProxy } from '@nestjs/microservices';
 import { createMock } from '@roviq/testing';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuditEmitter, type AuditEventPayload } from '../audit-emitter';
+import { AuditEmitter, type AuditEventPayload } from '../audit-emitter.ts';
 
 // Mock ClientProxy
 function createMockClient() {

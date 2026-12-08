@@ -1,8 +1,8 @@
 import { Injectable, Scope } from '@nestjs/common';
 import type { PlatformContext } from '@roviq/common-types';
 import DataLoader from 'dataloader';
-import { AdminMessagingRepository } from './repositories/admin-messaging.repository';
-import type { MessagingAccountEventRecord } from './repositories/types';
+import { AdminMessagingRepository } from './repositories/admin-messaging.repository.ts';
+import type { MessagingAccountEventRecord } from './repositories/types.ts';
 
 /** The event to show for a sender: one query for a list of senders. */
 @Injectable({ scope: Scope.REQUEST })

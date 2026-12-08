@@ -1,9 +1,9 @@
 import { BusinessException } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ExaminationService } from '../examination.service';
-import type { ExaminationRepository } from '../repositories/examination.repository';
-import type { ExamScheduleRecord } from '../repositories/types';
+import { ExaminationService } from '../examination.service.ts';
+import type { ExaminationRepository } from '../repositories/examination.repository.ts';
+import type { ExamScheduleRecord } from '../repositories/types.ts';
 
 function buildSchedule(overrides: Partial<ExamScheduleRecord> = {}): ExamScheduleRecord {
   return {

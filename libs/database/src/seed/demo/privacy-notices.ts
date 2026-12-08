@@ -1,8 +1,8 @@
 // libs/database/src/seed/demo/privacy-notices.ts
 
 import { and, eq, gt } from 'drizzle-orm';
-import { privacyNotices, SYSTEM_USER_ID } from '../..';
-import type { DrizzleDB } from '../../providers';
+import { privacyNotices, SYSTEM_USER_ID } from '../../index.ts';
+import type { DrizzleDB } from '../../providers.ts';
 
 const SAMPLE_TEXTS = {
   en: `This is sample text for a demo institute. It is not a legal notice.

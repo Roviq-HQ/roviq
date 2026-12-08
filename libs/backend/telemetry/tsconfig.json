@@ -1,8 +1,6 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "node20",
-    "moduleResolution": "node16",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "importHelpers": true,

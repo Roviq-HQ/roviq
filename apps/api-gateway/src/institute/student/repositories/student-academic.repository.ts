@@ -16,7 +16,7 @@ import type {
   StudentAcademicHistoryRecord,
   UpdateRollNumberData,
   UpdateRollNumberResult,
-} from './types';
+} from './types.ts';
 
 export abstract class StudentAcademicRepository {
   /** Newest year first. */

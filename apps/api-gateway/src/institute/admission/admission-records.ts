@@ -1,7 +1,7 @@
 import type { admissionApplications, enquiries } from '@roviq/database';
 import type { InferSelectModel } from 'drizzle-orm';
-import type { ApplicationModel } from './models/application.model';
-import type { EnquiryModel } from './models/enquiry.model';
+import type { ApplicationModel } from './models/application.model.ts';
+import type { EnquiryModel } from './models/enquiry.model.ts';
 
 /** What `toEnquiryModel` reads. */
 export const ENQUIRY_COLUMNS = [

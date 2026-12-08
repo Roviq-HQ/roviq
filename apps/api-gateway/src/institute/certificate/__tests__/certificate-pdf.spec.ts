@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillCertificateBody } from '../certificate-pdf.service';
+import { fillCertificateBody } from '../certificate-pdf.service.ts';
 
 describe('fillCertificateBody', () => {
   it('fills placeholders and splits paragraphs', () => {

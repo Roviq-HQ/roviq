@@ -4,7 +4,7 @@ import {
   type ClassSubject,
   type ClassSubjects,
   subjectsTaken,
-} from '../repositories/class-subjects';
+} from '../repositories/class-subjects.ts';
 
 const STANDARD = 'std';
 const SECTION = 'sec-a';

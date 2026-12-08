@@ -54,9 +54,9 @@ import {
 } from '@roviq/testing/integration';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { AppModule } from '../../../app/app.module';
-import { GroupInvalidationHandler } from '../../group/group-invalidation.handler';
-import { rollOverStudents } from '../year-rollover';
+import { AppModule } from '../../../app/app.module.ts';
+import { GroupInvalidationHandler } from '../../group/group-invalidation.handler.ts';
+import { rollOverStudents } from '../year-rollover.ts';
 
 const ORIGIN = 'test:student-placement-correction';
 

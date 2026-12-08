@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DrizzleDB } from '@roviq/database';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
-import { createTCIssuanceActivities } from './tc-issuance.activities';
-import { DEFAULT_TC_TASK_QUEUE } from './tc-issuance.types';
-import { tcIssuanceWorkflowsPath } from './tc-issuance.workflows-path';
+import { createTCIssuanceActivities } from './tc-issuance.activities.ts';
+import { DEFAULT_TC_TASK_QUEUE } from './tc-issuance.types.ts';
+import { tcIssuanceWorkflowsPath } from './tc-issuance.workflows-path.ts';
 
 /**
  * Runs TCIssuanceWorkflow (ROV-161, ROV-232) in this gateway when TC_ISSUANCE_WORKER_ENABLED is

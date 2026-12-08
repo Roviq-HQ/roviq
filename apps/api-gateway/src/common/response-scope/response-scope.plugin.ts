@@ -14,9 +14,9 @@ import {
   findForeignScope,
   isWalkable,
   MAX_SCAN_NODES,
-} from './foreign-scope-finder';
-import { FOREIGN_SCOPE_ALLOWED } from './response-scope.allowlist';
-import { type FailedCheckReason, ResponseScopeGauge } from './response-scope-gauge';
+} from './foreign-scope-finder.ts';
+import { FOREIGN_SCOPE_ALLOWED } from './response-scope.allowlist.ts';
+import { type FailedCheckReason, ResponseScopeGauge } from './response-scope-gauge.ts';
 
 export const RESPONSE_SCOPE_CHECK_MODES = ['refuse', 'report', 'off'] as const;
 export type ResponseScopeCheckMode = (typeof RESPONSE_SCOPE_CHECK_MODES)[number];

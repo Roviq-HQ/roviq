@@ -6,7 +6,7 @@ import type {
   InstituteGroupRecord,
   InstituteGroupSearchParams,
   UpdateInstituteGroupData,
-} from './types';
+} from './types.ts';
 
 export abstract class InstituteGroupRepository {
   abstract findById(id: string): Promise<InstituteGroupRecord | null>;

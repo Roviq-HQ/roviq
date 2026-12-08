@@ -13,14 +13,18 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { users } from '../auth/users';
-import { sameTenantForeignKey, sameTenantOrNoneForeignKey, tenantColumns } from '../common/columns';
-import { tcStatus } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { files } from '../storage/files';
-import { academicYears } from '../tenant/academic-years';
-import { institutes } from '../tenant/institutes';
-import { studentProfiles } from '../user-profiles/student-profiles';
+import { users } from '../auth/users.ts';
+import {
+  sameTenantForeignKey,
+  sameTenantOrNoneForeignKey,
+  tenantColumns,
+} from '../common/columns.ts';
+import { tcStatus } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { files } from '../storage/files.ts';
+import { academicYears } from '../tenant/academic-years.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { studentProfiles } from '../user-profiles/student-profiles.ts';
 
 // ── JSONB type definitions ─────────────────────────────
 

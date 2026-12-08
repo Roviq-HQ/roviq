@@ -1,7 +1,7 @@
 import { connect } from 'node:net';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { FileScanner, ScannerUnavailableError, type ScanResult } from './file-scanner';
+import { FileScanner, ScannerUnavailableError, type ScanResult } from './file-scanner.ts';
 
 export const CLAMAV_DEFAULT_PORT = 3310;
 export const CLAMAV_TIMEOUT_MS = 30_000;

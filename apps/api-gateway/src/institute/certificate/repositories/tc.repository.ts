@@ -14,7 +14,7 @@ import type {
   TcDetailsRow,
   TcListFilter,
   TcRow,
-} from './tc.types';
+} from './tc.types.ts';
 
 /**
  * Access to `tc_register` under the caller's institute. Reads go through the `*_live` views.

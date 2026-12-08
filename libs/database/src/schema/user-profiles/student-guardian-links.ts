@@ -9,12 +9,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { guardianRelationship } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from '../tenant/institutes';
-import { guardianProfiles } from './guardian-profiles';
-import { studentProfiles } from './student-profiles';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { guardianRelationship } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from '../tenant/institutes.ts';
+import { guardianProfiles } from './guardian-profiles.ts';
+import { studentProfiles } from './student-profiles.ts';
 
 /**
  * Junction table linking students to guardians — bidirectional querying.

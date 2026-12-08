@@ -13,11 +13,11 @@ import {
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from '../billing.errors';
-import { InvoiceRepository } from '../repositories/invoice.repository';
-import { PAYABLE_INVOICE_STATUSES, PaymentRepository } from '../repositories/payment.repository';
-import { SubscriptionRepository } from '../repositories/subscription.repository';
-import { InvoiceService } from './invoice.service';
+import { billingError } from '../billing.errors.ts';
+import { InvoiceRepository } from '../repositories/invoice.repository.ts';
+import { PAYABLE_INVOICE_STATUSES, PaymentRepository } from '../repositories/payment.repository.ts';
+import { SubscriptionRepository } from '../repositories/subscription.repository.ts';
+import { InvoiceService } from './invoice.service.ts';
 
 type PaymentEvent = Record<string, unknown> & {
   paymentId: string;

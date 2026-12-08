@@ -23,11 +23,11 @@ import {
   sleep,
   workflowInfo,
 } from '@temporalio/workflow';
-import type { FlowCondition } from '../types/flow';
-import { appOnlyFlow } from '../types/flow-channels';
-import { runCanary } from './canary-logic';
-import { DigestBuffer, runDigestLoop } from './digest-logic';
-import { runFlow, type SendResult } from './flow-runner';
+import type { FlowCondition } from '../types/flow.ts';
+import { appOnlyFlow } from '../types/flow-channels.ts';
+import { runCanary } from './canary-logic.ts';
+import { DigestBuffer, runDigestLoop } from './digest-logic.ts';
+import { runFlow, type SendResult } from './flow-runner.ts';
 import {
   type CanaryWorkflowInput,
   CHANNEL_ACTIVITY_RETRY,
@@ -47,7 +47,7 @@ import {
   TEMPLATE_RECHECK_WAITS_MS,
   TEMPLATE_SYNC_REQUESTED_SIGNAL,
   type TemplateSyncInput,
-} from './notification-workflow.types';
+} from './notification-workflow.types.ts';
 
 const activities = proxyActivities<NotificationActivities>({
   startToCloseTimeout: '1 minute',

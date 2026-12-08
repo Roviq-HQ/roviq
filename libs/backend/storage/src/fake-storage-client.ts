@@ -6,7 +6,7 @@ import {
   type StorageBucket,
   StorageClient,
   type StoredObjectInfo,
-} from './storage-client';
+} from './storage-client.ts';
 
 interface FakeObject {
   body: Buffer;

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { guardianAlertFlow } from '../../types/flow';
+import { guardianAlertFlow } from '../../types/flow.ts';
 import {
   NotificationDigestWorkflow,
   NotificationFlowWorkflow,
   WhatsAppTemplateSyncWorkflow,
-} from '../notification.workflows';
+} from '../notification.workflows.ts';
 import {
   type DigestItem,
   type FlowArrival,
@@ -14,7 +14,7 @@ import {
   type NotificationActivities,
   TEMPLATE_RECHECK_WAITS_MS,
   TEMPLATE_SYNC_REQUESTED_SIGNAL,
-} from '../notification-workflow.types';
+} from '../notification-workflow.types.ts';
 
 const temporal = vi.hoisted(() => ({
   sendChannel: vi.fn<NotificationActivities['sendChannel']>(),

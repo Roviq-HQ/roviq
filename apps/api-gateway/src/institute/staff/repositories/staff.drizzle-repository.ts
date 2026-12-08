@@ -21,17 +21,17 @@ import {
   endMembership,
   insertOrRestoreMembership,
   restoreMembership,
-} from '../../../auth/membership-lifecycle';
-import { decideRoleAssignment } from '../../../auth/role-assignment';
+} from '../../../auth/membership-lifecycle.ts';
+import { decideRoleAssignment } from '../../../auth/role-assignment.ts';
 import {
   ensureTenantUserProfile,
   updateTenantUserProfile,
-} from '../../../auth/tenant-user-profile';
-import { nameStartsWith } from '../../../common/name-search';
-import type { SignInTarget } from '../../sign-in-details/sign-in-details.service';
-import { withSignInStates } from '../../sign-in-details/sign-in-status';
-import { readSignInTarget } from '../../sign-in-details/sign-in-target';
-import { StaffRepository } from './staff.repository';
+} from '../../../auth/tenant-user-profile.ts';
+import { nameStartsWith } from '../../../common/name-search.ts';
+import type { SignInTarget } from '../../sign-in-details/sign-in-details.service.ts';
+import { withSignInStates } from '../../sign-in-details/sign-in-status.ts';
+import { readSignInTarget } from '../../sign-in-details/sign-in-target.ts';
+import { StaffRepository } from './staff.repository.ts';
 import type {
   CreateStaffData,
   CreateStaffResult,
@@ -44,7 +44,7 @@ import type {
   StaffWithSignIn,
   UpdateStaffData,
   UpdateStaffResult,
-} from './staff.types';
+} from './staff.types.ts';
 
 const ORIGIN = 'service:staff';
 const EMPLOYEE_ID_UNIQUE = 'uq_staff_profiles_tenant_employee_id';

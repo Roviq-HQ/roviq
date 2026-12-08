@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { NotificationEnv } from './env.validation';
+import type { NotificationEnv } from './env.validation.ts';
 
 export type PortalScope = 'institute' | 'reseller' | 'platform';
 

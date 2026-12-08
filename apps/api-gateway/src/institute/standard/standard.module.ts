@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AcademicYearRepositoryModule } from '../academic-year/repositories/academic-year-repository.module';
-import { StandardRepositoryModule } from './repositories/standard-repository.module';
-import { StandardResolver } from './standard.resolver';
-import { StandardService } from './standard.service';
+import { AcademicYearRepositoryModule } from '../academic-year/repositories/academic-year-repository.module.ts';
+import { StandardRepositoryModule } from './repositories/standard-repository.module.ts';
+import { StandardResolver } from './standard.resolver.ts';
+import { StandardService } from './standard.service.ts';
 
 @Module({
   imports: [StandardRepositoryModule, AcademicYearRepositoryModule],

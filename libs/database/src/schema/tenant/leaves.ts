@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
 import { date, foreignKey, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../common/columns';
-import { leaveStatus, leaveType } from '../common/enums';
-import { tenantPolicies } from '../common/rls-policies';
-import { institutes } from './institutes';
-import { memberships } from './memberships';
+import { sameTenantForeignKey, tenantColumns } from '../common/columns.ts';
+import { leaveStatus, leaveType } from '../common/enums.ts';
+import { tenantPolicies } from '../common/rls-policies.ts';
+import { institutes } from './institutes.ts';
+import { memberships } from './memberships.ts';
 
 /**
  * Lightweight leave application for staff and students.

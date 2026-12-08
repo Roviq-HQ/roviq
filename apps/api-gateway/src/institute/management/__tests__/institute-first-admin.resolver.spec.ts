@@ -7,8 +7,8 @@ import {
 } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IdentityService, UserContact } from '../../../auth/identity.service';
-import { InstituteFirstAdminFieldResolver } from '../institute-first-admin.resolver';
+import type { IdentityService, UserContact } from '../../../auth/identity.service.ts';
+import { InstituteFirstAdminFieldResolver } from '../institute-first-admin.resolver.ts';
 
 const USER_ID = '00000000-0000-7000-a000-000000000201';
 const CONTACT: UserContact = {

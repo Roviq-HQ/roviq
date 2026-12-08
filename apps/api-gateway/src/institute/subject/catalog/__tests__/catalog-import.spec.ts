@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CatalogSubject } from '../board-catalog';
-import { existingSubject, type InstituteSubject, planCatalogImport } from '../catalog-import';
+import type { CatalogSubject } from '../board-catalog.ts';
+import { existingSubject, type InstituteSubject, planCatalogImport } from '../catalog-import.ts';
 
 function entry(name: string, boardCode: string | null = null, board = 'CBSE'): CatalogSubject {
   return {

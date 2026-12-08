@@ -3,12 +3,12 @@ import type { InstituteReadAccess } from '@roviq/casl';
 import type { AppAbility, InstituteContext, UserDocumentType } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FileService } from '../../../files/file.service';
+import type { FileService } from '../../../files/file.service.ts';
 import type {
   ApplicationDocumentRecord,
   ApplicationDocumentRepository,
-} from '../application-document.repository';
-import { ApplicationDocumentService } from '../application-document.service';
+} from '../application-document.repository.ts';
+import { ApplicationDocumentService } from '../application-document.service.ts';
 
 const APPLICATION_ID = '00000000-0000-7000-a000-000000000001';
 const FILE_ID = '00000000-0000-7000-a000-000000000002';

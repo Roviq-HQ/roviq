@@ -5,7 +5,7 @@ import { createMock } from '@roviq/testing';
 import { NativeConnection, type State, Worker } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { EmbeddedTemporalWorker } from '../embedded-temporal-worker';
+import { EmbeddedTemporalWorker } from '../embedded-temporal-worker.ts';
 
 const FLAG = 'TEST_WORKER_ENABLED';
 const TASK_QUEUE = 'test-queue';

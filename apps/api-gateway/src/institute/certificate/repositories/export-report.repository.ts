@@ -1,4 +1,4 @@
-import type { FileRecord } from '../../../files/repositories/types';
+import type { FileRecord } from '../../../files/repositories/types.ts';
 import type {
   CompleteExportReportData,
   CreatedExportReport,
@@ -9,7 +9,7 @@ import type {
   ExportReportRecord,
   FailExportReportData,
   TimedOutExport,
-} from './types';
+} from './types.ts';
 
 /**
  * Access to `export_reports`. Reads go through `export_reports_live`. Every status write is

@@ -10,13 +10,13 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { assessmentComponent } from '../../common/enums';
-import { tenantPolicies } from '../../common/rls-policies';
-import { institutes } from '../institutes';
-import { sections } from '../sections';
-import { subjects } from '../subjects';
-import { exams } from './exams';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { assessmentComponent } from '../../common/enums.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { institutes } from '../institutes.ts';
+import { sections } from '../sections.ts';
+import { subjects } from '../subjects.ts';
+import { exams } from './exams.ts';
 
 /**
  * One datesheet row: what is being examined and when. A subject may carry

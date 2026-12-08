@@ -1,5 +1,5 @@
 // libs/database/src/seed/demo/data/inst2-standards.ts
-import type { StandardDef } from './types';
+import type { StandardDef } from './types.ts';
 
 // ─── TRADITIONAL Standards for Institute 2 (Class 1–10) ─────────────
 export const INST2_STANDARDS: StandardDef[] = [

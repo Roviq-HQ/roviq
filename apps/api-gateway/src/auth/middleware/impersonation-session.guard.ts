@@ -13,10 +13,10 @@ import {
 import { REDIS_CLIENT } from '@roviq/redis';
 import { eq } from 'drizzle-orm';
 import type { GraphQLResolveInfo } from 'graphql';
-import type Redis from 'ioredis';
-import { tombstoneKey as tombstoneKeyOf } from '../impersonation-session-cache';
-import { REDIS_KEYS } from '../redis-keys';
-import { readRequestTokenClaims } from './request-token-claims';
+import type { Redis } from 'ioredis';
+import { tombstoneKey as tombstoneKeyOf } from '../impersonation-session-cache.ts';
+import { REDIS_KEYS } from '../redis-keys.ts';
+import { readRequestTokenClaims } from './request-token-claims.ts';
 
 const SESSION_CACHE_TTL = 60; // 60 second cache
 

@@ -3,8 +3,8 @@
  * deterministic: it runs inside the workflow sandbox.
  */
 import type { NotificationChannel } from '@roviq/common-types';
-import type { FlowCondition, NotificationFlow, SendStep } from '../types/flow';
-import { PAID_CHANNELS } from '../types/flow-channels';
+import type { FlowCondition, NotificationFlow, SendStep } from '../types/flow.ts';
+import { PAID_CHANNELS } from '../types/flow-channels.ts';
 
 export type SendResult = 'SENT' | 'SKIPPED' | 'FAILED';
 export type FlowSkipReason = 'not_needed' | 'condition_not_met';

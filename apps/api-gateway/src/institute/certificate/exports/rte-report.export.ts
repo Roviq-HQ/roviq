@@ -15,8 +15,8 @@ import {
 } from '@roviq/database';
 import { asc, eq } from 'drizzle-orm';
 import * as XLSX from 'xlsx';
-import { resolveI18n } from './export-helpers';
-import type { ComplianceExportOutput } from './types';
+import { resolveI18n } from './export-helpers.ts';
+import type { ComplianceExportOutput } from './types.ts';
 
 export const RTE_HEADERS = ['Class', 'RTE Students Count', 'Total Students'];
 

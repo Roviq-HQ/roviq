@@ -1,8 +1,8 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@roviq/auth-backend';
 import { type AuthUser, InstituteStatus } from '@roviq/common-types';
-import { InstituteRejectionLoaders } from './institute-rejection.loaders';
-import { InstituteModel, InstituteRejectionObject } from './models/institute.model';
+import { InstituteRejectionLoaders } from './institute-rejection.loaders.ts';
+import { InstituteModel, InstituteRejectionObject } from './models/institute.model.ts';
 
 // Guards do not run on field resolvers: the scope is checked in the method.
 @Resolver(() => InstituteModel)

@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { HttpStatus } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
-import { billingError } from '../billing.errors';
+import { billingError } from '../billing.errors.ts';
 
 describe('billingError', () => {
   it('should throw a BusinessException so the specific code reaches the client', () => {

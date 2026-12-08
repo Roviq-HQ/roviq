@@ -1,8 +1,23 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { compiledTarget, rewriteDistManifests, rewriteManifest } from '../dist-manifests';
+import {
+  compiledTarget,
+  linkDistLibraries,
+  rewriteDistManifests,
+  rewriteManifest,
+  unresolvedRelativeImports,
+} from '../dist-manifests';
 
 describe('compiledTarget', () => {
   it('names the emitted JavaScript, or the declaration under types', () => {
@@ -95,5 +110,83 @@ describe('rewriteDistManifests', () => {
       `${join(distLibs, 'b/package.json')}: exports["."] → ./src/index.js does not exist`,
       `${join(distLibs, 'b/package.json')}: exports["./*"] is a pattern (./src/*); list each entry`,
     ]);
+  });
+
+  it('reports a library whose name is not @roviq/<folder>', () => {
+    write('c/package.json', JSON.stringify({ name: '@roviq/other', exports: {} }));
+
+    expect(rewriteDistManifests(distLibs).missing).toEqual([
+      `${join(distLibs, 'c/package.json')}: name @roviq/other is not @roviq/c, the name dist/node_modules/@roviq gives this folder`,
+    ]);
+  });
+});
+
+describe('linkDistLibraries', () => {
+  let dist: string;
+
+  beforeEach(() => {
+    dist = mkdtempSync(join(tmpdir(), 'dist-'));
+    mkdirSync(join(dist, 'libs/a/src'), { recursive: true });
+    writeFileSync(join(dist, 'libs/a/src/index.js'), '');
+  });
+
+  afterEach(() => {
+    rmSync(dist, { recursive: true, force: true });
+  });
+
+  it('links node_modules/@roviq to libs with a relative link', () => {
+    linkDistLibraries(dist);
+
+    expect(readlinkSync(join(dist, 'node_modules/@roviq'))).toBe('../libs');
+    expect(realpathSync(join(dist, 'node_modules/@roviq/a/src/index.js'))).toBe(
+      realpathSync(join(dist, 'libs/a/src/index.js')),
+    );
+  });
+
+  it('replaces a link that is already there, also a dangling one', () => {
+    mkdirSync(join(dist, 'node_modules'));
+    symlinkSync('/nowhere', join(dist, 'node_modules/@roviq'));
+
+    linkDistLibraries(dist);
+    linkDistLibraries(dist);
+
+    expect(readlinkSync(join(dist, 'node_modules/@roviq'))).toBe('../libs');
+  });
+});
+
+describe('unresolvedRelativeImports', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'dist-js-'));
+    mkdirSync(join(dir, 'src/lib'), { recursive: true });
+    writeFileSync(join(dir, 'src/lib/a.js'), '');
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('accepts static, side-effect, re-export and dynamic imports of emitted files', () => {
+    writeFileSync(
+      join(dir, 'src/index.js'),
+      [
+        "import { a } from './lib/a.js';",
+        "import './lib/a.js';",
+        'export * from "./lib/a.js";',
+        "const lazy = () => import('./lib/a.js');",
+      ].join('\n'),
+    );
+
+    expect(unresolvedRelativeImports(dir)).toEqual([]);
+  });
+
+  it('reports a specifier the compiler left pointing at source', () => {
+    writeFileSync(
+      join(dir, 'src/index.js'),
+      "const lazy = async () => { const { a } = await import('./lib/a.ts'); };",
+    );
+
+    expect(unresolvedRelativeImports(dir)).toEqual([`${join(dir, 'src/index.js')}: ./lib/a.ts`]);
   });
 });

@@ -1,5 +1,5 @@
-import type { GrievanceStatus } from '../enums/grievance';
-import { defineStateMachine } from '../state-machine';
+import type { GrievanceStatus } from '../enums/grievance.ts';
+import { defineStateMachine } from '../state-machine.ts';
 
 /** The database holds the same rule (trigger `grievances_guard`): a grievance never moves back. */
 export const GRIEVANCE_STATE_MACHINE = defineStateMachine<GrievanceStatus>('Grievance', {

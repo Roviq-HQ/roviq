@@ -8,9 +8,9 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
-import { AuditService } from '../../audit/audit.service';
-import { AuditLogFilterInput } from '../../audit/dto/audit-log-filter.input';
-import { AuditLogConnection } from '../../audit/models/audit-log-connection.model';
+import { AuditService } from '../../audit/audit.service.ts';
+import { AuditLogFilterInput } from '../../audit/dto/audit-log-filter.input.ts';
+import { AuditLogConnection } from '../../audit/models/audit-log-connection.model.ts';
 
 @UseGuards(GqlAuthGuard, ResellerScopeGuard, AbilityGuard)
 @Resolver()

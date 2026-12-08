@@ -6,9 +6,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { IMPERSONATOR_READS } from './own-account-access';
+import { IMPERSONATOR_READS } from './own-account-access.ts';
 
-const ROOT = join(__dirname, '../../../..');
+const ROOT = join(import.meta.dirname, '../../../..');
 const SOURCE_ROOTS = ['apps', 'ee', 'libs'];
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.next', '__tests__', '__test-utils__']);
 /** Where `withUser` itself is defined. */

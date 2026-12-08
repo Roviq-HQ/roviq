@@ -1,7 +1,7 @@
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { CreateStaffInput } from '../dto/create-staff.input';
-import { UpdateStaffInput } from '../dto/update-staff.input';
+import { CreateStaffInput } from '../dto/create-staff.input.ts';
+import { UpdateStaffInput } from '../dto/update-staff.input.ts';
 
 // staff_profiles.department is varchar(50); a longer value must be refused here, not by PostgreSQL.
 describe.each([

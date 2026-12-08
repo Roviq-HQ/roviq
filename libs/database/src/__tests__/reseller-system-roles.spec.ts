@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   RESELLER_SYSTEM_ROLE_ABILITIES,
   RESELLER_SYSTEM_ROLE_NAMES,
-} from '../reseller-system-roles';
+} from '../reseller-system-roles.ts';
 
 // Security invariant (ROV-102): deleting an institute is a platform decision.
 describe('reseller system roles', () => {

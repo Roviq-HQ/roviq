@@ -18,14 +18,14 @@ import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventBusService } from '@roviq/event-bus';
 import { getRequestContext } from '@roviq/request-context';
-import type { ChangeStudentClassInput } from './dto/change-student-class.input';
-import type { EnrollStudentInput, UpdateStudentSectionInput } from './dto/enroll-student.input';
+import type { ChangeStudentClassInput } from './dto/change-student-class.input.ts';
+import type { EnrollStudentInput, UpdateStudentSectionInput } from './dto/enroll-student.input.ts';
 import type {
   RenumberSectionRollNumbersInput,
   UpdateStudentRollNumberInput,
-} from './dto/roll-number.input';
-import type { SetPromotionDecisionsInput } from './dto/set-promotion-decisions.input';
-import { StudentAcademicRepository } from './repositories/student-academic.repository';
+} from './dto/roll-number.input.ts';
+import type { SetPromotionDecisionsInput } from './dto/set-promotion-decisions.input.ts';
+import { StudentAcademicRepository } from './repositories/student-academic.repository.ts';
 import type {
   ClassLookupFailure,
   PreviousYearResultRecord,
@@ -33,8 +33,8 @@ import type {
   RollNumberRules,
   SectionStrengthChange,
   StudentAcademicHistoryRecord,
-} from './repositories/types';
-import { capacityOverrideReason, emitSectionCapacityWarning } from './section-norms';
+} from './repositories/types.ts';
+import { capacityOverrideReason, emitSectionCapacityWarning } from './section-norms.ts';
 
 /** Roll numbers change only in the year being run or prepared; a closing year's are fixed. */
 const ROLL_NUMBER_YEAR_STATUSES: ReadonlySet<AcademicYearStatus> = new Set([

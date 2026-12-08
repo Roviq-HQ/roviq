@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FeatureLimits } from '../value-objects/feature-limits.vo';
+import { FeatureLimits } from '../value-objects/feature-limits.vo.ts';
 
 describe('FeatureLimits', () => {
   describe('create', () => {

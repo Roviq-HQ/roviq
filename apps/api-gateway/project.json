@@ -30,7 +30,7 @@
         "runBuildTargetDependencies": false,
         "runtimeArgs": [
           "--trace-warnings",
-          "--require",
+          "--import",
           "./dist/libs/telemetry/src/init-telemetry.js"
         ],
         "watch": true

@@ -19,10 +19,10 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { invoiceStatus } from './enums';
-import { money } from './helpers';
-import { subscriptions } from './subscriptions';
-import type { InvoiceLineItem } from './types';
+import { invoiceStatus } from './enums.ts';
+import { money } from './helpers.ts';
+import { subscriptions } from './subscriptions.ts';
+import type { InvoiceLineItem } from './types.ts';
 
 export const invoices = pgTable(
   'invoices',

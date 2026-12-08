@@ -13,13 +13,13 @@ import { type RequestContext, requestContext } from '@roviq/request-context';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { firstValueFrom } from 'rxjs';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { JetStreamClient } from '../client/jetstream.client';
-import type { JetStreamContext } from '../context/jetstream.context';
-import type { DlqMessage } from '../dlq/dlq.handler';
-import type { ConsumerExtras, StreamConfig } from '../interfaces/jetstream.options';
-import { JetStreamServer } from '../server/jetstream.server';
-import { DEFAULT_DLQ_STREAM } from '../streams/stream.config';
-import { ensureStreams } from '../streams/stream.manager';
+import { JetStreamClient } from '../client/jetstream.client.ts';
+import type { JetStreamContext } from '../context/jetstream.context.ts';
+import type { DlqMessage } from '../dlq/dlq.handler.ts';
+import type { ConsumerExtras, StreamConfig } from '../interfaces/jetstream.options.ts';
+import { JetStreamServer } from '../server/jetstream.server.ts';
+import { DEFAULT_DLQ_STREAM } from '../streams/stream.config.ts';
+import { ensureStreams } from '../streams/stream.manager.ts';
 
 const servers = [
   process.env.NATS_TEST_URL ?? `nats://localhost:${process.env.DEV_NATS_TEST_PORT ?? '4224'}`,

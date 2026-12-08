@@ -40,8 +40,8 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBillingActivities } from '../../../../ee/apps/api-gateway/src/billing/workflows/billing.activities';
-import { AppModule } from '../app/app.module';
+import { createBillingActivities } from '../../../../ee/apps/api-gateway/src/billing/workflows/billing.activities.ts';
+import { AppModule } from '../app/app.module.ts';
 
 const ORIGIN = 'test:billing-moved-subscription-payment';
 const DAY = 86_400_000;

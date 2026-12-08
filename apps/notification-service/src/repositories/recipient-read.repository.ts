@@ -1,4 +1,4 @@
-import type { GuardianRecord, MembershipRecord, SectionCapacityAudience } from './types';
+import type { GuardianRecord, MembershipRecord, SectionCapacityAudience } from './types.ts';
 
 /**
  * Tenant-scoped reads that resolve who an event is for. Every read runs as the event's

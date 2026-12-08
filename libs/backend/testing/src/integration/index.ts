@@ -17,7 +17,7 @@ export {
   createPlatformToken,
   createResellerToken,
   signedInAs,
-} from '../token-factories.js';
+} from '../token-factories.ts';
 // Test data factories — create fresh institutes/resellers per suite.
 export {
   type CreateTestGrievanceOptions,
@@ -36,25 +36,25 @@ export {
   type TestInstitute,
   type TestReseller,
   type TestTeacher,
-} from './data-factories.js';
+} from './data-factories.ts';
 // supertest GraphQL helper
 export {
   type GqlError,
   type GqlRequestOptions,
   type GqlResponse,
   gqlRequest,
-} from './gql-request.js';
+} from './gql-request.ts';
 // Redis fake that stores values
-export { createInMemoryRedis } from './in-memory-redis.js';
+export { createInMemoryRedis } from './in-memory-redis.ts';
 // NestJS integration app bootstrapper
 export {
   createIntegrationApp,
   createIntegrationAppWithNats,
   type IntegrationAppOptions,
   type IntegrationAppResult,
-} from './integration-app.js';
+} from './integration-app.ts';
 // Async polling helpers
-export { type AuditLogQuery, waitForAuditLog, waitForCondition } from './polling.js';
+export { type AuditLogQuery, waitForAuditLog, waitForCondition } from './polling.ts';
 // A foreign id must answer exactly like an id of no row.
 export {
   type ComparableAnswer,
@@ -62,7 +62,7 @@ export {
   requestSameAsMissing,
   rootFieldOf,
   type SameAsMissingResult,
-} from './same-as-missing.js';
+} from './same-as-missing.ts';
 // Test-env defaults — callers rarely need this directly; createIntegrationApp
 // invokes it automatically before Test.createTestingModule is built.
 export {
@@ -70,4 +70,4 @@ export {
   setupTestEnv,
   TEMPORAL_WORKER_FLAGS,
   type TemporalWorkerFlag,
-} from './test-env.js';
+} from './test-env.ts';

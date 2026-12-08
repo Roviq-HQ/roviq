@@ -9,12 +9,12 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { sameTenantForeignKey, tenantColumns } from '../../common/columns';
-import { tenantPolicies } from '../../common/rls-policies';
-import { academicYears } from '../academic-years';
-import { institutes } from '../institutes';
-import { memberships } from '../memberships';
-import { sections } from '../sections';
+import { sameTenantForeignKey, tenantColumns } from '../../common/columns.ts';
+import { tenantPolicies } from '../../common/rls-policies.ts';
+import { academicYears } from '../academic-years.ts';
+import { institutes } from '../institutes.ts';
+import { memberships } from '../memberships.ts';
+import { sections } from '../sections.ts';
 
 /**
  * One row per (section, date, period) attendance session.
