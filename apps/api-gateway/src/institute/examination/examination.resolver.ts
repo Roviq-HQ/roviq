@@ -264,12 +264,16 @@ export class ExaminationResolver {
 
   // ── Marks + results ──────────────────────────────────────────────────────
 
-  @Query(() => MarksSheetModel, { description: 'Roster + existing marks for a datesheet row.' })
-  @CheckAbility({ action: 'read', subject: 'Exam' })
+  @Query(() => MarksSheetModel, {
+    description:
+      'Roster + existing marks for a datesheet row. A subject teacher reads only the papers of the sections they teach.',
+  })
+  @CheckAbility({ action: 'read_marks', subject: 'Exam', rows: 'scoped' })
   examMarksSheet(
     @Args('examScheduleId', { type: () => ID }) examScheduleId: string,
+    @CurrentAbility() ability: AppAbility,
   ): Promise<MarksSheetModel> {
-    return this.marks.getMarksSheet(examScheduleId) as Promise<MarksSheetModel>;
+    return this.marks.getMarksSheet(examScheduleId, ability) as Promise<MarksSheetModel>;
   }
 
   @Mutation(() => Int, {
@@ -286,13 +290,17 @@ export class ExaminationResolver {
   }
 
   @Query(() => [StudentExamResultModel], {
-    description: 'Computed results for an exam + section, with rank.',
+    description:
+      'Computed results for an exam + section, with rank. A subject teacher reads only the sections they teach.',
   })
-  @CheckAbility({ action: 'read', subject: 'Exam' })
+  @CheckAbility({ action: 'read_marks', subject: 'Exam', rows: 'scoped' })
   examResults(
     @Args('examId', { type: () => ID }) examId: string,
     @Args('sectionId', { type: () => ID }) sectionId: string,
+    @CurrentAbility() ability: AppAbility,
   ): Promise<StudentExamResultModel[]> {
-    return this.marks.computeSectionResults(examId, sectionId) as Promise<StudentExamResultModel[]>;
+    return this.marks.computeSectionResults(examId, sectionId, ability) as Promise<
+      StudentExamResultModel[]
+    >;
   }
 }

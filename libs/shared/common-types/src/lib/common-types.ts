@@ -45,6 +45,8 @@ export const AppAction = {
   Withdraw: 'withdraw',
   /** Enter marks and assessments of an exam, apart from running it (create, schedule, lock, publish) */
   EnterMarks: 'enter_marks',
+  /** Read the marks sheet and the computed results of an exam */
+  ReadMarks: 'read_marks',
 } as const;
 
 export type AppAction = (typeof AppAction)[keyof typeof AppAction];
@@ -732,6 +734,13 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
       action: 'enter_marks',
       subject: 'Exam',
       conditions: { sectionSubject: { $in: '$user.assignedSectionSubjects' } },
+    },
+    // Marks and results name each student, so they follow the sections the teacher may read
+    // students of; plain `read Exam` stays for the exams and datesheets (PD-16).
+    {
+      action: 'read_marks',
+      subject: 'Exam',
+      conditions: { sectionId: { $in: '$user.assignedSections' } },
     },
     { action: 'read', subject: 'Section' },
     { action: 'read', subject: 'Standard' },

@@ -177,7 +177,7 @@ Located in the sidebar under **Academic > Timetable**. Create/edit requires **In
 
 The **Examinations** module manages offline (paper-based) examinations end to end: configurable grade schemes, exam terms, exams with a per-section/subject datesheet, bulk marks entry, computed section results with ranks, NEP topic-wise competency, co-scholastic grades, and term-aggregated **report cards** that students and parents can download as a PDF. It is offline-exam management only — there is no online quiz/test-taking engine; staff enter marks after the paper exam.
 
-Three pages are grouped under **Academic** in the sidebar — **Examinations**, **Report Cards**, and **Grading Schemes**. Create/manage requires **Institute Admin, Principal, Vice Principal, Academic Coordinator, or Exam Coordinator** (subject teachers can also run the exam → marks → results flow). Students and parents can view their own published report cards.
+Three pages are grouped under **Academic** in the sidebar — **Examinations**, **Report Cards**, and **Grading Schemes**. Create/manage requires **Institute Admin, Principal, Vice Principal, Academic Coordinator, or Exam Coordinator** (a subject teacher enters marks for the subjects they teach, and sees the marks and results of the sections they teach). Students and parents can view their own published report cards.
 
 For the full technical reference (schema, enums, state machines, GraphQL surface), see **[Examinations & Report Cards feature doc](../features/examinations.md)**.
 

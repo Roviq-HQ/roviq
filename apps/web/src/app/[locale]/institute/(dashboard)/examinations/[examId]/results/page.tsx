@@ -1,5 +1,6 @@
 'use client';
 
+import { subject } from '@casl/ability';
 import { useI18nField } from '@roviq/i18n';
 import {
   Can,
@@ -15,11 +16,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  useAbility,
   useBreadcrumbOverride,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { StandardSectionSelect } from '@web/components/pickers/standard-section-select';
-import { CalendarX2, Trophy } from 'lucide-react';
+import { useErrorCopy } from '@web/hooks/use-error-copy';
+import { CalendarX2, ShieldAlert, Trophy } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
@@ -53,7 +56,7 @@ export default function ExamResultsPage() {
   }
 
   return (
-    <Can I="read" a="Exam" passThrough>
+    <Can I="read_marks" a="Exam" passThrough>
       {({ isAllowed: allowed }) =>
         allowed ? (
           <Results
@@ -79,8 +82,15 @@ function Results({
   examName: string;
 }) {
   const t = useTranslations('examinations');
+  const errorCopy = useErrorCopy('examinations.results.errors');
+  const ability = useAbility();
   const [sectionId, setSectionId] = React.useState<string | null>(null);
-  const { results, loading } = useExamResults(examId, sectionId);
+  const { results, loading, error } = useExamResults(examId, sectionId);
+  // The server refuses the results of a section the caller may not read marks of.
+  const offersSection = React.useCallback(
+    (id: string) => ability.can('read_marks', subject('Exam', { sectionId: id })),
+    [ability],
+  );
 
   return (
     <div className="space-y-3" data-testid={ex.resultsPage}>
@@ -93,6 +103,7 @@ function Results({
         onSectionChange={setSectionId}
         standardTestId={`${ex.resultsSectionSelect}-standard`}
         sectionTestId={ex.resultsSectionSelect}
+        offersSection={offersSection}
       />
       {!sectionId ? (
         <p className="text-sm text-muted-foreground">{t('results.pickSection')}</p>
@@ -103,6 +114,16 @@ function Results({
             <Skeleton key={i} className="h-9 w-full" />
           ))}
         </div>
+      ) : error ? (
+        <Empty className="border" data-testid={ex.resultsError}>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <ShieldAlert aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{t('results.loadFailedTitle')}</EmptyTitle>
+            <EmptyDescription>{errorCopy(error, t('errors.generic'))}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : results.length === 0 ? (
         <Empty className="border" data-testid={ex.resultsEmpty}>
           <EmptyHeader>
@@ -164,8 +185,11 @@ function ResultsSkeleton() {
 function AccessDenied() {
   const t = useTranslations('examinations');
   return (
-    <div className="flex items-center justify-center min-h-[400px]">
-      <p className="text-muted-foreground">{t('accessDenied')}</p>
+    <div
+      className="flex items-center justify-center min-h-[400px]"
+      data-testid={ex.resultsAccessDenied}
+    >
+      <p className="text-muted-foreground">{t('results.accessDenied')}</p>
     </div>
   );
 }

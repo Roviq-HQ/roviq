@@ -213,7 +213,12 @@
     "noResults": "No results to show. Enter marks first.",
     "download": "Download PDF",
     "view": "Results",
-    "pageTitle": "{name} — Results"
+    "pageTitle": "{name} — Results",
+    "accessDenied": "You don't have permission to see exam results. Ask your institute admin for a role that may read marks.",
+    "loadFailedTitle": "These results could not be shown",
+    "errors": {
+      "FORBIDDEN": "You see results only of the sections you teach in an active timetable. Pick one of your sections above, or ask your institute admin if this section is yours."
+    }
   },
   "resultStatuses": {
     "PASS": "Pass",

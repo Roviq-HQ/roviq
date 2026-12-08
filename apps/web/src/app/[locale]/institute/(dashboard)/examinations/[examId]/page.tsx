@@ -253,19 +253,24 @@ function Lifecycle({
   // Content-sized row: badge then actions; the header box on the right hugs it.
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {/* Published exams swap the status badge for a link to the dedicated results page. */}
-      {s === 'RESULTS_PUBLISHED' ? (
-        <Link
-          href={`/examinations/${exam.id}/results`}
-          className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'gap-1.5')}
-          title={t('results.view')}
-          data-testid={ex.resultsLink}
-        >
-          <Trophy className="size-3.5" /> {t('results.view')}
-        </Link>
-      ) : (
-        <ExamStatusBadge status={s} />
-      )}
+      {/* Published exams swap the status badge for a link to the dedicated results page,
+          for a role that may read marks. */}
+      <Can I="read_marks" a="Exam" passThrough>
+        {({ isAllowed }) =>
+          s === 'RESULTS_PUBLISHED' && isAllowed ? (
+            <Link
+              href={`/examinations/${exam.id}/results`}
+              className={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'gap-1.5')}
+              title={t('results.view')}
+              data-testid={ex.resultsLink}
+            >
+              <Trophy className="size-3.5" /> {t('results.view')}
+            </Link>
+          ) : (
+            <ExamStatusBadge status={s} />
+          )
+        }
+      </Can>
       <div className="flex flex-wrap items-center gap-2">
         <Can I="update" a="Exam">
           {s === 'DRAFT' && (

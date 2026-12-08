@@ -78,10 +78,11 @@ export class ExaminationMarksService {
   ) {}
 
   /** Roster + existing marks for one datesheet row (the marks-entry grid). */
-  async getMarksSheet(examScheduleId: string): Promise<MarksSheet> {
+  async getMarksSheet(examScheduleId: string, ability: AppAbility): Promise<MarksSheet> {
     const schedule = await this.repo.findScheduleById(examScheduleId);
     if (!schedule) throw new BusinessException(ErrorCode.EXAM_NOT_FOUND, 'Schedule not found');
     const exam = await this.requireExam(schedule.examId);
+    this.assertMayReadMarks(ability, schedule.sectionId);
     const [roster, marks] = await Promise.all([
       this.repo.listSectionRoster(schedule.sectionId, exam.academicYearId),
       this.repo.findMarksBySchedule(examScheduleId),
@@ -169,6 +170,16 @@ export class ExaminationMarksService {
     }
   }
 
+  /** Refuses the marks of a section the caller may not read (PD-16). */
+  private assertMayReadMarks(ability: AppAbility, sectionId: string): void {
+    if (!ability.can('read_marks', subject('Exam', { sectionId }))) {
+      throw new BusinessException(
+        ErrorCode.FORBIDDEN,
+        'Not authorized to read the marks of this section',
+      );
+    }
+  }
+
   private assertMarksEntryOpen(exam: ExamRecord): void {
     if (exam.status !== 'MARKS_ENTRY') {
       throw new BusinessException(
@@ -203,18 +214,39 @@ export class ExaminationMarksService {
     }
   }
 
+  /** The results of an exam in one section, for a caller who may read that section's marks. */
+  async computeSectionResults(
+    examId: string,
+    sectionId: string,
+    ability: AppAbility,
+  ): Promise<StudentExamResult[]> {
+    const exam = await this.requireExam(examId);
+    this.assertMayReadMarks(ability, sectionId);
+    return this.sectionResults(exam, sectionId);
+  }
+
+  /**
+   * The results of an exam in one section, with no row check: report-card generation, whose
+   * operation requires `manage ReportCard`, aggregates them.
+   */
+  async computeSectionResultsForReportCard(
+    examId: string,
+    sectionId: string,
+  ): Promise<StudentExamResult[]> {
+    return this.sectionResults(await this.requireExam(examId), sectionId);
+  }
+
   /**
    * Compute the full result set for an exam + section: per-subject aggregation
    * (theory/practical/internal), grade from the exam's scheme, GPA, overall
    * pass/fail, and dense rank by aggregate percentage.
    */
-  async computeSectionResults(examId: string, sectionId: string): Promise<StudentExamResult[]> {
-    const exam = await this.requireExam(examId);
+  private async sectionResults(exam: ExamRecord, sectionId: string): Promise<StudentExamResult[]> {
     const bands = await this.resolveBands(exam);
 
     const [schedules, marks, roster] = await Promise.all([
-      this.repo.findSchedulesByExamSection(examId, sectionId),
-      this.repo.findMarksByExamSection(examId, sectionId),
+      this.repo.findSchedulesByExamSection(exam.id, sectionId),
+      this.repo.findMarksByExamSection(exam.id, sectionId),
       this.repo.listSectionRoster(sectionId, exam.academicYearId),
     ]);
 
