@@ -41,27 +41,27 @@
     }
   },
   "adminInstituteGroups.new.code": {
-    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37"
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "71e09dee14606781"
     }
   },
   "adminInstituteGroups.new.registrationNumber": {
-    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37"
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "71e09dee14606781"
     }
   },
   "adminInstituteGroups.new.registrationState": {
-    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37"
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "71e09dee14606781"
     }
   },
   "adminInstituteGroups.new.type": {
-    "reviewedReason": "Only links and test ids of the form changed; fields, defaults and rules are the same",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "1355298cebc2bc37",
+      "apps/web/src/app/[locale]/admin/(dashboard)/institute-groups/new/page.tsx": "71e09dee14606781",
       "libs/shared/common-types/src/lib/enums/institute-group.ts": "285053dfa4a00221"
     }
   },
@@ -237,21 +237,21 @@
     }
   },
   "instituteSettings.address.coordinates": {
-    "reviewedReason": "only aria-describedby and error ids added; state filter, PIN and coordinates behaviour unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "b3ae779aa482650c"
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "9c8cf2fd129895e2"
     }
   },
   "instituteSettings.address.postalCode": {
-    "reviewedReason": "only aria-describedby and error ids added; state filter, PIN and coordinates behaviour unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "b3ae779aa482650c"
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "9c8cf2fd129895e2"
     }
   },
   "instituteSettings.address.stateFiltered": {
-    "reviewedReason": "only aria-describedby and error ids added; state filter, PIN and coordinates behaviour unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "b3ae779aa482650c"
+      "apps/web/src/app/[locale]/institute/(dashboard)/settings/institute/components/address-form.tsx#AddressForm": "9c8cf2fd129895e2"
     }
   },
   "instituteSettings.branding.primaryColor": {
@@ -396,7 +396,7 @@
     }
   },
   "institutes.new.board": {
-    "reviewedReason": "certificate-pdf.service changed only how a certificate body and title are taken; the board and affiliation line of the letterhead are printed as before",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/institute/certificate/certificate-pdf.service.ts": "38957f3add50e3d3",
@@ -404,47 +404,47 @@
       "apps/api-gateway/src/institute/management/seed/institute-setup.service.ts#InstituteSetupService.seedAcademicStructure": "2e5846c3e3429e45",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9"
     }
   },
   "institutes.new.code": {
-    "reviewedReason": "ROV-369 adds the suspension source column and status-write methods; this topic's behaviour is unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9",
       "libs/database/src/schema/tenant/institutes.ts": "8080ffa8e95d0df1"
     }
   },
   "institutes.new.firstAdmin": {
-    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9"
     }
   },
   "institutes.new.structureFramework": {
-    "reviewedReason": "ROV-369 adds the suspension source column and status-write methods; this topic's behaviour is unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9",
       "libs/shared/common-types/src/lib/enums/institute.ts": "1e31f2cae42b9040"
     }
   },
   "institutes.new.type": {
-    "reviewedReason": "ROV-369 adds the suspension source column and status-write methods; this topic's behaviour is unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
       "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "4412ed4b226a6de2",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts": "0f4990b980d1fccc",
       "apps/api-gateway/src/institute/management/seed/institute-setup.service.ts#InstituteSetupService.seedAcademicStructure": "2e5846c3e3429e45",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9",
       "libs/database/src/schema/tenant/institutes.ts": "8080ffa8e95d0df1",
       "libs/shared/common-types/src/lib/enums/institute.ts": "1e31f2cae42b9040"
     }
@@ -577,10 +577,10 @@
     }
   },
   "resellerInstitutes.new.group": {
-    "reviewedReason": "the request form's group became a picker of the reseller's own groups and is sent; this field's values and effect are unchanged",
+    "reviewedReason": "Form typing change only (field group, typed defaults); the field and its behaviour are unchanged",
     "targets": {
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "ce8b766c27204696",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "19fba0d9cc6fc27f"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9"
     }
   },
   "resellerSettings.branding.customCss": {
