@@ -339,9 +339,10 @@ gate. It reads `pnpm audit --prod`: the packages under `dependencies` in the roo
 `package.json` and everything they pull in. Development tools under `devDependencies` are left
 out. It fails when:
 
-- a high or critical advisory is reported and its id is not in `AUDIT_ALLOWLIST`;
-- an allowlist entry is past its `reviewBy` date, names another package, or its advisory is no
-  longer reported;
+- a high or critical advisory is reported and no statement in
+  [vex/openvex.json](../vex/openvex.json) covers it for the installed version;
+- a statement is malformed, is due for review (90 days after its `last_updated`, or its
+  `timestamp`), or names a package version the lockfile no longer holds;
 - `pnpm.overrides` in `package.json` has an entry without its reason in `OVERRIDE_REASONS`, or a
   reason names an override that is gone (`package.json` cannot hold comments, so the reasons
   live in the script).
@@ -352,6 +353,13 @@ again once the registry answers.
 
 Moderate and low advisories do not fail the check. Read them with `pnpm audit --prod` and
 handle them in the same order when a fix is cheap.
+
+`vex/openvex.json` is the one list of advisories that are reported and do not affect Roviq.
+Its format, what a statement must hold and how a scanner uses it: [vex/README.md](../vex/README.md).
+
+`xlsx` is installed from its publisher's own tarball (the URL in `package.json`), because the
+npm registry has no release after 0.18.5. The lockfile pins the tarball's hash. `pnpm deps:check`
+does not see new releases of it: read <https://cdn.sheetjs.com/> and change the URL.
 
 ### What to do with a new advisory
 
@@ -366,12 +374,20 @@ advisory does not say enough; do not assume a path is unreachable. Then, in this
 3. **Upgrade the parent** that pulls the vulnerable package. When the parent's own range
    already allows a fixed version, only the lockfile is stale: add a temporary override
    (`"package@1": "^1.2.3"`), run `pnpm install`, remove the override and run `pnpm install`
-   again. The fixed version stays in the lockfile because the parent's range allows it.
+   again. The fixed version stays in the lockfile because the parent's range allows it. A
+   package that is in the tree only as a peer pnpm installed by itself (`eslint`, through
+   `@nx/eslint`) keeps its locked version under an override: add it as a direct dependency at
+   the fixed version (`pnpm add -wD <package>@<range>`), then remove it again.
 4. **Override** the transitive version (`"parent>package": "^x.y.z"`) only when the parent has
    no fixed release in its major. Add the reason with the advisory id to `OVERRIDE_REASONS`.
-5. **Allowlist** only what cannot be fixed without a framework major or an owner decision: an
-   entry in `AUDIT_ALLOWLIST` with the package, the reason (the code path and why it is or is
-   not reached) and a `reviewBy` date at most three months ahead.
+5. **Record a statement** in `vex/openvex.json` only for what cannot be fixed without a
+   framework major or an owner decision, and only when the code shows the advisory does not
+   affect Roviq: the status, a justification and an impact statement that names the code path
+   and why it is not reached. An advisory that does affect Roviq, or whose reach is unknown,
+   has no statement: it is fixed or taken to the owner.
+6. **Dismiss the Dependabot alert** on GitHub once the statement is merged: reason "vulnerable
+   code is not actually used", with a comment that names the statement. Dependabot does not
+   read the file. An alert that a fix closes needs nothing.
 
 A major version of a framework (NestJS, Next.js, Drizzle, Apollo, React) is not bumped to clear
 an advisory without the owner's decision. After each change run `pnpm install` and read the
@@ -383,5 +399,6 @@ lockfile diff: it should change only the packages you meant to change.
 - [scripts/deps-check.ts](../scripts/deps-check.ts) — display-only CLI
 - [scripts/deps-update.ts](../scripts/deps-update.ts) — minors/patches apply loop
 - [scripts/deps-upgrade.ts](../scripts/deps-upgrade.ts) — major upgrade loop via Claude Code
-- [scripts/check-audit.ts](../scripts/check-audit.ts) — the advisory gate, its allowlist and the override reasons
+- [scripts/check-audit.ts](../scripts/check-audit.ts) — the advisory gate and the override reasons
+- [vex/openvex.json](../vex/openvex.json) — the advisories that are reported and do not affect Roviq
 - [package.json](../package.json) — `deps:check` / `deps:update` / `deps:upgrade` scripts

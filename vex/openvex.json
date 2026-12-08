@@ -1,0 +1,53 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/Roviq-HQ/roviq/blob/main/vex/openvex.json",
+  "author": "Roviq (https://github.com/Roviq-HQ/roviq)",
+  "role": "Document Creator",
+  "timestamp": "2026-12-08T10:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-114604",
+        "aliases": ["GHSA-c4qx-w738-7hr3"]
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/api-gateway",
+          "subcomponents": [{ "@id": "pkg:npm/%40graphql-tools/utils@12.0.1" }]
+        },
+        {
+          "@id": "pkg:oci/notification-service",
+          "subcomponents": [{ "@id": "pkg:npm/%40graphql-tools/utils@12.0.1" }]
+        },
+        {
+          "@id": "pkg:oci/migrator",
+          "subcomponents": [
+            { "@id": "pkg:npm/%40graphql-tools/utils@12.0.1" },
+            { "@id": "pkg:npm/%40graphql-tools/utils@11.2.2" }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "timestamp": "2026-12-08T10:00:00Z",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The flaw is in mergeIncrementalResult, which merges @defer/@stream parts of a response received from another GraphQL server. Nothing in these images calls it: Apollo Server and @nestjs/graphql, which bring this package, do not reference the function, and Roviq's code does not import @graphql-tools (grep -r mergeIncrementalResult over node_modules finds only the package itself and @graphql-tools/executor-http, which resolves the fixed 12.1.0). In the migrator image the package also arrives with the GraphQL code generator, which the image never runs: it runs the Drizzle migrations only. Apollo Server 5 excludes the fixed 12.0.2 from its dependency range."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-104852",
+        "aliases": ["GHSA-7mx3-vvmw-hjmv"]
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/migrator",
+          "subcomponents": [{ "@id": "pkg:npm/%40graphql-tools/utils@11.2.2" }]
+        }
+      ],
+      "status": "not_affected",
+      "timestamp": "2026-12-08T10:00:00Z",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The flaw is in mergeDeep when it merges results from two GraphQL subgraphs whose response keys a client chose. This version is in the image only as a dependency of the GraphQL code generator (@graphql-codegen), a development tool. The migrator image runs scripts/check-migration-role.ts and drizzle-kit migrate, which load neither the code generator nor @graphql-tools; no GraphQL request reaches this image."
+    }
+  ]
+}
