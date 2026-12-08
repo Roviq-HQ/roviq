@@ -53,6 +53,9 @@ vi.mock('@roviq/i18n', async (importOriginal) => ({
   ),
 }));
 
+/** What the student query returns as medical details; a test sets it before rendering. */
+const medical: { current: Record<string, unknown> | null } = { current: null };
+
 const mockStudent = {
   id: 'stu-1',
   admissionNumber: 'ADM-0001',
@@ -130,7 +133,11 @@ const linkedGuardiansRef: { current: MockGuardian[] } = { current: [] };
 const pickerGuardiansRef: { current: MockPickerGuardian[] } = { current: [] };
 
 vi.mock('../use-students', () => ({
-  useStudent: () => ({ data: { getStudent: mockStudent }, loading: false, error: undefined }),
+  useStudent: () => ({
+    data: { getStudent: { ...mockStudent, medicalInfo: medical.current } },
+    loading: false,
+    error: undefined,
+  }),
   useStudentAcademics: () => ({ data: { listStudentAcademics: [] }, loading: false }),
   useStudentAudit: () => ({ data: { auditLogs: { edges: [], totalCount: 0 } }, loading: false }),
   useStudentDocuments: () => ({ data: { listStudentDocuments: [] }, loading: false }),
@@ -187,6 +194,7 @@ function renderPage() {
 
 describe('StudentDetailPage (component)', () => {
   beforeEach(() => {
+    medical.current = null;
     linkedGuardiansRef.current = [];
     pickerGuardiansRef.current = [];
     linkMutationMock.mockReset();
@@ -313,6 +321,43 @@ describe('StudentDetailPage › Profile tab for roles that cannot edit (ROV-343)
     expect(within(panel).queryByTestId(ids.detailProfileRow('gender'))).not.toBeInTheDocument();
     expect(within(panel).queryByText('ADM-0001')).not.toBeInTheDocument();
     expect(within(panel).getByTestId(ids.detailMedicalInfo)).toBeInTheDocument();
+  });
+
+  it('should show each medical detail under its own label, the emergency contact as text', () => {
+    medical.current = {
+      __typename: 'MedicalInfoObject',
+      allergies: ['Peanuts', 'Dust'],
+      conditions: [],
+      medications: null,
+      emergency_contact: {
+        __typename: 'EmergencyContactObject',
+        name: 'Sunita Kumar',
+        relationship: 'Aunt',
+        phone: '+919876543210',
+      },
+    };
+    const panel = renderProfileAs([{ action: 'read', subject: 'Student' }]);
+    const section = within(within(panel).getByTestId(ids.detailMedicalInfo));
+    const labels = messagesEn.detail.profile.medical;
+
+    expect(section.getByText(labels.allergies)).toBeInTheDocument();
+    expect(section.getByText('Peanuts, Dust')).toBeInTheDocument();
+    expect(section.getByText(labels.emergencyContact)).toBeInTheDocument();
+    expect(section.getByText('Sunita Kumar · Aunt · +919876543210')).toBeInTheDocument();
+    expect(section.queryByText(labels.conditions)).not.toBeInTheDocument();
+    expect(section.queryByText(labels.medications)).not.toBeInTheDocument();
+    expect(section.queryByText(/typename|object Object/i)).not.toBeInTheDocument();
+  });
+
+  it('should say that nothing is recorded when every medical detail is empty', () => {
+    medical.current = { __typename: 'MedicalInfoObject', allergies: [], emergency_contact: null };
+    const panel = renderProfileAs([{ action: 'read', subject: 'Student' }]);
+
+    expect(
+      within(within(panel).getByTestId(ids.detailMedicalInfo)).getByText(
+        messagesEn.detail.profile.medicalEmpty,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('should keep the editable form for a role that can update students', () => {

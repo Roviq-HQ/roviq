@@ -324,6 +324,12 @@
       "notSet": "Not set",
       "moreInfo": "More information",
       "medicalEmpty": "No medical information recorded.",
+      "medical": {
+        "allergies": "Allergies",
+        "conditions": "Health conditions",
+        "medications": "Medicines",
+        "emergencyContact": "Emergency contact"
+      },
       "save": "Save changes",
       "saving": "Saving…",
       "saved": "Profile updated",
