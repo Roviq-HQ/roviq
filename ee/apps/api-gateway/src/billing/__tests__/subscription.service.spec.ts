@@ -15,6 +15,7 @@ function createMockSubRepo() {
   return {
     findActiveByTenant: vi.fn(),
     hadTrialOnPlan: vi.fn(),
+    ownsInstitute: vi.fn().mockResolvedValue(true),
     findById: vi.fn(),
     findByResellerId: vi.fn(),
     create: vi.fn(),

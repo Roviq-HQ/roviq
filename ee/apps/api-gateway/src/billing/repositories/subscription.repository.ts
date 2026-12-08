@@ -3,6 +3,7 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   institutes,
+  institutesLive,
   mkResellerCtx,
   namedColumns,
   withReseller,
@@ -94,6 +95,22 @@ export class SubscriptionRepository {
           .limit(1);
         if (!sub) return null;
         return { ...sub.subscription, plan: sub.plan };
+      },
+    );
+  }
+
+  /** Whether the institute is a live institute of this reseller, read as the reseller. */
+  async ownsInstitute(resellerId: string, tenantId: string): Promise<boolean> {
+    return withReseller(
+      this.db,
+      mkResellerCtx(resellerId, 'repository:subscription'),
+      async (tx) => {
+        const [institute] = await tx
+          .select({ id: institutesLive.id })
+          .from(institutesLive)
+          .where(and(eq(institutesLive.id, tenantId), eq(institutesLive.resellerId, resellerId)))
+          .limit(1);
+        return institute !== undefined;
       },
     );
   }

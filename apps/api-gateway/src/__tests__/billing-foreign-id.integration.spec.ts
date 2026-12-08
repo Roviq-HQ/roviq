@@ -67,6 +67,16 @@ const CHANGE_PLAN = /* GraphQL */ `
     }
   }
 `;
+const ASSIGN_PLAN = /* GraphQL */ `
+  mutation ($tenantId: ID!, $planId: ID!) {
+    assignPlanToInstitute(input: { tenantId: $tenantId, planId: $planId }) {
+      subscription {
+        tenantId
+        planId
+      }
+    }
+  }
+`;
 const PAUSE = /* GraphQL */ `
   mutation ($id: ID!) {
     pauseSubscription(input: { subscriptionId: $id, reason: "Summer break" }) {
@@ -504,6 +514,42 @@ describe('billing: another reseller or institute id (ROV-293)', () => {
   });
 
   describe('subscriptions', () => {
+    describe('assignPlanToInstitute', () => {
+      /** Institutes of reseller A with no subscription yet. */
+      let fresh: [TestInstitute, TestInstitute];
+
+      beforeAll(async () => {
+        const make = () => createTestInstitute(result.db, { resellerId: resellerA.resellerId });
+        fresh = [await make(), await make()];
+      });
+
+      it('should refuse an institute of another reseller', async () => {
+        await refusesAndWritesNothing(
+          ASSIGN_PLAN,
+          { tenantId: b[0].tenantId, planId: billsA.sparePlanId },
+          ErrorCode.INSTITUTE_NOT_FOUND,
+        );
+      });
+
+      it('should refuse a plan of another reseller', async () => {
+        await refusesAndWritesNothing(
+          ASSIGN_PLAN,
+          { tenantId: fresh[0].tenantId, planId: billsB.sparePlanId },
+          ErrorCode.PLAN_NOT_FOUND,
+        );
+      });
+
+      it('should subscribe its own institute to its own plan', async () => {
+        expect(
+          await query(ASSIGN_PLAN, { tenantId: fresh[1].tenantId, planId: billsA.sparePlanId }),
+        ).toEqual({
+          assignPlanToInstitute: {
+            subscription: { tenantId: fresh[1].tenantId, planId: billsA.sparePlanId },
+          },
+        });
+      });
+    });
+
     it('changePlan should move its own subscription to its own plan', async () => {
       expect(
         await query(CHANGE_PLAN, {

@@ -1,13 +1,13 @@
-import { Field, InputType } from '@nestjs/graphql';
+import { Field, ID, InputType } from '@nestjs/graphql';
 import { IsUUID } from 'class-validator';
 
 @InputType()
 export class AssignPlanInput {
-  @Field()
+  @Field(() => ID)
   @IsUUID()
   tenantId!: string;
 
-  @Field()
+  @Field(() => ID)
   @IsUUID()
   planId!: string;
 }

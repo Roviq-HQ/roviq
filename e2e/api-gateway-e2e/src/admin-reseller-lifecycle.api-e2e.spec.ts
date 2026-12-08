@@ -11,7 +11,7 @@ import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { E2E_USERS, SEED, SEED_IDS } from '../../shared/seed-fixtures';
+import { E2E_USERS, SEED_IDS } from '../../shared/seed-fixtures';
 import {
   E2eAdminChangeResellerTierDocument,
   E2eAdminCreateResellerDocument,
@@ -74,11 +74,15 @@ async function insertTestReseller(
 // A plan and a gateway config of the reseller to delete: the billing cleanup deactivates both.
 const TEST_PLAN_ID = 'ffffffff-f000-4000-a000-000000000201';
 const TEST_GATEWAY_CONFIG_ID = 'ffffffff-f000-4000-a000-000000000202';
-// CANCELLED, so it never clashes with the seeded institute's own active subscription.
+// A cancelled subscription of an institute of the reseller to delete.
 const TEST_SUBSCRIPTION_ID = 'ffffffff-f000-4000-a000-000000000203';
 const ROVIQ_DIRECT_ID = '00000000-0000-7000-a000-000000000011';
 
-async function insertBillingRows(pool: pg.Pool, resellerId: string): Promise<void> {
+async function insertBillingRows(
+  pool: pg.Pool,
+  resellerId: string,
+  tenantId: string,
+): Promise<void> {
   await pool.query(
     `INSERT INTO plans (id, reseller_id, name, code, interval, amount, status, created_by, updated_by)
      VALUES ($1, $2, '{"en":"Cleanup plan"}', 'e2e-cleanup', 'MONTHLY', 99900, 'ACTIVE',
@@ -97,8 +101,9 @@ async function insertBillingRows(pool: pg.Pool, resellerId: string): Promise<voi
     `INSERT INTO subscriptions (id, tenant_id, plan_id, reseller_id, status, cancelled_at, created_by, updated_by)
      VALUES ($1, $2, $3, $4, 'CANCELLED', now(),
              '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000')
-     ON CONFLICT (id) DO UPDATE SET reseller_id = EXCLUDED.reseller_id`,
-    [TEST_SUBSCRIPTION_ID, SEED.INSTITUTE_2.id, TEST_PLAN_ID, resellerId],
+     ON CONFLICT (id) DO UPDATE
+       SET reseller_id = EXCLUDED.reseller_id, tenant_id = EXCLUDED.tenant_id`,
+    [TEST_SUBSCRIPTION_ID, tenantId, TEST_PLAN_ID, resellerId],
   );
 }
 
@@ -267,8 +272,8 @@ describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
       `test-reseller-${TEST_RESELLER_ID_FOR_DELETE.slice(-4)}`,
       { suspendedDaysAgo: 40 },
     );
-    await insertBillingRows(pool, TEST_RESELLER_ID_FOR_DELETE);
     moved = await insertInstituteWithMembers(pool, TEST_RESELLER_ID_FOR_DELETE);
+    await insertBillingRows(pool, TEST_RESELLER_ID_FOR_DELETE, moved.id);
   });
 
   afterAll(async () => {
