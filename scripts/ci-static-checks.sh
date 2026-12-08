@@ -12,6 +12,7 @@ light=0
 
 checks=(
   check:migration-chain
+  check:migration-statements
   check:live-views
   check:live-views-coverage
   check:rls-coverage

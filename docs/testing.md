@@ -35,6 +35,7 @@ pnpm ci:light                     # the light check: lint + static checks; on pu
 pnpm check:static                 # every static check, as the gate and the CI lint job run them
 pnpm ci:queue                     # whether a gate is running on this machine, and whose
 pnpm check:migration-chain        # each migration's parent is the one before it (no fork after a rebase)
+pnpm check:migration-statements   # no migration statement breaks the one migration transaction (docs/deployment.md)
 pnpm check:audit                  # no unlisted high/critical advisory in production dependencies (docs/dependency-updates.md)
 pnpm check:unused                 # no installed package that nothing uses, none used but not listed (docs/dependency-updates.md)
 
