@@ -1,5 +1,6 @@
 {
   "$schema": "https://nx.dev/reference/nx-json",
+  "cacheDirectory": ".nx/cache",
   "targetDefaults": {
     "build": {
       "dependsOn": ["^build"],
