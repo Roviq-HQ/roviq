@@ -27,6 +27,8 @@ interface SubjectLine {
   grade: string | null;
   gradePoint: number | null;
   isAbsent: boolean;
+  /** Exempted in every exam of the term: no grade, and no part in the overall result. */
+  isExempted: boolean;
   isPassing: boolean;
   exams: Array<{ examName: string; percentage: number; weight: number }>;
   topics: Array<{ name: string; competency: string; descriptor: string | null }>;
@@ -98,7 +100,11 @@ export class ReportCardGenerationService {
       for (const r of results) {
         const subjects = new Map<string, SubjectResultLite>();
         for (const s of r.subjects) {
-          subjects.set(s.subjectId, { percentage: s.percentage, isAbsent: s.isAbsent });
+          subjects.set(s.subjectId, {
+            percentage: s.percentage,
+            isAbsent: s.isAbsent,
+            isExempted: s.isExempted,
+          });
           subjectNames.set(s.subjectId, s.subjectName);
         }
         byStudent.set(r.studentId, subjects);
@@ -133,10 +139,14 @@ export class ReportCardGenerationService {
               percentage: cell?.percentage ?? 0,
               weight: perExam.get(e.id)?.weight ?? 0,
               isAbsent: cell?.isAbsent ?? true,
+              isExempted: cell?.isExempted ?? false,
             };
           });
           const agg = this.grading.weightedTermPercentage(examPercents);
-          const band = agg.isAbsent ? null : this.grading.gradeForPercent(bands, agg.percentage);
+          const band =
+            agg.isAbsent || agg.isExempted
+              ? null
+              : this.grading.gradeForPercent(bands, agg.percentage);
           return {
             subjectId,
             subjectName: subjectNames.get(subjectId) ?? subjectId,
@@ -144,6 +154,7 @@ export class ReportCardGenerationService {
             grade: band?.grade ?? null,
             gradePoint: band?.gradePoint ?? null,
             isAbsent: agg.isAbsent,
+            isExempted: agg.isExempted,
             isPassing: band?.isPassing ?? false,
             exams: examPercents
               .map((p, i) => ({
@@ -156,10 +167,11 @@ export class ReportCardGenerationService {
           };
         });
 
+        const counted = subjects.filter((s) => !s.isExempted);
         const overallPct =
-          subjects.length === 0
+          counted.length === 0
             ? 0
-            : round2(subjects.reduce((s, x) => s + x.percentage, 0) / subjects.length);
+            : round2(counted.reduce((s, x) => s + x.percentage, 0) / counted.length);
         const overallBand = this.grading.gradeForPercent(bands, overallPct);
         const resultStatus: ResultStatus = this.grading.overallResult(subjects);
 
@@ -291,6 +303,7 @@ export class ReportCardGenerationService {
 interface SubjectResultLite {
   percentage: number;
   isAbsent: boolean;
+  isExempted: boolean;
 }
 
 function toBandInputs(bands: GradeBandRecord[]): GradeBandInput[] {

@@ -52,6 +52,7 @@ export interface SubjectResultRow {
   grade: string | null;
   gradePoint: number | null;
   isAbsent: boolean;
+  isExempted: boolean;
   isPassing: boolean;
 }
 
@@ -259,6 +260,7 @@ export class ExaminationMarksService {
             grade: r.grade,
             gradePoint: r.gradePoint,
             isAbsent: r.isAbsent,
+            isExempted: r.isExempted,
             isPassing: r.isPassing,
           };
         },
