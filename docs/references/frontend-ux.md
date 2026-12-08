@@ -561,6 +561,7 @@ await row.getByTestId(`student-edit-button-${SEED.STUDENT_1.id}`).click();
 
 - Breadcrumbs on every page below header: `Students / Class 9A / Priyanshu Sharma / Attendance`
 - Every segment is a clickable link
+- A folder that only groups pages still answers its own path: give it a `page.tsx` that redirects to its first page, or list it in `CATEGORY_ONLY_SEGMENTS` (`breadcrumbs.tsx`) so it shows as text (`tests/breadcrumb-parents.spec.ts`)
 - Mobile: collapse to `← Class 9A / Attendance`
 - Dynamic breadcrumbs from route — never hardcoded
 
