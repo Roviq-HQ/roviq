@@ -70,8 +70,8 @@ export const planFormHelp = defineFieldHelp('resellerBilling.plan', {
     },
     points: [
       {
-        en: 'Every new subscription to this plan starts with this many free days, even for an institute that had a trial before.',
-        hi: 'इस प्लान का हर नया सब्सक्रिप्शन इतने मुफ़्त दिनों से शुरू होता है, चाहे संस्थान पहले ट्रायल ले चुका हो।',
+        en: 'The trial is given once per institute for this plan. A later subscription of the same institute to this plan starts without free days and is billed from day one.',
+        hi: 'ट्रायल हर संस्थान को इस प्लान पर एक ही बार मिलता है। उसी संस्थान का इस प्लान पर अगला सब्सक्रिप्शन बिना मुफ़्त दिनों के शुरू होता है और पहले दिन से उसका बिल बनता है।',
       },
       {
         en: 'Leave 0 if the sale was done offline and the institute pays from day one.',

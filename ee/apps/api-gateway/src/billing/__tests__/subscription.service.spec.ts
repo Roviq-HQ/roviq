@@ -14,6 +14,7 @@ const TEST_CTX: import('@roviq/request-context').RequestContext = {
 function createMockSubRepo() {
   return {
     findActiveByTenant: vi.fn(),
+    hadTrialOnPlan: vi.fn(),
     findById: vi.fn(),
     findByResellerId: vi.fn(),
     create: vi.fn(),
@@ -113,6 +114,7 @@ describe('SubscriptionService', () => {
       requestContext.run(TEST_CTX, async () => {
         subRepo.findActiveByTenant.mockResolvedValue(null);
         planRepo.findById.mockResolvedValue({ ...activePlan, trialDays: 14 });
+        subRepo.hadTrialOnPlan.mockResolvedValue(false);
         subRepo.create.mockResolvedValue({
           kind: 'ok',
           subscription: { id: 'new-sub', status: 'TRIALING', plan: activePlan },
@@ -123,6 +125,25 @@ describe('SubscriptionService', () => {
           planId: 'plan-1',
         });
         expect(result.status).toBe('TRIALING');
+        expect(subRepo.hadTrialOnPlan).toHaveBeenCalledWith('reseller-1', 'tenant-1', 'plan-1');
+      }));
+
+    it('should start active with no trial when the institute already had a trial on the plan', () =>
+      requestContext.run(TEST_CTX, async () => {
+        subRepo.findActiveByTenant.mockResolvedValue(null);
+        planRepo.findById.mockResolvedValue({ ...activePlan, trialDays: 14 });
+        subRepo.hadTrialOnPlan.mockResolvedValue(true);
+        subRepo.create.mockResolvedValue({
+          kind: 'ok',
+          subscription: { id: 'new-sub', status: 'ACTIVE', plan: activePlan },
+        });
+
+        await service.assignPlan('reseller-1', { tenantId: 'tenant-1', planId: 'plan-1' });
+
+        expect(subRepo.create).toHaveBeenCalledWith(
+          'reseller-1',
+          expect.objectContaining({ status: 'ACTIVE', trialEndsAt: null }),
+        );
       }));
   });
 

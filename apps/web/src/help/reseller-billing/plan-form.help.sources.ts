@@ -10,6 +10,7 @@ export const planFormHelpSources = {
   trialDays: [
     FORM,
     'ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan',
+    'ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts#SubscriptionRepository.hadTrialOnPlan',
   ],
   limits: [
     FORM,
