@@ -135,6 +135,24 @@ import { FieldArray } from '@roviq/ui';
 
 The wrapper adds no runtime behaviour over raw `<form.Field mode="array">` — its only job is to present a stable `{ rows, push, remove, move, swap }` API so array-builder components read the same way across the codebase.
 
+`name` must be an array field of the form, and `rows` takes its item type from that field: a typo or a field that is not an array fails to compile. `I18nField` checks its `name` the same way, against the form's `i18nText()` fields.
+
+## One section in several forms
+
+A section that several forms share, such as the contact and address sections of the institute, institute group and reseller forms, is a `withFieldGroup` part. Its `defaultValues` give the values it works with, and each form says where they are:
+
+```tsx
+<ContactBuilder form={form} fields="contact" />
+<AddressForm form={form} fields="address" />
+<BrandingPreview form={form} fields={BRANDING_COLOR_FIELDS} name={name} logoUrl={logoUrl} />
+```
+
+Inside, the part names its fields relative to the group (`group.Field name="phones"`) and reads them with `useStore(group.store, …)`, all typed. A form whose values at `fields` do not match the group's fails to compile, so write the group's values as loosely as the forms need (optional where one form leaves a value out).
+
+A kit component that only renders fields by name, such as `FieldArray` or `I18nField`, takes `form: FormHost<TValues>` instead and keeps the `name` prop. `FormHost` is the part of a `useAppForm()` form such a component uses.
+
+Within one form, split a large form into parts with `withForm`.
+
 ## Cross-field reactivity (cascading selects)
 
 Render-prop trees cannot read sibling field state directly. Use `useStore` on `form.store` to subscribe:
@@ -221,12 +239,6 @@ It is disabled only while submitting (or by `disabled`, for "no changes yet"), n
 Component tests render the whole page / dialog and exercise the form via `@testing-library/react`. The kit forwards every `data-testid`, so E2E selectors stay stable across migrations.
 
 Kit components have their own unit tests under `libs/frontend/ui/src/form/__tests__/` — see them for the expected behaviour of each field in isolation.
-
-## Known limitations
-
-1. **Kit-boundary `form: any`.** `I18nField`, `useFormDraft`, and the settings builder components type their `form` prop as `any`. TanStack's `AppFieldExtendedReactFormApi<…>` has many contravariant slots that collapse to `never` under narrower duck-types, rejecting structural matching. Runtime is safe; IntelliSense regresses at these boundaries. Tracked for follow-up when TanStack relaxes the variance.
-2. **`zodValidator` required for `.default()` / `.preprocess()` schemas.** Some consumers still pass `{ onChange: schema }` directly and work at runtime; switch to `zodValidator(schema)` if `tsc --build` flags them. Upstream issue: [colinhacks/zod#4938](https://github.com/colinhacks/zod/issues/4938).
-3. **No typed field-name autocomplete inside `I18nField` / `FieldArray`.** The `name` prop is a plain `string`. Typos surface as blank fields at runtime. Mitigate with a test that asserts the correct field is populated after submit.
 
 ## Rules
 

@@ -282,11 +282,11 @@ export function InstituteInfoTab({ institute, loading, refetch }: InstituteInfoT
 
                     <FieldSeparator>{ti('contact')}</FieldSeparator>
                     <FieldDescription>{ti('contactDescription')}</FieldDescription>
-                    <ContactBuilder form={form} />
+                    <ContactBuilder form={form} fields="contact" />
 
                     <FieldSeparator>{ti('address')}</FieldSeparator>
                     <FieldDescription>{ti('addressDescription')}</FieldDescription>
-                    <AddressForm form={form} />
+                    <AddressForm form={form} fields="address" />
                   </FieldGroup>
 
                   {allowed && (

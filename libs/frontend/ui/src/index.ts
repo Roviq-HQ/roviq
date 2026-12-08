@@ -294,6 +294,7 @@ export {
   FORM_HELP_MODES,
   type FormHelpMode,
   FormHelpModeProvider,
+  type FormHost,
   type FormSubmitError,
   fieldContext,
   fieldErrorMessages,
@@ -338,6 +339,7 @@ export {
   useFormHelpMode,
   useFormSubmitError,
   useHelpText,
+  withFieldGroup,
   withForm,
 } from './form';
 export { useDebounce } from './hooks/use-debounce';

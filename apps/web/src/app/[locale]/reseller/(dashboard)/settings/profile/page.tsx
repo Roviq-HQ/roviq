@@ -241,12 +241,12 @@ function ProfileForm({ profile, onStale }: { profile: ResellerProfile; onStale: 
               <FieldSet>
                 <FieldLegend>{tp('contact')}</FieldLegend>
                 <FieldDescription>{tp('contactHint')}</FieldDescription>
-                <ContactBuilder form={form} />
+                <ContactBuilder form={form} fields="contact" />
               </FieldSet>
               <FieldSet>
                 <FieldLegend>{tp('address')}</FieldLegend>
                 <FieldDescription>{tp('addressHint')}</FieldDescription>
-                <AddressForm form={form} />
+                <AddressForm form={form} fields="address" />
               </FieldSet>
             </FieldGroup>
           </CardContent>

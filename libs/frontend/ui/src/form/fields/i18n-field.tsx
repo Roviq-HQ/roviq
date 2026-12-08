@@ -5,23 +5,21 @@ import { useInstituteLocales } from '@roviq/i18n';
 import { FieldDescription, FieldError, FieldLegend, FieldSet } from '@roviq/ui/components/ui/field';
 import { Input } from '@roviq/ui/components/ui/input';
 import { fieldErrorMessages } from '@roviq/ui/form/errors';
+import type { FormHost } from '@roviq/ui/form/form-host';
 import type { FieldHelpTopic } from '@roviq/ui/form/help/field-help';
 import { FieldHelpButton } from '@roviq/ui/form/help/field-help-button';
 import { FieldHint } from '@roviq/ui/form/help/field-hint';
 import { useFieldHelpIds } from '@roviq/ui/form/help/use-field-help-ids';
 import { cn } from '@roviq/ui/lib/utils';
-import type { AnyFieldApi } from '@tanstack/react-form';
+import type { AnyFieldApi, DeepKeys, DeepKeysOfType } from '@tanstack/react-form';
 import { useLocale } from 'next-intl';
 import type { ReactNode } from 'react';
 
-// The TanStack `useAppForm()` return type (`AppFieldExtendedReactFormApi`)
-// has many contravariant slots (`pushFieldValue`, `setFieldValue`, …) that
-// collapse to `never` under `any` and reject structural matching against any
-// duck-typed surface. The kit boundary therefore accepts `form: any` and
-// trusts the consumer to pass a real `useAppForm` result. Field-level type
-// safety is preserved inside the locale row via `field.state.value` checks.
-// biome-ignore lint/suspicious/noExplicitAny: kit boundary is intentionally loose; runtime is constrained by useAppForm.
-type AnyForm = any;
+/** An `i18nText()` value in a form: one string per locale. */
+type I18nFormValue = Partial<Record<string, string>>;
+
+/** Path of an `i18nText()` field in `TValues`. */
+type I18nFieldName<TValues> = DeepKeysOfType<TValues, I18nFormValue | null | undefined>;
 
 /**
  * Placeholder hint for an i18n field.
@@ -34,11 +32,11 @@ type AnyForm = any;
  */
 export type I18nFieldPlaceholder = string | Partial<Record<string, string>>;
 
-export interface I18nFieldProps {
+export interface I18nFieldProps<TValues> {
   /** The form instance returned from `useAppForm()`. */
-  form: AnyForm;
+  form: FormHost<TValues>;
   /** Parent path in the form schema, e.g. `firstName` or `branding.displayName`. */
-  name: string;
+  name: I18nFieldName<TValues>;
   label: ReactNode;
   description?: ReactNode;
   /**
@@ -83,7 +81,7 @@ function resolvePlaceholder(
  * For nested paths (`branding.displayName`), `name` accepts the full dotted
  * path; the locale rows resolve to `branding.displayName.en`, etc.
  */
-export function I18nField({
+export function I18nField<TValues>({
   form,
   name,
   label,
@@ -93,7 +91,7 @@ export function I18nField({
   placeholder,
   testId,
   className,
-}: I18nFieldProps) {
+}: I18nFieldProps<TValues>) {
   const activeLocale = useLocale();
   const { supportedLocales } = useInstituteLocales();
   const ids = useFieldHelpIds({
@@ -135,9 +133,9 @@ export function I18nField({
   );
 }
 
-interface I18nFieldLocaleRowProps {
-  form: AnyForm;
-  parentName: string;
+interface I18nFieldLocaleRowProps<TValues> {
+  form: FormHost<TValues>;
+  parentName: I18nFieldName<TValues>;
   parentLabel: string;
   locale: string;
   /** Already-resolved placeholder for THIS row's locale, or undefined to omit. */
@@ -147,7 +145,7 @@ interface I18nFieldLocaleRowProps {
   testId?: string;
 }
 
-function I18nFieldLocaleRow({
+function I18nFieldLocaleRow<TValues>({
   form,
   parentName,
   parentLabel,
@@ -155,10 +153,11 @@ function I18nFieldLocaleRow({
   placeholder,
   describedBy,
   testId,
-}: I18nFieldLocaleRowProps) {
+}: I18nFieldLocaleRowProps<TValues>) {
+  // A locale key of an `i18nText()` field; TypeScript cannot follow a path built from strings.
+  const name = `${parentName}.${locale}` as DeepKeys<TValues>;
   return (
-    // biome-ignore lint/suspicious/noExplicitAny: runtime-built nested path string can't be narrowed against the form's typed name union.
-    <form.Field name={`${parentName}.${locale}` as any}>
+    <form.Field name={name}>
       {(field: AnyFieldApi) => {
         const errors = fieldErrorMessages(field);
         const invalid = errors.length > 0;

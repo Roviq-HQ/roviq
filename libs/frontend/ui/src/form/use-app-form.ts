@@ -28,6 +28,7 @@ export const { fieldContext, formContext, useFieldContext, useFormContext } =
  *   - typed `<form.AppForm>` for form-level components (`form.SubmitButton`,
  *     `form.SubmitError`)
  *   - `withForm` HOC for splitting large forms into reusable chunks
+ *   - `withFieldGroup` HOC for one section reused by several forms, typed by its own values
  *
  * Cascading-select pattern: when one field's value drives another's options
  * (e.g. academicYear → standard → section), subscribe to the parent via
@@ -35,7 +36,11 @@ export const { fieldContext, formContext, useFieldContext, useFormContext } =
  * cannot read sibling field state directly. The kit deliberately does not
  * abstract this; it is already idiomatic TanStack Form.
  */
-const { useAppForm: useBaseAppForm, withForm } = createFormHook({
+const {
+  useAppForm: useBaseAppForm,
+  withForm,
+  withFieldGroup,
+} = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: {
@@ -110,4 +115,4 @@ export const useAppForm: typeof useBaseAppForm = (options) => {
   return form;
 };
 
-export { withForm };
+export { withFieldGroup, withForm };

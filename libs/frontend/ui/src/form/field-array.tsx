@@ -1,16 +1,8 @@
 'use client';
 
-import type { AnyFieldApi } from '@tanstack/react-form';
+import type { AnyFieldApi, DeepKeys, DeepKeysOfType, DeepValue } from '@tanstack/react-form';
 import type { ReactNode } from 'react';
-
-// The TanStack `useAppForm()` return type (`AppFieldExtendedReactFormApi`)
-// has many contravariant slots (`pushFieldValue`, `setFieldValue`, …) that
-// collapse to `never` under any narrower duck-type, rejecting structural
-// matching against concrete form types. The kit boundary therefore accepts
-// `form: any` and trusts the consumer to pass a real `useAppForm` result.
-// Runtime safety comes from TanStack's internal `form.Field` wiring.
-// biome-ignore lint/suspicious/noExplicitAny: kit boundary is intentionally loose; see docs/guides/forms.md "Known limitations".
-type AnyForm = any;
+import type { FormHost } from './form-host';
 
 /**
  * Render-prop helpers surfaced by `FieldArray`. Thin wrappers over the
@@ -18,7 +10,7 @@ type AnyForm = any;
  * `arrayField.state.value` / `arrayField.pushValue` directly.
  */
 export interface FieldArrayHelpers<TItem> {
-  /** The current array; cast to the consumer's item type. */
+  /** The current array. */
   rows: ReadonlyArray<TItem>;
   push: (item: TItem) => void;
   remove: (index: number) => void;
@@ -31,13 +23,21 @@ export interface FieldArrayHelpers<TItem> {
   field: AnyFieldApi;
 }
 
-export interface FieldArrayProps<TItem> {
+/** Path of an array field in `TValues`. */
+type ArrayFieldName<TValues> = DeepKeys<TValues> &
+  DeepKeysOfType<TValues, ReadonlyArray<unknown> | null | undefined>;
+
+/** The item type of the array field `TName`. */
+type ArrayFieldItem<TValues, TName extends ArrayFieldName<TValues>> =
+  NonNullable<DeepValue<TValues, TName>> extends ReadonlyArray<infer TItem> ? TItem : never;
+
+export interface FieldArrayProps<TValues, TName extends ArrayFieldName<TValues>> {
   /** The form instance returned from `useAppForm()`. */
-  form: AnyForm;
-  /** Field path on the form schema (e.g. `contacts`, `terms`, `shifts.timings`). */
-  name: string;
+  form: FormHost<TValues>;
+  /** Path of an array field in the form's values (e.g. `contacts`, `terms`, `shifts.timings`). */
+  name: TName;
   /** Render-prop receiving `{ rows, push, remove, move, swap, replace, insert, clear, field }`. */
-  children: (helpers: FieldArrayHelpers<TItem>) => ReactNode;
+  children: (helpers: FieldArrayHelpers<ArrayFieldItem<TValues, TName>>) => ReactNode;
 }
 
 /**
@@ -47,13 +47,11 @@ export interface FieldArrayProps<TItem> {
  * remove, move, swap }` API across the codebase so array builders all read
  * the same way.
  *
- * Does not add runtime behaviour. Its only job is API uniformity — and the
- * escape hatch for loose typing on the `form` prop, which would otherwise
- * force every caller to re-declare TanStack's 12-generic form signature.
+ * Does not add runtime behaviour. The item type comes from the named field.
  *
  * Usage:
  * ```tsx
- * <FieldArray<ContactRow> form={form} name="contacts">
+ * <FieldArray form={form} name="contacts">
  *   {({ rows, push, remove }) => (
  *     <>
  *       {rows.map((_, index) => (
@@ -70,7 +68,12 @@ export interface FieldArrayProps<TItem> {
  * </FieldArray>
  * ```
  */
-export function FieldArray<TItem>({ form, name, children }: FieldArrayProps<TItem>) {
+export function FieldArray<TValues, TName extends ArrayFieldName<TValues>>({
+  form,
+  name,
+  children,
+}: FieldArrayProps<TValues, TName>) {
+  type TItem = ArrayFieldItem<TValues, TName>;
   return (
     <form.Field name={name} mode="array">
       {(field: AnyFieldApi) => {

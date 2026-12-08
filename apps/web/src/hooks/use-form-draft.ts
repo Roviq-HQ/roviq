@@ -30,23 +30,20 @@ import * as React from 'react';
  * ```
  *
  * On successful submit, the consumer should call `clearDraft()`.
- *
- * The `form` prop is typed as `any` because TanStack's
- * `AppFieldExtendedReactFormApi` (returned by `useAppForm`) has many
- * contravariant slots that collapse to `never` under any narrower duck-type,
- * rejecting structural matching. The kit boundary trusts the consumer to
- * pass a real form instance; runtime safety is guaranteed by the
- * `formApi.state.{values,isDirty}` / `formApi.store.subscribe()` /
- * `formApi.reset()` API surface used below.
  */
-// biome-ignore lint/suspicious/noExplicitAny: kit boundary is intentionally loose; runtime is constrained by useAppForm.
-type AnyForm = any;
+
+/** The part of a `useAppForm()` form that autosave reads and restores. */
+interface DraftForm<TValues> {
+  state: { values: TValues; isDirty: boolean };
+  store: { subscribe: (listener: () => void) => { unsubscribe: () => void } };
+  reset: (values: TValues, options: { keepDefaultValues: boolean }) => void;
+}
 
 export interface UseFormDraftOptions<TValues> {
   /** Stable key under `roviq:draft:` — typically `formName:entityId`. */
   key: string;
   /** The TanStack Form instance returned from `useAppForm()`. */
-  form: AnyForm;
+  form: DraftForm<TValues>;
   /** Pause auto-save (e.g. while a mutation is in flight). Defaults to true. */
   enabled?: boolean;
   /**
@@ -150,7 +147,7 @@ export function useFormDraft<TValues>({
 
   const saveDraft = React.useCallback(() => {
     if (!enabled) return;
-    const values: Partial<TValues> = { ...(form.state.values as TValues) };
+    const values: Partial<TValues> = { ...form.state.values };
     for (const name of omit) delete values[name];
     writeStoredDraft(key, values);
   }, [enabled, form, key, omit]);
@@ -161,7 +158,7 @@ export function useFormDraft<TValues>({
     // the reset is reverted on the next render because the form reconciles
     // `defaultValues` and decides the reset was stale.
     const restored: TValues = { ...storedDraft.values };
-    for (const name of omit) restored[name] = (form.state.values as TValues)[name];
+    for (const name of omit) restored[name] = form.state.values[name];
     form.reset(restored, { keepDefaultValues: true });
     setBannerDismissed(true);
   }, [form, omit, storedDraft]);

@@ -1,16 +1,22 @@
 'use client';
 
-import { Button, Field, FieldError, FieldLabel, fieldErrorMessages, Input } from '@roviq/ui';
+import {
+  Button,
+  Field,
+  FieldError,
+  FieldLabel,
+  type FormHost,
+  fieldErrorMessages,
+  Input,
+} from '@roviq/ui';
 import type { AnyFieldApi } from '@tanstack/react-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { InstituteConfigFormValues } from '../schemas';
 import { fieldErrorId } from './field-error-id';
 
-// biome-ignore lint/suspicious/noExplicitAny: kit boundary is intentionally loose; runtime is constrained by useAppForm.
-type AnyForm = any;
-
 export interface ShiftsBuilderProps {
-  form: AnyForm;
+  form: FormHost<Pick<InstituteConfigFormValues, 'shifts'>>;
 }
 
 export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
@@ -26,7 +32,7 @@ export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
               key={index}
               className="grid grid-cols-[1fr_auto_auto_auto] items-end gap-2 rounded-lg border p-3"
             >
-              <form.AppField name={`shifts[${index}].name`}>
+              <form.Field name={`shifts[${index}].name`}>
                 {(field: AnyFieldApi) => {
                   const errors = fieldErrorMessages(field);
                   const invalid = errors.length > 0;
@@ -50,9 +56,9 @@ export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
                     </Field>
                   );
                 }}
-              </form.AppField>
+              </form.Field>
 
-              <form.AppField name={`shifts[${index}].start`}>
+              <form.Field name={`shifts[${index}].start`}>
                 {(field: AnyFieldApi) => {
                   const errors = fieldErrorMessages(field);
                   const invalid = errors.length > 0;
@@ -76,9 +82,9 @@ export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
                     </Field>
                   );
                 }}
-              </form.AppField>
+              </form.Field>
 
-              <form.AppField name={`shifts[${index}].end`}>
+              <form.Field name={`shifts[${index}].end`}>
                 {(field: AnyFieldApi) => {
                   const errors = fieldErrorMessages(field);
                   const invalid = errors.length > 0;
@@ -102,7 +108,7 @@ export function ShiftsBuilder({ form }: ShiftsBuilderProps) {
                     </Field>
                   );
                 }}
-              </form.AppField>
+              </form.Field>
 
               <Button
                 type="button"
