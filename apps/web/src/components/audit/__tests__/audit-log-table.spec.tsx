@@ -134,6 +134,30 @@ describe('AuditLogTable', () => {
     );
   });
 
+  it("tells a reseller that the values of an institute's entry are the institute's", async () => {
+    const user = userEvent.setup();
+    renderTable({
+      scope: 'reseller',
+      logs: [makeLog({ scope: 'institute', changes: null, metadata: null, ipAddress: null })],
+    });
+    await user.click(screen.getByText('updateStudent'));
+
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByTestId(auditLogs.detailInstituteOwned)).toBeInTheDocument();
+    expect(within(sheet).queryByText('No changes recorded.')).not.toBeInTheDocument();
+    expect(within(sheet).queryByText('IP Address')).not.toBeInTheDocument();
+  });
+
+  it("shows a reseller the values of the reseller's own entry", async () => {
+    const user = userEvent.setup();
+    renderTable({ scope: 'reseller', logs: [makeLog({ scope: 'reseller' })] });
+    await user.click(screen.getByText('updateStudent'));
+
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).queryByTestId(auditLogs.detailInstituteOwned)).not.toBeInTheDocument();
+    expect(within(sheet).getByText('IP Address')).toBeInTheDocument();
+  });
+
   it("marks a platform action in an institute's own log", () => {
     const log = makeLog({ scope: 'platform' });
     renderTable({ logs: [log] });

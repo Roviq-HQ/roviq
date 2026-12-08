@@ -50,6 +50,10 @@ Service side-effects → AuditEmitter → NATS JetStream (AUDIT.log)
 | `roviq_admin`    | All                                                               | All                       | All        | All        |
 | `roviq_pooler`   | **Denied** (NOINHERIT)                                            | —                         | —          | —          |
 
+### What a reseller reads of an institute's entry (ROV-413)
+
+A reseller lists the entries of its institutes, but an institute-scoped entry reaches it without `changes`, `metadata`, `ip_address` and `user_agent`: they can hold details of students, guardians and staff, which a reseller reads nowhere else. An entry of the reseller's own scope keeps all four. `AuditQueryDrizzleRepository.findAuditLogs` leaves the values out in SQL (`CASE WHEN scope = 'reseller'`), so they are never loaded; an action taken during a reseller's impersonation session is institute-scoped and is treated the same. The detail sheet shows a note in place of the empty panels. The row policy and the column privileges of `roviq_reseller` are unchanged: the rule holds in the repository, the only reseller-scope read of the table.
+
 ### Platform and reseller actions about an institute (ROV-311)
 
 An institute also reads the platform- and reseller-scoped rows that name it in `subject_tenant_id`.
