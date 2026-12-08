@@ -17,6 +17,15 @@ function ThrowingChild({ message }: { message: string }): React.ReactNode {
   throw new Error(message);
 }
 
+function ThrowNonError(): React.ReactNode {
+  throw 'string error'; // eslint-disable-line no-throw-literal
+}
+
+function MaybeThrow({ gate }: { gate: { shouldThrow: boolean } }): React.ReactNode {
+  if (gate.shouldThrow) throw new Error('Fail');
+  return <p>Recovered</p>;
+}
+
 describe('PageErrorBoundary', () => {
   it('renders children when no error occurs', () => {
     render(
@@ -52,10 +61,6 @@ describe('PageErrorBoundary', () => {
   });
 
   it('uses fallbackMessage when error is not an Error instance', () => {
-    function ThrowNonError(): React.ReactNode {
-      throw 'string error'; // eslint-disable-line no-throw-literal
-    }
-
     render(
       <PageErrorBoundary labels={{ fallbackMessage: 'Unknown failure' }}>
         <ThrowNonError />
@@ -65,22 +70,17 @@ describe('PageErrorBoundary', () => {
   });
 
   it('resets error boundary when try again is clicked', () => {
-    let shouldThrow = true;
-
-    function MaybeThrow(): React.ReactNode {
-      if (shouldThrow) throw new Error('Fail');
-      return <p>Recovered</p>;
-    }
+    const gate = { shouldThrow: true };
 
     render(
       <PageErrorBoundary>
-        <MaybeThrow />
+        <MaybeThrow gate={gate} />
       </PageErrorBoundary>,
     );
 
     expect(screen.getByText('Fail')).toBeDefined();
 
-    shouldThrow = false;
+    gate.shouldThrow = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(screen.getByText('Recovered')).toBeDefined();

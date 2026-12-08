@@ -95,6 +95,7 @@ export function ResponsiveDataTable<TData extends RowData>({
         ) : showSkeleton ? (
           Array.from({ length: skeletonRows }).map((_, index) => (
             <Card
+              // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton cards with no identity
               key={`responsive-skeleton-${index}`}
               className="p-4"
               data-testid={responsiveDataTable.skeleton(index)}

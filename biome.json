@@ -56,7 +56,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/**", "libs/frontend/i18n/**"],
+      "includes": ["apps/web/**", "libs/frontend/**"],
       "linter": { "domains": { "react": "recommended", "next": "recommended" } }
     },
     {

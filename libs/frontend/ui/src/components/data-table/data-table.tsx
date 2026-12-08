@@ -136,11 +136,12 @@ export function DataTable<TData extends RowData>({
             </TableRow>
           ) : showSkeletonRows ? (
             Array.from({ length: skeletonRows }).map((_, rowIndex) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton rows with no identity
               <TableRow key={`skeleton-row-${rowIndex}`}>
                 {expansion && <TableCell className="w-10" />}
-                {columns.map((_col, cellIndex) => (
+                {table.getAllLeafColumns().map((column, cellIndex) => (
                   <TableCell
-                    key={`skeleton-cell-${rowIndex}-${cellIndex}`}
+                    key={column.id}
                     className={stickyClassFor(
                       cellIndex,
                       lastColumnIndex,

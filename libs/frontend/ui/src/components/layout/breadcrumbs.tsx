@@ -88,6 +88,7 @@ function clearOverrides(keys: string[]): void {
  * ```
  */
 export function useBreadcrumbOverride(labels: BreadcrumbOverrides): void {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: callers pass a new object each render; re-run only when the labels change
   useEffect(() => {
     setOverrides(labels);
     return () => clearOverrides(Object.keys(labels));
@@ -102,6 +103,7 @@ export function Breadcrumbs() {
   const currentOverrides = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   // count > 1 means an in-session SPA navigation happened, so back is safe.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: counts each route change, so pathname is the trigger
   useEffect(() => {
     bumpNavCount();
   }, [pathname]);

@@ -27,6 +27,7 @@ vi.mock('next-themes', () => ({
 }));
 
 vi.mock('next/image', () => ({
+  // biome-ignore lint/performance/noImgElement: the mock stands in for next/image itself
   default: ({ alt, src }: { alt: string; src: string }) => <img alt={alt} src={src} />,
 }));
 

@@ -549,7 +549,7 @@ The scripts are pure grep — fast enough to run in the `lint` job without extra
 
 ### Type-aware lint run (by hand)
 
-Biome's React and Next rules are switched on in `biome.json` for `apps/web` and `libs/frontend/i18n` (`linter.domains` in an override): Biome would otherwise enable them only for a package whose own `package.json` lists `react` or `next`, and no workspace package lists a third-party dependency.
+Biome's React and Next rules are switched on in `biome.json` for `apps/web` and every library under `libs/frontend` (`linter.domains` in an override): Biome would otherwise enable them only for a package whose own `package.json` lists `react` or `next`, and no workspace package lists a third-party dependency.
 
 Biome runs no rule that needs TypeScript's type information. oxlint has such rules; they are not part of `pnpm lint` or the push gate, because a run loads the type checker for the whole workspace (about 6 seconds) and most findings are style or test noise. Run it by hand before a milestone or after a large refactor. Nothing is installed in the repository:
 

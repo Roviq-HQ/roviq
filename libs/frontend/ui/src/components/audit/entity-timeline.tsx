@@ -182,6 +182,7 @@ function TimelineSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div className="space-y-4">
       {Array.from({ length: count }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton rows with no identity
         <div key={i} className="flex gap-4">
           <div className="flex flex-col items-center">
             <Skeleton className="size-3 rounded-full" />

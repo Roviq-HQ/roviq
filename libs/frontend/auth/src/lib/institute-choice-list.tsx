@@ -66,7 +66,9 @@ export function InstituteChoiceList({
                 data-testid={instituteChoice.option(membership.membershipId)}
               >
                 {membership.instituteLogoUrl ? (
-                  // The logo is already a small stored size on the storage host.
+                  // Not next/image: the logo is already a small stored size on the storage host,
+                  // and the web app names no remote host for the image optimiser.
+                  // biome-ignore lint/performance/noImgElement: see above
                   <img
                     src={membership.instituteLogoUrl}
                     alt=""

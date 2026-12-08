@@ -142,6 +142,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   // Auto-close the mobile drawer on route change so navigations from the
   // CommandPalette (or any other in-page link) don't leave the drawer open
   // over the new page. Only fires when the path actually changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the trigger, not a value read
   React.useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -174,7 +175,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 
   const value = React.useMemo(
     () => ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }),
-    [collapsed, mobileOpen],
+    [collapsed, mobileOpen, setCollapsed],
   );
 
   return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
