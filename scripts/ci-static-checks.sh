@@ -24,6 +24,7 @@ checks=(
   check:no-double-cast
   check:db-drift
   check:synthetic-context-usage
+  check:workspace-packages
   check:admin-context-reach
   check:direct-nats-emit
   check:store-keys

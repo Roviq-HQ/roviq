@@ -3,10 +3,18 @@
   "version": "0.0.1",
   "private": true,
   "type": "commonjs",
-  "main": "./src/index.js",
-  "types": "./src/index.d.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
   "dependencies": {
+    "@roviq/common-types": "workspace:*",
+    "@roviq/database": "workspace:*",
+    "@roviq/ee-database": "workspace:*",
     "axios": "^1.22.0",
     "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@roviq/testing": "workspace:*"
   }
 }

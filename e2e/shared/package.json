@@ -1,0 +1,9 @@
+{
+  "name": "e2e-shared",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@roviq/common-types": "workspace:*",
+    "@roviq/ui": "workspace:*"
+  }
+}

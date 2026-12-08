@@ -6,6 +6,7 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "build": "nx run-many -t build",
+    "build:backend": "nx run-many -t build -p api-gateway notification-service --parallel=3 && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/dist-manifests.ts",
     "test": "nx run-many -t test",
     "test:unit": "vitest run --project unit-node --project unit-dom",
     "test:int": "nx run integration-tests:test:int",
@@ -34,6 +35,8 @@
     "check:select-columns": "pnpx tsx scripts/check-select-columns.ts",
     "check:synthetic-context-usage": "pnpx tsx scripts/check-synthetic-context-usage.ts",
     "check:admin-context-reach": "pnpx tsx scripts/check-admin-context-reach.ts",
+    "check:workspace-packages": "pnpx tsx scripts/sync-workspace-packages.ts --check",
+    "sync:workspace-packages": "pnpx tsx scripts/sync-workspace-packages.ts",
     "check:direct-nats-emit": "pnpx tsx scripts/check-direct-nats-emit.ts",
     "check:store-keys": "pnpx tsx scripts/check-store-keys.ts",
     "check:internal-service-auth": ". scripts/instance-env.sh && pnpx tsx scripts/check-internal-service-auth.ts",
@@ -266,9 +269,6 @@
     ]
   },
   "pnpm": {
-    "patchedDependencies": {
-      "@swc-node/register@1.12.1": "patches/@swc-node__register@1.12.1.patch"
-    },
     "overrides": {
       "@nestjs/terminus>@prisma/client": "-",
       "drizzle-orm>mssql": "-",

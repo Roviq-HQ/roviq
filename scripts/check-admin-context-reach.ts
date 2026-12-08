@@ -190,8 +190,16 @@ function resolveImport(
   from: string,
   compilerOptions: ts.CompilerOptions,
 ): string | undefined {
+  // A workspace library resolves through the importing package's node_modules link and the
+  // library's `exports`, to the source file's real path.
   const resolved = ts.resolveModuleName(specifier, from, compilerOptions, ts.sys).resolvedModule
     ?.resolvedFileName;
+  if (!resolved && specifier.startsWith('@roviq/')) {
+    // Skipping it would hide everything behind the import from this check.
+    throw new Error(
+      `${from}: ${specifier} does not resolve; list it in the package's dependencies (pnpm check:workspace-packages)`,
+    );
+  }
   if (!resolved || resolved.includes('/node_modules/') || resolved.endsWith('.d.ts')) return;
   return resolved;
 }
@@ -464,6 +472,15 @@ function main(): number {
     compilerOptions,
     ROOT,
   );
+  if (process.argv.includes('--print-reach')) {
+    // Every reached file and admin-context function, to compare two runs of the analysis.
+    const lines = [
+      ...[...reach.keys()].map((file) => `file ${file}`),
+      ...[...methods.keys()].map((key) => `function ${key}`),
+    ].sort();
+    process.stdout.write(`${lines.join('\n')}\n`);
+    return 0;
+  }
   const methodDiff = diffAllowlist(methods.keys(), ADMIN_METHOD_ALLOWLIST);
 
   // Files the method analysis already covers need no file-level entry.

@@ -2,6 +2,8 @@
   "name": "@roviq/pubsub",
   "version": "0.0.1",
   "private": true,
-  "main": "./src/index.js",
-  "types": "./src/index.d.ts"
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  }
 }

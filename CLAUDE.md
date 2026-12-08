@@ -82,7 +82,7 @@ Full text of a rule: `sed -n '/\[TAGID\]/,/^---$/p' docs/references/hard-rules.m
 ## Architecture
 
 - **api-gateway**: NestJS GraphQL API (Apollo, code-first), port 3005. **notification-service**: NestJS, consumes NATS events. **web**: Next.js 16 App Router, port 4200, one app with three scope directories (`admin/`, `reseller/`, `institute/`) under `apps/web/src/app/[locale]/`; `middleware.ts` maps hostname to scope.
-- **Libraries** are `@roviq/*`; every Nx library has a `package.json` beside its `project.json`, and a new one needs a Vitest alias in `apps/api-gateway/vitest.config.ts`.
+- **Libraries** are `@roviq/*` pnpm workspace packages; a project lists each one it imports in its own `package.json` (a new library or import: `pnpm sync:workspace-packages`, then `pnpm install`; gate `pnpm check:workspace-packages`).
 - **Infra** (Docker, through Tilt): PostgreSQL 18 with RLS, Redis 7, NATS JetStream, S3-compatible storage, Temporal.
 - Folder trees and details: `docs/architecture.md`. Common UI components live in `apps/web/src/components/`: check `docs/frontend.md` → "Common components" before building one, and add a line there for a new one.
 

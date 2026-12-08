@@ -318,17 +318,22 @@ then pin the culprit in `package.json` and re-run `deps:update`.
 
 ## Unused and unlisted packages
 
-`pnpm check:unused` (knip, configured in [knip.json](../knip.json)) runs in the pre-push gate and
+`pnpm check:unused` (knip, configured in [knip.ts](../knip.ts)) runs in the pre-push gate and
 in CI with the static checks. It fails on a package in a `package.json` that no source file,
 config or script uses, and on a package that is imported but not listed.
 
 - A package it cannot see being used (named only in a string, a peer another package needs, a
-  command) goes in `ignoreDependencies` in `knip.json`. The current entries: the Express 5
+  command) goes in `ignoreDependencies` in `knip.ts`. The current entries: the Express 5
   integration Apollo needs as a peer, `pino-pretty` (a transport named in a string), the PostCSS
   and Tailwind plugin named in `apps/web/postcss.config.mjs`, `lint-staged` (run by the commit
   hook), `tslib` (the helpers of compiled output), `typescript-7` (the `tsc` command) and
   `axios`: the payments library lists it too, but the built apps run from `dist/`, where Node
-  finds a library's packages only in the root `node_modules`.
+  finds a library's packages only in the root `node_modules`. One entry is scoped to a workspace:
+  `@roviq/i18n` in `libs/frontend/graphql`, imported only by the generated types knip skips.
+- Every workspace package (`docs/architecture.md` → "Libraries") is a knip workspace with its own
+  entry files in `knip.ts`. Knip reads a stylesheet only in a workspace that lists Tailwind, so
+  `knip.ts` carries a small CSS compiler: the web app's stylesheet reaches the Tailwind packages
+  the root lists.
 - `pnpm knip` prints the full report, which also lists unused files and exports. That part is not
   a gate.
 

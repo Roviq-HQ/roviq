@@ -1,0 +1,17 @@
+{
+  "name": "web",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@roviq/auth": "workspace:*",
+    "@roviq/common-types": "workspace:*",
+    "@roviq/database": "workspace:*",
+    "@roviq/domain": "workspace:*",
+    "@roviq/graphql": "workspace:*",
+    "@roviq/i18n": "workspace:*",
+    "@roviq/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@roviq/testing": "workspace:*"
+  }
+}

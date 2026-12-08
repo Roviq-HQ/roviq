@@ -3,7 +3,15 @@
   "version": "0.0.1",
   "private": true,
   "type": "commonjs",
-  "main": "./src/index.js",
-  "types": "./src/index.d.ts",
-  "dependencies": {}
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@roviq/common-types": "workspace:*",
+    "@roviq/redis": "workspace:*"
+  },
+  "devDependencies": {
+    "@roviq/testing": "workspace:*"
+  }
 }
