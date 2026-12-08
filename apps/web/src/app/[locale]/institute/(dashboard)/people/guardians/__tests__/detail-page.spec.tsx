@@ -712,10 +712,13 @@ describe('GuardianDetailPage › Children tab › CASL gating', () => {
     linkedStudentsRef.current = [];
   });
 
-  it('hides the "Link student" button without "update Guardian" ability', async () => {
+  it('hides the "Link student" button without "create Guardian", even with "update Guardian"', async () => {
     renderWithProviders(<GuardianDetailPage />, {
       messages: { guardians: detailMessages, common: commonMessages },
-      abilityRules: [{ action: 'read', subject: 'Guardian' }],
+      abilityRules: [
+        { action: 'read', subject: 'Guardian' },
+        { action: 'update', subject: 'Guardian' },
+      ],
     });
     const user = userEvent.setup();
     await user.click(
@@ -724,5 +727,22 @@ describe('GuardianDetailPage › Children tab › CASL gating', () => {
       }),
     );
     expect(screen.queryByTestId('guardian-detail-link-student-btn')).not.toBeInTheDocument();
+  });
+
+  it('shows the "Link student" button with "create Guardian"', async () => {
+    renderWithProviders(<GuardianDetailPage />, {
+      messages: { guardians: detailMessages, common: commonMessages },
+      abilityRules: [
+        { action: 'read', subject: 'Guardian' },
+        { action: 'create', subject: 'Guardian' },
+      ],
+    });
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole('tab', {
+        name: new RegExp(detailMessages.detail.tabs.children, 'i'),
+      }),
+    );
+    expect(screen.getByTestId('guardian-detail-link-student-btn')).toBeInTheDocument();
   });
 });

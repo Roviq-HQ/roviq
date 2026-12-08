@@ -123,7 +123,7 @@ Both dialogs share the same UX contract:
 - **CASL-gated CTA** — the "Link guardian" button and its dialog are shown only to a person
   with both `create Guardian` (the guard of `linkGuardianToStudent`) and `read Guardian` (the
   picker's `listGuardians`). The "Link student" button is wrapped in
-  `<Can I="update" a="Guardian">`.
+  `<Can I="create" a="Guardian">`, the guard of the same mutation.
 - **Searchable picker** — debounced 250ms via
   [use-debounced-value.ts](<../../apps/web/src/hooks/use-debounced-value.ts>),
   and the picker `useQuery` is `skip: !open` so it stays idle until the

@@ -561,11 +561,9 @@ function GuardianChildrenTab({
     );
   }
 
-  // Backend guards `linkGuardianToStudent` with `update Guardian` — gate
-  // the CTA the same way so read-only roles never see a button that would
-  // throw a 403.
+  // `linkGuardianToStudent` checks `create Guardian`; the button follows it.
   const linkButton = (
-    <Can I="update" a="Guardian">
+    <Can I="create" a="Guardian">
       <Button
         size="sm"
         onClick={() => setLinkDialogOpen(true)}
