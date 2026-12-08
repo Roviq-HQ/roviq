@@ -713,5 +713,70 @@ describe('CreateStudentPage (component)', () => {
       expect(screen.getByTestId('students-new-submit-btn')).toBeInTheDocument();
       expect(screen.queryByTestId(ids.newGuardianModeSelect)).not.toBeInTheDocument();
     });
+
+    // ROV-411: the search for a guardian on file needs `read Guardian`.
+    const modeNames = async () => {
+      await userEvent.click(screen.getByTestId(ids.newGuardianModeSelect));
+      return (await screen.findAllByRole('option')).map((option) => option.textContent);
+    };
+
+    it('offers a guardian on file only to a person who may read guardians', async () => {
+      renderWithProviders(<CreateStudentPage />, {
+        abilityRules: [
+          { action: 'manage', subject: 'Student' },
+          { action: 'create', subject: 'Guardian' },
+        ],
+      });
+
+      expect(await modeNames()).toEqual([guardianModes.NONE, guardianModes.NEW]);
+    });
+
+    it('offers all three choices to a person who may add and read guardians', async () => {
+      renderWithProviders(<CreateStudentPage />, {
+        abilityRules: [
+          { action: 'manage', subject: 'Student' },
+          { action: 'create', subject: 'Guardian' },
+          { action: 'read', subject: 'Guardian' },
+        ],
+      });
+
+      expect(await modeNames()).toEqual([
+        guardianModes.NONE,
+        guardianModes.NEW,
+        guardianModes.EXISTING,
+      ]);
+    });
+
+    it('drops a guardian on file once the person may no longer read guardians', async () => {
+      const rules = [
+        { action: 'manage', subject: 'Student' },
+        { action: 'create', subject: 'Guardian' },
+      ] as const;
+      const both = createMongoAbility<AppAbility>([
+        ...rules,
+        { action: 'read', subject: 'Guardian' },
+      ]);
+      const { rerender } = renderWithProviders(
+        <AbilityContext.Provider value={both}>
+          <CreateStudentPage />
+        </AbilityContext.Provider>,
+      );
+      await fillStudent();
+      await pick(ids.newGuardianModeSelect, guardianModes.EXISTING);
+      await userEvent.click(screen.getByTestId(ids.newGuardianPicker));
+
+      rerender(
+        <AbilityContext.Provider value={createMongoAbility<AppAbility>([...rules])}>
+          <CreateStudentPage />
+        </AbilityContext.Provider>,
+      );
+      await waitFor(() =>
+        expect(screen.queryByTestId(ids.newGuardianPicker)).not.toBeInTheDocument(),
+      );
+      await submit();
+
+      await waitFor(() => expect(createStudentMock).toHaveBeenCalledTimes(1));
+      expect(createStudentMock.mock.calls[0][0].variables.input.guardian).toBeUndefined();
+    });
   });
 });

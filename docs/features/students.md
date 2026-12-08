@@ -128,7 +128,9 @@ a refusal (`GUARDIAN_NOT_FOUND`, `EMAIL_TAKEN`, or one of the student's own) lea
 guardian and no account. A new guardian is always a new account, and their sign-in details are
 sent after the commit, by the rules of `createGuardian`. The form asks for it in its Guardian
 section, hidden from people without `create Guardian`; the form's saved draft leaves the guardian
-out.
+out. Of the default roles, `institute_admin`, `principal`, `vice_principal` and `admin_clerk` hold
+`create Guardian`. The choice of a guardian already in the institute searches with `listGuardians`,
+so the form offers it only to people who also hold `read Guardian`.
 
 `bulkCreateStudents` makes the same read before it claims the uploaded file or starts the
 import workflow, with the same three codes. `deleteStudent` answers `STUDENT_NOT_FOUND` for a

@@ -11,11 +11,13 @@ import {
   FieldSet,
   fieldErrorMessages,
   I18nField,
+  useAbility,
   withForm,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
 import { useTranslations } from 'next-intl';
+import * as React from 'react';
 import { GuardianPicker } from '../guardian-picker';
 import { emptyStudentForm, GUARDIAN_MODES } from './student-form';
 
@@ -28,6 +30,15 @@ export const GuardianFields = withForm({
   render: function GuardianFields({ form }) {
     const t = useTranslations('students');
     const mode = useStore(form.store, (state) => state.values.guardian.mode);
+    // The search lists the institute's guardians, which `listGuardians` refuses without this.
+    const mayFindGuardian = useAbility().can('read', 'Guardian');
+    const modes = mayFindGuardian
+      ? GUARDIAN_MODES
+      : GUARDIAN_MODES.filter((value) => value !== 'EXISTING');
+
+    React.useEffect(() => {
+      if (!mayFindGuardian && mode === 'EXISTING') form.setFieldValue('guardian.mode', 'NONE');
+    }, [form, mayFindGuardian, mode]);
 
     return (
       <FieldSet>
@@ -38,7 +49,7 @@ export const GuardianFields = withForm({
               <field.SelectField
                 label={t('new.fields.guardian')}
                 description={t(`new.guardianModeDescriptions.${mode}`)}
-                options={GUARDIAN_MODES.map((value) => ({
+                options={modes.map((value) => ({
                   value,
                   label: t(`new.guardianModes.${value}`),
                 }))}

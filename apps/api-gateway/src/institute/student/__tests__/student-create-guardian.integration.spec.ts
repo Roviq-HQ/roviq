@@ -11,6 +11,8 @@ import {
   type AbilityRule,
   AcademicStatus,
   AdmissionType,
+  DEFAULT_ROLE_ABILITIES,
+  type DefaultRole,
   DefaultRoles,
   ErrorCode,
   GuardianRelationship,
@@ -582,6 +584,71 @@ describe('createStudent with a guardian (ROV-203)', () => {
     );
 
     expect((await create(undefined, clerkToken)).errors).toBeUndefined();
+  });
+
+  describe('default roles (ROV-411)', () => {
+    const tokenOf = async (role: DefaultRole) => {
+      const roleId = await addRole(role, DEFAULT_ROLE_ABILITIES[role]);
+      const member = await addMember(roleId);
+      return createInstituteToken({
+        sub: member.userId,
+        tenantId: inst.tenantId,
+        membershipId: member.membershipId,
+        roleId,
+      });
+    };
+
+    it.each([DefaultRoles.AdminClerk, DefaultRoles.Principal, DefaultRoles.VicePrincipal])(
+      '%s adds a new guardian and links an existing one with the student',
+      async (role) => {
+        const roleToken = await tokenOf(role);
+        const existing = await addGuardian();
+
+        const added = await create(newGuardian({ occupation: role }), roleToken);
+        const linked = await create(
+          { guardianProfileId: existing.id, relationship: GuardianRelationship.FATHER },
+          roleToken,
+        );
+
+        expect(added.errors).toBeUndefined();
+        expect(linked.errors).toBeUndefined();
+        assert(added.data && linked.data);
+        const [link] = await linksOf(added.data.createStudent.id);
+        expect(link).toMatchObject({ relationship: 'MOTHER', isPrimaryContact: true });
+        const [guardian] = await asAdmin((tx) =>
+          tx
+            .select({
+              tenantId: guardianProfiles.tenantId,
+              occupation: guardianProfiles.occupation,
+            })
+            .from(guardianProfiles)
+            .where(eq(guardianProfiles.id, link.guardianProfileId)),
+        );
+        expect(guardian).toEqual({ tenantId: inst.tenantId, occupation: role });
+        const [student] = await asAdmin((tx) =>
+          tx
+            .select({ tenantId: studentProfiles.tenantId })
+            .from(studentProfiles)
+            .where(eq(studentProfiles.id, added.data?.createStudent.id ?? '')),
+        );
+        expect(student).toEqual({ tenantId: inst.tenantId });
+        expect(await linksOf(linked.data.createStudent.id)).toMatchObject([
+          { guardianProfileId: existing.id, relationship: 'FATHER' },
+        ]);
+      },
+    );
+
+    it('refuses a class teacher who sends a guardian, and leaves nothing', async () => {
+      const teacherToken = await tokenOf(DefaultRoles.ClassTeacher);
+      const existing = await addGuardian();
+
+      await refused(newGuardian(), ErrorCode.FORBIDDEN, teacherToken);
+      await refused(
+        { guardianProfileId: existing.id, relationship: GuardianRelationship.FATHER },
+        ErrorCode.FORBIDDEN,
+        teacherToken,
+      );
+    });
   });
 
   describe('deleting a guardian at the same moment', () => {

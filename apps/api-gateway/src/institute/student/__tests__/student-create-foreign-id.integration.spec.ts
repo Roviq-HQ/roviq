@@ -3,7 +3,13 @@
  * and writes nothing in either institute.
  */
 import assert from 'node:assert/strict';
-import { DefaultRoles, ErrorCode, GuardianRelationship } from '@roviq/common-types';
+import { randomUUID } from 'node:crypto';
+import {
+  DEFAULT_ROLE_ABILITIES,
+  DefaultRoles,
+  ErrorCode,
+  GuardianRelationship,
+} from '@roviq/common-types';
 import {
   academicYears,
   type DrizzleDB,
@@ -126,6 +132,7 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
   let a: Institute;
   let b: Institute;
   let tokenA: string;
+  let clerkTokenA: string;
 
   const request = foreignIdRequests({
     httpServer: () => result.httpServer,
@@ -139,7 +146,10 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
   /** Everything a student create writes in an institute, and the users the caller created. */
   const writtenIn = (inst: TestInstitute) =>
     asAdmin(async (tx) => ({
-      users: await tx.select({ id: users.id }).from(users).where(eq(users.createdBy, inst.userId)),
+      users: await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(or(eq(users.createdBy, inst.userId), eq(users.originTenantId, inst.tenantId))),
       memberships: await tx
         .select({ id: memberships.id })
         .from(memberships)
@@ -187,13 +197,53 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
         ),
     }));
 
-  const create = (place: Placement, guardian?: Record<string, unknown>) =>
+  const create = (place: Placement, guardian?: Record<string, unknown>, token = tokenA) =>
     request<{ createStudent: { id: string } }>({
       query: CREATE_STUDENT,
       variables: {
         input: { firstName: { en: 'Aarav' }, lastName: { en: 'Mehta' }, guardian, ...place },
       },
-      token: tokenA,
+      token,
+    });
+
+  /** A member of institute A with the default admin clerk role (ROV-411). */
+  const addClerk = (inst: TestInstitute) =>
+    asAdmin(async (tx) => {
+      const suffix = randomUUID().slice(0, 8);
+      const [role] = await tx
+        .insert(roles)
+        .values({
+          name: { en: DefaultRoles.AdminClerk },
+          scope: 'institute',
+          tenantId: inst.tenantId,
+          abilities: DEFAULT_ROLE_ABILITIES.admin_clerk,
+          isDefault: false,
+          isSystem: false,
+          ...BY,
+        })
+        .returning({ id: roles.id });
+      const [user] = await tx
+        .insert(users)
+        .values({
+          email: `rov411_${suffix}@test.local`,
+          username: `rov411_${suffix}`,
+          passwordHash: 'not-a-real-hash',
+          ...BY,
+        })
+        .returning({ id: users.id });
+      await tx
+        .insert(tenantUserProfiles)
+        .values({ tenantId: inst.tenantId, userId: user.id, firstName: { en: 'Rekha' }, ...BY });
+      const [membership] = await tx
+        .insert(memberships)
+        .values({ userId: user.id, roleId: role.id, tenantId: inst.tenantId, abilities: [], ...BY })
+        .returning({ id: memberships.id });
+      return createInstituteToken({
+        sub: user.id,
+        tenantId: inst.tenantId,
+        membershipId: membership.id,
+        roleId: role.id,
+      });
     });
 
   beforeAll(async () => {
@@ -206,6 +256,7 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
       membershipId: a.base.membershipId,
       roleId: a.base.roleId,
     });
+    clerkTokenA = await addClerk(a.base);
   });
 
   afterAll(async () => {
@@ -264,6 +315,30 @@ describe('createStudent: ids of another institute (ROV-293)', () => {
     expect(await writtenIn(a.base)).toEqual(ownBefore);
 
     const own = await create(a.place, { ...link, guardianProfileId: a.guardianProfileId });
+    expect(own.errors).toBeUndefined();
+  });
+
+  it('should refuse a guardian of another institute to an admin clerk and write nothing', async () => {
+    const link = { relationship: GuardianRelationship.FATHER };
+    const ownBefore = await writtenIn(a.base);
+    const otherBefore = await writtenIn(b.base);
+
+    const res = await create(
+      a.place,
+      { ...link, guardianProfileId: b.guardianProfileId },
+      clerkTokenA,
+    );
+
+    expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.GUARDIAN_NOT_FOUND);
+    expect(res.data).toBeNull();
+    expect(await writtenIn(b.base)).toEqual(otherBefore);
+    expect(await writtenIn(a.base)).toEqual(ownBefore);
+
+    const own = await create(
+      a.place,
+      { ...link, guardianProfileId: a.guardianProfileId },
+      clerkTokenA,
+    );
     expect(own.errors).toBeUndefined();
   });
 });
