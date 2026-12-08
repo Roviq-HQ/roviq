@@ -307,6 +307,11 @@ Three actions fix one student without touching anyone else (ROV-322).
   cleared), unchanged when lower or when last year's row is `TRANSFERRED`.
   Emits `STUDENT.section_changed` and `STUDENT.promoted`. **Change section** in the list's bulk bar
   (`updateStudentSection`) keeps the class: a section of another class is `SECTION_NOT_FOUND`.
+  PostgreSQL holds the same two rules for every writer of `student_academics`: the foreign keys
+  `student_academics_standard_id_year_fkey` and `student_academics_section_id_standard_fkey`
+  refuse a class of another year and a section of another class
+  (`student-academics-agreement.integration.spec.ts`); the service checks give the translated
+  errors.
 - **Place a student the rollover skipped.** The students list has a **Not placed in this year**
   filter (`listStudents(filter: { notPlacedInYearId })`, not combinable with `academicYearId`).
   It lists students who are still studying here (ENROLLED, PROMOTED, DETAINED, RE_ENROLLED),

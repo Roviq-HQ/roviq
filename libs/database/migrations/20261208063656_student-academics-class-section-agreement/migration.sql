@@ -1,0 +1,4 @@
+CREATE UNIQUE INDEX "sections_id_standard_tenant_key" ON "sections" ("id","standard_id","tenant_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "standards_id_year_tenant_key" ON "standards" ("id","academic_year_id","tenant_id");--> statement-breakpoint
+ALTER TABLE "student_academics" ADD CONSTRAINT "student_academics_standard_id_year_fkey" FOREIGN KEY ("standard_id","academic_year_id","tenant_id") REFERENCES "standards"("id","academic_year_id","tenant_id") ON DELETE RESTRICT ON UPDATE CASCADE;--> statement-breakpoint
+ALTER TABLE "student_academics" ADD CONSTRAINT "student_academics_section_id_standard_fkey" FOREIGN KEY ("section_id","standard_id","tenant_id") REFERENCES "sections"("id","standard_id","tenant_id") ON DELETE RESTRICT ON UPDATE CASCADE;

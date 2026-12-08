@@ -1,0 +1,233 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "527bb4d4-1b15-4036-8a61-d8950b0dd289",
+  "prevIds": [
+    "8fbeb43c-1abd-4f1d-8043-a368bd74e9e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sections",
+        "sections_id_standard_tenant_key"
+      ],
+      "writes": [
+        "s|idx|public.sections_id_standard_tenant_key",
+        "n|idx|public.sections_id_standard_tenant_key",
+        "e|idx|public.sections_id_standard_tenant_key",
+        "n|rel|public.sections_id_standard_tenant_key"
+      ],
+      "reads": [
+        "n|tbl|public.sections",
+        "n|sch|public",
+        "n|col|public.sections.id",
+        "n|col|public.sections.standard_id",
+        "n|col|public.sections.tenant_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "standards",
+        "standards_id_year_tenant_key"
+      ],
+      "writes": [
+        "s|idx|public.standards_id_year_tenant_key",
+        "n|idx|public.standards_id_year_tenant_key",
+        "e|idx|public.standards_id_year_tenant_key",
+        "n|rel|public.standards_id_year_tenant_key"
+      ],
+      "reads": [
+        "n|tbl|public.standards",
+        "n|sch|public",
+        "n|col|public.standards.id",
+        "n|col|public.standards.academic_year_id",
+        "n|col|public.standards.tenant_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "student_academics"
+      ],
+      "writes": [
+        "s|fk|public.student_academics.student_academics_standard_id_year_fkey",
+        "n|fk|public.student_academics.student_academics_standard_id_year_fkey",
+        "e|fk|public.student_academics.student_academics_standard_id_year_fkey",
+        "n|con|public.student_academics.student_academics_standard_id_year_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.student_academics",
+        "n|sch|public",
+        "n|tbl|public.standards",
+        "n|sch|public",
+        "n|col|public.student_academics.standard_id",
+        "n|col|public.student_academics.academic_year_id",
+        "n|col|public.student_academics.tenant_id",
+        "n|col|public.standards.id",
+        "n|col|public.standards.academic_year_id",
+        "n|col|public.standards.tenant_id",
+        "e|uniqueness|public.standards.academic_year_id.id.tenant_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "student_academics"
+      ],
+      "writes": [
+        "s|fk|public.student_academics.student_academics_section_id_standard_fkey",
+        "n|fk|public.student_academics.student_academics_section_id_standard_fkey",
+        "e|fk|public.student_academics.student_academics_section_id_standard_fkey",
+        "n|con|public.student_academics.student_academics_section_id_standard_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.student_academics",
+        "n|sch|public",
+        "n|tbl|public.sections",
+        "n|sch|public",
+        "n|col|public.student_academics.section_id",
+        "n|col|public.student_academics.standard_id",
+        "n|col|public.student_academics.tenant_id",
+        "n|col|public.sections.id",
+        "n|col|public.sections.standard_id",
+        "n|col|public.sections.tenant_id",
+        "e|uniqueness|public.sections.id.standard_id.tenant_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sections",
+        "name": "sections_id_standard_tenant_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "standard_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "standards",
+        "name": "standards_id_year_tenant_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "academic_year_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tenant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "student_academics",
+        "name": "student_academics_standard_id_year_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "standard_id",
+          "academic_year_id",
+          "tenant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "standards",
+        "columnsTo": [
+          "id",
+          "academic_year_id",
+          "tenant_id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "student_academics",
+        "name": "student_academics_section_id_standard_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "section_id",
+          "standard_id",
+          "tenant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "sections",
+        "columnsTo": [
+          "id",
+          "standard_id",
+          "tenant_id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    }
+  ]
+}
