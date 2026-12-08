@@ -70,7 +70,8 @@ export function UnlinkGuardianButton(props: UnlinkGuardianButtonProps) {
   const [open, setOpen] = React.useState(false);
 
   return (
-    <Can I="update" a="Guardian">
+    // As `unlinkGuardianFromStudent` checks.
+    <Can I="delete" a="Guardian">
       <Button
         type="button"
         variant="outline"

@@ -1552,6 +1552,10 @@ function GuardiansTab({
   const resolveI18n = useI18nField();
   const { data, loading } = useStudentGuardians(studentProfileId);
   const [linkDialogOpen, setLinkDialogOpen] = React.useState(false);
+  const ability = useAbility();
+  // `linkGuardianToStudent` needs `create Guardian`; the dialog's search (`listGuardians`) needs
+  // `read Guardian`. Without both, the dialog could never link anyone.
+  const mayLink = ability.can('create', 'Guardian') && ability.can('read', 'Guardian');
 
   if (loading && !data) {
     return <TabSkeleton />;
@@ -1561,24 +1565,18 @@ function GuardiansTab({
   const linkedGuardianIds = new Set(guardians.map((g) => g.guardianProfileId));
   const hasExistingPrimary = guardians.some((g) => g.isPrimaryContact);
 
-  // Only render the CTA + dialog for users who can actually mutate the
-  // link — the backend guards `linkGuardianToStudent` with `update Guardian`
-  // (see docs/features/staff-and-guardians.md). Without this wrapper, read-only roles
-  // would see a button that always throws a 403.
-  const linkButton = (
-    <Can I="update" a="Guardian">
-      <Button
-        size="sm"
-        onClick={() => setLinkDialogOpen(true)}
-        data-testid={instituteStudents.detailLinkGuardianBtn}
-      >
-        <Plus className="size-4" aria-hidden="true" />
-        {t('detail.guardians.linkButton')}
-      </Button>
-    </Can>
+  const linkButton = mayLink && (
+    <Button
+      size="sm"
+      onClick={() => setLinkDialogOpen(true)}
+      data-testid={instituteStudents.detailLinkGuardianBtn}
+    >
+      <Plus className="size-4" aria-hidden="true" />
+      {t('detail.guardians.linkButton')}
+    </Button>
   );
 
-  const linkDialog = (
+  const linkDialog = mayLink && (
     <LinkGuardianDialog
       studentProfileId={studentProfileId}
       open={linkDialogOpen}

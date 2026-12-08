@@ -377,6 +377,28 @@ describe('StudentDetailPage › Guardians tab › LinkGuardianDialog', () => {
     expect(screen.getByTestId('students-detail-guardians-empty')).toBeInTheDocument();
   });
 
+  // ROV-411: the dialog links with `create Guardian` and searches with `read Guardian`.
+  it.each([
+    { rights: 'create and read Guardian', actions: ['create', 'read'], shown: true },
+    { rights: 'only update Guardian', actions: ['update'], shown: false },
+    { rights: 'create Guardian without read', actions: ['create'], shown: false },
+  ] as const)('with $rights, "Link guardian" is shown: $shown', async ({ actions, shown }) => {
+    const user = userEvent.setup();
+    renderWithProviders(<StudentDetailPage />, {
+      messages: { students: messagesEn },
+      abilityRules: [
+        { action: 'manage', subject: 'Student' },
+        ...actions.map((action) => ({ action, subject: 'Guardian' as const })),
+      ],
+    });
+    await user.click(
+      screen.getByRole('tab', { name: new RegExp(messagesEn.detail.tabs.guardians, 'i') }),
+    );
+
+    expect(await screen.findByTestId('students-detail-guardians-empty')).toBeInTheDocument();
+    expect(screen.queryByTestId('student-detail-link-guardian-btn') !== null).toBe(shown);
+  });
+
   it('opens the Link dialog when the button is clicked', async () => {
     const user = userEvent.setup();
     await openGuardiansTab(user);
