@@ -29,24 +29,27 @@ const DEFAULT_VALUES: FormInput = {
   },
 };
 
-interface HarnessProps {
+interface HarnessOptions {
   onSubmit?: (values: FormOutput) => void;
   defaultValues?: Partial<FormInput>;
-  // The kit's `useAppForm` returns `AppFieldExtendedReactFormApi<…>` whose
-  // 12-generic signature can't be re-stated cleanly here. Tests don't depend
-  // on the form's typed surface; the `unknown` boundary is intentional and
-  // mirrors the runtime contract that `<AddressForm form={form} />` accepts.
-  children: (form: unknown) => ReactNode;
 }
 
-function Harness({ onSubmit, defaultValues, children }: HarnessProps) {
-  const form = useAppForm({
+function useHarnessForm({ onSubmit, defaultValues }: HarnessOptions) {
+  return useAppForm({
     defaultValues: { ...DEFAULT_VALUES, ...defaultValues } as FormInput,
     validators: { onChange: formSchema, onSubmit: formSchema },
     onSubmit: ({ value }) => {
       onSubmit?.(formSchema.parse(value));
     },
   });
+}
+
+interface HarnessProps extends HarnessOptions {
+  children: (form: ReturnType<typeof useHarnessForm>) => ReactNode;
+}
+
+function Harness({ children, ...options }: HarnessProps) {
+  const form = useHarnessForm(options);
   return (
     <form
       noValidate
@@ -72,7 +75,9 @@ describe('AddressForm', () => {
   });
 
   it('renders all address inputs (line1, postal code, city, district, lat, lng)', () => {
-    renderWithProviders(<Harness>{(form) => <AddressForm form={form} />}</Harness>);
+    renderWithProviders(
+      <Harness>{(form) => <AddressForm form={form} fields="address" />}</Harness>,
+    );
 
     expect(screen.getByLabelText(/address line 1/i)).toBeInTheDocument();
     // PIN code label wraps a help-popover button (also aria-labelled with
@@ -90,7 +95,9 @@ describe('AddressForm', () => {
   it('blocks submit and shows line1 required error when blank', async () => {
     const onSubmit = vi.fn();
     renderWithProviders(
-      <Harness onSubmit={onSubmit}>{(form) => <AddressForm form={form} />}</Harness>,
+      <Harness onSubmit={onSubmit}>
+        {(form) => <AddressForm form={form} fields="address" />}
+      </Harness>,
     );
 
     await userEvent.click(screen.getByRole('button', { name: /submit harness/i }));
@@ -124,7 +131,7 @@ describe('AddressForm', () => {
           },
         }}
       >
-        {(form) => <AddressForm form={form} />}
+        {(form) => <AddressForm form={form} fields="address" />}
       </Harness>,
     );
 
@@ -161,7 +168,9 @@ describe('AddressForm', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderWithProviders(<Harness>{(form) => <AddressForm form={form} />}</Harness>);
+    renderWithProviders(
+      <Harness>{(form) => <AddressForm form={form} fields="address" />}</Harness>,
+    );
 
     const pinMatches = screen.getAllByLabelText(/pin code/i);
     const pin = pinMatches.find((el): el is HTMLInputElement => el.tagName === 'INPUT');

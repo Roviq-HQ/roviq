@@ -1,19 +1,22 @@
 'use client';
 
-import { Button, Field, FieldError, FieldLabel, fieldErrorMessages, Input } from '@roviq/ui';
+import {
+  Button,
+  Field,
+  FieldError,
+  FieldLabel,
+  type FormHost,
+  fieldErrorMessages,
+  Input,
+} from '@roviq/ui';
 import type { AnyFieldApi } from '@tanstack/react-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { InstituteConfigFormValues } from '../schemas';
 import { fieldErrorId } from './field-error-id';
 
-// The TanStack `useAppForm()` return type has many contravariant slots that
-// collapse to `never` under any narrower duck-type. The kit boundary accepts
-// `form: any` and trusts the consumer to pass a real `useAppForm` result.
-// biome-ignore lint/suspicious/noExplicitAny: kit boundary is intentionally loose; runtime is constrained by useAppForm.
-type AnyForm = any;
-
 export interface TermStructureBuilderProps {
-  form: AnyForm;
+  form: FormHost<Pick<InstituteConfigFormValues, 'termStructure'>>;
 }
 
 export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
@@ -29,7 +32,7 @@ export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
               key={index}
               className="grid grid-cols-[1fr_auto_auto_auto] items-end gap-2 rounded-lg border p-3"
             >
-              <form.AppField name={`termStructure[${index}].label`}>
+              <form.Field name={`termStructure[${index}].label`}>
                 {(field: AnyFieldApi) => {
                   const errors = fieldErrorMessages(field);
                   const invalid = errors.length > 0;
@@ -53,9 +56,9 @@ export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
                     </Field>
                   );
                 }}
-              </form.AppField>
+              </form.Field>
 
-              <form.AppField name={`termStructure[${index}].startDate`}>
+              <form.Field name={`termStructure[${index}].startDate`}>
                 {(field: AnyFieldApi) => {
                   const errors = fieldErrorMessages(field);
                   const invalid = errors.length > 0;
@@ -79,9 +82,9 @@ export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
                     </Field>
                   );
                 }}
-              </form.AppField>
+              </form.Field>
 
-              <form.AppField name={`termStructure[${index}].endDate`}>
+              <form.Field name={`termStructure[${index}].endDate`}>
                 {(field: AnyFieldApi) => {
                   const errors = fieldErrorMessages(field);
                   const invalid = errors.length > 0;
@@ -105,7 +108,7 @@ export function TermStructureBuilder({ form }: TermStructureBuilderProps) {
                     </Field>
                   );
                 }}
-              </form.AppField>
+              </form.Field>
 
               <Button
                 type="button"

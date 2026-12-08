@@ -341,14 +341,14 @@ export default function NewInstituteGroupPage() {
               <FieldSet data-testid={adminInstituteGroups.formSectionContact}>
                 <FieldLegend>{t('contact')}</FieldLegend>
                 <FieldDescription>{t('contactDescription')}</FieldDescription>
-                <ContactBuilder form={form} />
+                <ContactBuilder form={form} fields="contact" />
               </FieldSet>
 
               {/* ─── Address ───────────────────────────────────────────── */}
               <FieldSet data-testid={adminInstituteGroups.formSectionAddress}>
                 <FieldLegend>{t('address')}</FieldLegend>
                 <FieldDescription>{t('addressDescription')}</FieldDescription>
-                <AddressForm form={form} />
+                <AddressForm form={form} fields="address" />
               </FieldSet>
             </FieldGroup>
 

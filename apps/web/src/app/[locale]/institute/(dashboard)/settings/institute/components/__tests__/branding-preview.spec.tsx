@@ -2,11 +2,18 @@ import { useAppForm } from '@roviq/ui';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '../../../../../../../../__test-utils__/render-with-providers';
-import { BrandingPreview } from '../branding-preview';
+import { BRANDING_COLOR_FIELDS, BrandingPreview } from '../branding-preview';
 
 function Preview() {
   const form = useAppForm({ defaultValues: { primaryColor: '', secondaryColor: '' } });
-  return <BrandingPreview form={form} name="Saraswati Vidya Mandir" logoUrl={null} />;
+  return (
+    <BrandingPreview
+      form={form}
+      fields={BRANDING_COLOR_FIELDS}
+      name="Saraswati Vidya Mandir"
+      logoUrl={null}
+    />
+  );
 }
 
 describe('BrandingPreview', () => {

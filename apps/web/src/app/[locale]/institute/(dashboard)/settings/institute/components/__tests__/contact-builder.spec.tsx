@@ -40,7 +40,7 @@ function Harness({ contact, onSubmit }: { contact: Contact; onSubmit: (c: Contac
         void form.handleSubmit();
       }}
     >
-      <ContactBuilder form={form} />
+      <ContactBuilder form={form} fields="contact" />
       <button type="submit">Submit harness</button>
     </form>
   );

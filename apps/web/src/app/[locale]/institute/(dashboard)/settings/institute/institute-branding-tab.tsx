@@ -25,7 +25,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { applyTenantTheme } from '../../tenant-theme-provider';
 import { BrandingImageField, type BrandingImageValue } from './components/branding-image-field';
-import { BrandingPreview } from './components/branding-preview';
+import { BRANDING_COLOR_FIELDS, BrandingPreview } from './components/branding-preview';
 import { buildInstituteBrandingSchema, type InstituteBrandingFormValues } from './schemas';
 import type { MyInstituteData } from './types';
 import { useUpdateInstituteBranding } from './use-institute-settings';
@@ -327,6 +327,7 @@ export function InstituteBrandingTab({ institute, loading }: InstituteBrandingTa
           <div className="hidden lg:block">
             <BrandingPreview
               form={form}
+              fields={BRANDING_COLOR_FIELDS}
               name={institute ? resolveI18n(institute.name) : ''}
               logoUrl={previewLogoUrl}
             />

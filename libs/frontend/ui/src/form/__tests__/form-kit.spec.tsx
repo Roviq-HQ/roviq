@@ -307,7 +307,7 @@ describe('FieldArray', () => {
       onSubmit: () => {},
     });
     return (
-      <FieldArray<{ label: string }> form={form} name="contacts">
+      <FieldArray form={form} name="contacts">
         {({ rows, push, remove }) => (
           <>
             <button
@@ -330,6 +330,29 @@ describe('FieldArray', () => {
       </FieldArray>
     );
   }
+
+  // Checked by the type checker (`nx run ui:typecheck`): each `@ts-expect-error` must fail.
+  it('accepts only an array field of the form and types its rows', () => {
+    function Names() {
+      const form = useAppForm({ defaultValues: { contacts: [{ label: '' }], code: '' } });
+      return (
+        <>
+          <FieldArray form={form} name="contacts">
+            {({ rows }) => rows.map((row) => row.label).join()}
+          </FieldArray>
+          {/* @ts-expect-error `code` is not an array */}
+          <FieldArray form={form} name="code">
+            {() => null}
+          </FieldArray>
+          {/* @ts-expect-error the form has no `phones` */}
+          <FieldArray form={form} name="phones">
+            {() => null}
+          </FieldArray>
+        </>
+      );
+    }
+    expect(Names).toBeTypeOf('function');
+  });
 
   it('push() appends a new row and remove() drops it', async () => {
     render(<ContactsForm />);

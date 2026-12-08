@@ -358,7 +358,7 @@ export function TemplateForm({
           <FieldLabelWithInfo help={certificateTemplateHelp.fields}>
             <span id="template-fields-heading">{t('templates.form.fields')}</span>
           </FieldLabelWithInfo>
-          <FieldArray<FieldRow> form={form} name="fields">
+          <FieldArray form={form} name="fields">
             {({ rows, push, remove }) => (
               <div className="space-y-3">
                 {rows.map((_, index) => (
@@ -436,7 +436,7 @@ export function TemplateForm({
           <FieldLabelWithInfo help={certificateTemplateHelp.approvalChain}>
             <span id="template-approvals-heading">{t('templates.form.approvalChain')}</span>
           </FieldLabelWithInfo>
-          <FieldArray<StepRow> form={form} name="approvalChain">
+          <FieldArray form={form} name="approvalChain">
             {({ rows, push, remove, move }) => (
               <div className="space-y-3">
                 {rows.length === 0 && (

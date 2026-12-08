@@ -137,7 +137,7 @@ export default function ResellerCreateInstitutePage() {
       type: 'SCHOOL',
       structureFramework: 'TRADITIONAL',
       board: 'CBSE',
-      departments: [],
+      departments: [] as EducationLevel[],
       group: '',
       phones: [{ ...DEFAULT_PHONE }],
       addressLine1: '',
@@ -209,12 +209,9 @@ export default function ResellerCreateInstitutePage() {
   });
 
   // Cascading: selectively render school-only sections off the live `type`.
-  const instituteType = useStore(form.store, (s) => (s.values as FormValues).type);
+  const instituteType = useStore(form.store, (s) => s.values.type);
   const isSchool = instituteType === 'SCHOOL';
-  const selectedDepartments = useStore(
-    form.store,
-    (s) => (s.values as FormValues).departments ?? [],
-  );
+  const selectedDepartments = useStore(form.store, (s) => s.values.departments);
 
   function errorDescription(code: string | null): string | undefined {
     if (code === ErrorCode.BAD_REQUEST) return t('errors.invalidInput');
@@ -223,14 +220,8 @@ export default function ResellerCreateInstitutePage() {
   }
 
   function toggleDepartment(dept: EducationLevel) {
-    const current = (form.state.values as FormValues).departments ?? [];
+    const current = form.state.values.departments;
     const updated = current.includes(dept) ? current.filter((d) => d !== dept) : [...current, dept];
-    // TanStack's `setFieldValue` typed name union elides `string[]`-typed
-    // fields whose schema uses `.default([])` — `departments` resolves to
-    // `string[] | undefined` at the input layer and is filtered out of the
-    // generated DeepKeys set. The runtime call is correct; the suppression
-    // applies only to the field-name overload, not the value type.
-    // @ts-expect-error — see comment above; remove if upstream tightens DeepKeys.
     form.setFieldValue('departments', updated);
   }
 

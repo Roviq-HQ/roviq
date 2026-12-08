@@ -25,6 +25,7 @@ export {
   SubmitError,
   type SubmitErrorProps,
 } from './form-components';
+export type { FormHost } from './form-host';
 export {
   DEFAULT_FORM_HELP_MODE,
   defineFieldHelp,
@@ -59,5 +60,6 @@ export {
   useAppForm,
   useFieldContext,
   useFormContext,
+  withFieldGroup,
   withForm,
 } from './use-app-form';

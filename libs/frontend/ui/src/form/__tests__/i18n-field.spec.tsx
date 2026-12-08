@@ -35,3 +35,22 @@ describe('I18nField institute languages', () => {
     expect(screen.queryByRole('textbox', { name: 'Name (தமிழ்)' })).not.toBeInTheDocument();
   });
 });
+
+describe('I18nField names', () => {
+  // Checked by the type checker (`nx run ui:typecheck`): each `@ts-expect-error` must fail.
+  it('accepts only a field of the form that holds text per language', () => {
+    function Names() {
+      const form = useAppForm({ defaultValues: { name: { en: '' }, code: '' } });
+      return (
+        <>
+          <I18nField form={form} name="name" label="Name" />
+          {/* @ts-expect-error `code` is plain text, not text per language */}
+          <I18nField form={form} name="code" label="Code" />
+          {/* @ts-expect-error the form has no `title` */}
+          <I18nField form={form} name="title" label="Title" />
+        </>
+      );
+    }
+    expect(Names).toBeTypeOf('function');
+  });
+});

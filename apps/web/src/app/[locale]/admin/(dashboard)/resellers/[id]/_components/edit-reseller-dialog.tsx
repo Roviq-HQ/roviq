@@ -241,13 +241,13 @@ export function EditResellerDialog({
             <FieldSet>
               <FieldLegend>{t('detail.contact')}</FieldLegend>
               <FieldDescription>{t('detail.contactHint')}</FieldDescription>
-              <ContactBuilder form={form} />
+              <ContactBuilder form={form} fields="contact" />
             </FieldSet>
 
             <FieldSet>
               <FieldLegend>{t('detail.address')}</FieldLegend>
               <FieldDescription>{t('detail.addressHint')}</FieldDescription>
-              <AddressForm form={form} />
+              <AddressForm form={form} fields="address" />
             </FieldSet>
 
             <FieldSet>
