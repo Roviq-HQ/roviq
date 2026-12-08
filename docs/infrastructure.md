@@ -152,6 +152,8 @@ How it works:
 - **Ports**: every host port is `default + slot × 20`. Slot 1 has web on 4220, API on 3025,
   PostgreSQL on 5454, Tilt UI on 10370, and the e2e stack on API 3024 / web 4221 / PostgreSQL 5455.
   The table lives in `scripts/lib/instance.ts`.
+- **Nx**: `nx.json` sets `cacheDirectory` to `.nx/cache`, so each checkout has its own task cache and
+  task database. Without it Nx keeps one of each per repository under `~/.nx`, shared by every slot.
 - **Containers**: each slot has its own Compose projects (`roviq-<slot>` for dev, `roviq-e2e-<slot>`
   for e2e), so containers, networks and volumes are separate. Slot 0 keeps `docker` and `roviq-e2e`.
 - **Configuration**: everything is in the worktree's root `.env`. Local URLs are shifted in place and
