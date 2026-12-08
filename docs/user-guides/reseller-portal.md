@@ -271,7 +271,7 @@ Audit Logs record every significant action taken in the reseller portal.
    - **Entity Type** -- filter by the type of object affected (e.g. Institute, Plan, Subscription).
    - **Action Type** -- filter by the kind of action (e.g. Created, Updated, Deleted).
    - **Date** -- filter by date range.
-3. Click any row to open a **detail side-sheet** showing the full audit record, including who made the change, when, and what was changed.
+3. Click any row to open a **detail side-sheet**. For an action of your own team it shows the full record: who made the change, when, what was changed, the request data and the IP address. For an action taken inside one of your institutes it shows who did what and when; what was changed, the request data and the IP address belong to the institute and are not shown.
 
 ---
 

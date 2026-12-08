@@ -385,6 +385,7 @@ export const testIds = {
     traceEntityLink: (entityId: string) => `audit-trace-entity-link-${entityId}`,
     outsideActorBadge: (id: string) => `audit-log-outside-actor-${id}`,
     detailEntityLink: 'audit-log-detail-entity-link',
+    detailInstituteOwned: 'audit-log-detail-institute-owned',
   },
 
   // ── Reseller: institute groups page (ROV-290) ─────────────────────────

@@ -29,6 +29,7 @@ const RESELLER_AUDIT_LOGS_QUERY = gql`
         cursor
         node {
           id
+          scope
           tenantId
           userId
           actorId

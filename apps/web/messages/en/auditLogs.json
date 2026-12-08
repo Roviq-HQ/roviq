@@ -82,6 +82,7 @@
     "viewSession": "View session details",
     "noChanges": "No changes recorded.",
     "noMetadata": "No metadata.",
+    "instituteOwned": "What was changed, the request data and the IP address belong to the institute. A reseller sees who did what and when.",
     "viewTrace": "View trace",
     "sections": {
       "identity": "Identity",

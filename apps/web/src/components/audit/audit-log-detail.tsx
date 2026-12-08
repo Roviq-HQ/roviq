@@ -191,6 +191,8 @@ export function AuditLogDetail({
   const entityHref = auditEntityHref(scope, log.entityType, log.entityId);
   const sessionId = log.impersonationSessionId;
   const unnamed = outsideActorScope(log, scope);
+  // The server sends a reseller no values of an institute's own entry (ROV-413).
+  const instituteOwned = scope === 'reseller' && log.scope === 'institute';
   const actorName = log.actorName ?? (unnamed ? t(`actorScope.${unnamed}`) : null);
 
   return (
@@ -317,19 +319,38 @@ export function AuditLogDetail({
                 )}
               </FieldRow>
               <FieldRow label={t('detail.source')}>{log.source}</FieldRow>
-              <FieldRow label={t('detail.ipAddress')} mono copyValue={log.ipAddress ?? undefined}>
-                {log.ipAddress ?? '—'}
-              </FieldRow>
-              <FieldRow label={t('detail.userAgent')}>{log.userAgent ?? '—'}</FieldRow>
+              {instituteOwned ? null : (
+                <>
+                  <FieldRow
+                    label={t('detail.ipAddress')}
+                    mono
+                    copyValue={log.ipAddress ?? undefined}
+                  >
+                    {log.ipAddress ?? '—'}
+                  </FieldRow>
+                  <FieldRow label={t('detail.userAgent')}>{log.userAgent ?? '—'}</FieldRow>
+                </>
+              )}
             </div>
 
-            {/* Changes Section */}
-            <SectionHeader>{t('detail.changes')}</SectionHeader>
-            <AuditChanges log={log} />
+            {instituteOwned ? (
+              <p
+                className="mt-4 rounded-lg border border-dashed px-3 py-3 text-xs text-muted-foreground"
+                data-testid={testIds.auditLogs.detailInstituteOwned}
+              >
+                {t('detail.instituteOwned')}
+              </p>
+            ) : (
+              <>
+                {/* Changes Section */}
+                <SectionHeader>{t('detail.changes')}</SectionHeader>
+                <AuditChanges log={log} />
 
-            {/* Metadata Section */}
-            <SectionHeader>{t('detail.metadata')}</SectionHeader>
-            <JsonBlock data={log.metadata} emptyMessage={t('detail.noMetadata')} />
+                {/* Metadata Section */}
+                <SectionHeader>{t('detail.metadata')}</SectionHeader>
+                <JsonBlock data={log.metadata} emptyMessage={t('detail.noMetadata')} />
+              </>
+            )}
 
             {/* Footer: Event ID */}
             <div className="mt-6 grid grid-cols-[40px_1fr] items-center gap-2 rounded-lg bg-muted/30 px-3 py-2.5">

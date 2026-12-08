@@ -126,6 +126,29 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
         after,
       );
 
+      // A reseller reads who did what and when in its institutes. What was changed, the request
+      // data and where the person sat are an institute's own: only an entry of the reseller's
+      // own scope carries them. The values are left out in SQL, so they never reach this process.
+      const forReseller = tenantId === undefined && resellerId !== undefined;
+      const detail = {
+        changes: forReseller
+          ? sql<unknown>`CASE WHEN ${auditLogs.scope} = 'reseller' THEN ${auditLogs.changes} END`
+          : sql<unknown>`${auditLogs.changes}`,
+        metadata: forReseller
+          ? sql<unknown>`CASE WHEN ${auditLogs.scope} = 'reseller' THEN ${auditLogs.metadata} END`
+          : sql<unknown>`${auditLogs.metadata}`,
+        ipAddress: forReseller
+          ? sql<
+              string | null
+            >`CASE WHEN ${auditLogs.scope} = 'reseller' THEN ${auditLogs.ipAddress} END`
+          : sql<string | null>`${auditLogs.ipAddress}`,
+        userAgent: forReseller
+          ? sql<
+              string | null
+            >`CASE WHEN ${auditLogs.scope} = 'reseller' THEN ${auditLogs.userAgent} END`
+          : sql<string | null>`${auditLogs.userAgent}`,
+      };
+
       // Aliases for actor and user JOINs (both reference the users table)
       const actor = alias(users, 'actor'); // allow-base-read: an entry keeps the name of a removed user
       const userAlias = alias(users, 'u'); // allow-base-read: see above
@@ -145,11 +168,11 @@ export class AuditQueryDrizzleRepository extends AuditQueryRepository {
           actionType: auditLogs.actionType,
           entityType: auditLogs.entityType,
           entityId: auditLogs.entityId,
-          changes: auditLogs.changes,
-          metadata: auditLogs.metadata,
+          changes: detail.changes,
+          metadata: detail.metadata,
           correlationId: auditLogs.correlationId,
-          ipAddress: auditLogs.ipAddress,
-          userAgent: auditLogs.userAgent,
+          ipAddress: detail.ipAddress,
+          userAgent: detail.userAgent,
           source: auditLogs.source,
           syntheticOrigin: auditLogs.syntheticOrigin,
           createdAt: auditLogs.createdAt,
