@@ -66,7 +66,10 @@ export class SubscriptionService {
 
     const { userId } = getRequestContext();
     const now = new Date();
-    const hasTrial = plan.trialDays > 0;
+    // One trial per institute per plan: a later subscription to the plan is billed at once.
+    const hasTrial =
+      plan.trialDays > 0 &&
+      !(await this.subscriptionRepo.hadTrialOnPlan(resellerId, input.tenantId, input.planId));
     const period = BillingPeriod.fromInterval(now, plan.interval as BillingInterval);
 
     const created = await this.subscriptionRepo.create(resellerId, {

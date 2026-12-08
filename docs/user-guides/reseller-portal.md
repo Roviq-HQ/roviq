@@ -140,7 +140,7 @@ Plans define the pricing and limits you offer to your institutes.
    - **Plan Code** -- a unique identifier for internal use.
    - **Amount** -- enter the price in rupees (e.g. 5000). The system stores this in paise internally.
    - **Billing Interval** -- how often the plan is billed (e.g. monthly, yearly).
-   - **Trial Days** -- number of free trial days (0 if none).
+   - **Trial Days** -- number of free trial days (0 if none). An institute gets the trial on a plan once; assigning the same plan to it again starts billing at once.
    - **Limits** -- set any usage limits for the plan (e.g. max students, max staff).
 4. Click **Create**.
 

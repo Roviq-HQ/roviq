@@ -54,6 +54,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/auth/__tests__/own-account-impersonation.integration.spec.ts',
   'apps/api-gateway/src/common/http/__tests__/client-address.integration.spec.ts',
   'apps/api-gateway/src/__tests__/billing.integration.spec.ts',
+  // ROV-408: a subscription moved off a deleted reseller, its invoice and gateway configs.
+  'apps/api-gateway/src/__tests__/billing-moved-subscription-payment.integration.spec.ts',
   // ROV-369: subscriptions, invoices and institute rows for the lapse and payment rules
   'apps/api-gateway/src/__tests__/billing-suspension.integration.spec.ts',
   'apps/api-gateway/src/__tests__/casl-enforcement.integration.spec.ts',

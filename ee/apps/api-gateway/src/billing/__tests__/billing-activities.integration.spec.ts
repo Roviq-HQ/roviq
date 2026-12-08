@@ -190,6 +190,8 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           tenantId: first.tenantId,
           resellerId: reseller.resellerId,
           planId: plan.id,
+          gatewaySubscriptionId: `sub_${randomUUID()}`,
+          gatewayProvider: 'RAZORPAY',
         });
         const cancelled = await addSubscription(tx, {
           tenantId: second.tenantId,
@@ -197,6 +199,8 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           planId: plan.id,
           status: 'CANCELLED',
           cancelledAt: new Date(),
+          gatewaySubscriptionId: `sub_${randomUUID()}`,
+          gatewayProvider: 'CASHFREE',
         });
         const invoice = await addInvoice(tx, {
           tenantId: first.tenantId,
@@ -234,12 +238,15 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
             resellerId: subscriptions.resellerId,
             planId: subscriptions.planId,
             status: subscriptions.status,
+            gatewaySubscriptionId: subscriptions.gatewaySubscriptionId,
+            gatewayProvider: subscriptions.gatewayProvider,
             updatedBy: subscriptions.updatedBy,
           })
           .from(subscriptions)
           .where(inArray(subscriptions.id, [active.id, cancelled.id]))
           .orderBy(subscriptions.id);
-        // The owner's rule: a moved subscription keeps its plan and price.
+        // The owner's rules: a moved subscription keeps its plan and price, and no longer names
+        // the deleted reseller's gateway.
         expect(subs).toEqual(
           [
             {
@@ -247,6 +254,8 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
               resellerId: ROVIQ_DIRECT_RESELLER_ID,
               planId: plan.id,
               status: 'ACTIVE',
+              gatewaySubscriptionId: null,
+              gatewayProvider: null,
               updatedBy: SYSTEM_USER_ID,
             },
             {
@@ -254,6 +263,8 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
               resellerId: ROVIQ_DIRECT_RESELLER_ID,
               planId: plan.id,
               status: 'CANCELLED',
+              gatewaySubscriptionId: null,
+              gatewayProvider: null,
               updatedBy: SYSTEM_USER_ID,
             },
           ].sort((a, b) => a.id.localeCompare(b.id)),
@@ -296,19 +307,32 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
         await addPlan(tx, reseller.resellerId);
         const otherPlan = await addPlan(tx, otherReseller.resellerId);
         const otherConfig = await addGatewayConfig(tx, otherReseller.resellerId);
+        const otherGatewaySubscriptionId = `sub_${randomUUID()}`;
         const otherSub = await addSubscription(tx, {
           tenantId: otherInstitute.tenantId,
           resellerId: otherReseller.resellerId,
           planId: otherPlan.id,
+          gatewaySubscriptionId: otherGatewaySubscriptionId,
+          gatewayProvider: 'RAZORPAY',
         });
 
         await createBillingActivities(tx, events).cleanupResellerDeletion(reseller.resellerId);
 
         const [sub] = await tx
-          .select({ resellerId: subscriptions.resellerId, updatedBy: subscriptions.updatedBy })
+          .select({
+            resellerId: subscriptions.resellerId,
+            gatewaySubscriptionId: subscriptions.gatewaySubscriptionId,
+            gatewayProvider: subscriptions.gatewayProvider,
+            updatedBy: subscriptions.updatedBy,
+          })
           .from(subscriptions)
           .where(eq(subscriptions.id, otherSub.id));
-        expect(sub).toEqual({ resellerId: otherReseller.resellerId, updatedBy: reseller.userId });
+        expect(sub).toEqual({
+          resellerId: otherReseller.resellerId,
+          gatewaySubscriptionId: otherGatewaySubscriptionId,
+          gatewayProvider: 'RAZORPAY',
+          updatedBy: reseller.userId,
+        });
         const [planRow] = await tx
           .select({ status: plans.status })
           .from(plans)

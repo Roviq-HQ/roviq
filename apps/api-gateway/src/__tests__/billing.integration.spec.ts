@@ -440,6 +440,147 @@ describe('Billing Integration', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // One trial per institute per plan
+  // ---------------------------------------------------------------------------
+
+  describe('One trial per institute per plan', () => {
+    let repeat: TestInstitute;
+    let switcher: TestInstitute;
+    let planP: string;
+    let planQ: string;
+
+    async function createTrialPlan(label: string, trialDays: number): Promise<string> {
+      const res = await gqlRequest<{ createSubscriptionPlan: { id: string } }>(result.httpServer, {
+        query: /* GraphQL */ `
+          mutation CreateSubscriptionPlan($input: CreatePlanInput!) {
+            createSubscriptionPlan(input: $input) { id }
+          }
+        `,
+        variables: {
+          input: {
+            name: { en: `${label} Plan` },
+            code: `${label.toLowerCase()}-${randomUUID().slice(0, 8)}`,
+            interval: BillingInterval.MONTHLY,
+            amount: '99900',
+            currency: 'INR',
+            trialDays,
+            entitlements: {
+              maxStudents: 100,
+              maxStaff: 10,
+              maxStorageMb: 256,
+              auditLogRetentionDays: 30,
+              features: [],
+            },
+          },
+        },
+        token: resellerToken,
+      });
+      expect(res.errors).toBeUndefined();
+      const id = res.data?.createSubscriptionPlan.id;
+      assert(id);
+      return id;
+    }
+
+    async function assign(tenantId: string, planId: string): Promise<string> {
+      const res = await gqlRequest<{ assignPlanToInstitute: { subscription: { id: string } } }>(
+        result.httpServer,
+        {
+          query: /* GraphQL */ `
+            mutation AssignPlanToInstitute($input: AssignPlanInput!) {
+              assignPlanToInstitute(input: $input) { subscription { id } }
+            }
+          `,
+          variables: { input: { tenantId, planId } },
+          token: resellerToken,
+        },
+      );
+      expect(res.errors).toBeUndefined();
+      const id = res.data?.assignPlanToInstitute.subscription.id;
+      assert(id);
+      return id;
+    }
+
+    async function cancel(subscriptionId: string): Promise<void> {
+      const res = await gqlRequest<{ cancelSubscription: { status: string } }>(result.httpServer, {
+        query: /* GraphQL */ `
+            mutation CancelSubscription($input: CancelSubscriptionInput!) {
+              cancelSubscription(input: $input) { status }
+            }
+          `,
+        variables: { input: { subscriptionId, reason: 'trial rule test' } },
+        token: resellerToken,
+      });
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.cancelSubscription.status).toBe('CANCELLED');
+    }
+
+    async function stored(subscriptionId: string) {
+      return withAdmin(result.db, mkAdminCtx('test:billing'), async (tx) => {
+        const [row] = await tx
+          .select({
+            status: subscriptions.status,
+            trialEndsAt: subscriptions.trialEndsAt,
+            currentPeriodStart: subscriptions.currentPeriodStart,
+            currentPeriodEnd: subscriptions.currentPeriodEnd,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, subscriptionId));
+        assert(row);
+        const invoiceRows = await tx
+          .select({ id: invoices.id })
+          .from(invoices)
+          .where(eq(invoices.subscriptionId, subscriptionId));
+        return { ...row, invoices: invoiceRows.length };
+      });
+    }
+
+    beforeAll(async () => {
+      repeat = await createTestInstitute(result.db, { resellerId: reseller.resellerId });
+      switcher = await createTestInstitute(result.db, { resellerId: reseller.resellerId });
+      planP = await createTrialPlan('TrialP', 14);
+      planQ = await createTrialPlan('TrialQ', 7);
+    });
+
+    afterAll(async () => {
+      for (const inst of [repeat, switcher]) {
+        if (!inst) continue;
+        await cleanupBillingForTenant(result.db, inst.tenantId);
+        await cleanupTestInstitute(result.db, inst);
+      }
+    });
+
+    it('should start a first subscription to a plan with trial days as TRIALING', async () => {
+      const first = await assign(repeat.tenantId, planP);
+
+      const row = await stored(first);
+      expect(row.status).toBe('TRIALING');
+      expect(row.trialEndsAt).not.toBeNull();
+      expect(row.invoices).toBe(0);
+      await cancel(first);
+    });
+
+    it('should start ACTIVE with no trial and bill at once when the institute had a trial on the plan', async () => {
+      const again = await assign(repeat.tenantId, planP);
+
+      const row = await stored(again);
+      expect(row).toMatchObject({ status: 'ACTIVE', trialEndsAt: null, invoices: 1 });
+      expect(row.currentPeriodStart).not.toBeNull();
+      expect(row.currentPeriodEnd).not.toBeNull();
+    });
+
+    it('should still give the trial on a plan when the earlier trial was on another plan', async () => {
+      await cancel(await assign(switcher.tenantId, planQ));
+
+      const onP = await assign(switcher.tenantId, planP);
+
+      const row = await stored(onP);
+      expect(row.status).toBe('TRIALING');
+      expect(row.trialEndsAt).not.toBeNull();
+      expect(row.invoices).toBe(0);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // Cross-scope rejection
   // ---------------------------------------------------------------------------
 

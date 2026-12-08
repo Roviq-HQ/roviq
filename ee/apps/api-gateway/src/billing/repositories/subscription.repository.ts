@@ -9,7 +9,7 @@ import {
 } from '@roviq/database';
 import { plans, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm';
 import { olderThanRow } from './older-than-row';
 import {
   lockAssignablePlan,
@@ -94,6 +94,31 @@ export class SubscriptionRepository {
           .limit(1);
         if (!sub) return null;
         return { ...sub.subscription, plan: sub.plan };
+      },
+    );
+  }
+
+  /**
+   * Whether any subscription of the institute, of any status, that is or was on the plan had a
+   * trial. Subscriptions are never soft-deleted, so every one counts.
+   */
+  async hadTrialOnPlan(resellerId: string, tenantId: string, planId: string): Promise<boolean> {
+    return withReseller(
+      this.db,
+      mkResellerCtx(resellerId, 'repository:subscription'),
+      async (tx) => {
+        const [earlier] = await tx
+          .select({ id: subscriptions.id })
+          .from(subscriptions)
+          .where(
+            and(
+              eq(subscriptions.tenantId, tenantId),
+              usedPlan(planId),
+              isNotNull(subscriptions.trialEndsAt),
+            ),
+          )
+          .limit(1);
+        return earlier !== undefined;
       },
     );
   }

@@ -516,10 +516,11 @@
     }
   },
   "resellerBilling.plan.trialDays": {
-    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
+    "reviewedReason": "Trial given once per institute per plan (ROV-408); copy updated in en and hi",
     "targets": {
       "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da",
-      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "8d8f10433aee3951"
+      "ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts#SubscriptionRepository.hadTrialOnPlan": "8d02a937a308c771",
+      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "9c44d94140ea33f5"
     }
   },
   "resellerBilling.recordPayment.collectedById": {
