@@ -250,10 +250,14 @@ Row security covers PostgreSQL only. Every other store is scoped by the name or 
 
 Two TypeScript packages are installed, under two names in the root `package.json`:
 
-| Name           | Package                                                                            | Used by                                                                                                                                                          |
-| -------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `typescript-7` | `typescript` 7 (the native compiler)                                               | The `tsc` command: every `typecheck` target, `pnpm typecheck`, `pnpm typecheck:watch`                                                                            |
-| `typescript`   | `@typescript/typescript6` (the TypeScript 6 JavaScript API; its command is `tsc6`) | Tools that load the compiler as a library: `@nx/js:tsc` builds, `next build`, GraphQL codegen's config loader, the `scripts/check-*.ts` checks that parse source |
+| Name           | Package                                                                            | Used by                                                                                                                                            |
+| -------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript-7` | `typescript` 7 (the native compiler)                                               | The `tsc` command: every `typecheck` target, `pnpm typecheck`, `pnpm typecheck:watch`                                                              |
+| `typescript`   | `@typescript/typescript6` (the TypeScript 6 JavaScript API; its command is `tsc6`) | Tools that load the compiler as a library: `@nx/js:tsc` builds, GraphQL codegen's config loader, the `scripts/check-*.ts` checks that parse source |
+
+`next build` type-checks with the `tsc` command of the package it finds as `typescript` from
+`apps/web`. The web app's own `package.json` maps that name to TypeScript 7 (keep its version
+equal to `typescript-7` in the root), so the build and the `typecheck` target use one compiler.
 
 TypeScript 7 has no JavaScript compiler API under the name `typescript`, so a tool that calls
 `require('typescript')` needs the TypeScript 6 package. A project's code is therefore checked by
