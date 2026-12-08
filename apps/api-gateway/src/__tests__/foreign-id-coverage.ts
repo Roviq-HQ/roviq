@@ -863,6 +863,9 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   cancelSubscription: {
     spec: 'apps/api-gateway/src/__tests__/billing-foreign-id.integration.spec.ts',
   },
+  assignPlanToInstitute: {
+    spec: 'apps/api-gateway/src/__tests__/billing-foreign-id.integration.spec.ts',
+  },
   changePlan: { spec: 'apps/api-gateway/src/__tests__/billing-foreign-id.integration.spec.ts' },
   deleteGatewayConfig: {
     spec: 'apps/api-gateway/src/__tests__/billing-foreign-id.integration.spec.ts',

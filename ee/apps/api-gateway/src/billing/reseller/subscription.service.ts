@@ -50,6 +50,11 @@ export class SubscriptionService {
   // ---------------------------------------------------------------------------
 
   async assignPlan(resellerId: string, input: { tenantId: string; planId: string }) {
+    // Row security on subscriptions checks the reseller only, so the institute is read first.
+    if (!(await this.subscriptionRepo.ownsInstitute(resellerId, input.tenantId))) {
+      billingError('INSTITUTE_NOT_FOUND', 'Institute not found');
+    }
+
     // Check no active subscription exists
     const existing = await this.subscriptionRepo.findActiveByTenant(resellerId, input.tenantId);
     if (existing) {

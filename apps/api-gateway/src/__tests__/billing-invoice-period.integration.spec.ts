@@ -32,7 +32,7 @@ const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const DAY = 86_400_000;
 
 const ASSIGN = /* GraphQL */ `
-  mutation ($tenantId: String!, $planId: String!) {
+  mutation ($tenantId: ID!, $planId: ID!) {
     assignPlanToInstitute(input: { tenantId: $tenantId, planId: $planId }) {
       subscription {
         id

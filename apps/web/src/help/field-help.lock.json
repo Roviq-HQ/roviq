@@ -516,11 +516,11 @@
     }
   },
   "resellerBilling.plan.trialDays": {
-    "reviewedReason": "Trial given once per institute per plan (ROV-408); copy updated in en and hi",
+    "reviewedReason": "assignPlan now reads the institute first; the trial rule is unchanged",
     "targets": {
       "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da",
       "ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts#SubscriptionRepository.hadTrialOnPlan": "8d02a937a308c771",
-      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "9c44d94140ea33f5"
+      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "1a15c33634130ff4"
     }
   },
   "resellerBilling.recordPayment.collectedById": {

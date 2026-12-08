@@ -80,7 +80,7 @@ const UPDATE = /* GraphQL */ `
   }
 `;
 const ASSIGN = /* GraphQL */ `
-  mutation ($tenantId: String!, $planId: String!) {
+  mutation ($tenantId: ID!, $planId: ID!) {
     assignPlanToInstitute(input: { tenantId: $tenantId, planId: $planId }) {
       subscription {
         id

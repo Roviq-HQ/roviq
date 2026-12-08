@@ -1024,8 +1024,8 @@ enum AssessmentComponent {
 }
 
 input AssignPlanInput {
-  planId: String!
-  tenantId: String!
+  planId: ID!
+  tenantId: ID!
 }
 
 type AssignPlanResult {
