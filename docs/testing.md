@@ -540,10 +540,10 @@ Per-portal `visual-regression.e2e.spec.ts` files snapshot the login page, dashbo
 
 Lightweight grep-based checks that catch degradation in test hygiene:
 
-| Script                                  | Enforces                                                                                                                                               | Wired into CI                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `scripts/ci-check-integration-mocks.sh` | `*.integration.spec.ts` files cannot mock the database (Drizzle/Database/Pool). If a file needs a DB mock, it should be renamed to `*.spec.ts` (unit). | Yes — via `pnpm test:check-integration` |
-| `scripts/ci-check-skips.sh`             | Every static `.skip()`/`.todo()` must include a `ROV-xxx` Linear reference. Runtime conditional skips (`test.skip(condition, 'reason')`) are allowed.  | Yes — via `pnpm test:check-skips`       |
+| Script                                  | Enforces                                                                                                                                                                                   | Wired into CI                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `scripts/ci-check-integration-mocks.sh` | `*.integration.spec.ts` files cannot mock the database (Drizzle/Database/Pool). If a file needs a DB mock, it should be renamed to `*.spec.ts` (unit).                                     | Yes — via `pnpm test:check-integration` |
+| `scripts/ci-check-skips.sh`             | Every static `.skip()`/`.todo()` must name its issue: `#123` (GitHub), or `ROV-123` for an issue made in Linear. Runtime conditional skips (`test.skip(condition, 'reason')`) are allowed. | Yes — via `pnpm test:check-skips`       |
 
 The scripts are pure grep — fast enough to run in the `lint` job without extra install steps.
 

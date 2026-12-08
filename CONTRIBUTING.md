@@ -7,7 +7,7 @@ databases, the migrations, the seeds and the apps.
 
 ## Make a change
 
-1. Pick an issue, or open one that describes the change. Work is tracked in Linear and mirrored to
+1. Pick an issue, or open one that describes the change. Work is tracked in
    [GitHub Issues](https://github.com/Roviq-HQ/roviq/issues).
 2. Branch from `main`.
 3. Write the change with its tests. [docs/testing.md](docs/testing.md) says which test type covers

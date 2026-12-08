@@ -98,9 +98,9 @@ script can check, and runs in the pre-push gate.
 **Rules**
 
 1. **Describe the system as it is now.** No history, no "recently added", no plans. Why a change
-   happened belongs in the commit and the Linear issue; an issue id in brackets, `(ROV-123)`, is
+   happened belongs in the commit and the issue; an issue number in brackets, `(#123)`, is
    enough to point there. A limit the reader must know is one sentence where it applies ("half-day
-   is not a status"); work to be done is a Linear issue, not a list in a document.
+   is not a status"); work to be done is a GitHub issue, not a list in a document.
 2. **One home for each fact.** Write it once and link to it from elsewhere. Do not copy commands,
    ports, credentials or rule text into a second file.
 3. **Check every statement against the source** before writing it: the path exists, the command

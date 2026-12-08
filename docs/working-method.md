@@ -56,7 +56,7 @@ database read).
 2. The browser pass above is clean.
 3. `pnpm lint:fix`; `pnpm nx run <project>:build` for each project you touched.
 4. Docs are updated in the same change.
-5. The Linear issue and its comments are re-read against the work: every item of "Verification",
+5. The issue and its comments are re-read against the work: every item of "Verification",
    nothing from "Does NOT Change".
 6. For a model change, the RLS status of every affected table is checked and reported.
 7. After deleting a library's last spec file, run `pnpm nx run <project>:test`: CI runs each
@@ -116,7 +116,7 @@ before pushing: fixtures written before the rebase may no longer match the schem
 
 The pull request description becomes the body of the commit on `main`, so it is written for somebody who reads `git log` a year later without this conversation or the issue open.
 
-- **Title**: `type(scope): what the system does now (ROV-NNN)`, lower case after the colon, at most 100 characters. It states the result, not the activity: "refuse a cursor that is not the list's own", not "fix pagination bug".
+- **Title**: `type(scope): what the system does now`, lower case after the colon, at most 100 characters. No issue number: GitHub appends the pull request's own number on merge, and a second number beside it reads as the same thing. It states the result, not the activity: "refuse a cursor that is not the list's own", not "fix pagination bug".
 - **Body**: these sections, in this order, under `##` headings. Leave out a section that has nothing to say; never leave a heading empty.
   1. `## Why`: the problem or the decision behind the change, with the numbers that show it. A claim of speed, size or count comes with a before-and-after table and one line on how it was measured (runs, warm-up, same input).
   2. `## What changed`: one bullet per part of the change, each naming the file, table, operation or command and what it does now. A migration, a new environment variable, a new dependency and a changed GraphQL type each get their own bullet.
@@ -125,7 +125,7 @@ The pull request description becomes the body of the commit on `main`, so it is 
 - **Size follows the change.** A one-file fix is a title, two sentences of why and the "How it was exercised" section. A change that touches many files or changes behavior uses all four sections.
 - **Facts, not the story of the work**: no "first I tried", no session notes, no praise of the change. Bold the one phrase in a bullet a skimming reader must not miss, and nothing else.
 - **Public rules apply** (`CLAUDE.md`, top): a security fix says what changes, never what was wrong; no `SF-NNN`; no person, no hosting or cost detail; a measurement is "on the development machine", never its model.
-- The last line links the issue: `Closes ROV-NNN`.
+- The last line links the issue: `Closes #NNN`. GitHub closes the issue when the pull request merges.
 - **Commits on the branch** keep the same title form and a body of one to five plain lines (the hook limits every line to 100 characters, so no tables there). The full text is the pull request description.
 
 ## Working with subagents
