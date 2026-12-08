@@ -2,21 +2,23 @@
 
 Multi-tenant institute management SaaS. Users are "Roviqians", usernames are "Roviq ID".
 
-- **Say "institute", never "school" or "organization"**, everywhere: code, comments, docs, UI, Linear. The infra word is **"tenant"** (`tenant_id`, RLS, `withTenant()`, JWT claims, NATS headers).
+- **Say "institute", never "school" or "organization"**, everywhere: code, comments, docs, UI, issues, Linear documents. The infra word is **"tenant"** (`tenant_id`, RLS, `withTenant()`, JWT claims, NATS headers).
 - **Not in production yet.** You may reset the database, alter any migration, and rewrite code written by older models to cut bugs, tighten security or reduce debt. Use that freedom inside the issue you are working on; a rewrite or redesign that no issue asks for is a proposal to the user first.
-- **Linear issues and this repository are public.** Hosting, provider, cost and backup details go in a Linear document, never in an issue, a comment, a commit or `docs/`.
+- **GitHub issues and this repository are public.** Hosting, provider, cost and backup details go in a Linear document, never in an issue, a comment, a commit or `docs/`.
 - **Security findings stay out of everything public**: an issue, a comment, a commit, a branch or migration name, a pull request and `docs/`. None of them describes a vulnerability, names an `SF-NNN` entry or gives steps to exploit one. The detail lives in the Linear document "Security Findings Log" and in private plan documents; the public title says what changes, not what was wrong. A fixed finding may be described once its fix is merged, and after launch once it is deployed.
 - **No personal information in anything public**: an issue, a comment, a commit, a pull request or `docs/`. That covers a person's name, e-mail, phone and location, and the developer's own computer: its hardware, memory, paths, user name and what else runs on it. Say "the development machine" and give the setting, not the measurement.
 
 ## What to work on
 
+Issues are the GitHub issues of this repository (`gh issue …`), written `#NNN`. An issue made before 2026-12-08 also has a Linear id, `ROV-NNN`, which the roadmap and older commits use: its GitHub issue has the same title. Plans, logs and the roadmap are Linear documents.
+
 Before starting an issue, read the Linear document **"Roadmap: order of work"** (team Roviq): it names the current stage and the order of issues in it.
 
 - Work on the current stage. Asked for something from a later stage? Say so once, then do it.
-- Search Linear for the area first (`list_issues` with a keyword, newest first). If a newer issue partly replaces the one you were given, ask which applies before building.
+- Search the issues for the area first (`gh issue list --state all --search "<keyword>"`, newest first). If a newer issue partly replaces the one you were given, ask which applies before building.
 - Read the whole issue and its comments, especially "Does NOT Change" and "Verification". Re-read them before you call the work done.
-- Do what the issue asks, plus what keeps the checks green. A small pre-existing bug is fixed at once, in its own commit, the moment it is tested. A new feature, a redesign or a bigger pre-existing problem is a proposal to the user (a Linear issue through the `create-linear-issue` skill once they agree). This product has slipped by adding good ideas to the task in hand.
-- A deviation from the issue is never left only in an issue comment. Write the comment, then append an entry to the Linear document **"Deviations log"** in the same session: the issue, what was asked, what was built instead, why, what the owner has to decide, and a link to the comment. Nothing is silently deferred: deferred work is a new Linear issue with the current one as parent, and only when the user agrees.
+- Do what the issue asks, plus what keeps the checks green. A small pre-existing bug is fixed at once, in its own commit, the moment it is tested. A new feature, a redesign or a bigger pre-existing problem is a proposal to the user (a GitHub issue through the `create-issue` skill once they agree). This product has slipped by adding good ideas to the task in hand.
+- A deviation from the issue is never left only in an issue comment. Write the comment, then append an entry to the Linear document **"Deviations log"** in the same session: the issue, what was asked, what was built instead, why, what the owner has to decide, and a link to the comment. Nothing is silently deferred: deferred work is a new issue that names the current one as its parent, and only when the user agrees.
 - A review of the whole product from one role (CTO, product, security, a parent) is a Linear document; start from **"Role reviews: index and template"**.
 
 ## Dev environment
@@ -63,7 +65,7 @@ Full text of a rule: `sed -n '/\[TAGID\]/,/^---$/p' docs/references/hard-rules.m
 
 - [NWKRD] No workarounds: find the root cause and fix it properly.
 - [NACPR] [BFCMT] Test fully (automated and in the browser), then commit. See "Finishing a change".
-- [LNFST] Linear first. See "What to work on".
+- [LNFST] Issue first. See "What to work on".
 - [PXERR] A pre-existing bug is fixed now, in its own commit; a bigger one is raised with the user.
 - [SECLG] Every security finding is appended as an `SF-NNN` entry to the newest part of the Linear document "Security Findings Log" (now "Security Findings Log, part 2"). Append only; a status change is a new entry. Read every part before a security review.
 - [SECPV] A security finding is written only in Linear documents. Issue, commit, branch, migration and pull request names are neutral and carry no `SF-NNN`.
@@ -133,15 +135,15 @@ Rationale and the enforcing gate for each line: `docs/references/mistakes.md`. R
 
 ## Docs
 
-`docs/README.md` lists every document and holds the writing rules ("Writing docs"). Read the index before looking for a doc, and the rules before writing one. Before a commit that changes behaviour, and when closing an issue, run the `update-docs` skill: it lists every place in the repository and in Linear a change is recorded.
+`docs/README.md` lists every document and holds the writing rules ("Writing docs"). Read the index before looking for a doc, and the rules before writing one. Before a commit that changes behaviour, and when closing an issue, run the `update-docs` skill: it lists every place in the repository, on the GitHub issue and in Linear documents a change is recorded.
 
-- **Describe the system as it is now**: no history, plans, known-gap lists or session notes. A plan, spec, PRD, decision or review is a Linear document; work not done is a Linear issue.
+- **Describe the system as it is now**: no history, plans, known-gap lists or session notes. A plan, spec, PRD, decision or review is a Linear document; work not done is a GitHub issue.
 - **One home for each fact**: find the document that owns it and edit that; link from elsewhere, never copy.
 - **Same change as the code**: `git grep` every renamed file, command, variable or operation across `docs/`, `CLAUDE.md` and `.claude/skills/`.
 - **A new document** goes in the folder the index names for its type, and gets a line in `docs/README.md`.
 - **`pnpm check:docs`** must pass: every link and backticked path resolves, every doc is in the index.
 - `docs/deployment.md` gets a section when a change needs something from production. `docs/changelogs/testing-troubleshooting.md` is append-only: after fixing a testing-infra problem append an entry, never edit an old one.
-- An infrastructure, convention or architecture change is recorded in a Linear issue or document as well as in `docs/`.
+- An infrastructure, convention or architecture change is recorded in a GitHub issue or a Linear document as well as in `docs/`.
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->

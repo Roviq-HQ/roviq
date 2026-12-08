@@ -1,23 +1,23 @@
 ---
 
-name: work-on-linear-issue
-description: Use when starting work on a Linear issue — the order of steps from reading the issue to the report, with pointers to the rules in CLAUDE.md
+name: work-on-issue
+description: Use when starting work on an issue (a GitHub issue of this repository) — the order of steps from reading the issue to the report, with pointers to the rules in CLAUDE.md
 ---
 
-# Working on a Linear issue
+# Working on an issue
 
 The rules are in root `CLAUDE.md`; this is the order to apply them in.
 
 ## 1. Understand
 
-- Read the whole issue and its comments (`get_issue`, then `list_comments`): prerequisites, steps, file paths, "Verification", "Does NOT Change". Read any linked Linear document.
-- Search Linear for newer issues on the same area (`list_issues` with a keyword). If one partly replaces this issue, ask which applies before coding.
+- Read the whole issue and its comments (`gh issue view <n> --comments`): prerequisites, steps, file paths, "Verification", "Does NOT Change". Read any linked Linear document.
+- Search for newer issues on the same area (`gh issue list --state all --search "<keyword>"`). An issue named by a Linear id (`ROV-NNN`, in the roadmap or an old commit) has a GitHub issue with the same title. If one partly replaces this issue, ask which applies before coding.
 - Check the code against the issue's claims before planning: file paths and "line near N" drift, and `main` may already contain part of the work.
 - Where the issue leaves a choice open, decide, and record the decision as a comment on the issue before building.
 
 ## 2. Prepare the checkout
 
-- Your checkout is clean and on a branch cut from `origin/main` (`git fetch origin`, `git switch -c <branch> origin/main`; the issue's `gitBranchName` is the branch name). If the checkout is busy, use another instance slot (`CLAUDE.md` → "Parallel dev instances").
+- Your checkout is clean and on a branch cut from `origin/main` (`git fetch origin`, `git switch -c <branch> origin/main`; the branch is `<issue number>-<short-title>`, as `gh issue develop <n> --name` would make it). If the checkout is busy, use another instance slot (`CLAUDE.md` → "Parallel dev instances").
 - `pnpm install`, then `pnpm tilt get uiresources`: Tilt up, gateway answering.
 - A blocking issue that is not merged → stop and say what is missing.
 
@@ -37,8 +37,8 @@ The rules are in root `CLAUDE.md`; this is the order to apply them in.
 
 ## 5. Update the records
 
-- Invoke the `update-docs` skill before the commit, every time, without being asked. It walks every place this change is recorded: in the repository (`docs/`, `README.md`, `.env.example`, `CLAUDE.md`, skills) and in Linear (the issue comment and status, the roadmap, the decisions log, the findings log, the project and its milestone).
-- Invoke it again when a later commit on the branch changes behaviour, and after the merge (issue status `Done`, roadmap line).
+- Invoke the `update-docs` skill before the commit, every time, without being asked. It walks every place this change is recorded: in the repository (`docs/`, `README.md`, `.env.example`, `CLAUDE.md`, skills), on the GitHub issue (the comment) and in Linear documents (the roadmap, the decisions log, the findings log, the project and its milestone).
+- Invoke it again when a later commit on the branch changes behaviour, and after the merge (the issue is closed, roadmap line).
 
 ## 6. Commit and report
 
@@ -51,7 +51,7 @@ The rules are in root `CLAUDE.md`; this is the order to apply them in.
 Do this as soon as `gh pr view <n> --json state` says `MERGED`, without being asked. Touch only
 what this session made; another session's branch, slot or database is never yours to clean.
 
-- Records: run `update-docs` again (issue `Done`, roadmap line), and tell the other sessions if
+- Records: run `update-docs` again (the issue is closed, roadmap line), and tell the other sessions if
   the pull request added a migration.
 - Branch: in the checkout, `git fetch --prune origin`, then `git switch --detach origin/main`
   in a slot (the main checkout holds `main`) or `git switch main && git pull --ff-only` in the

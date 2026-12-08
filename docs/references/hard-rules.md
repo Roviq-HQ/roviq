@@ -13,7 +13,7 @@
 
 ### [NWKRD] No Workarounds — Proper Fixes Only
 
-Always find and fix root causes, never patch symptoms. If a test fails, find and fix the root cause in the implementation, not in the test. When fixing bugs or tests, ensure the fix follows the original Linear issue requirements. Never use workarounds just to make tests pass.
+Always find and fix root causes, never patch symptoms. If a test fails, find and fix the root cause in the implementation, not in the test. When fixing bugs or tests, ensure the fix follows the original issue's requirements. Never use workarounds just to make tests pass.
 
 Scoring: +5 for every standard/proper approach, -5 for every simplest-but-not-proper fix — always choose the architecturally correct solution over a quick hack.
 
@@ -34,13 +34,13 @@ Commit message format:
 
 ---
 
-## LINEAR & PLANNING
+## ISSUES & PLANNING
 
-### [LNFST] Linear First
+### [LNFST] Issue First
 
-Read the full Linear issue before coding — especially "Does NOT Change" and "Verification" sections. If it references a feature spec (Linear Document), read that too.
+Issues are GitHub issues of this repository; plans, specs, logs and the roadmap are Linear documents. Read the full issue and its comments before coding (`gh issue view <n> --comments`), especially the "Does NOT Change" and "Verification" sections. If it names a feature spec (a Linear document), read that too.
 
-Keep Linear in sync — update issues/documents/prd/projects when scope changes.
+Keep both in sync: update the issue and the Linear documents when scope changes.
 
 ---
 
@@ -58,7 +58,7 @@ Every security vulnerability found, by any means (code review, audit, test, auto
 
 ### [SECPV] Security findings stay private
 
-Linear issues, their comments and this repository are public; Linear documents are not. A description of a hole that is still open tells a reader where to attack, and what is written in an issue or a commit stays readable after the first institute enters real data.
+GitHub issues, their comments and this repository are public; Linear documents are not. A description of a hole that is still open tells a reader where to attack, and what is written in an issue or a commit stays readable after the first institute enters real data.
 
 - **Where a finding is written:** the Security Findings Log, and a private plan document when the fix needs a design. Nowhere else.
 - **What stays neutral:** an issue title and description, a comment, a commit message, a branch name, a migration folder name, a pull request title and body, and `docs/`. Each says what changes ("limit which memberships the institute role may insert"), never what was possible before, who could do it, or how. None carries an `SF-NNN` number.
@@ -189,11 +189,11 @@ This rule does not forbid `expect.objectContaining` everywhere — it forbids us
 
 ### [NSDFR] No Skipping or Deferring Mandatory Review Items
 
-When fixing a code review (CTO review, PR review, Linear-issue verification, audit findings), every item flagged as **mandatory / H1 / H2 / H3 / blocking / required** must be applied in this session. Never defer with phrases like "needs its own spec", "out of scope here", "follow-up issue will track this", or "will tighten later" unless the user has explicitly approved deferral in the same conversation.
+When fixing a code review (CTO review, PR review, issue verification, audit findings), every item flagged as **mandatory / H1 / H2 / H3 / blocking / required** must be applied in this session. Never defer with phrases like "needs its own spec", "out of scope here", "follow-up issue will track this", or "will tighten later" unless the user has explicitly approved deferral in the same conversation.
 
 Recommended / nice-to-have / M-class items may be deferred only with the user's explicit go-ahead. Default is: apply everything.
 
-A review-fix task is not done until the diff has been audited against the original review for missed items. If a follow-up issue is genuinely needed, file the Linear issue **in the same session** and link it from the PR — don't leave a TODO.
+A review-fix task is not done until the diff has been audited against the original review for missed items. If a follow-up issue is genuinely needed, file the GitHub issue **in the same session** and link it from the PR — don't leave a TODO.
 
 ---
 
@@ -247,7 +247,7 @@ Sonnet (`Agent` tool with `model: "sonnet"`) does work that is large in volume, 
 - reading logs and test output
 - mechanical edits after an API change
 - translation and message files
-- docs and write-ups from facts Fable supplies, including Linear comments, decision records and status updates
+- docs and write-ups from facts Fable supplies, including issue comments, decision records and status updates
 - test fixes that follow a signature change, with assertions left as strict as they were
 - lint fixes and type errors with one obvious fix
 
