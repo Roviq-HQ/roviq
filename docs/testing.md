@@ -547,6 +547,32 @@ Lightweight grep-based checks that catch degradation in test hygiene:
 
 The scripts are pure grep — fast enough to run in the `lint` job without extra install steps.
 
+### Type-aware lint run (by hand)
+
+Biome runs no rule that needs TypeScript's type information. oxlint has such rules; they are not part of `pnpm lint` or the push gate, because a run loads the type checker for the whole workspace (about 6 seconds) and most findings are style or test noise. Run it by hand before a milestone or after a large refactor. Nothing is installed in the repository:
+
+```bash
+pnpm --package=oxlint --package=oxlint-tsgolint dlx oxlint --type-aware -A all \
+  -D typescript/no-floating-promises \
+  -D typescript/switch-exhaustiveness-check \
+  -D typescript/no-base-to-string \
+  -D typescript/no-misused-spread \
+  -D typescript/only-throw-error \
+  -D typescript/require-array-sort-compare \
+  apps libs ee e2e scripts
+```
+
+Add `-f json` to get the findings as JSON for counting by rule and by file.
+
+| Rule                                                                  | What a finding can mean                                                                                    | How to read it                                                                                                   |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `no-floating-promises`                                                | A rejected promise that nobody handles: a lost error, or a crashed process in backend code                 | Check backend and script findings. In `apps/web` most are event handlers and effects that catch their own errors |
+| `switch-exhaustiveness-check`                                         | A new enum value falls through a `switch` unhandled                                                        | A `switch` with a `default` branch is reported too; check that the default is the wanted result                  |
+| `no-base-to-string`                                                   | Text shown or logged as `[object Object]`                                                                  | Check what type the value really has at run time                                                                 |
+| `no-misused-spread`, `only-throw-error`, `require-array-sort-compare` | A spread that drops a prototype or iterates a string, a thrown value with no stack, a sort by string order | Few findings; read each                                                                                          |
+
+Left out on purpose, because they report hundreds of lines that are not defects here: `unbound-method` (every `expect(mock.method)` in a spec), `no-misused-promises` (async handlers passed to `onClick` and `onSubmit`), `no-unnecessary-condition` and `no-unnecessary-type-assertion` (style).
+
 ## Adding Tests
 
 **Unit tests:** Create `__tests__/your-file.test.ts` in the relevant project. The project's `vitest.config.ts` picks it up automatically. NX caches results — only re-runs when source files change.
