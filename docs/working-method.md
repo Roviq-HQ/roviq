@@ -112,6 +112,22 @@ The rest of this section is about the full gate.
 After a rebase onto a `main` that changed the same area, run the touched integration specs again
 before pushing: fixtures written before the rebase may no longer match the schema or the queries.
 
+## Commit and pull request messages
+
+The pull request description becomes the body of the commit on `main`, so it is written for somebody who reads `git log` a year later without this conversation or the issue open.
+
+- **Title**: `type(scope): what the system does now (ROV-NNN)`, lower case after the colon, at most 100 characters. It states the result, not the activity: "refuse a cursor that is not the list's own", not "fix pagination bug".
+- **Body**: these sections, in this order, under `##` headings. Leave out a section that has nothing to say; never leave a heading empty.
+  1. `## Why`: the problem or the decision behind the change, with the numbers that show it. A claim of speed, size or count comes with a before-and-after table and one line on how it was measured (runs, warm-up, same input).
+  2. `## What changed`: one bullet per part of the change, each naming the file, table, operation or command and what it does now. A migration, a new environment variable, a new dependency and a changed GraphQL type each get their own bullet.
+  3. `## Behavior differences to review`: everything a reviewer would not expect from the title. What users, API callers or other developers now see differently; what was switched off, suppressed or kept as it was on purpose, each with its reason; each deviation from the issue.
+  4. `## How it was exercised`: the checks that ran, with their counts (files, tests), and each flow driven in the browser with what was seen. It ends with a line that starts `Not run:` and names what was not checked and why; write `Not run: nothing left out` only when that is true.
+- **Size follows the change.** A one-file fix is a title, two sentences of why and the "How it was exercised" section. A change that touches many files or changes behavior uses all four sections.
+- **Facts, not the story of the work**: no "first I tried", no session notes, no praise of the change. Bold the one phrase in a bullet a skimming reader must not miss, and nothing else.
+- **Public rules apply** (`CLAUDE.md`, top): a security fix says what changes, never what was wrong; no `SF-NNN`; no person, no hosting or cost detail; a measurement is "on the development machine", never its model.
+- The last line links the issue: `Closes ROV-NNN`.
+- **Commits on the branch** keep the same title form and a body of one to five plain lines (the hook limits every line to 100 characters, so no tables there). The full text is the pull request description.
+
 ## Working with subagents
 
 The split of work between models is rule `[MDLSP]` (`docs/references/hard-rules.md`).
