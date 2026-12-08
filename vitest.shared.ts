@@ -6,8 +6,8 @@ import { defineConfig } from 'vitest/config';
  * the root has `test.projects` and projects cannot inherit a `projects`
  * configuration recursively.
  *
- * Path aliases come from tsconfig.base.json automatically — no per-project
- * resolve.alias declarations needed.
+ * `@roviq/*` resolves like any package: through the project's node_modules
+ * link and the library's `exports`. `tsconfigPaths` serves the `@web/*` aliases.
  */
 export default defineConfig({
   resolve: { tsconfigPaths: true },

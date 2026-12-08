@@ -19,11 +19,6 @@ overrides:
   minimatch@11.0.8: 11.0.10
   graphql-config>minimatch: ^11.0.10
 
-patchedDependencies:
-  '@swc-node/register@1.12.1':
-    hash: e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4
-    path: patches/@swc-node__register@1.12.1.patch
-
 importers:
 
   .:
@@ -397,16 +392,16 @@ importers:
         version: 12.6.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(@nestjs/microservices@12.6.3)(@nestjs/platform-express@12.6.3)
       '@nx/devkit':
         specifier: 24.1.1
-        version: 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+        version: 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       '@nx/js':
         specifier: 24.1.1
-        version: 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+        version: 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       '@nx/playwright':
         specifier: 24.1.1
-        version: 24.1.1(@babel/traverse@7.29.17)(@playwright/test@1.65.2)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+        version: 24.1.1(@babel/traverse@7.29.17)(@playwright/test@1.65.2)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       '@nx/vitest':
         specifier: 24.1.1
-        version: 24.1.1(76f964a5f7346cdfbf143cfc77f8895f)
+        version: 24.1.1(@babel/traverse@7.29.17)(@nx/eslint@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)))(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(vitest@5.1.2)
       '@parcel/watcher':
         specifier: ^2.6.0
         version: 2.6.0
@@ -415,7 +410,7 @@ importers:
         version: 1.65.2
       '@swc-node/register':
         specifier: ~1.12.1
-        version: 1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)
+        version: 1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)
       '@swc/core':
         specifier: ~1.16.30
         version: 1.16.30(@swc/helpers@0.5.24)
@@ -493,7 +488,7 @@ importers:
         version: 17.7.0
       nx:
         specifier: 24.1.1
-        version: 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
+        version: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
       pino-pretty:
         specifier: ^13.2.0
         version: 13.2.0
@@ -525,20 +520,271 @@ importers:
         specifier: ^8.20.0
         version: 8.23.1
 
+  apps/api-gateway:
+    dependencies:
+      '@roviq/audit':
+        specifier: workspace:*
+        version: link:../../libs/backend/audit
+      '@roviq/auth-backend':
+        specifier: workspace:*
+        version: link:../../libs/backend/auth
+      '@roviq/casl':
+        specifier: workspace:*
+        version: link:../../libs/backend/casl
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../libs/shared/common-types
+      '@roviq/compliance':
+        specifier: workspace:*
+        version: link:../../libs/backend/compliance
+      '@roviq/crypto':
+        specifier: workspace:*
+        version: link:../../libs/backend/crypto
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../libs/database
+      '@roviq/ee-gateway':
+        specifier: workspace:*
+        version: link:../../ee/apps/api-gateway
+      '@roviq/entitlements':
+        specifier: workspace:*
+        version: link:../../libs/backend/entitlements
+      '@roviq/event-bus':
+        specifier: workspace:*
+        version: link:../../libs/backend/event-bus
+      '@roviq/groups':
+        specifier: workspace:*
+        version: link:../../libs/backend/groups
+      '@roviq/nats-jetstream':
+        specifier: workspace:*
+        version: link:../../libs/backend/nats-jetstream
+      '@roviq/nestjs-graphql':
+        specifier: workspace:*
+        version: link:../../libs/backend/nestjs-graphql
+      '@roviq/notifications':
+        specifier: workspace:*
+        version: link:../../libs/backend/notifications
+      '@roviq/pubsub':
+        specifier: workspace:*
+        version: link:../../libs/backend/pubsub
+      '@roviq/redis':
+        specifier: workspace:*
+        version: link:../../libs/backend/redis
+      '@roviq/request-context':
+        specifier: workspace:*
+        version: link:../../libs/shared/request-context
+      '@roviq/storage':
+        specifier: workspace:*
+        version: link:../../libs/backend/storage
+      '@roviq/telemetry':
+        specifier: workspace:*
+        version: link:../../libs/backend/telemetry
+      '@roviq/temporal':
+        specifier: workspace:*
+        version: link:../../libs/backend/temporal
+    devDependencies:
+      '@roviq/ee-billing-types':
+        specifier: workspace:*
+        version: link:../../ee/libs/shared/billing-types
+      '@roviq/ee-database':
+        specifier: workspace:*
+        version: link:../../ee/libs/database
+      '@roviq/ee-payments':
+        specifier: workspace:*
+        version: link:../../ee/libs/backend/payments
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../../libs/backend/testing
+
+  apps/notification-service:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../libs/shared/common-types
+      '@roviq/crypto':
+        specifier: workspace:*
+        version: link:../../libs/backend/crypto
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../libs/database
+      '@roviq/ee-database':
+        specifier: workspace:*
+        version: link:../../ee/libs/database
+      '@roviq/event-bus':
+        specifier: workspace:*
+        version: link:../../libs/backend/event-bus
+      '@roviq/nats-jetstream':
+        specifier: workspace:*
+        version: link:../../libs/backend/nats-jetstream
+      '@roviq/notifications':
+        specifier: workspace:*
+        version: link:../../libs/backend/notifications
+      '@roviq/redis':
+        specifier: workspace:*
+        version: link:../../libs/backend/redis
+      '@roviq/request-context':
+        specifier: workspace:*
+        version: link:../../libs/shared/request-context
+      '@roviq/telemetry':
+        specifier: workspace:*
+        version: link:../../libs/backend/telemetry
+      '@roviq/temporal':
+        specifier: workspace:*
+        version: link:../../libs/backend/temporal
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../../libs/backend/testing
+
+  apps/web:
+    dependencies:
+      '@roviq/auth':
+        specifier: workspace:*
+        version: link:../../libs/frontend/auth
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../libs/shared/common-types
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../libs/database
+      '@roviq/domain':
+        specifier: workspace:*
+        version: link:../../libs/shared/domain
+      '@roviq/graphql':
+        specifier: workspace:*
+        version: link:../../libs/frontend/graphql
+      '@roviq/i18n':
+        specifier: workspace:*
+        version: link:../../libs/frontend/i18n
+      '@roviq/ui':
+        specifier: workspace:*
+        version: link:../../libs/frontend/ui
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../../libs/backend/testing
+
+  e2e/api-gateway-e2e:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../libs/shared/common-types
+      '@roviq/graphql':
+        specifier: workspace:*
+        version: link:../../libs/frontend/graphql
+      '@roviq/i18n':
+        specifier: workspace:*
+        version: link:../../libs/frontend/i18n
+
+  e2e/shared:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../libs/shared/common-types
+      '@roviq/ui':
+        specifier: workspace:*
+        version: link:../../libs/frontend/ui
+
+  e2e/web-admin-e2e:
+    devDependencies:
+      '@roviq/ui':
+        specifier: workspace:*
+        version: link:../../libs/frontend/ui
+
+  e2e/web-institute-e2e:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../libs/shared/common-types
+      '@roviq/ui':
+        specifier: workspace:*
+        version: link:../../libs/frontend/ui
+
+  e2e/web-reseller-e2e:
+    devDependencies:
+      '@roviq/ui':
+        specifier: workspace:*
+        version: link:../../libs/frontend/ui
+
   ee/apps/api-gateway:
     dependencies:
+      '@roviq/audit':
+        specifier: workspace:*
+        version: link:../../../libs/backend/audit
+      '@roviq/auth-backend':
+        specifier: workspace:*
+        version: link:../../../libs/backend/auth
+      '@roviq/casl':
+        specifier: workspace:*
+        version: link:../../../libs/backend/casl
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../../libs/shared/common-types
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../../libs/database
+      '@roviq/domain':
+        specifier: workspace:*
+        version: link:../../../libs/shared/domain
+      '@roviq/ee-billing-types':
+        specifier: workspace:*
+        version: link:../../libs/shared/billing-types
+      '@roviq/ee-database':
+        specifier: workspace:*
+        version: link:../../libs/database
+      '@roviq/ee-payments':
+        specifier: workspace:*
+        version: link:../../libs/backend/payments
+      '@roviq/event-bus':
+        specifier: workspace:*
+        version: link:../../../libs/backend/event-bus
+      '@roviq/nats-jetstream':
+        specifier: workspace:*
+        version: link:../../../libs/backend/nats-jetstream
+      '@roviq/nestjs-graphql':
+        specifier: workspace:*
+        version: link:../../../libs/backend/nestjs-graphql
+      '@roviq/pubsub':
+        specifier: workspace:*
+        version: link:../../../libs/backend/pubsub
+      '@roviq/redis':
+        specifier: workspace:*
+        version: link:../../../libs/backend/redis
+      '@roviq/request-context':
+        specifier: workspace:*
+        version: link:../../../libs/shared/request-context
+      '@roviq/temporal':
+        specifier: workspace:*
+        version: link:../../../libs/backend/temporal
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../../../libs/backend/testing
 
   ee/libs/backend/payments:
     dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../../../libs/shared/common-types
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../../../libs/database
+      '@roviq/ee-database':
+        specifier: workspace:*
+        version: link:../../database
       axios:
         specifier: ^1.22.0
         version: 1.22.0
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../../../../libs/backend/testing
 
   ee/libs/database:
     dependencies:
@@ -552,34 +798,103 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
-  libs/backend/audit: {}
+  libs/backend/audit:
+    dependencies:
+      '@roviq/nats-jetstream':
+        specifier: workspace:*
+        version: link:../nats-jetstream
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
-  libs/backend/auth: {}
+  libs/backend/auth:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
 
-  libs/backend/casl: {}
+  libs/backend/casl:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../database
+      '@roviq/redis':
+        specifier: workspace:*
+        version: link:../redis
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
   libs/backend/compliance: {}
 
   libs/backend/crypto: {}
 
-  libs/backend/entitlements: {}
+  libs/backend/entitlements:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+      '@roviq/redis':
+        specifier: workspace:*
+        version: link:../redis
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
-  libs/backend/event-bus: {}
+  libs/backend/event-bus:
+    dependencies:
+      '@roviq/nats-jetstream':
+        specifier: workspace:*
+        version: link:../nats-jetstream
+      '@roviq/pubsub':
+        specifier: workspace:*
+        version: link:../pubsub
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
-  libs/backend/groups: {}
+  libs/backend/groups:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
 
   libs/backend/nats-jetstream:
     dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+      '@roviq/request-context':
+        specifier: workspace:*
+        version: link:../../shared/request-context
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
   libs/backend/nestjs-graphql: {}
 
-  libs/backend/notifications: {}
+  libs/backend/notifications:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+      '@roviq/nats-jetstream':
+        specifier: workspace:*
+        version: link:../nats-jetstream
 
   libs/backend/pubsub: {}
 
@@ -591,7 +906,11 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
-  libs/backend/storage: {}
+  libs/backend/storage:
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
   libs/backend/telemetry:
     dependencies:
@@ -601,22 +920,87 @@ importers:
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
   libs/backend/temporal:
     dependencies:
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../database
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../testing
 
-  libs/backend/testing: {}
+  libs/backend/testing:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+      '@roviq/database':
+        specifier: workspace:*
+        version: link:../../database
+      '@roviq/nats-jetstream':
+        specifier: workspace:*
+        version: link:../nats-jetstream
+      '@roviq/redis':
+        specifier: workspace:*
+        version: link:../redis
 
-  libs/database: {}
+  libs/database:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../shared/common-types
+      '@roviq/request-context':
+        specifier: workspace:*
+        version: link:../shared/request-context
 
-  libs/frontend/auth: {}
+  libs/frontend/auth:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+      '@roviq/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@roviq/ui':
+        specifier: workspace:*
+        version: link:../ui
+    devDependencies:
+      '@roviq/testing':
+        specifier: workspace:*
+        version: link:../../backend/testing
 
-  libs/frontend/graphql: {}
+  libs/frontend/graphql:
+    dependencies:
+      '@roviq/i18n':
+        specifier: workspace:*
+        version: link:../i18n
 
-  libs/frontend/ui: {}
+  libs/frontend/i18n:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+
+  libs/frontend/ui:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
+      '@roviq/graphql':
+        specifier: workspace:*
+        version: link:../graphql
+      '@roviq/i18n':
+        specifier: workspace:*
+        version: link:../i18n
 
   libs/shared/common-types:
     dependencies:
@@ -635,9 +1019,20 @@ importers:
 
   libs/shared/request-context:
     dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../common-types
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
+
+  scripts:
+    dependencies:
+      '@roviq/ee-database':
+        specifier: workspace:*
+        version: link:../ee/libs/database
+
+  tests: {}
 
 packages:
 
@@ -14156,19 +14551,19 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.3
 
-  '@nx/devkit@24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
+  '@nx/devkit@24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
     dependencies:
       ejs: 5.0.1
       minimatch: 11.0.10
-      nx: 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
+      nx: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
       semver: 7.8.6
       tslib: 2.9.1
       yargs-parser: 21.1.1
 
-  '@nx/eslint@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
+  '@nx/eslint@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
     dependencies:
-      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
-      '@nx/js': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))(typescript@6.0.3)
+      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/js': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))(typescript@6.0.3)
       eslint: 10.16.0(jiti@2.7.0)
       semver: 7.8.6
       tslib: 2.9.1
@@ -14184,7 +14579,7 @@ snapshots:
       - supports-color
       - verdaccio
 
-  '@nx/js@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
+  '@nx/js@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
     dependencies:
       '@babel/core': 7.29.17
       '@babel/plugin-proposal-decorators': 7.29.0(@babel/core@7.29.17)
@@ -14196,8 +14591,8 @@ snapshots:
       '@babel/preset-env': 7.29.2(@babel/core@7.29.17)
       '@babel/preset-typescript': 7.29.17(@babel/core@7.29.17)
       '@babel/runtime': 7.29.17
-      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
-      '@nx/workspace': 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
+      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/workspace': 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
       '@zkochan/js-yaml': 0.0.7
       babel-plugin-const-enum: 1.2.0(@babel/core@7.29.17)
       babel-plugin-macros: 3.1.0
@@ -14216,7 +14611,7 @@ snapshots:
       tinyglobby: 0.2.17
       tslib: 2.9.1
     optionalDependencies:
-      nx: 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
+      nx: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'
     transitivePeerDependencies:
       - '@babel/traverse'
@@ -14224,7 +14619,7 @@ snapshots:
       - '@swc/core'
       - supports-color
 
-  '@nx/js@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))(typescript@6.0.3)':
+  '@nx/js@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))(typescript@6.0.3)':
     dependencies:
       '@babel/core': 7.29.17
       '@babel/plugin-proposal-decorators': 7.29.0(@babel/core@7.29.17)
@@ -14236,8 +14631,8 @@ snapshots:
       '@babel/preset-env': 7.29.2(@babel/core@7.29.17)
       '@babel/preset-typescript': 7.29.17(@babel/core@7.29.17)
       '@babel/runtime': 7.29.17
-      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
-      '@nx/workspace': 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3)
+      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/workspace': 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3)
       '@zkochan/js-yaml': 0.0.7
       babel-plugin-const-enum: 1.2.0(@babel/core@7.29.17)
       babel-plugin-macros: 3.1.0
@@ -14256,7 +14651,7 @@ snapshots:
       tinyglobby: 0.2.17
       tslib: 2.9.1
     optionalDependencies:
-      nx: 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
+      nx: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
       typescript: 6.0.3
     transitivePeerDependencies:
       - '@babel/traverse'
@@ -14294,11 +14689,11 @@ snapshots:
   '@nx/nx-win32-x64-msvc@24.1.1':
     optional: true
 
-  '@nx/playwright@24.1.1(@babel/traverse@7.29.17)(@playwright/test@1.65.2)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
+  '@nx/playwright@24.1.1(@babel/traverse@7.29.17)(@playwright/test@1.65.2)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))':
     dependencies:
-      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
-      '@nx/eslint': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
-      '@nx/js': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/eslint': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/js': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       https-proxy-agent: 7.0.6
       minimatch: 11.0.10
       semver: 7.8.6
@@ -14318,15 +14713,15 @@ snapshots:
       - typescript
       - verdaccio
 
-  '@nx/vitest@24.1.1(76f964a5f7346cdfbf143cfc77f8895f)':
+  '@nx/vitest@24.1.1(@babel/traverse@7.29.17)(@nx/eslint@24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)))(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
-      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
-      '@nx/js': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/js': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       '@phenomnomnominal/tsquery': 6.2.0(@typescript/typescript6@6.0.2)
       semver: 7.8.6
       tslib: 2.9.1
     optionalDependencies:
-      '@nx/eslint': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/eslint': 24.1.1(@babel/traverse@7.29.17)(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@zkochan/js-yaml@0.0.7)(eslint@10.16.0(jiti@2.7.0))(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       typescript: '@typescript/typescript6@6.0.2'
       vite: 8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1)
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(msw@2.13.2(@types/node@24.19.4)(@typescript/typescript6@6.0.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))
@@ -14339,12 +14734,12 @@ snapshots:
       - supports-color
       - verdaccio
 
-  '@nx/workspace@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)':
+  '@nx/workspace@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)':
     dependencies:
-      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       '@zkochan/js-yaml': 0.0.7
       chalk: 4.1.2
-      nx: 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
+      nx: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
       picomatch: 4.0.7
       semver: 7.8.6
       tslib: 2.9.1
@@ -14354,12 +14749,12 @@ snapshots:
       - '@swc/core'
       - typescript
 
-  '@nx/workspace@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3)':
+  '@nx/workspace@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3)':
     dependencies:
-      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
+      '@nx/devkit': 24.1.1(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))
       '@zkochan/js-yaml': 0.0.7
       chalk: 4.1.2
-      nx: 24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3)
+      nx: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3)
       picomatch: 4.0.7
       semver: 7.8.6
       tslib: 2.9.1
@@ -16671,7 +17066,7 @@ snapshots:
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
       '@swc/types': 0.1.28
 
-  '@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)':
+  '@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)':
     dependencies:
       '@node-rs/xxhash': 1.7.8
       '@swc-node/core': 1.15.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)
@@ -19752,7 +20147,7 @@ snapshots:
     optionalDependencies:
       next: 16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0)
 
-  nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2):
+  nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2):
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -19854,11 +20249,11 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      '@swc-node/register': 1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)
+      '@swc-node/register': 1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
       typescript: '@typescript/typescript6@6.0.2'
 
-  nx@24.1.1(@swc-node/register@1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3):
+  nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2))(@swc/core@1.16.30(@swc/helpers@0.5.24))(typescript@6.0.3):
     dependencies:
       '@clack/core': 1.4.3
       '@clack/prompts': 1.7.0
@@ -19960,7 +20355,7 @@ snapshots:
       '@nx/nx-linux-x64-musl': 24.1.1
       '@nx/nx-win32-arm64-msvc': 24.1.1
       '@nx/nx-win32-x64-msvc': 24.1.1
-      '@swc-node/register': 1.12.1(patch_hash=e7bb977e6b6f004662af556dfc3f178433cabb4bc7ecd487ab8b2ae1fda15bf4)(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)
+      '@swc-node/register': 1.12.1(@swc/core@1.16.30(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
       typescript: 6.0.3
 

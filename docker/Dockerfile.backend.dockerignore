@@ -1,4 +1,6 @@
 node_modules
+# Each workspace package's own links; the image installs its own.
+**/node_modules
 dist
 **/.next
 .git

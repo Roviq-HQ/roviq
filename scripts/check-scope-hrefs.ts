@@ -34,17 +34,23 @@ export function findScopeHrefs(file: string, source: string): ScopeHref[] {
   });
 }
 
+/** Every file under `root`. A package's `node_modules` holds links to other packages, which link back. */
+function walk(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : walk(path);
+    return entry.isFile() ? [path] : [];
+  });
+}
+
 function sourceFiles(root: string): string[] {
-  return readdirSync(root, { recursive: true, encoding: 'utf8' })
-    .map((file) => join(root, file))
-    .filter(
-      (file) =>
-        (/\.tsx?$/.test(file) || /^apps\/web\/messages\/.*\.json$/.test(file)) &&
-        !/\.(spec|generated)\.tsx?$/.test(file) &&
-        !file.includes('__tests__') &&
-        !file.includes('node_modules') &&
-        !file.includes('/generated/'),
-    );
+  return walk(root).filter(
+    (file) =>
+      (/\.tsx?$/.test(file) || /^apps\/web\/messages\/.*\.json$/.test(file)) &&
+      !/\.(spec|generated)\.tsx?$/.test(file) &&
+      !file.includes('__tests__') &&
+      !file.includes('/generated/'),
+  );
 }
 
 function main(): void {

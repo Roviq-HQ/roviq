@@ -36,18 +36,28 @@ RUN cd /tmp/pm && corepack install && rm -rf /tmp/pm \
   && mkdir -p "$HOME" && chmod 1777 "$HOME" \
   && chmod -R a+rwX /opt/corepack
 
+# ── Workspace manifests: every workspace package's package.json, at its path, alone ──
+# The install below needs the manifest of each package pnpm-workspace.yaml lists (the apps,
+# libraries, e2e projects, scripts and tests). This stage sees the whole context, but only
+# /manifests leaves it: a source edit leaves /manifests unchanged, so the `COPY --from` in the
+# manifest stage hits the cache and the install layers stay keyed on the manifests alone.
+FROM toolchain AS workspace-manifests
+COPY . /context
+RUN cd /context \
+  && find apps e2e ee libs scripts tests -name package.json \
+    -not -path '*/node_modules/*' -not -path '*/dist/*' -not -path '*/.next/*' \
+    -exec install -D -m 0644 {} /manifests/{} \;
+
 # ── Manifest: the lockfile and the dependency fields, nothing installed ──
 FROM toolchain AS manifest
 ENV COREPACK_HOME="/app/.corepack"
 
-# Copy only the lockfile first — it changes only when deps change.
-# Extract just the dependency fields from package.json so script-only
-# edits don't invalidate the install cache.
-COPY pnpm-lock.yaml ./
+# Copy only the lockfile, the workspace list and the package manifests first — they change
+# only when deps change. Extract just the dependency fields from the root package.json so
+# script-only edits don't invalidate the install cache.
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --from=workspace-manifests /manifests ./
 COPY package.json ./tmp-package.json
-# pnpm-lock.yaml references patches/*.patch by path; pnpm install reads them
-# during dependency resolution, so they must exist in the build context.
-COPY patches ./patches
 RUN node -e " \
   const pkg = require('./tmp-package.json'); \
   const keep = { name: pkg.name, version: pkg.version, packageManager: pkg.packageManager, \
@@ -70,7 +80,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile
 
 # Now copy the real package.json (with scripts, metadata, etc.)
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json ./
 
 # ── Dev: source + all tooling ──────────────────────────────
 # Granular COPYs so unrelated edits (apps/web, docs, e2e specs filtered via
@@ -120,13 +130,15 @@ USER node
 # the COPY breaks graph resolution — keep full-tree COPY here. The
 # `.dockerignore` still trims apps/web/.next, dist/, .nx/cache, docs, etc.,
 # so this stage isn't carrying obvious bloat. Cache mount on .nx/cache lets
-# single-app changes replay the other app from Nx cache.
+# single-app changes replay the other app from Nx cache. build:backend also
+# points each dist/libs/*/package.json at the compiled files the production
+# stages load as node_modules/@roviq/*.
 FROM base AS build
 
 COPY . .
 
 RUN --mount=type=cache,id=nx-build-cache,target=/app/.nx/cache \
-    pnpm nx run-many -t build -p api-gateway notification-service --parallel=3
+    pnpm build:backend
 
 # ── Production: api-gateway ──────────────────────────────────
 FROM ${NODE_IMAGE} AS api-gateway

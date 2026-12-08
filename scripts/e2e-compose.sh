@@ -22,7 +22,8 @@ export E2E_GID="${E2E_GID:-$(id -g)}"
 # (and rebuilds) exactly when the source they would build has changed.
 backend_inputs=(
   apps/api-gateway apps/notification-service libs ee
-  package.json pnpm-lock.yaml nx.json tsconfig.base.json
+  package.json pnpm-lock.yaml pnpm-workspace.yaml nx.json tsconfig.base.json
+  scripts/dist-manifests.ts
   docker/compose.e2e.yaml docker/Dockerfile.backend docker/e2e-payment-provider-stub.cjs
   ':(exclude)*.spec.ts' ':(exclude)*.spec.tsx' ':(exclude)libs/frontend'
 )

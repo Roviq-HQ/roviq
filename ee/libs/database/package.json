@@ -3,8 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "type": "commonjs",
-  "main": "./src/index.js",
-  "types": "./src/index.d.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./seed": "./src/seed/index.ts",
+    "./package.json": "./package.json"
+  },
   "dependencies": {
     "@roviq/database": "workspace:*"
   }

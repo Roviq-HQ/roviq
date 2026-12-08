@@ -1,0 +1,34 @@
+{
+  "name": "api-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@roviq/audit": "workspace:*",
+    "@roviq/auth-backend": "workspace:*",
+    "@roviq/casl": "workspace:*",
+    "@roviq/common-types": "workspace:*",
+    "@roviq/compliance": "workspace:*",
+    "@roviq/crypto": "workspace:*",
+    "@roviq/database": "workspace:*",
+    "@roviq/ee-gateway": "workspace:*",
+    "@roviq/entitlements": "workspace:*",
+    "@roviq/event-bus": "workspace:*",
+    "@roviq/groups": "workspace:*",
+    "@roviq/nats-jetstream": "workspace:*",
+    "@roviq/nestjs-graphql": "workspace:*",
+    "@roviq/notifications": "workspace:*",
+    "@roviq/pubsub": "workspace:*",
+    "@roviq/redis": "workspace:*",
+    "@roviq/request-context": "workspace:*",
+    "@roviq/storage": "workspace:*",
+    "@roviq/telemetry": "workspace:*",
+    "@roviq/temporal": "workspace:*"
+  },
+  "devDependencies": {
+    "@roviq/ee-billing-types": "workspace:*",
+    "@roviq/ee-database": "workspace:*",
+    "@roviq/ee-payments": "workspace:*",
+    "@roviq/testing": "workspace:*"
+  }
+}

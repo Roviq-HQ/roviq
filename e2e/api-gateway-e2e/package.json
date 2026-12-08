@@ -1,0 +1,10 @@
+{
+  "name": "api-gateway-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@roviq/common-types": "workspace:*",
+    "@roviq/graphql": "workspace:*",
+    "@roviq/i18n": "workspace:*"
+  }
+}

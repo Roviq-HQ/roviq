@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
+import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   collectImplementations,
@@ -158,6 +159,46 @@ describe('collectReach + findViolations', () => {
     expect([...reach.keys()].sort()).toEqual(
       [resolver, barrel, client, baseWorker].map((file) => relative(root, file)).sort(),
     );
+  });
+
+  describe('a workspace library', () => {
+    const node16: ts.CompilerOptions = {
+      module: ts.ModuleKind.Node16,
+      moduleResolution: ts.ModuleResolutionKind.Node16,
+    };
+
+    const linkLibrary = (): void => {
+      write(
+        'libs/repo/package.json',
+        JSON.stringify({ name: '@roviq/repo', exports: { '.': './src/index.ts' } }),
+      );
+      write('libs/repo/src/index.ts', "export { R } from './a.repo';");
+      write(
+        'libs/repo/src/a.repo.ts',
+        "export const R = () => withAdmin(db, mkAdminCtx('r'), fn);",
+      );
+      mkdirSync(join(root, 'app/node_modules/@roviq'), { recursive: true });
+      symlinkSync(join(root, 'libs/repo'), join(root, 'app/node_modules/@roviq/repo'), 'dir');
+    };
+
+    it('is followed through the node_modules link and exports of the importing package', () => {
+      linkLibrary();
+      const resolver = write('app/src/a.resolver.ts', "import { R } from '@roviq/repo';\nR;");
+
+      const reach = collectReach([resolver], node16, root);
+
+      expect(findViolations(reach, {}, root)).toEqual({
+        unlisted: [{ file: 'libs/repo/src/a.repo.ts', root: 'app/src/a.resolver.ts' }],
+        stale: [],
+      });
+    });
+
+    it('fails the check when the importing package does not list it', () => {
+      linkLibrary();
+      const resolver = write('other/src/a.resolver.ts', "import { R } from '@roviq/repo';\nR;");
+
+      expect(() => collectReach([resolver], node16, root)).toThrow(/@roviq\/repo does not resolve/);
+    });
   });
 
   it('terminates on an import cycle', () => {

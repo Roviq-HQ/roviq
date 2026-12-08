@@ -56,6 +56,10 @@
   },
   "overrides": [
     {
+      "includes": ["apps/web/**", "libs/frontend/i18n/**"],
+      "linter": { "domains": { "react": "recommended", "next": "recommended" } }
+    },
+    {
       "includes": ["**/next-env.d.ts", ".github/**", "**/generated/**", "**/__generated__/**"],
       "formatter": { "enabled": false },
       "linter": { "enabled": false },

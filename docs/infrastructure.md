@@ -62,9 +62,11 @@ Check these before debugging the code:
 (`pnpm run dev:gateway`, `pnpm run dev:notifications`, which Tilt runs):
 
 - `node --watch` with `@swc-node/register`: SWC transpiles each file as it loads, with decorator
-  metadata, using the app's `tsconfig.app.json`; `@roviq/*` resolve to library sources through the
-  `paths` in `tsconfig.base.json`. `scripts/dev-ts-resolve.ts` maps a relative `./x.js` import to
-  `./x.ts`, as tsc's Node resolution does (the `import()` of the billing module needs it).
+  metadata, using the app's `tsconfig.app.json`. Node resolves `@roviq/*` through the app's own
+  `node_modules` link and the library's `exports` to the library's source
+  (`docs/architecture.md` → "Libraries"). `scripts/dev-ts-resolve.ts` maps a relative `./x.js`
+  import to `./x.ts`, as tsc's Node resolution does (the `import()` of the billing module needs
+  it).
 - An edit to any file the process loaded, app or library, restarts it: the old process shuts down
   gracefully (below) and the new one answers about 5 s later. No `pnpm tilt trigger` is needed.
 - Nothing reads `dist/`, so `nx build`, `pnpm codegen` or `pnpm e2e:up` beside the dev servers

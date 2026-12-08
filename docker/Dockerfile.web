@@ -2,6 +2,16 @@
 #   docker buildx imagetools inspect node:24-slim
 ARG NODE_IMAGE=node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 
+# ── Workspace manifests: every workspace package's package.json, at its path, alone ──
+# The install needs the manifest of each package pnpm-workspace.yaml lists. Only /manifests
+# leaves this stage, so a source edit does not invalidate the install layers below.
+FROM ${NODE_IMAGE} AS workspace-manifests
+COPY . /context
+RUN cd /context \
+  && find apps e2e ee libs scripts tests -name package.json \
+    -not -path '*/node_modules/*' -not -path '*/dist/*' -not -path '*/.next/*' \
+    -exec install -D -m 0644 {} /manifests/{} \;
+
 # ── Base: install dependencies ───────────────────────────────
 # Use slim (Debian) for parity with Dockerfile.backend, even though @temporalio/core-bridge
 # is not used by web. corepack-managed pnpm reads version from packageManager field.
@@ -15,10 +25,9 @@ ENV PATH="$PNPM_HOME:$PATH"
 ENV COREPACK_HOME="/app/.corepack"
 RUN corepack enable
 
-COPY pnpm-lock.yaml ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --from=workspace-manifests /manifests ./
 COPY package.json ./tmp-package.json
-# pnpm-lock.yaml names patches/*.patch; the install reads them.
-COPY patches ./patches
 RUN node -e " \
   const pkg = require('./tmp-package.json'); \
   const keep = { name: pkg.name, version: pkg.version, packageManager: pkg.packageManager, \

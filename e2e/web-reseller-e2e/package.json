@@ -1,0 +1,8 @@
+{
+  "name": "web-reseller-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "devDependencies": {
+    "@roviq/ui": "workspace:*"
+  }
+}

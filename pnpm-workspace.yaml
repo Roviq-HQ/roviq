@@ -1,6 +1,10 @@
 packages:
   - "libs/**"
   - "ee/**"
+  - "apps/*"
+  - "e2e/*"
+  - "scripts"
+  - "tests"
 
 allowBuilds:
   "@apollo/protobufjs": true

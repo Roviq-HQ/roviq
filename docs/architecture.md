@@ -86,7 +86,29 @@ apps/web/src/
 
 ### Libraries
 
-Every library is imported as `@roviq/<name>`.
+Every library is imported as `@roviq/<name>`, and every project is a pnpm workspace package
+(`pnpm-workspace.yaml`: `libs/**`, `ee/**`, `apps/*`, `e2e/*`, `scripts`, `tests`). The name
+resolves the way Node resolves any package, in every tool (tsc, Vitest, Next, `tsx`,
+`drizzle-kit`, the dev servers):
+
+- The importing project lists the library in its own `package.json` as `"workspace:*"`:
+  under `dependencies` when source loads it at run time, under `devDependencies` when only spec
+  and test files do. `pnpm install` then links it into that project's `node_modules`. The root
+  `package.json` lists no library: the built apps would find that link before `dist/libs`.
+- The library's `package.json` lists its entries in `exports`, pointing at source
+  (`".": "./src/index.ts"`), one entry per sub-path some file imports
+  (`@roviq/database/schema`, `@roviq/ui/lib/utils`). There is no pattern entry, so every
+  sub-path in use is listed.
+- `scripts/sync-workspace-packages.ts` writes both from the import sites (run
+  `pnpm sync:workspace-packages`, then `pnpm install`); `pnpm check:workspace-packages` fails on
+  an import a manifest does not list. A new library needs only its `package.json` with a name.
+- `e2e/shared` is a package for its helpers' imports but no Nx project (`.nxignore`).
+- The build copies each library's manifest into `dist/libs/<name>/`, where no `.ts` file exists.
+  `pnpm build:backend` builds the two apps and runs `scripts/dist-manifests.ts`, which points
+  every `exports`, `main` and `types` entry there at the compiled file and fails on one the build
+  did not emit. The e2e stack and `docker/Dockerfile.backend` run the built apps after it, with
+  `dist/libs` served as `@roviq/*` (`NODE_PATH` in `docker/compose.e2e.yaml`,
+  `node_modules/@roviq` in the image).
 
 | Package                   | Path                           | Purpose                                                                                                   |
 | ------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
@@ -237,13 +259,17 @@ TypeScript 7 has no JavaScript compiler API under the name `typescript`, so a to
 `require('typescript')` needs the TypeScript 6 package. A project's code is therefore checked by
 TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and CI run both.
 
-- `tsconfig.base.json` has no `baseUrl` (TypeScript 7 removed it): `paths` resolve against the
-  base file's own folder. `@swc-node/register` (the from-source dev servers) resolved them against
-  the project's tsconfig instead, so it carries a one-line patch in `patches/`.
+- `tsconfig.base.json` has no `baseUrl` (TypeScript 7 removed it). Its `paths` hold only the web
+  app's `@web/*` and `@web-messages/*`; `@roviq/*` resolves through the workspace packages
+  ("Libraries" above).
 - The CommonJS projects compile with `"module": "node20"`: `drizzle-orm` ships ES modules only,
   and from `node20` on TypeScript lets a CommonJS file `require()` one, as Node 24 does at run time.
-- `tsconfig.base.json` sets `rootDir` to the workspace root: the `paths` aliases point at library
-  sources, so every project compiles the sources of the libraries it imports.
+- `tsconfig.base.json` sets `rootDir` to the workspace root: a library's `exports` point at its
+  source, so every project's `typecheck` compiles the sources of the libraries it imports. A
+  `build` reads a buildable library's declarations from `dist/libs/<name>` instead: `@nx/js:tsc`
+  maps the library's name to its build output. A sub-path import (`@roviq/database/schema` in
+  `ee/libs/database`) has no such mapping and reaches the source through `node_modules`, which
+  TypeScript type-checks but does not emit.
 - Every project has a `typecheck` target (`nx.json` → `targetDefaults`): `tsc --noEmit` on its
   `tsconfig.spec.json`, which includes the source and the spec files. The spec configs of the
   backend projects use `"moduleResolution": "bundler"`, because Vitest runs those files, not Node.
@@ -251,9 +277,10 @@ TypeScript 7 (`typecheck`) and emitted by TypeScript 6 (`build`); the gate and C
   `tsx` runs it. It imports from `web` and the libraries, so no buildable project may depend on
   it: `libs/database` holds a spec that imports a script and declares `"!scripts"` under
   `implicitDependencies`, or its build would also build `web`.
-- Every file in `patches/` is listed under `pnpm.patchedDependencies` in `package.json`, and
-  nowhere else (`tests/patches-registered.spec.ts`): with a second list in `pnpm-workspace.yaml`,
-  `pnpm patch-commit` dropped an entry it did not add.
+- A dependency patch (`pnpm patch-commit` writes it under `patches/` at the root) is listed under
+  `pnpm.patchedDependencies` in `package.json`, and nowhere else
+  (`tests/patches-registered.spec.ts`): with a second list in `pnpm-workspace.yaml`,
+  `pnpm patch-commit` dropped an entry it did not add. No dependency is patched today.
 
 ### GraphQL Schema: In-Memory
 

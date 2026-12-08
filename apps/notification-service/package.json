@@ -1,0 +1,22 @@
+{
+  "name": "notification-service",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@roviq/common-types": "workspace:*",
+    "@roviq/crypto": "workspace:*",
+    "@roviq/database": "workspace:*",
+    "@roviq/ee-database": "workspace:*",
+    "@roviq/event-bus": "workspace:*",
+    "@roviq/nats-jetstream": "workspace:*",
+    "@roviq/notifications": "workspace:*",
+    "@roviq/redis": "workspace:*",
+    "@roviq/request-context": "workspace:*",
+    "@roviq/telemetry": "workspace:*",
+    "@roviq/temporal": "workspace:*"
+  },
+  "devDependencies": {
+    "@roviq/testing": "workspace:*"
+  }
+}
