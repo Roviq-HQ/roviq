@@ -24,6 +24,8 @@ export interface SubjectResult {
   obtainedMarks: number;
   percentage: number;
   isAbsent: boolean;
+  /** Every component was exempted: nothing to count, so no grade and no part in the result. */
+  isExempted: boolean;
   grade: string | null;
   gradePoint: number | null;
   descriptor: string | null;
@@ -36,6 +38,15 @@ export interface WeightedExamPercent {
   /** This exam's weight within the term. */
   weight: number;
   isAbsent: boolean;
+  /** The student was exempted from the subject in this exam. */
+  isExempted: boolean;
+}
+
+/** The pass flags `overallResult` judges a subject by. */
+export interface SubjectOutcome {
+  isPassing: boolean;
+  isAbsent: boolean;
+  isExempted: boolean;
 }
 
 /** Round to 2 decimal places (half-up), avoiding binary-float drift. */
@@ -75,23 +86,26 @@ export class ExaminationGradingService {
   /**
    * Aggregate a subject's components into a single result (sum of obtained over
    * sum of max, excluding exempted components). If every non-exempt component is
-   * absent the subject is marked absent. Grade is resolved from the bands.
+   * absent the subject is marked absent; if every component is exempted it is marked exempted.
+   * Grade is resolved from the bands.
    */
   subjectResult(components: ComponentMark[], bands: GradeBandInput[]): SubjectResult {
     const counted = components.filter((c) => !c.isExempted);
     const maxMarks = counted.reduce((sum, c) => sum + c.maxMarks, 0);
     const allAbsent = counted.length > 0 && counted.every((c) => c.isAbsent);
+    const allExempted = components.length > 0 && counted.length === 0;
     const obtainedMarks = counted.reduce(
       (sum, c) => sum + (c.isAbsent ? 0 : (c.obtainedMarks ?? 0)),
       0,
     );
     const percentage = this.percentage(obtainedMarks, maxMarks);
-    const band = allAbsent ? null : this.gradeForPercent(bands, percentage);
+    const band = allAbsent || allExempted ? null : this.gradeForPercent(bands, percentage);
     return {
       maxMarks: round2(maxMarks),
       obtainedMarks: round2(obtainedMarks),
       percentage,
       isAbsent: allAbsent,
+      isExempted: allExempted,
       grade: band?.grade ?? null,
       gradePoint: band?.gradePoint ?? null,
       descriptor: band?.descriptor ?? null,
@@ -104,14 +118,23 @@ export class ExaminationGradingService {
    * Weighted aggregate of one subject across several exams in a term:
    * Σ(pct × weight) / Σweight. Absent exams are excluded from the weight base
    * (so a missed unit test doesn't zero the term), but if ALL are absent the
-   * result is absent.
+   * result is absent. Exempted exams are left out; if ALL are exempted the result is exempted.
    */
-  weightedTermPercentage(exams: WeightedExamPercent[]): { percentage: number; isAbsent: boolean } {
-    const present = exams.filter((e) => !e.isAbsent && e.weight > 0);
-    if (present.length === 0) return { percentage: 0, isAbsent: exams.length > 0 };
+  weightedTermPercentage(exams: WeightedExamPercent[]): {
+    percentage: number;
+    isAbsent: boolean;
+    isExempted: boolean;
+  } {
+    const judged = exams.filter((e) => !e.isExempted);
+    if (exams.length > 0 && judged.length === 0) {
+      return { percentage: 0, isAbsent: false, isExempted: true };
+    }
+    const present = judged.filter((e) => !e.isAbsent && e.weight > 0);
+    if (present.length === 0)
+      return { percentage: 0, isAbsent: judged.length > 0, isExempted: false };
     const totalWeight = present.reduce((sum, e) => sum + e.weight, 0);
     const weighted = present.reduce((sum, e) => sum + e.percentage * e.weight, 0);
-    return { percentage: round2(weighted / totalWeight), isAbsent: false };
+    return { percentage: round2(weighted / totalWeight), isAbsent: false, isExempted: false };
   }
 
   /** Mean grade point across graded subjects (CGPA). Null when none graded. */
@@ -140,15 +163,17 @@ export class ExaminationGradingService {
   }
 
   /**
-   * Overall result from per-subject pass flags: PASS when every counted subject
-   * passes; ABSENT when all are absent; COMPARTMENT when 1–2 fail; else FAIL.
+   * Overall result over the subjects with something to count (an exempted one is left out):
+   * PENDING when there are none, ABSENT when every one was missed; otherwise, as the boards rule,
+   * a missed subject is not passed: PASS when none is left unpassed, COMPARTMENT for 1–2, else FAIL.
    */
-  overallResult(subjects: Array<{ isPassing: boolean; isAbsent: boolean }>): ResultStatus {
+  overallResult(all: SubjectOutcome[]): ResultStatus {
+    const subjects = all.filter((s) => !s.isExempted);
     if (subjects.length === 0) return 'PENDING';
     if (subjects.every((s) => s.isAbsent)) return 'ABSENT';
-    const failed = subjects.filter((s) => !s.isAbsent && !s.isPassing).length;
-    if (failed === 0) return 'PASS';
-    if (failed <= 2) return 'COMPARTMENT';
+    const notPassed = subjects.filter((s) => s.isAbsent || !s.isPassing).length;
+    if (notPassed === 0) return 'PASS';
+    if (notPassed <= 2) return 'COMPARTMENT';
     return 'FAIL';
   }
 

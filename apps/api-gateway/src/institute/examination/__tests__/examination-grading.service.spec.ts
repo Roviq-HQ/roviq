@@ -91,16 +91,16 @@ describe('ExaminationGradingService', () => {
 
   it('computes a weighted term percentage, excluding absent exams from the weight base', () => {
     const agg = svc.weightedTermPercentage([
-      { percentage: 80, weight: 10, isAbsent: false }, // unit test
-      { percentage: 90, weight: 90, isAbsent: false }, // term exam
+      { percentage: 80, weight: 10, isAbsent: false, isExempted: false }, // unit test
+      { percentage: 90, weight: 90, isAbsent: false, isExempted: false }, // term exam
     ]);
     // (80*10 + 90*90) / 100 = 89
     expect(agg.percentage).toBe(89);
     expect(agg.isAbsent).toBe(false);
 
     const withAbsent = svc.weightedTermPercentage([
-      { percentage: 0, weight: 10, isAbsent: true },
-      { percentage: 90, weight: 90, isAbsent: false },
+      { percentage: 0, weight: 10, isAbsent: true, isExempted: false },
+      { percentage: 90, weight: 90, isAbsent: false, isExempted: false },
     ]);
     expect(withAbsent.percentage).toBe(90); // absent unit test excluded
   });
@@ -125,21 +125,124 @@ describe('ExaminationGradingService', () => {
   });
 
   it('derives the overall result from per-subject pass flags', () => {
-    expect(svc.overallResult([{ isPassing: true, isAbsent: false }])).toBe('PASS');
+    expect(svc.overallResult([{ isPassing: true, isAbsent: false, isExempted: false }])).toBe(
+      'PASS',
+    );
     expect(
       svc.overallResult([
-        { isPassing: true, isAbsent: false },
-        { isPassing: false, isAbsent: false },
+        { isPassing: true, isAbsent: false, isExempted: false },
+        { isPassing: false, isAbsent: false, isExempted: false },
       ]),
     ).toBe('COMPARTMENT');
     expect(
       svc.overallResult([
-        { isPassing: false, isAbsent: false },
-        { isPassing: false, isAbsent: false },
-        { isPassing: false, isAbsent: false },
+        { isPassing: false, isAbsent: false, isExempted: false },
+        { isPassing: false, isAbsent: false, isExempted: false },
+        { isPassing: false, isAbsent: false, isExempted: false },
       ]),
     ).toBe('FAIL');
-    expect(svc.overallResult([{ isPassing: false, isAbsent: true }])).toBe('ABSENT');
+    expect(svc.overallResult([{ isPassing: false, isAbsent: true, isExempted: false }])).toBe(
+      'ABSENT',
+    );
+  });
+
+  // ROV-410: as the boards do, a missed paper is a subject not passed.
+  // A subject in which every component is exempted has nothing to count (ROV-410 follow-up).
+  describe('a subject with every component exempted', () => {
+    const exempt = { maxMarks: 100, obtainedMarks: null, isAbsent: false, isExempted: true };
+    const passed = { isPassing: true, isAbsent: false, isExempted: false };
+    const missed = { isPassing: false, isAbsent: true, isExempted: false };
+    const exempted = svc.subjectResult([exempt, { ...exempt, maxMarks: 30 }], BANDS);
+
+    it('should have nothing to count: no grade, no grade point, not absent', () => {
+      expect(exempted).toEqual({
+        maxMarks: 0,
+        obtainedMarks: 0,
+        percentage: 0,
+        isAbsent: false,
+        isExempted: true,
+        grade: null,
+        gradePoint: null,
+        descriptor: null,
+        isPassing: false,
+      });
+    });
+
+    it('should grade a subject with one of two components exempted on the other', () => {
+      const result = svc.subjectResult(
+        [{ maxMarks: 70, obtainedMarks: 63, isAbsent: false, isExempted: false }, exempt],
+        BANDS,
+      );
+      expect(result).toMatchObject({
+        maxMarks: 70,
+        percentage: 90,
+        grade: 'A2',
+        isExempted: false,
+      });
+    });
+
+    it.each([
+      {
+        when: 'four passed',
+        subjects: [exempted, passed, passed, passed, passed],
+        expected: 'PASS',
+      },
+      { when: 'one missed', subjects: [exempted, passed, passed, missed], expected: 'COMPARTMENT' },
+      { when: 'every other subject missed', subjects: [exempted, missed], expected: 'ABSENT' },
+      { when: 'nothing else', subjects: [exempted, exempted], expected: 'PENDING' },
+    ] as const)(
+      'should be $expected with an exempted subject and $when',
+      ({ subjects, expected }) => {
+        expect(svc.overallResult([...subjects])).toBe(expected);
+      },
+    );
+
+    it('should leave an exempted exam out of the term weight, and be exempted when all are', () => {
+      const term = svc.weightedTermPercentage([
+        { percentage: 0, weight: 50, isAbsent: false, isExempted: true },
+        { percentage: 80, weight: 50, isAbsent: false, isExempted: false },
+      ]);
+      expect(term).toEqual({ percentage: 80, isAbsent: false, isExempted: false });
+      expect(
+        svc.weightedTermPercentage([
+          { percentage: 0, weight: 50, isAbsent: false, isExempted: true },
+        ]),
+      ).toEqual({ percentage: 0, isAbsent: false, isExempted: true });
+    });
+  });
+
+  describe('overallResult with missed subjects (ROV-410)', () => {
+    const passed = { isPassing: true, isAbsent: false, isExempted: false };
+    const failed = { isPassing: false, isAbsent: false, isExempted: false };
+    const missed = { isPassing: false, isAbsent: true, isExempted: false };
+
+    it.each([
+      {
+        when: 'passes four and misses one',
+        subjects: [passed, passed, passed, passed, missed],
+        expected: 'COMPARTMENT',
+      },
+      {
+        when: 'misses two and passes the rest',
+        subjects: [passed, passed, passed, missed, missed],
+        expected: 'COMPARTMENT',
+      },
+      {
+        when: 'misses three',
+        subjects: [passed, passed, missed, missed, missed],
+        expected: 'FAIL',
+      },
+      {
+        when: 'misses one and fails two',
+        subjects: [passed, passed, missed, failed, failed],
+        expected: 'FAIL',
+      },
+      { when: 'misses every subject', subjects: [missed, missed, missed], expected: 'ABSENT' },
+      { when: 'passes every subject', subjects: [passed, passed, passed], expected: 'PASS' },
+      { when: 'has no subjects', subjects: [], expected: 'PENDING' },
+    ] as const)('should be $expected when the student $when', ({ subjects, expected }) => {
+      expect(svc.overallResult([...subjects])).toBe(expected);
+    });
   });
 
   it('validates scholastic bands cover 0–100 without gaps or overlaps', () => {

@@ -42,6 +42,12 @@ describe('publishedResult', () => {
     expect(publishedResult(exam(failed))).toBe('FAIL');
   });
 
+  // ROV-410: a missed paper is a subject not passed, so the certificate never says "Passed".
+  it('should be COMPARTMENT, not PASS, when the student missed one paper', () => {
+    const passed = ['a', 'b', 'c'].map((id) => paper(id, { obtainedMarks: 80 }));
+    expect(publishedResult(exam([...passed, paper('d', { isAbsent: true })]))).toBe('COMPARTMENT');
+  });
+
   it('should be null when a paper has no mark', () => {
     const passed = paper('a', { obtainedMarks: 40 });
     expect(publishedResult(exam([passed, paper('b', null)]))).toBeNull();

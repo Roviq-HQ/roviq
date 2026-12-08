@@ -1,5 +1,8 @@
 import type { ResultStatus } from '@roviq/common-types';
-import { ExaminationGradingService } from '../examination/examination-grading.service';
+import {
+  ExaminationGradingService,
+  type SubjectOutcome,
+} from '../examination/examination-grading.service';
 import type { PublishedExam } from './repositories/student-academic-record';
 
 const grading = new ExaminationGradingService();
@@ -17,7 +20,7 @@ export function publishedResult(exam: PublishedExam): ResultStatus | null {
     else bySubject.set(paper.subjectId, [paper]);
   }
 
-  const results: Array<{ isPassing: boolean; isAbsent: boolean }> = [];
+  const results: SubjectOutcome[] = [];
   for (const papers of bySubject.values()) {
     const components = [];
     for (const { mark, maxMarks } of papers) {
