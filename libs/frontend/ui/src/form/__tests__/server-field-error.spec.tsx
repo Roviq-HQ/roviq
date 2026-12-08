@@ -165,34 +165,34 @@ describe.each(configs)('$name', (config) => {
   });
 });
 
-describe('setServerFieldError with both form objects', () => {
-  // `useAppForm` returns a copy of the FormApi that `onSubmit` receives as `formApi`.
-  function TwoHandles({ onForms }: { onForms: (form: Form, formApi: Form) => void }) {
-    const form = useAppForm({
-      defaultValues: { profile: { code: 'TAKEN' }, other: '' },
-      onSubmit: ({ formApi }) => onForms(form, formApi),
-    });
-    return (
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <form.AppField name="profile.code">
-          {(f) => <f.TextField label="Code" testId="code" errorTestId="code-error" />}
-        </form.AppField>
-        <form.AppField name="other">
-          {(f) => <f.TextField label="Other" testId="other" />}
-        </form.AppField>
-        <form.AppForm>
-          <form.SubmitButton testId="submit">Save</form.SubmitButton>
-        </form.AppForm>
-      </form>
-    );
-  }
+// `useAppForm` returns a copy of the FormApi that `onSubmit` receives as `formApi`.
+function TwoHandles({ onForms }: { onForms: (form: Form, formApi: Form) => void }) {
+  const form = useAppForm({
+    defaultValues: { profile: { code: 'TAKEN' }, other: '' },
+    onSubmit: ({ formApi }) => onForms(form, formApi),
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppField name="profile.code">
+        {(f) => <f.TextField label="Code" testId="code" errorTestId="code-error" />}
+      </form.AppField>
+      <form.AppField name="other">
+        {(f) => <f.TextField label="Other" testId="other" />}
+      </form.AppField>
+      <form.AppForm>
+        <form.SubmitButton testId="submit">Save</form.SubmitButton>
+      </form.AppForm>
+    </form>
+  );
+}
 
+describe('setServerFieldError with both form objects', () => {
   it('should replace a rejection set through formApi with one set through the form', async () => {
     render(
       <TwoHandles

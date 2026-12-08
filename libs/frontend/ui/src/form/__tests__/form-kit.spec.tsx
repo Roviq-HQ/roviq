@@ -300,57 +300,59 @@ describe('PhoneField', () => {
 
 // ─── FieldArray ──────────────────────────────────────────────────────────
 
-describe('FieldArray', () => {
-  function ContactsForm() {
-    const form = useAppForm({
-      defaultValues: { contacts: [] as Array<{ label: string }> },
-      onSubmit: () => {},
-    });
-    return (
-      <FieldArray form={form} name="contacts">
-        {({ rows, push, remove }) => (
-          <>
-            <button
-              type="button"
-              data-testid="add-contact"
-              onClick={() => push({ label: `row-${rows.length}` })}
-            >
-              Add
-            </button>
-            {rows.map((row, index) => (
-              <div key={index} data-testid={`row-${index}`}>
-                {row.label}
-                <button type="button" data-testid={`remove-${index}`} onClick={() => remove(index)}>
-                  Remove
-                </button>
-              </div>
-            ))}
-          </>
-        )}
-      </FieldArray>
-    );
-  }
-
-  // Checked by the type checker (`nx run ui:typecheck`): each `@ts-expect-error` must fail.
-  it('accepts only an array field of the form and types its rows', () => {
-    function Names() {
-      const form = useAppForm({ defaultValues: { contacts: [{ label: '' }], code: '' } });
-      return (
+function ContactsForm() {
+  const form = useAppForm({
+    defaultValues: { contacts: [] as Array<{ label: string }> },
+    onSubmit: () => {},
+  });
+  return (
+    <FieldArray form={form} name="contacts">
+      {({ rows, push, remove }) => (
         <>
-          <FieldArray form={form} name="contacts">
-            {({ rows }) => rows.map((row) => row.label).join()}
-          </FieldArray>
-          {/* @ts-expect-error `code` is not an array */}
-          <FieldArray form={form} name="code">
-            {() => null}
-          </FieldArray>
-          {/* @ts-expect-error the form has no `phones` */}
-          <FieldArray form={form} name="phones">
-            {() => null}
-          </FieldArray>
+          <button
+            type="button"
+            data-testid="add-contact"
+            onClick={() => push({ label: `row-${rows.length}` })}
+          >
+            Add
+          </button>
+          {rows.map((row, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id; the index is the form path
+            <div key={index} data-testid={`row-${index}`}>
+              {row.label}
+              <button type="button" data-testid={`remove-${index}`} onClick={() => remove(index)}>
+                Remove
+              </button>
+            </div>
+          ))}
         </>
-      );
-    }
+      )}
+    </FieldArray>
+  );
+}
+
+// Checked by the type checker (`nx run ui:typecheck`): each `@ts-expect-error` must fail.
+function Names() {
+  const form = useAppForm({ defaultValues: { contacts: [{ label: '' }], code: '' } });
+  return (
+    <>
+      <FieldArray form={form} name="contacts">
+        {({ rows }) => rows.map((row) => row.label).join()}
+      </FieldArray>
+      {/* @ts-expect-error `code` is not an array */}
+      <FieldArray form={form} name="code">
+        {() => null}
+      </FieldArray>
+      {/* @ts-expect-error the form has no `phones` */}
+      <FieldArray form={form} name="phones">
+        {() => null}
+      </FieldArray>
+    </>
+  );
+}
+
+describe('FieldArray', () => {
+  it('accepts only an array field of the form and types its rows', () => {
     expect(Names).toBeTypeOf('function');
   });
 
@@ -378,56 +380,56 @@ describe('FieldArray', () => {
 // the primitive with a focused kit test — Radix Select is flaky in
 // happy-dom, so we exercise the listener here against plain inputs.
 
-describe('field-level listeners.onChange (cascading reset primitive)', () => {
-  function CascadingForm({
-    onSubmit,
-  }: {
-    onSubmit: (v: { parent: string; child: string; grandchild: string }) => void;
-  }) {
-    const form = useAppForm({
-      defaultValues: { parent: '', child: '', grandchild: '' },
-      onSubmit: ({ value }) => onSubmit(value),
-    });
-    return (
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          void form.handleSubmit();
+function CascadingForm({
+  onSubmit,
+}: {
+  onSubmit: (v: { parent: string; child: string; grandchild: string }) => void;
+}) {
+  const form = useAppForm({
+    defaultValues: { parent: '', child: '', grandchild: '' },
+    onSubmit: ({ value }) => onSubmit(value),
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppField
+        name="parent"
+        listeners={{
+          onChange: () => {
+            form.setFieldValue('child', '');
+            form.setFieldValue('grandchild', '');
+          },
         }}
       >
-        <form.AppField
-          name="parent"
-          listeners={{
-            onChange: () => {
-              form.setFieldValue('child', '');
-              form.setFieldValue('grandchild', '');
-            },
-          }}
-        >
-          {(field) => <field.TextField label="Parent" testId="parent" />}
-        </form.AppField>
-        <form.AppField
-          name="child"
-          listeners={{
-            onChange: () => {
-              form.setFieldValue('grandchild', '');
-            },
-          }}
-        >
-          {(field) => <field.TextField label="Child" testId="child" />}
-        </form.AppField>
-        <form.AppField name="grandchild">
-          {(field) => <field.TextField label="Grandchild" testId="grandchild" />}
-        </form.AppField>
-        <form.AppForm>
-          <form.SubmitButton testId="submit-btn">Save</form.SubmitButton>
-        </form.AppForm>
-      </form>
-    );
-  }
+        {(field) => <field.TextField label="Parent" testId="parent" />}
+      </form.AppField>
+      <form.AppField
+        name="child"
+        listeners={{
+          onChange: () => {
+            form.setFieldValue('grandchild', '');
+          },
+        }}
+      >
+        {(field) => <field.TextField label="Child" testId="child" />}
+      </form.AppField>
+      <form.AppField name="grandchild">
+        {(field) => <field.TextField label="Grandchild" testId="grandchild" />}
+      </form.AppField>
+      <form.AppForm>
+        <form.SubmitButton testId="submit-btn">Save</form.SubmitButton>
+      </form.AppForm>
+    </form>
+  );
+}
 
+describe('field-level listeners.onChange (cascading reset primitive)', () => {
   it('parent change clears both child and grandchild', async () => {
     const onSubmit = vi.fn();
     render(<CascadingForm onSubmit={onSubmit} />);
@@ -477,36 +479,105 @@ describe('field-level listeners.onChange (cascading reset primitive)', () => {
 
 // ─── SubmitButton ────────────────────────────────────────────────────────
 
+const invalidFormSchema = z.object({
+  name: z.string().min(1, 'Enter a name.'),
+  email: z.string().email('Enter an email address.'),
+});
+
+const namedFormSchema = z.object({ name: z.string().min(1, 'Enter a name.') });
+
+function SlowForm({ onSubmit }: { onSubmit: () => Promise<void> }) {
+  const form = useAppForm({
+    defaultValues: { v: '' },
+    onSubmit,
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppForm>
+        <form.SubmitButton testId="submit-btn" submittingLabel="Saving…">
+          Save
+        </form.SubmitButton>
+      </form.AppForm>
+    </form>
+  );
+}
+
+function InvalidForm({ onSubmit }: { onSubmit: () => void }) {
+  const form = useAppForm({
+    defaultValues: { name: '', email: '' },
+    validators: {
+      onChange: zodValidator(invalidFormSchema),
+      onSubmit: zodValidator(invalidFormSchema),
+    },
+    onSubmit,
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppField name="name">
+        {(field) => <field.TextField label="Name" testId="name" />}
+      </form.AppField>
+      <form.AppField name="email">
+        {(field) => <field.TextField label="Email" testId="email" />}
+      </form.AppField>
+      <form.AppForm>
+        <form.SubmitButton testId="submit-btn">Save</form.SubmitButton>
+      </form.AppForm>
+    </form>
+  );
+}
+
+function NamedForm({ prefix }: { prefix: string }) {
+  const form = useAppForm({
+    defaultValues: { name: '' },
+    validators: {
+      onChange: zodValidator(namedFormSchema),
+      onSubmit: zodValidator(namedFormSchema),
+    },
+    onSubmit: vi.fn(),
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppField name="name">
+        {(field) => <field.TextField label="Name" testId={`${prefix}-name`} />}
+      </form.AppField>
+      <form.AppForm>
+        <form.SubmitButton testId={`${prefix}-submit`}>Save</form.SubmitButton>
+      </form.AppForm>
+    </form>
+  );
+}
+
 describe('SubmitButton', () => {
   it('disables during submission and shows the submitting label', async () => {
     let resolveSubmit: (() => void) | undefined;
-    function SlowForm() {
-      const form = useAppForm({
-        defaultValues: { v: '' },
-        onSubmit: () =>
+    render(
+      <SlowForm
+        onSubmit={() =>
           new Promise<void>((resolve) => {
             resolveSubmit = resolve;
-          }),
-      });
-      return (
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            void form.handleSubmit();
-          }}
-        >
-          <form.AppForm>
-            <form.SubmitButton testId="submit-btn" submittingLabel="Saving…">
-              Save
-            </form.SubmitButton>
-          </form.AppForm>
-        </form>
-      );
-    }
-
-    render(<SlowForm />);
+          })
+        }
+      />,
+    );
     const btn = screen.getByTestId('submit-btn');
     expect(btn).toHaveTextContent('Save');
     expect(btn).not.toBeDisabled();
@@ -522,38 +593,7 @@ describe('SubmitButton', () => {
 
   it('stays enabled while invalid; a submit shows every error, focuses the first and sends nothing', async () => {
     const onSubmit = vi.fn();
-    const schema = z.object({
-      name: z.string().min(1, 'Enter a name.'),
-      email: z.string().email('Enter an email address.'),
-    });
-    function InvalidForm() {
-      const form = useAppForm({
-        defaultValues: { name: '', email: '' },
-        validators: { onChange: zodValidator(schema), onSubmit: zodValidator(schema) },
-        onSubmit,
-      });
-      return (
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <form.AppField name="name">
-            {(field) => <field.TextField label="Name" testId="name" />}
-          </form.AppField>
-          <form.AppField name="email">
-            {(field) => <field.TextField label="Email" testId="email" />}
-          </form.AppField>
-          <form.AppForm>
-            <form.SubmitButton testId="submit-btn">Save</form.SubmitButton>
-          </form.AppForm>
-        </form>
-      );
-    }
-
-    render(<InvalidForm />);
+    render(<InvalidForm onSubmit={onSubmit} />);
     // Untouched fields show nothing yet.
     expect(screen.queryByText('Enter a name.')).not.toBeInTheDocument();
     const btn = screen.getByTestId('submit-btn');
@@ -575,31 +615,6 @@ describe('SubmitButton', () => {
   });
 
   it('focuses the invalid field of the submitted form when another mounted form shares its name', async () => {
-    const schema = z.object({ name: z.string().min(1, 'Enter a name.') });
-    function NamedForm({ prefix }: { prefix: string }) {
-      const form = useAppForm({
-        defaultValues: { name: '' },
-        validators: { onChange: zodValidator(schema), onSubmit: zodValidator(schema) },
-        onSubmit: vi.fn(),
-      });
-      return (
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <form.AppField name="name">
-            {(field) => <field.TextField label="Name" testId={`${prefix}-name`} />}
-          </form.AppField>
-          <form.AppForm>
-            <form.SubmitButton testId={`${prefix}-submit`}>Save</form.SubmitButton>
-          </form.AppForm>
-        </form>
-      );
-    }
-
     render(
       <>
         <NamedForm prefix="page" />

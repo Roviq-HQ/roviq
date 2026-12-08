@@ -73,21 +73,20 @@ const baseConfig: LayoutConfig = {
  * next assertion in synchronous test code).
  */
 type Captured = {
+  collapsed: boolean;
   mobileOpen: boolean;
   setMobileOpen: (v: boolean) => void;
 };
-function makeContextCapture() {
-  const captured: Captured = {
-    mobileOpen: false,
-    setMobileOpen: () => {},
-  };
-  const Probe: React.FC = () => {
-    const ctx = useSidebar();
-    captured.mobileOpen = ctx.mobileOpen;
-    captured.setMobileOpen = ctx.setMobileOpen;
-    return null;
-  };
-  return { captured, Probe };
+function makeContextCapture(): Captured {
+  return { collapsed: false, mobileOpen: false, setMobileOpen: () => {} };
+}
+
+function SidebarProbe({ captured }: { captured: Captured }) {
+  const ctx = useSidebar();
+  captured.collapsed = ctx.collapsed;
+  captured.mobileOpen = ctx.mobileOpen;
+  captured.setMobileOpen = ctx.setMobileOpen;
+  return null;
 }
 
 beforeEach(() => {
@@ -122,17 +121,11 @@ describe('pickActiveHref', () => {
 
 describe('SidebarProvider keyboard shortcut', () => {
   it('toggles collapsed when Cmd+B is pressed outside an editable target', () => {
-    type Captured2 = { collapsed: boolean };
-    const captured: Captured2 = { collapsed: false };
-    const Probe: React.FC = () => {
-      const ctx = useSidebar();
-      captured.collapsed = ctx.collapsed;
-      return null;
-    };
+    const captured = makeContextCapture();
 
     render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
       </SidebarProvider>,
     );
 
@@ -151,17 +144,11 @@ describe('SidebarProvider keyboard shortcut', () => {
   });
 
   it('does NOT toggle when the event target is an <input>', () => {
-    type Captured2 = { collapsed: boolean };
-    const captured: Captured2 = { collapsed: false };
-    const Probe: React.FC = () => {
-      const ctx = useSidebar();
-      captured.collapsed = ctx.collapsed;
-      return null;
-    };
+    const captured = makeContextCapture();
 
     render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
         <input data-testid="probe-input" />
       </SidebarProvider>,
     );
@@ -184,12 +171,12 @@ describe('SidebarProvider keyboard shortcut', () => {
 
 describe('SidebarProvider', () => {
   it('auto-closes the mobile drawer on route change', () => {
-    const { captured, Probe } = makeContextCapture();
+    const captured = makeContextCapture();
 
     currentPathname = '/en/dashboard';
     const { rerender } = render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
       </SidebarProvider>,
     );
 
@@ -206,7 +193,7 @@ describe('SidebarProvider', () => {
     act(() => {
       rerender(
         <SidebarProvider>
-          <Probe />
+          <SidebarProbe captured={captured} />
         </SidebarProvider>,
       );
     });
@@ -218,7 +205,7 @@ describe('SidebarProvider', () => {
 describe('MobileSidebar Search button', () => {
   it('calls config.onSearch when provided and keeps the drawer open', async () => {
     const onSearch = vi.fn();
-    const { captured, Probe } = makeContextCapture();
+    const captured = makeContextCapture();
     const config: LayoutConfig = {
       ...baseConfig,
       searchEnabled: true,
@@ -227,7 +214,7 @@ describe('MobileSidebar Search button', () => {
 
     render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
         <MobileSidebar config={config} />
       </SidebarProvider>,
     );
@@ -251,7 +238,7 @@ describe('MobileSidebar Search button', () => {
 
   it('falls back to dispatching Cmd+K + Ctrl+K on document when onSearch is undefined', async () => {
     const dispatchSpy = vi.spyOn(document, 'dispatchEvent');
-    const { captured, Probe } = makeContextCapture();
+    const captured = makeContextCapture();
     const config: LayoutConfig = {
       ...baseConfig,
       searchEnabled: true,
@@ -259,7 +246,7 @@ describe('MobileSidebar Search button', () => {
 
     render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
         <MobileSidebar config={config} />
       </SidebarProvider>,
     );
@@ -290,11 +277,11 @@ describe('MobileSidebar Search button', () => {
 describe('MobileSidebar nav active state', () => {
   it('uses the longest-prefix match for data-active', async () => {
     currentPathname = '/en/settings/consent';
-    const { captured, Probe } = makeContextCapture();
+    const captured = makeContextCapture();
 
     render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
         <MobileSidebar config={baseConfig} />
       </SidebarProvider>,
     );
@@ -326,11 +313,11 @@ describe('MobileSidebar nav active state', () => {
 
 describe('MobileSidebar nav click', () => {
   it('closes the drawer when a nav link is clicked', async () => {
-    const { captured, Probe } = makeContextCapture();
+    const captured = makeContextCapture();
 
     render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
         <MobileSidebar config={baseConfig} />
       </SidebarProvider>,
     );
@@ -470,11 +457,11 @@ const groupedConfig: LayoutConfig = {
 describe('FullNavContent collapsible groups (B2)', () => {
   it('toggles a group on heading click and persists collapsed state to localStorage', async () => {
     const user = userEvent.setup();
-    const { captured, Probe } = makeContextCapture();
+    const captured = makeContextCapture();
 
     const { unmount } = render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
         <MobileSidebar config={groupedConfig} />
       </SidebarProvider>,
     );
@@ -503,10 +490,10 @@ describe('FullNavContent collapsible groups (B2)', () => {
 
     // Re-mount to simulate reload — the collapsed state still applies.
     unmount();
-    const { captured: c2, Probe: P2 } = makeContextCapture();
+    const c2 = makeContextCapture();
     render(
       <SidebarProvider>
-        <P2 />
+        <SidebarProbe captured={c2} />
         <MobileSidebar config={groupedConfig} />
       </SidebarProvider>,
     );
@@ -767,10 +754,10 @@ describe('FullNavContent collapsible groups (B2)', () => {
     const user = userEvent.setup();
     window.localStorage.setItem('roviq:nav-group-collapsed', JSON.stringify({ Academic: true }));
 
-    const { captured, Probe } = makeContextCapture();
+    const captured = makeContextCapture();
     render(
       <SidebarProvider>
-        <Probe />
+        <SidebarProbe captured={captured} />
         <MobileSidebar config={groupedConfig} />
       </SidebarProvider>,
     );

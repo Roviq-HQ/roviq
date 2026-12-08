@@ -49,7 +49,9 @@ function InstituteSwitcherInline({ config }: { config: InstituteSwitcherConfig }
           >
             <div className="flex w-full items-center gap-2">
               {m.instituteLogoUrl ? (
-                // Not next/image: the logo is already a small stored size on the storage host.
+                // Not next/image: the logo is already a small stored size on the storage host,
+                // and the web app names no remote host for the image optimiser.
+                // biome-ignore lint/performance/noImgElement: see above
                 <img
                   src={m.instituteLogoUrl}
                   alt={m.instituteName}

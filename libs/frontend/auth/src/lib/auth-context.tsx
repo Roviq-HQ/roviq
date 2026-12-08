@@ -645,6 +645,7 @@ export function AuthProvider({
   const localeRequest = React.useRef(0);
   const localeUserId = state.user?.id;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: localeReload is the retry trigger; bumping it refetches
   React.useEffect(() => {
     const request = ++localeRequest.current;
     const accessToken = getAccessToken();
@@ -719,7 +720,7 @@ export function AuthProvider({
     setSessionRestores((n) => n + 1);
     // The same user signs back in, so the effect keyed on the user id would keep a failed load.
     reloadPreferredLocale();
-  }, [reloadPreferredLocale]);
+  }, []);
 
   const handleSwitchAccount = React.useCallback(async () => {
     setSessionExpired(false);
