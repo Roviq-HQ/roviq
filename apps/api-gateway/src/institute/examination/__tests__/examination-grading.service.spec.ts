@@ -142,6 +142,41 @@ describe('ExaminationGradingService', () => {
     expect(svc.overallResult([{ isPassing: false, isAbsent: true }])).toBe('ABSENT');
   });
 
+  // ROV-410: as the boards do, a missed paper is a subject not passed.
+  describe('overallResult with missed subjects (ROV-410)', () => {
+    const passed = { isPassing: true, isAbsent: false };
+    const failed = { isPassing: false, isAbsent: false };
+    const missed = { isPassing: false, isAbsent: true };
+
+    it.each([
+      {
+        when: 'passes four and misses one',
+        subjects: [passed, passed, passed, passed, missed],
+        expected: 'COMPARTMENT',
+      },
+      {
+        when: 'misses two and passes the rest',
+        subjects: [passed, passed, passed, missed, missed],
+        expected: 'COMPARTMENT',
+      },
+      {
+        when: 'misses three',
+        subjects: [passed, passed, missed, missed, missed],
+        expected: 'FAIL',
+      },
+      {
+        when: 'misses one and fails two',
+        subjects: [passed, passed, missed, failed, failed],
+        expected: 'FAIL',
+      },
+      { when: 'misses every subject', subjects: [missed, missed, missed], expected: 'ABSENT' },
+      { when: 'passes every subject', subjects: [passed, passed, passed], expected: 'PASS' },
+      { when: 'has no subjects', subjects: [], expected: 'PENDING' },
+    ] as const)('should be $expected when the student $when', ({ subjects, expected }) => {
+      expect(svc.overallResult([...subjects])).toBe(expected);
+    });
+  });
+
   it('validates scholastic bands cover 0–100 without gaps or overlaps', () => {
     expect(() => svc.assertValidScholasticBands(BANDS)).not.toThrow();
     expect(() =>

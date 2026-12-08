@@ -140,15 +140,15 @@ export class ExaminationGradingService {
   }
 
   /**
-   * Overall result from per-subject pass flags: PASS when every counted subject
-   * passes; ABSENT when all are absent; COMPARTMENT when 1–2 fail; else FAIL.
+   * Overall result: ABSENT when every subject was missed; otherwise, as the boards rule, a missed
+   * subject is not passed: PASS when none is left unpassed, COMPARTMENT for 1–2, else FAIL.
    */
   overallResult(subjects: Array<{ isPassing: boolean; isAbsent: boolean }>): ResultStatus {
     if (subjects.length === 0) return 'PENDING';
     if (subjects.every((s) => s.isAbsent)) return 'ABSENT';
-    const failed = subjects.filter((s) => !s.isAbsent && !s.isPassing).length;
-    if (failed === 0) return 'PASS';
-    if (failed <= 2) return 'COMPARTMENT';
+    const notPassed = subjects.filter((s) => s.isAbsent || !s.isPassing).length;
+    if (notPassed === 0) return 'PASS';
+    if (notPassed <= 2) return 'COMPARTMENT';
     return 'FAIL';
   }
 
