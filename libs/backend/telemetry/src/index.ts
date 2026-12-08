@@ -13,10 +13,9 @@ export {
   LOG_FIELDS,
   listedLogSerializers,
   serializeError,
-  stackWithoutQueryValues,
-  withoutQueryValues,
 } from './log-fields.ts';
 export { createLogger, rootLogger } from './logger.ts';
+export { stackWithoutQueryValues, withoutQueryValues } from './query-values.ts';
 export {
   DROPPED_ATTRIBUTES_KEY,
   ListedAttributesSpanExporter,

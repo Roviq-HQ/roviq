@@ -6,9 +6,8 @@ import {
   keepListedLogFields,
   LOG_FIELDS,
   serializeError,
-  stackWithoutQueryValues,
-  withoutQueryValues,
 } from '../log-fields.ts';
+import { stackWithoutQueryValues, withoutQueryValues } from '../query-values.ts';
 
 const PHONE = '9876500011';
 const NAME = 'Aarav Marker';
