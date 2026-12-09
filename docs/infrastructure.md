@@ -139,12 +139,12 @@ cd ../roviq-1
 pnpm tilt up                                       # its own Tilt on port 10370
 ```
 
-| Command                                    | What it does                                                                                                                                                                                                            |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm instance:new <slot> <branch> [path]` | Creates the worktree (new branches start from the current HEAD), copies this checkout's `.env` re-targeted at the slot, sets `TILT_PORT` for Claude Code sessions in `.claude/settings.local.json`, runs `pnpm install` |
-| `pnpm instance:env <slot>`                 | Re-targets the current checkout's `.env` at a slot. Safe to re-run; slot 0 restores the defaults                                                                                                                        |
-| `pnpm instance:ports [slot]`               | Prints every port of the slot and whether it is in use                                                                                                                                                                  |
-| `pnpm tilt <args>`                         | Runs `tilt` against this checkout's Tilt port                                                                                                                                                                           |
+| Command                                    | What it does                                                                                                                                                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm instance:new <slot> <branch> [path]` | Creates the worktree (new branches start from the current HEAD), copies this checkout's `.env` re-targeted at the slot, sets `TILT_PORT` for Claude Code sessions in `.claude/settings.local.json`, fetches the mobile app when the user has access to it, runs `pnpm install` |
+| `pnpm instance:env <slot>`                 | Re-targets the current checkout's `.env` at a slot. Safe to re-run; slot 0 restores the defaults                                                                                                                                                                               |
+| `pnpm instance:ports [slot]`               | Prints every port of the slot and whether it is in use                                                                                                                                                                                                                         |
+| `pnpm tilt <args>`                         | Runs `tilt` against this checkout's Tilt port                                                                                                                                                                                                                                  |
 
 How it works:
 
@@ -178,6 +178,27 @@ Things to know:
   blocks `pnpm instance:new` for that slot. Use another slot and tell the user.
 - Remove an instance with `pnpm tilt down`, `docker compose -p roviq-<slot> down -v`, then
   `git worktree remove ../roviq-<slot>`.
+
+## Mobile app
+
+The Android app is an enterprise feature. Its source is a private repository mounted as the git
+submodule `mobile/`. A clone without access to that repository has an empty folder, and every
+command in this repository works the same either way.
+
+- **Fetching it**: `git submodule update --init mobile`. `pnpm instance:new` does this for a new
+  slot and carries on when the fetch is refused.
+- **Separate from this workspace**: the app has its own `package.json`, lockfile and
+  `node_modules` inside `mobile/`. It is not in `pnpm-workspace.yaml`, and `.nxignore` and
+  `biome.json` leave the folder out. Its commands, checks and rules are in its own README.
+- **What it reads from this checkout**: the committed GraphQL schema
+  (`libs/frontend/graphql/src/generated/schema.graphql`), `libs/shared/domain`,
+  `libs/shared/common-types` and the message catalogues in `apps/web/messages/`. A change to one
+  of these can break the app: its own CI checks them against `main`.
+- **Running it**: `pnpm tilt trigger mobile` starts the app's Metro server on `MOBILE_METRO_PORT`
+  (slot 0: 8081). The resource exists only when the folder is populated.
+- **The pointer**: `.gitmodules` sets `ignore = all`, so commits made inside `mobile/` do not show
+  in `git status` here. The pointer moves only when a store build of the app is cut, in its own
+  `chore(mobile)` commit, never inside a feature pull request.
 
 ## Observability
 

@@ -1,3 +1,6 @@
 # e2e/shared is a pnpm workspace package so its helpers resolve @roviq/* like every project
 # does, but it is not an Nx project: the e2e projects that use it own those files.
 e2e/shared/package.json
+
+# The mobile app is a submodule with its own install and checks; it is not an Nx project.
+mobile/

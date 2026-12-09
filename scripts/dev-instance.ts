@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import {
   assertSlot,
   composeProjectsForSlot,
+  fetchMobileApp,
   type InstancePorts,
   MAX_SLOT,
   PORT_VARS,
@@ -131,6 +132,18 @@ async function commandNew(args: string[]): Promise<void> {
     spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], { cwd: source })
       .status === 0;
   run('git', ['worktree', 'add', checkout, ...(branchExists ? [branch] : ['-b', branch])], source);
+
+  // No prompt: a user without access must fall through to the skip, not wait at a password prompt.
+  const mobile = fetchMobileApp(
+    checkout,
+    (gitArgs, cwd) =>
+      spawnSync('git', gitArgs, {
+        cwd,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+        stdio: 'ignore',
+      }).status ?? 1,
+  );
+  if (mobile === 'skipped') log('Mobile app not fetched (no access to its repository): skipped.');
 
   const sourceEnv = existsSync(join(source, '.env'))
     ? join(source, '.env')
