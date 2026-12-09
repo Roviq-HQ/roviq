@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import type { AuthSecurityEvent } from '@roviq/notifications';
@@ -24,6 +25,19 @@ export const SIGN_IN_CODE_MAX_ACCOUNTS = 10;
 export const SIGN_IN_ACCOUNT_SELECTION_TTL_SECONDS = 5 * 60;
 const DAY_SECONDS = 24 * 60 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Injection token of the fixed code of development and test stacks; null everywhere else. */
+export const SIGN_IN_TEST_CODE = 'SIGN_IN_TEST_CODE';
+
+/**
+ * The environment check already refuses the variable outside development and test; checked here
+ * too, because a fixed code is a master key.
+ */
+export function signInTestCodeFrom(config: ConfigService): string | null {
+  const nodeEnv = config.get<string>('NODE_ENV');
+  if (nodeEnv !== 'development' && nodeEnv !== 'test') return null;
+  return config.get<string>('SIGN_IN_TEST_CODE') ?? null;
+}
 
 const hashCode = (code: string) => createHash('sha256').update(code).digest();
 
@@ -55,6 +69,8 @@ export class SignInCodeService {
     private readonly authService: AuthService,
     private readonly authEvents: AuthEventService,
     private readonly eventBus: EventBusService,
+    /** Set on development and test stacks only: the code of every request. */
+    @Inject(SIGN_IN_TEST_CODE) private readonly testCode: string | null,
   ) {}
 
   /** Sends a code when the number opens an account, and answers the same when it does not. */
@@ -78,7 +94,8 @@ export class SignInCodeService {
     }
     const sentToday = await this.redis.incr(`${numberKey}:day`);
     if (sentToday === 1) await this.redis.expire(`${numberKey}:day`, DAY_SECONDS);
-    if (sentToday > SIGN_IN_CODE_MAX_PER_DAY) {
+    // A stack with the fixed test code is signed in to all day by tests and agents.
+    if (sentToday > SIGN_IN_CODE_MAX_PER_DAY && this.testCode === null) {
       throw new BusinessException(
         ErrorCode.SIGN_IN_CODE_LIMIT_REACHED,
         'No more codes can be sent to this number today',
@@ -86,7 +103,7 @@ export class SignInCodeService {
     }
 
     const found = (await this.accounts.findAccountsByPhone(phone, SIGN_IN_CODE_MAX_ACCOUNTS)) ?? [];
-    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const code = this.testCode ?? randomInt(0, 1_000_000).toString().padStart(6, '0');
     const requestId = randomUUID();
     const pending: PendingCode = {
       codeHash: hashCode(code).toString('hex'),

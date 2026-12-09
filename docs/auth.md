@@ -99,6 +99,8 @@ The mobile app's first way in. Three mutations, none of which takes a token (`Si
 | The first sign-in with a code ends the account's temporary password: the hash is replaced with one nobody knows, `must_change_password` is cleared, the token version rises and every session ends. The person is not asked for a password they never chose, and whoever created the account can no longer sign in with the one they were shown                                                                                                                      | `AuthService.retireTemporaryPassword`, `UserRepository.retireTemporaryPassword` |
 | The access token a code issued carries `codeSignIn`; a refreshed token does not. With it, `setPassword(newPassword)` sets a password without the current one and ends every session, like `changePassword`. Any other session answers `SIGN_IN_CODE_REQUIRED`. This is how a person who only ever used codes, or who forgot the password, gets one                                                                                                                   | `AuthService.setPassword`                                                       |
 
+**Development and test stacks.** `SIGN_IN_TEST_CODE` (six digits) makes the code of every request that value and lifts the daily limit, so a test or an agent can sign in with a seeded number (`docs/testing.md` → "Signing in with a code"). It is a master key: the gateway refuses to start with it unless `NODE_ENV` is `development` or `test`, and `signInTestCodeFrom` ignores it otherwise. The production and staging images run with `NODE_ENV=production`.
+
 The platform and reseller portals have no code sign-in. The auth events of this path carry `auth_method = whatsapp_code`.
 
 ### Institute Switching

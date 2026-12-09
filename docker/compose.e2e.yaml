@@ -265,6 +265,8 @@ services:
       API_GATEWAY_PORT: "3004"
       ALLOWED_ORIGINS: "http://localhost:${E2E_API_PORT:-3004},http://localhost:${E2E_WEB_PORT:-4201},http://admin.localhost:${E2E_WEB_PORT:-4201},http://reseller.localhost:${E2E_WEB_PORT:-4201}"
       NODE_ENV: test
+      # SEED_SIGN_IN_CODE of the seed fixtures: every sign-in code request gets this code.
+      SIGN_IN_TEST_CODE: "482913"
       # Every test signs in from the one address of the test runner.
       RATE_LIMIT_MULTIPLIER: "1000"
       # Enable EE modules — the frontend references EE billing operations and the

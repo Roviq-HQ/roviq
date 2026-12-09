@@ -27,6 +27,18 @@ export const SEED_SLUGS = {
   RESELLER_2: 'sunrise-education-partners',
 } as const;
 
+/**
+ * Numbers a sign-in code opens. TEACHER is on the teacher only; FAMILY is on the guardian and
+ * the student, so it shows the "who is signing in" step.
+ */
+export const SEED_PHONES = {
+  TEACHER: { countryCode: '+91', number: '9876500002' },
+  FAMILY: { countryCode: '+91', number: '9876500003' },
+} as const;
+
+/** The value of SIGN_IN_TEST_CODE on the development and e2e stacks. */
+export const SEED_SIGN_IN_CODE = '482913';
+
 /** Primary phone of the seeded institute admin: where impersonation approval codes go. */
 export const SEED_ADMIN_PHONE = { countryCode: '+91', number: '9876500001' } as const;
 

@@ -23,7 +23,7 @@ import {
   users,
 } from '../../index.ts';
 import type { DrizzleDB } from '../../providers.ts';
-import { SEED_ADMIN_PHONE, SEED_ADMISSIONS, SEED_CREDENTIALS } from '../fixtures.ts';
+import { SEED_ADMIN_PHONE, SEED_ADMISSIONS, SEED_CREDENTIALS, SEED_PHONES } from '../fixtures.ts';
 import { SEED_IDS } from '../ids.ts';
 import { seedTenantUserProfile } from '../tenant-user-profile.ts';
 
@@ -189,6 +189,25 @@ export async function seedUsersAndMemberships(
       isPrimary: true,
     })
     .onConflictDoNothing();
+
+  // Numbers a sign-in code opens: one person's own, and one a guardian shares with a child.
+  for (const [user, phone] of [
+    [teacher, SEED_PHONES.TEACHER],
+    [guardianUser, SEED_PHONES.FAMILY],
+    [student, SEED_PHONES.FAMILY],
+  ] as const) {
+    await tx
+      .insert(phoneNumbers)
+      .values({
+        createdBy: SYSTEM_USER_ID,
+        updatedBy: SYSTEM_USER_ID,
+        userId: user.id,
+        countryCode: phone.countryCode,
+        number: phone.number,
+        isPrimary: true,
+      })
+      .onConflictDoNothing();
+  }
 
   // ── User profiles (needed by myProfile resolver + profile page) ──
   // `tenants` lists the institutes that keep their own copy of the person's profile.

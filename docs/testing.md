@@ -50,6 +50,18 @@ pnpm e2e:nuke                     # also wipe volumes and .e2e/
 nx run api-gateway:test --watch
 ```
 
+## Signing in with a code
+
+The development stack (`.env`, from `.env.example`) and the e2e stack (`docker/compose.e2e.yaml`) set `SIGN_IN_TEST_CODE`, so every sign-in code request gets the code `SEED_SIGN_IN_CODE`. No message has to be read. The demo seed gives three accounts a number (`SEED_PHONES` and `SEED_ADMIN_PHONE` in `libs/database/src/seed/fixtures.ts`, re-exported by `e2e/shared/seed-fixtures.ts`):
+
+| Number                | Opens                        | Shows                        |
+| --------------------- | ---------------------------- | ---------------------------- |
+| `SEED_PHONES.TEACHER` | the teacher                  | straight into the institute  |
+| `SEED_PHONES.FAMILY`  | the guardian and the student | the "who is signing in" step |
+| `SEED_ADMIN_PHONE`    | the institute admin          | the institute picker         |
+
+Call `requestSignInCode(mobileNumber)`, then `verifySignInCode(requestId, code)` with the seed code; a second request for one number waits 30 seconds. Example: `e2e/api-gateway-e2e/src/sign-in-code.api-e2e.spec.ts`. Outside development and test the variable is refused (`docs/auth.md` → "Institute Portal: a code on WhatsApp").
+
 ## JetStream transport integration tests
 
 Run `NATS_TEST_URL=nats://localhost:<test-port> pnpm nx run nats-jetstream:test:nats` against an isolated NATS server with JetStream enabled. The target always executes against the broker (no Nx result caching), needs no database, and runs the transport and stream-configuration suites. The same files are included in `pnpm test:int` in CI.

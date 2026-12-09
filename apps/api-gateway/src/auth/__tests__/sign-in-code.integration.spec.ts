@@ -28,7 +28,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { foreignIdRequests } from '../../__tests__/foreign-id-requests.ts';
 import { AppModule } from '../../app/app.module.ts';
 import { REDIS_KEYS } from '../redis-keys.ts';
-import { SIGN_IN_CODE_MAX_ATTEMPTS, SIGN_IN_CODE_MAX_PER_DAY } from '../sign-in-code.service.ts';
+import {
+  SIGN_IN_CODE_MAX_ATTEMPTS,
+  SIGN_IN_CODE_MAX_PER_DAY,
+  SIGN_IN_TEST_CODE,
+} from '../sign-in-code.service.ts';
 
 const REQUEST =
   'mutation ($n: String!) { requestSignInCode(mobileNumber: $n) { requestId resendAfterSeconds expiresInSeconds } }';
@@ -143,6 +147,8 @@ describe('Sign-in with a WhatsApp code (integration)', () => {
       overrides: [
         { provide: 'JETSTREAM_CLIENT', useValue: nats },
         { provide: REDIS_CLIENT, useValue: redis },
+        // A developer's .env may hold the fixed test code; these tests are about real codes.
+        { provide: SIGN_IN_TEST_CODE, useValue: null },
       ],
     });
     anita = await createTestInstitute(result.db);
