@@ -11,6 +11,7 @@ import {
   Skeleton,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { useFeatures } from '@web/components/features/features-provider';
 import { parseISO } from 'date-fns';
 import { AlertTriangle, Calendar, CreditCard, Shield } from 'lucide-react';
 import Link from 'next/link';
@@ -193,7 +194,36 @@ function SubscriptionCard({ subscription }: { subscription: MySubscription }) {
           />
         </CardContent>
       </Card>
+
+      <PaidFeaturesCard />
     </div>
+  );
+}
+
+/** The paid features the institute has now, as the feature gate sees them. */
+function PaidFeaturesCard() {
+  const t = useTranslations('features');
+  const { features } = useFeatures();
+  if (!features) return null;
+  return (
+    <Card data-testid={ids.paidFeatures}>
+      <CardHeader>
+        <CardTitle className="text-base">{t('plan.title')}</CardTitle>
+      </CardHeader>
+      <CardContent className="text-sm">
+        {features.length === 0 ? (
+          <p className="text-muted-foreground">{t('plan.none')}</p>
+        ) : (
+          <ul className="list-disc space-y-1 ps-5">
+            {features.map((key) => (
+              <li key={key} data-testid={ids.paidFeature(key)}>
+                {t(`catalogue.${key}.name`)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

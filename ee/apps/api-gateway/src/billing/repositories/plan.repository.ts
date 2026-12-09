@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import {
@@ -13,7 +14,17 @@ import {
 import { PlanStatus } from '@roviq/ee-billing-types';
 import { plans, plansLive, subscriptions } from '@roviq/ee-database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, count, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  type SQL,
+} from 'drizzle-orm';
 import { olderThanRow } from './older-than-row.ts';
 import { PLAN_COLUMNS, usedPlan } from './plan-usage.ts';
 
@@ -40,7 +51,15 @@ export type PlanStatusChange =
   | { kind: 'not_found' }
   | { kind: 'already_there' };
 
-export type PlanUpdate = { kind: 'ok'; plan: PlanRow } | { kind: 'not_found' } | { kind: 'stale' };
+export type PlanUpdate =
+  | {
+      kind: 'ok';
+      plan: PlanRow;
+      /** Institutes whose subscription is on the plan, when the update changed its entitlements. */
+      entitlementsChangedFor: string[];
+    }
+  | { kind: 'not_found' }
+  | { kind: 'stale' };
 
 export type PlanDeletion = 'ok' | 'not_found' | 'has_history';
 
@@ -116,7 +135,8 @@ export class PlanRepository {
     expectedVersion: number,
   ): Promise<PlanUpdate> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:plan'), async (tx) => {
-      if (!(await lockPlan(tx, id))) return { kind: 'not_found' };
+      const before = await lockPlan(tx, id);
+      if (!before) return { kind: 'not_found' };
       const [plan] = await tx
         .update(plans)
         .set({
@@ -127,7 +147,21 @@ export class PlanRepository {
         })
         .where(and(eq(plans.id, id), eq(plans.version, expectedVersion)))
         .returning(PLAN_COLUMNS);
-      return plan ? { kind: 'ok', plan } : { kind: 'stale' };
+      if (!plan) return { kind: 'stale' };
+      if (isDeepStrictEqual(before.entitlements, plan.entitlements)) {
+        return { kind: 'ok', plan, entitlementsChangedFor: [] };
+      }
+      // The statuses `SubscriptionReaderImpl` reads entitlements for.
+      const subscribers = await tx
+        .selectDistinct({ tenantId: subscriptions.tenantId })
+        .from(subscriptions)
+        .where(
+          and(
+            eq(subscriptions.planId, id),
+            notInArray(subscriptions.status, ['CANCELLED', 'EXPIRED']),
+          ),
+        );
+      return { kind: 'ok', plan, entitlementsChangedFor: subscribers.map((s) => s.tenantId) };
     });
   }
 
@@ -176,7 +210,7 @@ export class PlanRepository {
 
 async function lockPlan(tx: DrizzleDB, id: string) {
   const [plan] = await tx
-    .select({ status: plans.status })
+    .select({ status: plans.status, entitlements: plans.entitlements })
     .from(plans) // allow-base-read: a row lock needs the table, not the view
     .where(and(eq(plans.id, id), isNull(plans.deletedAt)))
     .for('update');

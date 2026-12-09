@@ -1,5 +1,6 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: '${user.id}' strings are CASL condition placeholders, not JS templates
 import type { ForcedSubject, MongoAbility, RawRuleOf } from '@casl/ability';
+import type { FeatureOverride } from './features.ts';
 
 // CASL Actions
 export const AppAction = {
@@ -484,8 +485,15 @@ export const DEFAULT_ENTITLEMENTS: FeatureLimits = {
 };
 
 /** OSS interface for reading subscription entitlements. EE provides the implementation. */
+export interface SubscriptionEntitlements {
+  plan: { entitlements: FeatureLimits };
+  /** Feature keys of the institute's active add-ons. */
+  addonFeatures: readonly string[];
+  featureOverrides: readonly FeatureOverride[];
+}
+
 export interface SubscriptionReader {
-  findActiveByTenant(tenantId: string): Promise<{ plan: { entitlements: FeatureLimits } } | null>;
+  findActiveByTenant(tenantId: string): Promise<SubscriptionEntitlements | null>;
 }
 export const SUBSCRIPTION_READER = Symbol('SUBSCRIPTION_READER');
 

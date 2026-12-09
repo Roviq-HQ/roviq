@@ -10,6 +10,7 @@ import {
   DisplaySettingsProvider,
   useDisplaySettings,
 } from '@web/components/display-settings/display-settings-context';
+import { FeaturesProvider, useFeatures } from '@web/components/features/features-provider';
 import { ImpersonationBannerView } from '@web/components/impersonation/impersonation-banner';
 import { useImpersonationSession } from '@web/components/impersonation/use-impersonation-session';
 import { LiveConnectionIndicator } from '@web/components/live-updates/live-connection-indicator';
@@ -65,6 +66,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { logout, user, memberships, switchInstitute } = useAuth();
   const ti = useI18nField();
   const roleName = useRoleName();
+  const { features } = useFeatures();
 
   const { unregisterPushToken } = usePushNotifications();
   const changeLocale = useLocaleChange();
@@ -326,6 +328,7 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
         ability: { action: 'create', subject: 'Staff' },
       },
     ],
+    features: features ?? undefined,
     navGroups: [
       {
         title: t('overview'),
@@ -376,9 +379,9 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
             ability: { action: 'read', subject: 'Timetable' },
           },
           navItem(NAV_REGISTRY.examinations),
-          navItem(NAV_REGISTRY.reportCards),
+          { ...navItem(NAV_REGISTRY.reportCards), feature: 'examination.report_cards' },
           navItem(NAV_REGISTRY.gradingSchemes),
-          navItem(NAV_REGISTRY.myReportCards),
+          { ...navItem(NAV_REGISTRY.myReportCards), feature: 'examination.report_cards' },
           navItem(NAV_REGISTRY.attendance),
           {
             title: t('attendanceHistory'),
@@ -481,7 +484,9 @@ export default function InstituteDashboard({ children }: { children: React.React
     <ProtectedRoute>
       <CurrentInstituteLocalesProvider>
         <DisplaySettingsProvider>
-          <DashboardLayout>{children}</DashboardLayout>
+          <FeaturesProvider>
+            <DashboardLayout>{children}</DashboardLayout>
+          </FeaturesProvider>
         </DisplaySettingsProvider>
       </CurrentInstituteLocalesProvider>
     </ProtectedRoute>

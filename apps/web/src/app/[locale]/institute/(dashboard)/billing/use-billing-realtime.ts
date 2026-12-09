@@ -71,7 +71,8 @@ export function useInstituteBillingRealtime() {
 
   useSubscription(MySubscriptionStatusChangedDocument, {
     skip: !ability.can('read', 'Subscription'),
-    onData: () => refetch('MySubscription'),
+    // A new plan can add or remove paid features.
+    onData: () => refetch('MySubscription', 'MyFeatures'),
   });
   useSubscription(MyInvoiceGeneratedDocument, {
     skip: !ability.can('read', 'Invoice'),

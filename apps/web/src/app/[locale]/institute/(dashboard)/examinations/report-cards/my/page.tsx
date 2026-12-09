@@ -13,6 +13,8 @@ import {
   Skeleton,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { FeatureGate } from '@web/components/features/feature-gate';
+import { FeatureLocked } from '@web/components/features/feature-locked';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { Download, FileText, FileWarning } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -28,6 +30,17 @@ import {
 const { instituteExaminations: ex } = testIds;
 
 export default function MyReportCardsPage() {
+  return (
+    <FeatureGate
+      feature="examination.report_cards"
+      fallback={<FeatureLocked feature="examination.report_cards" />}
+    >
+      <MyReportCardsContent />
+    </FeatureGate>
+  );
+}
+
+function MyReportCardsContent() {
   const t = useTranslations('examinations');
   const errorCopy = useErrorCopy('examinations.errors');
   const [fetchPdf] = useReportCardPdf();

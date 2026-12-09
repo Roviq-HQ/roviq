@@ -1,5 +1,5 @@
-import type { AppAbility, AppAction, AppSubject } from '@roviq/common-types';
-import type { NavAbility } from './types';
+import type { AppAbility, AppAction, AppSubject, FeatureKey } from '@roviq/common-types';
+import type { NavAbility, NavItem } from './types';
 
 /**
  * How far the viewer's rules for a pair reach: `all` with a rule without conditions (staff),
@@ -20,4 +20,12 @@ export function isNavVisible(ability: AppAbility, nav: NavAbility | undefined): 
   if (!nav) return true;
   if (!ability.can(nav.action, nav.subject)) return false;
   return !nav.reach || abilityReach(ability, nav.action, nav.subject) === nav.reach;
+}
+
+/** Whether a nav item belongs to a paid feature the institute lacks; unknown features lock nothing. */
+export function isNavLocked(
+  item: Pick<NavItem, 'feature'>,
+  features: readonly FeatureKey[] | undefined,
+): boolean {
+  return item.feature !== undefined && features !== undefined && !features.includes(item.feature);
 }

@@ -33,4 +33,13 @@ describe('EntitlementCacheConsumer', () => {
 
     await vi.waitFor(() => expect(del).toHaveBeenCalledWith(`entitlements:${TENANT_ID}`));
   });
+
+  it("should drop a subscribed institute's cached entitlements when its plan's entitlements change", async () => {
+    eventBus.emit(EVENT_PATTERNS.BILLING.plan.entitlements_changed, {
+      planId: '00000000-0000-7000-a000-000000000003',
+      tenantId: TENANT_ID,
+    });
+
+    await vi.waitFor(() => expect(del).toHaveBeenCalledWith(`entitlements:${TENANT_ID}`));
+  });
 });

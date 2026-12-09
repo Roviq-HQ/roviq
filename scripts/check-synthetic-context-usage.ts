@@ -59,6 +59,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   // ROV-369: subscriptions, invoices and institute rows for the lapse and payment rules
   'apps/api-gateway/src/__tests__/billing-suspension.integration.spec.ts',
   'apps/api-gateway/src/__tests__/casl-enforcement.integration.spec.ts',
+  // A plan with paid feature keys and the institute's subscription to it, for gated operations.
+  'apps/api-gateway/src/__tests__/feature-plan.fixture.ts',
   'apps/api-gateway/src/__tests__/integration-app.integration.spec.ts',
   'apps/api-gateway/src/__tests__/log-fields.integration.spec.ts',
   'apps/api-gateway/src/__tests__/people-restore.integration.spec.ts',

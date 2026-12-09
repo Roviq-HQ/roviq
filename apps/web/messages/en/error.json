@@ -117,5 +117,6 @@
   "CANNOT_CHANGE_OWN_ROLE": "You cannot change your own role. Ask another admin to do it.",
   "MEMBER_ALREADY_HAS_ROLE": "This person has an older record in this institute with the same role, so it cannot be given again here. Contact support.",
   "ROLL_NUMBER_TAKEN": "Another student of this section already has this roll number in this year. Give a different number.",
-  "ACADEMIC_YEAR_CLOSED": "This academic year is completing or archived, so its classes and roll numbers can no longer change."
+  "ACADEMIC_YEAR_CLOSED": "This academic year is completing or archived, so its classes and roll numbers can no longer change.",
+  "FEATURE_NOT_AVAILABLE": "Your institute's plan does not include this feature. Open Billing to see the plan, or ask your institute admin."
 }

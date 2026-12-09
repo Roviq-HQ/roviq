@@ -17,4 +17,9 @@ export const planFormHelpSources = {
     'apps/api-gateway/src/files/file.service.ts#FileService.assertWithinQuota',
     'libs/backend/entitlements/src/entitlement.service.ts#EntitlementService.checkLimit',
   ],
+  features: [
+    FORM,
+    'libs/backend/entitlements/src/feature.guard.ts#FeatureGuard.canActivate',
+    'ee/apps/api-gateway/src/billing/entitlement-cache.consumer.ts#EntitlementCacheConsumer',
+  ],
 } satisfies HelpSources<typeof planFormHelp>;

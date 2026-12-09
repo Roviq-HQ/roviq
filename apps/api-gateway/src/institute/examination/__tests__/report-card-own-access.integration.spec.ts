@@ -27,6 +27,7 @@ import {
 } from '@roviq/testing/integration';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { subscribeToPlanWith } from '../../../__tests__/feature-plan.fixture.ts';
 import { AppModule } from '../../../app/app.module.ts';
 import { type ExamFixture, setUpExamFixture } from './examination-foreign-id.fixture.ts';
 
@@ -91,6 +92,7 @@ describe('report cards: a student and a parent read only their own (ROV-217)', (
   beforeAll(async () => {
     result = await createIntegrationApp({ modules: [AppModule] });
     inst = await createTestInstitute(result.db);
+    await subscribeToPlanWith(result.db, inst.tenantId, ['examination.report_cards']);
     fx = await setUpExamFixture(result.db, inst);
     staffToken = createInstituteToken({
       sub: inst.userId,
@@ -363,6 +365,7 @@ describe('report cards: a student and a parent read only their own (ROV-217)', (
 
     it('should answer nothing to a guardian of another institute', async () => {
       const other = await createTestInstitute(result.db);
+      await subscribeToPlanWith(result.db, other.tenantId, ['examination.report_cards']);
       const foreign = await createTestTeacher(result.db, other.tenantId);
       const roleId = await asAdmin(async (tx) => {
         const [role] = await tx

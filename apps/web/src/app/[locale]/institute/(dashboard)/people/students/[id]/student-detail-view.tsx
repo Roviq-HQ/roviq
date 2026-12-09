@@ -75,6 +75,7 @@ import {
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import { useStore } from '@tanstack/react-form';
+import { FeatureGate } from '@web/components/features/feature-gate';
 import { FileDownloadButton } from '@web/components/file-upload/file-download-button';
 import { fileOpensIn } from '@web/components/file-upload/file-opens-in';
 import { FileUpload } from '@web/components/file-upload/file-upload';
@@ -539,27 +540,29 @@ function StudentSidebar({ student }: { student: StudentDetailNode }) {
                 </Button>
               </Can>
             )}
-            <Can I="read" a="ReportCard">
-              <Button
-                variant="link"
-                size="sm"
-                className="h-auto gap-1.5 p-0"
-                asChild
-                title={t('detail.sidebar.viewExams')}
-              >
-                <LocaleLink
-                  href={
-                    reportCardReach === 'own'
-                      ? '/examinations/report-cards/my'
-                      : '/examinations/report-cards'
-                  }
-                  data-testid={testIds.instituteStudents.detailViewExamsLink}
+            <FeatureGate feature="examination.report_cards">
+              <Can I="read" a="ReportCard">
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto gap-1.5 p-0"
+                  asChild
+                  title={t('detail.sidebar.viewExams')}
                 >
-                  <GraduationCap className="size-3.5" />
-                  {t('detail.sidebar.viewExams')}
-                </LocaleLink>
-              </Button>
-            </Can>
+                  <LocaleLink
+                    href={
+                      reportCardReach === 'own'
+                        ? '/examinations/report-cards/my'
+                        : '/examinations/report-cards'
+                    }
+                    data-testid={testIds.instituteStudents.detailViewExamsLink}
+                  >
+                    <GraduationCap className="size-3.5" />
+                    {t('detail.sidebar.viewExams')}
+                  </LocaleLink>
+                </Button>
+              </Can>
+            </FeatureGate>
             {student.membershipId && (
               <Can I="read" a="NotificationDelivery">
                 <Button

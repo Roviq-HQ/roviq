@@ -8,7 +8,7 @@ export interface PlanEntitlements {
   maxStorageMb: number | null;
   /** How many days audit log entries are retained before archival (e.g., 90, 365, 1095) */
   auditLogRetentionDays: number;
-  /** Feature flags enabled by this plan (e.g., 'advanced_timetable', 'bulk_sms', 'custom_reports') */
+  /** Paid feature keys the plan includes, from `FEATURE_KEYS` in `@roviq/common-types` */
   features: string[];
 }
 

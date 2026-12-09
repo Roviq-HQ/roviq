@@ -21,6 +21,7 @@ import enDeletedRecords from '../../messages/en/deletedRecords.json';
 import enDlq from '../../messages/en/dlq.json';
 import enError from '../../messages/en/error.json';
 import enExaminations from '../../messages/en/examinations.json';
+import enFeatures from '../../messages/en/features.json';
 import enFileUpload from '../../messages/en/fileUpload.json';
 import enGeography from '../../messages/en/geography.json';
 import enGroups from '../../messages/en/groups.json';
@@ -83,6 +84,7 @@ export const messages = {
   dlq: enDlq,
   error: enError,
   examinations: enExaminations,
+  features: enFeatures,
   fileUpload: enFileUpload,
   geography: enGeography,
   groups: enGroups,

@@ -17,6 +17,7 @@
     "@roviq/ee-billing-types": "workspace:*",
     "@roviq/ee-database": "workspace:*",
     "@roviq/ee-payments": "workspace:*",
+    "@roviq/entitlements": "workspace:*",
     "@roviq/event-bus": "workspace:*",
     "@roviq/nats-jetstream": "workspace:*",
     "@roviq/nestjs-graphql": "workspace:*",

@@ -19,7 +19,6 @@
   "apps/web/src/app/[locale]/institute/(dashboard)/people/students/[id]/student-detail-view.tsx": 3,
   "apps/web/src/app/[locale]/institute/(dashboard)/profile/page.tsx": 1,
   "apps/web/src/app/[locale]/institute/(dashboard)/timetable/page.tsx": 1,
-  "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": 1,
   "apps/web/src/app/[locale]/reseller/(dashboard)/billing/subscriptions/assign-plan-dialog.tsx": 1,
   "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": 2,
   "apps/web/src/app/[locale]/reseller/(dashboard)/settings/branding/page.tsx": 1,

@@ -4,7 +4,7 @@ import type { Redis, RedisKey } from 'ioredis';
 /**
  * Redis stand-in that actually stores values, for integration tests of flows
  * that read back what they wrote (one-time codes, OTP requests, tickets).
- * Covers the string commands those flows use (SET honours EX and NX); expiry is honoured lazily.
+ * Covers the string commands those flows use (SET honours EX and NX, SETEX); expiry is honoured lazily.
  */
 export function createInMemoryRedis(): Redis {
   const store = new Map<string, { value: string; expiresAt: number | null }>();
@@ -38,6 +38,10 @@ export function createInMemoryRedis(): Redis {
       const value = live(key)?.value ?? null;
       store.delete(key);
       return value;
+    },
+    setex: async (key: RedisKey, seconds: number, value: string | number | Buffer) => {
+      store.set(String(key), { value: String(value), expiresAt: Date.now() + seconds * 1000 });
+      return 'OK' as const;
     },
     del: async (...keys: (RedisKey | RedisKey[])[]) =>
       keys.flat().filter((key) => store.delete(String(key))).length,

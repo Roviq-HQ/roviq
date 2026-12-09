@@ -126,7 +126,8 @@ describe('Billing institute flows E2E', () => {
             maxStaff: 5,
             maxStorageMb: 512,
             auditLogRetentionDays: 30,
-            features: [],
+            // The seeded institutes use report cards; a plan they are moved to must keep them.
+            features: ['examination.report_cards'],
           },
           code: `VINST-${suffix.toUpperCase()}`,
         },

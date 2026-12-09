@@ -3,9 +3,25 @@
 import type { DrizzleDB } from '@roviq/database';
 import { SYSTEM_USER_ID } from '@roviq/database';
 import { SEED_IDS } from '@roviq/database/seed';
-import { invoices, plans, subscriptions } from '@roviq/ee-database';
+import { invoices, type PlanEntitlements, plans, subscriptions } from '@roviq/ee-database';
 
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
+
+const FREE_ENTITLEMENTS: PlanEntitlements = {
+  maxStudents: 10,
+  maxStaff: 5,
+  maxStorageMb: 512,
+  auditLogRetentionDays: 90,
+  features: [],
+};
+
+const PRO_ENTITLEMENTS: PlanEntitlements = {
+  maxStudents: 500,
+  maxStaff: 50,
+  maxStorageMb: 5120,
+  auditLogRetentionDays: 365,
+  features: ['examination.report_cards'],
+};
 
 export async function seedBillingData(tx: DrizzleDB) {
   await tx
@@ -19,16 +35,13 @@ export async function seedBillingData(tx: DrizzleDB) {
       interval: 'MONTHLY',
       amount: 0n,
       currency: 'INR',
-      entitlements: {
-        maxStudents: 10,
-        maxStaff: 5,
-        maxStorageMb: 512,
-        auditLogRetentionDays: 90,
-        features: [],
-      },
+      entitlements: FREE_ENTITLEMENTS,
       ...BY,
     })
-    .onConflictDoUpdate({ target: plans.id, set: { updatedAt: new Date() } });
+    .onConflictDoUpdate({
+      target: plans.id,
+      set: { entitlements: FREE_ENTITLEMENTS, updatedAt: new Date() },
+    });
 
   await tx
     .insert(plans)
@@ -41,16 +54,35 @@ export async function seedBillingData(tx: DrizzleDB) {
       interval: 'MONTHLY',
       amount: 99900n,
       currency: 'INR',
-      entitlements: {
-        maxStudents: 500,
-        maxStaff: 50,
-        maxStorageMb: 5120,
-        auditLogRetentionDays: 365,
-        features: ['advanced_timetable', 'bulk_sms'],
-      },
+      entitlements: PRO_ENTITLEMENTS,
       ...BY,
     })
-    .onConflictDoUpdate({ target: plans.id, set: { updatedAt: new Date() } });
+    .onConflictDoUpdate({
+      target: plans.id,
+      set: { entitlements: PRO_ENTITLEMENTS, updatedAt: new Date() },
+    });
+
+  const now = new Date();
+  const periodEnd = new Date(now);
+  periodEnd.setMonth(periodEnd.getMonth() + 1);
+  for (const [id, tenantId, planId] of [
+    [SEED_IDS.SUBSCRIPTION_INST1, SEED_IDS.INSTITUTE_1, SEED_IDS.PLAN_PRO],
+    [SEED_IDS.SUBSCRIPTION_INST2, SEED_IDS.INSTITUTE_2, SEED_IDS.PLAN_FREE],
+  ] as const) {
+    await tx
+      .insert(subscriptions)
+      .values({
+        id,
+        tenantId,
+        planId,
+        resellerId: SEED_IDS.RESELLER_DIRECT,
+        status: 'ACTIVE',
+        currentPeriodStart: now,
+        currentPeriodEnd: periodEnd,
+        ...BY,
+      })
+      .onConflictDoNothing();
+  }
 }
 
 /** Billing of the e2e seed's second reseller: one plan, one live subscription, one unpaid invoice. */

@@ -70,5 +70,6 @@
   "reportCards": "Report Cards",
   "gradingSchemes": "Grading Schemes",
   "myReportCards": "My Report Cards",
-  "templates": "Templates"
+  "templates": "Templates",
+  "featureLocked": "not in your plan"
 }

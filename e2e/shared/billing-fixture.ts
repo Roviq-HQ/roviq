@@ -3,8 +3,8 @@ import type { APIRequestContext } from '@playwright/test';
 import { E2E_USERS, SEED } from './seed-fixtures';
 
 /**
- * The seed has no billing rows, so the billing UI specs make sure the first institute has
- * a live subscription and one invoice. Safe to call repeatedly: it reuses what exists.
+ * The billing UI specs make sure the first institute has a live subscription (the seed puts it
+ * on the Pro plan) and one invoice. Safe to call repeatedly: it reuses what exists.
  */
 
 const API_URL =
@@ -77,7 +77,8 @@ export async function ensureBillingFixture(request: APIRequestContext): Promise<
             maxStaff: 5,
             maxStorageMb: 512,
             auditLogRetentionDays: 30,
-            features: [],
+            // The seeded institutes use report cards; a plan they are moved to must keep them.
+            features: ['examination.report_cards'],
           },
           code: `E2EUI-${suffix.toUpperCase()}`,
         },
@@ -388,7 +389,8 @@ async function payableInvoiceOf(call: ApiCall, tenantId: string, token: string):
           maxStaff: 5,
           maxStorageMb: 512,
           auditLogRetentionDays: 30,
-          features: [],
+          // The seeded institutes use report cards; a plan they are moved to must keep them.
+          features: ['examination.report_cards'],
         },
         code: `E2EGW-${suffix.toUpperCase()}`,
       },

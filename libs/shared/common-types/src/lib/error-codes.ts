@@ -506,6 +506,8 @@ export const ErrorCode = {
   OBSERVABILITY_UNAVAILABLE: 'OBSERVABILITY_UNAVAILABLE',
   /** The institute has used the storage its plan allows; delete files or upgrade the plan */
   STORAGE_QUOTA_EXCEEDED: 'STORAGE_QUOTA_EXCEEDED',
+  /** The institute's plan does not include this paid feature; the `feature` detail names its key */
+  FEATURE_NOT_AVAILABLE: 'FEATURE_NOT_AVAILABLE',
   /** Too many uploads started and not yet attached to anything */
   FILE_UPLOAD_LIMIT_REACHED: 'FILE_UPLOAD_LIMIT_REACHED',
 
@@ -834,6 +836,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   FILE_SCAN_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
   OBSERVABILITY_UNAVAILABLE: HttpStatus.SERVICE_UNAVAILABLE,
   STORAGE_QUOTA_EXCEEDED: HttpStatus.UNPROCESSABLE_ENTITY,
+  FEATURE_NOT_AVAILABLE: HttpStatus.FORBIDDEN,
   FILE_UPLOAD_LIMIT_REACHED: HttpStatus.TOO_MANY_REQUESTS,
   EXPORT_REPORT_NOT_FOUND: HttpStatus.NOT_FOUND,
   EXPORT_START_FAILED: HttpStatus.SERVICE_UNAVAILABLE,

@@ -16,6 +16,7 @@ import { getMainDefinition, relayStylePagination } from '@apollo/client/utilitie
 import { OperationTypeNode } from 'graphql';
 import { createClient } from 'graphql-ws';
 import { from, Observable, type Subscription, switchMap } from 'rxjs';
+import { reportFeatureUnavailable } from './feature-unavailable';
 import type { LiveConnection } from './live-connection';
 import { tagNetworkFailures } from './network-fetch';
 import { LiveSessionEndedError, resolveWsConnectionParams } from './ws-ticket';
@@ -98,6 +99,10 @@ function processGraphQLError(
   }
   if (err.extensions?.code === 'PASSWORD_CHANGE_REQUIRED') {
     config.onPasswordChangeRequired?.();
+    return false;
+  }
+  if (err.extensions?.code === 'FEATURE_NOT_AVAILABLE') {
+    reportFeatureUnavailable();
     return false;
   }
   // SESSION_EXPIRED: the refresh token sent with a session operation was rejected.

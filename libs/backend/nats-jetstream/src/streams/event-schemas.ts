@@ -349,6 +349,7 @@ const BILLING_SCHEMAS = {
     name: z.unknown(),
   }),
   'BILLING.plan.updated': z.object({ id: uuid }),
+  'BILLING.plan.entitlements_changed': z.object({ planId: uuid, tenantId: uuid }),
   'BILLING.plan.archived': z.object({ id: uuid }),
   'BILLING.plan.restored': z.object({ id: uuid }),
   'BILLING.plan.deleted': z.object({ id: uuid }),

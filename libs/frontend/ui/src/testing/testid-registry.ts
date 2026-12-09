@@ -141,6 +141,7 @@ export const testIds = {
     sidebarSearch: 'sidebar-search',
     sidebarFilterInput: 'sidebar-filter-input',
     navPinToggle: (href: string) => `nav-pin-toggle-${href}`,
+    navLocked: (href: string) => `nav-locked-${href}`,
     navGroupToggle: (title: string) => `nav-group-toggle-${title}`,
     navPinnedSection: 'nav-pinned-section',
     navRecentsSection: 'nav-recents-section',
@@ -2334,6 +2335,8 @@ export const testIds = {
     sectionBasic: 'billing-plan-section-basic',
     sectionBilling: 'billing-plan-section-billing',
     sectionLimits: 'billing-plan-section-limits',
+    sectionFeatures: 'billing-plan-section-features',
+    featureCheckbox: (key: string) => `billing-plan-feature-${key}`,
     priceDisplay: 'billing-plan-price-display',
     cancelBtn: 'billing-plan-cancel-btn',
   },
@@ -2392,7 +2395,18 @@ export const testIds = {
   },
 
   // ── Institute: billing → overview and payments ──────────────────────
+  // ── Paid features (apps/web/src/components/features) ──────────────────
+  features: {
+    locked: 'feature-locked',
+    lockedBillingLink: 'feature-locked-billing-link',
+    lockedAskAdmin: 'feature-locked-ask-admin',
+    lockedUpgrade: 'feature-locked-upgrade',
+    lockedStartTrial: 'feature-locked-start-trial',
+    lockedPrice: 'feature-locked-price',
+  },
   instituteBillingOverview: {
+    paidFeatures: 'institute-billing-paid-features',
+    paidFeature: (key: string) => `institute-billing-paid-feature-${key}`,
     subscriptionCard: 'institute-billing-subscription-card',
     statusBadge: 'institute-billing-status-badge',
     noSubscription: 'institute-billing-no-subscription',
