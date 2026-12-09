@@ -132,6 +132,9 @@ describe('ROV-150: phone_numbers partial unique (one primary per user)', () => {
       const phoneId1 = 'eeeeeeee-0003-0001-0001-000000000001';
       const phoneId2 = 'eeeeeeee-0003-0001-0001-000000000002';
 
+      // The seed gives the teacher a number; the transaction is rolled back.
+      await client.query('DELETE FROM phone_numbers WHERE user_id = $1', [SEED.USER_TEACHER]);
+
       // Insert first primary phone
       await client.query(
         `INSERT INTO phone_numbers (id, user_id, country_code, number, is_primary, label, created_by, updated_by)
@@ -157,6 +160,9 @@ describe('ROV-150: phone_numbers partial unique (one primary per user)', () => {
     await inTransaction(async (client) => {
       const phoneId1 = 'eeeeeeee-0004-0001-0001-000000000001';
       const phoneId2 = 'eeeeeeee-0004-0001-0001-000000000002';
+
+      // The seed gives the teacher a number; the transaction is rolled back.
+      await client.query('DELETE FROM phone_numbers WHERE user_id = $1', [SEED.USER_TEACHER]);
 
       // Insert primary phone
       await client.query(
