@@ -185,6 +185,22 @@ export class AuthResolver {
     return true;
   }
 
+  @NoAudit()
+  @Mutation(() => Boolean, {
+    description:
+      'Set a password without the current one. Only with the access token a sign-in code has just issued (before its first refresh); otherwise `SIGN_IN_CODE_REQUIRED`. Revokes ALL sessions (caller must sign in again).',
+  })
+  @UseGuards(GqlAuthGuard)
+  @RateLimit('password')
+  async setPassword(
+    @Args('newPassword') newPassword: string,
+    @CurrentUser() user: AuthUser,
+    @Context() ctx: GqlContext,
+  ): Promise<boolean> {
+    await this.authService.setPassword(user, newPassword, extractMeta(ctx));
+    return true;
+  }
+
   @Query(() => String, {
     nullable: true,
     description: 'Saved language for the authenticated account across all portals.',

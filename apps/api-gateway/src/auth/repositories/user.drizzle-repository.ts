@@ -166,6 +166,24 @@ export class UserDrizzleRepository extends UserRepository {
     );
   }
 
+  async retireTemporaryPassword(userId: string, passwordHash: string): Promise<number | null> {
+    const [row] = await withAdmin(this.db, mkAdminCtx('repository:user'), (tx) =>
+      tx
+        .update(users)
+        .set({
+          passwordHash,
+          mustChangePassword: false,
+          tokenVersion: sql`${users.tokenVersion} + 1`,
+          updatedBy: userId,
+        })
+        .where(
+          and(eq(users.id, userId), eq(users.mustChangePassword, true), isNull(users.deletedAt)),
+        )
+        .returning({ tokenVersion: users.tokenVersion }),
+    );
+    return row?.tokenVersion ?? null;
+  }
+
   async updatePassword(user: SignedInUser, passwordHash: string): Promise<number> {
     const [row] = await withUser(this.db, user, 'PERSON_ONLY', (tx) =>
       tx

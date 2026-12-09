@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert';
 import { randomInt } from 'node:crypto';
+import { hash } from '@node-rs/argon2';
 import { mkAdminCtx, phoneNumbers, SYSTEM_USER_ID, users, withAdmin } from '@roviq/database';
 import type { JetStreamClient } from '@roviq/nats-jetstream';
 import type { AuthSecurityEvent } from '@roviq/notifications';
@@ -274,6 +275,88 @@ describe('Sign-in with a WhatsApp code (integration)', () => {
     });
 
     expect(res.errors?.[0]?.extensions?.code).toBe('MOBILE_NUMBER_INVALID');
+  });
+
+  describe('an account that still has its temporary password', () => {
+    const TEMP = 'Temp-Password-1';
+    const OWN = 'Own-Password-2';
+    const number = newNumber();
+    const PASSWORD_LOGIN =
+      'mutation ($u: String!, $p: String!) { instituteLogin(username: $u, password: $p) { accessToken } }';
+    const SET_PASSWORD = 'mutation ($n: String!) { setPassword(newPassword: $n) }';
+    let fresh: TestInstitute;
+
+    const passwordLogin = async (password: string) => {
+      const res = await gqlRequest<{ instituteLogin: { accessToken: string } }>(result.httpServer, {
+        query: PASSWORD_LOGIN,
+        variables: { u: fresh.username, p: password },
+      });
+      return {
+        token: res.data?.instituteLogin.accessToken,
+        code: res.errors?.[0]?.extensions?.code,
+      };
+    };
+    const setPassword = async (token: string, password: string) => {
+      const res = await gqlRequest<{ setPassword: boolean }>(result.httpServer, {
+        query: SET_PASSWORD,
+        variables: { n: password },
+        token,
+      });
+      return { done: res.data?.setPassword, code: res.errors?.[0]?.extensions?.code };
+    };
+
+    beforeAll(async () => {
+      fresh = await createTestInstitute(result.db);
+      numbers.push(number);
+      await addPhone(fresh.userId, number, SYSTEM_USER_ID, true);
+      const passwordHash = await hash(TEMP);
+      await withAdmin(result.db, ctx, (tx) =>
+        tx
+          .update(users)
+          .set({ passwordHash, mustChangePassword: true })
+          .where(eq(users.id, fresh.userId)),
+      );
+    });
+
+    it('should not ask a person who signed in with a code for the temporary password', async () => {
+      const held = await passwordLogin(TEMP);
+      assert(held.token);
+      // A session opened with a password cannot set one without the current password.
+      expect(await setPassword(held.token, OWN)).toEqual({
+        done: undefined,
+        code: 'PASSWORD_CHANGE_REQUIRED',
+      });
+
+      const { answer, event } = await request(number);
+      assert(event?.metadata.otp);
+      const signedIn = await verify(answer.requestId, event.metadata.otp);
+      const token = signedIn.data?.login?.accessToken;
+      assert(token);
+
+      // Not held to the password change: an ordinary query answers.
+      const ordinary = await gqlRequest<{ myInstitute: { id: string } }>(result.httpServer, {
+        query: 'query { myInstitute { id } }',
+        token,
+      });
+      expect(ordinary.errors).toBeUndefined();
+      expect(ordinary.data?.myInstitute.id).toBe(fresh.tenantId);
+      // The temporary password is gone, and so is the session it opened.
+      expect(await passwordLogin(TEMP)).toEqual({ token: undefined, code: 'INVALID_CREDENTIALS' });
+      const old = await gqlRequest(result.httpServer, {
+        query: 'query { me { id } }',
+        token: held.token,
+      });
+      expect(old.errors?.[0]?.extensions?.code).toBe('UNAUTHENTICATED');
+
+      expect(await setPassword(token, OWN)).toEqual({ done: true, code: undefined });
+      const own = await passwordLogin(OWN);
+      expect(own.code).toBeUndefined();
+      assert(own.token);
+      expect(await setPassword(own.token, 'Another-Password-3')).toEqual({
+        done: undefined,
+        code: 'SIGN_IN_CODE_REQUIRED',
+      });
+    });
   });
 
   describe('a number on two accounts', () => {

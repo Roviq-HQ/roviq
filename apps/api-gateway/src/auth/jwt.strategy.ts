@@ -16,6 +16,8 @@ interface JwtPayload {
   mustChangePassword?: boolean;
   /** `users.token_version` at issue; checked by TokenVersionGuard. */
   tv?: number;
+  /** Set on the access token a sign-in code issued. */
+  codeSignIn?: boolean;
   // Impersonation
   isImpersonated?: boolean;
   impersonatorId?: string;
@@ -42,6 +44,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       type: 'access' as const,
       mustChangePassword: payload.mustChangePassword ?? false,
       tokenVersion: payload.tv ?? 0,
+      codeSignIn: payload.codeSignIn === true,
       isImpersonated: payload.isImpersonated,
       impersonatorId: payload.impersonatorId,
       impersonationSessionId: payload.impersonationSessionId,

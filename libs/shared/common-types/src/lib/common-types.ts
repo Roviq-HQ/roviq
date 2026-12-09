@@ -395,6 +395,8 @@ interface AuthUserBase {
   mustChangePassword?: boolean;
   /** `users.token_version` the access token was issued with; an older one is refused. */
   tokenVersion?: number;
+  /** True on the access token a sign-in code issued; gone after the first refresh. Lets `setPassword` skip the current password. */
+  codeSignIn?: boolean;
   // Impersonation fields
   isImpersonated?: boolean;
   impersonatorId?: string;

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { hash } from '@node-rs/argon2';
+import { hash, verify } from '@node-rs/argon2';
 import { AbilityFactory } from '@roviq/casl';
 import type { AuthScope, InstituteContext, SignedInUser } from '@roviq/common-types';
 import { ErrorCode, NEW_PASSWORD_MIN_LENGTH, ResellerStatus } from '@roviq/common-types';
@@ -44,6 +44,7 @@ function createMockUserRepo() {
     findById: vi.fn(),
     findOwn: vi.fn(),
     findOwnName: vi.fn(),
+    retireTemporaryPassword: vi.fn(),
     findByUsername: vi.fn(),
     findByEmail: vi.fn().mockResolvedValue([]),
     findByPhone: vi.fn().mockResolvedValue([]),
@@ -894,6 +895,44 @@ describe('AuthService', () => {
       expect(result.requiresInstituteSelection).toBe(true);
       expect(result.selectionToken).toBe('mock-selection-token');
       expect(result.memberships).toHaveLength(2);
+    });
+
+    it('should end the temporary password on the first sign-in with a code', async () => {
+      mockUserRepo.findById.mockResolvedValue({ ...mockUser, mustChangePassword: true });
+      mockUserRepo.retireTemporaryPassword.mockResolvedValue(7);
+      mockMembershipRepo.findActiveByUserId.mockResolvedValue([mockMembership]);
+      mockRefreshTokenRepo.create.mockResolvedValue(undefined);
+
+      await authService.instituteLoginByUserId('user-1', 'whatsapp_code');
+
+      const [, unusable] = mockUserRepo.retireTemporaryPassword.mock.calls[0];
+      expect(mockUserRepo.retireTemporaryPassword).toHaveBeenCalledWith('user-1', unusable);
+      expect(await verify(unusable, 'correct-password')).toBe(false);
+      expect(mockRefreshTokenRepo.revokeAllForUser).toHaveBeenCalledWith(
+        'user-1',
+        'PASSWORD_CHANGE',
+      );
+      const accessPayload = mockJwt.sign.mock.calls
+        .map(([payload]) => payload as Record<string, unknown>)
+        .find((payload) => payload.type === 'access');
+      expect(accessPayload?.mustChangePassword).toBe(false);
+      expect(accessPayload?.tv).toBe(7);
+      expect(accessPayload?.codeSignIn).toBe(true);
+    });
+
+    it('should keep the temporary password when a passkey signs in', async () => {
+      mockUserRepo.findById.mockResolvedValue({ ...mockUser, mustChangePassword: true });
+      mockMembershipRepo.findActiveByUserId.mockResolvedValue([mockMembership]);
+      mockRefreshTokenRepo.create.mockResolvedValue(undefined);
+
+      await authService.instituteLoginByUserId('user-1', 'passkey');
+
+      expect(mockUserRepo.retireTemporaryPassword).not.toHaveBeenCalled();
+      const accessPayload = mockJwt.sign.mock.calls
+        .map(([payload]) => payload as Record<string, unknown>)
+        .find((payload) => payload.type === 'access');
+      expect(accessPayload?.codeSignIn).toBeUndefined();
+      expect(accessPayload?.mustChangePassword).toBe(true);
     });
 
     it('should record the method the person signed in with', async () => {
@@ -1920,6 +1959,43 @@ describe('AuthService', () => {
       mockUserRepo.findOwnName.mockResolvedValue(null);
 
       expect(await authService.getOwnAccountName(signedIn('missing'))).toBeNull();
+    });
+  });
+
+  describe('setPassword', () => {
+    const NEW = 'NewPassword12!';
+    const actor = signedIn('user-1');
+
+    beforeEach(() => {
+      mockUserRepo.updatePassword.mockResolvedValue(4);
+      mockRefreshTokenRepo.revokeAllOwn.mockResolvedValue(undefined);
+    });
+
+    it('should set the password of a session a sign-in code has just opened', async () => {
+      const fromCode = { ...actor, codeSignIn: true };
+
+      await authService.setPassword(fromCode, NEW);
+
+      const [, newHash] = mockUserRepo.updatePassword.mock.calls[0];
+      expect(mockUserRepo.updatePassword).toHaveBeenCalledWith(fromCode, newHash);
+      expect(await verify(newHash, NEW)).toBe(true);
+      expect(mockRefreshTokenRepo.revokeAllOwn).toHaveBeenCalledWith(fromCode, 'PASSWORD_CHANGE');
+    });
+
+    it('should refuse a session that was not opened with a code', async () => {
+      await expectBusinessError(
+        authService.setPassword(actor, NEW),
+        ErrorCode.SIGN_IN_CODE_REQUIRED,
+      );
+      expect(mockUserRepo.updatePassword).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a weak password', async () => {
+      await expectBusinessError(
+        authService.setPassword({ ...actor, codeSignIn: true }, 'short'),
+        ErrorCode.VALIDATION_FAILED,
+      );
+      expect(mockUserRepo.updatePassword).not.toHaveBeenCalled();
     });
   });
 

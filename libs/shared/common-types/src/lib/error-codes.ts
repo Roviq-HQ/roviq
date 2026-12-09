@@ -108,6 +108,8 @@ export const ErrorCode = {
   SIGN_IN_CODE_TOO_SOON: 'SIGN_IN_CODE_TOO_SOON',
   /** The daily number of sign-in codes for this mobile number is used up */
   SIGN_IN_CODE_LIMIT_REACHED: 'SIGN_IN_CODE_LIMIT_REACHED',
+  /** Setting a password without the current one needs a session just opened with a sign-in code */
+  SIGN_IN_CODE_REQUIRED: 'SIGN_IN_CODE_REQUIRED',
   /** The text is not an Indian mobile number */
   MOBILE_NUMBER_INVALID: 'MOBILE_NUMBER_INVALID',
   /** The person already signed in and set a password; new sign-in details cannot be sent */
@@ -659,6 +661,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   SIGN_IN_CODE_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
   SIGN_IN_CODE_TOO_SOON: HttpStatus.TOO_MANY_REQUESTS,
   SIGN_IN_CODE_LIMIT_REACHED: HttpStatus.TOO_MANY_REQUESTS,
+  SIGN_IN_CODE_REQUIRED: HttpStatus.FORBIDDEN,
   MOBILE_NUMBER_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
   SIGN_IN_ALREADY_COMPLETED: HttpStatus.CONFLICT,
   SIGN_IN_CONTACT_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,

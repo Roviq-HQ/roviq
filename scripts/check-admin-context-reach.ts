@@ -129,6 +129,8 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
     'Sign-in only: looked up by the email or mobile number typed into the sign-in field; nothing is returned before the password check passes (sign-in-identifier.integration.spec.ts).',
   'apps/api-gateway/src/auth/repositories/sign-in-code.drizzle-repository.ts#SignInCodeDrizzleRepository.findAccountsByPhone':
     'Sign-in by code only: looked up by the mobile number typed before any session exists; the result stays in the server until the code sent to that number is typed back (sign-in-code.integration.spec.ts).',
+  'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.retireTemporaryPassword':
+    'Sign-in by code only: the id is an account the verified code opened, never a caller-supplied id; it only replaces a temporary password with one nobody knows (sign-in-code.integration.spec.ts).',
   'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.findByUsername':
     'Login and token flow: looked up by the presented credential or by ids inside the verified token; nothing is returned before the credential check passes.',
   'apps/api-gateway/src/institute/certificate/repositories/export-report.drizzle-repository.ts#ExportReportDrizzleRepository.run':
