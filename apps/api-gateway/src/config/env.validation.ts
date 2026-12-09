@@ -86,6 +86,12 @@ const envSchema = z
 
     // Optional
     NODE_ENV: z.string().optional(),
+    // The code of every sign-in code request, so tests and agents can sign in; refused below
+    // unless NODE_ENV is development or test.
+    SIGN_IN_TEST_CODE: z
+      .string()
+      .regex(/^\d{6}$/, { error: 'SIGN_IN_TEST_CODE — six digits' })
+      .optional(),
     API_GATEWAY_PORT: z.coerce.number().optional(),
     LOG_LEVEL: z.string().optional(),
     JWT_EXPIRATION: z.string().optional(),
@@ -160,6 +166,14 @@ const envSchema = z
   .superRefine((env, ctx) => {
     // Fail closed: only an environment that names itself development or test may run without a real key.
     if (isDevOrTest(env.NODE_ENV)) return;
+    if (env.SIGN_IN_TEST_CODE !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SIGN_IN_TEST_CODE'],
+        message:
+          'SIGN_IN_TEST_CODE — refused unless NODE_ENV is development or test: it lets anyone who knows it sign in with any mobile number',
+      });
+    }
     if (env.MESSAGING_ENCRYPTION_KEY === undefined) {
       ctx.addIssue({
         code: 'custom',

@@ -271,3 +271,35 @@ describe('api-gateway env validation: DATA_ERASURE_EXECUTION', () => {
     );
   });
 });
+
+describe('api-gateway env validation: SIGN_IN_TEST_CODE', () => {
+  it.each(['development', 'test'])(
+    'should accept the fixed code when NODE_ENV is %s',
+    (nodeEnv) => {
+      expect(
+        validate({ ...BASE, NODE_ENV: nodeEnv, SIGN_IN_TEST_CODE: '482913' }).SIGN_IN_TEST_CODE,
+      ).toBe('482913');
+    },
+  );
+
+  it('should refuse the fixed code in production and when NODE_ENV is unset', () => {
+    expect(() =>
+      validate({ ...PROD, NODE_ENV: 'production', SIGN_IN_TEST_CODE: '482913' }),
+    ).toThrow('SIGN_IN_TEST_CODE — refused unless NODE_ENV is development or test');
+    expect(() => validate({ ...PROD, SIGN_IN_TEST_CODE: '482913' })).toThrow(
+      'SIGN_IN_TEST_CODE — refused unless NODE_ENV is development or test',
+    );
+  });
+
+  it('should refuse a value that is not six digits', () => {
+    for (const value of ['', '12345', '1234567', 'abcdef']) {
+      expect(() =>
+        validate({ ...BASE, NODE_ENV: 'development', SIGN_IN_TEST_CODE: value }),
+      ).toThrow('SIGN_IN_TEST_CODE — six digits');
+    }
+  });
+
+  it('should start in production without it', () => {
+    expect(validate({ ...PROD, NODE_ENV: 'production' }).SIGN_IN_TEST_CODE).toBeUndefined();
+  });
+});

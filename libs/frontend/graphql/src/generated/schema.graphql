@@ -5935,6 +5935,11 @@ type Mutation {
   ): Boolean!
 
   """
+  Set a password without the current one. Only with the access token a sign-in code has just issued (before its first refresh); otherwise `SIGN_IN_CODE_REQUIRED`. Revokes ALL sessions (caller must sign in again).
+  """
+  setPassword(newPassword: String!): Boolean!
+
+  """
   Records the year-end result on student year records; returns how many were updated. Applied at the next year activation.
   """
   setPromotionDecisions(input: SetPromotionDecisionsInput!): Int!
