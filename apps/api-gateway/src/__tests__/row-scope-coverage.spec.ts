@@ -142,6 +142,10 @@ const EVALUATORS: Readonly<
   Student: { predicate: (ability) => studentReadPredicate(ability, null) },
   Guardian: { predicate: (ability) => guardianLinkedReadPredicate(ability, true) },
   Attendance: { predicate: (ability, action) => sectionInScope(ability, action, sectionsLive.id) },
+  // `AttendanceService.assertPastDayPermission` checks `subject('AttendanceOverride', { … })`.
+  AttendanceOverride: {
+    fields: ['tenantId', 'sectionId', 'standardId', 'academicYearId', 'lecturerId', 'date'],
+  },
   Leave: {
     predicate: (ability, action) =>
       action === 'create'

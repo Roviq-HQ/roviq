@@ -702,6 +702,18 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
       subject: 'Attendance',
       conditions: { sectionId: { $in: '$user.assignedSections' } },
     },
+    // An earlier day of their own sections: open a missed day and correct a mark. Each such edit
+    // is its own audit event. Reassigning or deleting a past register stays with the admin.
+    {
+      action: 'create',
+      subject: 'AttendanceOverride',
+      conditions: { sectionId: { $in: '$user.assignedSections' } },
+    },
+    {
+      action: 'update',
+      subject: 'AttendanceOverride',
+      conditions: { sectionId: { $in: '$user.assignedSections' } },
+    },
     {
       action: 'read',
       subject: 'Guardian',

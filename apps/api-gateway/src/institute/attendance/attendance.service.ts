@@ -105,14 +105,19 @@ export class AttendanceService {
     }
   }
 
-  /** Any write to a past-dated session (create, mark, reassign, delete) needs its own grant. */
+  /**
+   * Any write to a past-dated session needs its own grant. A class teacher holds `create` and
+   * `update` for their sections (open a missed day, correct a mark); reassigning or deleting a
+   * past register asks for `manage`, which only a role that manages everything has.
+   */
   private async assertPastDayPermission(
     access: InstituteReadAccess,
     fields: AttendanceSectionScope & { lecturerId: string; date: string },
+    action: 'create' | 'update' | 'manage',
   ): Promise<boolean> {
     if (!(await this.isPastDate(fields.date, access))) return false;
     const record = subject('AttendanceOverride', { tenantId: access.user.tenantId, ...fields });
-    if (!access.ability.can('update', record)) {
+    if (!access.ability.can(action, record)) {
       throw new BusinessException(
         ErrorCode.ATTENDANCE_OVERRIDE_FORBIDDEN,
         'Past-day attendance edits require the AttendanceOverride permission',
@@ -135,11 +140,15 @@ export class AttendanceService {
       );
     }
     const scope = await this.sectionScope(session.sectionId);
-    return this.assertPastDayPermission(access, {
-      ...scope,
-      lecturerId: session.lecturerId,
-      date: session.date,
-    });
+    return this.assertPastDayPermission(
+      access,
+      {
+        ...scope,
+        lecturerId: session.lecturerId,
+        date: session.date,
+      },
+      'update',
+    );
   }
 
   private async authorizeSession(
@@ -205,11 +214,15 @@ export class AttendanceService {
       return existing;
     }
 
-    await this.assertPastDayPermission(access, {
-      ...scope,
-      lecturerId: input.lecturerId,
-      date: input.date,
-    });
+    await this.assertPastDayPermission(
+      access,
+      {
+        ...scope,
+        lecturerId: input.lecturerId,
+        date: input.date,
+      },
+      'create',
+    );
 
     // Refuse to open a session on a declared holiday. This runs *after* the
     // idempotence check so re-opening an already-existing session on what
@@ -318,11 +331,15 @@ export class AttendanceService {
     const subjectChanged = (session.subjectId ?? null) !== (subjectId ?? null);
 
     if (!lecturerChanged && !subjectChanged) return session;
-    await this.assertPastDayPermission(access, {
-      ...scope,
-      lecturerId: session.lecturerId,
-      date: session.date,
-    });
+    await this.assertPastDayPermission(
+      access,
+      {
+        ...scope,
+        lecturerId: session.lecturerId,
+        date: session.date,
+      },
+      'manage',
+    );
 
     await this.assertSessionRefs({
       lecturerId: lecturerChanged ? lecturerId : undefined,
@@ -492,11 +509,15 @@ export class AttendanceService {
   async deleteSession(id: string, access: InstituteReadAccess): Promise<boolean> {
     const session = await this.findSession(id, access);
     const scope = await this.authorizeSession(access, 'delete', session);
-    await this.assertPastDayPermission(access, {
-      ...scope,
-      lecturerId: session.lecturerId,
-      date: session.date,
-    });
+    await this.assertPastDayPermission(
+      access,
+      {
+        ...scope,
+        lecturerId: session.lecturerId,
+        date: session.date,
+      },
+      'manage',
+    );
     await this.repo.softDeleteSession(id);
     this.eventBus.emit(EVENT_PATTERNS.ATTENDANCE_SESSION.deleted, {
       sessionId: id,

@@ -131,7 +131,7 @@ describe('AttendancePage', () => {
 
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        'Only an administrator can change attendance for a past date.',
+        'You cannot change this past date. A class teacher can mark an earlier day of their own section; only an administrator can reassign or delete it.',
       ),
     );
   });

@@ -172,7 +172,7 @@ export class AttendanceResolver {
 
   @Mutation(() => AttendanceSessionModel, {
     description:
-      'Open a session and seed its roster. A date before today requires the AttendanceOverride permission (ATTENDANCE_OVERRIDE_FORBIDDEN otherwise).',
+      'Open a session and seed its roster. A date before today also needs `create` on AttendanceOverride for the section (ATTENDANCE_OVERRIDE_FORBIDDEN otherwise): a class teacher has it for their own sections.',
   })
   @CheckAbility({ action: 'create', subject: 'Attendance', rows: 'scoped' })
   async openAttendanceSession(
@@ -184,7 +184,7 @@ export class AttendanceResolver {
 
   @Mutation(() => AttendanceSessionModel, {
     description:
-      'Override an existing attendance session — replaces lecturer and/or subject. Past-dated sessions require the AttendanceOverride permission.',
+      'Override an existing attendance session — replaces lecturer and/or subject. A past-dated session needs `manage` on AttendanceOverride, which a class teacher does not have.',
   })
   @CheckAbility({ action: 'update', subject: 'Attendance', rows: 'scoped' })
   async overrideAttendanceSession(
@@ -238,7 +238,7 @@ export class AttendanceResolver {
 
   @Mutation(() => Boolean, {
     description:
-      'Soft-delete a session. Past-dated sessions require the AttendanceOverride permission, so a past register cannot be deleted and re-seeded.',
+      'Soft-delete a session. A past-dated session needs `manage` on AttendanceOverride, which a class teacher does not have, so a past register cannot be deleted and re-seeded.',
   })
   @CheckAbility({ action: 'delete', subject: 'Attendance', rows: 'scoped' })
   async deleteAttendanceSession(
