@@ -613,6 +613,20 @@ export class AttendanceService {
     return result.marks;
   }
 
+  /** The students `openSession` would seed as LEAVE, for someone who may open the section's day. */
+  async studentsOnLeave(
+    sectionId: string,
+    date: string,
+    access: InstituteReadAccess,
+  ): Promise<string[]> {
+    assertCalendarDate(date);
+    const result = await this.repo.findStudentsOnLeave({ sectionId, date }, access);
+    if (result.kind === 'section_not_found') {
+      throw new BusinessException(ErrorCode.SECTION_NOT_FOUND, `Section ${sectionId} not found`);
+    }
+    return result.studentIds;
+  }
+
   /**
    * AT-003: resolve display fields for an absence event from the joined
    * student detail. Falls back to nulls (and the listener falls back to the

@@ -192,6 +192,15 @@ export interface RegisterMarkRow {
   status: AttendanceStatus;
 }
 
+export interface StudentsOnLeaveQuery {
+  sectionId: string;
+  date: string;
+}
+
+export type StudentsOnLeaveResult =
+  | { kind: 'section_not_found' }
+  | { kind: 'ok'; studentIds: string[] };
+
 export type RegisterResult =
   | { kind: 'section_not_found' }
   | { kind: 'ok'; marks: RegisterMarkRow[] };

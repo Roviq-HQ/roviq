@@ -11,6 +11,7 @@ import {
   type DrizzleDB,
   instituteConfigsLive,
   institutesLive,
+  leavesLive,
   mapUniqueViolation,
   memberships,
   membershipsLive,
@@ -35,8 +36,10 @@ import {
   countDistinct,
   desc,
   eq,
+  gte,
   inArray,
   isNull,
+  lte,
   type SQL,
   sql,
 } from 'drizzle-orm';
@@ -63,6 +66,8 @@ import type {
   SessionQuery,
   StudentHistoryQuery,
   StudentHistoryRow,
+  StudentsOnLeaveQuery,
+  StudentsOnLeaveResult,
   UpsertEntryData,
 } from './types.ts';
 
@@ -843,6 +848,45 @@ export class AttendanceDrizzleRepository extends AttendanceRepository {
         )
         .orderBy(asc(attendanceSessionsLive.date), asc(attendanceEntriesLive.studentId));
       return { kind: 'ok', marks };
+    });
+  }
+
+  async findStudentsOnLeave(
+    query: StudentsOnLeaveQuery,
+    access: InstituteReadAccess,
+  ): Promise<StudentsOnLeaveResult> {
+    return withTenant(this.db, access.user, async (tx) => {
+      // 'create': only who may open the day learns what opening it would seed.
+      const [section] = await tx
+        .select({ id: sectionsLive.id, academicYearId: sectionsLive.academicYearId })
+        .from(sectionsLive)
+        .where(
+          and(
+            eq(sectionsLive.id, query.sectionId),
+            sectionInScope(access.ability, 'create', sectionsLive.id),
+          ),
+        )
+        .limit(1);
+      if (!section) return { kind: 'section_not_found' };
+      const rows = await tx
+        .selectDistinct({ studentId: studentProfilesLive.membershipId })
+        .from(studentAcademicsLive)
+        .innerJoin(
+          studentProfilesLive,
+          eq(studentProfilesLive.id, studentAcademicsLive.studentProfileId),
+        )
+        .innerJoin(leavesLive, eq(leavesLive.userId, studentProfilesLive.membershipId))
+        .where(
+          and(
+            eq(studentAcademicsLive.sectionId, section.id),
+            eq(studentAcademicsLive.academicYearId, section.academicYearId),
+            eq(leavesLive.status, 'APPROVED'),
+            lte(leavesLive.startDate, query.date),
+            gte(leavesLive.endDate, query.date),
+          ),
+        )
+        .orderBy(asc(studentProfilesLive.membershipId));
+      return { kind: 'ok', studentIds: rows.map((row) => row.studentId) };
     });
   }
 
