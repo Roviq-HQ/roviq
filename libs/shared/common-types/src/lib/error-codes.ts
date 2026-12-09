@@ -102,6 +102,16 @@ export const ErrorCode = {
   EMAIL_VERIFICATION_TOO_SOON: 'EMAIL_VERIFICATION_TOO_SOON',
   /** The daily number of verification codes for this account is used up */
   EMAIL_VERIFICATION_LIMIT_REACHED: 'EMAIL_VERIFICATION_LIMIT_REACHED',
+  /** The sign-in code is wrong, expired, or was tried too many times */
+  SIGN_IN_CODE_INVALID: 'SIGN_IN_CODE_INVALID',
+  /** A sign-in code was sent to this number moments ago; wait before asking for another */
+  SIGN_IN_CODE_TOO_SOON: 'SIGN_IN_CODE_TOO_SOON',
+  /** The daily number of sign-in codes for this mobile number is used up */
+  SIGN_IN_CODE_LIMIT_REACHED: 'SIGN_IN_CODE_LIMIT_REACHED',
+  /** Setting a password without the current one needs a session just opened with a sign-in code */
+  SIGN_IN_CODE_REQUIRED: 'SIGN_IN_CODE_REQUIRED',
+  /** The text is not an Indian mobile number */
+  MOBILE_NUMBER_INVALID: 'MOBILE_NUMBER_INVALID',
   /** The person already signed in and set a password; new sign-in details cannot be sent */
   SIGN_IN_ALREADY_COMPLETED: 'SIGN_IN_ALREADY_COMPLETED',
   /** The person has no real email and no phone, so sign-in details have nowhere to go */
@@ -648,6 +658,11 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   EMAIL_VERIFICATION_CODE_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
   EMAIL_VERIFICATION_TOO_SOON: HttpStatus.TOO_MANY_REQUESTS,
   EMAIL_VERIFICATION_LIMIT_REACHED: HttpStatus.TOO_MANY_REQUESTS,
+  SIGN_IN_CODE_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
+  SIGN_IN_CODE_TOO_SOON: HttpStatus.TOO_MANY_REQUESTS,
+  SIGN_IN_CODE_LIMIT_REACHED: HttpStatus.TOO_MANY_REQUESTS,
+  SIGN_IN_CODE_REQUIRED: HttpStatus.FORBIDDEN,
+  MOBILE_NUMBER_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
   SIGN_IN_ALREADY_COMPLETED: HttpStatus.CONFLICT,
   SIGN_IN_CONTACT_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,
   INVALID_SLUG: HttpStatus.BAD_REQUEST,

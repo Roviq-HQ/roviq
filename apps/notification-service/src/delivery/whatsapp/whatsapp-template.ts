@@ -28,6 +28,21 @@ export interface WhatsAppTemplate<P> {
   example: P;
 }
 
+/**
+ * An authentication template: the provider writes its fixed body ("<code> is your verification
+ * code."), the security line, the expiry footer and a button that copies the code, each in the
+ * template's language. Only the code, the expiry and the name are ours.
+ */
+export interface CodeTemplate<P> {
+  name: string;
+  category: 'AUTHENTICATION';
+  /** The footer says the code expires after this many minutes; keep it equal to the real expiry. */
+  codeExpiryMinutes: number;
+  /** At most 15 characters, the provider's limit. */
+  code(params: P): string;
+  example: P;
+}
+
 /** The label every template's single button carries. */
 export const OPEN_ROVIQ: Record<Locale, string> = { en: 'Open Roviq', hi: 'Roviq खोलें' };
 
@@ -37,6 +52,7 @@ export interface TemplateSend {
   languageCode: Locale;
   category: MessageTemplateCategory;
   bodyVariables: string[];
+  /** The button's one variable: the portal path its address ends in, or the code it copies. */
   buttonPath: string;
 }
 
@@ -75,6 +91,22 @@ export function toTemplateSend<P>(
     category: template.category,
     bodyVariables: template.variables(params, locale),
     buttonPath: template.buttonPath(params),
+  };
+}
+
+/** The provider's send of an authentication template carries the code twice: body and button. */
+export function toCodeTemplateSend<P>(
+  template: CodeTemplate<P>,
+  params: P,
+  locale: Locale,
+): TemplateSend {
+  const code = template.code(params);
+  return {
+    name: template.name,
+    languageCode: locale,
+    category: template.category,
+    bodyVariables: [code],
+    buttonPath: code,
   };
 }
 

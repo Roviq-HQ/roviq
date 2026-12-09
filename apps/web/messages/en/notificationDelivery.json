@@ -51,6 +51,7 @@
     "AUTH_SESSION_REVOKED": "Session signed out",
     "EMAIL_VERIFICATION": "Email verification code",
     "IMPERSONATION_OTP": "Support access code",
+    "SIGN_IN_CODE": "Sign-in code",
     "USER_WELCOME": "Welcome message",
     "SECTION_CAPACITY_WARNING": "Section reached its usual size",
     "BILLING_EVENT": "Billing update",

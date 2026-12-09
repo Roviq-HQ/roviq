@@ -31,5 +31,10 @@ export abstract class UserRepository {
    * Also raises `token_version`, which ends every access token issued before, and returns it.
    */
   abstract updatePassword(user: SignedInUser, passwordHash: string): Promise<number>;
+  /**
+   * Replaces a temporary password nobody has used with `passwordHash` and ends every session.
+   * Returns the new token version, or null when the account has no temporary password.
+   */
+  abstract retireTemporaryPassword(userId: string, passwordHash: string): Promise<number | null>;
   abstract markEmailVerified(user: SignedInUser): Promise<void>;
 }

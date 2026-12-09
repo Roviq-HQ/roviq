@@ -125,6 +125,36 @@ function errorFor(body: unknown, httpStatus: number, retryAfterMs: number | null
   return new ChannelAdapterError('WA_REJECTED', detail, false);
 }
 
+function componentsFor(submission: TemplateSubmission): unknown[] {
+  if (submission.kind === 'code') {
+    return [
+      { type: 'BODY', add_security_recommendation: true },
+      { type: 'FOOTER', code_expiration_minutes: submission.codeExpiryMinutes },
+      { type: 'BUTTONS', buttons: [{ type: 'OTP', otp_type: 'COPY_CODE' }] },
+    ];
+  }
+  return [
+    {
+      type: 'BODY',
+      text: submission.body,
+      ...(submission.bodyExamples.length > 0
+        ? { example: { body_text: [submission.bodyExamples] } }
+        : {}),
+    },
+    {
+      type: 'BUTTONS',
+      buttons: [
+        {
+          type: 'URL',
+          text: submission.buttonLabel,
+          url: submission.buttonUrl,
+          example: [submission.buttonExample],
+        },
+      ],
+    },
+  ];
+}
+
 /**
  * The provider's template endpoints of one account (ROV-333): list what it holds and submit a
  * new template. Answers map to a `ChannelAdapterError` with a stable code. Logs nothing.
@@ -176,26 +206,7 @@ export class WhatsAppTemplateClient {
           name: submission.name,
           language: submission.language,
           category: submission.category,
-          components: [
-            {
-              type: 'BODY',
-              text: submission.body,
-              ...(submission.bodyExamples.length > 0
-                ? { example: { body_text: [submission.bodyExamples] } }
-                : {}),
-            },
-            {
-              type: 'BUTTONS',
-              buttons: [
-                {
-                  type: 'URL',
-                  text: submission.buttonLabel,
-                  url: submission.buttonUrl,
-                  example: [submission.buttonExample],
-                },
-              ],
-            },
-          ],
+          components: componentsFor(submission),
         }),
       },
     );

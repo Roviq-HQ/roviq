@@ -19,6 +19,11 @@ Auth failures carry a machine-readable `extensions.code` (see `docs/architecture
 | `UNAUTHENTICATED`               | 401  | Access token missing, malformed or expired — the client refreshes and retries                                                                                                |
 | `INVALID_CREDENTIALS`           | 401  | Wrong Roviq ID or password, unknown or inactive user, or a correct password with no usable membership in this portal (same response, so it does not confirm the credentials) |
 | `ACCOUNT_LOCKED`                | 401  | Too many failed logins for the Roviq ID                                                                                                                                      |
+| `SIGN_IN_CODE_INVALID`          | 422  | The sign-in code is wrong, expired, already used, or was guessed five times                                                                                                  |
+| `SIGN_IN_CODE_TOO_SOON`         | 429  | A sign-in code was asked for this number less than 30 seconds ago                                                                                                            |
+| `SIGN_IN_CODE_LIMIT_REACHED`    | 429  | Five sign-in codes were asked for this number today                                                                                                                          |
+| `SIGN_IN_CODE_REQUIRED`         | 403  | `setPassword` was called from a session that a sign-in code did not just open                                                                                                |
+| `MOBILE_NUMBER_INVALID`         | 422  | The text given to `requestSignInCode` is not an Indian mobile number                                                                                                         |
 | `ACCOUNT_NOT_FOUND`             | 401  | Passkey login succeeded but the user has no active institute membership                                                                                                      |
 | `ACCOUNT_INACTIVE`              | 401  | The user behind a selection/switch token is deleted or not ACTIVE                                                                                                            |
 | `SESSION_EXPIRED`               | 401  | Refresh or institute-selection token invalid, expired, revoked or reused                                                                                                     |
@@ -74,6 +79,27 @@ Every attempt runs the same number of password checks whatever the lookup found:
 3. **Single membership:** issues scope=institute access token (15min TTL) + refresh token
 4. **Multiple memberships:** returns `requiresInstituteSelection: true`, a selection token and the membership list
 5. The login page shows the list in a dialog; choosing calls `selectInstitute(membershipId)` → issues scoped tokens. The web app keeps the selection token in memory only: a reload or closing the dialog drops it, and the person signs in again
+
+### Institute Portal: a code on WhatsApp
+
+The mobile app's first way in. Three mutations, none of which takes a token (`SignInCodeService`, `sign-in-code.resolver.ts`):
+
+1. `requestSignInCode(mobileNumber)` takes an Indian mobile number, typed any way, and answers `{ requestId, resendAfterSeconds, expiresInSeconds }`. When the number opens at least one account, a 6-digit code goes out in a `NOTIFICATION.auth.security` event (`eventType: 'SIGN_IN_CODE'`), which the notification service delivers on WhatsApp to that number only. The answer is the same when the number opens nothing: a request is stored and no message is sent.
+2. `verifySignInCode(requestId, code)` checks the code. When the number opens one account it answers `login`, the same `InstituteLoginResult` as `instituteLogin` (tokens, or the institute picker). When it opens several it answers `requiresAccountSelection`, a `selectionToken` and the `accounts` (user id, account name, institutes and roles).
+3. `selectSignInAccount(selectionToken, userId)` signs in to one listed account. The token is valid for 5 minutes and for one call; an account outside the list answers `SESSION_EXPIRED`, like a token that ran out.
+
+| Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Where                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| A number opens an account when the account is active, has an active membership in an active institute, and the live `phone_numbers` row is verified or was not last written by the account itself. Phone rows are written only when an account is created (by its creator) and by the person on their own profile (`setPrimaryPhone`), so this is the number the creator recorded. A number the person typed on their own profile opens nothing until it is verified | `SignInCodeRepository.findAccountsByPhone`                                      |
+| A number on more than 10 accounts opens none: it is an office number, not a person's                                                                                                                                                                                                                                                                                                                                                                                 | `SIGN_IN_CODE_MAX_ACCOUNTS`                                                     |
+| The code is valid 10 minutes, allows 5 guesses and signs in once. Redis holds its SHA-256, the number and the accounts under `auth:sign-in-code:<requestId>`; the accounts are read again when the code is checked                                                                                                                                                                                                                                                   | `SignInCodeService.verify`                                                      |
+| One number gets a new code after 30 seconds and at most 5 a day, counted whether or not it opens an account (`SIGN_IN_CODE_TOO_SOON`, `SIGN_IN_CODE_LIMIT_REACHED`)                                                                                                                                                                                                                                                                                                  | `auth:sign-in-code-number:<number>:wait` and `:day`                             |
+| Wrong, expired, used and used-up codes answer `SIGN_IN_CODE_INVALID` alike                                                                                                                                                                                                                                                                                                                                                                                           | `SignInCodeService.verify`                                                      |
+| The password lockout and the code do not count against each other                                                                                                                                                                                                                                                                                                                                                                                                    | `LoginLockoutService`                                                           |
+| The first sign-in with a code ends the account's temporary password: the hash is replaced with one nobody knows, `must_change_password` is cleared, the token version rises and every session ends. The person is not asked for a password they never chose, and whoever created the account can no longer sign in with the one they were shown                                                                                                                      | `AuthService.retireTemporaryPassword`, `UserRepository.retireTemporaryPassword` |
+| The access token a code issued carries `codeSignIn`; a refreshed token does not. With it, `setPassword(newPassword)` sets a password without the current one and ends every session, like `changePassword`. Any other session answers `SIGN_IN_CODE_REQUIRED`. This is how a person who only ever used codes, or who forgot the password, gets one                                                                                                                   | `AuthService.setPassword`                                                       |
+
+The platform and reseller portals have no code sign-in. The auth events of this path carry `auth_method = whatsapp_code`.
 
 ### Institute Switching
 
@@ -234,7 +260,7 @@ Logout sends the access token in the Authorization header so the guarded server 
 
 ## First-Login Password Change (ROV-96)
 
-Every newly-provisioned user is born with `users.must_change_password = true` and is forced through `changePassword` before any other resolver responds.
+Every newly-provisioned user is born with `users.must_change_password = true` and is forced through `changePassword` before any other resolver responds. The one way around it is a first sign-in with a WhatsApp code, which ends the temporary password instead ("Institute Portal: a code on WhatsApp").
 
 - **DB column** — `users.must_change_password BOOLEAN NOT NULL DEFAULT false`. `IdentityService.createUser` sets it to `true`; `AuthService.changePassword` clears it (and bumps `password_changed_at`, which invalidates outstanding refresh tokens).
 - **JWT claim** — when the column is true, the access token includes `mustChangePassword: true`. `JwtStrategy` copies it onto `req.user`.
@@ -313,18 +339,18 @@ Two things bound what one client can ask of the API gateway: a count of requests
 - **Who is counted.** The client address (`req.ip`, see "Client address" below) and, when the request carries a valid access token, the user. A WebSocket connection has no address of its own, so a subscription counts against the user only.
 - **Buckets** (`rate-limit.buckets.ts`), each per minute:
 
-| Bucket          | Limit            | Applies to                                                                                                 |
-| --------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `general`       | 3000 per address | every call                                                                                                 |
-| `user`          | 600 per user     | every call with a valid access token                                                                       |
-| `signIn`        | 60               | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, `switchInstitute`                      |
-| `refresh`       | 120              | `refreshToken`                                                                                             |
-| `password`      | 10               | `changePassword`                                                                                           |
-| `oneTimeCode`   | 10               | `requestEmailVerification`, `verifyEmail`, `adminVerifyImpersonationOtp`, `resellerVerifyImpersonationOtp` |
-| `passkey`       | 30               | the four passkey challenge and verification operations                                                     |
-| `impersonation` | 20               | `adminStartImpersonation`, `resellerStartImpersonation`, `impersonateUser`, `exchangeImpersonationCode`    |
-| `publicLookup`  | 30               | `verifyTC`                                                                                                 |
-| `webhook`       | 600              | every route under `/api/webhooks/`                                                                         |
+| Bucket          | Limit            | Applies to                                                                                                                                          |
+| --------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `general`       | 3000 per address | every call                                                                                                                                          |
+| `user`          | 600 per user     | every call with a valid access token                                                                                                                |
+| `signIn`        | 60               | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, `switchInstitute`, `selectSignInAccount`                                        |
+| `refresh`       | 120              | `refreshToken`                                                                                                                                      |
+| `password`      | 10               | `changePassword`, `setPassword`                                                                                                                     |
+| `oneTimeCode`   | 10               | `requestEmailVerification`, `verifyEmail`, `adminVerifyImpersonationOtp`, `resellerVerifyImpersonationOtp`, `requestSignInCode`, `verifySignInCode` |
+| `passkey`       | 30               | the four passkey challenge and verification operations                                                                                              |
+| `impersonation` | 20               | `adminStartImpersonation`, `resellerStartImpersonation`, `impersonateUser`, `exchangeImpersonationCode`                                             |
+| `publicLookup`  | 30               | `verifyTC`                                                                                                                                          |
+| `webhook`       | 600              | every route under `/api/webhooks/`                                                                                                                  |
 
 A named bucket is counted for the address and, when signed in, for the user as well, each against the same limit. A handler joins a bucket with `@RateLimit('<bucket>')`; a new sign-in, password, code or impersonation operation needs the decorator.
 
@@ -497,6 +523,7 @@ E2E fixtures live in `libs/database/src/seed/e2e/impersonation.ts` (one active +
 | `NO_PORTAL_ACCESS`            | Credentials valid, no usable membership in that portal              |
 | `PASSKEY_UNKNOWN`             | Passkey credential is not registered                                |
 | `PASSKEY_VERIFICATION_FAILED` | Registered passkey, signed response failed verification             |
+| `SIGN_IN_CODE_INVALID`        | A wrong code was typed for a sign-in code request                   |
 | `TOO_MANY_ATTEMPTS`           | On `ACCOUNT_LOCKED`: the attempt that reached the lockout threshold |
 
 - Database guards on `auth_events`: `chk_auth_events_event_type`, `chk_auth_events_portal`, `chk_auth_events_scope` and `chk_auth_events_failure_reason` restrict the value sets; `chk_auth_events_login_portal` requires a portal on `LOGIN_SUCCESS` / `LOGIN_FAILED` / `ACCOUNT_LOCKED`; `chk_auth_events_login_success_scope` requires `scope = portal`; `chk_auth_events_refused_attempt` requires a failure reason and forbids scope, tenant and reseller on refused attempts.

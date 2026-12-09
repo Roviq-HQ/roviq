@@ -7,6 +7,7 @@ import { ChannelSender, toPushData } from '../delivery/channel-sender.ts';
 import { type ChannelSettings, resolveChannelSettings } from '../delivery/channel-settings.ts';
 import { nextDigestRunOrDefault } from '../delivery/digest-schedule.ts';
 import { smsDraftForSecret } from '../delivery/sms/sms-templates.ts';
+import { whatsappTemplateForSecret } from '../delivery/whatsapp/whatsapp-templates.ts';
 import { NotificationConfigReadRepository } from '../repositories/notification-config-read.repository.ts';
 import { NotificationWriteRepository } from '../repositories/notification-write.repository.ts';
 import { RecipientReadRepository } from '../repositories/recipient-read.repository.ts';
@@ -264,6 +265,7 @@ export class NotificationDispatcher {
           data: {},
           compose: (locale) => composeSecretMessage(message, channel, locale),
           sms: (locale) => smsDraftForSecret(message, locale),
+          template: (locale) => whatsappTemplateForSecret(message, locale),
         });
         if (outcome.status !== 'FAILED' || !outcome.retryable) break;
         this.logger.warn(

@@ -31,9 +31,15 @@ import { resellerDeletedType } from './reseller-deleted.type.ts';
 import type {
   EmailVerificationParams,
   ImpersonationOtpParams,
+  SignInCodeParams,
   UserWelcomeParams,
 } from './secret.types.ts';
-import { emailVerificationType, impersonationOtpType, userWelcomeType } from './secret.types.ts';
+import {
+  emailVerificationType,
+  impersonationOtpType,
+  signInCodeType,
+  userWelcomeType,
+} from './secret.types.ts';
 import type { SectionCapacityWarningParams } from './section-capacity.type.ts';
 import { sectionCapacityWarningType } from './section-capacity.type.ts';
 
@@ -41,6 +47,7 @@ import { sectionCapacityWarningType } from './section-capacity.type.ts';
 export interface SecretParamsMap {
   EMAIL_VERIFICATION: EmailVerificationParams;
   IMPERSONATION_OTP: ImpersonationOtpParams;
+  SIGN_IN_CODE: SignInCodeParams;
   USER_WELCOME: UserWelcomeParams;
 }
 
@@ -81,6 +88,7 @@ export type RegistryCoverage = [
 export const SECRET_TYPES: { [K in SecretTypeKey]: SecretNotificationType<SecretParamsMap[K]> } = {
   EMAIL_VERIFICATION: emailVerificationType,
   IMPERSONATION_OTP: impersonationOtpType,
+  SIGN_IN_CODE: signInCodeType,
   USER_WELCOME: userWelcomeType,
 };
 

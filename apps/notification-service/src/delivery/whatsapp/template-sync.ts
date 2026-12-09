@@ -106,9 +106,11 @@ export class TemplateSync {
         missing.push(s);
         continue;
       }
+      // The provider writes an authentication template's text, so only our own text is compared.
       const outOfStep =
-        (at.body !== null && at.body !== s.body) ||
-        (at.buttonLabel !== null && at.buttonLabel !== s.buttonLabel);
+        s.kind === 'link' &&
+        ((at.body !== null && at.body !== s.body) ||
+          (at.buttonLabel !== null && at.buttonLabel !== s.buttonLabel));
       known.push(rowOf(accountId, s, { ...at, outOfStep }));
     }
     // Stored at once, so a provider event that follows the list finds its row and is not

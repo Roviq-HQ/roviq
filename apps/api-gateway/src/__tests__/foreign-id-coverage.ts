@@ -10,6 +10,10 @@ export type ForeignIdCoverage =
   | { exempt: string };
 
 export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = {
+  // apps/api-gateway/src/auth
+  selectSignInAccount: {
+    spec: 'apps/api-gateway/src/auth/__tests__/sign-in-code.integration.spec.ts',
+  },
   // apps/api-gateway/src/institute/academic-year
   academicYear: {
     spec: 'apps/api-gateway/src/institute/academic-year/__tests__/academic-year-foreign-id.integration.spec.ts',

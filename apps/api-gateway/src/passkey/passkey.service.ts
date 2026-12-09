@@ -289,7 +289,7 @@ export class PasskeyService {
       lastUsedAt: new Date().toISOString(),
     });
 
-    return this.authService.instituteLoginByUserId(passkey.userId, meta);
+    return this.authService.instituteLoginByUserId(passkey.userId, 'passkey', meta);
   }
 
   private emitLoginFailed(

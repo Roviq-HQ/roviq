@@ -144,6 +144,24 @@ describe('WhatsAppRoute', () => {
     });
   });
 
+  describe('optedOut for a code', () => {
+    it('should send a code the person asked for to a number that sent STOP', async () => {
+      senders.isOptedOut.mockResolvedValue(true);
+
+      await expect(
+        route.optedOut(INSTITUTE_SENDER, '+919000000001', {
+          name: 'sign_in_code_v1',
+          languageCode: 'en',
+          category: 'AUTHENTICATION',
+          bodyVariables: ['482913'],
+          buttonPath: '482913',
+        }),
+      ).resolves.toBe(false);
+
+      expect(senders.isOptedOut).not.toHaveBeenCalled();
+    });
+  });
+
   describe('quietUntil', () => {
     it('should let a critical message go at night without reading the timezone', async () => {
       await expect(route.quietUntil(TENANT, true)).resolves.toBeNull();

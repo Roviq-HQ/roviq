@@ -7,6 +7,7 @@ import {
   REGULAR_TYPES,
   type RegularParamsMap,
   type RegularTypeKey,
+  SECRET_TYPES,
 } from '../../../types/registry.ts';
 import {
   placeholdersOf,
@@ -15,9 +16,11 @@ import {
   type WhatsAppTemplate,
 } from '../whatsapp-template.ts';
 import {
+  SECRET_WHATSAPP_TEMPLATES,
   WHATSAPP_TEMPLATES,
   whatsappDigestTemplateFor,
   whatsappTemplateFor,
+  whatsappTemplateForSecret,
 } from '../whatsapp-templates.ts';
 
 /** One fully filled param set and one with every nullable or free-text field missing. */
@@ -356,6 +359,38 @@ describe('whatsappTemplateFor', () => {
     ).toBe(
       'Security alert: a password reset was requested for your Roviq account at 10 Apr 2026, 10:00 am (IP: unknown). If this was not you, secure your account now.',
     );
+  });
+});
+
+describe('whatsappTemplateForSecret', () => {
+  it('should have a template exactly for the secret types that send on WhatsApp', () => {
+    const onWhatsApp = Object.values(SECRET_TYPES)
+      .filter((t) => t.channels.includes('WHATSAPP'))
+      .map((t) => t.key);
+    expect(Object.keys(SECRET_WHATSAPP_TEMPLATES)).toEqual(onWhatsApp);
+  });
+
+  it('should carry the sign-in code in the body and in the copy button, in both languages', () => {
+    for (const locale of LOCALES) {
+      expect(
+        whatsappTemplateForSecret({ type: 'SIGN_IN_CODE', params: { code: '048213' } }, locale),
+      ).toEqual({
+        name: 'sign_in_code_v1',
+        languageCode: locale,
+        category: 'AUTHENTICATION',
+        bodyVariables: ['048213'],
+        buttonPath: '048213',
+      });
+    }
+  });
+
+  it('should give no template for a secret type that never sends on WhatsApp', () => {
+    expect(
+      whatsappTemplateForSecret({ type: 'EMAIL_VERIFICATION', params: { code: '1' } }, 'en'),
+    ).toBeNull();
+    expect(
+      whatsappTemplateForSecret({ type: 'IMPERSONATION_OTP', params: { otp: '1' } }, 'en'),
+    ).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -62,6 +62,8 @@ interface AccessTokenPayload {
   mustChangePassword?: boolean;
   /** `users.token_version` at issue; an older value than the user's current one is refused. */
   tv: number;
+  /** Set on the token a sign-in code issued; a refreshed token does not carry it. */
+  codeSignIn?: boolean;
   // Impersonation fields (optional)
   isImpersonated?: boolean;
   impersonatorId?: string;
@@ -99,7 +101,7 @@ interface RequestMeta {
   deviceInfo?: string;
 }
 
-type LoginAuthMethod = 'password' | 'passkey';
+export type LoginAuthMethod = 'password' | 'passkey' | 'whatsapp_code';
 
 type LoginPortal =
   | { scope: 'platform' }
@@ -331,24 +333,33 @@ export class AuthService {
 
   // ── Passkey login (no password, institute scope) ────────
 
-  async instituteLoginByUserId(userId: string, meta?: RequestMeta): Promise<InstituteLoginResult> {
-    const user = await this.userRepo.findById(userId);
-    if (user?.status !== 'ACTIVE') {
-      this.emitPasskeyLoginFailed(user?.id, 'ACCOUNT_INACTIVE', meta);
+  async instituteLoginByUserId(
+    userId: string,
+    authMethod: Exclude<LoginAuthMethod, 'password'>,
+    meta?: RequestMeta,
+  ): Promise<InstituteLoginResult> {
+    const found = await this.userRepo.findById(userId);
+    if (found?.status !== 'ACTIVE') {
+      this.emitPasswordlessLoginFailed(found?.id, authMethod, 'ACCOUNT_INACTIVE', meta);
       throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
     }
 
-    const memberships = await this.membershipRepo.findActiveByUserId(user.id);
+    const memberships = await this.membershipRepo.findActiveByUserId(found.id);
     if (memberships.length === 0) {
-      await this.rejectUnusableInstitute(user.id, 'passkey', meta);
-      this.emitPasskeyLoginFailed(user.id, 'NO_PORTAL_ACCESS', meta);
+      await this.rejectUnusableInstitute(found.id, authMethod, meta);
+      this.emitPasswordlessLoginFailed(found.id, authMethod, 'NO_PORTAL_ACCESS', meta);
       throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, 'No account found');
     }
+    const user =
+      authMethod === 'whatsapp_code' && found.mustChangePassword
+        ? await this.retireTemporaryPassword(found, meta)
+        : found;
 
     if (memberships.length === 1) {
       const m = memberships[0];
       const result = await this.issueTokens({
         user,
+        authMethod,
         scope: 'institute',
         tenantId: m.tenantId,
         resellerId: m.institute.resellerId,
@@ -367,7 +378,7 @@ export class AuthService {
           scope: 'institute',
           tenantId: m.tenantId,
           membershipId: m.id,
-          authMethod: 'passkey',
+          authMethod,
           ip: meta?.ip,
           userAgent: meta?.userAgent,
           deviceInfo: meta?.deviceInfo,
@@ -379,7 +390,7 @@ export class AuthService {
     }
 
     const selectionToken = this.jwtService.sign(
-      { sub: user.id, purpose: 'institute-selection', authMethod: 'passkey' },
+      { sub: user.id, purpose: 'institute-selection', authMethod },
       { secret: this.config.getOrThrow<string>('JWT_SECRET'), expiresIn: 300 },
     );
 
@@ -437,6 +448,7 @@ export class AuthService {
 
     const result = await this.issueTokens({
       user,
+      authMethod,
       scope: 'institute',
       tenantId: membership.tenantId,
       resellerId: membership.institute.resellerId,
@@ -723,7 +735,6 @@ export class AuthService {
     meta?: RequestMeta,
   ): Promise<void> {
     assertOwnSession(actor);
-    const userId = actor.userId;
     if (currentPassword === newPassword) {
       throw new BusinessException(
         ErrorCode.PASSWORD_UNCHANGED,
@@ -757,6 +768,62 @@ export class AuthService {
       );
     }
 
+    await this.storeNewPassword(actor, newPassword, meta);
+  }
+
+  /**
+   * Sets a password without the current one. Only for the session a sign-in code has just
+   * opened: the code proved the person holds the account's number, and an account that has
+   * only ever been opened with codes has no password its owner knows.
+   */
+  async setPassword(actor: AuthUser, newPassword: string, meta?: RequestMeta): Promise<void> {
+    assertOwnSession(actor);
+    if (actor.codeSignIn !== true) {
+      throw new BusinessException(
+        ErrorCode.SIGN_IN_CODE_REQUIRED,
+        'Sign in with a code again to set a password',
+      );
+    }
+    const failedRules = failedPasswordRules(newPassword);
+    if (failedRules.length > 0) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        `New password does not meet: ${failedRules.join(', ')}`,
+      );
+    }
+    await this.storeNewPassword(actor, newPassword, meta);
+  }
+
+  /**
+   * The first sign-in with a code ends the temporary password: whoever created the account
+   * knows it, and its owner will never type it. The account keeps no usable password until
+   * its owner sets one (`setPassword`).
+   */
+  private async retireTemporaryPassword(user: UserRecord, meta?: RequestMeta): Promise<UserRecord> {
+    const unusable = await hash(randomBytes(32).toString('base64url'));
+    const tokenVersion = await this.userRepo.retireTemporaryPassword(user.id, unusable);
+    if (tokenVersion === null) return user;
+    await this.refreshTokenRepo.revokeAllForUser(user.id, 'PASSWORD_CHANGE');
+    await recordTokenVersion(this.redis, user.id, tokenVersion);
+    this.authEventService
+      .emit({
+        userId: user.id,
+        type: 'ALL_SESSIONS_REVOKED',
+        ip: meta?.ip,
+        userAgent: meta?.userAgent,
+        deviceInfo: meta?.deviceInfo,
+        metadata: { reason: 'temporary_password_retired' },
+      })
+      .catch(() => {});
+    return { ...user, passwordHash: unusable, mustChangePassword: false, tokenVersion };
+  }
+
+  private async storeNewPassword(
+    actor: SignedInUser,
+    newPassword: string,
+    meta?: RequestMeta,
+  ): Promise<void> {
+    const userId = actor.userId;
     const newHash = await hash(newPassword);
     const tokenVersion = await this.userRepo.updatePassword(actor, newHash);
     await this.refreshTokenRepo.revokeAllOwn(actor, 'PASSWORD_CHANGE');
@@ -955,17 +1022,14 @@ export class AuthService {
     throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
   }
 
-  private emitPasskeyLoginFailed(
+  private emitPasswordlessLoginFailed(
     userId: string | undefined,
+    authMethod: LoginAuthMethod,
     failureReason: AuthFailureReason,
     meta?: RequestMeta,
   ): void {
-    // Passkey sign-in exists on the institute portal only.
-    this.emitLoginFailed(
-      { userId, portal: 'institute', authMethod: 'passkey' },
-      failureReason,
-      meta,
-    );
+    // Passkey and code sign-in exist on the institute portal only.
+    this.emitLoginFailed({ userId, portal: 'institute', authMethod }, failureReason, meta);
   }
 
   private emitLoginFailed(
@@ -1156,6 +1220,8 @@ export class AuthService {
     roleId: string;
     roleAbilities: Record<string, unknown>[];
     membershipAbilities: Record<string, unknown>[] | null;
+    /** How the person proved who they are; only a sign-in code leaves a mark on the token. */
+    authMethod?: LoginAuthMethod;
     meta?: RequestMeta;
   }): Promise<AuthPayload> {
     const tokenId = randomUUID();
@@ -1170,6 +1236,7 @@ export class AuthService {
       type: 'access',
       mustChangePassword: opts.user.mustChangePassword ?? false,
       tv: opts.user.tokenVersion,
+      ...(opts.authMethod === 'whatsapp_code' && { codeSignIn: true }),
     };
 
     const refreshPayload: RefreshTokenPayload = {

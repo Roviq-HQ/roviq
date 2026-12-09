@@ -47,7 +47,16 @@ const WELCOME_PLAIN = {
 } satisfies SecretPayload;
 const VERIFICATION: SecretPayload = { type: 'EMAIL_VERIFICATION', params: { code: CODE } };
 
-const SAMPLES = [OTP, WELCOME_FROM_INSTITUTE, WELCOME_WITHOUT_NAME, WELCOME_PLAIN, VERIFICATION];
+const SIGN_IN: SecretPayload = { type: 'SIGN_IN_CODE', params: { code: CODE } };
+
+const SAMPLES = [
+  OTP,
+  WELCOME_FROM_INSTITUTE,
+  WELCOME_WITHOUT_NAME,
+  WELCOME_PLAIN,
+  VERIFICATION,
+  SIGN_IN,
+];
 const SMS_SAMPLES = [OTP, WELCOME_FROM_INSTITUTE, WELCOME_WITHOUT_NAME, WELCOME_PLAIN];
 const PLACEHOLDER = /\{\{\d+\}\}/;
 

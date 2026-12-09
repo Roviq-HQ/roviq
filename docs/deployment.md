@@ -483,7 +483,7 @@ sender exists.
 | -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NOTIFICATION_WHATSAPP_PROVIDER=cloud` | notification-service                 | Turns the provider on. The four below are then required                                                                                                                                                                                                                                                                             |
 | `WHATSAPP_API_BASE_URL`                | notification-service and api-gateway | Address of the provider's API including its version segment; a message is posted to `<base>/<number id>/messages`. The gateway uses it only to check a sender's token against its account when the sender is registered or its token replaced; unset there, both are refused                                                        |
-| `INSTITUTE_PORTAL_URL`                 | notification-service                 | Must be a public `https` address for WhatsApp: every template's button opens `<portal>/{{1}}`, and the template sync submits nothing when it is not                                                                                                                                                                                 |
+| `INSTITUTE_PORTAL_URL`                 | notification-service                 | Must be a public `https` address for WhatsApp: every template's button except the sign-in code's opens `<portal>/{{1}}`, and the template sync submits nothing when it is not                                                                                                                                                       |
 | `WHATSAPP_APP_SECRET`                  | notification-service                 | Signs the provider's webhook calls                                                                                                                                                                                                                                                                                                  |
 | `WHATSAPP_WEBHOOK_VERIFY_TOKEN`        | notification-service                 | Any long random string; typed again at the provider when the webhook address is registered                                                                                                                                                                                                                                          |
 | `MESSAGING_ENCRYPTION_KEY`             | notification-service and api-gateway | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key |
@@ -551,6 +551,15 @@ row's status; an event that does not say where a template stands starts a run. A
 whose template is not `APPROVED` on the sender's account, or was approved under another
 category than the one declared, is skipped as `no_template` before the provider is called.
 
+The sign-in code (`sign_in_code_v1`, a secret type) is an **authentication** template: the
+provider writes its body ("<code> is your verification code."), the line asking not to share
+it, the footer saying it expires in 10 minutes and a button that copies the code, in `en` and
+`hi`; only the expiry is ours. The person has not chosen an institute yet, so the code always
+goes from the platform's sender: signing in with a mobile number works only once this template is
+approved on the platform sender's account. Check its row on the Monitoring page after the first
+sync. A number that sent STOP still gets a sign-in code: the person has just asked for it
+(rule 2 below).
+
 **Senders.** A platform admin registers a sender with the GraphQL mutation
 `adminRegisterMessagingSender` (the provider's number id, the provider account id the number
 belongs to, the display number, the access token,
@@ -569,7 +578,8 @@ messages each institute sent in a month by template category.
 1. No active sender: skipped (`no_provider`). No approved template: skipped (`no_template`).
 2. The person's latest request to that number was STOP (or a Hindi equivalent): skipped
    (`opted_out`). This stops every WhatsApp message, security alerts included; those still go
-   by email, push and in the app. Sending START lifts it. A person who stopped marketing messages
+   by email, push and in the app. The one exception is a code the person has just asked for (an
+   authentication template, the sign-in code): it is sent. Sending START lifts it. A person who stopped marketing messages
    is refused a marketing template the same way, and nothing else. A request belongs to the number, so
    it survives the sender being removed and registered again.
 3. Quiet hours, 21:00 to 07:00 in the institute's timezone: a non-critical message waits until

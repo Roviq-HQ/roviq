@@ -370,7 +370,7 @@ describe('NotificationDispatcher', () => {
       expect(sender.attempt).toHaveBeenCalledTimes(1);
       const [call] = sender.attempt.mock.calls;
       assert(call);
-      const { compose, sms, ...attempt } = call[0];
+      const { compose, sms, template, ...attempt } = call[0];
       expect(attempt).toEqual({
         type: 'EMAIL_VERIFICATION',
         channel: 'EMAIL',
@@ -389,6 +389,50 @@ describe('NotificationDispatcher', () => {
       expect(compose('en').body).toContain('482913');
       assert(sms);
       expect(sms('en')).toBeNull();
+      assert(template);
+      expect(template('en')).toBeNull();
+    });
+
+    it('should send a sign-in code once, on WhatsApp only, to the given number, by its template', async () => {
+      await dispatcher.dispatchSecret({
+        message: { type: 'SIGN_IN_CODE', params: { code: '048213' } },
+        audience: { scope: 'platform', tenantId: null, resellerId: null },
+        recipientUserId: 'user-1',
+        addresses: { WHATSAPP: '+919876543210' },
+      });
+
+      expect(writes.insertInApp).not.toHaveBeenCalled();
+      expect(temporal.startWorkflowOnce).not.toHaveBeenCalled();
+      expect(sender.attempt).toHaveBeenCalledTimes(1);
+      const [call] = sender.attempt.mock.calls;
+      assert(call);
+      const { compose, sms, template, ...attempt } = call[0];
+      expect(attempt).toEqual({
+        type: 'SIGN_IN_CODE',
+        channel: 'WHATSAPP',
+        audience: { scope: 'platform', tenantId: null, resellerId: null },
+        recipientUserId: 'user-1',
+        notificationId: null,
+        flowId: null,
+        channelEnabled: true,
+        critical: true,
+        digest: false,
+        deferrable: false,
+        attempt: 1,
+        address: { given: '+919876543210' },
+        data: {},
+      });
+      assert(template);
+      expect(template('hi')).toEqual({
+        name: 'sign_in_code_v1',
+        languageCode: 'hi',
+        category: 'AUTHENTICATION',
+        bodyVariables: ['048213'],
+        buttonPath: '048213',
+      });
+      assert(sms);
+      expect(sms('en')).toBeNull();
+      expect(compose('en').body).toContain('048213');
     });
 
     it('should give the registered SMS template of the message', async () => {

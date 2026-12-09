@@ -13,6 +13,8 @@ import { RefreshTokenDrizzleRepository } from './refresh-token.drizzle-repositor
 import { RefreshTokenRepository } from './refresh-token.repository.ts';
 import { ResellerMembershipDrizzleRepository } from './reseller-membership.drizzle-repository.ts';
 import { ResellerMembershipRepository } from './reseller-membership.repository.ts';
+import { SignInCodeDrizzleRepository } from './sign-in-code.drizzle-repository.ts';
+import { SignInCodeRepository } from './sign-in-code.repository.ts';
 import { UserDrizzleRepository } from './user.drizzle-repository.ts';
 import { UserRepository } from './user.repository.ts';
 
@@ -26,6 +28,7 @@ import { UserRepository } from './user.repository.ts';
     { provide: IdentityRepository, useClass: IdentityDrizzleRepository },
     { provide: ImpersonationRepository, useClass: ImpersonationDrizzleRepository },
     { provide: AuthEventRepository, useClass: AuthEventDrizzleRepository },
+    { provide: SignInCodeRepository, useClass: SignInCodeDrizzleRepository },
   ],
   exports: [
     UserRepository,
@@ -36,6 +39,7 @@ import { UserRepository } from './user.repository.ts';
     IdentityRepository,
     ImpersonationRepository,
     AuthEventRepository,
+    SignInCodeRepository,
   ],
 })
 export class AuthRepositoryModule {}

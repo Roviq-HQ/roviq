@@ -5788,6 +5788,11 @@ type Mutation {
   """
   requestFileUpload(input: RequestFileUploadInput!): FileUploadTicket!
 
+  """
+  Send a 6-digit sign-in code to the WhatsApp of an Indian mobile number. Valid for 10 minutes; another can be requested after 30 seconds, at most 5 a day. The answer is the same whether or not an account carries the number.
+  """
+  requestSignInCode(mobileNumber: String!): SignInCodeRequest!
+
   """Request a Transfer Certificate — starts TCIssuanceWorkflow"""
   requestTC(input: RequestTCInput!): TCModel!
 
@@ -5903,6 +5908,9 @@ type Mutation {
   saveDataErasurePolicy(input: SaveDataErasurePolicyInput!): ErasurePolicy!
   scheduleExam(id: ID!): ExamModel!
   selectInstitute(membershipId: String!, selectionToken: String!): AuthPayload!
+
+  """Sign in to one of the accounts `verifySignInCode` listed."""
+  selectSignInAccount(selectionToken: String!, userId: ID!): InstituteLoginResult!
 
   """
   Toggle the exclusion flag on a hybrid-group member (admin override for rule-resolved rows)
@@ -6079,6 +6087,11 @@ type Mutation {
   verifyPasskeyAuth(input: VerifyPasskeyAuthInput!): InstituteLoginResult!
   verifyPasskeyRegistration(input: VerifyPasskeyRegistrationInput!): PasskeyInfo!
   verifyPayment(input: VerifyPaymentGqlInput!): PaymentModel!
+
+  """
+  Check the code sent by `requestSignInCode`. Signs in to the institute portal when the number opens one account; lists the accounts when it opens several. Five guesses per code.
+  """
+  verifySignInCode(code: String!, requestId: String!): SignInCodeResult!
   verifyUpiPayment(paymentId: ID!): PaymentModel!
 
   """
@@ -8533,6 +8546,43 @@ type ShiftConfigModel {
   end: String!
   name: String!
   start: String!
+}
+
+"""One account the verified mobile number opens."""
+type SignInAccount {
+  firstName: I18nText
+  institutes: [SignInAccountInstitute!]!
+  lastName: I18nText
+  userId: ID!
+}
+
+type SignInAccountInstitute {
+  name: I18nText!
+  roleName: I18nText!
+}
+
+"""The answer to a request for a sign-in code. The same for every number."""
+type SignInCodeRequest {
+  """Seconds the code stays valid."""
+  expiresInSeconds: Int!
+
+  """Pass it to `verifySignInCode` with the code."""
+  requestId: String!
+
+  """Seconds until another code may be requested for this number."""
+  resendAfterSeconds: Int!
+}
+
+"""
+Either `login` (the number opens one account) or the accounts to choose from with a selection token.
+"""
+type SignInCodeResult {
+  accounts: [SignInAccount!]
+  login: InstituteLoginResult
+  requiresAccountSelection: Boolean
+
+  """Valid for 5 minutes and for one call of `selectSignInAccount`."""
+  selectionToken: String
 }
 
 """Where a staff member or guardian stands with their first sign-in."""

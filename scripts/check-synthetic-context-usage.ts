@@ -204,6 +204,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/auth/repositories/refresh-token.drizzle-repository.ts',
   'apps/api-gateway/src/auth/repositories/reseller-membership.drizzle-repository.ts',
   'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts',
+  // #641: before any session exists, finds the accounts a sign-in code may open.
+  'apps/api-gateway/src/auth/repositories/sign-in-code.drizzle-repository.ts',
   'apps/api-gateway/src/institute/role/__tests__/role.integration.spec.ts',
   'apps/api-gateway/src/institute/role/repositories/role.drizzle-repository.ts',
   'apps/api-gateway/src/casl/__tests__/read-field.middleware.spec.ts',
@@ -232,6 +234,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/auth/__tests__/must-change-password.integration.spec.ts',
   // #640: sets passwords and phone rows on test accounts to sign in by email and by number.
   'apps/api-gateway/src/auth/__tests__/sign-in-identifier.integration.spec.ts',
+  // #641: puts phone rows on test accounts and suspends one, to sign in with a code.
+  'apps/api-gateway/src/auth/__tests__/sign-in-code.integration.spec.ts',
   // ROV-232: records a first admin on a test institute to check who may read it.
   'apps/api-gateway/src/institute/management/__tests__/institute-first-admin.integration.spec.ts',
   // ROV-232: reads what the setup workflow wrote, to compare it with direct creation.
