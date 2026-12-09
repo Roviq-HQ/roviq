@@ -4,12 +4,13 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   mkAdminCtx,
+  phoneNumbersLive,
   users,
   usersLive,
   withAdmin,
   withUser,
 } from '@roviq/database';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { OwnAccountName, UserRecord } from './types.ts';
 import { UserRepository } from './user.repository.ts';
 
@@ -113,6 +114,47 @@ export class UserDrizzleRepository extends UserRepository {
         .limit(1),
     );
     return user ?? null;
+  }
+
+  async findByEmail(email: string): Promise<UserRecord[]> {
+    return withAdmin(this.db, mkAdminCtx('repository:user'), (tx) =>
+      tx
+        .select(userSelect)
+        .from(users) // allow-base-read: password_hash and token_version are not on users_live (ROV-279)
+        .where(and(sql`lower(${users.email}) = lower(${email})`, isNull(users.deletedAt)))
+        .orderBy(users.id)
+        .limit(2),
+    );
+  }
+
+  async findByPhone(
+    phone: { countryCode: string; number: string },
+    limit: number,
+  ): Promise<UserRecord[]> {
+    return withAdmin(this.db, mkAdminCtx('repository:user'), (tx) =>
+      tx
+        .select(userSelect)
+        .from(users) // allow-base-read: password_hash and token_version are not on users_live (ROV-279)
+        .where(
+          and(
+            isNull(users.deletedAt),
+            inArray(
+              users.id,
+              tx
+                .select({ userId: phoneNumbersLive.userId })
+                .from(phoneNumbersLive)
+                .where(
+                  and(
+                    eq(phoneNumbersLive.countryCode, phone.countryCode),
+                    eq(phoneNumbersLive.number, phone.number),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .orderBy(users.id)
+        .limit(limit),
+    );
   }
 
   async updatePasswordHash(id: string, passwordHash: string, changedAt: Date): Promise<void> {

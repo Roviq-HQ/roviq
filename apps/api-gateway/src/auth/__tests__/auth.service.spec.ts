@@ -45,6 +45,8 @@ function createMockUserRepo() {
     findOwn: vi.fn(),
     findOwnName: vi.fn(),
     findByUsername: vi.fn(),
+    findByEmail: vi.fn().mockResolvedValue([]),
+    findByPhone: vi.fn().mockResolvedValue([]),
     updatePasswordHash: vi.fn(),
     updatePassword: vi.fn(),
   });
@@ -437,6 +439,167 @@ describe('AuthService', () => {
         authService.instituteLogin('admin', 'correct-password'),
         ErrorCode.INVALID_CREDENTIALS,
       );
+    });
+
+    describe('with an email or a mobile number in place of the Roviq ID', () => {
+      const signedIn = () => {
+        mockMembershipRepo.findActiveByUserId.mockResolvedValue([mockMembership]);
+        mockRefreshTokenRepo.create.mockResolvedValue(undefined);
+      };
+
+      beforeEach(() => {
+        mockUserRepo.findByUsername.mockResolvedValue(null);
+      });
+
+      it('should sign in by the email when exactly one account has it', async () => {
+        mockUserRepo.findByEmail.mockResolvedValue([mockUser]);
+        signedIn();
+
+        const result = await authService.instituteLogin(' Admin@Roviq.com ', 'correct-password');
+
+        expect(result.user?.id).toBe('user-1');
+        expect(mockUserRepo.findByEmail).toHaveBeenCalledWith('Admin@Roviq.com');
+        expect(mockUserRepo.findByPhone).not.toHaveBeenCalled();
+      });
+
+      it('should refuse an email that two accounts have', async () => {
+        mockUserRepo.findByEmail.mockResolvedValue([mockUser, { ...mockUser, id: 'user-2' }]);
+
+        await expectBusinessError(
+          authService.instituteLogin('admin@roviq.com', 'correct-password'),
+          ErrorCode.INVALID_CREDENTIALS,
+        );
+      });
+
+      it('should let the Roviq ID win over the email of another account', async () => {
+        mockUserRepo.findByUsername.mockResolvedValue(mockUser);
+        signedIn();
+
+        await authService.instituteLogin('admin@roviq.com', 'correct-password');
+
+        expect(mockUserRepo.findByEmail).not.toHaveBeenCalled();
+      });
+
+      it('should sign in by a mobile number, however it is typed', async () => {
+        mockUserRepo.findByPhone.mockResolvedValue([mockUser]);
+        signedIn();
+
+        const result = await authService.instituteLogin('+91 98765-43210', 'correct-password');
+
+        expect(result.user?.id).toBe('user-1');
+        expect(mockUserRepo.findByPhone).toHaveBeenCalledWith(
+          { countryCode: '+91', number: '9876543210' },
+          6,
+        );
+        expect(mockLockout.clearOnSuccess).toHaveBeenCalledWith('+919876543210');
+        expect(mockLockout.clearOnSuccess).toHaveBeenCalledWith('admin');
+      });
+
+      it('should pick the account whose password matches when a number is on two', async () => {
+        const sibling = { ...mockUser, id: 'user-2', username: 'sibling' };
+        sibling.passwordHash = await hash('another-password');
+        mockUserRepo.findByPhone.mockResolvedValue([sibling, mockUser]);
+        signedIn();
+
+        const result = await authService.instituteLogin('9876543210', 'correct-password');
+
+        expect(result.user?.id).toBe('user-1');
+      });
+
+      it('should refuse when two accounts on the number have the typed password', async () => {
+        mockUserRepo.findByPhone.mockResolvedValue([
+          mockUser,
+          { ...mockUser, id: 'user-2', username: 'sibling' },
+        ]);
+
+        await expectBusinessError(
+          authService.instituteLogin('9876543210', 'correct-password'),
+          ErrorCode.INVALID_CREDENTIALS,
+        );
+        expect(mockRefreshTokenRepo.create).not.toHaveBeenCalled();
+      });
+
+      it('should refuse a number that more than five accounts carry', async () => {
+        mockUserRepo.findByPhone.mockResolvedValue(
+          Array.from({ length: 6 }, (_, i) => ({ ...mockUser, id: `user-${i}` })),
+        );
+
+        await expectBusinessError(
+          authService.instituteLogin('9876543210', 'correct-password'),
+          ErrorCode.INVALID_CREDENTIALS,
+        );
+        expect(mockLockout.recordFailure).toHaveBeenCalledTimes(1);
+        expect(mockLockout.recordFailure).toHaveBeenCalledWith(
+          '+919876543210',
+          'institute',
+          undefined,
+        );
+      });
+
+      it('should skip an inactive account on the number', async () => {
+        mockUserRepo.findByPhone.mockResolvedValue([{ ...mockUser, status: 'SUSPENDED' as const }]);
+
+        await expectBusinessError(
+          authService.instituteLogin('9876543210', 'correct-password'),
+          ErrorCode.INVALID_CREDENTIALS,
+        );
+      });
+
+      it('should count a wrong password against the number and the Roviq ID of each account', async () => {
+        mockUserRepo.findByPhone.mockResolvedValue([
+          mockUser,
+          { ...mockUser, id: 'user-2', username: 'Sibling' },
+        ]);
+
+        await expectBusinessError(
+          authService.instituteLogin('09876543210', 'wrong-password'),
+          ErrorCode.INVALID_CREDENTIALS,
+        );
+
+        expect(mockLockout.recordFailure.mock.calls.map(([key]) => key)).toEqual([
+          '+919876543210',
+          'admin',
+          'sibling',
+        ]);
+      });
+
+      it('should leave a locked account out and still sign in to the other one on the number', async () => {
+        mockUserRepo.findByPhone.mockResolvedValue([
+          { ...mockUser, id: 'user-2', username: 'sibling' },
+          mockUser,
+        ]);
+        mockLockout.isLocked.mockImplementation(async (key) => key === 'sibling');
+        signedIn();
+
+        const result = await authService.instituteLogin('9876543210', 'correct-password');
+
+        expect(result.user?.id).toBe('user-1');
+      });
+
+      it('should refuse with ACCOUNT_LOCKED when the account found by email has a locked Roviq ID', async () => {
+        mockUserRepo.findByEmail.mockResolvedValue([mockUser]);
+        mockLockout.isLocked.mockImplementation(async (key) => key === 'admin');
+
+        await expectBusinessError(
+          authService.instituteLogin('admin@roviq.com', 'correct-password'),
+          ErrorCode.ACCOUNT_LOCKED,
+        );
+        expect(mockRefreshTokenRepo.create).not.toHaveBeenCalled();
+      });
+
+      it('should lock when one of the counted keys reaches the limit', async () => {
+        mockUserRepo.findByEmail.mockResolvedValue([mockUser]);
+        mockLockout.recordFailure.mockImplementation(async (key) =>
+          key === 'admin'
+            ? { locked: true, remainingAttempts: 0 }
+            : { locked: false, remainingAttempts: 4 },
+        );
+
+        await expectBusinessError(
+          authService.instituteLogin('admin@roviq.com', 'wrong-password'),
+          ErrorCode.ACCOUNT_LOCKED,
+        );
+      });
     });
 
     it('should reject a non-existent user with INVALID_CREDENTIALS', async () => {

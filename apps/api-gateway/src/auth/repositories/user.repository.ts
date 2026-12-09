@@ -16,6 +16,13 @@ export abstract class UserRepository {
   /** Sign-in and token flows only, where no one is signed in yet. */
   abstract findById(id: string): Promise<UserRecord | null>;
   abstract findByUsername(username: string): Promise<UserRecord | null>;
+  /** Live accounts with this email, compared without case. */
+  abstract findByEmail(email: string): Promise<UserRecord[]>;
+  /** Live accounts that carry this number, at most `limit`. A number may be on several accounts. */
+  abstract findByPhone(
+    phone: { countryCode: string; number: string },
+    limit: number,
+  ): Promise<UserRecord[]>;
   abstract updatePasswordHash(id: string, passwordHash: string, changedAt: Date): Promise<void>;
   /**
    * ROV-96 — Set a brand-new password and clear the first-login flag in one statement.

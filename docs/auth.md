@@ -41,6 +41,18 @@ Auth failures carry a machine-readable `extensions.code` (see `docs/architecture
 
 Three separate login mutations, one per portal:
 
+### What the sign-in field accepts
+
+The `username` argument of all three mutations takes a Roviq ID, an email or an Indian mobile number (`parseSignInIdentifier`, `AuthService.verifyCredentials`):
+
+1. **Roviq ID**, compared exactly. It is tried first, because one account's Roviq ID may be another account's email.
+2. **Email**, when no Roviq ID matches and the text has an `@`: compared without case, and used only when exactly one live account has it.
+3. **Mobile number**, with or without `+91`, `91` or a leading `0`, spaces and hyphens: the live accounts with a live `phone_numbers` row of that number, verified or not. A number may be on several accounts (`People and phone numbers` below), so the password is checked against each active one and sign-in succeeds only when exactly one matches. A number on more than 5 accounts finds none.
+
+Every refusal is `INVALID_CREDENTIALS` or `ACCOUNT_LOCKED`, whatever was typed.
+
+Every attempt runs the same number of password checks whatever the lookup found: one for a Roviq ID or an email, five for a mobile number. The missing ones are run against a hash no account has, so the time an answer takes does not say whether an account exists.
+
 ### Admin Portal: `adminLogin(username, password)`
 
 1. Verifies credentials
@@ -275,6 +287,7 @@ An email address typed by someone else does not prove who owns an account: the w
 
 Behaviour:
 
+- The key is what was typed, in lower case; a mobile number is keyed in its one canonical form (`+91` and ten digits), however it was typed. A failure by email or mobile number also counts against the Roviq ID of every account it found, and an account whose Roviq ID is locked is left out of the attempt (`ACCOUNT_LOCKED` when none is left), so the three ways of naming one account share its limit.
 - On the `MAX_LOGIN_ATTEMPTS`-th failure the service writes the lock key and emits an `ACCOUNT_LOCKED` row into `auth_events`.
 - A successful login clears `auth:failed-login:*` but **leaves any active lock in place** — a stale success cannot rescue a locked account, the lock TTL must elapse.
 - Locked-account login response:

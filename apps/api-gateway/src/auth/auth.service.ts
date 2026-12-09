@@ -39,6 +39,11 @@ import type {
   UserRecord,
 } from './repositories/types.ts';
 import { UserRepository } from './repositories/user.repository.ts';
+import {
+  MAX_PHONE_SIGN_IN_CANDIDATES,
+  parseSignInIdentifier,
+  type SignInIdentifier,
+} from './sign-in-identifier.ts';
 import { recordTokenVersion } from './token-version-cache.ts';
 
 const ACCOUNT_LOCKED_MESSAGE = 'Too many attempts. Try again in 30 minutes.';
@@ -103,6 +108,8 @@ type LoginPortal =
 
 @Injectable()
 export class AuthService {
+  private unusedHash?: Promise<string>;
+
   constructor(
     private readonly config: ConfigService,
     private readonly jwtService: JwtService,
@@ -995,41 +1002,104 @@ export class AuthService {
     portal: AuthScope,
     meta?: RequestMeta,
   ): Promise<UserRecord> {
-    const usernameLower = username.toLowerCase();
+    const identifier = parseSignInIdentifier(username);
+    const usernameLower = identifier.key;
     const authMethod = 'password';
 
-    // Checked before the user lookup: a locked username costs no account read.
+    // Checked before the user lookup: a locked identifier costs no account read.
     if (await this.lockout.isLocked(usernameLower)) {
       this.emitLoginFailed({ portal, authMethod, usernameLower }, 'ACCOUNT_LOCKED', meta);
       throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, ACCOUNT_LOCKED_MESSAGE);
     }
 
-    const user = await this.userRepo.findByUsername(username);
-    if (!user) {
+    const candidates = await this.findSignInCandidates(username, identifier);
+    // Every attempt costs the same number of password checks, whatever the lookup found, so
+    // the time an answer takes does not say whether an account exists or how many carry a number.
+    const checks = identifier.phone ? MAX_PHONE_SIGN_IN_CANDIDATES : 1;
+    if (candidates.length === 0) {
+      await this.spendPasswordChecks(password, checks);
       this.emitLoginFailed({ portal, authMethod, usernameLower }, 'UNKNOWN_USER', meta);
-      return this.rejectFailedAttempt(usernameLower, portal, meta);
+      return this.rejectFailedAttempt([usernameLower], portal, meta);
     }
-    if (user.status !== 'ACTIVE') {
-      this.emitLoginFailed({ userId: user.id, portal, authMethod }, 'ACCOUNT_INACTIVE', meta);
-      return this.rejectFailedAttempt(usernameLower, portal, meta);
+    // An account named by its email or number keeps the lock and the failure count of its
+    // Roviq ID, so the three ways of naming it share one limit. A locked account is left out
+    // and the others on the number are still tried.
+    const lockKeys = [
+      ...new Set([usernameLower, ...candidates.map((c) => c.username.toLowerCase())]),
+    ];
+    const only = candidates.length === 1 ? candidates[0].id : undefined;
+    const open: UserRecord[] = [];
+    for (const candidate of candidates) {
+      const key = candidate.username.toLowerCase();
+      if (key === usernameLower || !(await this.lockout.isLocked(key))) open.push(candidate);
     }
-    if (!(await verify(user.passwordHash, password))) {
-      this.emitLoginFailed({ userId: user.id, portal, authMethod }, 'INVALID_PASSWORD', meta);
-      return this.rejectFailedAttempt(usernameLower, portal, meta);
+    if (open.length === 0) {
+      this.emitLoginFailed({ userId: only, portal, authMethod }, 'ACCOUNT_LOCKED', meta);
+      throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, ACCOUNT_LOCKED_MESSAGE);
     }
 
-    await this.lockout.clearOnSuccess(usernameLower);
-    return user;
+    const active = open.filter((c) => c.status === 'ACTIVE');
+    const matches: UserRecord[] = [];
+    for (const candidate of active) {
+      if (await verify(candidate.passwordHash, password)) matches.push(candidate);
+    }
+    await this.spendPasswordChecks(password, checks - active.length);
+    if (active.length === 0) {
+      this.emitLoginFailed({ userId: only, portal, authMethod }, 'ACCOUNT_INACTIVE', meta);
+      return this.rejectFailedAttempt(lockKeys, portal, meta);
+    }
+    // Two accounts on one number with one password: nothing says which one is meant.
+    if (matches.length !== 1) {
+      this.emitLoginFailed({ userId: only, portal, authMethod }, 'INVALID_PASSWORD', meta);
+      return this.rejectFailedAttempt(lockKeys, portal, meta);
+    }
+
+    await Promise.all(lockKeys.map((key) => this.lockout.clearOnSuccess(key)));
+    return matches[0];
+  }
+
+  /** Checks the password against a hash no account has, `times` times. */
+  private async spendPasswordChecks(password: string, times: number): Promise<void> {
+    this.unusedHash ??= hash(randomUUID());
+    const unusedHash = await this.unusedHash;
+    for (let i = 0; i < times; i++) await verify(unusedHash, password);
+  }
+
+  /**
+   * The accounts the typed text may mean. A Roviq ID wins, because another account's Roviq ID
+   * may be this text; then the email, when one account has it; then the mobile number, which
+   * may be on several accounts: the password picks among them.
+   */
+  private async findSignInCandidates(
+    typed: string,
+    identifier: SignInIdentifier,
+  ): Promise<UserRecord[]> {
+    const byUsername = await this.userRepo.findByUsername(typed);
+    if (byUsername) return [byUsername];
+    if (identifier.mayBeEmail) {
+      const byEmail = await this.userRepo.findByEmail(typed.trim());
+      return byEmail.length === 1 ? byEmail : [];
+    }
+    if (identifier.phone) {
+      const byPhone = await this.userRepo.findByPhone(
+        identifier.phone,
+        MAX_PHONE_SIGN_IN_CANDIDATES + 1,
+      );
+      return byPhone.length > MAX_PHONE_SIGN_IN_CANDIDATES ? [] : byPhone;
+    }
+    return [];
   }
 
   /** Counts the failure toward lockout, then refuses with the error the caller is allowed to see. */
   private async rejectFailedAttempt(
-    usernameLower: string,
+    lockKeys: string[],
     portal: AuthScope,
     meta?: RequestMeta,
   ): Promise<never> {
-    const result = await this.lockout.recordFailure(usernameLower, portal, meta);
-    if (result.locked) {
+    const results = await Promise.all(
+      lockKeys.map((key) => this.lockout.recordFailure(key, portal, meta)),
+    );
+    if (results.some((result) => result.locked)) {
       throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, ACCOUNT_LOCKED_MESSAGE);
     }
     throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
