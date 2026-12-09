@@ -24,6 +24,7 @@ import { eq, inArray } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 import { EMPTY } from 'rxjs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { foreignIdRequests } from '../../__tests__/foreign-id-requests.ts';
 import { AppModule } from '../../app/app.module.ts';
 import { REDIS_KEYS } from '../redis-keys.ts';
 import { SIGN_IN_CODE_MAX_ATTEMPTS, SIGN_IN_CODE_MAX_PER_DAY } from '../sign-in-code.service.ts';
@@ -116,6 +117,14 @@ describe('Sign-in with a WhatsApp code (integration)', () => {
     }>(result.httpServer, { query: SELECT, variables: { t: selectionToken, u: userId } });
     return { data: res.data?.selectSignInAccount, code: res.errors?.[0]?.extensions?.code };
   }
+
+  // Sends the request again with an id of no row: an account that is not on the list must
+  // answer exactly like one that does not exist.
+  const withForeignId = foreignIdRequests({
+    httpServer: () => result.httpServer,
+    foreignIds: () => stranger.userId,
+    specFile: import.meta.filename,
+  });
 
   const wrongCodeFor = (event: AuthSecurityEvent) =>
     event.metadata.otp === '000000' ? '111111' : '000000';
@@ -308,7 +317,11 @@ describe('Sign-in with a WhatsApp code (integration)', () => {
     it('should refuse an account that is not on the list like a token that ran out', async () => {
       const { selectionToken } = await listed();
 
-      const foreign = await select(selectionToken, stranger.userId);
+      const sent = await withForeignId({
+        query: SELECT,
+        variables: { t: selectionToken, u: stranger.userId },
+      });
+      const foreign = { data: sent.data ?? undefined, code: sent.errors?.[0]?.extensions?.code };
       const unknown = await select('no-such-token', stranger.userId);
 
       expect(foreign).toEqual({ data: undefined, code: 'SESSION_EXPIRED' });
