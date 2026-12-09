@@ -1,4 +1,4 @@
-import type { AuthUser } from '@roviq/common-types';
+import { type AuthUser, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { AccountEventLoaders } from '../account-event.loaders.ts';
@@ -15,7 +15,11 @@ describe('AdminMessagingSenderFieldResolver', () => {
         createMock<AdminMessagingSender>({ id: 'sender-1' }),
         createMock<AuthUser>({ scope }),
       ),
-    ).rejects.toMatchObject({ status: 403, message: 'Platform scope required' });
+    ).rejects.toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      statusCode: 403,
+      message: 'Platform scope required',
+    });
     expect(events.latest).not.toHaveBeenCalled();
   });
 

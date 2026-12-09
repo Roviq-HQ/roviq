@@ -894,7 +894,11 @@ importers:
         specifier: workspace:*
         version: link:../testing
 
-  libs/backend/nestjs-graphql: {}
+  libs/backend/nestjs-graphql:
+    dependencies:
+      '@roviq/common-types':
+        specifier: workspace:*
+        version: link:../../shared/common-types
 
   libs/backend/notifications:
     dependencies:
@@ -958,6 +962,9 @@ importers:
       '@roviq/nats-jetstream':
         specifier: workspace:*
         version: link:../nats-jetstream
+      '@roviq/nestjs-graphql':
+        specifier: workspace:*
+        version: link:../nestjs-graphql
       '@roviq/redis':
         specifier: workspace:*
         version: link:../redis

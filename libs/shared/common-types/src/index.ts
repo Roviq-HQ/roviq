@@ -26,4 +26,3 @@ export * from './lib/state-machine.ts';
 export * from './lib/state-machines/index.ts';
 export * from './lib/student-import.ts';
 export * from './lib/tc-data.ts';
-export * from './lib/validation-exception-factory.ts';

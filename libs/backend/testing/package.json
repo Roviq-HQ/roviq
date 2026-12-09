@@ -12,6 +12,7 @@
     "@roviq/common-types": "workspace:*",
     "@roviq/database": "workspace:*",
     "@roviq/nats-jetstream": "workspace:*",
+    "@roviq/nestjs-graphql": "workspace:*",
     "@roviq/redis": "workspace:*"
   }
 }

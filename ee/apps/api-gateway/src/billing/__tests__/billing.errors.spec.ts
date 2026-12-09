@@ -18,7 +18,7 @@ describe('billingError', () => {
       code: ErrorCode.PAYMENT_NOT_FOUND,
       message: 'No pending payment found for this order',
     });
-    expect(thrown.getStatus()).toBe(HttpStatus.NOT_FOUND);
+    expect(thrown.statusCode).toBe(HttpStatus.NOT_FOUND);
   });
 
   it('should keep the status each billing code had before it joined the shared registry', () => {
@@ -26,7 +26,7 @@ describe('billingError', () => {
       try {
         billingError(code, code);
       } catch (err) {
-        if (err instanceof BusinessException) return err.getStatus();
+        if (err instanceof BusinessException) return err.statusCode;
       }
       return undefined;
     };

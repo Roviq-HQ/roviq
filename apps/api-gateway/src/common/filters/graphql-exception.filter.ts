@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, Logger } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { GqlArgumentsHost, type GqlContextType } from '@nestjs/graphql';
 import type { GraphQLError } from 'graphql';
-import { isServerFault, toGraphQLError } from './graphql-error.mapper.ts';
+import { isServerFault, toGraphQLError, toHttpException } from './graphql-error.mapper.ts';
 
 interface GqlRequestContext {
   req?: { correlationId?: string };
@@ -12,7 +12,7 @@ interface GqlRequestContext {
  * Turns every exception raised in a GraphQL handler (guards, pipes,
  * interceptors, resolvers — HTTP and graphql-ws alike) into a GraphQL error
  * carrying `extensions.{ code, statusCode }`. Non-GraphQL routes keep Nest's
- * default HTTP handling.
+ * default HTTP handling; a coded refusal is first given NestJS's own exception shape.
  */
 @Catch()
 export class GraphqlExceptionFilter extends BaseExceptionFilter {
@@ -20,7 +20,7 @@ export class GraphqlExceptionFilter extends BaseExceptionFilter {
 
   override catch(exception: unknown, host: ArgumentsHost): GraphQLError | undefined {
     if (host.getType<GqlContextType>() !== 'graphql') {
-      super.catch(exception, host);
+      super.catch(toHttpException(exception), host);
       return undefined;
     }
 

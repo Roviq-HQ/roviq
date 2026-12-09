@@ -1,6 +1,5 @@
 import type { ValidationError } from '@nestjs/common';
-import { BusinessException } from './business-exception.ts';
-import { ErrorCode } from './error-codes.ts';
+import { BusinessException, ErrorCode } from '@roviq/common-types';
 
 function collectMessages(errors: ValidationError[]): string[] {
   return errors.flatMap((error) => [
