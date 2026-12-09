@@ -6,7 +6,13 @@ import type { AuthUser } from '@roviq/common-types';
 import { RateLimit } from '../common/rate-limit/rate-limit.decorator.ts';
 import { AuthService } from './auth.service.ts';
 import { AllowWhenPasswordChangeRequired } from './decorators/allow-when-password-change-required.decorator.ts';
-import { AuthPayload, InstituteLoginResult, SessionInfo, UserType } from './dto/auth-payload.ts';
+import {
+  AuthPayload,
+  InstituteLoginResult,
+  MembershipInfo,
+  SessionInfo,
+  UserType,
+} from './dto/auth-payload.ts';
 import { ChangePasswordArgs } from './dto/change-password.args.ts';
 import { FormHelpMode } from './dto/form-help-mode.enum.ts';
 import { UpdateLocaleInput } from './dto/update-locale.input.ts';
@@ -83,6 +89,16 @@ export class AuthResolver {
       currentRefreshToken,
       extractMeta(ctx),
     );
+  }
+
+  @Query(() => [MembershipInfo], {
+    description:
+      'The institutes and roles you can switch to with `switchInstitute`: your active memberships in active institutes, the current one included, in the order sign-in lists them. Not available in an impersonation session.',
+  })
+  @UseGuards(GqlAuthGuard)
+  async myMemberships(@CurrentUser() user: AuthUser): Promise<MembershipInfo[]> {
+    assertTenantContext(user);
+    return this.authService.listOwnMemberships(user);
   }
 
   // ── Token refresh ──────────────────────────────────────
@@ -262,6 +278,7 @@ export class AuthResolver {
       email: dbUser?.email ?? '',
       scope: user.scope,
       tenantId: user.tenantId,
+      membershipId: user.membershipId,
       roleId: user.roleId,
       abilityRules,
       primaryNavSlugs,

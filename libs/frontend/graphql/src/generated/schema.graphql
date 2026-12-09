@@ -7303,6 +7303,11 @@ type Query {
   myInvoices(after: String, filter: BillingFilterInput, first: Int = 20): [InvoiceModel!]!
 
   """
+  The institutes and roles you can switch to with `switchInstitute`: your active memberships in active institutes, the current one included, in the order sign-in lists them. Not available in an impersonation session.
+  """
+  myMemberships: [MembershipInfo!]!
+
+  """
   The signed-in user's notifications in this scope, newest first, archived ones left out.
   """
   myNotifications(after: String, first: Int = 20, unreadOnly: Boolean = false): NotificationConnection!

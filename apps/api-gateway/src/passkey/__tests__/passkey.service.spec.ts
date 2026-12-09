@@ -77,7 +77,7 @@ function createMockAuthService() {
   });
 }
 
-const META = { ip: '10.0.0.9', userAgent: 'vitest-agent' };
+const META = { ip: '10.0.0.9', userAgent: 'vitest-agent', deviceInfo: undefined };
 
 function createMockAuthEventService() {
   return createMock<AuthEventService>({

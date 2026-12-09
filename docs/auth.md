@@ -105,6 +105,7 @@ The platform and reseller portals have no code sign-in. The auth events of this 
 
 ### Institute Switching
 
+- `myMemberships` — institute scope, refused during impersonation. Lists the caller's active memberships in active institutes, the current one included, in the order sign-in lists them: what `switchInstitute` accepts. `me.membershipId` names the current one.
 - `switchInstitute(membershipId, currentRefreshToken)` — institute scope only, refused during impersonation. `currentRefreshToken` must be a live refresh token of the caller; that one row is revoked (reason `USER_INITIATED`) and new tokens are issued. No re-auth. Every check runs before the revoke, so a rejected switch leaves the session usable.
 
 ## JWT Structure
@@ -224,7 +225,7 @@ The web app never sends a refresh token twice. In a tab, everything that asks fo
 ## Session Management
 
 - `logout(currentRefreshToken)` — ends only the session of that refresh token (reason `USER_INITIATED`); other devices stay signed in. Succeeds if the session is already gone, rejects a token of another user with `SESSION_EXPIRED`, and is refused during impersonation. The access token stays valid until it expires.
-- `mySessions` query — returns active refresh tokens with device_info, ip, last_used_at
+- `mySessions` query — returns active refresh tokens with device_info, ip, last_used_at. `device_info` is what the client sent in the `x-roviq-device` request header when the token was issued (sign-in, institute selection or switch, refresh): trimmed, control characters removed, at most 120 characters, and empty for a client that sends none. It is shown only to the account's owner.
 - `revokeSession(sessionId)` — revoke a specific session (reason `USER_INITIATED`)
 - `revokeAllOtherSessions` — revoke every refresh token for the user EXCEPT the caller's current one (reason `USER_INITIATED`). The caller keeps working on the same token; crucially, the `USER_INITIATED` reason means a stale client replaying one of the killed tokens will hit `Refresh token revoked` without triggering the rotation-reuse cascade (see [Token Refresh](#token-refresh)), so the caller's keep-alive session is not collaterally killed.
 - `changePassword` — in addition to clearing the password, revokes every refresh token for the user with reason `PASSWORD_CHANGE`. Cascading is deliberately suppressed for the same reason: a late client retry after a password change should just fail, not replay-attack-cascade.

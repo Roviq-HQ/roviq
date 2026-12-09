@@ -17,6 +17,8 @@ export interface GqlRequestOptions {
   variables?: Record<string, unknown>;
   /** Bearer token to send in the Authorization header. */
   token?: string;
+  /** Extra request headers, such as `x-roviq-device`. */
+  headers?: Record<string, string>;
 }
 
 const GRAPHQL_PATH = '/api/graphql';
@@ -38,6 +40,10 @@ export async function gqlRequest<T = unknown>(
 
   if (options.token) {
     req.set('Authorization', `Bearer ${options.token}`);
+  }
+
+  for (const [name, value] of Object.entries(options.headers ?? {})) {
+    req.set(name, value);
   }
 
   const body: { query: string; variables?: Record<string, unknown> } = {

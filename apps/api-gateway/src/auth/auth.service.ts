@@ -27,13 +27,14 @@ import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
 import type { Redis } from 'ioredis';
 import { AuthEventService } from './auth-event.service.ts';
-import type { AuthPayload, InstituteLoginResult } from './dto/auth-payload.ts';
+import type { AuthPayload, InstituteLoginResult, MembershipInfo } from './dto/auth-payload.ts';
 import { LoginLockoutService } from './login-lockout.service.ts';
 import { MembershipRepository } from './repositories/membership.repository.ts';
 import { PlatformMembershipRepository } from './repositories/platform-membership.repository.ts';
 import { RefreshTokenRepository } from './repositories/refresh-token.repository.ts';
 import { ResellerMembershipRepository } from './repositories/reseller-membership.repository.ts';
 import type {
+  MembershipWithInstituteAndRole,
   OwnAccountName,
   RefreshTokenWithRelations,
   UserRecord,
@@ -99,6 +100,18 @@ interface RequestMeta {
   ip?: string;
   userAgent?: string;
   deviceInfo?: string;
+}
+
+function toMembershipInfo(m: MembershipWithInstituteAndRole): MembershipInfo {
+  return {
+    membershipId: m.id,
+    tenantId: m.tenantId,
+    roleId: m.roleId,
+    instituteName: m.institute.name,
+    instituteSlug: m.institute.slug,
+    instituteLogoUrl: m.institute.logoUrl ?? undefined,
+    roleName: m.role.name,
+  };
 }
 
 export type LoginAuthMethod = 'password' | 'passkey' | 'whatsapp_code';
@@ -319,15 +332,7 @@ export class AuthService {
       requiresInstituteSelection: true,
       userId: user.id,
       selectionToken,
-      memberships: memberships.map((m) => ({
-        membershipId: m.id,
-        tenantId: m.tenantId,
-        roleId: m.roleId,
-        instituteName: m.institute.name,
-        instituteSlug: m.institute.slug,
-        instituteLogoUrl: m.institute.logoUrl ?? undefined,
-        roleName: m.role.name,
-      })),
+      memberships: memberships.map(toMembershipInfo),
     };
   }
 
@@ -398,16 +403,18 @@ export class AuthService {
       requiresInstituteSelection: true,
       userId: user.id,
       selectionToken,
-      memberships: memberships.map((m) => ({
-        membershipId: m.id,
-        tenantId: m.tenantId,
-        roleId: m.roleId,
-        instituteName: m.institute.name,
-        instituteSlug: m.institute.slug,
-        instituteLogoUrl: m.institute.logoUrl ?? undefined,
-        roleName: m.role.name,
-      })),
+      memberships: memberships.map(toMembershipInfo),
     };
+  }
+
+  /**
+   * Where the signed-in person can switch to: their active memberships in usable institutes, the
+   * current one included, in the order sign-in lists them.
+   */
+  async listOwnMemberships(actor: AuthUser): Promise<MembershipInfo[]> {
+    assertOwnSession(actor);
+    const memberships = await this.membershipRepo.findActiveByUserId(actor.userId);
+    return memberships.map(toMembershipInfo);
   }
 
   // ── Institute selection (after multi-institute login) ──

@@ -223,7 +223,7 @@ A last check after the guards, RLS and the ability rules, in case one of them is
 - It fails closed on size: a value holding more than 1,000,000 objects (`MAX_SCAN_NODES`: 100 objects per row of the largest page, 10,000 students) is not read to the end and fails the check with reason `too_large`. Reason `foreign_id` is an id that is not the caller's.
 - `RESPONSE_SCOPE_CHECK` sets the mode: `refuse` (default, in every environment), `report` (log and count, still send) or `off`.
 - Not checked: platform callers, an institute caller's `resellerId`, a reseller caller's `tenantId` (it reads many institutes), and subscriptions (graphql-ws does not pass through Apollo's request pipeline). A refused mutation has already committed its write, and its audit entry says it succeeded.
-- `FOREIGN_SCOPE_ALLOWED` (`response-scope.allowlist.ts`) names root operations that may carry a foreign id, each with its reason; the fields under such an operation are not checked either. Its one entry is `switchInstitute`, which answers with the caller's own session in the institute being switched to. An entry needs a security review.
+- `FOREIGN_SCOPE_ALLOWED` (`response-scope.allowlist.ts`) names root operations that may carry a foreign id, each with its reason; the fields under such an operation are not checked either. Its entries are `switchInstitute`, which answers with the caller's own session in the institute being switched to, and `myMemberships`, which lists the caller's own memberships. An entry needs a security review.
 
 ### Stores outside PostgreSQL
 

@@ -60,6 +60,7 @@ const UPDATE_HELP_MODE = 'mutation { updateMyFormHelpMode(mode: ICON_ONLY) }';
 const EMAIL_STATE = 'query { myEmailVerification { email isVerified } }';
 const EMAIL_REQUEST = 'mutation { requestEmailVerification }';
 const EMAIL_VERIFY = 'mutation { verifyEmail(code: "123456") }';
+const MY_MEMBERSHIPS = 'query { myMemberships { membershipId } }';
 const ME = 'query { me { id username email } }';
 const MY_LOCALE = 'query { myPreferredLocale }';
 const MY_HELP_MODE = 'query { myFormHelpMode }';
@@ -266,6 +267,7 @@ describe('Own-account operations during impersonation (integration)', () => {
       ['myEmailVerification', EMAIL_STATE, () => undefined],
       ['requestEmailVerification', EMAIL_REQUEST, () => undefined],
       ['verifyEmail', EMAIL_VERIFY, () => undefined],
+      ['myMemberships', MY_MEMBERSHIPS, () => undefined],
     ])('should refuse %s and change nothing', async (_name, query, variables) => {
       const before = await accountState();
       expect(await codeOf(query, variables())).toBe(REFUSED);
