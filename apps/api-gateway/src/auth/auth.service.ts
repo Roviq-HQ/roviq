@@ -102,6 +102,17 @@ interface RequestMeta {
   deviceInfo?: string;
 }
 
+/** Refuses a password that fails a rule, naming the rules. */
+export function assertNewPasswordAccepted(newPassword: string): void {
+  const failedRules = failedPasswordRules(newPassword);
+  if (failedRules.length > 0) {
+    throw new BusinessException(
+      ErrorCode.VALIDATION_FAILED,
+      `New password does not meet: ${failedRules.join(', ')}`,
+    );
+  }
+}
+
 function toMembershipInfo(m: MembershipWithInstituteAndRole): MembershipInfo {
   return {
     membershipId: m.id,
@@ -791,13 +802,20 @@ export class AuthService {
         'Sign in with a code again to set a password',
       );
     }
-    const failedRules = failedPasswordRules(newPassword);
-    if (failedRules.length > 0) {
-      throw new BusinessException(
-        ErrorCode.VALIDATION_FAILED,
-        `New password does not meet: ${failedRules.join(', ')}`,
-      );
-    }
+    await this.setPasswordAfterCode(actor, newPassword, meta);
+  }
+
+  /**
+   * Sets a password for a caller who has proven, with a code on the account's own number, that
+   * they hold it: the sign-in that issued this token, or a code `SignInCodeService` just checked.
+   */
+  async setPasswordAfterCode(
+    actor: AuthUser,
+    newPassword: string,
+    meta?: RequestMeta,
+  ): Promise<void> {
+    assertOwnSession(actor);
+    assertNewPasswordAccepted(newPassword);
     await this.storeNewPassword(actor, newPassword, meta);
   }
 
