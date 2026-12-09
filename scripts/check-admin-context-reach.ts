@@ -123,6 +123,10 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
     'Login and token flow: looked up by the presented credential or by ids inside the verified token; nothing is returned before the credential check passes.',
   'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.findById':
     'Sign-in and token flows only: the id comes from a verified passkey credential, a verified refresh token, or the token of the caller choosing or switching institute. A signed-in person reads their own account through findOwn, as roviq_user.',
+  'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.findByEmail':
+    'Sign-in only: looked up by the email or mobile number typed into the sign-in field; nothing is returned before the password check passes (sign-in-identifier.integration.spec.ts).',
+  'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.findByPhone':
+    'Sign-in only: looked up by the email or mobile number typed into the sign-in field; nothing is returned before the password check passes (sign-in-identifier.integration.spec.ts).',
   'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.findByUsername':
     'Login and token flow: looked up by the presented credential or by ids inside the verified token; nothing is returned before the credential check passes.',
   'apps/api-gateway/src/institute/certificate/repositories/export-report.drizzle-repository.ts#ExportReportDrizzleRepository.run':
