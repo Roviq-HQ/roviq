@@ -224,7 +224,7 @@ describe('WhatsApp template sync (integration)', () => {
         language: s.language,
         status: 'APPROVED',
         category: s.category,
-        components: [{ type: 'BODY', text: s.body }],
+        components: s.kind === 'link' ? [{ type: 'BODY', text: s.body }] : [],
       })),
     );
 

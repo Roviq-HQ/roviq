@@ -77,9 +77,9 @@ export interface ApprovalResolvedEvent {
 }
 
 export interface AuthSecurityEventMetadata {
-  /** OTP code (6-digit, zero-padded) for IMPERSONATION_OTP events */
+  /** The 6-digit, zero-padded code of IMPERSONATION_OTP, EMAIL_VERIFICATION and SIGN_IN_CODE */
   otp?: string;
-  /** Recipient phone (with country code) for IMPERSONATION_OTP events */
+  /** IMPERSONATION_OTP: the SMS number; SIGN_IN_CODE: the only WhatsApp number (with country code) */
   recipientPhone?: string;
   /** The only address an EMAIL_VERIFICATION code may be sent to */
   recipientEmail?: string;

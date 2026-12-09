@@ -15,6 +15,7 @@ import type { ProviderBreaker } from '../../rate/provider-breaker.ts';
 import { eventStatusOf, parseTemplateEvents as templateEventsOf } from '../template-events.ts';
 import { TemplateSendability } from '../template-sendability.ts';
 import {
+  codeContentHashOf,
   contentHashOf,
   publicPortalUrl,
   registeredTemplates,
@@ -65,6 +66,7 @@ describe('registry submissions', () => {
 
   it('should give one example per variable and a button the provider accepts', () => {
     for (const s of submissions) {
+      if (s.kind === 'code') continue;
       expect(s.bodyExamples, s.name).toHaveLength(placeholdersOf(s.body).length);
       expect(
         s.bodyExamples.every((v) => v.trim() !== ''),
@@ -75,6 +77,24 @@ describe('registry submissions', () => {
       expect(s.buttonUrl).toBe(`${PUBLIC_PORTAL}/{{1}}`);
       expect(s.buttonExample.startsWith(`${PUBLIC_PORTAL}/`), s.name).toBe(true);
     }
+  });
+
+  it('should submit the sign-in code as an authentication template that expires in 10 minutes', () => {
+    const code = submissions.filter((s) => s.kind === 'code');
+
+    expect(code).toEqual(
+      LOCALES.map((language) => ({
+        kind: 'code',
+        name: 'sign_in_code_v1',
+        language,
+        category: 'AUTHENTICATION',
+        codeExpiryMinutes: 10,
+        contentHash: codeContentHashOf({ category: 'AUTHENTICATION', codeExpiryMinutes: 10 }),
+      })),
+    );
+    expect(codeContentHashOf({ category: 'AUTHENTICATION', codeExpiryMinutes: 5 })).not.toBe(
+      code[0]?.contentHash,
+    );
   });
 
   it('should hash only what the provider approves, not the portal address', () => {
@@ -149,6 +169,33 @@ describe('WhatsAppTemplateClient errors', () => {
     assert(error instanceof ChannelAdapterError);
     return error.code;
   };
+
+  it('should submit an authentication template with the security line, expiry and copy button only', async () => {
+    const code = registrySubmissions(PUBLIC_PORTAL).find((s) => s.kind === 'code');
+    assert(code);
+    const request = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      Response.json({ id: 't-9', status: 'PENDING', category: 'AUTHENTICATION' }),
+    );
+
+    await new WhatsAppTemplateClient('https://provider.invalid', request).create(
+      'acct-1',
+      'token',
+      code,
+    );
+
+    const init = request.mock.calls[0]?.[1];
+    assert(typeof init?.body === 'string');
+    expect(JSON.parse(init.body)).toEqual({
+      name: 'sign_in_code_v1',
+      language: 'en',
+      category: 'AUTHENTICATION',
+      components: [
+        { type: 'BODY', add_security_recommendation: true },
+        { type: 'FOOTER', code_expiration_minutes: 10 },
+        { type: 'BUTTONS', buttons: [{ type: 'OTP', otp_type: 'COPY_CODE' }] },
+      ],
+    });
+  });
 
   it('should call a template the provider will not take invalid', async () => {
     expect(await createCode(400, { error: { code: 100, error_subcode: 2388299 } })).toBe(
@@ -388,8 +435,14 @@ describe('TemplateSync', () => {
       category: i === 0 ? ('MARKETING' as const) : s.category,
       rejectedReason: null,
       quality: 'GREEN',
-      body: i === 1 ? 'edited at the provider' : s.body,
-      buttonLabel: s.buttonLabel,
+      // The provider writes an authentication template's own text.
+      body:
+        s.kind === 'code'
+          ? '*{{1}}* is your verification code.'
+          : i === 1
+            ? 'edited at the provider'
+            : s.body,
+      buttonLabel: s.kind === 'code' ? 'Copy code' : s.buttonLabel,
     }));
     const { sync, client, templates } = setup(held);
 

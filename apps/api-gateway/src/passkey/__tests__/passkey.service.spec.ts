@@ -427,7 +427,7 @@ describe('PasskeyService', () => {
           lastUsedAt: expect.any(String),
         }),
       );
-      expect(mockAuth.instituteLoginByUserId).toHaveBeenCalledWith('user-1', META);
+      expect(mockAuth.instituteLoginByUserId).toHaveBeenCalledWith('user-1', 'passkey', META);
     });
 
     it('should reject with PASSKEY_AUTHENTICATION_FAILED when the library rejects the response', async () => {

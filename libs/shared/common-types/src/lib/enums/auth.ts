@@ -109,6 +109,8 @@ export const AUTH_SECURITY_EVENT_TYPE_VALUES = [
   'IMPERSONATION_OTP',
   // One-time code sent only to the account's email address, to prove its owner reads it
   'EMAIL_VERIFICATION',
+  // One-time code sent only to a mobile number's WhatsApp, to sign in with that number
+  'SIGN_IN_CODE',
 ] as const;
 
 export type AuthSecurityEventType = (typeof AUTH_SECURITY_EVENT_TYPE_VALUES)[number];
@@ -136,6 +138,8 @@ export const AUTH_FAILURE_REASON_VALUES = [
   'PASSKEY_UNKNOWN',
   // The passkey is registered but its signed response failed verification
   'PASSKEY_VERIFICATION_FAILED',
+  // A wrong code was typed for a sign-in code request
+  'SIGN_IN_CODE_INVALID',
   // The failed attempt that reached the lockout threshold (on `ACCOUNT_LOCKED` events)
   'TOO_MANY_ATTEMPTS',
 ] as const;

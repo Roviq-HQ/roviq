@@ -15,6 +15,8 @@ import { ImpersonationExpirySweeper } from './impersonation-expiry.sweeper.ts';
 import { JwtStrategy } from './jwt.strategy.ts';
 import { LoginLockoutService } from './login-lockout.service.ts';
 import { AuthRepositoryModule } from './repositories/auth-repository.module.ts';
+import { SignInCodeResolver } from './sign-in-code.resolver.ts';
+import { SignInCodeService } from './sign-in-code.service.ts';
 import { WsTicketController } from './ws-ticket.controller.ts';
 
 @Module({
@@ -38,6 +40,8 @@ import { WsTicketController } from './ws-ticket.controller.ts';
     ImpersonationExpirySweeper,
     JwtStrategy,
     LoginLockoutService,
+    SignInCodeService,
+    SignInCodeResolver,
   ],
   exports: [
     AuthService,

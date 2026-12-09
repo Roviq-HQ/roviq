@@ -45,6 +45,7 @@ export function smsDraftForSecret(message: SecretPayload, locale: Locale): SmsDr
         locale,
       );
     case 'EMAIL_VERIFICATION':
+    case 'SIGN_IN_CODE':
       return null;
   }
 }

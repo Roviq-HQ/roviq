@@ -9,7 +9,10 @@ import { NotificationDispatcher } from '../services/notification-dispatcher.serv
 import { PLATFORM_AUDIENCE, sourceOf } from '../services/recipient-resolver.service.ts';
 import type { RegularTypeKey } from '../types/registry.ts';
 
-type AlertEventType = Exclude<AuthSecurityEventType, 'EMAIL_VERIFICATION' | 'IMPERSONATION_OTP'>;
+type AlertEventType = Exclude<
+  AuthSecurityEventType,
+  'EMAIL_VERIFICATION' | 'IMPERSONATION_OTP' | 'SIGN_IN_CODE'
+>;
 
 const ALERT_TYPE: Record<AlertEventType, Extract<RegularTypeKey, `AUTH_${string}`>> = {
   LOGIN: 'AUTH_LOGIN',
@@ -90,6 +93,21 @@ export class AuthListener {
         audience,
         recipientUserId: event.userId,
         addresses: { SMS: metadata.recipientPhone ?? null },
+      });
+      return;
+    }
+
+    if (eventType === 'SIGN_IN_CODE') {
+      // Only to the number signed in with: the code proves the person holds it.
+      if (!metadata.otp || !metadata.recipientPhone) {
+        this.logger.error(`SIGN_IN_CODE for user "${event.userId}" lacks a code or a number`);
+        return;
+      }
+      await this.dispatcher.dispatchSecret({
+        message: { type: 'SIGN_IN_CODE', params: { code: metadata.otp } },
+        audience,
+        recipientUserId: event.userId,
+        addresses: { WHATSAPP: metadata.recipientPhone },
       });
       return;
     }

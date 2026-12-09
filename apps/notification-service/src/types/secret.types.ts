@@ -1,5 +1,9 @@
 import { fitVariables, type SmsTemplate, SmsVariableError } from '../delivery/sms/sms-template.ts';
-import { cleanVariable, renderTemplate } from '../delivery/whatsapp/whatsapp-template.ts';
+import {
+  type CodeTemplate,
+  cleanVariable,
+  renderTemplate,
+} from '../delivery/whatsapp/whatsapp-template.ts';
 import type { Locale, SecretNotificationType } from './notification-type.ts';
 
 /** The text the registered template produces; unshortened when a value cannot be sent exactly. */
@@ -43,6 +47,40 @@ export const emailVerificationType: SecretNotificationType<EmailVerificationPara
             'If you did not ask for this code, you can ignore this email.',
           ].join('\n'),
         },
+};
+
+export interface SignInCodeParams {
+  code: string;
+}
+
+/** How long the gateway accepts a sign-in code; the template's footer states it. */
+export const SIGN_IN_CODE_VALID_MINUTES = 10;
+
+export const signInCodeWhatsApp: CodeTemplate<SignInCodeParams> = {
+  name: 'sign_in_code_v1',
+  category: 'AUTHENTICATION',
+  codeExpiryMinutes: SIGN_IN_CODE_VALID_MINUTES,
+  code: (p) => p.code,
+  example: { code: '482913' },
+};
+
+/**
+ * WhatsApp only, to the number the event names: the code proves the person holds that number,
+ * so no other channel or address may carry it.
+ */
+export const signInCodeType: SecretNotificationType<SignInCodeParams> = {
+  key: 'SIGN_IN_CODE',
+  secret: true,
+  channels: ['WHATSAPP'],
+  // The provider renders its own fixed text for the template; this copy is what a provider
+  // without templates (the log provider) is handed.
+  outsideCopy: (p, _channel, locale) => ({
+    subject: '',
+    body:
+      locale === 'hi'
+        ? `आपका Roviq साइन इन कोड ${p.code} है। यह ${SIGN_IN_CODE_VALID_MINUTES} मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।`
+        : `Your Roviq sign-in code is ${p.code}. It is valid for ${SIGN_IN_CODE_VALID_MINUTES} minutes. Do not share it with anyone.`,
+  }),
 };
 
 export interface ImpersonationOtpParams {

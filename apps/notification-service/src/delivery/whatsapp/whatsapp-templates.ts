@@ -7,8 +7,21 @@ import {
 import type { RegularDigest, RegularMessage } from '../../types/compose.ts';
 import { feeOverdueWhatsApp, feeReminderWhatsApp } from '../../types/fee.types.ts';
 import type { Locale } from '../../types/notification-type.ts';
-import type { RegularParamsMap, RegularTypeKey } from '../../types/registry.ts';
-import { type TemplateSend, toTemplateSend, type WhatsAppTemplate } from './whatsapp-template.ts';
+import type {
+  RegularParamsMap,
+  RegularTypeKey,
+  SecretParamsMap,
+  SecretPayload,
+  SecretTypeKey,
+} from '../../types/registry.ts';
+import { signInCodeWhatsApp } from '../../types/secret.types.ts';
+import {
+  type CodeTemplate,
+  type TemplateSend,
+  toCodeTemplateSend,
+  toTemplateSend,
+  type WhatsAppTemplate,
+} from './whatsapp-template.ts';
 
 export interface TypeTemplates<P> {
   single: WhatsAppTemplate<P>;
@@ -28,6 +41,28 @@ export const WHATSAPP_TEMPLATES: {
   AUTH_PASSWORD_RESET: authPasswordResetWhatsApp,
   AUTH_NEW_DEVICE: authNewDeviceWhatsApp,
 };
+
+/** The authentication template of every secret type that may send on WhatsApp. */
+export const SECRET_WHATSAPP_TEMPLATES: {
+  [K in SecretTypeKey]?: CodeTemplate<SecretParamsMap[K]>;
+} = {
+  SIGN_IN_CODE: signInCodeWhatsApp,
+};
+
+/** null when the secret type has no template. */
+export function whatsappTemplateForSecret(
+  message: SecretPayload,
+  locale: Locale,
+): TemplateSend | null {
+  switch (message.type) {
+    case 'SIGN_IN_CODE':
+      return toCodeTemplateSend(signInCodeWhatsApp, message.params, locale);
+    case 'EMAIL_VERIFICATION':
+    case 'IMPERSONATION_OTP':
+    case 'USER_WELCOME':
+      return null;
+  }
+}
 
 /** null when the type has no approved template. */
 export function whatsappTemplateFor<K extends RegularTypeKey>(

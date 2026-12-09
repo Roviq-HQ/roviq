@@ -39,6 +39,8 @@ export const NOTIFICATION_TYPE_VALUES = [
   'EMAIL_VERIFICATION',
   // One-time code an institute admin enters to approve impersonation; never stored
   'IMPERSONATION_OTP',
+  // One-time code to sign in with a mobile number; WhatsApp only, to that number, never stored
+  'SIGN_IN_CODE',
   // First message to a new account, carrying its temporary password; never stored
   'USER_WELCOME',
   // A section went over its optimal strength; goes to its class teacher, else the academic coordinators
@@ -71,7 +73,7 @@ export const NOTIFICATION_MODULE_VALUES = [
   'LEAVE',
   // Approval requests and their results
   'APPROVAL',
-  // Sign-ins, password resets, locks, revoked sessions and impersonation codes
+  // Sign-ins and sign-in codes, password resets, locks, revoked sessions and impersonation codes
   'ACCOUNT_SECURITY',
   // Welcome messages and email verification
   'ACCOUNT',
@@ -105,6 +107,7 @@ export const NOTIFICATION_MODULE_OF: Record<NotificationTypeKey, NotificationMod
   AUTH_ACCOUNT_LOCKED: 'ACCOUNT_SECURITY',
   AUTH_SESSION_REVOKED: 'ACCOUNT_SECURITY',
   IMPERSONATION_OTP: 'ACCOUNT_SECURITY',
+  SIGN_IN_CODE: 'ACCOUNT_SECURITY',
   EMAIL_VERIFICATION: 'ACCOUNT',
   USER_WELCOME: 'ACCOUNT',
   SECTION_CAPACITY_WARNING: 'ACADEMICS',
@@ -129,6 +132,7 @@ export const CRITICAL_NOTIFICATION_TYPES: readonly NotificationTypeKey[] = [
   'EMAIL_VERIFICATION',
   'IMPERSONATION_OTP',
   'MESSAGING_SENDER_USAGE',
+  'SIGN_IN_CODE',
   'USER_WELCOME',
 ];
 

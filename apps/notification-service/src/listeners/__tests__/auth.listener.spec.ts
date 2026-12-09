@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { JetStreamContext } from '@roviq/nats-jetstream';
 import type { AuthSecurityEvent } from '@roviq/notifications';
 import { createMock } from '@roviq/testing';
@@ -142,6 +143,41 @@ describe('AuthListener', () => {
       recipientUserId: 'user-1',
       addresses: { SMS: '+919876543210' },
     });
+  });
+
+  it('should send the sign-in code only to the WhatsApp of the number the event names', async () => {
+    await listener.handleSecurity(
+      event({
+        eventType: 'SIGN_IN_CODE',
+        tenantId: null,
+        metadata: { otp: '048213', recipientPhone: '+919876543210' },
+      }),
+      ctx,
+    );
+
+    expect(dispatcher.dispatch).not.toHaveBeenCalled();
+    expect(dispatcher.dispatchSecret).toHaveBeenCalledWith({
+      message: { type: 'SIGN_IN_CODE', params: { code: '048213' } },
+      audience: { scope: 'platform', tenantId: null, resellerId: null },
+      recipientUserId: 'user-1',
+      addresses: { WHATSAPP: '+919876543210' },
+    });
+  });
+
+  it.each([
+    ['a code', { recipientPhone: '+919876543210' }],
+    ['a number', { otp: '048213' }],
+  ])('should send no sign-in code without %s, and log neither', async (_lacking, metadata) => {
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
+    await listener.handleSecurity(
+      event({ eventType: 'SIGN_IN_CODE', tenantId: null, metadata }),
+      ctx,
+    );
+
+    expect(dispatcher.dispatchSecret).not.toHaveBeenCalled();
+    expect(dispatcher.dispatch).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledWith('SIGN_IN_CODE for user "user-1" lacks a code or a number');
   });
 
   it('should send nothing for a verification event without an address', async () => {

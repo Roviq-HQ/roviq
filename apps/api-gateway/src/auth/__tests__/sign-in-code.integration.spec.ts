@@ -1,0 +1,320 @@
+/**
+ * Sign-in with a code sent to a mobile number's WhatsApp, through the real mutations, the real
+ * tables and a Redis that stores. The code is read from the notification event the gateway
+ * publishes: nothing else may carry it.
+ */
+import assert from 'node:assert';
+import { randomInt } from 'node:crypto';
+import { mkAdminCtx, phoneNumbers, SYSTEM_USER_ID, users, withAdmin } from '@roviq/database';
+import type { JetStreamClient } from '@roviq/nats-jetstream';
+import type { AuthSecurityEvent } from '@roviq/notifications';
+import { REDIS_CLIENT } from '@roviq/redis';
+import {
+  createInMemoryRedis,
+  createIntegrationApp,
+  createMock,
+  createTestInstitute,
+  createTestReseller,
+  gqlRequest,
+  type IntegrationAppResult,
+  type TestInstitute,
+  type TestReseller,
+} from '@roviq/testing/integration';
+import { eq, inArray } from 'drizzle-orm';
+import type { Redis } from 'ioredis';
+import { EMPTY } from 'rxjs';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppModule } from '../../app/app.module.ts';
+import { REDIS_KEYS } from '../redis-keys.ts';
+import { SIGN_IN_CODE_MAX_ATTEMPTS, SIGN_IN_CODE_MAX_PER_DAY } from '../sign-in-code.service.ts';
+
+const REQUEST =
+  'mutation ($n: String!) { requestSignInCode(mobileNumber: $n) { requestId resendAfterSeconds expiresInSeconds } }';
+const VERIFY = `mutation ($r: String!, $c: String!) { verifySignInCode(requestId: $r, code: $c) {
+  login { accessToken refreshToken user { id } requiresInstituteSelection }
+  requiresAccountSelection selectionToken
+  accounts { userId firstName lastName institutes { name roleName } }
+} }`;
+const SELECT =
+  'mutation ($t: String!, $u: ID!) { selectSignInAccount(selectionToken: $t, userId: $u) { accessToken user { id } } }';
+const ctx = mkAdminCtx('test:sign-in-code');
+const newNumber = () => `8${randomInt(0, 1_000_000_000).toString().padStart(9, '0')}`;
+
+interface VerifyData {
+  verifySignInCode: {
+    login: { accessToken: string | null; user: { id: string } | null } | null;
+    requiresAccountSelection: boolean | null;
+    selectionToken: string | null;
+    accounts:
+      | { userId: string; institutes: { name: { en: string }; roleName: { en: string } }[] }[]
+      | null;
+  };
+}
+
+describe('Sign-in with a WhatsApp code (integration)', () => {
+  let result: IntegrationAppResult;
+  let redis: Redis;
+  let emitted: AuthSecurityEvent[] = [];
+  let anita: TestInstitute;
+  let child: TestInstitute;
+  let stranger: TestInstitute;
+  let selfTyped: TestInstitute;
+  let suspended: TestInstitute;
+  let reseller: TestReseller;
+  /** On Anita's account only. */
+  const ownNumber = newNumber();
+  /** On Anita's and her child's accounts. */
+  const familyNumber = newNumber();
+  /** On three accounts, none of which a code may open. */
+  const closedNumber = newNumber();
+  const numbers = [ownNumber, familyNumber, closedNumber];
+
+  async function addPhone(userId: string, number: string, writtenBy: string, isPrimary = false) {
+    await withAdmin(result.db, ctx, (tx) =>
+      tx.insert(phoneNumbers).values({
+        userId,
+        countryCode: '+91',
+        number,
+        isPrimary,
+        label: isPrimary ? 'personal' : 'other',
+        createdBy: writtenBy,
+        updatedBy: writtenBy,
+      }),
+    );
+  }
+
+  /** Asks for a code; a fresh wait and daily count keep the tests independent. */
+  async function request(number: string) {
+    await redis.del(
+      `${REDIS_KEYS.SIGN_IN_CODE_NUMBER}+91${number}:wait`,
+      `${REDIS_KEYS.SIGN_IN_CODE_NUMBER}+91${number}:day`,
+    );
+    emitted = [];
+    const res = await gqlRequest<{
+      requestSignInCode: {
+        requestId: string;
+        resendAfterSeconds: number;
+        expiresInSeconds: number;
+      };
+    }>(result.httpServer, { query: REQUEST, variables: { n: number } });
+    expect(res.errors).toBeUndefined();
+    assert(res.data);
+    return { answer: res.data.requestSignInCode, event: emitted.at(-1) };
+  }
+
+  async function verify(requestId: string, code: string) {
+    const res = await gqlRequest<VerifyData>(result.httpServer, {
+      query: VERIFY,
+      variables: { r: requestId, c: code },
+    });
+    return { data: res.data?.verifySignInCode, code: res.errors?.[0]?.extensions?.code };
+  }
+
+  async function select(selectionToken: string, userId: string) {
+    const res = await gqlRequest<{
+      selectSignInAccount: { accessToken: string; user: { id: string } };
+    }>(result.httpServer, { query: SELECT, variables: { t: selectionToken, u: userId } });
+    return { data: res.data?.selectSignInAccount, code: res.errors?.[0]?.extensions?.code };
+  }
+
+  const wrongCodeFor = (event: AuthSecurityEvent) =>
+    event.metadata.otp === '000000' ? '111111' : '000000';
+
+  beforeAll(async () => {
+    const nats = createMock<JetStreamClient>({
+      emit: vi.fn((pattern: string, payload: unknown) => {
+        if (pattern === 'NOTIFICATION.auth.security') emitted.push(payload as AuthSecurityEvent);
+        return EMPTY;
+      }),
+    });
+    redis = createInMemoryRedis();
+    result = await createIntegrationApp({
+      modules: [AppModule],
+      overrides: [
+        { provide: 'JETSTREAM_CLIENT', useValue: nats },
+        { provide: REDIS_CLIENT, useValue: redis },
+      ],
+    });
+    anita = await createTestInstitute(result.db);
+    child = await createTestInstitute(result.db);
+    stranger = await createTestInstitute(result.db);
+    selfTyped = await createTestInstitute(result.db);
+    suspended = await createTestInstitute(result.db);
+    reseller = await createTestReseller(result.db);
+
+    await addPhone(anita.userId, ownNumber, SYSTEM_USER_ID, true);
+    await addPhone(anita.userId, familyNumber, SYSTEM_USER_ID);
+    await addPhone(child.userId, familyNumber, SYSTEM_USER_ID, true);
+    // The person typed it on their own profile, an account that is not active, and an account
+    // with no institute membership.
+    await addPhone(selfTyped.userId, closedNumber, selfTyped.userId, true);
+    await addPhone(suspended.userId, closedNumber, SYSTEM_USER_ID, true);
+    await addPhone(reseller.userId, closedNumber, SYSTEM_USER_ID, true);
+    await withAdmin(result.db, ctx, (tx) =>
+      tx.update(users).set({ status: 'SUSPENDED' }).where(eq(users.id, suspended.userId)),
+    );
+  });
+
+  afterAll(async () => {
+    await withAdmin(result.db, ctx, async (tx) => {
+      await tx.delete(phoneNumbers).where(inArray(phoneNumbers.number, numbers));
+      await tx.update(users).set({ status: 'ACTIVE' }).where(eq(users.id, suspended.userId));
+    });
+    await result?.close();
+  });
+
+  beforeEach(() => {
+    emitted = [];
+  });
+
+  it('should send the code only in the notification event, to the canonical number', async () => {
+    const { answer, event } = await request(`0${ownNumber.slice(0, 5)} ${ownNumber.slice(5)}`);
+
+    expect(answer).toEqual({
+      requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      resendAfterSeconds: 30,
+      expiresInSeconds: 600,
+    });
+    expect(event).toEqual({
+      tenantId: null,
+      userId: anita.userId,
+      eventType: 'SIGN_IN_CODE',
+      metadata: { otp: expect.stringMatching(/^\d{6}$/), recipientPhone: `+91${ownNumber}` },
+      scope: 'institute',
+      resellerId: null,
+    });
+  });
+
+  it('should sign in once with the right code, after a wrong one was refused', async () => {
+    const { answer, event } = await request(ownNumber);
+    assert(event?.metadata.otp);
+
+    expect(await verify(answer.requestId, wrongCodeFor(event))).toEqual({
+      data: undefined,
+      code: 'SIGN_IN_CODE_INVALID',
+    });
+    const signedIn = await verify(answer.requestId, event.metadata.otp);
+    expect(signedIn.code).toBeUndefined();
+    expect(signedIn.data?.login?.user?.id).toBe(anita.userId);
+    expect(signedIn.data?.login?.accessToken).toEqual(expect.any(String));
+    expect(signedIn.data?.requiresAccountSelection).toBeNull();
+
+    expect(await verify(answer.requestId, event.metadata.otp)).toEqual({
+      data: undefined,
+      code: 'SIGN_IN_CODE_INVALID',
+    });
+  });
+
+  it('should refuse the right code after the guesses are used up', async () => {
+    const { answer, event } = await request(ownNumber);
+    assert(event?.metadata.otp);
+    for (let i = 0; i < SIGN_IN_CODE_MAX_ATTEMPTS; i += 1) {
+      expect((await verify(answer.requestId, wrongCodeFor(event))).code).toBe(
+        'SIGN_IN_CODE_INVALID',
+      );
+    }
+
+    expect(await verify(answer.requestId, event.metadata.otp)).toEqual({
+      data: undefined,
+      code: 'SIGN_IN_CODE_INVALID',
+    });
+  });
+
+  it('should answer an unknown number like a known one and send nothing', async () => {
+    const { answer, event } = await request(newNumber());
+
+    expect(answer).toEqual({
+      requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      resendAfterSeconds: 30,
+      expiresInSeconds: 600,
+    });
+    expect(event).toBeUndefined();
+    expect(await verify(answer.requestId, '123456')).toEqual({
+      data: undefined,
+      code: 'SIGN_IN_CODE_INVALID',
+    });
+  });
+
+  it('should not open an account by a number its owner typed, a suspended one, or one with no institute', async () => {
+    const { event } = await request(closedNumber);
+
+    expect(event).toBeUndefined();
+  });
+
+  it('should make the person wait before another code, and stop at the daily limit', async () => {
+    const number = newNumber();
+    const ask = () =>
+      gqlRequest(result.httpServer, { query: REQUEST, variables: { n: number } }).then(
+        (res) => res.errors?.[0]?.extensions?.code,
+      );
+
+    expect(await ask()).toBeUndefined();
+    expect(await ask()).toBe('SIGN_IN_CODE_TOO_SOON');
+    for (let sent = 1; sent < SIGN_IN_CODE_MAX_PER_DAY; sent += 1) {
+      await redis.del(`${REDIS_KEYS.SIGN_IN_CODE_NUMBER}+91${number}:wait`);
+      expect(await ask()).toBeUndefined();
+    }
+    await redis.del(`${REDIS_KEYS.SIGN_IN_CODE_NUMBER}+91${number}:wait`);
+    expect(await ask()).toBe('SIGN_IN_CODE_LIMIT_REACHED');
+  });
+
+  it('should refuse a text that is not a mobile number', async () => {
+    const res = await gqlRequest(result.httpServer, {
+      query: REQUEST,
+      variables: { n: 'anita.sharma' },
+    });
+
+    expect(res.errors?.[0]?.extensions?.code).toBe('MOBILE_NUMBER_INVALID');
+  });
+
+  describe('a number on two accounts', () => {
+    async function listed() {
+      const { answer, event } = await request(familyNumber);
+      assert(event?.metadata.otp);
+      const { data, code } = await verify(answer.requestId, event.metadata.otp);
+      expect(code).toBeUndefined();
+      assert(data?.selectionToken && data.accounts);
+      return { selectionToken: data.selectionToken, accounts: data.accounts, login: data.login };
+    }
+
+    it('should list both accounts with their institutes and sign nobody in yet', async () => {
+      const { accounts, login } = await listed();
+
+      expect(login).toBeNull();
+      expect(accounts.map((account) => account.userId).sort()).toEqual(
+        [anita.userId, child.userId].sort(),
+      );
+      for (const account of accounts) {
+        expect(account.institutes).toHaveLength(1);
+        expect(typeof account.institutes[0].name.en).toBe('string');
+        expect(typeof account.institutes[0].roleName.en).toBe('string');
+      }
+    });
+
+    it('should sign in to the chosen account, once', async () => {
+      const { selectionToken } = await listed();
+
+      const chosen = await select(selectionToken, child.userId);
+      expect(chosen.code).toBeUndefined();
+      expect(chosen.data?.user.id).toBe(child.userId);
+      expect(chosen.data?.accessToken).toEqual(expect.any(String));
+
+      expect(await select(selectionToken, anita.userId)).toEqual({
+        data: undefined,
+        code: 'SESSION_EXPIRED',
+      });
+    });
+
+    it('should refuse an account that is not on the list like a token that ran out', async () => {
+      const { selectionToken } = await listed();
+
+      const foreign = await select(selectionToken, stranger.userId);
+      const unknown = await select('no-such-token', stranger.userId);
+
+      expect(foreign).toEqual({ data: undefined, code: 'SESSION_EXPIRED' });
+      expect(unknown).toEqual(foreign);
+      // The refused call spent the token: the listed accounts need a new code.
+      expect((await select(selectionToken, anita.userId)).code).toBe('SESSION_EXPIRED');
+    });
+  });
+});

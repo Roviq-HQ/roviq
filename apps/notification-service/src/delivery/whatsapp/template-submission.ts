@@ -2,14 +2,23 @@ import { createHash } from 'node:crypto';
 import type { MessageTemplateCategory } from '@roviq/common-types';
 import { deliveryCanaryWhatsApp } from '../../types/delivery-canary.type.ts';
 import { LOCALES, type Locale } from '../../types/notification-type.ts';
-import type { RegularTypeKey } from '../../types/registry.ts';
-import type { WhatsAppTemplate } from './whatsapp-template.ts';
-import { WHATSAPP_TEMPLATES } from './whatsapp-templates.ts';
+import type { RegularTypeKey, SecretTypeKey } from '../../types/registry.ts';
+import type { CodeTemplate, WhatsAppTemplate } from './whatsapp-template.ts';
+import { SECRET_WHATSAPP_TEMPLATES, WHATSAPP_TEMPLATES } from './whatsapp-templates.ts';
 
 /** Exactly what the provider is asked to approve for one template in one language. */
-export interface TemplateSubmission {
+export type TemplateSubmission = LinkSubmission | CodeSubmission;
+
+interface SubmissionBase {
   name: string;
   language: Locale;
+  /** Changes with the approved content; not with the examples or the portal address. */
+  contentHash: string;
+}
+
+/** Our own body, and one button that opens a portal page. */
+export interface LinkSubmission extends SubmissionBase {
+  kind: 'link';
   category: MessageTemplateCategory;
   body: string;
   /** Example values for `{{1}}`, `{{2}}`, … in order. */
@@ -19,8 +28,13 @@ export interface TemplateSubmission {
   buttonUrl: string;
   /** A full address the button could open, for the provider's review. */
   buttonExample: string;
-  /** Changes with the approved content; not with the examples or the portal address. */
-  contentHash: string;
+}
+
+/** An authentication template: the provider writes the body and the copy-code button. */
+export interface CodeSubmission extends SubmissionBase {
+  kind: 'code';
+  category: 'AUTHENTICATION';
+  codeExpiryMinutes: number;
 }
 
 /** The portal address the button opens is not a public `https` address the provider accepts. */
@@ -63,14 +77,29 @@ export function contentHashOf(parts: {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
+/** What an authentication template's hash covers: the only parts of it that are ours. */
+export function codeContentHashOf(parts: {
+  category: 'AUTHENTICATION';
+  codeExpiryMinutes: number;
+}): string {
+  const canonical = JSON.stringify([
+    parts.category,
+    'copy_code',
+    'security',
+    parts.codeExpiryMinutes,
+  ]);
+  return createHash('sha256').update(canonical).digest('hex');
+}
+
 export function toSubmission<P>(
   template: WhatsAppTemplate<P>,
   language: Locale,
   portalUrl: string,
-): TemplateSubmission {
+): LinkSubmission {
   const body = template.body[language];
   const buttonLabel = template.buttonLabel[language];
   return {
+    kind: 'link',
     name: template.name,
     language,
     category: template.category,
@@ -105,6 +134,28 @@ function registered<P>(template: WhatsAppTemplate<P>): RegisteredTemplate {
   };
 }
 
+function registeredCode<P>(template: CodeTemplate<P>): RegisteredTemplate {
+  const contentHash = codeContentHashOf(template);
+  return {
+    name: template.name,
+    category: template.category,
+    contentHash: () => contentHash,
+    submission: (language) => ({
+      kind: 'code',
+      name: template.name,
+      language,
+      category: template.category,
+      codeExpiryMinutes: template.codeExpiryMinutes,
+      contentHash,
+    }),
+  };
+}
+
+function secretTemplateOf<K extends SecretTypeKey>(key: K): RegisteredTemplate[] {
+  const template = SECRET_WHATSAPP_TEMPLATES[key];
+  return template ? [registeredCode(template)] : [];
+}
+
 function templatesOf<K extends RegularTypeKey>(key: K): RegisteredTemplate[] {
   const entry = WHATSAPP_TEMPLATES[key];
   if (!entry) return [];
@@ -116,7 +167,12 @@ function templatesOf<K extends RegularTypeKey>(key: K): RegisteredTemplate[] {
 /** Every template the code may send, the canary's included; each name once. */
 export function registeredTemplates(): RegisteredTemplate[] {
   const keys = Object.keys(WHATSAPP_TEMPLATES) as RegularTypeKey[];
-  const all = [registered(deliveryCanaryWhatsApp), ...keys.flatMap(templatesOf)];
+  const secretKeys = Object.keys(SECRET_WHATSAPP_TEMPLATES) as SecretTypeKey[];
+  const all = [
+    registered(deliveryCanaryWhatsApp),
+    ...keys.flatMap(templatesOf),
+    ...secretKeys.flatMap(secretTemplateOf),
+  ];
   const seen = new Set<string>();
   return all.filter((t) => !seen.has(t.name) && seen.add(t.name));
 }

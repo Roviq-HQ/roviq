@@ -99,7 +99,7 @@ interface RequestMeta {
   deviceInfo?: string;
 }
 
-type LoginAuthMethod = 'password' | 'passkey';
+export type LoginAuthMethod = 'password' | 'passkey' | 'whatsapp_code';
 
 type LoginPortal =
   | { scope: 'platform' }
@@ -331,17 +331,21 @@ export class AuthService {
 
   // ── Passkey login (no password, institute scope) ────────
 
-  async instituteLoginByUserId(userId: string, meta?: RequestMeta): Promise<InstituteLoginResult> {
+  async instituteLoginByUserId(
+    userId: string,
+    authMethod: Exclude<LoginAuthMethod, 'password'>,
+    meta?: RequestMeta,
+  ): Promise<InstituteLoginResult> {
     const user = await this.userRepo.findById(userId);
     if (user?.status !== 'ACTIVE') {
-      this.emitPasskeyLoginFailed(user?.id, 'ACCOUNT_INACTIVE', meta);
+      this.emitPasswordlessLoginFailed(user?.id, authMethod, 'ACCOUNT_INACTIVE', meta);
       throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
     }
 
     const memberships = await this.membershipRepo.findActiveByUserId(user.id);
     if (memberships.length === 0) {
-      await this.rejectUnusableInstitute(user.id, 'passkey', meta);
-      this.emitPasskeyLoginFailed(user.id, 'NO_PORTAL_ACCESS', meta);
+      await this.rejectUnusableInstitute(user.id, authMethod, meta);
+      this.emitPasswordlessLoginFailed(user.id, authMethod, 'NO_PORTAL_ACCESS', meta);
       throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, 'No account found');
     }
 
@@ -367,7 +371,7 @@ export class AuthService {
           scope: 'institute',
           tenantId: m.tenantId,
           membershipId: m.id,
-          authMethod: 'passkey',
+          authMethod,
           ip: meta?.ip,
           userAgent: meta?.userAgent,
           deviceInfo: meta?.deviceInfo,
@@ -379,7 +383,7 @@ export class AuthService {
     }
 
     const selectionToken = this.jwtService.sign(
-      { sub: user.id, purpose: 'institute-selection', authMethod: 'passkey' },
+      { sub: user.id, purpose: 'institute-selection', authMethod },
       { secret: this.config.getOrThrow<string>('JWT_SECRET'), expiresIn: 300 },
     );
 
@@ -955,17 +959,14 @@ export class AuthService {
     throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
   }
 
-  private emitPasskeyLoginFailed(
+  private emitPasswordlessLoginFailed(
     userId: string | undefined,
+    authMethod: LoginAuthMethod,
     failureReason: AuthFailureReason,
     meta?: RequestMeta,
   ): void {
-    // Passkey sign-in exists on the institute portal only.
-    this.emitLoginFailed(
-      { userId, portal: 'institute', authMethod: 'passkey' },
-      failureReason,
-      meta,
-    );
+    // Passkey and code sign-in exist on the institute portal only.
+    this.emitLoginFailed({ userId, portal: 'institute', authMethod }, failureReason, meta);
   }
 
   private emitLoginFailed(

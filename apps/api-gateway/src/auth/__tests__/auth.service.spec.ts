@@ -839,7 +839,7 @@ describe('AuthService', () => {
       mockRefreshTokenRepo.create.mockResolvedValue(undefined);
       mockJwt.sign.mockReturnValue('jwt-token');
 
-      const result = await authService.instituteLoginByUserId('user-1', {
+      const result = await authService.instituteLoginByUserId('user-1', 'passkey', {
         ip: '10.0.0.1',
         userAgent: 'vitest',
       });
@@ -889,18 +889,39 @@ describe('AuthService', () => {
       mockMembershipRepo.findActiveByUserId.mockResolvedValue([mockMembership, secondMembership]);
       mockJwt.sign.mockReturnValue('mock-selection-token');
 
-      const result = await authService.instituteLoginByUserId('user-1');
+      const result = await authService.instituteLoginByUserId('user-1', 'passkey');
 
       expect(result.requiresInstituteSelection).toBe(true);
       expect(result.selectionToken).toBe('mock-selection-token');
       expect(result.memberships).toHaveLength(2);
     });
 
+    it('should record the method the person signed in with', async () => {
+      mockUserRepo.findById.mockResolvedValue(mockUser);
+      mockMembershipRepo.findActiveByUserId.mockResolvedValue([mockMembership]);
+      mockRefreshTokenRepo.create.mockResolvedValue(undefined);
+
+      await authService.instituteLoginByUserId('user-1', 'whatsapp_code');
+
+      expect(mockAuthEventService.emit).toHaveBeenCalledWith({
+        userId: 'user-1',
+        type: 'LOGIN_SUCCESS',
+        portal: 'institute',
+        scope: 'institute',
+        tenantId: 'tenant-1',
+        membershipId: 'membership-1',
+        authMethod: 'whatsapp_code',
+        ip: undefined,
+        userAgent: undefined,
+        deviceInfo: undefined,
+      });
+    });
+
     it('should reject with INVALID_CREDENTIALS when user not found', async () => {
       mockUserRepo.findById.mockResolvedValue(null);
 
       await expectBusinessError(
-        authService.instituteLoginByUserId('nonexistent', { ip: '10.0.0.1' }),
+        authService.instituteLoginByUserId('nonexistent', 'passkey', { ip: '10.0.0.1' }),
         ErrorCode.INVALID_CREDENTIALS,
       );
       expect(mockAuthEventService.emit).toHaveBeenCalledWith({
@@ -922,7 +943,7 @@ describe('AuthService', () => {
       mockMembershipRepo.hasMembershipInUnusableInstitute.mockResolvedValue(true);
 
       await expectBusinessError(
-        authService.instituteLoginByUserId('user-1'),
+        authService.instituteLoginByUserId('user-1', 'passkey'),
         ErrorCode.INSTITUTE_NOT_ACTIVE,
       );
     });
@@ -933,7 +954,7 @@ describe('AuthService', () => {
       mockMembershipRepo.hasMembershipInUnusableInstitute.mockResolvedValue(false);
 
       const failure = await expectBusinessError(
-        authService.instituteLoginByUserId('user-1'),
+        authService.instituteLoginByUserId('user-1', 'passkey'),
         ErrorCode.ACCOUNT_NOT_FOUND,
       );
       expect(failure.message).toBe('No account found');

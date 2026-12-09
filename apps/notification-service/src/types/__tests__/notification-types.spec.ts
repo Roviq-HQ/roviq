@@ -562,6 +562,7 @@ describe('secret types', () => {
     expect(SECRET_TYPES.EMAIL_VERIFICATION.channels).toEqual(['EMAIL']);
     expect(SECRET_TYPES.IMPERSONATION_OTP.channels).toEqual(['SMS', 'EMAIL']);
     expect(SECRET_TYPES.USER_WELCOME.channels).toEqual(['EMAIL', 'SMS']);
+    expect(SECRET_TYPES.SIGN_IN_CODE.channels).toEqual(['WHATSAPP']);
   });
 
   it('should expose no in-app copy, settings category or digest', () => {
@@ -582,6 +583,19 @@ describe('secret types', () => {
         ).toContain('771204');
       }
     }
+  });
+
+  it('should word the sign-in code in both languages with how long it lasts', () => {
+    const params = { code: '048213' };
+
+    expect(composeSecret('SIGN_IN_CODE', params, 'WHATSAPP', 'en')).toEqual({
+      subject: '',
+      body: 'Your Roviq sign-in code is 048213. It is valid for 10 minutes. Do not share it with anyone.',
+    });
+    expect(composeSecret('SIGN_IN_CODE', params, 'WHATSAPP', 'hi')).toEqual({
+      subject: '',
+      body: 'आपका Roviq साइन इन कोड 048213 है। यह 10 मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।',
+    });
   });
 
   it('should ask the institute to give the impersonation code to Roviq support', () => {
