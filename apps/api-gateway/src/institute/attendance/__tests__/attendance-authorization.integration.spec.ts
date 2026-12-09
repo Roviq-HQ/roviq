@@ -742,22 +742,57 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
 
   describe('past-day overrides', () => {
     const openPast =
-      'mutation($s: ID!, $y: ID!, $d: String!, $l: ID!) { openAttendanceSession(input: { sectionId: $s, academicYearId: $y, date: $d, period: 6, lecturerId: $l }) { id } }';
+      'mutation($s: ID!, $y: ID!, $d: String!, $l: ID!, $p: Int!) { openAttendanceSession(input: { sectionId: $s, academicYearId: $y, date: $d, period: $p, lecturerId: $l }) { id } }';
     const mark =
       'mutation($s: ID!, $st: ID!, $o: Boolean) { markAttendance(input: { sessionId: $s, studentId: $st, status: PRESENT }, overridePastDay: $o) { status } }';
+    const yesterdaySessions = (sectionId: string) =>
+      withAdmin(app.db, mkAdminCtx('test:attendance-authorization'), (tx) =>
+        tx
+          .select({
+            id: attendanceSessions.id,
+            lecturerId: attendanceSessions.lecturerId,
+            deletedAt: attendanceSessions.deletedAt,
+          })
+          .from(attendanceSessions)
+          .where(
+            and(
+              eq(attendanceSessions.sectionId, sectionId),
+              eq(attendanceSessions.date, YESTERDAY),
+            ),
+          ),
+      );
 
-    it('rejects a client override flag without the AttendanceOverride permission', async () => {
+    it('refuses a past-day mark that does not carry the explicit flag', async () => {
       const variables = { s: ids.sessionPast, st: studentA.membershipId };
       expect(await errorCodes(teacher, mark, { ...variables, o: false })).toEqual([
         'ATTENDANCE_EDIT_WINDOW_CLOSED',
       ]);
-      expect(await errorCodes(teacher, mark, { ...variables, o: true })).toEqual([
-        'ATTENDANCE_OVERRIDE_FORBIDDEN',
+      expect(await errorCodes(admin, mark, { ...variables, o: false })).toEqual([
+        'ATTENDANCE_EDIT_WINDOW_CLOSED',
       ]);
       expect(await storedStatus(ids.sessionPast, studentA)).toEqual(['ABSENT']);
     });
 
-    it('rejects deleting, reassigning or re-opening a past register without the permission', async () => {
+    it('refuses a class teacher an earlier day of a section that is not theirs', async () => {
+      expect(
+        await errorCodes(multi, mark, { s: ids.sessionPast, st: studentA.membershipId, o: true }),
+      ).toEqual(['ATTENDANCE_SESSION_NOT_FOUND']);
+      expect(
+        await errorCodes(multi, openPast, {
+          s: ids.sectionA,
+          y: ids.year,
+          d: YESTERDAY,
+          l: multi.membershipId,
+          p: 5,
+        }),
+      ).toEqual(['FORBIDDEN']);
+      expect(await storedStatus(ids.sessionPast, studentA)).toEqual(['ABSENT']);
+      expect(await yesterdaySessions(ids.sectionA)).toEqual([
+        { id: ids.sessionPast, lecturerId: teacher.membershipId, deletedAt: null },
+      ]);
+    });
+
+    it('keeps deleting and reassigning a past register away from a class teacher', async () => {
       expect(
         await errorCodes(teacher, 'mutation($id: ID!) { deleteAttendanceSession(id: $id) }', {
           id: ids.sessionPast,
@@ -770,47 +805,50 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
           { id: ids.sessionPast, l: admin.membershipId },
         ),
       ).toEqual(['ATTENDANCE_OVERRIDE_FORBIDDEN']);
-      expect(
-        await errorCodes(teacher, openPast, {
-          s: ids.sectionA,
-          y: ids.year,
-          d: YESTERDAY,
-          l: teacher.membershipId,
-        }),
-      ).toEqual(['ATTENDANCE_OVERRIDE_FORBIDDEN']);
 
-      const sessions = await withAdmin(app.db, mkAdminCtx('test:attendance-authorization'), (tx) =>
-        tx
-          .select({
-            id: attendanceSessions.id,
-            lecturerId: attendanceSessions.lecturerId,
-            deletedAt: attendanceSessions.deletedAt,
-          })
-          .from(attendanceSessions)
-          .where(
-            and(
-              eq(attendanceSessions.sectionId, ids.sectionA),
-              eq(attendanceSessions.date, YESTERDAY),
-            ),
-          ),
-      );
-      expect(sessions).toEqual([
+      expect(await yesterdaySessions(ids.sectionA)).toEqual([
         { id: ids.sessionPast, lecturerId: teacher.membershipId, deletedAt: null },
       ]);
       expect(await storedStatus(ids.sessionPast, studentA)).toEqual(['ABSENT']);
     });
 
-    it('lets a caller with the permission open a past-dated session', async () => {
+    it('lets a class teacher open an earlier day of their own section', async () => {
+      const data = await query<{ openAttendanceSession: { id: string } }>(teacher, openPast, {
+        s: ids.sectionA,
+        y: ids.year,
+        d: YESTERDAY,
+        l: teacher.membershipId,
+        p: 5,
+      });
+      expect(await yesterdaySessions(ids.sectionA)).toEqual(
+        expect.arrayContaining([
+          { id: data.openAttendanceSession.id, lecturerId: teacher.membershipId, deletedAt: null },
+        ]),
+      );
+    });
+
+    it('lets a class teacher correct a mark of an earlier day of their own section', async () => {
+      const data = await query<{ markAttendance: { status: string } }>(teacher, mark, {
+        s: ids.sessionPast,
+        st: studentA.membershipId,
+        o: true,
+      });
+      expect(data.markAttendance.status).toBe('PRESENT');
+      expect(await storedStatus(ids.sessionPast, studentA)).toEqual(['PRESENT']);
+    });
+
+    it('lets a caller who manages everything open a past-dated session', async () => {
       const data = await query<{ openAttendanceSession: { id: string } }>(admin, openPast, {
         s: ids.sectionA,
         y: ids.year,
         d: YESTERDAY,
         l: teacher.membershipId,
+        p: 6,
       });
       expect(data.openAttendanceSession.id).toMatch(/^[0-9a-f-]{36}$/);
     });
 
-    it('lets a caller with the AttendanceOverride permission edit a past day', async () => {
+    it('lets a caller who manages everything edit a past day', async () => {
       const data = await query<{ markAttendance: { status: string } }>(admin, mark, {
         s: ids.sessionPast,
         st: studentA.membershipId,

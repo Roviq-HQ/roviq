@@ -175,6 +175,10 @@ describe('CASL ability coverage', () => {
       // `manage:all` is the platform-admin shortcut — never gated by a
       // specific @CheckAbility because admin endpoints use scope guards.
       'manage:all',
+      // An earlier day of attendance: `AttendanceService.assertPastDayPermission` checks the pair
+      // on the loaded session, after the operation's own `Attendance` guard.
+      'create:AttendanceOverride',
+      'update:AttendanceOverride',
       // Abilities pre-defined for roles whose resolvers haven't shipped yet.
       // Listed here so adding a NEW unused ability fails the test (forces a
       // decision: ship the resolver, or remove the role grant), while

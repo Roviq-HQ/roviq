@@ -657,7 +657,7 @@ Attendance reads and writes apply the caller's `Attendance` rules within the ins
 
 Opening, overriding, marking, bulk-marking and deleting attendance load the session and section from the database and check `ability.can(action, subject('Attendance', …))`. Marking also requires that the student already has an entry in that session or is enrolled in its section for that academic year. Opening a session rejects an academic year that does not own the section. It also seeds entries from the section's roster for the session's own academic year.
 
-Editing a session dated before today requires `overridePastDay: true` and `ability.can('update', subject('AttendanceOverride', …))`. `AttendanceOverride` is a separate subject: section-scoped `manage Attendance` grants, such as the class teacher's, do not imply it. Only `manage all` (institute admin) or an explicit grant allows past-day edits. Without it the request fails with `ATTENDANCE_OVERRIDE_FORBIDDEN`.
+A write to a session dated before today checks a separate subject, `AttendanceOverride`, on the session's section: `update` to mark (with `overridePastDay: true`), `create` to open a session, `manage` to reassign or delete one. The class teacher's default role holds `create` and `update` for `$user.assignedSections`; only `manage all` (institute admin) passes `manage`. Without the rule the request fails with `ATTENDANCE_OVERRIDE_FORBIDDEN`.
 
 The default `student` rule reads attendance where `studentId` equals `$user.membershipId`, because attendance entries store the student's membership ID. Migration `20261115145213_rov-268-student-attendance-identity` replaces the earlier `${user.id}` condition in existing default `student` roles.
 

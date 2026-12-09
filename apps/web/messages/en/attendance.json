@@ -34,7 +34,7 @@
   "errors": {
     "ATTENDANCE_SLOT_TAKEN": "This period was already opened by another lecturer. Use override to take over.",
     "LECTURER_REQUIRED": "A lecturer membership is required to open the session.",
-    "ATTENDANCE_OVERRIDE_FORBIDDEN": "Only an administrator can change attendance for a past date.",
+    "ATTENDANCE_OVERRIDE_FORBIDDEN": "You cannot change this past date. A class teacher can mark an earlier day of their own section; only an administrator can reassign or delete it.",
     "FAILED": "Something went wrong. Please try again.",
     "ATTENDANCE_ON_HOLIDAY": "This date is a holiday in your institute's calendar, so attendance cannot be taken.",
     "ATTENDANCE_EDIT_WINDOW_CLOSED": "Attendance for a past date can be changed only with the past-date override, by someone allowed to use it.",
