@@ -563,6 +563,19 @@ describe('AuthService', () => {
         ]);
       });
 
+      it('should leave a locked account out and still sign in to the other one on the number', async () => {
+        mockUserRepo.findByPhone.mockResolvedValue([
+          { ...mockUser, id: 'user-2', username: 'sibling' },
+          mockUser,
+        ]);
+        mockLockout.isLocked.mockImplementation(async (key) => key === 'sibling');
+        signedIn();
+
+        const result = await authService.instituteLogin('9876543210', 'correct-password');
+
+        expect(result.user?.id).toBe('user-1');
+      });
+
       it('should refuse with ACCOUNT_LOCKED when the account found by email has a locked Roviq ID', async () => {
         mockUserRepo.findByEmail.mockResolvedValue([mockUser]);
         mockLockout.isLocked.mockImplementation(async (key) => key === 'admin');

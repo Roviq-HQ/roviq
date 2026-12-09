@@ -108,6 +108,8 @@ type LoginPortal =
 
 @Injectable()
 export class AuthService {
+  private unusedHash?: Promise<string>;
+
   constructor(
     private readonly config: ConfigService,
     private readonly jwtService: JwtService,
@@ -1011,31 +1013,40 @@ export class AuthService {
     }
 
     const candidates = await this.findSignInCandidates(username, identifier);
+    // Every attempt costs the same number of password checks, whatever the lookup found, so
+    // the time an answer takes does not say whether an account exists or how many carry a number.
+    const checks = identifier.phone ? MAX_PHONE_SIGN_IN_CANDIDATES : 1;
     if (candidates.length === 0) {
+      await this.spendPasswordChecks(password, checks);
       this.emitLoginFailed({ portal, authMethod, usernameLower }, 'UNKNOWN_USER', meta);
       return this.rejectFailedAttempt([usernameLower], portal, meta);
     }
     // An account named by its email or number keeps the lock and the failure count of its
-    // Roviq ID, so the three ways of naming it share one limit.
+    // Roviq ID, so the three ways of naming it share one limit. A locked account is left out
+    // and the others on the number are still tried.
     const lockKeys = [
       ...new Set([usernameLower, ...candidates.map((c) => c.username.toLowerCase())]),
     ];
     const only = candidates.length === 1 ? candidates[0].id : undefined;
-    for (const key of lockKeys) {
-      if (key !== usernameLower && (await this.lockout.isLocked(key))) {
-        this.emitLoginFailed({ userId: only, portal, authMethod }, 'ACCOUNT_LOCKED', meta);
-        throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, ACCOUNT_LOCKED_MESSAGE);
-      }
+    const open: UserRecord[] = [];
+    for (const candidate of candidates) {
+      const key = candidate.username.toLowerCase();
+      if (key === usernameLower || !(await this.lockout.isLocked(key))) open.push(candidate);
+    }
+    if (open.length === 0) {
+      this.emitLoginFailed({ userId: only, portal, authMethod }, 'ACCOUNT_LOCKED', meta);
+      throw new BusinessException(ErrorCode.ACCOUNT_LOCKED, ACCOUNT_LOCKED_MESSAGE);
     }
 
-    const active = candidates.filter((c) => c.status === 'ACTIVE');
-    if (active.length === 0) {
-      this.emitLoginFailed({ userId: only, portal, authMethod }, 'ACCOUNT_INACTIVE', meta);
-      return this.rejectFailedAttempt(lockKeys, portal, meta);
-    }
+    const active = open.filter((c) => c.status === 'ACTIVE');
     const matches: UserRecord[] = [];
     for (const candidate of active) {
       if (await verify(candidate.passwordHash, password)) matches.push(candidate);
+    }
+    await this.spendPasswordChecks(password, checks - active.length);
+    if (active.length === 0) {
+      this.emitLoginFailed({ userId: only, portal, authMethod }, 'ACCOUNT_INACTIVE', meta);
+      return this.rejectFailedAttempt(lockKeys, portal, meta);
     }
     // Two accounts on one number with one password: nothing says which one is meant.
     if (matches.length !== 1) {
@@ -1045,6 +1056,13 @@ export class AuthService {
 
     await Promise.all(lockKeys.map((key) => this.lockout.clearOnSuccess(key)));
     return matches[0];
+  }
+
+  /** Checks the password against a hash no account has, `times` times. */
+  private async spendPasswordChecks(password: string, times: number): Promise<void> {
+    this.unusedHash ??= hash(randomUUID());
+    const unusedHash = await this.unusedHash;
+    for (let i = 0; i < times; i++) await verify(unusedHash, password);
   }
 
   /**
