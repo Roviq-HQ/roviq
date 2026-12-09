@@ -311,3 +311,77 @@ export class StudentHistoryItem {
   @Field(() => DateTimeScalar)
   markedAt!: Date;
 }
+
+@ObjectType({
+  description:
+    'A section the caller can take attendance in on a date, and whether its session is open and marked.',
+})
+export class AttendanceTask {
+  @Field(() => ID)
+  sectionId!: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: "The section's display label; null when the section has none.",
+  })
+  sectionLabel!: string | null;
+
+  @Field(() => I18nTextScalar, { description: "The section's name." })
+  sectionName!: I18nContent;
+
+  @Field(() => I18nTextScalar)
+  standardName!: I18nContent;
+
+  @Field(() => ID, { description: 'The academic year openAttendanceSession needs.' })
+  academicYearId!: string;
+
+  @Field(() => Int, { nullable: true, description: 'Null for the whole day.' })
+  period!: number | null;
+
+  @Field(() => String, { nullable: true, description: "The timetable period's label." })
+  periodLabel!: string | null;
+
+  @Field(() => String, { nullable: true, description: 'HH:mm, local time of the institute.' })
+  startTime!: string | null;
+
+  @Field(() => ID, { nullable: true })
+  subjectId!: string | null;
+
+  @Field(() => String, { nullable: true })
+  subjectName!: string | null;
+
+  @Field(() => ID, { nullable: true, description: 'Null when the session is not opened yet.' })
+  sessionId!: string | null;
+
+  @Field(() => Boolean, {
+    description: 'True when the session exists and another lecturer opened it.',
+  })
+  takenByOther!: boolean;
+
+  @Field(() => Int, { nullable: true, description: 'Null when no session exists.' })
+  presentCount!: number | null;
+
+  @Field(() => Int, { nullable: true, description: 'Null when no session exists.' })
+  absentCount!: number | null;
+
+  @Field(() => Int, { nullable: true, description: 'Null when no session exists.' })
+  lateCount!: number | null;
+
+  @Field(() => Int, { nullable: true, description: 'Null when no session exists.' })
+  leaveCount!: number | null;
+
+  @Field(() => Int, { description: 'Students enrolled in the section.' })
+  totalCount!: number;
+}
+
+@ObjectType({ description: "One student's mark in one session of a section's register." })
+export class AttendanceRegisterMark {
+  @Field(() => ID, { description: "The student's membership id." })
+  studentId!: string;
+
+  @Field(() => String, { description: 'The session date, YYYY-MM-DD.' })
+  date!: string;
+
+  @Field(() => AttendanceStatus)
+  status!: AttendanceStatus;
+}

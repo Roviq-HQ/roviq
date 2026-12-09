@@ -723,8 +723,12 @@ describe('timetable: another institute id (ROV-293)', () => {
     });
 
     it('staffDaySchedule should show its own teacher and nothing of a teacher of another institute', async () => {
-      expect(await query(STAFF_DAY, { teacherId: a.teacherId })).toEqual({
+      // The day's substitution moves the cell from the master teacher to the substitute.
+      expect(await query(STAFF_DAY, { teacherId: a.otherTeacherId })).toEqual({
         staffDaySchedule: [{ periodId: a.periodId, sectionId: a.sectionId }],
+      });
+      expect(await query(STAFF_DAY, { teacherId: a.teacherId })).toEqual({
+        staffDaySchedule: [],
       });
       expect(await query(STAFF_DAY, { teacherId: b.teacherId })).toEqual({
         staffDaySchedule: [],

@@ -193,6 +193,7 @@ export class GuardianReadRepository {
           profileImageFileId: tenantUserProfilesLive.profileImageFileId,
           occupation: guardianProfilesLive.occupation,
           organization: guardianProfilesLive.organization,
+          primaryPhone: phoneNumbersLive.number,
           relationship: studentGuardianLinksLive.relationship,
           isPrimaryContact: studentGuardianLinksLive.isPrimaryContact,
           isEmergencyContact: studentGuardianLinksLive.isEmergencyContact,
@@ -210,6 +211,13 @@ export class GuardianReadRepository {
           and(
             eq(tenantUserProfilesLive.userId, guardianProfilesLive.userId),
             eq(tenantUserProfilesLive.tenantId, guardianProfilesLive.tenantId),
+          ),
+        )
+        .leftJoin(
+          phoneNumbersLive,
+          and(
+            eq(phoneNumbersLive.userId, guardianProfilesLive.userId),
+            eq(phoneNumbersLive.isPrimary, true),
           ),
         )
         .innerJoin(

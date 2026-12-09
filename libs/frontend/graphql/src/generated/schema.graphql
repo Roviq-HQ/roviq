@@ -1118,6 +1118,16 @@ enum AttendanceMode {
   MANUAL
 }
 
+"""One student's mark in one session of a section's register."""
+type AttendanceRegisterMark {
+  """The session date, YYYY-MM-DD."""
+  date: String!
+  status: AttendanceStatus!
+
+  """The student's membership id."""
+  studentId: ID!
+}
+
 """
 A section the caller may read attendance for, with its standard for grouping.
 """
@@ -1171,6 +1181,54 @@ enum AttendanceStatus {
 type AttendanceStatusCount {
   count: Int!
   status: AttendanceStatus!
+}
+
+"""
+A section the caller can take attendance in on a date, and whether its session is open and marked.
+"""
+type AttendanceTask {
+  """Null when no session exists."""
+  absentCount: Int
+
+  """The academic year openAttendanceSession needs."""
+  academicYearId: ID!
+
+  """Null when no session exists."""
+  lateCount: Int
+
+  """Null when no session exists."""
+  leaveCount: Int
+
+  """Null for the whole day."""
+  period: Int
+
+  """The timetable period's label."""
+  periodLabel: String
+
+  """Null when no session exists."""
+  presentCount: Int
+  sectionId: ID!
+
+  """The section's display label; null when the section has none."""
+  sectionLabel: String
+
+  """The section's name."""
+  sectionName: I18nText!
+
+  """Null when the session is not opened yet."""
+  sessionId: ID
+  standardName: I18nText!
+
+  """HH:mm, local time of the institute."""
+  startTime: String
+  subjectId: ID
+  subjectName: String
+
+  """True when the session exists and another lecturer opened it."""
+  takenByOther: Boolean!
+
+  """Students enrolled in the section."""
+  totalCount: Int!
 }
 
 enum AttendanceType {
@@ -6935,6 +6993,11 @@ type Query {
   attendanceEntries(sessionId: ID!): [AttendanceEntryModel!]!
 
   """
+  Every mark of a section's sessions from startDate to endDate (YYYY-MM-DD, at most 31 days, VALIDATION_FAILED otherwise), ordered by date: the sessions of one period, or the whole-day sessions when period is omitted. A section the caller may not read is SECTION_NOT_FOUND.
+  """
+  attendanceRegister(endDate: String!, period: Int, sectionId: ID!, startDate: String!): [AttendanceRegisterMark!]!
+
+  """
   One row per authorized attendance session on the given date — aggregate counts plus the list of ABSENT membership ids. Pass standardId to narrow to one standard.
   """
   attendanceSectionDailyBreakdown(date: String!, standardId: ID): [SectionDailyBreakdown!]!
@@ -7203,6 +7266,11 @@ type Query {
   listTCs(filter: ListTCFilterInput): [TCModel!]!
   me: UserType!
 
+  """
+  What the caller can take attendance in on a date (YYYY-MM-DD): one task per section of the active academic year the caller may open attendance in, with its whole-day session and counts. Empty on a holiday. An institute that takes attendance per lecture is refused with UNPROCESSABLE_ENTITY.
+  """
+  myAttendanceTasks(date: String!): [AttendanceTask!]!
+
   """Guardian-specific: returns linked children (sibling discovery)"""
   myChildren: MyGuardianProfile
 
@@ -7256,6 +7324,11 @@ type Query {
     currentRefreshToken: String!
   ): [SessionInfo!]!
   mySubscription: SubscriptionModel
+
+  """
+  The caller's own slots on a date (YYYY-MM-DD) in time order: the slots staffDaySchedule returns for the caller's membership, with section, standard and subject names.
+  """
+  myTeachingDay(date: String!): [TeachingSlotModel!]!
 
   """Unread, unarchived notifications of the signed-in user."""
   myUnreadNotificationCount: Int!
@@ -7360,7 +7433,9 @@ type Query {
     academicYearId: ID
   ): [SectionModel!]!
 
-  """Resolved schedule for a teacher on a date."""
+  """
+  A teacher's slots on a date (membership id): the active timetable's cells with that date's overrides applied.
+  """
   staffDaySchedule(date: String!, teacherId: ID!): [DayScheduleSlotModel!]!
 
   """Staff statistics aggregated by department"""
@@ -8921,6 +8996,11 @@ type StudentGuardianModel {
   organization: String
 
   """
+  The guardian's primary phone number, as getGuardian returns it. Null when none is on file.
+  """
+  primaryPhone: String
+
+  """
   Profile picture. Ask for `url(variant: SM)` in lists and `MD` in headers.
   """
   profileImage: FileRef
@@ -9405,6 +9485,43 @@ type TeacherOptionModel {
 
   """Staff membership id — matches timetable entry teacherId."""
   membershipId: ID!
+}
+
+"""
+A slot of the caller's own day: the active timetable's cell with that date's override applied, with names.
+"""
+type TeachingSlotModel {
+  """HH:mm, local time of the institute."""
+  endTime: String!
+
+  """True when a day override changed this cell."""
+  isOverride: Boolean!
+  kind: PeriodKind!
+  periodId: ID!
+
+  """The period's label."""
+  periodLabel: String!
+
+  """The period's sequence in the timetable's day, breaks included."""
+  periodNumber: Int!
+  room: String
+  sectionId: ID
+
+  """The section's display label; null when the section has none."""
+  sectionLabel: String
+
+  """The section's name."""
+  sectionName: I18nText
+
+  """The section's standard name."""
+  standardName: I18nText
+
+  """HH:mm, local time of the institute."""
+  startTime: String!
+  subjectId: ID
+
+  """The subject's name."""
+  subjectName: String
 }
 
 """Per-institute usage for the platform monitoring page"""

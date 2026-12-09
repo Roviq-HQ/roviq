@@ -293,6 +293,59 @@ export class DayScheduleSlotModel {
   overrideType!: TimetableOverrideType | null;
 }
 
+@ObjectType({
+  description:
+    "A slot of the caller's own day: the active timetable's cell with that date's override applied, with names.",
+})
+export class TeachingSlotModel {
+  @Field(() => ID)
+  periodId!: string;
+
+  @Field(() => String, { description: "The period's label." })
+  periodLabel!: string;
+
+  @Field(() => Int, {
+    description: "The period's sequence in the timetable's day, breaks included.",
+  })
+  periodNumber!: number;
+
+  @Field(() => PeriodKind)
+  kind!: PeriodKind;
+
+  @Field(() => String, { description: 'HH:mm, local time of the institute.' })
+  startTime!: string;
+
+  @Field(() => String, { description: 'HH:mm, local time of the institute.' })
+  endTime!: string;
+
+  @Field(() => ID, { nullable: true })
+  sectionId!: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: "The section's display label; null when the section has none.",
+  })
+  sectionLabel!: string | null;
+
+  @Field(() => I18nTextScalar, { nullable: true, description: "The section's name." })
+  sectionName!: I18nContent | null;
+
+  @Field(() => I18nTextScalar, { nullable: true, description: "The section's standard name." })
+  standardName!: I18nContent | null;
+
+  @Field(() => ID, { nullable: true })
+  subjectId!: string | null;
+
+  @Field(() => String, { nullable: true, description: "The subject's name." })
+  subjectName!: string | null;
+
+  @Field(() => String, { nullable: true })
+  room!: string | null;
+
+  @Field(() => Boolean, { description: 'True when a day override changed this cell.' })
+  isOverride!: boolean;
+}
+
 @ObjectType({ description: 'The resolved schedule for one section on one date.' })
 export class DayScheduleModel {
   @Field(() => String)

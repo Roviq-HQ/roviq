@@ -15,6 +15,7 @@ import type {
   TimetableRefKind,
   TimetableRefs,
   TimetableSectionRecord,
+  TimetableSlotNames,
   TimetableStatisticsRow,
   UpdatePeriodData,
   UpdateTimetableData,
@@ -122,6 +123,12 @@ export abstract class TimetableRepository {
     sectionIds: string[];
     teacherIds: string[];
   }): Promise<TimetableLabelMaps>;
+
+  /** Section, standard and subject names of a day's slots, in one transaction. */
+  abstract findSlotNames(input: {
+    sectionIds: string[];
+    subjectIds: string[];
+  }): Promise<TimetableSlotNames>;
 
   // Names-only staff options for timetable UIs. Teachers can read timetables
   // but not the staff directory — this is the narrow alternative to listStaff.

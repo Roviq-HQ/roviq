@@ -6,10 +6,14 @@ import {
   type AppAction,
   AttendanceStatus,
   BusinessException,
+  calendarDaysBetween,
   ErrorCode,
+  isCalendarDate,
+  isValidDateRange,
 } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
+import { getInstituteToday } from '../../common/timezone/index.ts';
 import { HolidayService } from '../holiday/holiday.service.ts';
 import { LeaveService } from '../leave/leave.service.ts';
 import { StudentService } from '../student/student.service.ts';
@@ -23,11 +27,17 @@ import type {
   AttendanceSectionRow,
   AttendanceSectionScope,
   AttendanceSessionRecord,
+  AttendanceTaskRecord,
   DateSummaryQuery,
+  RegisterMarkRow,
+  RegisterQuery,
   SectionDailyBreakdownQuery,
   SectionDailyBreakdownRow,
   StudentHistoryRow,
 } from './repositories/types.ts';
+
+/** The longest range `attendanceRegister` returns, in calendar days. */
+export const REGISTER_MAX_DAYS = 31;
 
 @Injectable()
 export class AttendanceService {
@@ -96,11 +106,11 @@ export class AttendanceService {
   }
 
   /** Any write to a past-dated session (create, mark, reassign, delete) needs its own grant. */
-  private assertPastDayPermission(
+  private async assertPastDayPermission(
     access: InstituteReadAccess,
     fields: AttendanceSectionScope & { lecturerId: string; date: string },
-  ): boolean {
-    if (!this.isPastDate(fields.date)) return false;
+  ): Promise<boolean> {
+    if (!(await this.isPastDate(fields.date, access))) return false;
     const record = subject('AttendanceOverride', { tenantId: access.user.tenantId, ...fields });
     if (!access.ability.can('update', record)) {
       throw new BusinessException(
@@ -117,7 +127,7 @@ export class AttendanceService {
     session: AttendanceSessionRecord,
     overridePastDay: boolean,
   ): Promise<boolean> {
-    if (!this.isPastDate(session.date)) return false;
+    if (!(await this.isPastDate(session.date, access))) return false;
     if (!overridePastDay) {
       throw new BusinessException(
         ErrorCode.ATTENDANCE_EDIT_WINDOW_CLOSED,
@@ -195,7 +205,7 @@ export class AttendanceService {
       return existing;
     }
 
-    this.assertPastDayPermission(access, {
+    await this.assertPastDayPermission(access, {
       ...scope,
       lecturerId: input.lecturerId,
       date: input.date,
@@ -308,7 +318,7 @@ export class AttendanceService {
     const subjectChanged = (session.subjectId ?? null) !== (subjectId ?? null);
 
     if (!lecturerChanged && !subjectChanged) return session;
-    this.assertPastDayPermission(access, {
+    await this.assertPastDayPermission(access, {
       ...scope,
       lecturerId: session.lecturerId,
       date: session.date,
@@ -482,7 +492,7 @@ export class AttendanceService {
   async deleteSession(id: string, access: InstituteReadAccess): Promise<boolean> {
     const session = await this.findSession(id, access);
     const scope = await this.authorizeSession(access, 'delete', session);
-    this.assertPastDayPermission(access, {
+    await this.assertPastDayPermission(access, {
       ...scope,
       lecturerId: session.lecturerId,
       date: session.date,
@@ -495,18 +505,71 @@ export class AttendanceService {
     return true;
   }
 
-  /**
-   * Compare a session's ISO `YYYY-MM-DD` date against today in UTC. We treat
-   * "today" inclusively — edits made during the same calendar day are always
-   * allowed. Past-day edits hit the admin-override code path.
-   */
-  private isPastDate(sessionDate: string): boolean {
-    const today = new Date();
-    const yyyy = today.getUTCFullYear();
-    const mm = String(today.getUTCMonth() + 1).padStart(2, '0');
-    const dd = String(today.getUTCDate()).padStart(2, '0');
-    const todayIso = `${yyyy}-${mm}-${dd}`;
-    return sessionDate < todayIso;
+  /** "Today" is the institute's calendar day, so the window closes at its midnight, not UTC's. */
+  private async isPastDate(sessionDate: string, access: InstituteReadAccess): Promise<boolean> {
+    const { timezone } = await this.repo.findDaySettings(access);
+    return sessionDate < getInstituteToday({ timezone });
+  }
+
+  async myTasks(date: string, access: InstituteReadAccess): Promise<AttendanceTaskRecord[]> {
+    assertCalendarDate(date);
+    const { attendanceType } = await this.repo.findDaySettings(access);
+    if (attendanceType !== 'DAILY') {
+      throw new BusinessException(
+        ErrorCode.UNPROCESSABLE_ENTITY,
+        'Attendance tasks are listed for institutes that take attendance once a day',
+      );
+    }
+    // The rule openAttendanceSession applies: no session opens on a holiday.
+    if ((await this.holidayService.onDate(date)).length > 0) return [];
+    const rows = await this.repo.listDailyTasks(date, access);
+    return rows.map((row) => {
+      const opened = row.sessionId !== null;
+      return {
+        sectionId: row.sectionId,
+        sectionLabel: row.sectionLabel,
+        sectionName: row.sectionName,
+        standardName: row.standardName,
+        academicYearId: row.academicYearId,
+        period: null,
+        periodLabel: null,
+        startTime: null,
+        subjectId: null,
+        subjectName: null,
+        sessionId: row.sessionId,
+        takenByOther: opened && row.lecturerId !== access.user.membershipId,
+        presentCount: opened ? row.presentCount : null,
+        absentCount: opened ? row.absentCount : null,
+        lateCount: opened ? row.lateCount : null,
+        leaveCount: opened ? row.leaveCount : null,
+        totalCount: row.totalCount,
+      };
+    });
+  }
+
+  async register(query: RegisterQuery, access: InstituteReadAccess): Promise<RegisterMarkRow[]> {
+    assertCalendarDate(query.startDate);
+    assertCalendarDate(query.endDate);
+    if (!isValidDateRange(query.startDate, query.endDate)) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        'The register end date must not be before its start date',
+      );
+    }
+    if (calendarDaysBetween(query.startDate, query.endDate) > REGISTER_MAX_DAYS) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        `The register covers at most ${REGISTER_MAX_DAYS} days`,
+      );
+    }
+    const result = await this.repo.findRegister(query, access);
+    if (result.kind === 'section_not_found') {
+      throw new BusinessException(
+        ErrorCode.SECTION_NOT_FOUND,
+        `Section ${query.sectionId} not found`,
+      );
+    }
+    return result.marks;
   }
 
   /**
@@ -539,5 +602,11 @@ export class AttendanceService {
       sectionName: section,
       standardName: standard,
     };
+  }
+}
+
+function assertCalendarDate(date: string): void {
+  if (!isCalendarDate(date)) {
+    throw new BusinessException(ErrorCode.VALIDATION_FAILED, `"${date}" is not a YYYY-MM-DD date`);
   }
 }

@@ -208,6 +208,17 @@ export interface TimetableLabelMaps {
   teachers: Record<string, string>;
 }
 
+/** Names a teacher's day shows beside the ids of its slots. */
+export interface TimetableSlotNames {
+  sections: Array<{
+    id: string;
+    name: I18nContent;
+    displayLabel: string | null;
+    standardName: I18nContent;
+  }>;
+  subjects: Array<{ id: string; name: string }>;
+}
+
 /** Caller-supplied ids a timetable write stores; each is read under the caller's institute. */
 export interface TimetableRefs {
   academicYearId?: string;

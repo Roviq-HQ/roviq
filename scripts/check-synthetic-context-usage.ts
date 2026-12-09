@@ -240,6 +240,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/management/__tests__/institute-first-admin.integration.spec.ts',
   // ROV-232: reads what the setup workflow wrote, to compare it with direct creation.
   'apps/api-gateway/src/institute/setup/__tests__/institute-setup.integration.spec.ts',
+  // #646: timetable, session, holiday, guardian and phone fixtures of a teacher's day.
+  'apps/api-gateway/src/institute/attendance/__tests__/teaching-day.integration.spec.ts',
   'apps/api-gateway/src/institute/attendance/__tests__/attendance-authorization.integration.spec.ts',
   'apps/api-gateway/src/institute/attendance/__tests__/attendance.integration.spec.ts',
   'apps/api-gateway/src/institute/attendance/repositories/attendance.drizzle-repository.ts',

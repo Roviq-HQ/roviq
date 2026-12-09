@@ -230,9 +230,9 @@
     }
   },
   "guardians.new.educationLevel": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "#646 adds the primary phone to the student's guardian list; education level is read and shown as before",
     "targets": {
-      "apps/api-gateway/src/institute/guardian/guardian-read.repository.ts": "0cc8da667a754e4c",
+      "apps/api-gateway/src/institute/guardian/guardian-read.repository.ts": "cd7fd7a4a570e776",
       "libs/shared/common-types/src/lib/enums/user-profile.ts#GUARDIAN_EDUCATION_LEVEL_VALUES": "bb2b7af5a999fd28"
     }
   },
@@ -268,9 +268,9 @@
     }
   },
   "instituteSettings.config.attendanceType": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "#646 reads attendanceType to list a teacher's daily tasks; the setting still means once a day or once per period",
     "targets": {
-      "apps/api-gateway/src/institute/attendance/attendance.service.ts": "dfa6501b80378473",
+      "apps/api-gateway/src/institute/attendance/attendance.service.ts": "1e5dfb2352c893e5",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },

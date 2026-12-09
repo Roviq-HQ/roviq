@@ -47,6 +47,7 @@ import {
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../../../app/app.module.ts';
+import { getInstituteToday } from '../../../common/timezone/index.ts';
 
 interface Actor extends TestTeacher {
   token: string;
@@ -62,9 +63,11 @@ interface DateSummary {
 }
 
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
-// The edit window compares against today's UTC date, so fixtures use it to keep marks editable.
-const TODAY = new Date().toISOString().slice(0, 10);
-const YESTERDAY = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+// The edit window closes at the institute's midnight; test institutes are in India.
+const TODAY = getInstituteToday({ timezone: 'Asia/Kolkata' });
+const YESTERDAY = new Date(Date.parse(`${TODAY}T00:00:00Z`) - 86_400_000)
+  .toISOString()
+  .slice(0, 10);
 const SUMMARY = 'sessionCount studentCount counts { status count }';
 
 describe('ROV-268 attendance section authorization through GraphQL and PostgreSQL', () => {

@@ -59,6 +59,7 @@ import type {
   TimetableRefKind,
   TimetableRefs,
   TimetableSectionRecord,
+  TimetableSlotNames,
   TimetableStatisticsRow,
   UpdatePeriodData,
   UpdateTimetableData,
@@ -1020,6 +1021,37 @@ export class TimetableDrizzleRepository extends TimetableRepository {
       }
 
       return { subjects, sections, teachers };
+    });
+  }
+
+  async findSlotNames(input: {
+    sectionIds: string[];
+    subjectIds: string[];
+  }): Promise<TimetableSlotNames> {
+    const sectionIds = [...new Set(input.sectionIds)];
+    const subjectIds = [...new Set(input.subjectIds)];
+    return withTenant(this.db, this.ctx(), async (tx) => {
+      const sections =
+        sectionIds.length === 0
+          ? []
+          : await tx
+              .select({
+                id: sectionsLive.id,
+                name: sectionsLive.name,
+                displayLabel: sectionsLive.displayLabel,
+                standardName: standardsLive.name,
+              })
+              .from(sectionsLive)
+              .innerJoin(standardsLive, eq(standardsLive.id, sectionsLive.standardId))
+              .where(inArray(sectionsLive.id, sectionIds));
+      const subjects =
+        subjectIds.length === 0
+          ? []
+          : await tx
+              .select({ id: subjectsLive.id, name: subjectsLive.name })
+              .from(subjectsLive)
+              .where(inArray(subjectsLive.id, subjectIds));
+      return { sections, subjects };
     });
   }
 

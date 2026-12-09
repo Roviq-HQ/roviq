@@ -67,6 +67,10 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     how: 'predicate',
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/attendance-authorization.integration.spec.ts',
   },
+  attendanceRegister: {
+    how: 'predicate',
+    spec: 'apps/api-gateway/src/institute/attendance/__tests__/teaching-day.integration.spec.ts',
+  },
   attendanceSectionDailyBreakdown: {
     how: 'predicate',
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/attendance-authorization.integration.spec.ts',
@@ -98,6 +102,10 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
   markAttendance: {
     how: 'row-check',
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/attendance-authorization.integration.spec.ts',
+  },
+  myAttendanceTasks: {
+    how: 'predicate',
+    spec: 'apps/api-gateway/src/institute/attendance/__tests__/teaching-day.integration.spec.ts',
   },
   openAttendanceSession: {
     how: 'row-check',
