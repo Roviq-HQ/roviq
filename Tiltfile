@@ -271,6 +271,18 @@ local_resource(
   labels=['nx'],
 )
 
+# ─── Mobile app (manual) ─────────────────────────────────────────────────────
+# The app is a private submodule (docs/infrastructure.md → "Mobile app"); a checkout without it
+# has an empty folder and no resource.
+if os.path.exists('mobile/package.json'):
+  local_resource(
+    'mobile',
+    serve_cmd='cd mobile && pnpm exec expo start --port %s' % port('MOBILE_METRO_PORT', '8081'),
+    trigger_mode=TRIGGER_MODE_MANUAL,
+    auto_init=False,
+    labels=['mobile'],
+  )
+
 # ─── Observability (manual) ──────────────────────────────────────────────────
 # Off by default. `pnpm tilt trigger observability` starts OpenObserve, loads the dashboards and
 # alerts, and restarts the backend dev servers, which export telemetry whenever this instance's

@@ -56,7 +56,8 @@ const config: KnipConfig = {
     'ee/**': { entry: LIBRARY_ENTRIES, project: ['src/**/*.{ts,tsx}'] },
   },
   compilers: { css },
-  ignore: ['**/*.generated.ts', '**/generated/**'],
+  // mobile/ is another repository with its own package.json; its imports are not this workspace's.
+  ignore: ['**/*.generated.ts', '**/generated/**', 'mobile/**'],
   ignoreDependencies: [
     '@as-integrations/express5',
     '@opentelemetry/core',

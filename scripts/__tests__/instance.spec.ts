@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   composeProjectsForSlot,
+  fetchMobileApp,
   MAX_SLOT,
   PORT_VARS,
   portsForSlot,
@@ -134,5 +135,25 @@ describe('slotFromEnv', () => {
 
   it('should return the slot written by rewriteEnvForSlot', () => {
     expect(slotFromEnv(rewriteEnvForSlot(BASE_ENV, 4))).toBe(4);
+  });
+});
+
+describe('fetchMobileApp', () => {
+  it('should ask git for the mobile submodule in the given checkout', () => {
+    const calls: Array<{ args: string[]; cwd: string }> = [];
+
+    const result = fetchMobileApp('/work/roviq-1', (args, cwd) => {
+      calls.push({ args, cwd });
+      return 0;
+    });
+
+    expect(result).toBe('fetched');
+    expect(calls).toEqual([
+      { args: ['submodule', 'update', '--init', 'mobile'], cwd: '/work/roviq-1' },
+    ]);
+  });
+
+  it('should report a skip when git cannot reach the repository', () => {
+    expect(fetchMobileApp('/work/roviq-1', () => 128)).toBe('skipped');
   });
 });

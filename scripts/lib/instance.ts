@@ -28,6 +28,7 @@ export const PORT_BASES = {
   E2E_NATS_MONITOR_PORT: 8223,
   E2E_STORAGE_PORT: 9004,
   E2E_MAILPIT_API_PORT: 8026,
+  MOBILE_METRO_PORT: 8081,
   TILT_PORT: 10350,
 } as const;
 
@@ -143,4 +144,17 @@ export function rewriteEnvForSlot(content: string, slot: number): string {
 export function slotFromEnv(content: string): number {
   const match = /^ROVIQ_INSTANCE=(\d+)\s*$/m.exec(content);
   return match?.[1] ? Number(match[1]) : 0;
+}
+
+/**
+ * Fetches the mobile app (a private submodule) into a checkout. A user without access to that
+ * repository still gets a working instance, so a failed fetch is reported and not thrown.
+ */
+export function fetchMobileApp(
+  checkout: string,
+  runGit: (args: string[], cwd: string) => number,
+): 'fetched' | 'skipped' {
+  return runGit(['submodule', 'update', '--init', 'mobile'], checkout) === 0
+    ? 'fetched'
+    : 'skipped';
 }

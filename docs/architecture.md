@@ -44,6 +44,7 @@ roviq/
 │   ├── frontend/              # React libraries
 │   └── database/              # Drizzle schema, RLS policies, migrations, seeds
 ├── ee/                        # Enterprise Edition (billing, payment gateways), own licence
+├── mobile/                    # Android app: a private submodule, empty without access
 ├── e2e/                       # API e2e (Vitest) and UI e2e (Playwright) projects
 ├── tools/                     # Nx projects that own the shared `test:int` and `e2e` targets
 ├── scripts/                   # Seeds, database reset, instance tooling, the `check:*` gates

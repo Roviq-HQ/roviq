@@ -25,6 +25,8 @@ const SKIP_DIRS = new Set([
   'test-output',
   'out',
 ]);
+/** The mobile app is a submodule with its own install: its imports are not this workspace's. */
+const SEPARATE_ROOTS = new Set(['mobile']);
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 const TEST_FILE =
   /(?:^|\/)__tests__\/|\.(?:spec|test)\.[cm]?[jt]sx?$|(?:^|\/)vitest(?:\.[\w-]+)*\.config\.[cm]?ts$|(?:^|\/)(?:test-setup|global-setup)\.tsx?$/;
@@ -371,7 +373,10 @@ function scanRepository(root: string): Scan {
     for (const entry of entries) {
       const rel = dir === '' ? entry.name : `${dir}/${entry.name}`;
       if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.')) walk(rel);
+        if (SKIP_DIRS.has(entry.name) || entry.name.startsWith('.') || SEPARATE_ROOTS.has(rel)) {
+          continue;
+        }
+        walk(rel);
       } else if (entry.name === 'package.json' && dir !== '' && matches(dir)) {
         packages.push({ dir, manifest: JSON.parse(readFileSync(join(root, rel), 'utf8')) });
       } else if (CODE_FILE.test(entry.name)) {
