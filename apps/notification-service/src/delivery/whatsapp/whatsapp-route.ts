@@ -86,12 +86,16 @@ export class WhatsAppRoute {
     return this.senders.setStatusFrom(sender.id, from, to);
   }
 
-  /** STOP refuses everything; a choice about marketing refuses only a marketing template. */
-  optedOut(
+  /**
+   * STOP refuses everything but a code the person has just asked for; a choice about marketing
+   * refuses only a marketing template.
+   */
+  async optedOut(
     sender: MessagingSenderRecord,
     phone: string,
     template: TemplateSend | null,
   ): Promise<boolean> {
+    if (template?.category === MessageTemplateCategory.AUTHENTICATION) return false;
     return this.senders.isOptedOut(sender.id, phone, {
       marketing: template?.category === MessageTemplateCategory.MARKETING,
     });

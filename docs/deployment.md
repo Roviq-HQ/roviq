@@ -557,7 +557,8 @@ it, the footer saying it expires in 10 minutes and a button that copies the code
 `hi`; only the expiry is ours. The person has not chosen an institute yet, so the code always
 goes from the platform's sender: signing in with a mobile number works only once this template is
 approved on the platform sender's account. Check its row on the Monitoring page after the first
-sync. A number that sent STOP gets no code either (rule 2 below) until it sends START.
+sync. A number that sent STOP still gets a sign-in code: the person has just asked for it
+(rule 2 below).
 
 **Senders.** A platform admin registers a sender with the GraphQL mutation
 `adminRegisterMessagingSender` (the provider's number id, the provider account id the number
@@ -577,7 +578,8 @@ messages each institute sent in a month by template category.
 1. No active sender: skipped (`no_provider`). No approved template: skipped (`no_template`).
 2. The person's latest request to that number was STOP (or a Hindi equivalent): skipped
    (`opted_out`). This stops every WhatsApp message, security alerts included; those still go
-   by email, push and in the app. Sending START lifts it. A person who stopped marketing messages
+   by email, push and in the app. The one exception is a code the person has just asked for (an
+   authentication template, the sign-in code): it is sent. Sending START lifts it. A person who stopped marketing messages
    is refused a marketing template the same way, and nothing else. A request belongs to the number, so
    it survives the sender being removed and registered again.
 3. Quiet hours, 21:00 to 07:00 in the institute's timezone: a non-critical message waits until

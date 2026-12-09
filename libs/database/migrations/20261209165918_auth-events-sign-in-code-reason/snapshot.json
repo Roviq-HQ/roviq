@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "226b0332-12a3-4a56-b34a-568ddcd6aa3a",
+  "prevIds": [
+    "8c05290e-b2fa-4497-8815-9fffacb537aa"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "auth_events"
+      ],
+      "writes": [
+        "s|ck|public.auth_events.chk_auth_events_failure_reason"
+      ],
+      "reads": [
+        "n|tbl|public.auth_events",
+        "n|sch|public",
+        "n|col|public.auth_events.failure_reason",
+        "e|col|public.auth_events.failure_reason"
+      ],
+      "sqlHash": "2a800de2104459d3"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"auth_events\",\"chk_auth_events_failure_reason\"]",
+      "set": {
+        "value": "\"failure_reason\" IN ('UNKNOWN_USER', 'INVALID_PASSWORD', 'ACCOUNT_INACTIVE', 'ACCOUNT_LOCKED', 'NO_PORTAL_ACCESS', 'PASSKEY_UNKNOWN', 'PASSKEY_VERIFICATION_FAILED', 'SIGN_IN_CODE_INVALID', 'TOO_MANY_ATTEMPTS')"
+      }
+    }
+  ]
+}
