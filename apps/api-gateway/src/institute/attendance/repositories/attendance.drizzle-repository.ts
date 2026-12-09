@@ -2,12 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { InstituteReadAccess } from '@roviq/casl';
 import { BusinessException, ErrorCode } from '@roviq/common-types';
 import {
+  academicYearsLive,
   attendanceEntries,
   attendanceEntriesLive,
   attendanceSessions,
   attendanceSessionsLive,
   DRIZZLE_DB,
   type DrizzleDB,
+  instituteConfigsLive,
+  institutesLive,
   mapUniqueViolation,
   memberships,
   membershipsLive,
@@ -46,9 +49,13 @@ import type {
   AttendanceSectionScope,
   AttendanceSessionRecord,
   CreateSessionData,
+  DailyTaskRow,
   DateSummaryQuery,
   DateSummaryRow,
+  InstituteDaySettings,
   MembershipNameRow,
+  RegisterQuery,
+  RegisterResult,
   SectionDailyBreakdownQuery,
   SectionDailyBreakdownRow,
   SessionDateRangeQuery,
@@ -698,6 +705,125 @@ export class AttendanceDrizzleRepository extends AttendanceRepository {
           sql`${attendanceSessionsLive.period} asc nulls first`,
         ),
     );
+  }
+
+  async findDaySettings(access: InstituteReadAccess): Promise<InstituteDaySettings> {
+    return withTenant(this.db, access.user, async (tx) => {
+      const [row] = await tx
+        .select({
+          timezone: institutesLive.timezone,
+          attendanceType: instituteConfigsLive.attendanceType,
+        })
+        .from(institutesLive)
+        .leftJoin(instituteConfigsLive, eq(instituteConfigsLive.tenantId, institutesLive.id))
+        .where(eq(institutesLive.id, access.user.tenantId))
+        .limit(1);
+      if (!row) throw new Error(`Institute ${access.user.tenantId} is not readable`);
+      // An institute with no configuration row has the column's default.
+      return { timezone: row.timezone, attendanceType: row.attendanceType ?? 'DAILY' };
+    });
+  }
+
+  async listDailyTasks(date: string, access: InstituteReadAccess): Promise<DailyTaskRow[]> {
+    const status = attendanceEntriesLive.status;
+    return withTenant(this.db, access.user, async (tx) =>
+      tx
+        .select({
+          sectionId: sectionsLive.id,
+          sectionLabel: sectionsLive.displayLabel,
+          sectionName: sectionsLive.name,
+          standardName: standardsLive.name,
+          academicYearId: sectionsLive.academicYearId,
+          totalCount: sectionsLive.currentStrength,
+          sessionId: attendanceSessionsLive.id,
+          lecturerId: attendanceSessionsLive.lecturerId,
+          presentCount: countWhere(eq(status, 'PRESENT')),
+          absentCount: countWhere(eq(status, 'ABSENT')),
+          lateCount: countWhere(eq(status, 'LATE')),
+          leaveCount: countWhere(eq(status, 'LEAVE')),
+        })
+        .from(sectionsLive)
+        .innerJoin(standardsLive, eq(standardsLive.id, sectionsLive.standardId))
+        .innerJoin(
+          academicYearsLive,
+          and(
+            eq(academicYearsLive.id, sectionsLive.academicYearId),
+            eq(academicYearsLive.isActive, true),
+          ),
+        )
+        .leftJoin(
+          attendanceSessionsLive,
+          and(
+            eq(attendanceSessionsLive.sectionId, sectionsLive.id),
+            eq(attendanceSessionsLive.date, date),
+            isNull(attendanceSessionsLive.period),
+          ),
+        )
+        .leftJoin(
+          attendanceEntriesLive,
+          and(
+            eq(attendanceEntriesLive.sessionId, attendanceSessionsLive.id),
+            entryInScope(access.ability, 'read', attendanceEntriesLive.id),
+          ),
+        )
+        .where(sectionInScope(access.ability, 'create', sectionsLive.id))
+        .groupBy(
+          sectionsLive.id,
+          sectionsLive.displayLabel,
+          sectionsLive.name,
+          standardsLive.name,
+          standardsLive.numericOrder,
+          sectionsLive.displayOrder,
+          sectionsLive.academicYearId,
+          sectionsLive.currentStrength,
+          attendanceSessionsLive.id,
+          attendanceSessionsLive.lecturerId,
+        )
+        .orderBy(
+          asc(standardsLive.numericOrder),
+          asc(sectionsLive.displayOrder),
+          asc(sectionsLive.id),
+        ),
+    );
+  }
+
+  async findRegister(query: RegisterQuery, access: InstituteReadAccess): Promise<RegisterResult> {
+    return withTenant(this.db, access.user, async (tx) => {
+      const [section] = await tx
+        .select({ id: sectionsLive.id })
+        .from(sectionsLive)
+        .where(
+          and(
+            eq(sectionsLive.id, query.sectionId),
+            sectionInScope(access.ability, 'read', sectionsLive.id),
+          ),
+        )
+        .limit(1);
+      if (!section) return { kind: 'section_not_found' };
+      const marks = await tx
+        .select({
+          studentId: attendanceEntriesLive.studentId,
+          date: attendanceSessionsLive.date,
+          status: attendanceEntriesLive.status,
+        })
+        .from(attendanceEntriesLive)
+        .innerJoin(
+          attendanceSessionsLive,
+          eq(attendanceSessionsLive.id, attendanceEntriesLive.sessionId),
+        )
+        .where(
+          and(
+            eq(attendanceSessionsLive.sectionId, query.sectionId),
+            between(attendanceSessionsLive.date, query.startDate, query.endDate),
+            query.period === null
+              ? isNull(attendanceSessionsLive.period)
+              : eq(attendanceSessionsLive.period, query.period),
+            entryInScope(access.ability, 'read', attendanceEntriesLive.id),
+          ),
+        )
+        .orderBy(asc(attendanceSessionsLive.date), asc(attendanceEntriesLive.studentId));
+      return { kind: 'ok', marks };
+    });
   }
 
   async softDeleteSession(id: string): Promise<void> {

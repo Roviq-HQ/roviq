@@ -1,3 +1,4 @@
+import type { AttendanceType } from '@roviq/common-types';
 import type { AttendanceMode, AttendanceStatus, I18nContent } from '@roviq/database';
 
 export interface AttendanceSessionRecord {
@@ -150,4 +151,68 @@ export interface AttendanceSectionScope {
   sectionId: string;
   standardId: string;
   academicYearId: string;
+}
+
+/** The institute settings that decide what an attendance day is. */
+export interface InstituteDaySettings {
+  /** IANA zone of the institute: "today" is this zone's calendar day. */
+  timezone: string;
+  attendanceType: AttendanceType;
+}
+
+/** A section the caller may open attendance in, with its whole-day session on one date. */
+export interface DailyTaskRow {
+  sectionId: string;
+  sectionLabel: string | null;
+  sectionName: I18nContent;
+  standardName: I18nContent;
+  academicYearId: string;
+  /** Enrolled students of the section. */
+  totalCount: number;
+  /** Null when no whole-day session exists on the date. */
+  sessionId: string | null;
+  lecturerId: string | null;
+  presentCount: number;
+  absentCount: number;
+  lateCount: number;
+  leaveCount: number;
+}
+
+export interface RegisterQuery {
+  sectionId: string;
+  startDate: string;
+  endDate: string;
+  /** Null: the whole-day sessions. */
+  period: number | null;
+}
+
+export interface RegisterMarkRow {
+  studentId: string;
+  date: string;
+  status: AttendanceStatus;
+}
+
+export type RegisterResult =
+  | { kind: 'section_not_found' }
+  | { kind: 'ok'; marks: RegisterMarkRow[] };
+
+/** What `myAttendanceTasks` returns for one section (and, lecture-wise, one period). */
+export interface AttendanceTaskRecord {
+  sectionId: string;
+  sectionLabel: string | null;
+  sectionName: I18nContent;
+  standardName: I18nContent;
+  academicYearId: string;
+  period: number | null;
+  periodLabel: string | null;
+  startTime: string | null;
+  subjectId: string | null;
+  subjectName: string | null;
+  sessionId: string | null;
+  takenByOther: boolean;
+  presentCount: number | null;
+  absentCount: number | null;
+  lateCount: number | null;
+  leaveCount: number | null;
+  totalCount: number;
 }

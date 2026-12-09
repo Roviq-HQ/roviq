@@ -1,5 +1,5 @@
 import { UseGuards } from '@nestjs/common';
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
 import {
   AbilityGuard,
@@ -7,16 +7,18 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
-import { AttendanceService } from './attendance.service.ts';
+import { AttendanceService, REGISTER_MAX_DAYS } from './attendance.service.ts';
 import { CreateAttendanceSessionInput } from './dto/create-attendance-session.input.ts';
 import { BulkMarkAttendanceInput, MarkAttendanceInput } from './dto/mark-attendance.input.ts';
 import {
   AbsenteeReportItem,
   AttendanceDateSummary,
   AttendanceEntryModel,
+  AttendanceRegisterMark,
   AttendanceSectionOption,
   AttendanceSessionModel,
   AttendanceStatusCount,
+  AttendanceTask,
   SectionDailyBreakdown,
   StudentHistoryItem,
 } from './models/attendance.model.ts';
@@ -25,6 +27,8 @@ import type {
   AttendanceEntryRecord,
   AttendanceSectionRow,
   AttendanceSessionRecord,
+  AttendanceTaskRecord,
+  RegisterMarkRow,
   SectionDailyBreakdownRow,
   StudentHistoryRow,
 } from './repositories/types.ts';
@@ -138,6 +142,32 @@ export class AttendanceResolver {
     @CurrentReadAccess() access: InstituteReadAccess,
   ): Promise<StudentHistoryRow[]> {
     return this.service.studentHistory(studentId, startDate, endDate, access);
+  }
+
+  @Query(() => [AttendanceTask], {
+    description:
+      'What the caller can take attendance in on a date (YYYY-MM-DD): one task per section of the active academic year the caller may open attendance in, with its whole-day session and counts. Empty on a holiday. An institute that takes attendance per lecture is refused with UNPROCESSABLE_ENTITY.',
+  })
+  @CheckAbility({ action: 'read', subject: 'Attendance', rows: 'scoped' })
+  async myAttendanceTasks(
+    @Args('date', { type: () => String }) date: string,
+    @CurrentReadAccess() access: InstituteReadAccess,
+  ): Promise<AttendanceTaskRecord[]> {
+    return this.service.myTasks(date, access);
+  }
+
+  @Query(() => [AttendanceRegisterMark], {
+    description: `Every mark of a section's sessions from startDate to endDate (YYYY-MM-DD, at most ${REGISTER_MAX_DAYS} days, VALIDATION_FAILED otherwise), ordered by date: the sessions of one period, or the whole-day sessions when period is omitted. A section the caller may not read is SECTION_NOT_FOUND.`,
+  })
+  @CheckAbility({ action: 'read', subject: 'Attendance', rows: 'scoped' })
+  async attendanceRegister(
+    @Args('sectionId', { type: () => ID }) sectionId: string,
+    @Args('startDate', { type: () => String }) startDate: string,
+    @Args('endDate', { type: () => String }) endDate: string,
+    @Args('period', { type: () => Int, nullable: true }) period: number | null,
+    @CurrentReadAccess() access: InstituteReadAccess,
+  ): Promise<RegisterMarkRow[]> {
+    return this.service.register({ sectionId, startDate, endDate, period: period ?? null }, access);
   }
 
   @Mutation(() => AttendanceSessionModel, {

@@ -243,3 +243,95 @@ describe('TimetableViewService.teacherOptions', () => {
     expect(repo.findTeacherNameOptions).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('TimetableViewService.staffDaySchedule and teachingDay', () => {
+  const OTHER_TEACHER = '77777777-7777-7777-7777-777777777777';
+  const OTHER_SECTION = '88888888-8888-8888-8888-888888888888';
+  let repo: TimetableRepository;
+  let service: TimetableViewService;
+
+  beforeEach(() => {
+    repo = createMock<TimetableRepository>({
+      listTimetables: vi
+        .fn()
+        .mockResolvedValue({ docs: [timetable()], total: 1, page: 1, perPage: 1, totalPages: 1 }),
+      findPeriods: vi.fn().mockResolvedValue(periods),
+      findEntriesByTimetable: vi
+        .fn()
+        .mockResolvedValue([
+          entry(),
+          entry({ id: 'e2', sectionId: OTHER_SECTION, teacherId: OTHER_TEACHER, room: '202' }),
+          entry({ id: 'e3', dayOfWeek: 'TUESDAY' }),
+        ]),
+      findOverridesByDate: vi.fn().mockResolvedValue([]),
+      findSlotNames: vi.fn().mockResolvedValue({
+        sections: [
+          { id: SECTION, name: { en: 'A' }, displayLabel: '5-A', standardName: { en: 'Class 5' } },
+        ],
+        subjects: [{ id: SUB, name: 'Mathematics' }],
+      }),
+    });
+    service = new TimetableViewService(repo, createMock<EventBusService>({ emit: vi.fn() }));
+  });
+
+  it("should return the teacher's own cells of that weekday", async () => {
+    const slots = await service.staffDaySchedule(MONDAY, TEACHER);
+
+    expect(slots.map((slot) => [slot.sectionId, slot.room, slot.isOverride])).toEqual([
+      [SECTION, '101', false],
+    ]);
+  });
+
+  it('should drop a cell another teacher substitutes', async () => {
+    vi.mocked(repo.findOverridesByDate).mockResolvedValue([override({ teacherId: OTHER_TEACHER })]);
+
+    await expect(service.staffDaySchedule(MONDAY, TEACHER)).resolves.toEqual([]);
+  });
+
+  it("should add another teacher's cell the teacher substitutes", async () => {
+    vi.mocked(repo.findOverridesByDate).mockResolvedValue([
+      override({ sectionId: OTHER_SECTION, teacherId: TEACHER }),
+    ]);
+
+    const slots = await service.staffDaySchedule(MONDAY, TEACHER);
+
+    expect(slots.map((slot) => [slot.sectionId, slot.room, slot.isOverride])).toEqual([
+      [SECTION, '101', false],
+      [OTHER_SECTION, '202', true],
+    ]);
+  });
+
+  it('should drop a cancelled cell', async () => {
+    vi.mocked(repo.findOverridesByDate).mockResolvedValue([
+      override({ overrideType: 'CANCELLATION' }),
+    ]);
+
+    await expect(service.staffDaySchedule(MONDAY, TEACHER)).resolves.toEqual([]);
+  });
+
+  it('should return no slot outside the timetable range', async () => {
+    await expect(service.staffDaySchedule('2027-05-24', TEACHER)).resolves.toEqual([]);
+  });
+
+  it('should name the section, standard, subject and period number of each slot', async () => {
+    await expect(service.teachingDay(MONDAY, TEACHER)).resolves.toEqual([
+      {
+        periodId: P1,
+        periodLabel: '1',
+        periodNumber: 1,
+        kind: 'PERIOD',
+        startTime: '08:00:00',
+        endTime: '08:45:00',
+        sectionId: SECTION,
+        sectionLabel: '5-A',
+        sectionName: { en: 'A' },
+        standardName: { en: 'Class 5' },
+        subjectId: SUB,
+        subjectName: 'Mathematics',
+        room: '101',
+        isOverride: false,
+      },
+    ]);
+    expect(repo.findSlotNames).toHaveBeenCalledWith({ sectionIds: [SECTION], subjectIds: [SUB] });
+  });
+});

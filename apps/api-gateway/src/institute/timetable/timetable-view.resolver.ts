@@ -1,12 +1,18 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { GqlAuthGuard, InstituteScopeGuard } from '@roviq/auth-backend';
-import { AbilityGuard, CheckAbility } from '@roviq/casl';
+import {
+  AbilityGuard,
+  CheckAbility,
+  CurrentReadAccess,
+  type InstituteReadAccess,
+} from '@roviq/casl';
 import { CreateTimetableDayOverrideInput } from './dto/timetable.inputs.ts';
 import { TeacherOptionModel } from './models/teacher-option.model.ts';
 import {
   DayScheduleModel,
   DayScheduleSlotModel,
+  TeachingSlotModel,
   TimetableDayOverrideModel,
   TimetableGridModel,
 } from './models/timetable.model.ts';
@@ -15,6 +21,7 @@ import { TimetablePdfService } from './timetable-pdf.service.ts';
 import {
   type DaySchedule,
   type DayScheduleSlot,
+  type TeachingSlot,
   TimetableViewService,
 } from './timetable-view.service.ts';
 
@@ -106,7 +113,8 @@ export class TimetableViewResolver {
   }
 
   @Query(() => [DayScheduleSlotModel], {
-    description: 'Resolved schedule for a teacher on a date.',
+    description:
+      "A teacher's slots on a date (membership id): the active timetable's cells with that date's overrides applied.",
   })
   @CheckAbility({ action: 'read', subject: 'Timetable' })
   staffDaySchedule(
@@ -114,6 +122,18 @@ export class TimetableViewResolver {
     @Args('teacherId', { type: () => ID }) teacherId: string,
   ): Promise<DayScheduleSlot[]> {
     return this.view.staffDaySchedule(date, teacherId);
+  }
+
+  @Query(() => [TeachingSlotModel], {
+    description:
+      "The caller's own slots on a date (YYYY-MM-DD) in time order: the slots staffDaySchedule returns for the caller's membership, with section, standard and subject names.",
+  })
+  @CheckAbility({ action: 'read', subject: 'Timetable' })
+  myTeachingDay(
+    @Args('date', { type: () => String }) date: string,
+    @CurrentReadAccess() access: InstituteReadAccess,
+  ): Promise<TeachingSlot[]> {
+    return this.view.teachingDay(date, access.user.membershipId);
   }
 
   @Query(() => [TimetableDayOverrideModel])

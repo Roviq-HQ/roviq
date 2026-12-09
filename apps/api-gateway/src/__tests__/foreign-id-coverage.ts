@@ -92,6 +92,9 @@ export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = 
   attendanceEntries: {
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/attendance-foreign-id.integration.spec.ts',
   },
+  attendanceRegister: {
+    spec: 'apps/api-gateway/src/institute/attendance/__tests__/teaching-day.integration.spec.ts',
+  },
   attendanceSectionDailyBreakdown: {
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/attendance-foreign-id.integration.spec.ts',
   },

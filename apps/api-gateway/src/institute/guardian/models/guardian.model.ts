@@ -200,6 +200,13 @@ export class StudentGuardianModel {
   })
   organization?: string | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The guardian's primary phone number, as getGuardian returns it. Null when none is on file.",
+  })
+  primaryPhone!: string | null;
+
   @Field(() => GuardianRelationship, {
     description: 'Relationship of the guardian to the student.',
   })

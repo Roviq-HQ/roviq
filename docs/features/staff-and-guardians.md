@@ -38,11 +38,14 @@ The staff and guardians module (Linear issue **ROV-169**) provides the institute
 | `linkGuardianToStudent`       | Mutation | `StudentGuardianLink`    | `create Guardian` |
 | `unlinkGuardianFromStudent`   | Mutation | `Boolean`                | `delete Guardian` |
 | `listLinkedStudents`          | Query    | `[Student!]!`            | `read Guardian`   |
-| `listStudentGuardians`        | Query    | `[Guardian!]!`           | `read Student`    |
+| `listStudentGuardians`        | Query    | `[StudentGuardian!]!`    | `read Guardian`   |
 | `revokeGuardianAccess`        | Mutation | `GuardianLink`           | `manage Guardian` |
 | `restoreGuardianAccess`       | Mutation | `GuardianLink`           | `manage Guardian` |
 | `resendStaffSignInDetails`    | Mutation | `Boolean`                | `update Staff`    |
 | `resendGuardianSignInDetails` | Mutation | `Boolean`                | `update Guardian` |
+
+`listStudentGuardians` gives each guardian of the student with the link's details and the
+guardian's primary phone (`primaryPhone`, the value `getGuardian` returns).
 
 Deleting a staff member or a guardian also ends the person's membership of the institute when it
 was the last profile that used it, and restoring brings the same membership back. A caller

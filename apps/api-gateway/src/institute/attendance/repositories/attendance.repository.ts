@@ -7,8 +7,12 @@ import type {
   AttendanceSectionScope,
   AttendanceSessionRecord,
   CreateSessionData,
+  DailyTaskRow,
   DateSummaryQuery,
   DateSummaryRow,
+  InstituteDaySettings,
+  RegisterQuery,
+  RegisterResult,
   SectionDailyBreakdownQuery,
   SectionDailyBreakdownRow,
   SessionDateRangeQuery,
@@ -85,4 +89,16 @@ export abstract class AttendanceRepository {
   ): Promise<StudentHistoryRow[]>;
 
   abstract softDeleteSession(id: string): Promise<void>;
+
+  abstract findDaySettings(access: InstituteReadAccess): Promise<InstituteDaySettings>;
+  /**
+   * Sections of the active academic year the caller may open attendance in, each with its
+   * whole-day session on the date and that session's counts, in one statement.
+   */
+  abstract listDailyTasks(date: string, access: InstituteReadAccess): Promise<DailyTaskRow[]>;
+  /**
+   * Marks of a section's sessions in a date range. A section the caller may not read is
+   * `section_not_found`, like a section of no row.
+   */
+  abstract findRegister(query: RegisterQuery, access: InstituteReadAccess): Promise<RegisterResult>;
 }

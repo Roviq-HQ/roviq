@@ -25,10 +25,15 @@ import {
   ErrorCode,
   type InstituteContext,
 } from '@roviq/common-types';
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { AttendanceService } from '../attendance.service.ts';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { getInstituteToday } from '../../../common/timezone/index.ts';
+import { AttendanceService, REGISTER_MAX_DAYS } from '../attendance.service.ts';
 import type { AttendanceRepository } from '../repositories/attendance.repository.ts';
-import type { AttendanceEntryRecord, AttendanceSessionRecord } from '../repositories/types.ts';
+import type {
+  AttendanceEntryRecord,
+  AttendanceSessionRecord,
+  DailyTaskRow,
+} from '../repositories/types.ts';
 
 const TENANT_ID = '00000000-0000-7000-a000-000000000001';
 const SECTION_ID = '00000000-0000-7000-a000-000000000002';
@@ -69,17 +74,15 @@ const SECTION_SCOPE = {
 };
 const PRESENT_ONLY = { overridePastDay: false, overrideReason: null };
 
+const TIMEZONE = 'Asia/Kolkata';
+
 /**
- * Today's date in UTC as ISO YYYY-MM-DD. Used as the session default so the
+ * Today in the institute's timezone. Used as the session default so the
  * `isPastDate` guard treats the session as same-day — tests must override
  * `date` explicitly when they want to exercise the past-day code path.
  */
-function todayUtcIso(): string {
-  const d = new Date();
-  const yyyy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(d.getUTCDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
+function instituteTodayIso(): string {
+  return getInstituteToday({ timezone: TIMEZONE });
 }
 
 function buildSession(overrides: Partial<AttendanceSessionRecord> = {}): AttendanceSessionRecord {
@@ -88,7 +91,7 @@ function buildSession(overrides: Partial<AttendanceSessionRecord> = {}): Attenda
     tenantId: TENANT_ID,
     sectionId: SECTION_ID,
     academicYearId: ACADEMIC_YEAR_ID,
-    date: todayUtcIso(),
+    date: instituteTodayIso(),
     period: 2,
     subjectId: null,
     lecturerId: LECTURER_A,
@@ -156,6 +159,9 @@ function buildRepoMock(): MockedRepo {
     sectionDailyBreakdown: vi.fn(),
     studentHistory: vi.fn(),
     softDeleteSession: vi.fn(),
+    findDaySettings: vi.fn(),
+    listDailyTasks: vi.fn(),
+    findRegister: vi.fn(),
   };
 }
 
@@ -237,10 +243,11 @@ describe('AttendanceService (unit)', () => {
     repo.findSectionScope.mockResolvedValue(SECTION_SCOPE);
     repo.findMissingSessionRef.mockResolvedValue(null);
     repo.isStudentInSession.mockResolvedValue(true);
+    repo.findDaySettings.mockResolvedValue({ timezone: TIMEZONE, attendanceType: 'DAILY' });
   });
 
   describe('openSession', () => {
-    const TODAY = todayUtcIso();
+    const TODAY = instituteTodayIso();
     const input = {
       sectionId: SECTION_ID,
       academicYearId: ACADEMIC_YEAR_ID,
@@ -662,6 +669,184 @@ describe('AttendanceService (unit)', () => {
           { status: 'PRESENT', count: 1 },
           { status: 'ABSENT', count: 1 },
         ],
+      });
+    });
+  });
+
+  describe("today in the institute's timezone", () => {
+    // 01:00 on 10 December in India is still 9 December in UTC.
+    const NOW = new Date('2026-12-09T19:30:00Z');
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(NOW);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("should close the edit window of yesterday's session at the institute's midnight", async () => {
+      repo.findSessionById.mockResolvedValue(buildSession({ date: '2026-12-09' }));
+
+      await expect(
+        service.markAttendance(
+          { sessionId: SESSION_ID, studentId: STUDENT_ID, status: AttendanceStatus.ABSENT },
+          PRESENT_ONLY,
+          TEACHER,
+        ),
+      ).rejects.toMatchObject({ code: ErrorCode.ATTENDANCE_EDIT_WINDOW_CLOSED });
+      expect(repo.upsertEntry).not.toHaveBeenCalled();
+    });
+
+    it("should keep today's session editable although UTC is still on the day before", async () => {
+      repo.findSessionById.mockResolvedValue(buildSession({ date: '2026-12-10' }));
+      const entry = buildEntry({ status: AttendanceStatus.PRESENT });
+      repo.upsertEntry.mockResolvedValue(entry);
+
+      await expect(
+        service.markAttendance(
+          { sessionId: SESSION_ID, studentId: STUDENT_ID, status: AttendanceStatus.PRESENT },
+          PRESENT_ONLY,
+          TEACHER,
+        ),
+      ).resolves.toEqual(entry);
+      expect(repo.findDaySettings).toHaveBeenCalledWith(TEACHER);
+    });
+  });
+
+  describe('myTasks', () => {
+    const DATE = '2026-12-10';
+    const ROW: DailyTaskRow = {
+      sectionId: SECTION_ID,
+      sectionLabel: '5-A',
+      sectionName: { en: 'A' },
+      standardName: { en: 'Class 5' },
+      academicYearId: ACADEMIC_YEAR_ID,
+      totalCount: 30,
+      sessionId: null,
+      lecturerId: null,
+      presentCount: 0,
+      absentCount: 0,
+      lateCount: 0,
+      leaveCount: 0,
+    };
+    const TASK = {
+      sectionId: SECTION_ID,
+      sectionLabel: '5-A',
+      sectionName: { en: 'A' },
+      standardName: { en: 'Class 5' },
+      academicYearId: ACADEMIC_YEAR_ID,
+      period: null,
+      periodLabel: null,
+      startTime: null,
+      subjectId: null,
+      subjectName: null,
+      sessionId: null,
+      takenByOther: false,
+      presentCount: null,
+      absentCount: null,
+      lateCount: null,
+      leaveCount: null,
+      totalCount: 30,
+    };
+
+    it('should give a section with no session null counts', async () => {
+      repo.listDailyTasks.mockResolvedValue([ROW]);
+
+      await expect(service.myTasks(DATE, TEACHER)).resolves.toEqual([TASK]);
+      expect(repo.listDailyTasks).toHaveBeenCalledWith(DATE, TEACHER);
+    });
+
+    it('should mark a session another lecturer opened as taken by another, with its counts', async () => {
+      repo.listDailyTasks.mockResolvedValue([
+        { ...ROW, sessionId: SESSION_ID, lecturerId: LECTURER_B, presentCount: 28, absentCount: 2 },
+      ]);
+
+      await expect(service.myTasks(DATE, TEACHER)).resolves.toEqual([
+        {
+          ...TASK,
+          sessionId: SESSION_ID,
+          takenByOther: true,
+          presentCount: 28,
+          absentCount: 2,
+          lateCount: 0,
+          leaveCount: 0,
+        },
+      ]);
+    });
+
+    it("should not mark the caller's own session as taken by another", async () => {
+      repo.listDailyTasks.mockResolvedValue([
+        { ...ROW, sessionId: SESSION_ID, lecturerId: LECTURER_A },
+      ]);
+
+      const [task] = await service.myTasks(DATE, TEACHER);
+
+      expect(task?.takenByOther).toBe(false);
+    });
+
+    it('should return no task on a holiday', async () => {
+      holidayService.onDate.mockResolvedValue([{ name: { en: 'Diwali' } }]);
+
+      await expect(service.myTasks(DATE, TEACHER)).resolves.toEqual([]);
+      expect(repo.listDailyTasks).not.toHaveBeenCalled();
+    });
+
+    it('should refuse an institute that takes attendance per lecture', async () => {
+      repo.findDaySettings.mockResolvedValue({
+        timezone: TIMEZONE,
+        attendanceType: 'LECTURE_WISE',
+      });
+
+      await expect(service.myTasks(DATE, TEACHER)).rejects.toMatchObject({
+        code: ErrorCode.UNPROCESSABLE_ENTITY,
+      });
+      expect(repo.listDailyTasks).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a date that is not YYYY-MM-DD', async () => {
+      await expect(service.myTasks('2026-02-30', TEACHER)).rejects.toMatchObject({
+        code: ErrorCode.VALIDATION_FAILED,
+      });
+    });
+  });
+
+  describe('register', () => {
+    const query = {
+      sectionId: SECTION_ID,
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      period: null,
+    };
+
+    it(`should return the marks of a ${REGISTER_MAX_DAYS}-day range`, async () => {
+      const marks = [
+        { studentId: STUDENT_ID, date: '2026-12-01', status: AttendanceStatus.ABSENT },
+      ];
+      repo.findRegister.mockResolvedValue({ kind: 'ok', marks });
+
+      await expect(service.register(query, TEACHER)).resolves.toEqual(marks);
+      expect(repo.findRegister).toHaveBeenCalledWith(query, TEACHER);
+    });
+
+    it(`should refuse a range of ${REGISTER_MAX_DAYS + 1} days`, async () => {
+      await expect(
+        service.register({ ...query, startDate: '2026-11-30' }, TEACHER),
+      ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
+      expect(repo.findRegister).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a range that ends before it starts', async () => {
+      await expect(
+        service.register({ ...query, startDate: '2026-12-02', endDate: '2026-12-01' }, TEACHER),
+      ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
+    });
+
+    it('should answer a section the caller may not read with SECTION_NOT_FOUND', async () => {
+      repo.findRegister.mockResolvedValue({ kind: 'section_not_found' });
+
+      await expect(service.register(query, TEACHER)).rejects.toMatchObject({
+        code: ErrorCode.SECTION_NOT_FOUND,
       });
     });
   });
