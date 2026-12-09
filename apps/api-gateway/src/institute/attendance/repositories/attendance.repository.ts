@@ -1,4 +1,5 @@
 import type { InstituteReadAccess } from '@roviq/casl';
+import type { Weekday } from '@roviq/common-types';
 import type {
   AbsenteeReportRow,
   AbsenteesReportQuery,
@@ -91,6 +92,11 @@ export abstract class AttendanceRepository {
   abstract softDeleteSession(id: string): Promise<void>;
 
   abstract findDaySettings(access: InstituteReadAccess): Promise<InstituteDaySettings>;
+  /**
+   * Weekdays the ACTIVE timetable of an academic year runs: of the given year, or of the active
+   * year when none is given. `null` when that year has no ACTIVE timetable.
+   */
+  abstract findWorkingDays(academicYearId: string | null): Promise<Weekday[] | null>;
   /**
    * Sections of the active academic year the caller may open attendance in, each with its
    * whole-day session on the date and that session's counts, in one statement.

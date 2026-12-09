@@ -9,10 +9,12 @@ import {
   type AbilityRule,
   AttendanceStatus,
   DEFAULT_ROLE_ABILITIES,
+  DEFAULT_WORKING_DAYS,
   type DefaultRole,
   ErrorCode,
   GuardianRelationship,
   WEEKDAY_BY_JS_DAY,
+  type Weekday,
 } from '@roviq/common-types';
 import {
   academicYears,
@@ -52,7 +54,7 @@ import {
   type TestInstitute,
   type TestTeacher,
 } from '@roviq/testing/integration';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
 import { AppModule } from '../../../app/app.module.ts';
@@ -790,6 +792,104 @@ describe('#646 the reads of a teacher day', () => {
       });
 
       expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+    });
+  });
+
+  describe('working days', () => {
+    const WORKING_DAYS = /* GraphQL */ `query { attendanceWorkingDays }`;
+    const OPEN = /* GraphQL */ `
+      mutation Open($s: ID!, $y: ID!, $d: String!, $l: ID!) {
+        openAttendanceSession(
+          input: { sectionId: $s, academicYearId: $y, date: $d, lecturerId: $l }
+        ) {
+          id
+          date
+        }
+      }
+    `;
+    const OFF_DAY = day(-3);
+    const setWorkingDays = (days: Weekday[]) =>
+      withAdmin(app.db, mkAdminCtx(ORIGIN), (tx) =>
+        tx
+          .update(timetables)
+          .set({ workingDays: days })
+          .where(eq(timetables.tenantId, inst.tenantId)),
+      );
+    const sessionsOn = (date: string) =>
+      withAdmin(app.db, mkAdminCtx(ORIGIN), (tx) =>
+        tx
+          .select({ id: attendanceSessions.id })
+          .from(attendanceSessions)
+          .where(
+            and(eq(attendanceSessions.sectionId, ids.sectionA1), eq(attendanceSessions.date, date)),
+          ),
+      );
+    const open = (actor: Actor, date: string) =>
+      request<{ openAttendanceSession: { id: string; date: string } }>({
+        query: OPEN,
+        variables: { s: ids.sectionA1, y: ids.year, d: date, l: teacher.membershipId },
+        token: actor.token,
+      });
+
+    beforeAll(async () => {
+      await setWorkingDays(WEEKDAY_BY_JS_DAY.filter((weekday) => weekday !== weekdayOf(OFF_DAY)));
+    });
+    afterAll(async () => {
+      await setWorkingDays([...WEEKDAY_BY_JS_DAY]);
+    });
+
+    it('should list the working days of the active timetable', async () => {
+      const res = await request<{ attendanceWorkingDays: Weekday[] }>({
+        query: WORKING_DAYS,
+        token: teacher.token,
+      });
+
+      expect(res.errors).toBeUndefined();
+      expect([...(res.data?.attendanceWorkingDays ?? [])].sort()).toEqual(
+        WEEKDAY_BY_JS_DAY.filter((weekday) => weekday !== weekdayOf(OFF_DAY)).sort(),
+      );
+    });
+
+    it('should list Monday to Saturday for an institute without an active timetable', async () => {
+      const res = await request({ query: WORKING_DAYS, token: foreignAdmin.token });
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data).toEqual({ attendanceWorkingDays: [...DEFAULT_WORKING_DAYS] });
+    });
+
+    it('should refuse a role that cannot read timetables', async () => {
+      const res = await request({ query: WORKING_DAYS, token: accountant.token });
+
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+    });
+
+    it('should refuse to open a weekday the timetable does not run, for a teacher and an admin', async () => {
+      for (const actor of [teacher, admin]) {
+        const res = await open(actor, OFF_DAY);
+        expect(res.errors?.map((error) => error.extensions?.code)).toEqual([
+          ErrorCode.ATTENDANCE_NOT_WORKING_DAY,
+        ]);
+      }
+      expect(await sessionsOn(OFF_DAY)).toEqual([]);
+    });
+
+    it('should return no task on a weekday the timetable does not run', async () => {
+      const res = await request({
+        query: TASKS,
+        variables: { date: OFF_DAY },
+        token: teacher.token,
+      });
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data).toEqual({ myAttendanceTasks: [] });
+    });
+
+    it('should open a weekday the timetable runs', async () => {
+      const res = await open(teacher, day(-4));
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.openAttendanceSession.date).toBe(day(-4));
+      expect(await sessionsOn(day(-4))).toEqual([{ id: res.data?.openAttendanceSession.id }]);
     });
   });
 });

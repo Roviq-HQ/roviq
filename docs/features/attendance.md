@@ -145,6 +145,8 @@ Guard enforcement order: `GqlAuthGuard` → `InstituteScopeGuard` (or `PlatformS
 
 **Holiday strictness.** `ATTENDANCE_ON_HOLIDAY` has no override path at the service layer. If an institute publishes a holiday, attendance cannot be recorded for that day. The only recourse is to delete/shrink the holiday, then re-open the session.
 
+**Working days.** `openAttendanceSession` refuses a date whose weekday the institute does not work with `ATTENDANCE_NOT_WORKING_DAY`. The working days are those of the ACTIVE timetable of the session's academic year; a year without one works Monday to Saturday (`DEFAULT_WORKING_DAYS`). As with a holiday there is no override, also not for the admin: the days are changed in the timetable. A session that already exists on such a day is still returned and can be marked. `myAttendanceTasks` is empty on such a day, and `attendanceWorkingDays` returns the days of the active year so a screen can leave the others out. An integration spec that opens attendance calls `createEveryDayTimetables()` so that it passes on every day of the week.
+
 **Audit pipeline.** Every write goes through the standard audit listener (see `docs/features/audit-logging.md`). Field diffs are recorded; past-day overrides additionally set `metadata.overrideReason`.
 
 **Admin cross-tenant view.** `adminAttendanceSummary(date)` aggregates every tenant's sessions via `withAdmin(db, tx => tx.execute(sql\`…\`))`— bypassing RLS is intentional for platform-admin reporting. The query joins`attendance_sessions`→`attendance_entries`→`institutes`and groups by`tenant_id + name`, emitting one row per institute with per-status counts + `sessionCount`. See `apps/api-gateway/src/admin/attendance/` for the implementation.

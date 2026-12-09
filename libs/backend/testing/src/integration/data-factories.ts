@@ -5,8 +5,10 @@ import {
   GRIEVANCE_NUMBER_SEQUENCE,
   GRIEVANCE_RESPONSE_DAYS,
   type GrievanceCategory,
+  WEEKDAY_VALUES,
 } from '@roviq/common-types';
 import {
+  academicYears,
   type DrizzleDB,
   dataErasureRequests,
   grievances,
@@ -21,6 +23,7 @@ import {
   SYSTEM_USER_ID,
   tenantSequences,
   tenantUserProfiles,
+  timetables,
   userAddresses,
   userDocumentFiles,
   userDocuments,
@@ -275,6 +278,36 @@ export async function createTestTeacher(db: DrizzleDB, tenantId: string): Promis
  * live inside the tenant and are cleaned up by `cleanupTestInstitute`, but
  * the user row is tenant-independent and must be removed separately.
  */
+/**
+ * Gives every academic year of the institute an ACTIVE timetable that runs all seven weekdays.
+ * Attendance opens only on a working day; a spec that opens "today" calls this after creating
+ * its years, so it passes on any day of the week.
+ */
+export async function createEveryDayTimetables(db: DrizzleDB, tenantId: string): Promise<void> {
+  await withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
+    const years = await tx
+      .select({ id: academicYears.id })
+      .from(academicYears)
+      .where(eq(academicYears.tenantId, tenantId));
+    if (years.length === 0) return;
+    await tx.insert(timetables).values(
+      years.map((year) => ({
+        tenantId,
+        academicYearId: year.id,
+        name: { en: 'Every day' },
+        status: 'ACTIVE' as const,
+        effectiveFrom: '2000-01-01',
+        effectiveTo: '2099-12-31',
+        workingDays: [...WEEKDAY_VALUES],
+        dayStartTime: '08:00',
+        defaultPeriodDurationMins: 40,
+        createdBy: SYSTEM_USER_ID,
+        updatedBy: SYSTEM_USER_ID,
+      })),
+    );
+  });
+}
+
 export async function cleanupTestTeacher(db: DrizzleDB, teacher: TestTeacher): Promise<void> {
   await withAdmin(db, mkAdminCtx('test:data-factories'), async (tx) => {
     await tx.delete(tenantUserProfiles).where(eq(tenantUserProfiles.userId, teacher.userId));

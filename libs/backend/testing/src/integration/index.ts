@@ -26,6 +26,7 @@ export {
   cleanupTestInstitute,
   cleanupTestReseller,
   cleanupTestTeacher,
+  createEveryDayTimetables,
   createTestGrievance,
   createTestInstitute,
   createTestPrivacyNotice,

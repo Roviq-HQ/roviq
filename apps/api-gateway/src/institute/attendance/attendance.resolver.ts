@@ -7,6 +7,7 @@ import {
   CurrentReadAccess,
   type InstituteReadAccess,
 } from '@roviq/casl';
+import { Weekday } from '@roviq/common-types';
 import { AttendanceService, REGISTER_MAX_DAYS } from './attendance.service.ts';
 import { CreateAttendanceSessionInput } from './dto/create-attendance-session.input.ts';
 import { BulkMarkAttendanceInput, MarkAttendanceInput } from './dto/mark-attendance.input.ts';
@@ -146,7 +147,7 @@ export class AttendanceResolver {
 
   @Query(() => [AttendanceTask], {
     description:
-      'What the caller can take attendance in on a date (YYYY-MM-DD): one task per section of the active academic year the caller may open attendance in, with its whole-day session and counts. Empty on a holiday. An institute that takes attendance per lecture is refused with UNPROCESSABLE_ENTITY.',
+      'What the caller can take attendance in on a date (YYYY-MM-DD): one task per section of the active academic year the caller may open attendance in, with its whole-day session and counts. Empty on a holiday and on a weekday the institute does not work. An institute that takes attendance per lecture is refused with UNPROCESSABLE_ENTITY.',
   })
   @CheckAbility({ action: 'read', subject: 'Attendance', rows: 'scoped' })
   async myAttendanceTasks(
@@ -154,6 +155,16 @@ export class AttendanceResolver {
     @CurrentReadAccess() access: InstituteReadAccess,
   ): Promise<AttendanceTaskRecord[]> {
     return this.service.myTasks(date, access);
+  }
+
+  @Query(() => [Weekday], {
+    description:
+      "Weekdays attendance can be opened on: the working days of the active academic year's ACTIVE timetable, or Monday to Saturday when it has none. Opening a session on another weekday answers ATTENDANCE_NOT_WORKING_DAY.",
+  })
+  // The days are the timetable's, not rows of attendance: whoever reads the timetable reads them.
+  @CheckAbility({ action: 'read', subject: 'Timetable' })
+  async attendanceWorkingDays(): Promise<readonly Weekday[]> {
+    return this.service.workingDays();
   }
 
   @Query(() => [AttendanceRegisterMark], {
@@ -172,7 +183,7 @@ export class AttendanceResolver {
 
   @Mutation(() => AttendanceSessionModel, {
     description:
-      'Open a session and seed its roster. A date before today also needs `create` on AttendanceOverride for the section (ATTENDANCE_OVERRIDE_FORBIDDEN otherwise): a class teacher has it for their own sections.',
+      'Open a session and seed its roster. A date before today also needs `create` on AttendanceOverride for the section (ATTENDANCE_OVERRIDE_FORBIDDEN otherwise): a class teacher has it for their own sections. A holiday answers ATTENDANCE_ON_HOLIDAY and a weekday the institute does not work ATTENDANCE_NOT_WORKING_DAY.',
   })
   @CheckAbility({ action: 'create', subject: 'Attendance', rows: 'scoped' })
   async openAttendanceSession(

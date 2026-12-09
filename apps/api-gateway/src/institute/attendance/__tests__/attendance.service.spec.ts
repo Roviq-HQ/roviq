@@ -24,6 +24,7 @@ import {
   AttendanceStatus,
   ErrorCode,
   type InstituteContext,
+  WEEKDAY_VALUES,
 } from '@roviq/common-types';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { getInstituteToday } from '../../../common/timezone/index.ts';
@@ -162,6 +163,8 @@ function buildRepoMock(): MockedRepo {
     findDaySettings: vi.fn(),
     listDailyTasks: vi.fn(),
     findRegister: vi.fn(),
+    // Every weekday by default, so a test that opens today passes on any day of the week.
+    findWorkingDays: vi.fn().mockResolvedValue([...WEEKDAY_VALUES]),
   };
 }
 
@@ -256,6 +259,51 @@ describe('AttendanceService (unit)', () => {
       subjectId: null,
       lecturerId: LECTURER_A,
     };
+
+    describe('on a weekday the institute does not work', () => {
+      // 2020-01-05 was a Sunday, 2020-01-06 a Monday.
+      const open = (date: string) => service.openSession({ ...input, date }, ADMIN);
+
+      it('should refuse a Sunday when the year has no active timetable', async () => {
+        repo.findSession.mockResolvedValue(null);
+        repo.findWorkingDays.mockResolvedValue(null);
+
+        await expect(open('2020-01-05')).rejects.toMatchObject({
+          code: ErrorCode.ATTENDANCE_NOT_WORKING_DAY,
+        });
+        expect(repo.findWorkingDays).toHaveBeenCalledWith(ACADEMIC_YEAR_ID);
+        expect(repo.createSession).not.toHaveBeenCalled();
+      });
+
+      it('should open a Sunday the active timetable runs', async () => {
+        repo.findSession.mockResolvedValue(null);
+        repo.findWorkingDays.mockResolvedValue(['SUNDAY']);
+        repo.createSession.mockResolvedValue(buildSession({ date: '2020-01-05' }));
+        studentService.list.mockResolvedValue(EMPTY_STUDENT_PAGE);
+
+        await open('2020-01-05');
+
+        expect(repo.createSession).toHaveBeenCalled();
+      });
+
+      it('should refuse a Monday the active timetable does not run', async () => {
+        repo.findSession.mockResolvedValue(null);
+        repo.findWorkingDays.mockResolvedValue(['SUNDAY']);
+
+        await expect(open('2020-01-06')).rejects.toMatchObject({
+          code: ErrorCode.ATTENDANCE_NOT_WORKING_DAY,
+        });
+        expect(repo.createSession).not.toHaveBeenCalled();
+      });
+
+      it('should return a session that already exists on such a day', async () => {
+        const existing = buildSession({ date: '2020-01-05', lecturerId: LECTURER_A });
+        repo.findSession.mockResolvedValue(existing);
+        repo.findWorkingDays.mockResolvedValue(null);
+
+        expect(await open('2020-01-05')).toBe(existing);
+      });
+    });
 
     it('creates a new session when none exists for the slot', async () => {
       repo.findSession.mockResolvedValue(null);
@@ -783,6 +831,14 @@ describe('AttendanceService (unit)', () => {
       const [task] = await service.myTasks(DATE, TEACHER);
 
       expect(task?.takenByOther).toBe(false);
+    });
+
+    it('should return no task on a weekday the institute does not work', async () => {
+      repo.findWorkingDays.mockResolvedValue(null);
+
+      expect(await service.myTasks('2020-01-05', ADMIN)).toEqual([]);
+      expect(repo.findWorkingDays).toHaveBeenCalledWith(null);
+      expect(repo.listDailyTasks).not.toHaveBeenCalled();
     });
 
     it('should return no task on a holiday', async () => {

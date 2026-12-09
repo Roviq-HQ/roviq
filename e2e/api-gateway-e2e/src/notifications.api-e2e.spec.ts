@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert';
 import { isDeepStrictEqual } from 'node:util';
-import { AttendanceStatus } from '@roviq/common-types';
+import { AttendanceStatus, WEEKDAY_BY_JS_DAY } from '@roviq/common-types';
 import { print } from 'graphql';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { SEED, SEED_IDS } from '../../shared/seed-fixtures';
@@ -26,6 +26,7 @@ import {
   E2eNotificationReceivedDocument,
   type E2eNotificationReceivedSubscription,
   E2eNotificationStartImpersonationDocument,
+  E2eNotificationWorkingDaysDocument,
 } from './__generated__/graphql';
 import {
   loginAsInstituteAdmin,
@@ -94,13 +95,24 @@ describe('In-app notifications (E2E)', () => {
     );
     expect(seeded.errors).toBeUndefined();
     assert(seeded.data);
+    // Attendance opens only on a working day: take the latest one, today included.
+    const working = await gql(E2eNotificationWorkingDaysDocument, {}, adminToken);
+    expect(working.errors).toBeUndefined();
+    assert(working.data);
+    const workingDays = working.data.attendanceWorkingDays;
+    const date = [0, 1, 2, 3, 4, 5, 6]
+      .map((back) => new Date(Date.now() - back * 86_400_000))
+      .find((d) => workingDays.includes(WEEKDAY_BY_JS_DAY[d.getUTCDay()]))
+      ?.toISOString()
+      .slice(0, 10);
+    assert(date);
     const opened = await gql(
       E2eNotificationOpenAttendanceSessionDocument,
       {
         input: {
           sectionId: seeded.data.attendanceSession.sectionId,
           academicYearId: seeded.data.attendanceSession.academicYearId,
-          date: new Date().toISOString().slice(0, 10),
+          date,
           period: 100 + Math.floor(Math.random() * 30_000),
           lecturerId: SEED_IDS.MEMBERSHIP_TEACHER_INST1,
         },

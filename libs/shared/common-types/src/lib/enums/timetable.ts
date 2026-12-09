@@ -44,6 +44,16 @@ export const Weekday = Object.fromEntries(WEEKDAY_VALUES.map((v) => [v, v])) as 
   readonly [K in Weekday]: K;
 };
 
+/** The working days of an institute that has not set its own: the default of a new timetable. */
+export const DEFAULT_WORKING_DAYS: readonly Weekday[] = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+];
+
 /** JS `Date.getDay()` is 0=Sunday..6=Saturday. This maps that to {@link Weekday}. */
 export const WEEKDAY_BY_JS_DAY: readonly Weekday[] = [
   'SUNDAY',

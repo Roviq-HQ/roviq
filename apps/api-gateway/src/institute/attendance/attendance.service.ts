@@ -7,9 +7,12 @@ import {
   AttendanceStatus,
   BusinessException,
   calendarDaysBetween,
+  DEFAULT_WORKING_DAYS,
   ErrorCode,
   isCalendarDate,
   isValidDateRange,
+  WEEKDAY_BY_JS_DAY,
+  type Weekday,
 } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
@@ -181,6 +184,20 @@ export class AttendanceService {
     }
   }
 
+  /** Weekdays attendance can be opened on in the active year. */
+  async workingDays(): Promise<readonly Weekday[]> {
+    return (await this.repo.findWorkingDays(null)) ?? DEFAULT_WORKING_DAYS;
+  }
+
+  /** Like a holiday, a day the timetable does not run has no override: the days are changed. */
+  private async assertWorkingDay(date: string, academicYearId: string): Promise<void> {
+    if (isWorkingDay(date, await this.repo.findWorkingDays(academicYearId))) return;
+    throw new BusinessException(
+      ErrorCode.ATTENDANCE_NOT_WORKING_DAY,
+      `Attendance cannot be taken on ${date}: that weekday is not a working day of the institute`,
+    );
+  }
+
   async openSession(
     input: CreateAttendanceSessionInput,
     access: InstituteReadAccess,
@@ -238,6 +255,8 @@ export class AttendanceService {
         `Attendance cannot be taken on a holiday: ${holidayNames}`,
       );
     }
+
+    await this.assertWorkingDay(input.date, scope.academicYearId);
 
     const session = await this.repo.createSession({
       sectionId: input.sectionId,
@@ -543,6 +562,7 @@ export class AttendanceService {
     }
     // The rule openAttendanceSession applies: no session opens on a holiday.
     if ((await this.holidayService.onDate(date)).length > 0) return [];
+    if (!isWorkingDay(date, await this.repo.findWorkingDays(null))) return [];
     const rows = await this.repo.listDailyTasks(date, access);
     return rows.map((row) => {
       const opened = row.sessionId !== null;
@@ -624,6 +644,12 @@ export class AttendanceService {
       standardName: standard,
     };
   }
+}
+
+/** Without an ACTIVE timetable the institute works the default days. */
+function isWorkingDay(date: string, timetableDays: readonly Weekday[] | null): boolean {
+  const weekday = WEEKDAY_BY_JS_DAY[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  return weekday !== undefined && (timetableDays ?? DEFAULT_WORKING_DAYS).includes(weekday);
 }
 
 function assertCalendarDate(date: string): void {
