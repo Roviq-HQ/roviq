@@ -63,6 +63,38 @@ const RESULTS = /* GraphQL */ `
   }
 `;
 
+const TASKS = /* GraphQL */ `
+  query {
+    myMarksEntryTasks {
+      examScheduleId
+      examId
+      sectionId
+      subjectId
+      component
+      maxMarks
+      studentCount
+      enteredCount
+    }
+  }
+`;
+const RESULT_PARTS = /* GraphQL */ `
+  query ($examId: ID!, $sectionId: ID!) {
+    examResults(examId: $examId, sectionId: $sectionId) {
+      studentId
+      subjects {
+        subjectId
+        components {
+          component
+          maxMarks
+          obtainedMarks
+          isAbsent
+          isExempted
+        }
+      }
+    }
+  }
+`;
+
 describe('marks entry by subject and section (ROV-339)', () => {
   let app: IntegrationAppResult;
   let inst: TestInstitute;
@@ -70,6 +102,8 @@ describe('marks entry by subject and section (ROV-339)', () => {
   let fx: ExamFixture;
   let foreign: ExamFixture;
   let teacherToken: string;
+  /** A class teacher with a period of `fx.subjectId` in `fx.sectionId`. */
+  let classTeacherToken: string;
   /** Papers of the exam in MARKS_ENTRY, beside `fx.marksScheduleId` (section, subject). */
   let otherSubjectScheduleId: string;
   let otherSectionScheduleId: string;
@@ -223,6 +257,8 @@ describe('marks entry by subject and section (ROV-339)', () => {
     foreign = await setUpExamFixture(app.db, other);
     const teacher = await actor('subject_teacher');
     teacherToken = teacher.token;
+    const classTeacher = await actor('class_teacher');
+    classTeacherToken = classTeacher.token;
 
     const otherSubjectId = await asAdmin(app.db, async (tx) => {
       const [subject] = await tx
@@ -279,6 +315,7 @@ describe('marks entry by subject and section (ROV-339)', () => {
       { teacherId: teacher.membershipId, sectionId: fx.sectionId, subjectId: fx.subjectId },
       // A period without a subject gives no subject of that section.
       { teacherId: teacher.membershipId, sectionId: fx.otherSectionId, subjectId: null },
+      { teacherId: classTeacher.membershipId, sectionId: fx.sectionId, subjectId: fx.subjectId },
     ]);
     // A draft timetable gives nothing.
     await addTimetable('Next term', 'DRAFT', [
@@ -576,11 +613,102 @@ describe('marks entry by subject and section (ROV-339)', () => {
 
   describe('a role without marks entry', () => {
     it('is refused', async () => {
-      const classTeacher = await actor('class_teacher');
+      const accountant = await actor('accountant');
 
-      await refused(ENTER_MARKS, marks(fx.marksScheduleId), classTeacher.token);
-      await refused(ENTER_TOPICS, topics(fx.marksScheduleId, fx.topicId), classTeacher.token);
-      await refused(ENTER_CO, coScholastic(), classTeacher.token);
+      await refused(ENTER_MARKS, marks(fx.marksScheduleId), accountant.token);
+      await refused(ENTER_TOPICS, topics(fx.marksScheduleId, fx.topicId), accountant.token);
+      await refused(ENTER_CO, coScholastic(), accountant.token);
+      await refused(TASKS, {}, accountant.token);
+    });
+  });
+
+  describe('the papers a person may enter marks for now (#659)', () => {
+    type Task = { examScheduleId: string; enteredCount: number };
+    const tasksOf = async (token: string) => {
+      const res = await send(TASKS, {}, token);
+      expect(res.errors).toBeUndefined();
+      return res.data?.myMarksEntryTasks as Task[];
+    };
+
+    it('a subject teacher gets only the paper of their subject in their section, with its counts', async () => {
+      await send(ENTER_MARKS, marks(fx.marksScheduleId), teacherToken);
+
+      expect(await tasksOf(teacherToken)).toEqual([
+        {
+          examScheduleId: fx.marksScheduleId,
+          examId: fx.marksExamId,
+          sectionId: fx.sectionId,
+          subjectId: fx.subjectId,
+          component: 'THEORY',
+          maxMarks: 100,
+          studentCount: 1,
+          enteredCount: 1,
+        },
+      ]);
+    });
+
+    it('a teacher with no period in an active timetable gets none', async () => {
+      const idle = await actor('subject_teacher');
+
+      expect(await tasksOf(idle.token)).toEqual([]);
+    });
+
+    it("an institute admin gets every open paper of the institute and none of another institute's", async () => {
+      const admin = await actor('institute_admin');
+
+      const ids = (await tasksOf(admin.token)).map((task) => task.examScheduleId);
+
+      expect(ids.sort()).toEqual(
+        [
+          fx.marksScheduleId,
+          otherSubjectScheduleId,
+          otherSectionScheduleId,
+          untaughtScheduleId,
+        ].sort(),
+      );
+      expect(ids).not.toContain(foreign.marksScheduleId);
+    });
+
+    it('a class teacher enters and reads marks of a subject they teach, and no other subject', async () => {
+      const entered = await send(ENTER_MARKS, marks(fx.marksScheduleId), classTeacherToken);
+      expect(entered.errors).toBeUndefined();
+      expect((await tasksOf(classTeacherToken)).map((task) => task.examScheduleId)).toEqual([
+        fx.marksScheduleId,
+      ]);
+      await refused(ENTER_MARKS, marks(otherSubjectScheduleId), classTeacherToken);
+      await refused(
+        RESULTS,
+        { examId: fx.marksExamId, sectionId: untaughtSectionId },
+        classTeacherToken,
+      );
+    });
+
+    it("examResults gives each subject's parts with their marks", async () => {
+      await send(ENTER_MARKS, marks(fx.marksScheduleId), teacherToken);
+
+      const res = await send(
+        RESULT_PARTS,
+        { examId: fx.marksExamId, sectionId: fx.sectionId },
+        teacherToken,
+      );
+
+      expect(res.errors).toBeUndefined();
+      const results = (res.data?.examResults ?? []) as {
+        studentId: string;
+        subjects: { subjectId: string; components: unknown[] }[];
+      }[];
+      expect(results.map((row) => row.studentId)).toEqual([fx.student.membershipId]);
+      expect(
+        results[0]?.subjects.find((row) => row.subjectId === fx.subjectId)?.components,
+      ).toEqual([
+        {
+          component: 'THEORY',
+          maxMarks: 100,
+          obtainedMarks: 61,
+          isAbsent: false,
+          isExempted: false,
+        },
+      ]);
     });
   });
 

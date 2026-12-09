@@ -2,16 +2,15 @@ import { subject } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
 import {
   type AppAbility,
+  type AssessmentComponent,
   BusinessException,
   ErrorCode,
+  type ExamType,
   type ResultStatus,
   sectionSubjectKey,
 } from '@roviq/common-types';
-import {
-  type ComponentMark,
-  ExaminationGradingService,
-  type GradeBandInput,
-} from './examination-grading.service.ts';
+import type { I18nContent } from '@roviq/database';
+import { ExaminationGradingService, type GradeBandInput } from './examination-grading.service.ts';
 import { assertExamRefs } from './examination-refs.ts';
 import { ExaminationRepository } from './repositories/examination.repository.ts';
 import type {
@@ -43,7 +42,37 @@ export interface MarksSheet {
   rows: MarksSheetRow[];
 }
 
+/** One part of a subject in an exam (theory, practical, internal…) for one student. */
+export interface ComponentResultRow {
+  component: AssessmentComponent;
+  maxMarks: number;
+  passMarks: number | null;
+  obtainedMarks: number | null;
+  isAbsent: boolean;
+  isExempted: boolean;
+}
+
+/** A paper the caller may enter marks for now, with how far its entry is. */
+export interface MarksEntryTask {
+  examScheduleId: string;
+  examId: string;
+  examName: I18nContent;
+  examType: ExamType;
+  sectionId: string;
+  sectionLabel: string | null;
+  sectionName: I18nContent;
+  standardName: I18nContent;
+  subjectId: string;
+  subjectName: string;
+  component: AssessmentComponent;
+  maxMarks: number;
+  passMarks: number | null;
+  studentCount: number;
+  enteredCount: number;
+}
+
 export interface SubjectResultRow {
+  components: ComponentResultRow[];
   subjectId: string;
   subjectName: string;
   maxMarks: number;
@@ -110,6 +139,42 @@ export class ExaminationMarksService {
         };
       }),
     };
+  }
+
+  /** The papers of the exams in marks entry that the caller may enter marks for. */
+  async marksEntryTasks(ability: AppAbility): Promise<MarksEntryTask[]> {
+    const papers = (await this.repo.listOpenMarksPapers()).filter((paper) =>
+      ability.can(
+        'enter_marks',
+        subject('Exam', { sectionSubject: sectionSubjectKey(paper.sectionId, paper.subjectId) }),
+      ),
+    );
+    if (papers.length === 0) return [];
+    const [entered, students] = await Promise.all([
+      this.repo.countEnteredMarks(papers.map((paper) => paper.examScheduleId)),
+      this.repo.countSectionStudents([...new Set(papers.map((paper) => paper.sectionId))]),
+    ]);
+    const enteredByPaper = new Map(entered.map((row) => [row.examScheduleId, row.entered]));
+    const studentsBySection = new Map(
+      students.map((row) => [`${row.sectionId}:${row.academicYearId}`, row.students]),
+    );
+    return papers.map((paper) => ({
+      examScheduleId: paper.examScheduleId,
+      examId: paper.examId,
+      examName: paper.examName,
+      examType: paper.examType,
+      sectionId: paper.sectionId,
+      sectionLabel: paper.sectionLabel,
+      sectionName: paper.sectionName,
+      standardName: paper.standardName,
+      subjectId: paper.subjectId,
+      subjectName: paper.subjectName,
+      component: paper.component,
+      maxMarks: Number(paper.maxMarks),
+      passMarks: paper.passMarks === null ? null : Number(paper.passMarks),
+      studentCount: studentsBySection.get(`${paper.sectionId}:${paper.academicYearId}`) ?? 0,
+      enteredCount: enteredByPaper.get(paper.examScheduleId) ?? 0,
+    }));
   }
 
   /**
@@ -273,10 +338,12 @@ export class ExaminationMarksService {
     const results: StudentExamResult[] = roster.map((student) => {
       const subjects: SubjectResultRow[] = [...schedulesBySubject.entries()].map(
         ([subjectId, rows]) => {
-          const components: ComponentMark[] = rows.map((row) => {
+          const components: ComponentResultRow[] = rows.map((row) => {
             const mark = markIndex.get(`${row.id}:${student.membershipId}`);
             return {
+              component: row.component,
               maxMarks: Number(row.maxMarks),
+              passMarks: row.passMarks === null ? null : Number(row.passMarks),
               obtainedMarks: numOrNull(mark?.obtainedMarks),
               isAbsent: mark?.isAbsent ?? false,
               isExempted: mark?.isExempted ?? false,
@@ -284,6 +351,7 @@ export class ExaminationMarksService {
           });
           const r = this.grading.subjectResult(components, bands);
           return {
+            components,
             subjectId,
             subjectName: labels.subjects[subjectId] ?? subjectId,
             maxMarks: r.maxMarks,
