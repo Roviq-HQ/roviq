@@ -61,6 +61,9 @@ const EMAIL_STATE = 'query { myEmailVerification { email isVerified } }';
 const EMAIL_REQUEST = 'mutation { requestEmailVerification }';
 const EMAIL_VERIFY = 'mutation { verifyEmail(code: "123456") }';
 const MY_MEMBERSHIPS = 'query { myMemberships { membershipId } }';
+const REQUEST_PASSWORD_CODE = 'mutation { requestSetPasswordCode { requestId } }';
+const SET_PASSWORD_WITH_CODE =
+  'mutation($n: String!) { setPasswordWithCode(requestId: "00000000-0000-7000-8000-000000000000", code: "123456", newPassword: $n) }';
 const ME = 'query { me { id username email } }';
 const MY_LOCALE = 'query { myPreferredLocale }';
 const MY_HELP_MODE = 'query { myFormHelpMode }';
@@ -268,6 +271,8 @@ describe('Own-account operations during impersonation (integration)', () => {
       ['requestEmailVerification', EMAIL_REQUEST, () => undefined],
       ['verifyEmail', EMAIL_VERIFY, () => undefined],
       ['myMemberships', MY_MEMBERSHIPS, () => undefined],
+      ['requestSetPasswordCode', REQUEST_PASSWORD_CODE, () => undefined],
+      ['setPasswordWithCode', SET_PASSWORD_WITH_CODE, () => ({ n: NEW_PASSWORD })],
     ])('should refuse %s and change nothing', async (_name, query, variables) => {
       const before = await accountState();
       expect(await codeOf(query, variables())).toBe(REFUSED);

@@ -12,6 +12,7 @@ import type { AuthSecurityEvent } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
 import {
   createInMemoryRedis,
+  createInstituteToken,
   createIntegrationApp,
   createMock,
   createTestInstitute,
@@ -417,6 +418,153 @@ describe('Sign-in with a WhatsApp code (integration)', () => {
       expect(unknown).toEqual(foreign);
       // The refused call spent the token: the listed accounts need a new code.
       expect((await select(selectionToken, anita.userId)).code).toBe('SESSION_EXPIRED');
+    });
+  });
+
+  describe('a signed-in person who sets a password with a new code', () => {
+    const NEW = 'Chosen-Password-4';
+    const number = newNumber();
+    const PASSWORD_LOGIN =
+      'mutation ($u: String!, $p: String!) { instituteLogin(username: $u, password: $p) { accessToken } }';
+    const REQUEST_OWN =
+      'mutation { requestSetPasswordCode { requestId sentToLastDigits resendAfterSeconds expiresInSeconds } }';
+    const SET_WITH_CODE =
+      'mutation ($r: String!, $c: String!, $n: String!) { setPasswordWithCode(requestId: $r, code: $c, newPassword: $n) }';
+    let person: TestInstitute;
+    let personToken: string;
+    let strangerToken: string;
+
+    const tokenOf = (inst: TestInstitute) =>
+      createInstituteToken({
+        sub: inst.userId,
+        tenantId: inst.tenantId,
+        membershipId: inst.membershipId,
+        roleId: inst.roleId,
+      });
+
+    async function requestOwn(token: string | undefined) {
+      await redis.del(
+        `${REDIS_KEYS.SIGN_IN_CODE_NUMBER}+91${number}:wait`,
+        `${REDIS_KEYS.SIGN_IN_CODE_NUMBER}+91${number}:day`,
+      );
+      emitted = [];
+      const res = await gqlRequest<{
+        requestSetPasswordCode: { requestId: string; sentToLastDigits: string };
+      }>(result.httpServer, { query: REQUEST_OWN, token });
+      return {
+        answer: res.data?.requestSetPasswordCode,
+        code: res.errors?.[0]?.extensions?.code,
+        event: emitted.at(-1),
+      };
+    }
+
+    async function setWithCode(token: string, requestId: string, code: string, password = NEW) {
+      const res = await gqlRequest<{ setPasswordWithCode: boolean }>(result.httpServer, {
+        query: SET_WITH_CODE,
+        variables: { r: requestId, c: code, n: password },
+        token,
+      });
+      return { done: res.data?.setPasswordWithCode, code: res.errors?.[0]?.extensions?.code };
+    }
+
+    async function passwordOpens(password: string) {
+      const res = await gqlRequest<{ instituteLogin: { accessToken: string } }>(result.httpServer, {
+        query: PASSWORD_LOGIN,
+        variables: { u: person.username, p: password },
+      });
+      return Boolean(res.data?.instituteLogin.accessToken);
+    }
+
+    beforeAll(async () => {
+      person = await createTestInstitute(result.db);
+      numbers.push(number);
+      await addPhone(person.userId, number, SYSTEM_USER_ID, true);
+      personToken = tokenOf(person);
+      strangerToken = tokenOf(stranger);
+    });
+
+    it('should refuse a request with no token', async () => {
+      expect(await requestOwn(undefined)).toEqual({
+        answer: undefined,
+        code: 'UNAUTHENTICATED',
+        event: undefined,
+      });
+    });
+
+    it('should say so when no number on the account can receive a code', async () => {
+      // The stranger has no number; the other typed theirs on their own profile.
+      for (const inst of [stranger, selfTyped]) {
+        expect(await requestOwn(tokenOf(inst))).toEqual({
+          answer: undefined,
+          code: 'SIGN_IN_CODE_NO_NUMBER',
+          event: undefined,
+        });
+      }
+    });
+
+    it('should send the code to the person’s own number and name its last digits', async () => {
+      const { answer, event } = await requestOwn(personToken);
+      expect(answer?.sentToLastDigits).toBe(number.slice(-4));
+      expect(event?.userId).toBe(person.userId);
+      expect(event?.metadata.recipientPhone).toBe(`+91${number}`);
+    });
+
+    it('should not let that code sign anyone in, nor a sign-in code set a password', async () => {
+      const own = await requestOwn(personToken);
+      assert(own.answer && own.event?.metadata.otp);
+      expect((await verify(own.answer.requestId, own.event.metadata.otp)).code).toBe(
+        'SIGN_IN_CODE_INVALID',
+      );
+
+      const signIn = await request(number);
+      assert(signIn.event?.metadata.otp);
+      expect(
+        await setWithCode(personToken, signIn.answer.requestId, signIn.event.metadata.otp),
+      ).toEqual({ done: undefined, code: 'SIGN_IN_CODE_INVALID' });
+      expect(await passwordOpens(NEW)).toBe(false);
+    });
+
+    it('should refuse another person who holds the request and its code', async () => {
+      const own = await requestOwn(personToken);
+      assert(own.answer && own.event?.metadata.otp);
+      expect(
+        await setWithCode(strangerToken, own.answer.requestId, own.event.metadata.otp),
+      ).toEqual({ done: undefined, code: 'SIGN_IN_CODE_INVALID' });
+      expect(await passwordOpens(NEW)).toBe(false);
+    });
+
+    it('should keep the code when the password fails the rules, then set it once', async () => {
+      const own = await requestOwn(personToken);
+      assert(own.answer && own.event?.metadata.otp);
+      const { requestId } = own.answer;
+      const otp = own.event.metadata.otp;
+
+      expect(await setWithCode(personToken, requestId, wrongCodeFor(own.event))).toEqual({
+        done: undefined,
+        code: 'SIGN_IN_CODE_INVALID',
+      });
+      expect(await setWithCode(personToken, requestId, otp, 'short')).toEqual({
+        done: undefined,
+        code: 'VALIDATION_FAILED',
+      });
+      expect(await passwordOpens(NEW)).toBe(false);
+
+      expect(await setWithCode(personToken, requestId, otp)).toEqual({
+        done: true,
+        code: undefined,
+      });
+      // Every session ended, this one included; the new password opens a new one.
+      expect((await setWithCode(personToken, requestId, otp)).code).toBe('UNAUTHENTICATED');
+      const opened = await gqlRequest<{ instituteLogin: { accessToken: string } }>(
+        result.httpServer,
+        { query: PASSWORD_LOGIN, variables: { u: person.username, p: NEW } },
+      );
+      const fresh = opened.data?.instituteLogin.accessToken;
+      assert(fresh);
+      // The code was used once.
+      expect((await setWithCode(fresh, requestId, otp, 'Another-Password-5')).code).toBe(
+        'SIGN_IN_CODE_INVALID',
+      );
     });
   });
 });

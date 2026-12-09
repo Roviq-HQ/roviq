@@ -5847,6 +5847,11 @@ type Mutation {
   requestFileUpload(input: RequestFileUploadInput!): FileUploadTicket!
 
   """
+  Send a 6-digit code to the WhatsApp of your own mobile number, to set a password with `setPasswordWithCode`. The same limits as `requestSignInCode`. `SIGN_IN_CODE_NO_NUMBER` when no number on the account can receive a code. Not available in an impersonation session.
+  """
+  requestSetPasswordCode: OwnCodeRequest!
+
+  """
   Send a 6-digit sign-in code to the WhatsApp of an Indian mobile number. Valid for 10 minutes; another can be requested after 30 seconds, at most 5 a day. The answer is the same whether or not an account carries the number.
   """
   requestSignInCode(mobileNumber: String!): SignInCodeRequest!
@@ -5996,6 +6001,11 @@ type Mutation {
   Set a password without the current one. Only with the access token a sign-in code has just issued (before its first refresh); otherwise `SIGN_IN_CODE_REQUIRED`. Revokes ALL sessions (caller must sign in again).
   """
   setPassword(newPassword: String!): Boolean!
+
+  """
+  Set a password without the current one, with the code `requestSetPasswordCode` sent. Five guesses per code; `SIGN_IN_CODE_INVALID` for a wrong, expired or used code. A password that fails the rules is `VALIDATION_FAILED` and does not spend the code. Revokes ALL sessions (caller must sign in again).
+  """
+  setPasswordWithCode(code: String!, newPassword: String!, requestId: String!): Boolean!
 
   """
   Records the year-end result on student year records; returns how many were updated. Applied at the next year activation.
@@ -6556,6 +6566,21 @@ input OverrideTcClearanceInput {
   """Why the principal clears it, 10 to 500 characters, trimmed"""
   reason: String!
   tcId: ID!
+}
+
+"""The answer to a request for a code that proves a signed-in person."""
+type OwnCodeRequest {
+  """Seconds the code stays valid."""
+  expiresInSeconds: Int!
+
+  """Pass it to `verifySignInCode` with the code."""
+  requestId: String!
+
+  """Seconds until another code may be requested for this number."""
+  resendAfterSeconds: Int!
+
+  """The last four digits of the number the code went to."""
+  sentToLastDigits: String!
 }
 
 type PageInfo {

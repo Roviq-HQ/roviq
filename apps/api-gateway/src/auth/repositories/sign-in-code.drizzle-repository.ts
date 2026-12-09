@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { SignedInUser } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
   type DrizzleDB,
@@ -10,12 +11,15 @@ import {
   userProfilesLive,
   usersLive,
   withAdmin,
+  withUser,
 } from '@roviq/database';
-import { and, asc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
 import { type SignInCodeAccount, SignInCodeRepository } from './sign-in-code.repository.ts';
 
 /** Rows read for one number: far above any real family, low enough to bound the query. */
 const ROW_LIMIT = 200;
+/** Numbers of one account that are tried for a code. */
+const PHONES_PER_ACCOUNT = 5;
 
 @Injectable()
 export class SignInCodeDrizzleRepository extends SignInCodeRepository {
@@ -82,5 +86,16 @@ export class SignInCodeDrizzleRepository extends SignInCodeRepository {
     }
     if (rows.length === ROW_LIMIT || accounts.size > max) return null;
     return [...accounts.values()];
+  }
+
+  async findOwnPhones(user: SignedInUser): Promise<{ countryCode: string; number: string }[]> {
+    return withUser(this.db, user, 'PERSON_ONLY', (tx) =>
+      tx
+        .select({ countryCode: phoneNumbersLive.countryCode, number: phoneNumbersLive.number })
+        .from(phoneNumbersLive)
+        .where(eq(phoneNumbersLive.userId, user.userId))
+        .orderBy(desc(phoneNumbersLive.isPrimary), asc(phoneNumbersLive.id))
+        .limit(PHONES_PER_ACCOUNT),
+    );
   }
 }

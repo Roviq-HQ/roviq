@@ -17,6 +17,12 @@ export class SignInCodeRequest {
   expiresInSeconds!: number;
 }
 
+@ObjectType({ description: 'The answer to a request for a code that proves a signed-in person.' })
+export class OwnCodeRequest extends SignInCodeRequest {
+  @Field({ description: 'The last four digits of the number the code went to.' })
+  sentToLastDigits!: string;
+}
+
 @ObjectType()
 export class SignInAccountInstitute {
   @Field(() => I18nTextScalar)

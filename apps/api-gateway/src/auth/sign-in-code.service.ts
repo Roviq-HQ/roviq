@@ -1,15 +1,15 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { BusinessException, ErrorCode } from '@roviq/common-types';
+import { type AuthUser, assertOwnSession, BusinessException, ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import type { AuthSecurityEvent } from '@roviq/notifications';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
 import { REDIS_CLIENT } from '@roviq/redis';
 import type { Redis } from 'ioredis';
-import { AuthService } from './auth.service.ts';
+import { AuthService, assertNewPasswordAccepted } from './auth.service.ts';
 import { AuthEventService } from './auth-event.service.ts';
-import type { SignInCodeRequest, SignInCodeResult } from './dto/sign-in-code.ts';
+import type { OwnCodeRequest, SignInCodeRequest, SignInCodeResult } from './dto/sign-in-code.ts';
 import type { RequestMeta } from './gql-context.ts';
 import { REDIS_KEYS } from './redis-keys.ts';
 import { SignInCodeRepository } from './repositories/sign-in-code.repository.ts';
@@ -46,11 +46,18 @@ interface PendingCode {
   codeHash: string;
   phone: { countryCode: string; number: string };
   userIds: string[];
+  /** Set on a code a signed-in person asked for: it proves them, and never signs anyone in. */
+  purpose?: 'SET_PASSWORD';
 }
+
+type Phone = { countryCode: string; number: string };
 
 function parsePending(raw: string): PendingCode {
   return JSON.parse(raw);
 }
+
+const invalidCode = () =>
+  new BusinessException(ErrorCode.SIGN_IN_CODE_INVALID, 'The code is wrong or has expired');
 
 function parseUserIds(raw: string): string[] {
   return JSON.parse(raw);
@@ -80,7 +87,70 @@ export class SignInCodeService {
       throw new BusinessException(ErrorCode.MOBILE_NUMBER_INVALID, 'Not a mobile number');
     }
 
-    // Both limits count every request for the number, whether or not an account carries it.
+    await this.spendRequest(key);
+    const found = (await this.accounts.findAccountsByPhone(phone, SIGN_IN_CODE_MAX_ACCOUNTS)) ?? [];
+    return this.issue(
+      phone,
+      key,
+      found.map((account) => account.userId),
+    );
+  }
+
+  /**
+   * Sends a code to the signed-in person's own number, to prove they hold it before a password
+   * is set. The number must be one that could sign them in (`findAccountsByPhone`).
+   */
+  async requestForPassword(actor: AuthUser): Promise<OwnCodeRequest> {
+    assertOwnSession(actor);
+    const phone = await this.ownCodeNumber(actor);
+    if (!phone) {
+      throw new BusinessException(
+        ErrorCode.SIGN_IN_CODE_NO_NUMBER,
+        'No mobile number on this account can receive a code',
+      );
+    }
+    const key = `${phone.countryCode}${phone.number}`;
+    await this.spendRequest(key);
+    const sent = await this.issue(phone, key, [actor.userId], 'SET_PASSWORD');
+    return { ...sent, sentToLastDigits: phone.number.slice(-4) };
+  }
+
+  /** Sets the password of the signed-in person who typed the code `requestForPassword` sent. */
+  async setPasswordWithCode(
+    actor: AuthUser,
+    requestId: string,
+    code: string,
+    newPassword: string,
+    meta?: RequestMeta,
+  ): Promise<void> {
+    assertOwnSession(actor);
+    // Before the code is spent: a refused password must not cost the person a new code.
+    assertNewPasswordAccepted(newPassword);
+    const pending = await this.consume(requestId, code, 'SET_PASSWORD', meta);
+    // The number must still be the caller's: it may have changed since the request.
+    const still = await this.ownCodeNumber(actor);
+    if (
+      !pending.userIds.includes(actor.userId) ||
+      still?.countryCode !== pending.phone.countryCode ||
+      still.number !== pending.phone.number
+    ) {
+      throw invalidCode();
+    }
+    await this.authService.setPasswordAfterCode(actor, newPassword, meta);
+  }
+
+  /** The first number of the account that a sign-in code would open it with. */
+  private async ownCodeNumber(actor: AuthUser): Promise<Phone | null> {
+    const { userId } = actor;
+    for (const phone of await this.accounts.findOwnPhones(actor)) {
+      const opens = await this.accounts.findAccountsByPhone(phone, SIGN_IN_CODE_MAX_ACCOUNTS);
+      if (opens?.some((account) => account.userId === userId)) return phone;
+    }
+    return null;
+  }
+
+  /** Both limits count every request for the number, whether or not an account carries it. */
+  private async spendRequest(key: string): Promise<void> {
     const numberKey = `${REDIS_KEYS.SIGN_IN_CODE_NUMBER}${key}`;
     const waited = await this.redis.set(
       `${numberKey}:wait`,
@@ -101,14 +171,22 @@ export class SignInCodeService {
         'No more codes can be sent to this number today',
       );
     }
+  }
 
-    const found = (await this.accounts.findAccountsByPhone(phone, SIGN_IN_CODE_MAX_ACCOUNTS)) ?? [];
+  /** Stores a new code and sends it when an account is behind it. */
+  private async issue(
+    phone: Phone,
+    key: string,
+    userIds: string[],
+    purpose?: PendingCode['purpose'],
+  ): Promise<SignInCodeRequest> {
     const code = this.testCode ?? randomInt(0, 1_000_000).toString().padStart(6, '0');
     const requestId = randomUUID();
     const pending: PendingCode = {
       codeHash: hashCode(code).toString('hex'),
       phone,
-      userIds: found.map((account) => account.userId),
+      userIds,
+      ...(purpose ? { purpose } : {}),
     };
     await this.redis.set(
       `${REDIS_KEYS.SIGN_IN_CODE}${requestId}`,
@@ -117,12 +195,12 @@ export class SignInCodeService {
       SIGN_IN_CODE_TTL_SECONDS,
     );
 
-    const [first] = found;
+    const [first] = userIds;
     if (first) {
       const event: AuthSecurityEvent = {
         tenantId: null,
         // The message is one, whoever on the number reads it: the first account carries it.
-        userId: first.userId,
+        userId: first,
         eventType: 'SIGN_IN_CODE',
         metadata: { otp: code, recipientPhone: key },
         scope: 'institute',
@@ -140,28 +218,8 @@ export class SignInCodeService {
 
   /** Signs in, or lists the accounts to choose from. One error for wrong, expired and used-up codes. */
   async verify(requestId: string, code: string, meta?: RequestMeta): Promise<SignInCodeResult> {
-    const invalid = () =>
-      new BusinessException(ErrorCode.SIGN_IN_CODE_INVALID, 'The code is wrong or has expired');
-    if (!UUID.test(requestId)) throw invalid();
-
-    const codeKey = `${REDIS_KEYS.SIGN_IN_CODE}${requestId}`;
-    const attemptsKey = `${codeKey}:attempts`;
-    // Counted before the comparison, so parallel guesses cannot exceed the limit.
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, SIGN_IN_CODE_TTL_SECONDS);
-    const raw = await this.redis.get(codeKey);
-    if (!raw || attempts > SIGN_IN_CODE_MAX_ATTEMPTS) {
-      await this.redis.del(codeKey, attemptsKey);
-      throw invalid();
-    }
-    const pending = parsePending(raw);
-    if (!timingSafeEqual(Buffer.from(pending.codeHash, 'hex'), hashCode(code))) {
-      this.emitFailed(pending.userIds, meta);
-      throw invalid();
-    }
-    // A code signs in once: of two parallel right answers only the one that removes it goes on.
-    if ((await this.redis.del(codeKey)) !== 1) throw invalid();
-    await this.redis.del(attemptsKey);
+    const invalid = invalidCode;
+    const pending = await this.consume(requestId, code, undefined, meta);
 
     // Read again: an account may have been deactivated, or its number changed, since the request.
     const now =
@@ -182,6 +240,40 @@ export class SignInCodeService {
       SIGN_IN_ACCOUNT_SELECTION_TTL_SECONDS,
     );
     return { requiresAccountSelection: true, selectionToken, accounts: open };
+  }
+
+  /**
+   * Spends one guess, and the code itself when it is right. One error for a wrong, expired,
+   * used-up code and for a code asked for another purpose.
+   */
+  private async consume(
+    requestId: string,
+    code: string,
+    purpose: PendingCode['purpose'],
+    meta?: RequestMeta,
+  ): Promise<PendingCode> {
+    if (!UUID.test(requestId)) throw invalidCode();
+
+    const codeKey = `${REDIS_KEYS.SIGN_IN_CODE}${requestId}`;
+    const attemptsKey = `${codeKey}:attempts`;
+    // Counted before the comparison, so parallel guesses cannot exceed the limit.
+    const attempts = await this.redis.incr(attemptsKey);
+    if (attempts === 1) await this.redis.expire(attemptsKey, SIGN_IN_CODE_TTL_SECONDS);
+    const raw = await this.redis.get(codeKey);
+    if (!raw || attempts > SIGN_IN_CODE_MAX_ATTEMPTS) {
+      await this.redis.del(codeKey, attemptsKey);
+      throw invalidCode();
+    }
+    const pending = parsePending(raw);
+    if (pending.purpose !== purpose) throw invalidCode();
+    if (!timingSafeEqual(Buffer.from(pending.codeHash, 'hex'), hashCode(code))) {
+      this.emitFailed(pending.userIds, meta);
+      throw invalidCode();
+    }
+    // A code is used once: of two parallel right answers only the one that removes it goes on.
+    if ((await this.redis.del(codeKey)) !== 1) throw invalidCode();
+    await this.redis.del(attemptsKey);
+    return pending;
   }
 
   /** Signs in to one of the accounts `verify` listed. The token is spent by any call. */
