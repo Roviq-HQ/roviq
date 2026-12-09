@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { InstituteReadAccess } from '@roviq/casl';
-import { BusinessException, ErrorCode } from '@roviq/common-types';
+import { BusinessException, ErrorCode, type Weekday } from '@roviq/common-types';
 import {
   academicYearsLive,
   attendanceEntries,
@@ -22,6 +22,7 @@ import {
   studentProfilesLive,
   subjectsLive,
   tenantUserProfilesLive,
+  timetablesLive,
   type UniqueViolationErrors,
   withTenant,
 } from '@roviq/database';
@@ -242,6 +243,25 @@ export class AttendanceDrizzleRepository extends AttendanceRepository {
         .from(sectionsLive)
         .where(eq(sectionsLive.id, sectionId));
       return rows[0] ?? null;
+    });
+  }
+
+  async findWorkingDays(academicYearId: string | null): Promise<Weekday[] | null> {
+    const tenantId = this.getTenantId();
+    return withTenant(this.db, mkInstituteCtx(tenantId, 'repository:attendance'), async (tx) => {
+      const rows = await tx
+        .select({ workingDays: timetablesLive.workingDays })
+        .from(timetablesLive)
+        .innerJoin(academicYearsLive, eq(academicYearsLive.id, timetablesLive.academicYearId))
+        .where(
+          and(
+            eq(timetablesLive.status, 'ACTIVE'),
+            academicYearId === null
+              ? eq(academicYearsLive.isActive, true)
+              : eq(timetablesLive.academicYearId, academicYearId),
+          ),
+        );
+      return rows[0]?.workingDays ?? null;
     });
   }
 

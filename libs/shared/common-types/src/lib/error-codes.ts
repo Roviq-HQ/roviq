@@ -494,6 +494,8 @@ export const ErrorCode = {
   ATTENDANCE_SLOT_TAKEN: 'ATTENDANCE_SLOT_TAKEN',
   /** Attendance cannot be taken on a holiday */
   ATTENDANCE_ON_HOLIDAY: 'ATTENDANCE_ON_HOLIDAY',
+  /** Attendance cannot be opened on a weekday the active timetable does not run */
+  ATTENDANCE_NOT_WORKING_DAY: 'ATTENDANCE_NOT_WORKING_DAY',
   /** Leaves of 3+ calendar days need a supporting document */
   LEAVE_DOCUMENT_REQUIRED: 'LEAVE_DOCUMENT_REQUIRED',
   /** The person already has a pending or approved leave on some of these dates */
@@ -842,6 +844,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   ATTENDANCE_EDIT_WINDOW_CLOSED: HttpStatus.FORBIDDEN,
   ATTENDANCE_SLOT_TAKEN: HttpStatus.CONFLICT,
   ATTENDANCE_ON_HOLIDAY: HttpStatus.CONFLICT,
+  ATTENDANCE_NOT_WORKING_DAY: HttpStatus.CONFLICT,
   LEAVE_DOCUMENT_REQUIRED: HttpStatus.BAD_REQUEST,
   LEAVE_OVERLAP: HttpStatus.CONFLICT,
   LEAVE_NOT_EDITABLE: HttpStatus.BAD_REQUEST,

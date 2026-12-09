@@ -33,6 +33,7 @@ import {
 import {
   cleanupTestInstitute,
   cleanupTestTeacher,
+  createEveryDayTimetables,
   createInstituteToken,
   createIntegrationApp,
   createPlatformToken,
@@ -383,6 +384,9 @@ describe('ROV-268 attendance section authorization through GraphQL and PostgreSQ
         [[studentForeign, AttendanceStatus.ABSENT]],
       );
     });
+    // Attendance opens only on a working day: every weekday is one here.
+    await createEveryDayTimetables(app.db, tenant.tenantId);
+    await createEveryDayTimetables(app.db, foreignTenant.tenantId);
   }, 60_000);
 
   afterAll(async () => {

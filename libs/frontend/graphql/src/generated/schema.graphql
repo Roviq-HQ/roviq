@@ -5723,7 +5723,7 @@ type Mutation {
   markNotificationRead(id: ID!): NotificationModel!
 
   """
-  Open a session and seed its roster. A date before today also needs `create` on AttendanceOverride for the section (ATTENDANCE_OVERRIDE_FORBIDDEN otherwise): a class teacher has it for their own sections.
+  Open a session and seed its roster. A date before today also needs `create` on AttendanceOverride for the section (ATTENDANCE_OVERRIDE_FORBIDDEN otherwise): a class teacher has it for their own sections. A holiday answers ATTENDANCE_ON_HOLIDAY and a weekday the institute does not work ATTENDANCE_NOT_WORKING_DAY.
   """
   openAttendanceSession(input: CreateAttendanceSessionInput!): AttendanceSessionModel!
   openExamMarksEntry(id: ID!): ExamModel!
@@ -7038,6 +7038,11 @@ type Query {
   Per-student attendance history — every mark for this student across the requested date range, newest first.
   """
   attendanceStudentHistory(endDate: String!, startDate: String!, studentId: ID!): [StudentHistoryItem!]!
+
+  """
+  Weekdays attendance can be opened on: the working days of the active academic year's ACTIVE timetable, or Monday to Saturday when it has none. Opening a session on another weekday answers ATTENDANCE_NOT_WORKING_DAY.
+  """
+  attendanceWorkingDays: [Weekday!]!
   auditLogs(after: String, filter: AuditLogFilterInput, first: Int = 20): AuditLogConnection!
 
   """Get bulk import progress by workflow ID"""
@@ -7292,7 +7297,7 @@ type Query {
   me: UserType!
 
   """
-  What the caller can take attendance in on a date (YYYY-MM-DD): one task per section of the active academic year the caller may open attendance in, with its whole-day session and counts. Empty on a holiday. An institute that takes attendance per lecture is refused with UNPROCESSABLE_ENTITY.
+  What the caller can take attendance in on a date (YYYY-MM-DD): one task per section of the active academic year the caller may open attendance in, with its whole-day session and counts. Empty on a holiday and on a weekday the institute does not work. An institute that takes attendance per lecture is refused with UNPROCESSABLE_ENTITY.
   """
   myAttendanceTasks(date: String!): [AttendanceTask!]!
 

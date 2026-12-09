@@ -268,9 +268,9 @@
     }
   },
   "instituteSettings.config.attendanceType": {
-    "reviewedReason": "attendance.service.ts now lets a class teacher open and mark earlier days; how attendance is recorded (daily or per period) did not change",
+    "reviewedReason": "attendance.service.ts gained the working-day rule for opening a session; daily or per-period recording did not change",
     "targets": {
-      "apps/api-gateway/src/institute/attendance/attendance.service.ts": "854e3813c1b871c2",
+      "apps/api-gateway/src/institute/attendance/attendance.service.ts": "432c697664826f52",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },

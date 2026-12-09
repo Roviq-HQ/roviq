@@ -5,6 +5,10 @@ query E2eNotificationAttendanceSession($id: ID!) {
   }
 }
 
+query E2eNotificationWorkingDays {
+  attendanceWorkingDays
+}
+
 mutation E2eNotificationOpenAttendanceSession($input: CreateAttendanceSessionInput!) {
   openAttendanceSession(input: $input) {
     id

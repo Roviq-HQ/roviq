@@ -25,6 +25,7 @@ import {
 } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import {
+  createEveryDayTimetables,
   createInstituteToken,
   createIntegrationApp,
   createTestInstitute,
@@ -407,6 +408,9 @@ describe('attendance: another institute id (ROV-293)', () => {
     });
     a = await setUp(instA);
     b = await setUp(instB);
+    // Attendance opens only on a working day: every weekday is one here.
+    await createEveryDayTimetables(result.db, instA.tenantId);
+    await createEveryDayTimetables(result.db, instB.tenantId);
   });
 
   afterAll(async () => {
