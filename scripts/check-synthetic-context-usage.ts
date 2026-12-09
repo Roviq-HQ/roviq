@@ -230,6 +230,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/institute/admission/__tests__/offer-expiry.integration.spec.ts',
   // ROV-232: flags test accounts as needing a password change and grants a platform role.
   'apps/api-gateway/src/auth/__tests__/must-change-password.integration.spec.ts',
+  // #640: sets passwords and phone rows on test accounts to sign in by email and by number.
+  'apps/api-gateway/src/auth/__tests__/sign-in-identifier.integration.spec.ts',
   // ROV-232: records a first admin on a test institute to check who may read it.
   'apps/api-gateway/src/institute/management/__tests__/institute-first-admin.integration.spec.ts',
   // ROV-232: reads what the setup workflow wrote, to compare it with direct creation.
