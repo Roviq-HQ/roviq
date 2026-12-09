@@ -8,7 +8,7 @@ import { useAbility } from '../auth/ability-provider';
 import { BottomTabBar } from './bottom-tab-bar';
 import { CommandPalette } from './command-palette';
 import { PageErrorBoundary } from './error-boundary';
-import { isNavVisible } from './nav-ability';
+import { isNavLocked, isNavVisible } from './nav-ability';
 import { DesktopSidebar, SidebarProvider } from './sidebar';
 import { Topbar } from './topbar';
 import type { LayoutConfig } from './types';
@@ -93,7 +93,9 @@ function useAbilityFilteredConfig(config: LayoutConfig): LayoutConfig {
     const navGroups = config.navGroups
       .map((group) => ({
         ...group,
-        items: group.items.filter((item) => isNavVisible(ability, item.ability)),
+        items: group.items
+          .filter((item) => isNavVisible(ability, item.ability))
+          .map((item) => ({ ...item, locked: isNavLocked(item, config.features) })),
       }))
       .filter((group) => group.items.length > 0);
     const quickActions = config.quickActions?.filter((action) =>

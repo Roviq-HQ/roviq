@@ -1,0 +1,27 @@
+{
+  "catalogue": {
+    "examination": {
+      "report_cards": {
+        "name": "Report cards",
+        "description": "Make report-card templates, generate a card for every student of a section, publish them to students and parents, and download them as PDFs."
+      }
+    }
+  },
+  "locked": {
+    "title": "{feature}: not in your institute's plan",
+    "whoIsAffected": "Nobody at your institute can use {feature} until the plan includes it.",
+    "dataKept": "Nothing is deleted. What was already saved here is kept and shows again once the plan includes it.",
+    "openBillingStep": "Open Billing to see what your plan includes, then ask your reseller to add {feature} to it.",
+    "openBilling": "Open Billing",
+    "askAdmin": "Ask your institute admin to add {feature} to the plan.",
+    "whenItEnds": "This page opens as soon as the plan includes it. You do not need to sign in again.",
+    "upgrade": "Upgrade",
+    "startTrial": "Start a {days}-day trial",
+    "price": "{amount}",
+    "pricePer": "{amount} per {interval, select, MONTHLY {month} QUARTERLY {quarter} SEMI_ANNUAL {half year} ANNUAL {year} other {period}}"
+  },
+  "plan": {
+    "title": "Paid features",
+    "none": "Your plan includes no paid features."
+  }
+}

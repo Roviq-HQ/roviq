@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronDown,
   Clock,
+  Lock,
   PanelLeftClose,
   PanelLeftDashed,
   PanelLeftOpen,
@@ -232,6 +233,7 @@ function RailItem({
   Icon,
   isActive,
   disabled,
+  locked,
   onClick,
 }: {
   href: string;
@@ -240,8 +242,11 @@ function RailItem({
   Icon?: LayoutConfig['navGroups'][number]['items'][number]['icon'];
   isActive: boolean;
   disabled?: boolean;
+  locked?: boolean;
   onClick: () => void;
 }) {
+  const tNav = useTranslations('nav');
+  const label = locked ? `${title} (${tNav('featureLocked')})` : title;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -249,9 +254,9 @@ function RailItem({
           href={href}
           onClick={onClick}
           data-active={isActive ? 'true' : 'false'}
-          aria-label={title}
+          aria-label={label}
           className={cn(
-            'group mx-auto flex size-8 items-center justify-center rounded-lg transition-colors',
+            'group relative mx-auto flex size-8 items-center justify-center rounded-lg transition-colors',
             isActive
               ? 'bg-primary text-primary-foreground'
               : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -259,13 +264,29 @@ function RailItem({
           )}
         >
           {Icon && <Icon className="size-4" aria-hidden="true" />}
+          {locked && (
+            <Lock aria-hidden="true" className="absolute -end-0.5 -bottom-0.5 size-3 rounded-sm" />
+          )}
         </Link>
       </TooltipTrigger>
       <TooltipContent side="right">
-        {title}
+        {label}
         {badge ? ` (${badge})` : ''}
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+/** Lock beside a page of a paid feature the institute lacks; the page still opens and says why. */
+function LockedMark({ href }: { href: string }) {
+  const tNav = useTranslations('nav');
+  return (
+    <Lock
+      role="img"
+      aria-label={tNav('featureLocked')}
+      data-testid={layout.navLocked(href)}
+      className="size-3.5 shrink-0 text-muted-foreground"
+    />
   );
 }
 
@@ -304,6 +325,7 @@ function CompactRailContent({ config }: { config: LayoutConfig }) {
                   Icon={item.icon}
                   isActive={activeHref === item.href}
                   disabled={item.disabled}
+                  locked={item.locked}
                   onClick={() => setMobileOpen(false)}
                 />
               ))}
@@ -405,6 +427,7 @@ function ShortcutRow({
         />
       )}
       <span className="flex-1 truncate">{item.title}</span>
+      {item.locked && <LockedMark href={item.href} />}
       {item.badge && (
         <Badge variant="secondary" className="ms-auto h-4 px-1 text-[10px] font-medium">
           {item.badge}
@@ -723,6 +746,7 @@ function FullNavContent({ config }: { config: LayoutConfig }) {
                             <span className="flex-1 truncate">
                               <HighlightedText text={item.title} match={query} />
                             </span>
+                            {item.locked && <LockedMark href={item.href} />}
                             {item.badge && (
                               <Badge
                                 variant="secondary"

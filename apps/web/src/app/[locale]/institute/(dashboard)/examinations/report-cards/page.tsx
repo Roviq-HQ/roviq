@@ -32,6 +32,8 @@ import {
   TableRow,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
+import { FeatureGate } from '@web/components/features/feature-gate';
+import { FeatureLocked } from '@web/components/features/feature-locked';
 import {
   AcademicYearSelector,
   useSelectedAcademicYear,
@@ -59,6 +61,17 @@ import {
 const { instituteExaminations: ex } = testIds;
 
 export default function ReportCardsPage() {
+  return (
+    <FeatureGate
+      feature="examination.report_cards"
+      fallback={<FeatureLocked feature="examination.report_cards" />}
+    >
+      <ReportCardsContent />
+    </FeatureGate>
+  );
+}
+
+function ReportCardsContent() {
   const t = useTranslations('examinations');
   const { yearId, loading: yearLoading } = useSelectedAcademicYear();
   const resolveI18n = useI18nField();

@@ -1,4 +1,4 @@
-import type { AppAction, AppSubject } from '@roviq/common-types';
+import type { AppAction, AppSubject, FeatureKey } from '@roviq/common-types';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -10,6 +10,10 @@ export interface NavItem {
   disabled?: boolean;
   /** Hidden from the sidebar, drawer and command palette when the viewer lacks it. */
   ability?: NavAbility;
+  /** Paid feature the page belongs to; without it the item shows a lock and still opens. */
+  feature?: FeatureKey;
+  /** Set by `AdminLayout` from `feature` and `LayoutConfig.features`. */
+  locked?: boolean;
 }
 
 /**
@@ -102,6 +106,11 @@ export interface BottomNavConfig {
 export interface LayoutConfig {
   appName: string;
   navGroups: NavGroup[];
+  /**
+   * Paid feature keys the institute has. Given, an item whose `feature` is missing shows a lock;
+   * left out (still loading, or a portal without paid features), no item does.
+   */
+  features?: readonly FeatureKey[];
   user?: UserInfo;
   onLogout?: () => void;
   /** Topbar language switcher; the app decides whether to persist the choice before navigating. */

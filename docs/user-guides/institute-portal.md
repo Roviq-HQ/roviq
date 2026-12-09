@@ -179,6 +179,8 @@ The **Examinations** module manages offline (paper-based) examinations end to en
 
 Three pages are grouped under **Academic** in the sidebar — **Examinations**, **Report Cards**, and **Grading Schemes**. Create/manage requires **Institute Admin, Principal, Vice Principal, Academic Coordinator, or Exam Coordinator** (a subject teacher enters marks for the subjects they teach, and sees the marks and results of the sections they teach). Students and parents can view their own published report cards.
 
+Report cards are a paid feature. When your institute's plan does not include them, **Report Cards** shows a lock in the sidebar and the page explains what to do; exams, marks and results keep working, and saved report cards are kept. Ask your reseller to add Report cards to the plan: the page opens as soon as they do.
+
 For the full technical reference (schema, enums, state machines, GraphQL surface), see **[Examinations & Report Cards feature doc](../features/examinations.md)**.
 
 #### End-to-end staff flow
@@ -357,6 +359,7 @@ The Subscription page shows your institute's current plan and usage.
      - Maximum number of **students**
      - Maximum number of **staff members**
      - Maximum **storage** allowed
+   - **Paid features** -- the parts sold on top of the basics that your plan includes, such as Report cards
 
 > **Tip:** If you are approaching your plan limits, contact your reseller to upgrade.
 

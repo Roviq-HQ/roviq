@@ -44,6 +44,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+import { testIds } from '../../../testing/testid-registry';
 import { AbilityContext } from '../../auth/ability-provider';
 import { AdminLayout } from '../admin-layout';
 import { PINS_KEY } from '../sidebar-pins';
@@ -174,6 +175,62 @@ describe('AdminLayout', () => {
       expect(screen.queryByRole('link', { name: 'Monitoring' })).not.toBeInTheDocument();
       expect(screen.queryByText('System')).not.toBeInTheDocument();
       expect(screen.getAllByRole('link', { name: 'Dashboard' }).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('paid feature lock', () => {
+    function renderWithFeatures(features: LayoutConfig['features']) {
+      const config: LayoutConfig = {
+        ...baseConfig,
+        features,
+        navGroups: [
+          {
+            title: 'Academic',
+            items: [
+              { title: 'Exams', href: '/examinations', icon: Home },
+              {
+                title: 'Report cards',
+                href: '/examinations/report-cards',
+                icon: Home,
+                feature: 'examination.report_cards',
+              },
+            ],
+          },
+        ],
+      };
+      return render(
+        <AbilityContext.Provider value={createMongoAbility<AppAbility>([])}>
+          <AdminLayout config={config}>
+            <div>page-content</div>
+          </AdminLayout>
+        </AbilityContext.Provider>,
+      );
+    }
+
+    it('locks an item of a feature the institute lacks, and keeps its link', () => {
+      renderWithFeatures([]);
+
+      expect(
+        screen.getAllByTestId(testIds.layout.navLocked('/examinations/report-cards')).length,
+      ).toBeGreaterThan(0);
+      expect(screen.getAllByRole('link', { name: /Report cards/ }).length).toBeGreaterThan(0);
+      expect(screen.queryByTestId(testIds.layout.navLocked('/examinations'))).toBeNull();
+    });
+
+    it('shows no lock when the institute has the feature', () => {
+      renderWithFeatures(['examination.report_cards']);
+
+      expect(
+        screen.queryByTestId(testIds.layout.navLocked('/examinations/report-cards')),
+      ).toBeNull();
+    });
+
+    it('shows no lock while the features are unknown', () => {
+      renderWithFeatures(undefined);
+
+      expect(
+        screen.queryByTestId(testIds.layout.navLocked('/examinations/report-cards')),
+      ).toBeNull();
     });
   });
 

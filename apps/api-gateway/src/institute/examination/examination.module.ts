@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { EntitlementModule } from '@roviq/entitlements';
 import { ExaminationResolver } from './examination.resolver.ts';
 import { ExaminationService } from './examination.service.ts';
 import { ExaminationConfigService } from './examination-config.service.ts';
@@ -12,7 +13,7 @@ import { ReportCardPdfService } from './report-card-pdf.service.ts';
 import { ExaminationRepositoryModule } from './repositories/examination-repository.module.ts';
 
 @Module({
-  imports: [ExaminationRepositoryModule],
+  imports: [ExaminationRepositoryModule, EntitlementModule],
   providers: [
     ExaminationGradingService,
     ExaminationConfigService,

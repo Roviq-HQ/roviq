@@ -53,6 +53,8 @@
       "trialDaysMaxExceeded": "Trial cannot exceed one academic year.",
       "sortOrderHint": "Lower numbers appear first in the plan catalog.",
       "limitsHint": "Leave a field blank for unlimited. Capacity limits apply to each institute on this plan.",
+      "sectionFeatures": "Paid features",
+      "featuresHint": "Ticked features open for every institute on this plan. A change reaches those institutes at once.",
       "maxStudentsHint": "Maximum enrolled students per institute. Up to {max}.",
       "maxStaffHint": "Maximum teachers and staff per institute. Up to {max}.",
       "maxStorageMbHint": "Total file storage in megabytes. Leave blank for unlimited.",

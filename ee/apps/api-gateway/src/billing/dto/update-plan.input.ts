@@ -5,6 +5,7 @@ import { I18nTextScalar } from '@roviq/nestjs-graphql';
 import { IsInt, IsObject, IsOptional, Min } from 'class-validator';
 import { GraphQLBigInt } from 'graphql-scalars';
 import { GraphQLJSON } from 'graphql-type-json';
+import { HasCatalogueFeatures } from './plan-features.validator.ts';
 
 @InputType()
 export class UpdatePlanInput {
@@ -44,8 +45,13 @@ export class UpdatePlanInput {
   @IsOptional()
   sortOrder?: number;
 
-  @Field(() => GraphQLJSON, { nullable: true })
+  @Field(() => GraphQLJSON, {
+    nullable: true,
+    description:
+      'Limits and paid feature keys. `features` lists keys from the feature catalogue, each once.',
+  })
   @IsObject()
+  @HasCatalogueFeatures()
   @IsOptional()
   entitlements?: FeatureLimits;
 }

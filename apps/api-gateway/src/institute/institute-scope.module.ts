@@ -9,6 +9,7 @@ import { CertificateModule } from './certificate/certificate.module.ts';
 import { ConsentModule } from './consent/consent.module.ts';
 import { DataErasureModule } from './data-erasure/data-erasure.module.ts';
 import { ExaminationModule } from './examination/examination.module.ts';
+import { FeatureModule } from './feature/feature.module.ts';
 import { InstituteFileModule } from './file/institute-file.module.ts';
 import { GroupModule } from './group/group.module.ts';
 import { GuardianModule } from './guardian/guardian.module.ts';
@@ -41,6 +42,7 @@ import { ProfileModule } from './user/profile.module.ts';
     ConsentModule,
     DataErasureModule,
     ExaminationModule,
+    FeatureModule,
     InstituteFileModule,
     GroupModule,
     GuardianModule,

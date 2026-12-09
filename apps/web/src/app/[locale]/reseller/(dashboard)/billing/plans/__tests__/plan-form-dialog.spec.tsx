@@ -1,5 +1,6 @@
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import '@testing-library/jest-dom/vitest';
+import { testIds } from '@roviq/ui/testing/testid-registry';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
@@ -21,6 +22,7 @@ import billingMessages from '../../../../../../../../messages/en/billing.json';
 import commonMessages from '../../../../../../../../messages/en/common.json';
 import { renderWithProviders } from '../../../../../../../__test-utils__/render-with-providers';
 import { PlanFormDialog } from '../plan-form-dialog';
+import type { SubscriptionPlanNode } from '../use-plans';
 
 const messages = { billing: billingMessages, common: commonMessages };
 
@@ -239,16 +241,116 @@ describe('PlanFormDialog', () => {
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     });
 
-    it('keeps the error toast for any other failure', async () => {
+    it('shows any other failure above the submit button, not in a toast', async () => {
       createPlanMock.mockRejectedValue(rejection('INTERNAL_SERVER_ERROR'));
-      renderWithProviders(<PlanFormDialog open={true} onOpenChange={() => {}} plan={null} />, {
+      const onOpenChange = vi.fn();
+      renderWithProviders(<PlanFormDialog open={true} onOpenChange={onOpenChange} plan={null} />, {
         messages,
       });
 
       await submitFilledForm();
 
-      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+      expect(await screen.findByTestId(testIds.form.submitError)).toHaveTextContent(
+        billingMessages.plans.form.createError,
+      );
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(onOpenChange).not.toHaveBeenCalled();
       expect(screen.queryByTestId('billing-plan-code-error')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('paid features', () => {
+    const KEY = 'examination.report_cards';
+    const checkbox = () => screen.getByTestId(testIds.resellerBillingPlans.featureCheckbox(KEY));
+
+    function storedPlan(features: string[]): SubscriptionPlanNode {
+      return {
+        id: 'plan-1',
+        name: { en: 'Pro', hi: 'प्रो' },
+        description: null,
+        amount: '100000',
+        currency: 'INR',
+        interval: 'MONTHLY',
+        trialDays: 0,
+        sortOrder: 1,
+        status: 'ACTIVE',
+        version: 3,
+        entitlements: {
+          maxStudents: 500,
+          maxStaff: null,
+          maxStorageMb: null,
+          auditLogRetentionDays: 365,
+          features,
+        },
+        subscriberCount: 0,
+        activeSubscriberCount: 0,
+        deletedAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+    }
+
+    it('ticks the keys the plan already sells and keeps them, and its retention, on save', async () => {
+      updatePlanMock.mockResolvedValue({ data: { updatePlan: { id: 'plan-1' } } });
+      renderWithProviders(
+        <PlanFormDialog open={true} onOpenChange={() => {}} plan={storedPlan([KEY])} />,
+        { messages },
+      );
+
+      expect(checkbox()).toHaveAttribute('aria-checked', 'true');
+      await userEvent.click(screen.getByTestId('billing-plan-submit-btn'));
+
+      await waitFor(() => expect(updatePlanMock).toHaveBeenCalledTimes(1));
+      const { entitlements } = updatePlanMock.mock.calls[0][0].variables.input;
+      expect(entitlements.features).toEqual([KEY]);
+      expect(entitlements.auditLogRetentionDays).toBe(365);
+    });
+
+    it('sends a key once it is ticked, and none once it is unticked', async () => {
+      updatePlanMock.mockResolvedValue({ data: { updatePlan: { id: 'plan-1' } } });
+      renderWithProviders(
+        <PlanFormDialog open={true} onOpenChange={() => {}} plan={storedPlan([])} />,
+        { messages },
+      );
+
+      expect(checkbox()).toHaveAttribute('aria-checked', 'false');
+      await userEvent.click(checkbox());
+      await userEvent.click(screen.getByTestId('billing-plan-submit-btn'));
+      await waitFor(() => expect(updatePlanMock).toHaveBeenCalledTimes(1));
+      expect(updatePlanMock.mock.calls[0][0].variables.input.entitlements.features).toEqual([KEY]);
+
+      await userEvent.click(checkbox());
+      await userEvent.click(screen.getByTestId('billing-plan-submit-btn'));
+      await waitFor(() => expect(updatePlanMock).toHaveBeenCalledTimes(2));
+      expect(updatePlanMock.mock.calls[1][0].variables.input.entitlements.features).toEqual([]);
+    });
+
+    it('drops a stored key the catalogue no longer has', async () => {
+      updatePlanMock.mockResolvedValue({ data: { updatePlan: { id: 'plan-1' } } });
+      renderWithProviders(
+        <PlanFormDialog open={true} onOpenChange={() => {}} plan={storedPlan(['retired.key'])} />,
+        { messages },
+      );
+
+      await userEvent.click(screen.getByTestId('billing-plan-submit-btn'));
+
+      await waitFor(() => expect(updatePlanMock).toHaveBeenCalledTimes(1));
+      expect(updatePlanMock.mock.calls[0][0].variables.input.entitlements.features).toEqual([]);
+    });
+
+    it('sends the ticked key when a plan is created', async () => {
+      createPlanMock.mockResolvedValue({ data: { createPlan: { id: 'p1' } } });
+      renderWithProviders(<PlanFormDialog open={true} onOpenChange={() => {}} plan={null} />, {
+        messages,
+      });
+
+      const [nameEn] = screen.getAllByPlaceholderText(/e\.g\. pro plan/i);
+      await userEvent.type(nameEn as HTMLElement, 'Pro');
+      await userEvent.click(checkbox());
+      await userEvent.click(screen.getByTestId('billing-plan-submit-btn'));
+
+      await waitFor(() => expect(createPlanMock).toHaveBeenCalledTimes(1));
+      expect(createPlanMock.mock.calls[0][0].variables.input.entitlements.features).toEqual([KEY]);
     });
   });
 });

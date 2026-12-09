@@ -85,6 +85,8 @@ export const EVENT_PATTERNS = {
       archived: 'BILLING.plan.archived',
       created: 'BILLING.plan.created',
       deleted: 'BILLING.plan.deleted',
+      // One per institute subscribed to a plan whose entitlements an update changed.
+      entitlements_changed: 'BILLING.plan.entitlements_changed',
       restored: 'BILLING.plan.restored',
       updated: 'BILLING.plan.updated',
     },

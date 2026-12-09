@@ -490,35 +490,43 @@
     }
   },
   "resellerBilling.plan.amount": {
-    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
+    "reviewedReason": "plan form gained paid feature checkboxes and an in-form submit error; code, amount, interval, trial and limit behaviour unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "1398160102be44e9"
     }
   },
   "resellerBilling.plan.code": {
-    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
+    "reviewedReason": "plan form gained paid feature checkboxes and an in-form submit error; code, amount, interval, trial and limit behaviour unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "1398160102be44e9"
+    }
+  },
+  "resellerBilling.plan.features": {
+    "reviewedReason": "checked against the plan form checkboxes, FeatureGuard and the cache consumer",
+    "targets": {
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "1398160102be44e9",
+      "ee/apps/api-gateway/src/billing/entitlement-cache.consumer.ts#EntitlementCacheConsumer": "854efd587f8a3c2d",
+      "libs/backend/entitlements/src/feature.guard.ts#FeatureGuard.canActivate": "956bc611391c837f"
     }
   },
   "resellerBilling.plan.interval": {
-    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
+    "reviewedReason": "plan form gained paid feature checkboxes and an in-form submit error; code, amount, interval, trial and limit behaviour unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da"
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "1398160102be44e9"
     }
   },
   "resellerBilling.plan.limits": {
-    "reviewedReason": "a generated code is put into its field before saving; what this field accepts and does is unchanged",
+    "reviewedReason": "plan form gained paid feature checkboxes and an in-form submit error; code, amount, interval, trial and limit behaviour unchanged",
     "targets": {
       "apps/api-gateway/src/files/file.service.ts#FileService.assertWithinQuota": "ec4d098e8d518827",
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "1398160102be44e9",
       "libs/backend/entitlements/src/entitlement.service.ts#EntitlementService.checkLimit": "eb6aa5ac8ea55e18"
     }
   },
   "resellerBilling.plan.trialDays": {
-    "reviewedReason": "assignPlan now reads the institute first; the trial rule is unchanged",
+    "reviewedReason": "plan form gained paid feature checkboxes and an in-form submit error; code, amount, interval, trial and limit behaviour unchanged",
     "targets": {
-      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "715b54c1114666da",
+      "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "1398160102be44e9",
       "ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts#SubscriptionRepository.hadTrialOnPlan": "8d02a937a308c771",
       "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "1a15c33634130ff4"
     }

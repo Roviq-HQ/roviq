@@ -83,6 +83,7 @@ const VALUE_BY_PATH: Record<string, unknown> = {
   'adminSearchUsers.query': 'a',
   'bulkImportProgress.workflowId': 'two-institute-no-such-workflow',
   'entityAuditTimeline.entityType': 'Student',
+  'featureOffer.feature': 'examination.report_cards',
   'mySessions.currentRefreshToken': 'two-institute-no-such-token',
   'previewGroupRule.rule': { '==': [{ var: 'academic_status' }, 'ENROLLED'] },
   'verifyTC.token': 'two-institute-no-such-token',
@@ -108,6 +109,7 @@ export const NOT_CALLED: Readonly<Record<string, string>> = {};
 export const WITHOUT_DATA: Readonly<Record<string, string>> = {
   bulkImportProgress: 'needs the id of an import workflow that is running',
   dataErasureRequest: 'the seed has no erasure request',
+  featureOffer: 'no feature is sold on its own, so no key has an offer',
   generateInvoicePdf: 'the seed has no invoice',
   getApplication: 'the seed has no admission application',
   getCertificate: 'the seed has no issued certificate',

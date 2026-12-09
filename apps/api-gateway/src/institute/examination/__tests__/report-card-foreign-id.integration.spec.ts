@@ -17,6 +17,7 @@ import {
 } from '@roviq/testing/integration';
 import { Connection } from '@temporalio/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { subscribeToPlanWith } from '../../../__tests__/feature-plan.fixture.ts';
 import { foreignIdRequests } from '../../../__tests__/foreign-id-requests.ts';
 import { AppModule } from '../../../app/app.module.ts';
 import {
@@ -119,6 +120,9 @@ describe('report cards: another institute id (ROV-293)', () => {
     });
     instA = await createTestInstitute(result.db);
     instB = await createTestInstitute(result.db);
+    for (const inst of [instA, instB]) {
+      await subscribeToPlanWith(result.db, inst.tenantId, ['examination.report_cards']);
+    }
     tokenA = createInstituteToken({
       sub: instA.userId,
       tenantId: instA.tenantId,

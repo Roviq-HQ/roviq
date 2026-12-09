@@ -3,6 +3,8 @@
  * the viewer lacks (covered in admin-layout.spec), so every gated page's item must carry one.
  */
 import type { LayoutConfig } from '@roviq/ui';
+import { waitFor } from '@testing-library/react';
+import { MyFeaturesDocument } from '@web/components/features/features-provider.generated';
 import { NotificationBell } from '@web/components/notifications/notification-bell';
 import { isValidElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -93,6 +95,36 @@ describe('Institute sidebar abilities', () => {
 
     expect(sidebarItem('/dashboard').ability).toBeUndefined();
     expect(sidebarItem('/profile').ability).toBeUndefined();
+  });
+});
+
+describe('Institute sidebar paid features', () => {
+  it('marks both report-card pages as the report-cards feature', () => {
+    renderWithProviders(
+      <InstituteDashboard>
+        <div />
+      </InstituteDashboard>,
+    );
+
+    expect(sidebarItem('/examinations/report-cards').feature).toBe('examination.report_cards');
+    expect(sidebarItem('/examinations/report-cards/my').feature).toBe('examination.report_cards');
+    expect(sidebarItem('/examinations').feature).toBeUndefined();
+  });
+
+  it('hands the sidebar the features the institute has, once they load', async () => {
+    renderWithProviders(
+      <InstituteDashboard>
+        <div />
+      </InstituteDashboard>,
+      {
+        apolloMocks: [
+          { request: { query: MyFeaturesDocument }, result: { data: { myFeatures: [] } } },
+        ],
+      },
+    );
+
+    expect(captured.config?.features).toBeUndefined();
+    await waitFor(() => expect(captured.config?.features).toEqual([]));
   });
 });
 

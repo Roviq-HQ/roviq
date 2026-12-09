@@ -12,6 +12,7 @@ import {
   type IntegrationAppResult,
 } from '@roviq/testing/integration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { subscribeToPlanWith } from '../../../__tests__/feature-plan.fixture.ts';
 import { AppModule } from '../../../app/app.module.ts';
 
 const create = (operation: string, inputType: string) => /* GraphQL */ `
@@ -70,6 +71,7 @@ describe('examination writes that repeat a unique value (ROV-358)', () => {
 
   const tokenFor = async () => {
     const inst = await createTestInstitute(app.db);
+    await subscribeToPlanWith(app.db, inst.tenantId, ['examination.report_cards']);
     const token = createInstituteToken({
       sub: inst.userId,
       tenantId: inst.tenantId,

@@ -21,6 +21,7 @@ import hiDeletedRecords from '../../messages/hi/deletedRecords.json';
 import hiDlq from '../../messages/hi/dlq.json';
 import hiError from '../../messages/hi/error.json';
 import hiExaminations from '../../messages/hi/examinations.json';
+import hiFeatures from '../../messages/hi/features.json';
 import hiFileUpload from '../../messages/hi/fileUpload.json';
 import hiGeography from '../../messages/hi/geography.json';
 import hiGroups from '../../messages/hi/groups.json';
@@ -83,6 +84,7 @@ export const messages = {
   dlq: hiDlq,
   error: hiError,
   examinations: hiExaminations,
+  features: hiFeatures,
   fileUpload: hiFileUpload,
   geography: hiGeography,
   groups: hiGroups,

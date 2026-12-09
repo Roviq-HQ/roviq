@@ -103,7 +103,11 @@ describe('PlanService', () => {
   describe('updatePlan', () => {
     it('should pass version for optimistic concurrency', () =>
       requestContext.run(TEST_CTX, async () => {
-        repo.update.mockResolvedValue({ kind: 'ok', plan: { id: 'plan-1', version: 3 } });
+        repo.update.mockResolvedValue({
+          kind: 'ok',
+          plan: { id: 'plan-1', version: 3 },
+          entitlementsChangedFor: [],
+        });
 
         await service.updatePlan('reseller-1', 'plan-1', { version: 2, name: { en: 'Updated' } });
 
@@ -113,6 +117,33 @@ describe('PlanService', () => {
           expect.objectContaining({ name: { en: 'Updated' } }),
           2,
         );
+        expect(eventBus.emit.mock.calls).toEqual([['BILLING.plan.updated', { id: 'plan-1' }]]);
+      }));
+
+    it('should tell each subscribed institute when the entitlements changed', () =>
+      requestContext.run(TEST_CTX, async () => {
+        repo.update.mockResolvedValue({
+          kind: 'ok',
+          plan: { id: 'plan-1', version: 3 },
+          entitlementsChangedFor: ['tenant-a', 'tenant-b'],
+        });
+
+        await service.updatePlan('reseller-1', 'plan-1', {
+          version: 2,
+          entitlements: {
+            maxStudents: 10,
+            maxStaff: 5,
+            maxStorageMb: 512,
+            auditLogRetentionDays: 90,
+            features: ['examination.report_cards'],
+          },
+        });
+
+        expect(eventBus.emit.mock.calls).toEqual([
+          ['BILLING.plan.updated', { id: 'plan-1' }],
+          ['BILLING.plan.entitlements_changed', { planId: 'plan-1', tenantId: 'tenant-a' }],
+          ['BILLING.plan.entitlements_changed', { planId: 'plan-1', tenantId: 'tenant-b' }],
+        ]);
       }));
   });
 

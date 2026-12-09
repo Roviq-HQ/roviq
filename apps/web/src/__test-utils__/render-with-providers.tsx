@@ -1,10 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { MockedProvider, type MockedProviderProps } from '@apollo/client/testing/react';
 import { createMongoAbility, type RawRuleOf } from '@casl/ability';
-import type { AppAbility } from '@roviq/common-types';
+import { type AppAbility, FEATURE_KEYS, type FeatureKey } from '@roviq/common-types';
 import type { Locale } from '@roviq/i18n';
 import { AbilityContext } from '@roviq/ui';
 import { type RenderResult, render } from '@testing-library/react';
+import { FeaturesContext } from '@web/components/features/features-provider';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -37,7 +38,11 @@ export interface RenderWithProvidersOptions {
   apolloLink?: MockedProviderProps['link'];
   /** Replaces the plain cache, e.g. with the app's own (`createApolloCache`). */
   apolloCache?: MockedProviderProps['cache'];
+  /** Paid features of the institute; default every key, null while loading. */
+  features?: readonly FeatureKey[] | null;
 }
+
+const noRefetch = () => undefined;
 
 const PERMISSIVE_RULES: RawRuleOf<AppAbility>[] = [{ action: 'manage', subject: 'all' }];
 
@@ -49,6 +54,7 @@ interface TestProvidersProps {
   apolloMocks: MockedProviderProps['mocks'];
   apolloLink: MockedProviderProps['link'];
   apolloCache: MockedProviderProps['cache'];
+  features: readonly FeatureKey[] | null;
 }
 
 function TestProviders({
@@ -59,6 +65,7 @@ function TestProviders({
   apolloMocks,
   apolloLink,
   apolloCache,
+  features,
 }: TestProvidersProps) {
   return (
     <MockedProvider
@@ -79,7 +86,11 @@ function TestProviders({
           throw error;
         }}
       >
-        <AbilityContext.Provider value={ability}>{children}</AbilityContext.Provider>
+        <AbilityContext.Provider value={ability}>
+          <FeaturesContext.Provider value={{ features, refetch: noRefetch }}>
+            {children}
+          </FeaturesContext.Provider>
+        </AbilityContext.Provider>
       </NextIntlClientProvider>
     </MockedProvider>
   );
@@ -96,6 +107,7 @@ export function renderWithProviders(
     apolloMocks = [],
     apolloLink,
     apolloCache,
+    features = FEATURE_KEYS,
   } = options;
 
   const providers = {
@@ -105,6 +117,7 @@ export function renderWithProviders(
     apolloMocks,
     apolloLink,
     apolloCache,
+    features,
   };
 
   return render(ui, {

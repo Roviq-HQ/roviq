@@ -1,7 +1,7 @@
 import { createMongoAbility, type RawRuleOf } from '@casl/ability';
 import type { AppAbility } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
-import { abilityReach, isNavVisible } from '../nav-ability';
+import { abilityReach, isNavLocked, isNavVisible } from '../nav-ability';
 
 const ability = (...rules: RawRuleOf<AppAbility>[]) => createMongoAbility<AppAbility>(rules);
 
@@ -62,5 +62,22 @@ describe('isNavVisible', () => {
     expect(isNavVisible(STUDENT, nav)).toBe(true);
     expect(isNavVisible(NOBODY, nav)).toBe(false);
     expect(isNavVisible(NOBODY, undefined)).toBe(true);
+  });
+});
+
+describe('isNavLocked', () => {
+  const item = { feature: 'examination.report_cards' } as const;
+
+  it('locks an item whose feature the institute lacks', () => {
+    expect(isNavLocked(item, [])).toBe(true);
+  });
+
+  it('opens an item whose feature the institute has', () => {
+    expect(isNavLocked(item, ['examination.report_cards'])).toBe(false);
+  });
+
+  it('locks nothing while the features are unknown or the item has none', () => {
+    expect(isNavLocked(item, undefined)).toBe(false);
+    expect(isNavLocked({}, [])).toBe(false);
   });
 });

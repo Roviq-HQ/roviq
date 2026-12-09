@@ -108,4 +108,25 @@ export const planFormHelp = defineFieldHelp('resellerBilling.plan', {
       hi: 'स्टार्टर प्लान: 200 स्टूडेंट, 20 स्टाफ, 500 MB स्टोरेज।',
     },
   },
+  features: {
+    title: { en: 'Paid features', hi: 'पेड फ़ीचर' },
+    body: {
+      en: 'Parts of Roviq sold on top of the basic product. An institute on this plan can use each ticked one.',
+      hi: 'Roviq के वे हिस्से जो बेसिक प्रोडक्ट के ऊपर बिकते हैं। इस प्लान का संस्थान हर टिक किया फ़ीचर इस्तेमाल कर सकता है।',
+    },
+    points: [
+      {
+        en: 'An institute without a feature sees its pages with a lock and a note to ask for it; nothing it saved is deleted.',
+        hi: 'जिस संस्थान के पास फ़ीचर नहीं है, उसे पेज पर ताला और माँगने का संदेश दिखता है; उसका सेव किया कुछ भी डिलीट नहीं होता।',
+      },
+      {
+        en: 'Ticking or unticking reaches every institute on the plan at once, without a new sign-in.',
+        hi: 'टिक करना या हटाना प्लान के हर संस्थान पर तुरंत लागू होता है, दोबारा लॉग इन किए बिना।',
+      },
+    ],
+    example: {
+      en: 'A Pro plan with Report cards ticked; a Free plan with none.',
+      hi: 'प्रो प्लान में रिपोर्ट कार्ड टिक; फ़्री प्लान में कोई नहीं।',
+    },
+  },
 });

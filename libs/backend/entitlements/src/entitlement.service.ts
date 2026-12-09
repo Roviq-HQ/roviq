@@ -1,17 +1,30 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  BusinessException,
   DEFAULT_ENTITLEMENTS,
+  ErrorCode,
+  FEATURE_KEYS,
+  type FeatureGrantInput,
+  type FeatureKey,
   type FeatureLimits,
+  NO_FEATURE_GRANTS,
+  resolveFeatures,
   SUBSCRIPTION_READER,
   type SubscriptionReader,
   UNLIMITED_ENTITLEMENTS,
 } from '@roviq/common-types';
 import { REDIS_CLIENT } from '@roviq/redis';
 import type { Redis } from 'ioredis';
+import { entitlementCacheKey } from './entitlement-cache-key.ts';
 
-const CACHE_PREFIX = 'entitlements:';
 const CACHE_TTL_SECONDS = 300; // 5 minutes
+
+/** What Redis holds for an institute. Grants are resolved on read, so an expiry takes effect. */
+interface CachedEntitlements {
+  limits: FeatureLimits;
+  grants: FeatureGrantInput;
+}
 
 @Injectable()
 export class EntitlementService {
@@ -37,21 +50,61 @@ export class EntitlementService {
       return UNLIMITED_ENTITLEMENTS;
     }
 
-    // Check Redis cache
-    const cacheKey = `${CACHE_PREFIX}${tenantId}`;
+    return (await this.load(tenantId, this.reader)).limits;
+  }
+
+  /**
+   * The paid feature keys an institute has now. EE disabled: every key. EE enabled: the plan's
+   * keys, with add-ons and overrides; none without a subscription.
+   */
+  async getFeatures(tenantId: string): Promise<readonly FeatureKey[]> {
+    if (!this.eeEnabled || !this.reader) {
+      return FEATURE_KEYS;
+    }
+    const { grants } = await this.load(tenantId, this.reader);
+    return resolveFeatures(grants, new Date());
+  }
+
+  async hasFeature(tenantId: string, key: FeatureKey): Promise<boolean> {
+    return (await this.getFeatures(tenantId)).includes(key);
+  }
+
+  /** Refuses with FEATURE_NOT_AVAILABLE when the institute does not have the key. */
+  async assertFeature(tenantId: string, key: FeatureKey): Promise<void> {
+    if (!(await this.hasFeature(tenantId, key))) {
+      throw new BusinessException(
+        ErrorCode.FEATURE_NOT_AVAILABLE,
+        'This feature is not included in the institute plan',
+        { feature: key },
+      );
+    }
+  }
+
+  private async load(tenantId: string, reader: SubscriptionReader): Promise<CachedEntitlements> {
+    const cacheKey = entitlementCacheKey(tenantId);
     const cached = await this.redis.get(cacheKey);
     if (cached) {
-      return JSON.parse(cached) as FeatureLimits;
+      const parsed = JSON.parse(cached) as Partial<CachedEntitlements>;
+      // A value written before grants were cached has neither field: read it again.
+      if (parsed.limits && parsed.grants) {
+        return { limits: parsed.limits, grants: parsed.grants };
+      }
     }
 
-    // Fetch from subscription reader
-    const sub = await this.reader.findActiveByTenant(tenantId);
-    const entitlements = sub?.plan.entitlements ?? DEFAULT_ENTITLEMENTS;
+    const sub = await reader.findActiveByTenant(tenantId);
+    const value: CachedEntitlements = sub
+      ? {
+          limits: sub.plan.entitlements,
+          grants: {
+            plan: sub.plan.entitlements.features,
+            addons: sub.addonFeatures,
+            overrides: sub.featureOverrides,
+          },
+        }
+      : { limits: DEFAULT_ENTITLEMENTS, grants: NO_FEATURE_GRANTS };
 
-    // Cache for 5 minutes
-    await this.redis.setex(cacheKey, CACHE_TTL_SECONDS, JSON.stringify(entitlements));
-
-    return entitlements;
+    await this.redis.setex(cacheKey, CACHE_TTL_SECONDS, JSON.stringify(value));
+    return value;
   }
 
   /**
@@ -78,7 +131,7 @@ export class EntitlementService {
 
   /** Invalidate cached entitlements for a tenant (called on subscription changes) */
   async invalidateCache(tenantId: string): Promise<void> {
-    const cacheKey = `${CACHE_PREFIX}${tenantId}`;
+    const cacheKey = entitlementCacheKey(tenantId);
     await this.redis.del(cacheKey);
     this.logger.debug(`Invalidated entitlements cache for tenant ${tenantId}`);
   }

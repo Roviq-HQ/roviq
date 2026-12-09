@@ -6,6 +6,7 @@ export * from './lib/data-retention.ts';
 export * from './lib/date-range.ts';
 export * from './lib/enums/index.ts';
 export * from './lib/error-codes.ts';
+export * from './lib/features.ts';
 export * from './lib/format-graphql-error.ts';
 export * from './lib/grievance.ts';
 export * from './lib/identity-numbers.ts';

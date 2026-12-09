@@ -13,6 +13,7 @@ export {
   extractGraphQLErrorDetail,
   isNetworkError,
 } from './lib/extract-graphql-error';
+export { onFeatureUnavailable, reportFeatureUnavailable } from './lib/feature-unavailable';
 export {
   type LiveConnectionStatus,
   MANUAL_RECONNECT_AFTER,

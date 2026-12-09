@@ -1,10 +1,16 @@
 'use client';
 
-import type { FeatureLimits } from '@roviq/common-types';
+import {
+  FEATURE_KEYS,
+  type FeatureKey,
+  type FeatureLimits,
+  isFeatureKey,
+} from '@roviq/common-types';
 import { extractGraphQLErrorCode } from '@roviq/graphql';
 import { i18nTextSchema, useFormatDate, useFormatNumber, zodValidator } from '@roviq/i18n';
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -15,10 +21,12 @@ import {
   FieldDescription,
   FieldGroup,
   FieldHelpButton,
+  FieldLabel,
   FieldLabelWithInfo,
   FieldLegend,
   FieldSet,
   I18nField,
+  setFormSubmitError,
   setServerFieldError,
   useAppForm,
 } from '@roviq/ui';
@@ -65,6 +73,8 @@ type PlanEntitlementsShape = {
   maxStudents: number | null;
   maxStaff: number | null;
   maxStorageMb: number | null;
+  auditLogRetentionDays: number;
+  features: FeatureKey[];
 };
 
 /**
@@ -78,10 +88,17 @@ function readEntitlements(
     const value = source?.[key];
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
   };
+  const features = source?.features;
   return {
     maxStudents: read('maxStudents'),
     maxStaff: read('maxStaff'),
     maxStorageMb: read('maxStorageMb'),
+    // Kept on edit: the form has no field for it, and saving must not reset it.
+    auditLogRetentionDays:
+      read('auditLogRetentionDays') ?? DEFAULT_ENTITLEMENTS.auditLogRetentionDays,
+    features: Array.isArray(features)
+      ? features.filter((key): key is FeatureKey => typeof key === 'string' && isFeatureKey(key))
+      : [],
   };
 }
 
@@ -103,10 +120,14 @@ interface PlanFormValues {
   maxStudents?: number;
   maxStaff?: number;
   maxStorageMb?: number;
+  /** Paid feature keys the plan sells. */
+  features: FeatureKey[];
+  auditLogRetentionDays: number;
 }
 
 export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps) {
   const t = useTranslations('billing');
+  const tFeatures = useTranslations('features');
   const errorMessage = useResellerBillingErrorMessage();
   const tCommon = useTranslations('common');
   const isEditing = !!plan;
@@ -141,6 +162,8 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
         maxStudents: z.number().int().min(1).max(MAX_STUDENTS_CEILING).optional(),
         maxStaff: z.number().int().min(1).max(MAX_STAFF_CEILING).optional(),
         maxStorageMb: z.number().int().min(1).max(MAX_STORAGE_MB_CEILING).optional(),
+        features: z.array(z.enum(FEATURE_KEYS)),
+        auditLogRetentionDays: z.number().int().min(1),
       }),
     [t],
   );
@@ -166,6 +189,8 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
       maxStudents: entitlements.maxStudents ?? undefined,
       maxStaff: entitlements.maxStaff ?? undefined,
       maxStorageMb: entitlements.maxStorageMb ?? undefined,
+      features: entitlements.features,
+      auditLogRetentionDays: entitlements.auditLogRetentionDays,
     };
   }, [plan]);
 
@@ -185,6 +210,9 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
         maxStudents: parsed.maxStudents ?? null,
         maxStaff: parsed.maxStaff ?? null,
         maxStorageMb: parsed.maxStorageMb ?? null,
+        auditLogRetentionDays: parsed.auditLogRetentionDays,
+        // Catalogue order, so an unchanged choice compares equal to the stored list.
+        features: FEATURE_KEYS.filter((key) => parsed.features.includes(key)),
       };
 
       // [HVJED] Convert rupees → paise BIGINT at the wire boundary. Round to
@@ -247,7 +275,7 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
           return;
         }
         const fallback = isEditing ? t('plans.form.updateError') : t('plans.form.createError');
-        toast.error(fallback, { description: errorMessage(err) });
+        setFormSubmitError(form, { title: fallback, description: errorMessage(err) });
       }
     },
   });
@@ -502,6 +530,44 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
               </form.AppField>
             </FieldSet>
 
+            {/* ---------------- Paid features ---------------------- */}
+            <FieldSet data-testid={resellerBillingPlans.sectionFeatures}>
+              <FieldLegend className="flex items-center gap-2">
+                {t('plans.form.sectionFeatures')}
+                <FieldHelpButton
+                  topic={planFormHelp.features}
+                  fieldLabel={t('plans.form.sectionFeatures')}
+                />
+              </FieldLegend>
+              <form.Field name="features">
+                {(field) =>
+                  FEATURE_KEYS.map((key) => {
+                    const id = `plan-feature-${key}`;
+                    return (
+                      <Field key={key} orientation="horizontal">
+                        <Checkbox
+                          id={id}
+                          checked={field.state.value.includes(key)}
+                          onCheckedChange={(next) =>
+                            field.handleChange(
+                              next === true
+                                ? [...field.state.value, key]
+                                : field.state.value.filter((k) => k !== key),
+                            )
+                          }
+                          data-testid={resellerBillingPlans.featureCheckbox(key)}
+                        />
+                        <FieldLabel htmlFor={id} className="font-normal">
+                          {tFeatures(`catalogue.${key}.name`)}
+                        </FieldLabel>
+                      </Field>
+                    );
+                  })
+                }
+              </form.Field>
+              <FieldDescription>{t('plans.form.featuresHint')}</FieldDescription>
+            </FieldSet>
+
             {/* ---------------- Edit mode metadata (FVOLK) --------- */}
             {isEditing && plan && (
               <FieldSet>
@@ -519,6 +585,10 @@ export function PlanFormDialog({ open, onOpenChange, plan }: PlanFormDialogProps
               </FieldSet>
             )}
           </FieldGroup>
+
+          <form.AppForm>
+            <form.SubmitError className="mt-6" />
+          </form.AppForm>
 
           <DialogFooter className="mt-6">
             <form.Subscribe selector={(state) => state.isSubmitting}>

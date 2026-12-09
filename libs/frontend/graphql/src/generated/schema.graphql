@@ -2401,6 +2401,10 @@ input CreatePlanInput {
   code: String!
   currency: String! = "INR"
   description: I18nText
+
+  """
+  Limits and paid feature keys. `features` lists keys from the feature catalogue, each once.
+  """
   entitlements: JSON!
   interval: BillingInterval!
   name: I18nText!
@@ -3611,6 +3615,28 @@ input ExtraClassSlotInput {
 
   """When this block of extra periods starts (HH:mm)."""
   startTime: String!
+}
+
+"""What it costs an institute to unlock one paid feature."""
+type FeatureOffer {
+  """
+  Price in paise, as a string; null when the feature is sold only with a plan.
+  """
+  amountPaise: String
+
+  """ISO 4217 currency code, e.g. INR."""
+  currency: String
+
+  """Feature key from the catalogue, e.g. `examination.report_cards`."""
+  feature: String!
+
+  """
+  Billing interval of the price (MONTHLY, QUARTERLY, …); null for a one-time price.
+  """
+  interval: String
+
+  """Free days before the first charge."""
+  trialDays: Int
 }
 
 """
@@ -7002,6 +7028,14 @@ type Query {
 
   """Paginated exams for an academic year."""
   examsList(academicYearId: ID!, examTermId: ID, page: Int, perPage: Int, search: String, sectionId: ID, status: ExamStatus): PaginatedExamsModel!
+
+  """
+  What it costs to unlock a feature on its own. Null while the feature is sold only with a plan.
+  """
+  featureOffer(
+    """Feature key from the catalogue, e.g. `examination.report_cards`."""
+    feature: String!
+  ): FeatureOffer
   gatewayConfigs: [PaymentGatewayConfigModel!]!
 
   """Returns base64-encoded PDF"""
@@ -7159,6 +7193,9 @@ type Query {
 
   """The signed-in user's email address and whether it is verified."""
   myEmailVerification: EmailVerificationModel!
+
+  """Paid feature keys the caller's institute has now."""
+  myFeatures: [String!]!
 
   """
   Saved form help mode of the signed-in account across all portals; the default while impersonating.
@@ -10043,6 +10080,10 @@ input UpdateNotificationConfigInput {
 input UpdatePlanInput {
   amount: BigInt
   description: I18nText
+
+  """
+  Limits and paid feature keys. `features` lists keys from the feature catalogue, each once.
+  """
   entitlements: JSON
   interval: BillingInterval
   name: I18nText

@@ -96,6 +96,12 @@ export class PlanService {
       );
     }
     this.eventBus.emit(EVENT_PATTERNS.BILLING.plan.updated, { id });
+    for (const tenantId of result.entitlementsChangedFor) {
+      this.eventBus.emit(EVENT_PATTERNS.BILLING.plan.entitlements_changed, {
+        planId: id,
+        tenantId,
+      });
+    }
     return result.plan;
   }
 

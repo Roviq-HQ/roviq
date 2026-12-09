@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { FeatureLimits, SubscriptionReader } from '@roviq/common-types';
+import type {
+  FeatureLimits,
+  SubscriptionEntitlements,
+  SubscriptionReader,
+} from '@roviq/common-types';
 import { DRIZZLE_DB, type DrizzleDB, mkAdminCtx, withAdmin } from '@roviq/database';
 import { plans, subscriptions } from '@roviq/ee-database';
 import { and, desc, eq, sql } from 'drizzle-orm';
@@ -12,9 +16,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 export class SubscriptionReaderImpl implements SubscriptionReader {
   constructor(@Inject(DRIZZLE_DB) private readonly db: DrizzleDB) {}
 
-  async findActiveByTenant(
-    tenantId: string,
-  ): Promise<{ plan: { entitlements: FeatureLimits } } | null> {
+  async findActiveByTenant(tenantId: string): Promise<SubscriptionEntitlements | null> {
     return withAdmin(this.db, mkAdminCtx('service:subscription-reader'), async (tx) => {
       const [row] = await tx
         .select({
@@ -35,6 +37,9 @@ export class SubscriptionReaderImpl implements SubscriptionReader {
 
       return {
         plan: { entitlements: row.planEntitlements as FeatureLimits },
+        // Add-ons and per-institute overrides have no tables yet.
+        addonFeatures: [],
+        featureOverrides: [],
       };
     });
   }

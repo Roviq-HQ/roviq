@@ -741,6 +741,9 @@ importers:
       '@roviq/ee-payments':
         specifier: workspace:*
         version: link:../../libs/backend/payments
+      '@roviq/entitlements':
+        specifier: workspace:*
+        version: link:../../../libs/backend/entitlements
       '@roviq/event-bus':
         specifier: workspace:*
         version: link:../../../libs/backend/event-bus

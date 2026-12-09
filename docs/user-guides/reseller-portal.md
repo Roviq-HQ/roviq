@@ -142,6 +142,7 @@ Plans define the pricing and limits you offer to your institutes.
    - **Billing Interval** -- how often the plan is billed (e.g. monthly, yearly).
    - **Trial Days** -- number of free trial days (0 if none). An institute gets the trial on a plan once; assigning the same plan to it again starts billing at once.
    - **Limits** -- set any usage limits for the plan (e.g. max students, max staff).
+   - **Paid features** -- tick the parts this plan sells on top of the basics (for example Report cards). Every institute on the plan gets a ticked feature at once, and loses an unticked one at once; its saved data is kept.
 4. Click **Create**.
 
 #### Editing a Plan

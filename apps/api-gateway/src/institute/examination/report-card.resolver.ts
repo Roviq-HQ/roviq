@@ -8,6 +8,7 @@ import {
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility, CurrentAbility } from '@roviq/casl';
 import type { AppAbility, AuthUser } from '@roviq/common-types';
+import { FeatureGuard, RequiresFeature } from '@roviq/entitlements';
 import {
   CreateCoScholasticAreaInput,
   CreateReportCardInput,
@@ -28,7 +29,7 @@ import { ReportCardService } from './report-card.service.ts';
 import { ReportCardPdfService } from './report-card-pdf.service.ts';
 import type { ReportCardInstanceRecord } from './repositories/types.ts';
 
-@UseGuards(GqlAuthGuard, InstituteScopeGuard, AbilityGuard)
+@UseGuards(GqlAuthGuard, InstituteScopeGuard, FeatureGuard, AbilityGuard)
 @Resolver()
 export class ReportCardResolver {
   constructor(
@@ -116,6 +117,7 @@ export class ReportCardResolver {
   // ── Report cards ─────────────────────────────────────────────────────────────
 
   @Query(() => [ReportCardModel])
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'read', subject: 'ReportCard', rows: 'scoped' })
   reportCards(
     @Args('academicYearId', { type: () => ID }) academicYearId: string,
@@ -125,6 +127,7 @@ export class ReportCardResolver {
   }
 
   @Query(() => ReportCardModel)
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'read', subject: 'ReportCard', rows: 'scoped' })
   reportCard(
     @Args('id', { type: () => ID }) id: string,
@@ -134,12 +137,14 @@ export class ReportCardResolver {
   }
 
   @Mutation(() => ReportCardModel)
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'manage', subject: 'ReportCard' })
   createReportCard(@Args('input') input: CreateReportCardInput): Promise<ReportCardModel> {
     return this.cards.createReportCard(input) as Promise<ReportCardModel>;
   }
 
   @Mutation(() => ReportCardModel)
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'manage', subject: 'ReportCard' })
   updateReportCard(
     @Args('id', { type: () => ID }) id: string,
@@ -149,6 +154,7 @@ export class ReportCardResolver {
   }
 
   @Mutation(() => Boolean)
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'manage', subject: 'ReportCard' })
   async deleteReportCard(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
     await this.cards.deleteReportCard(id);
@@ -156,6 +162,7 @@ export class ReportCardResolver {
   }
 
   @Mutation(() => Int, { description: 'Generate per-student instances for a section.' })
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'manage', subject: 'ReportCard' })
   async generateReportCards(
     @Args('reportCardId', { type: () => ID }) reportCardId: string,
@@ -166,6 +173,7 @@ export class ReportCardResolver {
   }
 
   @Mutation(() => Int, { description: 'Publish all generated instances; returns the count.' })
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'manage', subject: 'ReportCard' })
   publishReportCards(
     @Args('reportCardId', { type: () => ID }) reportCardId: string,
@@ -177,6 +185,7 @@ export class ReportCardResolver {
   // `payload` already matches ReportCardPayloadModel field-for-field, so it is
   // returned as the record type (a record→model cast can't bridge the jsonb).
   @Query(() => [ReportCardInstanceModel], { description: 'Instances of a report card.' })
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'read', subject: 'ReportCard', rows: 'scoped' })
   reportCardInstances(
     @Args('reportCardId', { type: () => ID }) reportCardId: string,
@@ -186,6 +195,7 @@ export class ReportCardResolver {
   }
 
   @Query(() => ReportCardInstanceModel)
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'read', subject: 'ReportCard', rows: 'scoped' })
   reportCardInstance(
     @Args('reportCardId', { type: () => ID }) reportCardId: string,
@@ -199,6 +209,7 @@ export class ReportCardResolver {
     description:
       'Published report cards of the signed-in student, or of the children a signed-in guardian is linked to. Empty for staff.',
   })
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'read', subject: 'ReportCard', rows: 'scoped' })
   myReportCards(
     @CurrentUser() user: AuthUser,
@@ -209,6 +220,7 @@ export class ReportCardResolver {
   }
 
   @Query(() => String, { description: 'Base64-encoded report-card PDF.' })
+  @RequiresFeature('examination.report_cards')
   @CheckAbility({ action: 'read', subject: 'ReportCard', rows: 'scoped' })
   async reportCardPdf(
     @Args('instanceId', { type: () => ID }) instanceId: string,

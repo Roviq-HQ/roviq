@@ -119,6 +119,7 @@ Rationale and the enforcing gate for each line: `docs/references/mistakes.md`. R
 - A schema change reaches a database only through a generated migration; an index, foreign key or unique rule the schema can express is declared there, not in custom SQL (`pnpm check:migrations`); no `CONCURRENTLY`, `VACUUM` or `COMMIT` in one: every pending migration runs in one transaction (`pnpm check:migration-statements`)
 - An alert on one event reads a gauge, never `increase()` or `rate()` of a counter: a series born at 1 has no increase, so the first event after a restart is lost
 - Security rules live in PostgreSQL where possible (GRANT, RLS, CHECK, trigger), not only in services; test by attempting the forbidden write as the role
+- A paid part of a feature is a key in `FEATURE_KEYS`: `@RequiresFeature` + `FeatureGuard` on every operation, `<FeatureGate>` + `<FeatureLocked>` on its pages; never a plan-name check (`feature-coverage.spec.ts`)
 - `eventBus.emit(EVENT_PATTERNS.…)` via `EventBusService`, never `natsClient.emit` · every event prefix needs a stream
 - `@EventPattern` classes go in module `controllers`, and the app's `main.ts` calls `connectJetStreamMicroservice()` (`pnpm check:event-handlers`)
 - `defineStateMachine` for status transitions · `calendarDaysBetween` / `isValidDateRange` / `rangesOverlap` from `@roviq/common-types/date-range`
