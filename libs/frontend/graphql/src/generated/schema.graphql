@@ -1947,6 +1947,20 @@ enum ComplianceReportType {
   UDISE_DCF
 }
 
+"""
+One part of a subject in an exam (theory, practical, internal…) for one student.
+"""
+type ComponentResultModel {
+  component: AssessmentComponent!
+  isAbsent: Boolean!
+  isExempted: Boolean!
+  maxMarks: Float!
+
+  """Null when absent or not entered."""
+  obtainedMarks: Float
+  passMarks: Float
+}
+
 """Live connections held by this api-gateway instance"""
 type ConnectionStats {
   """HTTP requests currently in flight"""
@@ -5132,6 +5146,35 @@ input MarkAttendanceItem {
   studentId: ID!
 }
 
+"""
+A paper of an exam in marks entry that the caller may enter marks for, with how far its entry is.
+"""
+type MarksEntryTask {
+  component: AssessmentComponent!
+
+  """Students with a mark, an absence or an exemption entered."""
+  enteredCount: Int!
+  examId: ID!
+  examName: I18nText!
+
+  """The paper: what examMarksSheet and enterExamMarks take."""
+  examScheduleId: ID!
+  examType: ExamType!
+  maxMarks: Float!
+  passMarks: Float
+  sectionId: ID!
+
+  """The section's short label, such as 8-B."""
+  sectionLabel: String
+  sectionName: I18nText!
+  standardName: I18nText!
+
+  """Students on the roster of the section in the year of the exam."""
+  studentCount: Int!
+  subjectId: ID!
+  subjectName: String!
+}
+
 """The marks-entry grid for one datesheet row."""
 type MarksSheetModel {
   rows: [MarksSheetRowModel!]!
@@ -7338,6 +7381,11 @@ type Query {
   myInvoices(after: String, filter: BillingFilterInput, first: Int = 20): [InvoiceModel!]!
 
   """
+  Every paper of the exams in MARKS_ENTRY that the caller may enter marks for, with the number of students and of marks entered. A subject teacher gets the papers of the subjects of their active timetable, in those sections.
+  """
+  myMarksEntryTasks: [MarksEntryTask!]!
+
+  """
   The institutes and roles you can switch to with `switchInstitute`: your active memberships in active institutes, the current one included, in the order sign-in lists them. Not available in an impersonation session.
   """
   myMemberships: [MembershipInfo!]!
@@ -9203,9 +9251,12 @@ type SubjectOptionModel {
 
 """A subject's aggregated result for one student."""
 type SubjectResultModel {
+  """The parts the total is made of."""
+  components: [ComponentResultModel!]!
   grade: String
   gradePoint: Float
   isAbsent: Boolean!
+  isExempted: Boolean!
   isPassing: Boolean!
   maxMarks: Float!
   obtainedMarks: Float!

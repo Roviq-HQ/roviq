@@ -361,6 +361,35 @@ export interface UpsertReportCardInstanceData {
 // ── Cross-entity read helpers ─────────────────────────────────────────────────
 
 /** A student enrolled in a section for an academic year (exam roster row). */
+/** A paper of an exam in marks entry, with the names a client shows to pick it. */
+export interface OpenMarksPaperRow {
+  examScheduleId: string;
+  examId: string;
+  examName: I18nContent;
+  examType: ExamType;
+  academicYearId: string;
+  sectionId: string;
+  sectionLabel: string | null;
+  sectionName: I18nContent;
+  standardName: I18nContent;
+  subjectId: string;
+  subjectName: string;
+  component: AssessmentComponent;
+  maxMarks: Decimal;
+  passMarks: Decimal | null;
+}
+
+export interface EnteredMarksCount {
+  examScheduleId: string;
+  entered: number;
+}
+
+export interface SectionStudentCount {
+  sectionId: string;
+  academicYearId: string;
+  students: number;
+}
+
 export interface RosterStudent {
   studentProfileId: string;
   membershipId: string;

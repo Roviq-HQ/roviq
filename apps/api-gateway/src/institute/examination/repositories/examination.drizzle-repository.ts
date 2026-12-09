@@ -55,7 +55,19 @@ import {
   withTenant,
 } from '@roviq/database';
 import { getRequestContext } from '@roviq/request-context';
-import { and, asc, between, count, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  between,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { ExaminationRepository } from './examination.repository.ts';
 import { reportCardInScope, reportCardInstanceInScope } from './report-card-scope.ts';
 import type {
@@ -69,6 +81,7 @@ import type {
   CreateGradingSchemeData,
   CreateReportCardData,
   CreateSubjectTopicData,
+  EnteredMarksCount,
   ExamLabelMaps,
   ExamMarkRecord,
   ExamRecord,
@@ -81,10 +94,12 @@ import type {
   GradeBandRecord,
   GradingSchemeRecord,
   ListExamsQuery,
+  OpenMarksPaperRow,
   PaginatedExams,
   ReportCardInstanceRecord,
   ReportCardRecord,
   RosterStudent,
+  SectionStudentCount,
   SubjectTopicRecord,
   UpdateExamData,
   UpdateExamScheduleData,
@@ -989,6 +1004,81 @@ export class ExaminationDrizzleRepository extends ExaminationRepository {
           ),
         )
         .orderBy(...numericTextOrder(studentAcademicsLive.rollNumber)) as Promise<RosterStudent[]>;
+    });
+  }
+
+  async listOpenMarksPapers(): Promise<OpenMarksPaperRow[]> {
+    return withTenant(this.db, this.ctx(), async (tx) => {
+      return tx
+        .select({
+          examScheduleId: examSchedulesLive.id,
+          examId: examsLive.id,
+          examName: examsLive.name,
+          examType: examsLive.type,
+          academicYearId: examsLive.academicYearId,
+          sectionId: sectionsLive.id,
+          sectionLabel: sectionsLive.displayLabel,
+          sectionName: sectionsLive.name,
+          standardName: standardsLive.name,
+          subjectId: subjectsLive.id,
+          subjectName: subjectsLive.name,
+          component: examSchedulesLive.component,
+          maxMarks: examSchedulesLive.maxMarks,
+          passMarks: examSchedulesLive.passMarks,
+        })
+        .from(examSchedulesLive)
+        .innerJoin(examsLive, eq(examsLive.id, examSchedulesLive.examId))
+        .innerJoin(sectionsLive, eq(sectionsLive.id, examSchedulesLive.sectionId))
+        .innerJoin(standardsLive, eq(standardsLive.id, sectionsLive.standardId))
+        .innerJoin(subjectsLive, eq(subjectsLive.id, examSchedulesLive.subjectId))
+        .where(eq(examsLive.status, 'MARKS_ENTRY'))
+        .orderBy(
+          asc(examsLive.startDate),
+          asc(examsLive.id),
+          asc(sectionsLive.displayLabel),
+          asc(sectionsLive.id),
+          asc(subjectsLive.name),
+          asc(examSchedulesLive.component),
+        ) as Promise<OpenMarksPaperRow[]>;
+    });
+  }
+
+  async countEnteredMarks(examScheduleIds: string[]): Promise<EnteredMarksCount[]> {
+    if (examScheduleIds.length === 0) return [];
+    return withTenant(this.db, this.ctx(), async (tx) => {
+      return tx
+        .select({ examScheduleId: examMarksLive.examScheduleId, entered: count() })
+        .from(examMarksLive)
+        .where(
+          and(
+            inArray(examMarksLive.examScheduleId, examScheduleIds),
+            or(
+              isNotNull(examMarksLive.obtainedMarks),
+              eq(examMarksLive.isAbsent, true),
+              eq(examMarksLive.isExempted, true),
+            ),
+          ),
+        )
+        .groupBy(examMarksLive.examScheduleId);
+    });
+  }
+
+  async countSectionStudents(sectionIds: string[]): Promise<SectionStudentCount[]> {
+    if (sectionIds.length === 0) return [];
+    return withTenant(this.db, this.ctx(), async (tx) => {
+      return tx
+        .select({
+          sectionId: studentAcademicsLive.sectionId,
+          academicYearId: studentAcademicsLive.academicYearId,
+          students: count(),
+        })
+        .from(studentAcademicsLive)
+        .innerJoin(
+          studentProfilesLive,
+          eq(studentProfilesLive.id, studentAcademicsLive.studentProfileId),
+        )
+        .where(inArray(studentAcademicsLive.sectionId, sectionIds))
+        .groupBy(studentAcademicsLive.sectionId, studentAcademicsLive.academicYearId);
     });
   }
 

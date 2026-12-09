@@ -25,6 +25,7 @@ import {
   ExamTermModel,
   GradeBandModel,
   GradingSchemeModel,
+  MarksEntryTask,
   MarksSheetModel,
   PaginatedExamsModel,
   StudentExamResultModel,
@@ -274,6 +275,15 @@ export class ExaminationResolver {
     @CurrentAbility() ability: AppAbility,
   ): Promise<MarksSheetModel> {
     return this.marks.getMarksSheet(examScheduleId, ability) as Promise<MarksSheetModel>;
+  }
+
+  @Query(() => [MarksEntryTask], {
+    description:
+      'Every paper of the exams in MARKS_ENTRY that the caller may enter marks for, with the number of students and of marks entered. A subject teacher gets the papers of the subjects of their active timetable, in those sections.',
+  })
+  @CheckAbility({ action: 'enter_marks', subject: 'Exam', rows: 'scoped' })
+  myMarksEntryTasks(@CurrentAbility() ability: AppAbility): Promise<MarksEntryTask[]> {
+    return this.marks.marksEntryTasks(ability);
   }
 
   @Mutation(() => Int, {

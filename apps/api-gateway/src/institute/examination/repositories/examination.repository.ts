@@ -15,6 +15,7 @@ import type {
   CreateGradingSchemeData,
   CreateReportCardData,
   CreateSubjectTopicData,
+  EnteredMarksCount,
   ExamLabelMaps,
   ExamMarkRecord,
   ExamRecord,
@@ -27,10 +28,12 @@ import type {
   GradeBandRecord,
   GradingSchemeRecord,
   ListExamsQuery,
+  OpenMarksPaperRow,
   PaginatedExams,
   ReportCardInstanceRecord,
   ReportCardRecord,
   RosterStudent,
+  SectionStudentCount,
   SubjectTopicRecord,
   UpdateExamData,
   UpdateExamScheduleData,
@@ -111,6 +114,12 @@ export abstract class ExaminationRepository {
 
   // ── Cross-entity reads ──────────────────────────────────────────────────────
   abstract listSectionRoster(sectionId: string, academicYearId: string): Promise<RosterStudent[]>;
+  /** Every paper of the exams in MARKS_ENTRY, in exam, section, subject and component order. */
+  abstract listOpenMarksPapers(): Promise<OpenMarksPaperRow[]>;
+  /** Per paper, the students with a mark, an absence or an exemption entered. */
+  abstract countEnteredMarks(examScheduleIds: string[]): Promise<EnteredMarksCount[]>;
+  /** Per section and academic year, the students on the roster. */
+  abstract countSectionStudents(sectionIds: string[]): Promise<SectionStudentCount[]>;
   abstract resolveLabels(input: {
     subjectIds: string[];
     sectionIds: string[];

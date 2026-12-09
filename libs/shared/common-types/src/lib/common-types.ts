@@ -726,6 +726,18 @@ export const DEFAULT_ROLE_ABILITIES: Record<DefaultRole, AbilityRule[]> = {
     { action: 'read', subject: 'Institute' },
     { action: 'read', subject: 'Timetable' },
     { action: 'read', subject: 'Group' },
+    // A class teacher teaches subjects too: the exam rules of a subject teacher, on the same rows.
+    { action: 'read', subject: 'Exam' },
+    {
+      action: 'enter_marks',
+      subject: 'Exam',
+      conditions: { sectionSubject: { $in: '$user.assignedSectionSubjects' } },
+    },
+    {
+      action: 'read_marks',
+      subject: 'Exam',
+      conditions: { sectionId: { $in: '$user.assignedSections' } },
+    },
     // Class teacher approves leaves for students in their assigned sections.
     {
       action: 'manage',

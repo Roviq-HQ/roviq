@@ -128,8 +128,52 @@ export class MarksSheetModel {
   @Field(() => [MarksSheetRowModel]) rows!: MarksSheetRowModel[];
 }
 
+@ObjectType({
+  description: 'One part of a subject in an exam (theory, practical, internal…) for one student.',
+})
+export class ComponentResultModel {
+  @Field(() => AssessmentComponent) component!: AssessmentComponent;
+  @Field(() => Float) maxMarks!: number;
+  @Field(() => Float, { nullable: true }) passMarks!: number | null;
+  @Field(() => Float, { nullable: true, description: 'Null when absent or not entered.' })
+  obtainedMarks!: number | null;
+  @Field(() => Boolean) isAbsent!: boolean;
+  @Field(() => Boolean) isExempted!: boolean;
+}
+
+@ObjectType({
+  description:
+    'A paper of an exam in marks entry that the caller may enter marks for, with how far its entry is.',
+})
+export class MarksEntryTask {
+  @Field(() => ID, { description: 'The paper: what examMarksSheet and enterExamMarks take.' })
+  examScheduleId!: string;
+  @Field(() => ID) examId!: string;
+  @Field(() => I18nTextScalar) examName!: I18nContent;
+  @Field(() => ExamType) examType!: ExamType;
+  @Field(() => ID) sectionId!: string;
+  @Field(() => String, { nullable: true, description: "The section's short label, such as 8-B." })
+  sectionLabel!: string | null;
+  @Field(() => I18nTextScalar) sectionName!: I18nContent;
+  @Field(() => I18nTextScalar) standardName!: I18nContent;
+  @Field(() => ID) subjectId!: string;
+  @Field(() => String) subjectName!: string;
+  @Field(() => AssessmentComponent) component!: AssessmentComponent;
+  @Field(() => Float) maxMarks!: number;
+  @Field(() => Float, { nullable: true }) passMarks!: number | null;
+  @Field(() => Int, {
+    description: 'Students on the roster of the section in the year of the exam.',
+  })
+  studentCount!: number;
+  @Field(() => Int, { description: 'Students with a mark, an absence or an exemption entered.' })
+  enteredCount!: number;
+}
+
 @ObjectType({ description: "A subject's aggregated result for one student." })
 export class SubjectResultModel {
+  @Field(() => [ComponentResultModel], { description: 'The parts the total is made of.' })
+  components!: ComponentResultModel[];
+  @Field(() => Boolean) isExempted!: boolean;
   @Field(() => ID) subjectId!: string;
   @Field(() => String) subjectName!: string;
   @Field(() => Float) maxMarks!: number;
