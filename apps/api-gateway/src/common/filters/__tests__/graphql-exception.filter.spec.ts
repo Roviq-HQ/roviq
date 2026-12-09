@@ -1,6 +1,7 @@
-import { type ArgumentsHost, ForbiddenException, Logger } from '@nestjs/common';
+import assert from 'node:assert';
+import { type ArgumentsHost, ForbiddenException, HttpException, Logger } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
-import { BusinessException, ErrorCode } from '@roviq/common-types';
+import { BusinessException, ERROR_STATUS, ErrorCode } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { GraphQLError } from 'graphql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,5 +87,26 @@ describe('GraphqlExceptionFilter', () => {
 
     expect(result).toBeUndefined();
     expect(httpCatch).toHaveBeenCalledWith(exception, host);
+  });
+
+  it('should hand a coded refusal to the HTTP handling as an HttpException of its status', () => {
+    const httpCatch = vi
+      .spyOn(BaseExceptionFilter.prototype, 'catch')
+      .mockImplementation(() => undefined);
+    const host = createMock<ArgumentsHost>({ getType: () => 'http' });
+
+    filter.catch(new BusinessException(ErrorCode.NOT_FOUND, 'Record not found'), host);
+
+    expect(httpCatch).toHaveBeenCalledTimes(1);
+    const [passed, passedHost] = httpCatch.mock.calls[0] ?? [];
+    expect(passedHost).toBe(host);
+    expect(passed).toBeInstanceOf(HttpException);
+    assert(passed instanceof HttpException);
+    expect(passed.getStatus()).toBe(ERROR_STATUS[ErrorCode.NOT_FOUND]);
+    expect(passed.getResponse()).toEqual({
+      statusCode: ERROR_STATUS[ErrorCode.NOT_FOUND],
+      error: 'NOT_FOUND',
+      message: 'Record not found',
+    });
   });
 });

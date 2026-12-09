@@ -15,6 +15,7 @@ import {
   createGraphqlErrorFormatter,
   isServerFault,
   toGraphQLError,
+  toHttpException,
   toStructuredError,
 } from '../graphql-error.mapper.ts';
 
@@ -89,6 +90,37 @@ describe('isServerFault', () => {
   it('should treat 4xx as client faults', () => {
     expect(isServerFault(new ForbiddenException())).toBe(false);
     expect(isServerFault(new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'x'))).toBe(false);
+  });
+
+  it('should treat a coded exception whose status is 5xx as a server fault', () => {
+    expect(isServerFault(new BusinessException(ErrorCode.FILE_SCAN_UNAVAILABLE, 'x'))).toBe(true);
+  });
+});
+
+describe('toHttpException', () => {
+  it('should give a coded exception the HTTP status and body of its code', () => {
+    const refusal = new BusinessException(ErrorCode.NOT_FOUND, 'Record not found', { id: 'x' });
+
+    const converted = toHttpException(refusal);
+
+    expect(converted).toBeInstanceOf(HttpException);
+    const http = converted as HttpException;
+    expect(http.getStatus()).toBe(404);
+    expect(http.getResponse()).toEqual({
+      statusCode: 404,
+      error: 'NOT_FOUND',
+      message: 'Record not found',
+    });
+    expect(http.cause).toBe(refusal);
+  });
+
+  it('should return anything else as it is', () => {
+    const forbidden = new ForbiddenException();
+    const boom = new Error('boom');
+
+    expect(toHttpException(forbidden)).toBe(forbidden);
+    expect(toHttpException(boom)).toBe(boom);
+    expect(toHttpException('text')).toBe('text');
   });
 });
 

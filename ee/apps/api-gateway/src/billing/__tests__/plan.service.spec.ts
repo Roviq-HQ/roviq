@@ -178,7 +178,7 @@ describe('PlanService', () => {
       const refusal = await service.deletePlan('reseller-1', 'plan-1').catch((e) => e);
 
       expect(refusal).toMatchObject({ code });
-      expect(refusal.getStatus()).toBe(status);
+      expect(refusal.statusCode).toBe(status);
       expect(eventBus.emit).not.toHaveBeenCalled();
     });
   });
@@ -197,7 +197,7 @@ describe('PlanService', () => {
         const refusal = await service[method]('reseller-1', 'plan-1').catch((e) => e);
 
         expect(refusal).toMatchObject({ code });
-        expect(refusal.getStatus()).toBe(status);
+        expect(refusal.statusCode).toBe(status);
         expect(eventBus.emit).not.toHaveBeenCalled();
       },
     );

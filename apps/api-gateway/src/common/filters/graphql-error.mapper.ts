@@ -31,6 +31,12 @@ function readMessage(exception: HttpException): string {
 }
 
 export function toStructuredError(exception: unknown): StructuredError {
+  // Not a NestJS class, so it is recognised before the HttpException test below.
+  if (exception instanceof BusinessException) {
+    const { message, code, statusCode, details } = exception;
+    return { message, code, statusCode, details };
+  }
+
   if (!(exception instanceof HttpException)) {
     return {
       message: INTERNAL_MESSAGE,
@@ -42,23 +48,33 @@ export function toStructuredError(exception: unknown): StructuredError {
 
   const statusCode = exception.getStatus();
   const code =
-    exception instanceof BusinessException
-      ? exception.code
-      : (STATUS_FALLBACK_CODE[statusCode] ??
-        (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR
-          ? ErrorCode.INTERNAL_ERROR
-          : ErrorCode.BAD_REQUEST));
+    STATUS_FALLBACK_CODE[statusCode] ??
+    (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR
+      ? ErrorCode.INTERNAL_ERROR
+      : ErrorCode.BAD_REQUEST);
 
-  const details = exception instanceof BusinessException ? exception.details : {};
-  return { message: readMessage(exception), code, statusCode, details };
+  return { message: readMessage(exception), code, statusCode, details: {} };
 }
 
 /** True when the failure is a server fault whose details must be logged, not shown. */
 export function isServerFault(exception: unknown): boolean {
+  if (exception instanceof BusinessException) {
+    return exception.statusCode >= HttpStatus.INTERNAL_SERVER_ERROR;
+  }
   return (
     !(exception instanceof HttpException) ||
     exception.getStatus() >= HttpStatus.INTERNAL_SERVER_ERROR
   );
+}
+
+/**
+ * For a route NestJS answers itself: its filter knows only its own HttpException, so a coded
+ * refusal is given that shape, with the body `{ statusCode, error, message }`.
+ */
+export function toHttpException(exception: unknown): unknown {
+  if (!(exception instanceof BusinessException)) return exception;
+  const { statusCode, code, message } = exception;
+  return new HttpException({ statusCode, error: code, message }, statusCode, { cause: exception });
 }
 
 export function toGraphQLError(exception: unknown): GraphQLError {

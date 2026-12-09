@@ -1,7 +1,7 @@
 import type { ValidationError } from '@nestjs/common';
+import { BusinessException } from '@roviq/common-types';
 import { describe, expect, it } from 'vitest';
-import { BusinessException } from '../lib/business-exception.ts';
-import { validationExceptionFactory } from '../lib/validation-exception-factory.ts';
+import { validationExceptionFactory } from '../validation-exception-factory.ts';
 
 describe('validationExceptionFactory', () => {
   it('should build a VALIDATION_FAILED exception from the validator messages', () => {
@@ -14,7 +14,7 @@ describe('validationExceptionFactory', () => {
 
     expect(exception).toBeInstanceOf(BusinessException);
     expect(exception.code).toBe('VALIDATION_FAILED');
-    expect(exception.getStatus()).toBe(400);
+    expect(exception.statusCode).toBe(400);
     expect(exception.message).toBe('username should not be empty; password is too short');
   });
 
