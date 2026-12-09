@@ -268,9 +268,9 @@
     }
   },
   "instituteSettings.config.attendanceType": {
-    "reviewedReason": "attendance.service.ts gained the working-day rule for opening a session; daily or per-period recording did not change",
+    "reviewedReason": "the change adds a read of students on approved leave; how an institute records attendance is unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/attendance/attendance.service.ts": "432c697664826f52",
+      "apps/api-gateway/src/institute/attendance/attendance.service.ts": "98abe453620cb971",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },

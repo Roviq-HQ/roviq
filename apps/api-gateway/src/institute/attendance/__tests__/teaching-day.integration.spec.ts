@@ -24,6 +24,7 @@ import {
   guardianProfiles,
   holidays,
   instituteConfigs,
+  leaves,
   memberships,
   mkAdminCtx,
   phoneNumbers,
@@ -128,6 +129,11 @@ const REGISTER = /* GraphQL */ `
       date
       status
     }
+  }
+`;
+const ON_LEAVE = /* GraphQL */ `
+  query AttendanceStudentsOnLeave($sectionId: ID!, $date: String!) {
+    attendanceStudentsOnLeave(sectionId: $sectionId, date: $date)
   }
 `;
 const GUARDIANS = /* GraphQL */ `
@@ -461,6 +467,38 @@ describe('#646 the reads of a teacher day', () => {
         ...BY,
       });
 
+      const leave = { tenantId: t, type: 'MEDICAL' as const, reason: 'Fever', ...BY };
+      await tx.insert(leaves).values([
+        {
+          ...leave,
+          userId: studentA1.membershipId,
+          startDate: day(2),
+          endDate: day(3),
+          status: 'APPROVED',
+        },
+        {
+          ...leave,
+          userId: studentA1.membershipId,
+          startDate: day(5),
+          endDate: day(5),
+          status: 'PENDING',
+        },
+        {
+          ...leave,
+          userId: studentA1.membershipId,
+          startDate: day(6),
+          endDate: day(6),
+          status: 'REJECTED',
+        },
+        {
+          ...leave,
+          userId: studentA2.membershipId,
+          startDate: day(2),
+          endDate: day(2),
+          status: 'APPROVED',
+        },
+      ]);
+
       await person(tx, t, guardianUser.userId, 'Guardian');
       const [guardian] = await tx
         .insert(guardianProfiles)
@@ -767,6 +805,79 @@ describe('#646 the reads of a teacher day', () => {
       });
 
       expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+    });
+  });
+
+  describe('attendanceStudentsOnLeave', () => {
+    const onLeave = (sectionId: string, date: string, token: string) =>
+      request<{ attendanceStudentsOnLeave: string[] }>({
+        query: ON_LEAVE,
+        variables: { sectionId, date },
+        token,
+      });
+
+    it("should return the section's students with an approved leave covering the date", async () => {
+      const first = await onLeave(ids.sectionA1, day(2), teacher.token);
+      const last = await onLeave(ids.sectionA1, day(3), teacher.token);
+
+      expect(first.errors).toBeUndefined();
+      expect(first.data).toEqual({ attendanceStudentsOnLeave: [studentA1.membershipId] });
+      expect(last.data).toEqual({ attendanceStudentsOnLeave: [studentA1.membershipId] });
+    });
+
+    it('should leave out a date outside the leave and a leave that is not approved', async () => {
+      const after = await onLeave(ids.sectionA1, day(4), teacher.token);
+      const pending = await onLeave(ids.sectionA1, day(5), teacher.token);
+      const rejected = await onLeave(ids.sectionA1, day(6), teacher.token);
+
+      expect(after.data).toEqual({ attendanceStudentsOnLeave: [] });
+      expect(pending.data).toEqual({ attendanceStudentsOnLeave: [] });
+      expect(rejected.data).toEqual({ attendanceStudentsOnLeave: [] });
+    });
+
+    it("should answer a section outside the teacher's rows like a section of no row", async () => {
+      const outside = await gqlRequest(app.httpServer, {
+        query: ON_LEAVE,
+        variables: { sectionId: ids.sectionA3, date: day(2) },
+        token: teacher.token,
+      });
+      const missingId = idOfNoRow();
+      const missing = await gqlRequest(app.httpServer, {
+        query: ON_LEAVE,
+        variables: { sectionId: missingId, date: day(2) },
+        token: teacher.token,
+      });
+
+      expect(outside.data).toBeNull();
+      expect(missing.data).toBeNull();
+      expect(outside.errors?.map((e) => [e.extensions?.code, e.message])).toEqual([
+        [ErrorCode.SECTION_NOT_FOUND, `Section ${ids.sectionA3} not found`],
+      ]);
+      expect(missing.errors?.map((e) => [e.extensions?.code, e.message])).toEqual([
+        [ErrorCode.SECTION_NOT_FOUND, `Section ${missingId} not found`],
+      ]);
+    });
+
+    it('should answer a section of another institute like a section of no row', async () => {
+      const res = await onLeave(ids.foreignSection, day(2), admin.token);
+
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.SECTION_NOT_FOUND);
+    });
+
+    it('should refuse a guardian, a student and a role without attendance', async () => {
+      const guardian = await onLeave(ids.sectionA1, day(2), guardianUser.token);
+      const student = await onLeave(ids.sectionA1, day(2), studentA1.token);
+      const office = await onLeave(ids.sectionA1, day(2), accountant.token);
+
+      expect(guardian.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+      expect(student.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+      expect(office.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+    });
+
+    it('should refuse a date that is not a calendar date', async () => {
+      const res = await onLeave(ids.sectionA1, '2026-02-30', teacher.token);
+
+      expect(res.errors?.[0]?.extensions?.code).toBe(ErrorCode.VALIDATION_FAILED);
     });
   });
 

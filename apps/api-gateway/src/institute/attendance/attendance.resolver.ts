@@ -181,6 +181,19 @@ export class AttendanceResolver {
     return this.service.register({ sectionId, startDate, endDate, period: period ?? null }, access);
   }
 
+  @Query(() => [ID], {
+    description:
+      "Membership ids of the section's students with an approved leave covering date (YYYY-MM-DD): the students a new session of that day starts as LEAVE. Only for a caller who may open attendance in the section; any other section is SECTION_NOT_FOUND.",
+  })
+  @CheckAbility({ action: 'create', subject: 'Attendance', rows: 'scoped' })
+  async attendanceStudentsOnLeave(
+    @Args('sectionId', { type: () => ID }) sectionId: string,
+    @Args('date', { type: () => String }) date: string,
+    @CurrentReadAccess() access: InstituteReadAccess,
+  ): Promise<string[]> {
+    return this.service.studentsOnLeave(sectionId, date, access);
+  }
+
   @Mutation(() => AttendanceSessionModel, {
     description:
       'Open a session and seed its roster. A date before today also needs `create` on AttendanceOverride for the section (ATTENDANCE_OVERRIDE_FORBIDDEN otherwise): a class teacher has it for their own sections. A holiday answers ATTENDANCE_ON_HOLIDAY and a weekday the institute does not work ATTENDANCE_NOT_WORKING_DAY.',

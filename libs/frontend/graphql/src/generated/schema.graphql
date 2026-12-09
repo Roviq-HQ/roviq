@@ -7040,6 +7040,11 @@ type Query {
   attendanceStudentHistory(endDate: String!, startDate: String!, studentId: ID!): [StudentHistoryItem!]!
 
   """
+  Membership ids of the section's students with an approved leave covering date (YYYY-MM-DD): the students a new session of that day starts as LEAVE. Only for a caller who may open attendance in the section; any other section is SECTION_NOT_FOUND.
+  """
+  attendanceStudentsOnLeave(date: String!, sectionId: ID!): [ID!]!
+
+  """
   Weekdays attendance can be opened on: the working days of the active academic year's ACTIVE timetable, or Monday to Saturday when it has none. Opening a session on another weekday answers ATTENDANCE_NOT_WORKING_DAY.
   """
   attendanceWorkingDays: [Weekday!]!

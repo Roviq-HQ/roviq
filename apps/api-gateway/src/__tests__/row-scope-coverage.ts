@@ -71,6 +71,10 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     how: 'predicate',
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/teaching-day.integration.spec.ts',
   },
+  attendanceStudentsOnLeave: {
+    how: 'predicate',
+    spec: 'apps/api-gateway/src/institute/attendance/__tests__/teaching-day.integration.spec.ts',
+  },
   attendanceSectionDailyBreakdown: {
     how: 'predicate',
     spec: 'apps/api-gateway/src/institute/attendance/__tests__/attendance-authorization.integration.spec.ts',

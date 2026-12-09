@@ -20,6 +20,8 @@ import type {
   SessionQuery,
   StudentHistoryQuery,
   StudentHistoryRow,
+  StudentsOnLeaveQuery,
+  StudentsOnLeaveResult,
   UpsertEntryData,
 } from './types.ts';
 
@@ -107,4 +109,12 @@ export abstract class AttendanceRepository {
    * `section_not_found`, like a section of no row.
    */
   abstract findRegister(query: RegisterQuery, access: InstituteReadAccess): Promise<RegisterResult>;
+  /**
+   * Membership ids of a section's students with an approved leave covering the date. A section
+   * the caller may not open attendance in is `section_not_found`, like a section of no row.
+   */
+  abstract findStudentsOnLeave(
+    query: StudentsOnLeaveQuery,
+    access: InstituteReadAccess,
+  ): Promise<StudentsOnLeaveResult>;
 }

@@ -163,6 +163,7 @@ function buildRepoMock(): MockedRepo {
     findDaySettings: vi.fn(),
     listDailyTasks: vi.fn(),
     findRegister: vi.fn(),
+    findStudentsOnLeave: vi.fn(),
     // Every weekday by default, so a test that opens today passes on any day of the week.
     findWorkingDays: vi.fn().mockResolvedValue([...WEEKDAY_VALUES]),
   };
