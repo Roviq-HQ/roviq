@@ -5175,6 +5175,21 @@ type MarksEntryTask {
   subjectName: String!
 }
 
+"""
+A section of the active academic year whose exam marks the caller may read.
+"""
+type MarksSection {
+  academicYearId: ID!
+
+  """The section: what examResults and examsList take."""
+  sectionId: ID!
+
+  """The section's short label, such as 8-B."""
+  sectionLabel: String
+  sectionName: I18nText!
+  standardName: I18nText!
+}
+
 """The marks-entry grid for one datesheet row."""
 type MarksSheetModel {
   rows: [MarksSheetRowModel!]!
@@ -7384,6 +7399,11 @@ type Query {
   Every paper of the exams in MARKS_ENTRY that the caller may enter marks for, with the number of students and of marks entered. A subject teacher gets the papers of the subjects of their active timetable, in those sections.
   """
   myMarksEntryTasks: [MarksEntryTask!]!
+
+  """
+  Every section of the active academic year whose exam marks the caller may read. A subject or class teacher gets the sections of their active timetable and the sections they are class teacher of.
+  """
+  myMarksSections: [MarksSection!]!
 
   """
   The institutes and roles you can switch to with `switchInstitute`: your active memberships in active institutes, the current one included, in the order sign-in lists them. Not available in an impersonation session.

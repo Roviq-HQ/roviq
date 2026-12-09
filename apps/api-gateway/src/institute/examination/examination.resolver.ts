@@ -26,6 +26,7 @@ import {
   GradeBandModel,
   GradingSchemeModel,
   MarksEntryTask,
+  MarksSection,
   MarksSheetModel,
   PaginatedExamsModel,
   StudentExamResultModel,
@@ -284,6 +285,15 @@ export class ExaminationResolver {
   @CheckAbility({ action: 'enter_marks', subject: 'Exam', rows: 'scoped' })
   myMarksEntryTasks(@CurrentAbility() ability: AppAbility): Promise<MarksEntryTask[]> {
     return this.marks.marksEntryTasks(ability);
+  }
+
+  @Query(() => [MarksSection], {
+    description:
+      'Every section of the active academic year whose exam marks the caller may read. A subject or class teacher gets the sections of their active timetable and the sections they are class teacher of.',
+  })
+  @CheckAbility({ action: 'read_marks', subject: 'Exam', rows: 'scoped' })
+  myMarksSections(@CurrentAbility() ability: AppAbility): Promise<MarksSection[]> {
+    return this.marks.marksSections(ability);
   }
 
   @Mutation(() => Int, {
