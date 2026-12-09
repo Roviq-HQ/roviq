@@ -84,7 +84,7 @@ So that nobody is promised it:
 | Adds    |                          | Subscription billing: plans, subscriptions, invoices, online payment through Razorpay or Cashfree, UPI ([billing](../ee/docs/billing.md)) |
 | Switch  | Default                  | `ROVIQ_EE=true`                                                                                                                           |
 
-Enterprise billing is how a reseller charges its institutes for Roviq.
+Enterprise billing is how a reseller charges its institutes for Roviq. A plan also decides which paid features an institute has; report cards are the first ([feature gate](features/feature-gate.md)).
 
 ## Running it
 
