@@ -48,7 +48,7 @@ Forbidden transitions throw `BusinessException(ErrorCode.INVALID_STATE_TRANSITIO
 - `examination-config.service.ts` — grade schemes + bands (scholastic bands validated on create/replace), exam terms, NEP subject topics, co-scholastic areas. `deleteGradingScheme` blocks while referenced (`GRADING_SCHEME_IN_USE`).
 - `examination.service.ts` — exam master CRUD, **named lifecycle transitions** via `EXAM_STATE_MACHINE`, and the datesheet (schedule add/update/remove). Soft-delete/restore.
 - `examination-marks.service.ts` — `getMarksSheet` (section roster merged with existing marks), `enterMarks` (only while `MARKS_ENTRY` else `EXAM_NOT_IN_MARKS_ENTRY`; every mark range-checked `0..maxMarks` else `EXAM_MARKS_OUT_OF_RANGE`), `computeSectionResults` (per-subject component aggregation → grade from the exam's scheme → GPA → overall result → dense rank), and topic / co-scholastic upserts. A topic assessment is stored only while the exam is `MARKS_ENTRY` and for a topic of the paper's own subject (`NOT_FOUND` otherwise).
-- `report-card-generation.service.ts` — for a term-targeted card, aggregates every non-DRAFT/non-ARCHIVED exam in the term (weighted by `weightInTerm`), grades the aggregate, pulls attendance % over the exam span (when `includeAttendance`), folds in NEP topic-wise competency (when `includeTopicWise`) and co-scholastic grades (when `includeCoScholastic`), and persists one immutable `payload` snapshot per student with a dense rank. Re-runnable (upsert); flips a `DRAFT` card to `GENERATED`. `publish` flips `GENERATED → PUBLISHED` and stamps every instance.
+- `report-card-generation.service.ts` — for a term-targeted card, aggregates every non-DRAFT/non-ARCHIVED exam in the term (weighted by `weightInTerm`), grades the aggregate, pulls attendance % over the exam span (when `includeAttendance`), folds in NEP topic-wise competency (when `includeTopicWise`) and co-scholastic grades (when `includeCoScholastic`), and persists one immutable `payload` snapshot per student with a dense rank. It refuses with `REPORT_CARD_MARKS_ENTRY_OPEN`, before anything is written, while an exam it counts has not finished marks entry (`SCHEDULED` or `MARKS_ENTRY`; finished means `LOCKED` or `RESULTS_PUBLISHED`), because a paper with no marks would count as zero; the error's `examIds` extension lists those exams, comma-separated. Re-runnable (upsert); flips a `DRAFT` card to `GENERATED`. `publish` flips `GENERATED → PUBLISHED` and stamps every instance.
 - `report-card-pdf.service.ts` — renders an instance's snapshot to a **real downloadable PDF** (pdfkit, A4 portrait: header + summary, scholastic table, NEP topic-wise block, co-scholastic table, remarks, footer). Returns a `Buffer`; the resolver base64-encodes it. Follows the EE invoice-PDF / timetable-PDF pattern.
 - `report-card.service.ts` — report-card CRUD + delegates `generate`/`publish`; `listOwn` answers a student's own published cards, or those of the children a guardian is linked to.
 
@@ -89,7 +89,7 @@ Subjects `Exam`, `GradingScheme`, `ReportCard`. `manage` on all three is granted
 - `[examId]/page.tsx` — exam detail: datesheet builder, lifecycle controls, marks-entry grid dialog; the link to the results page shows to a role with `read_marks`.
 - `[examId]/results/page.tsx` — computed results of one section; the section picker offers only the sections the viewer may read marks of, and a refused section shows the copy in `examinations.results.errors`.
 - `grading-schemes/page.tsx` — scheme + band editor (defaults to CBSE 9-point).
-- `report-cards/page.tsx` — report-card create, generate-for-section, publish, instances table, per-student PDF download.
+- `report-cards/page.tsx` — report-card create, generate-for-section, publish, instances table, per-student PDF download. A refused generate shows an alert in the card's panel, beside the Generate button, until the next press; for `REPORT_CARD_MARKS_ENTRY_OPEN` it names the open exams of the term, each linked to its exam page.
 - `use-examinations.ts` — the feature's GraphQL hooks.
 
 i18n namespace `examinations` (`apps/web/messages/{en,hi}/examinations.json`). Nav slugs `examinations` / `reportCards` / `gradingSchemes` live in the **Academic** sidebar group. Testid group `instituteExaminations` in `@roviq/ui/testing/testid-registry`.
@@ -100,7 +100,7 @@ NATS event emission (`EVENT_PATTERNS.EXAM.*` / `REPORT_CARD.*`) is **not yet wir
 
 ## Tests
 
-- Unit: `examination-grading.service.spec.ts` (the pure math) and `report-card-generation.service.spec.ts` (the term figure of a generated card).
+- Unit: `examination-grading.service.spec.ts` (the pure math) and `report-card-generation.service.spec.ts` (the term figure of a generated card, and the refusal while an exam of the term has not finished marks entry).
 - E2E API: `e2e/api-gateway-e2e/src/examination.api-e2e.spec.ts` — full pipeline (scheme + band validation → exam lifecycle → marks range/lifecycle guards → results + rank → term-aggregated report card → published PDF) plus auth/scope rejection and cross-tenant isolation.
 - E2E UI: `e2e/web-institute-e2e/src/examinations.e2e.spec.ts` — the Playwright walkthrough across the examination pages.
 
@@ -113,6 +113,6 @@ NATS event emission (`EVENT_PATTERNS.EXAM.*` / `REPORT_CARD.*`) is **not yet wir
 - **A published Mid-Term exam** — "Mid Term Examination" (`type: MID_TERM`, `status: RESULTS_PUBLISHED`, the CBSE scheme, May 4–10 2026, `weightInTerm` 100) with a 3-row `THEORY` datesheet (max 100, pass 33, Hall A) and `exam_marks` for every enrolled student — marks are staggered per student so dense-rank produces distinct totals, and the last enrolled student is absent in the third subject.
 - **NEP topics** — two `subject_topics` ("Number Sense", "Problem Solving") on the first subject, with learning outcomes.
 - **Co-scholastic areas** — "Discipline" and "Work Education", both on the co-scholastic scheme.
-- **A Term-1 report-card template** — "Term 1 Report Card" in `DRAFT`, targeting Term 1, with `includeAttendance` / `includeCoScholastic` / `includeTopicWise` all on. Instances are **not** pre-generated — staff generate and publish them from the report-cards page.
+- **A Term-1 report-card template** — "Term 1 Report Card" in `DRAFT`, targeting Term 1, with `includeAttendance` / `includeCoScholastic` / `includeTopicWise` all on. Instances are **not** pre-generated — staff generate and publish them from the report-cards page. Term 1 also holds "Unit Test 1" in `MARKS_ENTRY`, so generating is refused until that exam's marks are locked.
 
 The timetable seeder targets the same populated section for a coherent demo (see `docs/features/timetable.md`).

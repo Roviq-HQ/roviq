@@ -35,7 +35,7 @@ import {
   withAdmin,
 } from '@roviq/database';
 import { createTestTeacher, type TestInstitute } from '@roviq/testing/integration';
-import { asc, inArray, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 
 const ORIGIN = 'test:examination-foreign-id';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -85,6 +85,21 @@ export interface ExamFixture {
 
 export const asAdmin = <T>(db: DrizzleDB, fn: (tx: DrizzleDB) => Promise<T>) =>
   withAdmin(db, mkAdminCtx(ORIGIN), fn);
+
+/** Locks every exam of `termId` still before or in marks entry, so its report cards can be generated. */
+export async function finishMarksEntry(db: DrizzleDB, fixture: ExamFixture): Promise<void> {
+  await asAdmin(db, (tx) =>
+    tx
+      .update(exams)
+      .set({ status: 'LOCKED' })
+      .where(
+        and(
+          eq(exams.examTermId, fixture.termId),
+          inArray(exams.status, ['SCHEDULED', 'MARKS_ENTRY']),
+        ),
+      ),
+  );
+}
 
 export async function setUpExamFixture(db: DrizzleDB, inst: TestInstitute): Promise<ExamFixture> {
   const teacher = await createTestTeacher(db, inst.tenantId);

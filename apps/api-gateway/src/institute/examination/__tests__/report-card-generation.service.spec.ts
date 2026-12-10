@@ -1,3 +1,4 @@
+import { ErrorCode, type ExamStatus } from '@roviq/common-types';
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExaminationGradingService } from '../examination-grading.service.ts';
@@ -30,7 +31,7 @@ const CARD: ReportCardRecord = {
   updatedAt: new Date(),
 };
 
-function exam(id: string, name: string): ExamRecord {
+function exam(id: string, name: string, status: ExamStatus = 'LOCKED'): ExamRecord {
   return {
     id,
     tenantId: 'tenant-1',
@@ -39,7 +40,7 @@ function exam(id: string, name: string): ExamRecord {
     name: { en: name },
     type: 'UNIT_TEST',
     gradingSchemeId: 'scheme-1',
-    status: 'LOCKED',
+    status,
     startDate: null,
     endDate: null,
     weightInTerm: 50,
@@ -202,5 +203,87 @@ describe('ReportCardGenerationService term figure', () => {
       ),
     ]);
     expect([row.percentage, row.resultStatus]).toEqual([0, 'ABSENT']);
+  });
+});
+
+describe('ReportCardGenerationService marks entry of the term', () => {
+  let repo: ExaminationRepository;
+  let marks: ExaminationMarksService;
+  let service: ReportCardGenerationService;
+
+  function withExams(exams: ExamRecord[]) {
+    repo = createMock<ExaminationRepository>({
+      findReportCardById: vi.fn(async () => CARD),
+      findBands: vi.fn(async () => []),
+      findExamTermById: vi.fn(async () => null),
+      listExamsInTerm: vi.fn(async () => exams),
+      listSectionRoster: vi.fn(async () => [
+        {
+          studentProfileId: 'profile-1',
+          membershipId: 'membership-1',
+          rollNumber: '1',
+          firstName: { en: 'Asha' },
+          lastName: null,
+        },
+      ]),
+      upsertReportCardInstances: vi.fn(async () => []),
+      setReportCardStatus: vi.fn(async () => CARD),
+    });
+    marks = createMock<ExaminationMarksService>({
+      computeSectionResultsForReportCard: vi.fn(async () => [result([subject('maths', 80)])]),
+    });
+    service = new ReportCardGenerationService(repo, marks, new ExaminationGradingService());
+  }
+
+  it.each(['MARKS_ENTRY', 'SCHEDULED'] as const)(
+    'should refuse while an exam of the term is %s and write nothing',
+    async (status) => {
+      withExams([exam('exam-1', 'Unit Test 1'), exam('exam-2', 'Unit Test 2', status)]);
+
+      await expect(service.generate('card-1', 'section-1')).rejects.toMatchObject({
+        code: ErrorCode.REPORT_CARD_MARKS_ENTRY_OPEN,
+        details: { examIds: 'exam-2' },
+      });
+      expect(repo.upsertReportCardInstances).not.toHaveBeenCalled();
+      expect(repo.setReportCardStatus).not.toHaveBeenCalled();
+      expect(repo.listSectionRoster).not.toHaveBeenCalled();
+      expect(marks.computeSectionResultsForReportCard).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should name every exam whose marks entry is open', async () => {
+    withExams([
+      exam('exam-1', 'Unit Test 1', 'MARKS_ENTRY'),
+      exam('exam-2', 'Unit Test 2', 'RESULTS_PUBLISHED'),
+      exam('exam-3', 'Unit Test 3', 'SCHEDULED'),
+    ]);
+
+    await expect(service.generate('card-1', 'section-1')).rejects.toMatchObject({
+      code: ErrorCode.REPORT_CARD_MARKS_ENTRY_OPEN,
+      details: { examIds: 'exam-1,exam-3' },
+    });
+  });
+
+  it('should generate once every counted exam has finished marks entry', async () => {
+    withExams([exam('exam-1', 'Unit Test 1'), exam('exam-2', 'Unit Test 2', 'RESULTS_PUBLISHED')]);
+
+    await service.generate('card-1', 'section-1');
+
+    expect(repo.upsertReportCardInstances).toHaveBeenCalledTimes(1);
+    expect(repo.setReportCardStatus).toHaveBeenCalledWith('card-1', 'GENERATED');
+  });
+
+  it('should not be held up by a draft or archived exam of the term', async () => {
+    withExams([
+      exam('exam-1', 'Unit Test 1'),
+      exam('exam-2', 'Unit Test 2', 'DRAFT'),
+      exam('exam-3', 'Unit Test 3', 'ARCHIVED'),
+    ]);
+
+    await service.generate('card-1', 'section-1');
+
+    expect(marks.computeSectionResultsForReportCard).toHaveBeenCalledTimes(1);
+    expect(marks.computeSectionResultsForReportCard).toHaveBeenCalledWith('exam-1', 'section-1');
+    expect(repo.upsertReportCardInstances).toHaveBeenCalledTimes(1);
   });
 });

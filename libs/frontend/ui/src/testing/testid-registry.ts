@@ -2254,6 +2254,8 @@ export const testIds = {
     reportCardTermSelect: 'report-card-term-select',
     reportCardSubmitBtn: 'report-card-submit-btn',
     reportCardGenerateBtn: (id: string) => `report-card-generate-${id}-btn`,
+    reportCardGenerateError: (id: string) => `report-card-generate-${id}-error`,
+    reportCardOpenExamLink: (id: string) => `report-card-open-exam-${id}-link`,
     reportCardPublishBtn: (id: string) => `report-card-publish-${id}-btn`,
     reportCardDownloadBtn: (id: string) => `report-card-download-${id}-btn`,
     reportCardInstanceRow: (id: string) => `report-card-instance-${id}-row`,
