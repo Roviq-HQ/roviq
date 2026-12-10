@@ -89,7 +89,7 @@ describe('ExaminationGradingService', () => {
     expect(result.isPassing).toBe(false);
   });
 
-  it('computes a weighted term percentage, excluding absent exams from the weight base', () => {
+  it('computes a weighted term percentage, counting an absent exam as zero with its weight', () => {
     const agg = svc.weightedTermPercentage([
       { percentage: 80, weight: 10, isAbsent: false, isExempted: false }, // unit test
       { percentage: 90, weight: 90, isAbsent: false, isExempted: false }, // term exam
@@ -102,7 +102,47 @@ describe('ExaminationGradingService', () => {
       { percentage: 0, weight: 10, isAbsent: true, isExempted: false },
       { percentage: 90, weight: 90, isAbsent: false, isExempted: false },
     ]);
-    expect(withAbsent.percentage).toBe(90); // absent unit test excluded
+    // (0*10 + 90*90) / 100 = 81
+    expect(withAbsent.percentage).toBe(81);
+  });
+
+  describe('weightedTermPercentage with a missed exam', () => {
+    const sat = { percentage: 80, weight: 1, isAbsent: false, isExempted: false };
+    const missed = { percentage: 0, weight: 1, isAbsent: true, isExempted: false };
+
+    it('should count the third of three equal exams, missed, as zero', () => {
+      expect(svc.weightedTermPercentage([sat, sat, missed])).toEqual({
+        percentage: 53.33,
+        isAbsent: false,
+        isExempted: false,
+      });
+    });
+
+    it('should still leave an exempted exam out beside a missed one', () => {
+      expect(
+        svc.weightedTermPercentage([sat, missed, { ...sat, percentage: 0, isExempted: true }]),
+      ).toEqual({ percentage: 40, isAbsent: false, isExempted: false });
+    });
+
+    it('should give 0 and absent when every exam of the term was missed', () => {
+      expect(svc.weightedTermPercentage([missed, missed, { ...missed, weight: 3 }])).toEqual({
+        percentage: 0,
+        isAbsent: true,
+        isExempted: false,
+      });
+    });
+
+    it('should agree with the exam result when the student sat one exam and missed none', () => {
+      const exam = svc.subjectResult(
+        [{ maxMarks: 80, obtainedMarks: 61, isAbsent: false, isExempted: false }],
+        BANDS,
+      );
+      expect(
+        svc.weightedTermPercentage([
+          { percentage: exam.percentage, weight: 100, isAbsent: false, isExempted: false },
+        ]),
+      ).toEqual({ percentage: exam.percentage, isAbsent: false, isExempted: false });
+    });
   });
 
   it('computes GPA as the mean of grade points', () => {

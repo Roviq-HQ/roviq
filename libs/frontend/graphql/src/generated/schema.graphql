@@ -7738,6 +7738,9 @@ type ReportCardCoScholasticModel {
 
 type ReportCardExamBreakdownModel {
   examName: String!
+
+  """Absent for this exam: shown as AB, counted as 0 in the term figure."""
+  isAbsent: Boolean!
   percentage: Float!
   weight: Float!
 }

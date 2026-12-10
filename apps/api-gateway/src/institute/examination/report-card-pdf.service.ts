@@ -85,7 +85,7 @@ export class ReportCardPdfService {
     this.sectionTitle(doc, 'Scholastic');
     let y = this.tableHeader(doc, doc.y + 2, left);
     for (const s of payload.subjects) {
-      const examText = s.exams.map((e) => `${e.examName}: ${fmt(e.percentage)}%`).join(', ') || '—';
+      const examText = assessmentsText(s.exams);
       const rowH = Math.max(
         18,
         doc
@@ -215,6 +215,14 @@ export class ReportCardPdfService {
     doc.fillColor('#000');
     return y + 18;
   }
+}
+
+/** The "Assessments" cell: each exam's percentage, or AB for an exam the student missed. */
+export function assessmentsText(exams: ReportCardPayload['subjects'][number]['exams']): string {
+  return (
+    exams.map((e) => `${e.examName}: ${e.isAbsent ? 'AB' : `${fmt(e.percentage)}%`}`).join(', ') ||
+    '—'
+  );
 }
 
 function fmt(n: number | null): string {

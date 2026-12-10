@@ -116,9 +116,9 @@ export class ExaminationGradingService {
 
   /**
    * Weighted aggregate of one subject across several exams in a term:
-   * Σ(pct × weight) / Σweight. Absent exams are excluded from the weight base
-   * (so a missed unit test doesn't zero the term), but if ALL are absent the
-   * result is absent. Exempted exams are left out; if ALL are exempted the result is exempted.
+   * Σ(pct × weight) / Σweight. A missed exam counts as zero with its full weight, as
+   * `subjectResult` counts a missed paper; the result is absent when every exam was missed.
+   * Exempted exams are left out; if ALL are exempted the result is exempted.
    */
   weightedTermPercentage(exams: WeightedExamPercent[]): {
     percentage: number;
@@ -129,12 +129,11 @@ export class ExaminationGradingService {
     if (exams.length > 0 && judged.length === 0) {
       return { percentage: 0, isAbsent: false, isExempted: true };
     }
-    const present = judged.filter((e) => !e.isAbsent && e.weight > 0);
-    if (present.length === 0)
-      return { percentage: 0, isAbsent: judged.length > 0, isExempted: false };
-    const totalWeight = present.reduce((sum, e) => sum + e.weight, 0);
-    const weighted = present.reduce((sum, e) => sum + e.percentage * e.weight, 0);
-    return { percentage: round2(weighted / totalWeight), isAbsent: false, isExempted: false };
+    const isAbsent = judged.length > 0 && judged.every((e) => e.isAbsent);
+    const totalWeight = judged.reduce((sum, e) => sum + e.weight, 0);
+    if (totalWeight <= 0) return { percentage: 0, isAbsent, isExempted: false };
+    const weighted = judged.reduce((sum, e) => sum + (e.isAbsent ? 0 : e.percentage * e.weight), 0);
+    return { percentage: round2(weighted / totalWeight), isAbsent, isExempted: false };
   }
 
   /** Mean grade point across graded subjects (CGPA). Null when none graded. */

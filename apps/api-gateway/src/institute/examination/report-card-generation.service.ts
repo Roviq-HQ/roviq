@@ -30,7 +30,8 @@ interface SubjectLine {
   /** Exempted in every exam of the term: no grade, and no part in the overall result. */
   isExempted: boolean;
   isPassing: boolean;
-  exams: Array<{ examName: string; percentage: number; weight: number }>;
+  /** An absent exam is listed with `isAbsent` and counts as 0 in `percentage`. */
+  exams: Array<{ examName: string; percentage: number; weight: number; isAbsent: boolean }>;
   topics: Array<{ name: string; competency: string; descriptor: string | null }>;
 }
 
@@ -133,14 +134,12 @@ export class ReportCardGenerationService {
     const computed: UpsertReportCardInstanceData[] = await Promise.all(
       roster.map(async (student) => {
         const subjects: SubjectLine[] = subjectIds.map((subjectId) => {
-          const examPercents = exams.map((e) => {
-            const cell = perExam.get(e.id)?.byStudent.get(student.membershipId)?.get(subjectId);
-            return {
-              percentage: cell?.percentage ?? 0,
-              weight: perExam.get(e.id)?.weight ?? 0,
-              isAbsent: cell?.isAbsent ?? true,
-              isExempted: cell?.isExempted ?? false,
-            };
+          // An exam with no paper of this subject has no cell and no part in the term figure.
+          const examPercents = exams.flatMap((e) => {
+            const exam = perExam.get(e.id);
+            const cell = exam?.byStudent.get(student.membershipId)?.get(subjectId);
+            if (!exam || !cell) return [];
+            return [{ examName: exam.name, weight: exam.weight, ...cell }];
           });
           const agg = this.grading.weightedTermPercentage(examPercents);
           const band =
@@ -157,12 +156,13 @@ export class ReportCardGenerationService {
             isExempted: agg.isExempted,
             isPassing: band?.isPassing ?? false,
             exams: examPercents
-              .map((p, i) => ({
-                examName: perExam.get(exams[i].id)?.name ?? '',
+              .filter((p) => p.weight > 0)
+              .map((p) => ({
+                examName: p.examName,
                 percentage: p.percentage,
                 weight: p.weight,
-              }))
-              .filter((e) => e.weight > 0),
+                isAbsent: p.isAbsent,
+              })),
             topics: topicsByStudent.get(student.membershipId)?.get(subjectId) ?? [],
           };
         });

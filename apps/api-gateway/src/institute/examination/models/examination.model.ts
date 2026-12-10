@@ -254,6 +254,10 @@ export class ReportCardExamBreakdownModel {
   @Field(() => String) examName!: string;
   @Field(() => Float) percentage!: number;
   @Field(() => Float) weight!: number;
+  @Field(() => Boolean, {
+    description: 'Absent for this exam: shown as AB, counted as 0 in the term figure.',
+  })
+  isAbsent!: boolean;
 }
 
 @ObjectType()
