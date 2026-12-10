@@ -48,15 +48,20 @@ export interface DayScheduleSlot {
   overrideType: TimetableOverrideType | null;
 }
 
-/** A slot of the caller's own day, with the names a teacher's screen shows. */
+/**
+ * A slot of the caller's own day, with the names a teacher's screen shows. A `BREAK` slot is one of
+ * the timetable's breaks: it has no section, subject or room.
+ */
 export interface TeachingSlot {
   periodId: string;
   periodLabel: string;
   periodNumber: number;
+  /** Place among the timetable's `PERIOD` rows by sequence; null for a break or an extra. */
+  teachingPeriodNumber: number | null;
   kind: TimetablePeriodRecord['kind'];
   startTime: string;
   endTime: string;
-  sectionId: string;
+  sectionId: string | null;
   sectionLabel: string | null;
   sectionName: I18nContent | null;
   standardName: I18nContent | null;
@@ -187,26 +192,15 @@ export class TimetableViewService {
 
   /** A teacher's slots on a date: the active timetable's cells with that date's overrides applied. */
   async staffDaySchedule(date: string, teacherId: string): Promise<DayScheduleSlot[]> {
-    const dayOfWeek = weekdayOf(date);
-    const timetable =
-      (await this.repo.listTimetables({ status: 'ACTIVE', page: 1, perPage: 1 })).docs[0] ?? null;
-    if (!timetable || !this.isActiveDay(timetable, date, dayOfWeek)) return [];
-    const [periods, entries, overrides] = await Promise.all([
-      this.repo.findPeriods(timetable.id),
-      this.repo.findEntriesByTimetable(timetable.id),
-      this.repo.findOverridesByDate(timetable.id, date),
-    ]);
-    return this.teacherSlots(
-      teacherId,
-      periods,
-      entries.filter((e) => e.dayOfWeek === dayOfWeek),
-      overrides,
-    );
+    return (await this.teacherDay(date, teacherId)).slots;
   }
 
-  /** The same slots as `staffDaySchedule`, with section, standard and subject names. */
+  /**
+   * The slots of `staffDaySchedule` with section, standard and subject names, and the timetable's
+   * breaks between them. A day without a slot of the teacher has no break either.
+   */
   async teachingDay(date: string, teacherId: string): Promise<TeachingSlot[]> {
-    const slots = await this.staffDaySchedule(date, teacherId);
+    const { slots, periods } = await this.teacherDay(date, teacherId);
     if (slots.length === 0) return [];
     const names = await this.repo.findSlotNames({
       sectionIds: slots.map((slot) => slot.sectionId),
@@ -214,12 +208,38 @@ export class TimetableViewService {
     });
     const sections = new Map(names.sections.map((row) => [row.id, row]));
     const subjects = new Map(names.subjects.map((row) => [row.id, row.name]));
-    return slots.map((slot) => {
+    const teachingNumbers = new Map(
+      periods
+        .filter((period) => period.kind === 'PERIOD')
+        .sort((a, b) => a.sequence - b.sequence)
+        .map((period, index) => [period.id, index + 1]),
+    );
+    const breaks: TeachingSlot[] = periods
+      .filter((period) => period.kind === 'BREAK')
+      .map((period) => ({
+        periodId: period.id,
+        periodLabel: period.label,
+        periodNumber: period.sequence,
+        teachingPeriodNumber: null,
+        kind: period.kind,
+        startTime: period.startTime,
+        endTime: period.endTime,
+        sectionId: null,
+        sectionLabel: null,
+        sectionName: null,
+        standardName: null,
+        subjectId: null,
+        subjectName: null,
+        room: null,
+        isOverride: false,
+      }));
+    const taught = slots.map((slot): TeachingSlot => {
       const section = sections.get(slot.sectionId);
       return {
         periodId: slot.periodId,
         periodLabel: slot.label,
         periodNumber: slot.sequence,
+        teachingPeriodNumber: teachingNumbers.get(slot.periodId) ?? null,
         kind: slot.kind,
         startTime: slot.startTime,
         endTime: slot.endTime,
@@ -233,6 +253,35 @@ export class TimetableViewService {
         isOverride: slot.isOverride,
       };
     });
+    // Stable: slots of one period keep the order `teacherSlots` gave them.
+    return [...taught, ...breaks].sort(
+      (a, b) => a.startTime.localeCompare(b.startTime) || a.periodNumber - b.periodNumber,
+    );
+  }
+
+  /** The teacher's slots on a date and the periods of the timetable they come from. */
+  private async teacherDay(
+    date: string,
+    teacherId: string,
+  ): Promise<{ slots: DayScheduleSlot[]; periods: TimetablePeriodRecord[] }> {
+    const dayOfWeek = weekdayOf(date);
+    const timetable =
+      (await this.repo.listTimetables({ status: 'ACTIVE', page: 1, perPage: 1 })).docs[0] ?? null;
+    if (!timetable || !this.isActiveDay(timetable, date, dayOfWeek)) {
+      return { slots: [], periods: [] };
+    }
+    const [periods, entries, overrides] = await Promise.all([
+      this.repo.findPeriods(timetable.id),
+      this.repo.findEntriesByTimetable(timetable.id),
+      this.repo.findOverridesByDate(timetable.id, date),
+    ]);
+    const slots = this.teacherSlots(
+      teacherId,
+      periods,
+      entries.filter((e) => e.dayOfWeek === dayOfWeek),
+      overrides,
+    );
+    return { slots, periods };
   }
 
   async createOverride(input: CreateOverrideServiceInput): Promise<TimetableDayOverrideRecord> {
@@ -341,7 +390,8 @@ export class TimetableViewService {
       const cell = base ?? override;
       if (!cell) continue;
       const period = periodById.get(cell.periodId);
-      if (!period || override?.overrideType === 'CANCELLATION') continue;
+      // A break is never taught, as in `buildSlots`, even if a cell was left on a period made a break.
+      if (!period || period.kind === 'BREAK' || override?.overrideType === 'CANCELLATION') continue;
       if ((override?.teacherId ?? base?.teacherId ?? null) !== teacherId) continue;
       slots.push({
         periodId: period.id,

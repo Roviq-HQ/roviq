@@ -7434,7 +7434,7 @@ type Query {
   mySubscription: SubscriptionModel
 
   """
-  The caller's own slots on a date (YYYY-MM-DD) in time order: the slots staffDaySchedule returns for the caller's membership, with section, standard and subject names.
+  The caller's own slots on a date (YYYY-MM-DD) in time order: the slots staffDaySchedule returns for the caller's membership, with section, standard and subject names, and the timetable's breaks (kind BREAK) between them. A day without a slot of the caller is empty, breaks included.
   """
   myTeachingDay(date: String!): [TeachingSlotModel!]!
 
@@ -9602,7 +9602,7 @@ type TeacherOptionModel {
 }
 
 """
-A slot of the caller's own day: the active timetable's cell with that date's override applied, with names.
+A slot of the caller's own day: the active timetable's cell with that date's override applied, with names, or one of the timetable's breaks (kind BREAK: no section, subject or room).
 """
 type TeachingSlotModel {
   """HH:mm, local time of the institute."""
@@ -9619,6 +9619,8 @@ type TeachingSlotModel {
   """The period's sequence in the timetable's day, breaks included."""
   periodNumber: Int!
   room: String
+
+  """Null for a break."""
   sectionId: ID
 
   """The section's display label; null when the section has none."""
@@ -9636,6 +9638,11 @@ type TeachingSlotModel {
 
   """The subject's name."""
   subjectName: String
+
+  """
+  The period's place among the timetable's teaching periods (kind PERIOD, by sequence), starting at 1; null for a break or an extra.
+  """
+  teachingPeriodNumber: Int
 }
 
 """Per-institute usage for the platform monitoring page"""

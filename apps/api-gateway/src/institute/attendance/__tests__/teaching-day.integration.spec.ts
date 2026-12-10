@@ -1,7 +1,7 @@
 /**
  * #646: the reads of a teacher's day (myTeachingDay, myAttendanceTasks, attendanceRegister) and
  * the guardian's phone on listStudentGuardians, for a class teacher with two sections and a
- * timetable, through GraphQL and PostgreSQL.
+ * timetable, through GraphQL and PostgreSQL. #667: the day's breaks in myTeachingDay.
  */
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
@@ -80,6 +80,7 @@ const TEACHING_DAY = /* GraphQL */ `
       periodId
       periodLabel
       periodNumber
+      teachingPeriodNumber
       kind
       startTime
       endTime
@@ -91,6 +92,15 @@ const TEACHING_DAY = /* GraphQL */ `
       subjectName
       room
       isOverride
+    }
+  }
+`;
+const STAFF_DAY = /* GraphQL */ `
+  query StaffDaySchedule($date: String!, $teacherId: ID!) {
+    staffDaySchedule(date: $date, teacherId: $teacherId) {
+      periodId
+      kind
+      sectionId
     }
   }
 `;
@@ -150,6 +160,7 @@ interface Actor extends TestTeacher {
 }
 interface TeachingSlot {
   periodId: string;
+  kind: string;
   sectionId: string | null;
 }
 interface Mark {
@@ -164,6 +175,7 @@ describe('#646 the reads of a teacher day', () => {
   let foreign: TestInstitute;
   let teacher: Actor;
   let otherTeacher: Actor;
+  let subjectTeacher: Actor;
   let admin: Actor;
   let accountant: Actor;
   let foreignAdmin: Actor;
@@ -179,6 +191,7 @@ describe('#646 the reads of a teacher day', () => {
     maths: '',
     science: '',
     period1: '',
+    recess: '',
     period2: '',
     period3: '',
     childProfile: '',
@@ -329,6 +342,7 @@ describe('#646 the reads of a teacher day', () => {
     foreign = await createTestInstitute(app.db);
     teacher = await actor('class_teacher', inst);
     otherTeacher = await actor('class_teacher', inst);
+    subjectTeacher = await actor('subject_teacher', inst);
     admin = await actor('institute_admin', inst);
     accountant = await actor('accountant', inst);
     studentA1 = await actor('student', inst);
@@ -398,6 +412,7 @@ describe('#646 the reads of a teacher day', () => {
         .returning({ id: timetablePeriods.id, sequence: timetablePeriods.sequence });
       const bySequence = new Map(periods.map((p) => [p.sequence, p.id]));
       ids.period1 = bySequence.get(1) ?? '';
+      ids.recess = bySequence.get(2) ?? '';
       ids.period2 = bySequence.get(3) ?? '';
       ids.period3 = bySequence.get(4) ?? '';
       const cell = (
@@ -417,13 +432,13 @@ describe('#646 the reads of a teacher day', () => {
         room,
         ...BY,
       });
-      await tx
-        .insert(timetableEntries)
-        .values([
-          cell(ids.sectionA1, ids.period1, ids.maths, teacher.membershipId, '101'),
-          cell(ids.sectionA3, ids.period2, ids.maths, otherTeacher.membershipId, '103'),
-          cell(ids.sectionA2, ids.period3, ids.science, teacher.membershipId, '102'),
-        ]);
+      await tx.insert(timetableEntries).values([
+        cell(ids.sectionA1, ids.period1, ids.maths, teacher.membershipId, '101'),
+        cell(ids.sectionA3, ids.period2, ids.maths, otherTeacher.membershipId, '103'),
+        cell(ids.sectionA2, ids.period3, ids.science, teacher.membershipId, '102'),
+        // Another teacher's lesson the teacher's day must not show.
+        cell(ids.sectionA3, ids.period3, ids.science, subjectTeacher.membershipId, '104'),
+      ]);
       // Today the teacher takes the other teacher's lesson in section C.
       await tx.insert(timetableDayOverrides).values({
         tenantId: t,
@@ -538,7 +553,7 @@ describe('#646 the reads of a teacher day', () => {
   });
 
   describe('myTeachingDay', () => {
-    it("should list the teacher's own slots of the day in time order, with names and the day's substitution", async () => {
+    it("should list the teacher's own slots of the day in time order, with names, the day's substitution and the break between them", async () => {
       const res = await request({
         query: TEACHING_DAY,
         variables: { date: TODAY },
@@ -553,6 +568,7 @@ describe('#646 the reads of a teacher day', () => {
             periodId: ids.period1,
             periodLabel: '1',
             periodNumber: 1,
+            teachingPeriodNumber: 1,
             kind: 'PERIOD',
             startTime: '08:00:00',
             endTime: '08:40:00',
@@ -566,9 +582,27 @@ describe('#646 the reads of a teacher day', () => {
             isOverride: false,
           },
           {
+            periodId: ids.recess,
+            periodLabel: 'Recess',
+            periodNumber: 2,
+            teachingPeriodNumber: null,
+            kind: 'BREAK',
+            startTime: '08:40:00',
+            endTime: '09:00:00',
+            sectionId: null,
+            sectionLabel: null,
+            sectionName: null,
+            standardName: null,
+            subjectId: null,
+            subjectName: null,
+            room: null,
+            isOverride: false,
+          },
+          {
             periodId: ids.period2,
             periodLabel: '2',
             periodNumber: 3,
+            teachingPeriodNumber: 2,
             kind: 'PERIOD',
             startTime: '09:00:00',
             endTime: '09:40:00',
@@ -585,6 +619,7 @@ describe('#646 the reads of a teacher day', () => {
             periodId: ids.period3,
             periodLabel: '3',
             periodNumber: 4,
+            teachingPeriodNumber: 3,
             kind: 'PERIOD',
             startTime: '09:40:00',
             endTime: '10:20:00',
@@ -610,6 +645,37 @@ describe('#646 the reads of a teacher day', () => {
 
       expect(res.errors).toBeUndefined();
       expect(res.data?.myTeachingDay).toEqual([]);
+    });
+
+    it("should give another teacher the day's break with only that teacher's own lesson", async () => {
+      const res = await request<{ myTeachingDay: TeachingSlot[] }>({
+        query: TEACHING_DAY,
+        variables: { date: TODAY },
+        token: subjectTeacher.token,
+      });
+
+      expect(res.errors).toBeUndefined();
+      expect(
+        res.data?.myTeachingDay.map((slot) => [slot.periodId, slot.kind, slot.sectionId]),
+      ).toEqual([
+        [ids.recess, 'BREAK', null],
+        [ids.period3, 'PERIOD', ids.sectionA3],
+      ]);
+    });
+
+    it("should keep staffDaySchedule to the teacher's own lessons, without the break", async () => {
+      const res = await request<{ staffDaySchedule: TeachingSlot[] }>({
+        query: STAFF_DAY,
+        variables: { date: TODAY, teacherId: teacher.membershipId },
+        token: teacher.token,
+      });
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.staffDaySchedule).toEqual([
+        { periodId: ids.period1, kind: 'PERIOD', sectionId: ids.sectionA1 },
+        { periodId: ids.period2, kind: 'PERIOD', sectionId: ids.sectionA3 },
+        { periodId: ids.period3, kind: 'PERIOD', sectionId: ids.sectionA2 },
+      ]);
     });
 
     it('should refuse a role that cannot read timetables', async () => {

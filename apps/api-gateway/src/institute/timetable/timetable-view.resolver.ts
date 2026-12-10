@@ -126,7 +126,7 @@ export class TimetableViewResolver {
 
   @Query(() => [TeachingSlotModel], {
     description:
-      "The caller's own slots on a date (YYYY-MM-DD) in time order: the slots staffDaySchedule returns for the caller's membership, with section, standard and subject names.",
+      "The caller's own slots on a date (YYYY-MM-DD) in time order: the slots staffDaySchedule returns for the caller's membership, with section, standard and subject names, and the timetable's breaks (kind BREAK) between them. A day without a slot of the caller is empty, breaks included.",
   })
   @CheckAbility({ action: 'read', subject: 'Timetable' })
   myTeachingDay(

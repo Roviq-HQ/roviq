@@ -313,12 +313,13 @@ describe('TimetableViewService.staffDaySchedule and teachingDay', () => {
     await expect(service.staffDaySchedule('2027-05-24', TEACHER)).resolves.toEqual([]);
   });
 
-  it('should name the section, standard, subject and period number of each slot', async () => {
+  it('should name the section, standard, subject and period number of each slot, then the break', async () => {
     await expect(service.teachingDay(MONDAY, TEACHER)).resolves.toEqual([
       {
         periodId: P1,
         periodLabel: '1',
         periodNumber: 1,
+        teachingPeriodNumber: 1,
         kind: 'PERIOD',
         startTime: '08:00:00',
         endTime: '08:45:00',
@@ -331,7 +332,48 @@ describe('TimetableViewService.staffDaySchedule and teachingDay', () => {
         room: '101',
         isOverride: false,
       },
+      {
+        periodId: LUNCH,
+        periodLabel: 'Lunch',
+        periodNumber: 2,
+        teachingPeriodNumber: null,
+        kind: 'BREAK',
+        startTime: '08:45:00',
+        endTime: '09:15:00',
+        sectionId: null,
+        sectionLabel: null,
+        sectionName: null,
+        standardName: null,
+        subjectId: null,
+        subjectName: null,
+        room: null,
+        isOverride: false,
+      },
     ]);
     expect(repo.findSlotNames).toHaveBeenCalledWith({ sectionIds: [SECTION], subjectIds: [SUB] });
+  });
+
+  it('should return no break on a day the teacher has no slot', async () => {
+    await expect(
+      service.teachingDay(MONDAY, '99999999-9999-9999-9999-999999999999'),
+    ).resolves.toEqual([]);
+    expect(repo.findSlotNames).not.toHaveBeenCalled();
+  });
+
+  it('should never give the teacher a cell left on a period that became a break', async () => {
+    vi.mocked(repo.findEntriesByTimetable).mockResolvedValue([
+      entry(),
+      entry({ id: 'e4', periodId: LUNCH }),
+    ]);
+
+    const day = await service.teachingDay(MONDAY, TEACHER);
+
+    expect(day.map((slot) => [slot.periodId, slot.kind, slot.sectionId])).toEqual([
+      [P1, 'PERIOD', SECTION],
+      [LUNCH, 'BREAK', null],
+    ]);
+    expect((await service.staffDaySchedule(MONDAY, TEACHER)).map((slot) => slot.periodId)).toEqual([
+      P1,
+    ]);
   });
 });

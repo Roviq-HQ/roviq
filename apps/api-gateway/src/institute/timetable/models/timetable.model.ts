@@ -295,7 +295,7 @@ export class DayScheduleSlotModel {
 
 @ObjectType({
   description:
-    "A slot of the caller's own day: the active timetable's cell with that date's override applied, with names.",
+    "A slot of the caller's own day: the active timetable's cell with that date's override applied, with names, or one of the timetable's breaks (kind BREAK: no section, subject or room).",
 })
 export class TeachingSlotModel {
   @Field(() => ID)
@@ -309,6 +309,13 @@ export class TeachingSlotModel {
   })
   periodNumber!: number;
 
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      "The period's place among the timetable's teaching periods (kind PERIOD, by sequence), starting at 1; null for a break or an extra.",
+  })
+  teachingPeriodNumber!: number | null;
+
   @Field(() => PeriodKind)
   kind!: PeriodKind;
 
@@ -318,7 +325,7 @@ export class TeachingSlotModel {
   @Field(() => String, { description: 'HH:mm, local time of the institute.' })
   endTime!: string;
 
-  @Field(() => ID, { nullable: true })
+  @Field(() => ID, { nullable: true, description: 'Null for a break.' })
   sectionId!: string | null;
 
   @Field(() => String, {
