@@ -44,13 +44,24 @@ Forbidden transitions throw `BusinessException(ErrorCode.INVALID_STATE_TRANSITIO
 
 ## Services
 
-- `examination-grading.service.ts` — **pure** grading + aggregation math (no DB): `percentage`, `gradeForPercent`, `subjectResult` (sum-of-components, absent-aware; an exempted component is left out, and a subject with every component exempted is marked `isExempted` with no grade or grade point), `weightedTermPercentage` (Σ pct·weight / Σweight, absent and exempted exams excluded from the base; exempted when every exam is), `gpa`, `denseRank` (1,1,2 ties), `overallResult` (an exempted subject is left out; PENDING when no subject is left, ABSENT when every subject was missed; otherwise a subject missed or not passed counts as not passed, as the boards rule: none → PASS, 1–2 → COMPARTMENT, more → FAIL), and `assertValidScholasticBands` (bands must tile 0–100 with no gaps/overlaps).
+- `examination-grading.service.ts` — **pure** grading + aggregation math (no DB): `percentage`, `gradeForPercent`, `subjectResult` (sum-of-components, absent-aware; an exempted component is left out, and a subject with every component exempted is marked `isExempted` with no grade or grade point), `weightedTermPercentage` (Σ pct·weight / Σweight; see "Absent, exempted and not entered" below), `gpa`, `denseRank` (1,1,2 ties), `overallResult` (an exempted subject is left out; PENDING when no subject is left, ABSENT when every subject was missed; otherwise a subject missed or not passed counts as not passed, as the boards rule: none → PASS, 1–2 → COMPARTMENT, more → FAIL), and `assertValidScholasticBands` (bands must tile 0–100 with no gaps/overlaps).
 - `examination-config.service.ts` — grade schemes + bands (scholastic bands validated on create/replace), exam terms, NEP subject topics, co-scholastic areas. `deleteGradingScheme` blocks while referenced (`GRADING_SCHEME_IN_USE`).
 - `examination.service.ts` — exam master CRUD, **named lifecycle transitions** via `EXAM_STATE_MACHINE`, and the datesheet (schedule add/update/remove). Soft-delete/restore.
 - `examination-marks.service.ts` — `getMarksSheet` (section roster merged with existing marks), `enterMarks` (only while `MARKS_ENTRY` else `EXAM_NOT_IN_MARKS_ENTRY`; every mark range-checked `0..maxMarks` else `EXAM_MARKS_OUT_OF_RANGE`), `computeSectionResults` (per-subject component aggregation → grade from the exam's scheme → GPA → overall result → dense rank), and topic / co-scholastic upserts. A topic assessment is stored only while the exam is `MARKS_ENTRY` and for a topic of the paper's own subject (`NOT_FOUND` otherwise).
 - `report-card-generation.service.ts` — for a term-targeted card, aggregates every non-DRAFT/non-ARCHIVED exam in the term (weighted by `weightInTerm`), grades the aggregate, pulls attendance % over the exam span (when `includeAttendance`), folds in NEP topic-wise competency (when `includeTopicWise`) and co-scholastic grades (when `includeCoScholastic`), and persists one immutable `payload` snapshot per student with a dense rank. Re-runnable (upsert); flips a `DRAFT` card to `GENERATED`. `publish` flips `GENERATED → PUBLISHED` and stamps every instance.
 - `report-card-pdf.service.ts` — renders an instance's snapshot to a **real downloadable PDF** (pdfkit, A4 portrait: header + summary, scholastic table, NEP topic-wise block, co-scholastic table, remarks, footer). Returns a `Buffer`; the resolver base64-encodes it. Follows the EE invoice-PDF / timetable-PDF pattern.
 - `report-card.service.ts` — report-card CRUD + delegates `generate`/`publish`; `listOwn` answers a student's own published cards, or those of the children a guardian is linked to.
+
+### Absent, exempted and not entered
+
+The exam result (`subjectResult`) and the term figure of a report card (`weightedTermPercentage`) follow one rule:
+
+- **Absent** counts as zero out of its maximum: a missed paper inside an exam's subject total, and a missed exam in the term figure with its full `weightInTerm`; the card's list of exams under a subject marks that exam `isAbsent` and the PDF shows it as AB. A subject missed in every paper is marked absent (shown as AB, no grade); a subject missed in every exam of the term likewise, with a term figure of 0.
+- **Exempted** is left out: its maximum and its weight are not counted. A subject exempted in every paper, or in every exam of the term, is marked exempted and takes no part in the overall result.
+- **No mark entered** (neither marks, absent nor exempted) counts as zero out of the paper's maximum, and the subject is not marked absent.
+- An exam of the term with no paper of a subject is not part of that subject's term figure.
+
+The overall percentage of a report card is the mean of its subjects' term figures, exempted subjects left out; its grade, rank and result status are taken from those figures.
 
 ## GraphQL surface (institute scope)
 
@@ -89,7 +100,7 @@ NATS event emission (`EVENT_PATTERNS.EXAM.*` / `REPORT_CARD.*`) is **not yet wir
 
 ## Tests
 
-- Unit: `examination-grading.service.spec.ts` (9 cases — the pure math).
+- Unit: `examination-grading.service.spec.ts` (the pure math) and `report-card-generation.service.spec.ts` (the term figure of a generated card).
 - E2E API: `e2e/api-gateway-e2e/src/examination.api-e2e.spec.ts` — full pipeline (scheme + band validation → exam lifecycle → marks range/lifecycle guards → results + rank → term-aggregated report card → published PDF) plus auth/scope rejection and cross-tenant isolation.
 - E2E UI: `e2e/web-institute-e2e/src/examinations.e2e.spec.ts` — the Playwright walkthrough across the examination pages.
 
