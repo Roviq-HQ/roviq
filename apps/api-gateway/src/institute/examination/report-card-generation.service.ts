@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   BusinessException,
   ErrorCode,
+  type ExamStatus,
   REPORT_CARD_STATE_MACHINE,
   type ResultStatus,
 } from '@roviq/common-types';
@@ -19,6 +20,9 @@ import type {
   ReportCardRecord,
   UpsertReportCardInstanceData,
 } from './repositories/types.ts';
+
+/** The exam states after `MARKS_ENTRY` in `EXAM_STATE_MACHINE`: every mark is in. */
+const MARKS_ENTRY_FINISHED: ReadonlySet<ExamStatus> = new Set(['LOCKED', 'RESULTS_PUBLISHED']);
 
 interface SubjectLine {
   subjectId: string;
@@ -81,6 +85,15 @@ export class ReportCardGenerationService {
     const exams = (await this.repo.listExamsInTerm(card.examTermId)).filter(
       (e) => e.status !== 'DRAFT' && e.status !== 'ARCHIVED',
     );
+    // A paper not entered yet would count as zero for every student.
+    const open = exams.filter((e) => !MARKS_ENTRY_FINISHED.has(e.status));
+    if (open.length > 0) {
+      throw new BusinessException(
+        ErrorCode.REPORT_CARD_MARKS_ENTRY_OPEN,
+        `Marks entry is not finished for ${open.length} exam(s) of the term`,
+        { examIds: open.map((e) => e.id).join(',') },
+      );
+    }
     const roster = await this.repo.listSectionRoster(sectionId, card.academicYearId);
     if (roster.length === 0) {
       throw new BusinessException(

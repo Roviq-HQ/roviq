@@ -283,7 +283,10 @@
     "myLoadFailedDescription": "Check your connection and try again.",
     "retry": "Try again",
     "term": "Term",
-    "empty": "No published report cards yet."
+    "empty": "No published report cards yet.",
+    "generateFailedTitle": "Report cards not generated",
+    "marksEntryOpenTitle": "Report cards not generated: marks entry is not finished for {count, plural, one {# exam} other {# exams}} of this term",
+    "marksEntryOpenDescription": "A paper with no marks yet would count as zero for every student, so no report card was changed. Open each exam below, enter the remaining marks and press Lock marks, then generate again. The cards appear below once every exam of the term is locked."
   },
   "competency": {
     "BEGINNER": "Beginner",
@@ -297,6 +300,7 @@
     "EXAM_NOT_IN_MARKS_ENTRY": "Open marks entry before entering marks.",
     "INVALID_STATE_TRANSITION": "That status change isn't allowed.",
     "GRADING_SCHEME_IN_USE": "This scheme is referenced and cannot be deleted.",
-    "REPORT_CARD_GENERATION_FAILED": "Report card generation failed. Check exams and marks."
+    "REPORT_CARD_GENERATION_FAILED": "Report card generation failed. Check exams and marks.",
+    "REPORT_CARD_MARKS_ENTRY_OPEN": "Marks entry is not finished for every exam of this term."
   }
 }

@@ -3,6 +3,7 @@
  * term, scheme, section or student of another institute, returns none of its data, stores no
  * reference to it, renders no file and starts no workflow.
  */
+import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import { ErrorCode } from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
@@ -23,6 +24,7 @@ import { AppModule } from '../../../app/app.module.ts';
 import {
   type ExamFixture,
   examSnapshot,
+  finishMarksEntry,
   fixtureIds,
   setUpExamFixture,
 } from './examination-foreign-id.fixture.ts';
@@ -289,18 +291,44 @@ describe('report cards: another institute id (ROV-293)', () => {
       );
     });
 
-    it('generateReportCards should find no student in a section of another institute', async () => {
+    it('generateReportCards should refuse while an exam of the term is open and write nothing', async () => {
       await refusesAndWritesNothing(
         GENERATE,
-        { reportCardId: a.draftCardId, sectionId: b.sectionId },
-        ErrorCode.REPORT_CARD_GENERATION_FAILED,
+        { reportCardId: a.draftCardId, sectionId: a.sectionId },
+        ErrorCode.REPORT_CARD_MARKS_ENTRY_OPEN,
       );
     });
 
-    it('generateReportCards should generate its own card for its own section', async () => {
-      expect(
-        await query(GENERATE, { reportCardId: a.draftCardId, sectionId: a.sectionId }),
-      ).toEqual({ generateReportCards: 1 });
+    it('generateReportCards should name the exams of the term whose marks entry is open', async () => {
+      const res = await request({
+        query: GENERATE,
+        variables: { reportCardId: a.draftCardId, sectionId: a.sectionId },
+        token: tokenA,
+      });
+
+      const examIds = res.errors?.[0]?.extensions?.examIds;
+      assert(typeof examIds === 'string');
+      expect(examIds.split(',').sort()).toEqual([a.marksExamId, a.scheduledExamId].sort());
+    });
+
+    describe('once every exam of the term has finished marks entry', () => {
+      beforeAll(async () => {
+        await finishMarksEntry(result.db, a);
+      });
+
+      it('generateReportCards should find no student in a section of another institute', async () => {
+        await refusesAndWritesNothing(
+          GENERATE,
+          { reportCardId: a.draftCardId, sectionId: b.sectionId },
+          ErrorCode.REPORT_CARD_GENERATION_FAILED,
+        );
+      });
+
+      it('generateReportCards should generate its own card for its own section', async () => {
+        expect(
+          await query(GENERATE, { reportCardId: a.draftCardId, sectionId: a.sectionId }),
+        ).toEqual({ generateReportCards: 1 });
+      });
     });
   });
 });

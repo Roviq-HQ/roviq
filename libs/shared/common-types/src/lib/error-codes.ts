@@ -318,6 +318,8 @@ export const ErrorCode = {
   REPORT_CARD_NOT_PUBLISHED: 'REPORT_CARD_NOT_PUBLISHED',
   /** Report card generation failed (missing marks / no covered exams) */
   REPORT_CARD_GENERATION_FAILED: 'REPORT_CARD_GENERATION_FAILED',
+  /** An exam the term report card counts has not finished marks entry; `examIds` lists them, comma-separated */
+  REPORT_CARD_MARKS_ENTRY_OPEN: 'REPORT_CARD_MARKS_ENTRY_OPEN',
   // ── Not found ──────────────────────────────────────────
   /** Academic year not found in this institute */
   ACADEMIC_YEAR_NOT_FOUND: 'ACADEMIC_YEAR_NOT_FOUND',
@@ -737,6 +739,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   REPORT_CARD_NOT_FOUND: HttpStatus.NOT_FOUND,
   REPORT_CARD_NOT_PUBLISHED: HttpStatus.UNPROCESSABLE_ENTITY,
   REPORT_CARD_GENERATION_FAILED: HttpStatus.UNPROCESSABLE_ENTITY,
+  REPORT_CARD_MARKS_ENTRY_OPEN: HttpStatus.UNPROCESSABLE_ENTITY,
   ACADEMIC_YEAR_NOT_FOUND: HttpStatus.NOT_FOUND,
   APPLICATION_NOT_FOUND: HttpStatus.NOT_FOUND,
   ATTENDANCE_SESSION_NOT_FOUND: HttpStatus.NOT_FOUND,

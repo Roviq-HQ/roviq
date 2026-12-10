@@ -1,7 +1,11 @@
 'use client';
 
-import { useI18nField } from '@roviq/i18n';
+import { extractGraphQLErrorCode, extractGraphQLErrorDetail } from '@roviq/graphql';
+import { Link, useI18nField } from '@roviq/i18n';
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Button,
   Can,
   Dialog,
@@ -40,7 +44,7 @@ import {
 } from '@web/components/pickers/academic-year-picker';
 import { StandardSectionSelect } from '@web/components/pickers/standard-section-select';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
-import { CalendarClock, Download, FileText, Plus } from 'lucide-react';
+import { AlertCircle, CalendarClock, Download, FileText, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -49,6 +53,7 @@ import { ReportCardStatusBadge, ResultStatusBadge } from '../status-badge';
 import {
   type ReportCard,
   useCreateReportCard,
+  useExams,
   useExamTerms,
   useGenerateReportCards,
   useGradingSchemes,
@@ -59,6 +64,11 @@ import {
 } from '../use-examinations';
 
 const { instituteExaminations: ex } = testIds;
+
+/** Why the last press of Generate was refused; shown beside the button until the next press. */
+type GenerateRefusal =
+  | { kind: 'marksEntryOpen'; examIds: string[] }
+  | { kind: 'other'; description: string };
 
 export default function ReportCardsPage() {
   return (
@@ -174,9 +184,11 @@ function ReportCardPanel({ card, academicYearId }: { card: ReportCard; academicY
   const { instances, refetch } = useReportCardInstances(card.id);
   const [fetchPdf] = useReportCardPdf();
   const [sectionId, setSectionId] = React.useState<string | null>(null);
+  const [refusal, setRefusal] = React.useState<GenerateRefusal | null>(null);
 
   const handleGenerate = async () => {
     if (!sectionId) return;
+    setRefusal(null);
     try {
       const res = await generate(card.id, sectionId);
       const count =
@@ -184,7 +196,15 @@ function ReportCardPanel({ card, academicYearId }: { card: ReportCard; academicY
       toast.success(t('reportCards.generated', { count }));
       await refetch();
     } catch (err) {
-      toast.error(errorCopy(err, t('errors.REPORT_CARD_GENERATION_FAILED')));
+      if (extractGraphQLErrorCode(err) === 'REPORT_CARD_MARKS_ENTRY_OPEN') {
+        const examIds = extractGraphQLErrorDetail(err, 'examIds');
+        setRefusal({ kind: 'marksEntryOpen', examIds: examIds ? examIds.split(',') : [] });
+      } else {
+        setRefusal({
+          kind: 'other',
+          description: errorCopy(err, t('errors.REPORT_CARD_GENERATION_FAILED')),
+        });
+      }
     }
   };
 
@@ -239,6 +259,8 @@ function ReportCardPanel({ card, academicYearId }: { card: ReportCard; academicY
         </Can>
       </div>
 
+      {refusal && <GenerateRefusalAlert card={card} refusal={refusal} />}
+
       {instances.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('reportCards.instances')}: 0</p>
       ) : (
@@ -283,6 +305,72 @@ function ReportCardPanel({ card, academicYearId }: { card: ReportCard; academicY
         </div>
       )}
     </div>
+  );
+}
+
+function GenerateRefusalAlert({ card, refusal }: { card: ReportCard; refusal: GenerateRefusal }) {
+  const t = useTranslations('examinations');
+  return (
+    <Alert variant="destructive" data-testid={ex.reportCardGenerateError(card.id)}>
+      <AlertCircle aria-hidden="true" />
+      {refusal.kind === 'marksEntryOpen' ? (
+        <>
+          <AlertTitle className="line-clamp-none">
+            {t('reportCards.marksEntryOpenTitle', { count: refusal.examIds.length })}
+          </AlertTitle>
+          <AlertDescription>
+            <p>{t('reportCards.marksEntryOpenDescription')}</p>
+            {card.examTermId && refusal.examIds.length > 0 && (
+              <OpenExamLinks
+                academicYearId={card.academicYearId}
+                examTermId={card.examTermId}
+                examIds={refusal.examIds}
+              />
+            )}
+          </AlertDescription>
+        </>
+      ) : (
+        <>
+          <AlertTitle className="line-clamp-none">
+            {t('reportCards.generateFailedTitle')}
+          </AlertTitle>
+          <AlertDescription>
+            <p>{refusal.description}</p>
+          </AlertDescription>
+        </>
+      )}
+    </Alert>
+  );
+}
+
+/** The exams the server named, each linked to its page where its marks entry is finished. */
+function OpenExamLinks({
+  academicYearId,
+  examTermId,
+  examIds,
+}: {
+  academicYearId: string;
+  examTermId: string;
+  examIds: string[];
+}) {
+  const resolveI18n = useI18nField();
+  const { exams } = useExams(academicYearId, { examTermId, perPage: 100 });
+  const open = exams.filter((exam) => examIds.includes(exam.id));
+  if (open.length === 0) return null;
+  return (
+    <ul className="list-disc ps-5">
+      {open.map((exam) => (
+        <li key={exam.id}>
+          <Link
+            href={`/examinations/${exam.id}`}
+            className="font-medium underline underline-offset-4"
+            data-testid={ex.reportCardOpenExamLink(exam.id)}
+          >
+            {resolveI18n(exam.name)}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
