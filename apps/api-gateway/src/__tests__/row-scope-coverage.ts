@@ -183,6 +183,10 @@ export const ROW_SCOPE_COVERAGE: Readonly<Record<string, RowScopeCoverage>> = {
     how: 'row-check',
     spec: 'apps/api-gateway/src/institute/examination/__tests__/exam-marks-authorization.integration.spec.ts',
   },
+  myMarksSections: {
+    how: 'row-check',
+    spec: 'apps/api-gateway/src/institute/examination/__tests__/exam-marks-authorization.integration.spec.ts',
+  },
   examMarksSheet: {
     how: 'row-check',
     spec: 'apps/api-gateway/src/institute/examination/__tests__/exam-marks-authorization.integration.spec.ts',

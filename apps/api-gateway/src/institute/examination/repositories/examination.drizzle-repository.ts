@@ -107,6 +107,7 @@ import type {
   UpsertExamMarkData,
   UpsertReportCardInstanceData,
   UpsertTopicAssessmentData,
+  YearSectionRow,
 } from './types.ts';
 
 const schemeCols = {
@@ -1079,6 +1080,34 @@ export class ExaminationDrizzleRepository extends ExaminationRepository {
         )
         .where(inArray(studentAcademicsLive.sectionId, sectionIds))
         .groupBy(studentAcademicsLive.sectionId, studentAcademicsLive.academicYearId);
+    });
+  }
+
+  async listActiveYearSections(): Promise<YearSectionRow[]> {
+    return withTenant(this.db, this.ctx(), async (tx) => {
+      return tx
+        .select({
+          sectionId: sectionsLive.id,
+          academicYearId: sectionsLive.academicYearId,
+          sectionLabel: sectionsLive.displayLabel,
+          sectionName: sectionsLive.name,
+          standardName: standardsLive.name,
+        })
+        .from(sectionsLive)
+        .innerJoin(standardsLive, eq(standardsLive.id, sectionsLive.standardId))
+        .innerJoin(
+          academicYearsLive,
+          and(
+            eq(academicYearsLive.id, sectionsLive.academicYearId),
+            eq(academicYearsLive.isActive, true),
+          ),
+        )
+        .orderBy(
+          asc(standardsLive.numericOrder),
+          asc(sectionsLive.displayOrder),
+          asc(sectionsLive.displayLabel),
+          asc(sectionsLive.id),
+        );
     });
   }
 

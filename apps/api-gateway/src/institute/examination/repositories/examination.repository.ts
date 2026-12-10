@@ -41,6 +41,7 @@ import type {
   UpsertExamMarkData,
   UpsertReportCardInstanceData,
   UpsertTopicAssessmentData,
+  YearSectionRow,
 } from './types.ts';
 
 /**
@@ -120,6 +121,8 @@ export abstract class ExaminationRepository {
   abstract countEnteredMarks(examScheduleIds: string[]): Promise<EnteredMarksCount[]>;
   /** Per section and academic year, the students on the roster. */
   abstract countSectionStudents(sectionIds: string[]): Promise<SectionStudentCount[]>;
+  /** Every section of the active academic year, in standard and section order. */
+  abstract listActiveYearSections(): Promise<YearSectionRow[]>;
   abstract resolveLabels(input: {
     subjectIds: string[];
     sectionIds: string[];

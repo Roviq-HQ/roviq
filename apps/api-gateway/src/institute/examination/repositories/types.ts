@@ -379,6 +379,15 @@ export interface OpenMarksPaperRow {
   passMarks: Decimal | null;
 }
 
+/** A section of the active academic year, with the names a client shows to pick it. */
+export interface YearSectionRow {
+  sectionId: string;
+  academicYearId: string;
+  sectionLabel: string | null;
+  sectionName: I18nContent;
+  standardName: I18nContent;
+}
+
 export interface EnteredMarksCount {
   examScheduleId: string;
   entered: number;

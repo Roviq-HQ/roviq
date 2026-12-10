@@ -12,6 +12,7 @@ import {
   ErrorCode,
 } from '@roviq/common-types';
 import {
+  academicYears,
   examMarks,
   examSchedules,
   examTopicAssessments,
@@ -19,6 +20,7 @@ import {
   roles,
   SYSTEM_USER_ID,
   sections,
+  standards,
   subjects,
   subjectTopics,
   timetableEntries,
@@ -91,6 +93,18 @@ const RESULT_PARTS = /* GraphQL */ `
           isExempted
         }
       }
+    }
+  }
+`;
+
+const SECTIONS = /* GraphQL */ `
+  query {
+    myMarksSections {
+      sectionId
+      academicYearId
+      sectionLabel
+      sectionName
+      standardName
     }
   }
 `;
@@ -709,6 +723,115 @@ describe('marks entry by subject and section (ROV-339)', () => {
           isExempted: false,
         },
       ]);
+    });
+  });
+
+  describe('the sections whose marks a person may read (#661)', () => {
+    /** A class teacher with no period, class teacher of `untaughtSectionId`. */
+    let ownSectionsTeacherToken: string;
+    /** A section of an earlier academic year of the institute. */
+    let pastSectionId: string;
+
+    const sectionIdsOf = async (token: string) => {
+      const res = await send(SECTIONS, {}, token);
+      expect(res.errors).toBeUndefined();
+      assert(res.data);
+      return (res.data.myMarksSections as { sectionId: string }[]).map((row) => row.sectionId);
+    };
+
+    beforeAll(async () => {
+      const classTeacher = await actor('class_teacher');
+      ownSectionsTeacherToken = classTeacher.token;
+      pastSectionId = await asAdmin(app.db, async (tx) => {
+        await tx
+          .update(sections)
+          .set({ classTeacherId: classTeacher.membershipId })
+          .where(eq(sections.id, untaughtSectionId));
+        const [year] = await tx
+          .insert(academicYears)
+          .values({
+            tenantId: inst.tenantId,
+            label: '2025-26',
+            startDate: '2025-04-01',
+            endDate: '2026-03-31',
+            isActive: false,
+            status: 'ARCHIVED',
+            ...BY,
+          })
+          .returning({ id: academicYears.id });
+        const [standard] = await tx
+          .insert(standards)
+          .values({
+            tenantId: inst.tenantId,
+            academicYearId: year.id,
+            name: { en: 'Class 4' },
+            numericOrder: 4,
+            level: 'PRIMARY',
+            ...BY,
+          })
+          .returning({ id: standards.id });
+        const [section] = await tx
+          .insert(sections)
+          .values({
+            tenantId: inst.tenantId,
+            standardId: standard.id,
+            academicYearId: year.id,
+            name: { en: 'A' },
+            displayLabel: 'Class 4-A',
+            capacity: 40,
+            ...BY,
+          })
+          .returning({ id: sections.id });
+        return section.id;
+      });
+    });
+
+    it('a subject teacher gets exactly the sections of their active timetable', async () => {
+      const res = await send(SECTIONS, {}, teacherToken);
+
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.myMarksSections).toEqual([
+        {
+          sectionId: fx.sectionId,
+          academicYearId: fx.yearId,
+          sectionLabel: 'Class 5-A',
+          sectionName: { en: 'A' },
+          standardName: { en: 'Class 5' },
+        },
+        {
+          sectionId: fx.otherSectionId,
+          academicYearId: fx.yearId,
+          sectionLabel: 'Class 5-B',
+          sectionName: { en: 'B' },
+          standardName: { en: 'Class 5' },
+        },
+      ]);
+    });
+
+    it('a class teacher gets the sections they are class teacher of', async () => {
+      expect(await sectionIdsOf(ownSectionsTeacherToken)).toEqual([untaughtSectionId]);
+    });
+
+    it('a teacher with no section gets none', async () => {
+      const idle = await actor('subject_teacher');
+
+      expect(await sectionIdsOf(idle.token)).toEqual([]);
+    });
+
+    it("an institute admin gets every section of the current year, and no earlier year's or another institute's", async () => {
+      const admin = await actor('institute_admin');
+
+      const ids = await sectionIdsOf(admin.token);
+
+      expect([...ids].sort()).toEqual([fx.sectionId, fx.otherSectionId, untaughtSectionId].sort());
+      expect(ids).not.toContain(pastSectionId);
+      expect(ids).not.toContain(foreign.sectionId);
+    });
+
+    it('a role without read_marks on Exam is refused', async () => {
+      const accountant = await actor('accountant');
+
+      await refused(SECTIONS, {}, accountant.token);
     });
   });
 

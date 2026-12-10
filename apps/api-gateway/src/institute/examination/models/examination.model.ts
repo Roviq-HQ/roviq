@@ -169,6 +169,19 @@ export class MarksEntryTask {
   enteredCount!: number;
 }
 
+@ObjectType({
+  description: 'A section of the active academic year whose exam marks the caller may read.',
+})
+export class MarksSection {
+  @Field(() => ID, { description: 'The section: what examResults and examsList take.' })
+  sectionId!: string;
+  @Field(() => ID) academicYearId!: string;
+  @Field(() => String, { nullable: true, description: "The section's short label, such as 8-B." })
+  sectionLabel!: string | null;
+  @Field(() => I18nTextScalar) sectionName!: I18nContent;
+  @Field(() => I18nTextScalar) standardName!: I18nContent;
+}
+
 @ObjectType({ description: "A subject's aggregated result for one student." })
 export class SubjectResultModel {
   @Field(() => [ComponentResultModel], { description: 'The parts the total is made of.' })

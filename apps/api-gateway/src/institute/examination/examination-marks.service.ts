@@ -23,6 +23,7 @@ import type {
   UpsertCoScholasticAssessmentData,
   UpsertExamMarkData,
   UpsertTopicAssessmentData,
+  YearSectionRow,
 } from './repositories/types.ts';
 
 /** One student's row in a marks sheet (existing mark merged onto the roster). */
@@ -139,6 +140,13 @@ export class ExaminationMarksService {
         };
       }),
     };
+  }
+
+  /** The sections of the active academic year whose marks the caller may read. */
+  async marksSections(ability: AppAbility): Promise<YearSectionRow[]> {
+    return (await this.repo.listActiveYearSections()).filter((section) =>
+      ability.can('read_marks', subject('Exam', { sectionId: section.sectionId })),
+    );
   }
 
   /** The papers of the exams in marks entry that the caller may enter marks for. */
