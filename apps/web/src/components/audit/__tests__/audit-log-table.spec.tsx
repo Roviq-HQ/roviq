@@ -163,7 +163,7 @@ describe('AuditLogTable', () => {
     renderTable({ logs: [log] });
 
     expect(screen.getByTestId(testIds.auditLogs.outsideActorBadge(log.id))).toHaveTextContent(
-      'Roviq platform',
+      'Campilot platform',
     );
   });
 
@@ -188,7 +188,7 @@ describe('AuditLogTable', () => {
     const log = makeLog({ scope: 'platform', actorName: null, actorId: OUTSIDER_ID });
     renderTable({ logs: [log] });
 
-    expect(screen.getByText('Roviq platform')).toBeInTheDocument();
+    expect(screen.getByText('Campilot platform')).toBeInTheDocument();
     expect(screen.queryByText(OUTSIDER_ID.slice(0, 8))).not.toBeInTheDocument();
     expect(
       screen.queryByTestId(testIds.auditLogs.outsideActorBadge(log.id)),
@@ -211,7 +211,7 @@ describe('AuditLogTable', () => {
     expect(screen.getByText('अज्ञात यूज़र')).toBeInTheDocument();
     expect(screen.getByTestId(testIds.copyId.button(log.id, OUTSIDER_ID))).toBeInTheDocument();
     expect(screen.queryByText(OUTSIDER_ID.slice(0, 8))).not.toBeInTheDocument();
-    expect(screen.queryByText('Roviq platform')).not.toBeInTheDocument();
+    expect(screen.queryByText('Campilot platform')).not.toBeInTheDocument();
   });
 
   it('gives each row its own copy button when two rows share an unnamed actor', async () => {

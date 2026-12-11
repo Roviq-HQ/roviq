@@ -27,8 +27,8 @@ const resellersMock: MockedResponse = {
             node: {
               __typename: 'AdminResellerModel',
               id: SYSTEM_ID,
-              name: 'Roviq Direct',
-              slug: 'roviq-direct',
+              name: 'Built-in Reseller',
+              slug: 'built-in-reseller',
               isSystem: true,
             },
           },
@@ -96,7 +96,7 @@ describe('ResellerCombobox', () => {
 
     await waitFor(() => expect(onDefault).toHaveBeenCalledWith(SYSTEM_ID));
     expect(onChange).not.toHaveBeenCalled();
-    await waitFor(() => expect(trigger()).toHaveTextContent('Roviq Direct'));
+    await waitFor(() => expect(trigger()).toHaveTextContent('Built-in Reseller'));
   });
 
   it('fills an empty value through onChange when there is no onDefault', async () => {
@@ -113,7 +113,7 @@ describe('ResellerCombobox', () => {
 
     await userEvent.click(trigger());
     // The options are on screen, so the resellers have loaded and the effect has run.
-    expect(await screen.findByRole('option', { name: /Roviq Direct/ })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: /Built-in Reseller/ })).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
     expect(onDefault).not.toHaveBeenCalled();
     expect(trigger()).toHaveTextContent(copy.resellerPlaceholder);

@@ -313,7 +313,7 @@ export function createBillingActivities(db: DrizzleDB, events: BillingEvents): B
           return { subscriptionsTransferred: 0, plansDeactivated: 0, configsDeactivated: 0 };
         }
 
-        // Move subscriptions to Roviq Direct, off the gateway of the deleted reseller.
+        // Move subscriptions to the built-in reseller, off the gateway of the deleted reseller.
         const transferred = await tx
           .update(subscriptions)
           .set({

@@ -26,7 +26,7 @@ export function makeSeedTestDb() {
 }
 
 /**
- * Hook timeout for a seed run. Every seed upserts the Roviq Direct reseller, so it waits while
+ * Hook timeout for a seed run. Every seed upserts the built-in reseller, so it waits while
  * the ROV-91 backfill test holds `LOCK TABLE resellers`; on a loaded machine the full demo seed
  * plus that wait goes past the 10 s default.
  */

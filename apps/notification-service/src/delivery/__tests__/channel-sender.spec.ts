@@ -52,7 +52,7 @@ const SENDER: MessagingSenderRecord = {
 
 function templateIn(locale: 'en' | 'hi'): TemplateSend {
   return {
-    name: 'fee_reminder_v1',
+    name: 'fee_reminder_v2',
     languageCode: locale,
     category: 'UTILITY',
     bodyVariables: ['Aarav', '₹5,000'],

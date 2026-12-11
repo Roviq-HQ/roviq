@@ -377,7 +377,7 @@ describe('Reseller suspension and deletion (integration)', () => {
       expect(row.resellerId).toBe(reseller.resellerId);
     });
 
-    it('moves institutes to Roviq Direct and removes staff memberships after 30 days', async () => {
+    it('moves institutes to the built-in reseller and removes staff memberships after 30 days', async () => {
       await backdateSuspension(31);
       const emit = vi.spyOn(result.app.get(EventBusService), 'emit');
 
@@ -440,7 +440,7 @@ describe('Reseller suspension and deletion (integration)', () => {
       expect(state.staff[0].deletedAt).toBeInstanceOf(Date);
     });
 
-    it('keeps the institute usable under Roviq Direct', async () => {
+    it('keeps the institute usable under the built-in reseller', async () => {
       const instituteToken = createInstituteToken({
         sub: institute.userId,
         tenantId: institute.tenantId,

@@ -1,6 +1,6 @@
 # Roviq
 
-Multi-tenant institute management SaaS. Users are "Roviqians", usernames are "Roviq ID".
+Multi-tenant institute management SaaS, sold as "Campilot" (`PRODUCT_NAME` in `@roviq/common-types`); "Roviq" is only the repository's name. A username is shown as "Campilot ID".
 
 - **Say "institute", never "school" or "organization"**, everywhere: code, comments, docs, UI, issues, Linear documents. The infra word is **"tenant"** (`tenant_id`, RLS, `withTenant()`, JWT claims, NATS headers).
 - **Not in production yet.** You may reset the database, alter any migration, and rewrite code written by older models to cut bugs, tighten security or reduce debt. Use that freedom inside the issue you are working on; a rewrite or redesign that no issue asks for is a proposal to the user first.

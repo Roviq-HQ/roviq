@@ -6,7 +6,7 @@
 -- institutes.reseller_id defaults to this row, so it must exist before any institute.
 INSERT INTO resellers (id, name, slug, is_system, tier, status, created_by, updated_by)
 VALUES (
-  '00000000-0000-7000-a000-000000000011', 'Roviq Direct', 'roviq-direct', true,
+  '00000000-0000-7000-a000-000000000011', 'Campilot', 'campilot', true,
   'FULL_MANAGEMENT', 'ACTIVE',
   '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000'
 );

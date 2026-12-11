@@ -146,7 +146,7 @@ describe('WhatsAppWebhookService', () => {
     it('should not keep a template event or a resync from being handled', async () => {
       const event: TemplateEvent = {
         providerAccountId: 'acct-1',
-        name: 'attendance_absent_v1',
+        name: 'attendance_absent_v2',
         language: 'en',
         field: 'message_template_status_update',
         change: { status: 'APPROVED' },
@@ -202,7 +202,7 @@ describe('WhatsAppWebhookService', () => {
   describe('template events', () => {
     const event = (over: Partial<TemplateEvent> = {}): TemplateEvent => ({
       providerAccountId: 'acct-1',
-      name: 'attendance_absent_v1',
+      name: 'attendance_absent_v2',
       language: 'en',
       field: 'message_template_status_update',
       change: { status: 'APPROVED' },
@@ -213,7 +213,7 @@ describe('WhatsAppWebhookService', () => {
     it('should apply an event to its row and start no sync', async () => {
       await service.handleTemplateEvents([event()]);
 
-      expect(templates.applyEvent).toHaveBeenCalledWith('acct-1', 'attendance_absent_v1', 'en', {
+      expect(templates.applyEvent).toHaveBeenCalledWith('acct-1', 'attendance_absent_v2', 'en', {
         status: 'APPROVED',
       });
       expect(starter.start).not.toHaveBeenCalled();

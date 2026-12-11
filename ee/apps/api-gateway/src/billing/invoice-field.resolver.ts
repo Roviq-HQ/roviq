@@ -1,4 +1,5 @@
 import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { CryptoService } from '@roviq/ee-payments';
 import DataLoader from 'dataloader';
 import { InvoiceModel } from './models/invoice.model.ts';
@@ -63,7 +64,7 @@ export class InvoiceFieldResolver {
     const amountRupees = (balancePaise / 100).toFixed(2);
     const params = new URLSearchParams({
       pa: vpa,
-      pn: 'Roviq',
+      pn: PRODUCT_NAME,
       am: amountRupees,
       tn: `INV-${invoice.invoiceNumber}`,
       cu: 'INR',

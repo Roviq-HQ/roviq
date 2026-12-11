@@ -5,8 +5,8 @@ export const instituteGroupNewHelp = defineFieldHelp('adminInstituteGroups.new',
   code: {
     title: { en: 'Group code', hi: 'ग्रुप का कोड' },
     body: {
-      en: 'A unique short code that identifies this group across Roviq. It is used in URLs and APIs.',
-      hi: 'ग्रुप की पहचान का यूनिक छोटा कोड, पूरे Roviq में। यह URL और API में इस्तेमाल होता है।',
+      en: 'A unique short code that identifies this group across Campilot. It is used in URLs and APIs.',
+      hi: 'ग्रुप की पहचान का यूनिक छोटा कोड, पूरे Campilot में। यह URL और API में इस्तेमाल होता है।',
     },
     points: [
       {
@@ -28,8 +28,8 @@ export const instituteGroupNewHelp = defineFieldHelp('adminInstituteGroups.new',
     },
     points: [
       {
-        en: 'Roviq records it on the group and lets you filter groups by it; it does not change billing or tax.',
-        hi: 'Roviq इसे ग्रुप पर सेव करता है और इससे ग्रुप फ़िल्टर कर सकते हैं; इससे बिलिंग या टैक्स नहीं बदलता।',
+        en: 'Campilot records it on the group and lets you filter groups by it; it does not change billing or tax.',
+        hi: 'Campilot इसे ग्रुप पर सेव करता है और इससे ग्रुप फ़िल्टर कर सकते हैं; इससे बिलिंग या टैक्स नहीं बदलता।',
       },
       {
         en: 'If the group is registered as one type but works like another, go by the registration.',

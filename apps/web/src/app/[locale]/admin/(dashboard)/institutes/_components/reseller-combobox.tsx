@@ -61,7 +61,7 @@ export interface ResellerComboboxProps {
    * irrelevant).
    */
   onDefault?: (id: string) => void;
-  /** Fill an empty value with Roviq Direct (default true); false for filters, where empty means all. */
+  /** Fill an empty value with the built-in reseller (default true); false for filters, where empty means all. */
   preselectSystem?: boolean;
   placeholder?: string;
   /** If true (default), the user cannot clear the selection. */
@@ -72,7 +72,7 @@ export interface ResellerComboboxProps {
 
 /**
  * Searchable combobox for picking a reseller. Unless `preselectSystem` is false,
- * "Roviq Direct" (isSystem=true) is preselected when the caller hasn't set a value.
+ * The built-in reseller (isSystem=true) is preselected when the caller hasn't set a value.
  */
 export function ResellerCombobox({
   value,
@@ -96,7 +96,7 @@ export function ResellerCombobox({
   const options = data?.adminListResellers.edges.map((e) => e.node) ?? [];
   const selected = options.find((o) => o.id === value);
 
-  // Default to Roviq Direct on first load if no value set. The setter
+  // Default to the built-in reseller on first load if no value set. The setter
   // is the form-provided `onDefault` when present (writes without marking
   // the field touched, so a pristine form shows no errors); else
   // `onChange` for non-form callers (filters, etc.) where touched-state is

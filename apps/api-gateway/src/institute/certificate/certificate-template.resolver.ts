@@ -7,7 +7,7 @@ import {
   InstituteScopeGuard,
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import type { AuthUser } from '@roviq/common-types';
+import { type AuthUser, PRODUCT_NAME } from '@roviq/common-types';
 import { CertificateTemplateService } from './certificate-template.service.ts';
 import {
   CertificateTemplateVersionInput,
@@ -65,8 +65,7 @@ export class CertificateTemplateResolver {
   }
 
   @Mutation(() => CertificateTemplateDetailsModel, {
-    description:
-      'Create a certificate template. Its text may use only Roviq fields and its own fields; every approval step names a role that may approve certificates.',
+    description: `Create a certificate template. Its text may use only ${PRODUCT_NAME} fields and its own fields; every approval step names a role that may approve certificates.`,
   })
   @CheckAbility({ action: 'create', subject: 'CertificateTemplate' })
   async createCertificateTemplate(

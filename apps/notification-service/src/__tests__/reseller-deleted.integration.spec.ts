@@ -165,9 +165,9 @@ describe('notice of a deleted reseller (integration)', () => {
         flowId: null,
         data: { resellerId: event.resellerId, path: '/institute/billing' },
       });
-      expect(row.title.en).toMatch(/^Test Institute .* is now managed directly by Roviq$/);
+      expect(row.title.en).toMatch(/^Test Institute .* is now managed directly by Campilot$/);
       expect(row.body.en).toContain('no longer with Sunrise Partners');
-      expect(row.body.hi).toContain('Roviq सपोर्ट');
+      expect(row.body.hi).toContain('Campilot सपोर्ट');
     }
     expect(startWorkflowOnce).toHaveBeenCalledTimes(1);
     expect(startWorkflowOnce.mock.calls[0]?.[1]).toMatchObject({

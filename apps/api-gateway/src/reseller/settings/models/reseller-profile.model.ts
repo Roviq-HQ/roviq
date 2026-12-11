@@ -25,7 +25,7 @@ export class ResellerProfileModel {
   status!: ResellerStatus;
 
   @Field(() => Boolean, {
-    description: 'True for the built-in "Roviq Direct" reseller, whose name cannot be changed',
+    description: 'True for the built-in reseller, whose name cannot be changed',
   })
   isSystem!: boolean;
 

@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@roviq/common-types';
+import { type ErrorCode, PRODUCT_NAME } from '@roviq/common-types';
 
 /** A GraphQL error from the auth fetch client, keeping the server's `extensions.code`. */
 export class AuthRequestError extends Error {
@@ -118,7 +118,7 @@ export type AuthErrorKey =
 export type AuthErrorLabels = Partial<Record<AuthErrorKey, string>>;
 
 export const DEFAULT_AUTH_ERROR_LABELS: Record<AuthErrorKey, string> = {
-  INVALID_CREDENTIALS: 'Invalid Roviq ID or password',
+  INVALID_CREDENTIALS: `Invalid ${PRODUCT_NAME} ID or password`,
   ACCOUNT_LOCKED: 'Too many failed attempts. Try again in 30 minutes.',
   ACCOUNT_NOT_FOUND: 'No account found for this portal.',
   ACCOUNT_INACTIVE: 'This account is no longer active.',
@@ -128,8 +128,7 @@ export const DEFAULT_AUTH_ERROR_LABELS: Record<AuthErrorKey, string> = {
   CURRENT_PASSWORD_INCORRECT: 'Current password is incorrect.',
   PASSWORD_UNCHANGED: 'New password must differ from the current password.',
   NO_ACTIVE_MEMBERSHIP: 'You no longer have access to this institute.',
-  INSTITUTE_NOT_ACTIVE:
-    'Your institute is not active right now. Please contact your institute or Roviq support.',
+  INSTITUTE_NOT_ACTIVE: `Your institute is not active right now. Please contact your institute or ${PRODUCT_NAME} support.`,
   PASSKEY_CHALLENGE_EXPIRED: 'Passkey verification timed out. Please try again.',
   PASSKEY_VERIFICATION_FAILED: 'Passkey could not be verified. Please try again.',
   PASSKEY_AUTHENTICATION_FAILED: 'Passkey sign-in failed. Try again or use your password.',

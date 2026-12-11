@@ -14,34 +14,34 @@
 
 Auth failures carry a machine-readable `extensions.code` (see `docs/architecture.md` → "Error Handling"). The frontend never shows the server message; it maps the code to `auth.errors.<CODE>` in `apps/web/messages/{en,hi}/auth.json`.
 
-| Code                            | HTTP | Raised when                                                                                                                                                                  |
-| ------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UNAUTHENTICATED`               | 401  | Access token missing, malformed or expired — the client refreshes and retries                                                                                                |
-| `INVALID_CREDENTIALS`           | 401  | Wrong Roviq ID or password, unknown or inactive user, or a correct password with no usable membership in this portal (same response, so it does not confirm the credentials) |
-| `ACCOUNT_LOCKED`                | 401  | Too many failed logins for the Roviq ID                                                                                                                                      |
-| `SIGN_IN_CODE_INVALID`          | 422  | The sign-in code is wrong, expired, already used, or was guessed five times                                                                                                  |
-| `SIGN_IN_CODE_TOO_SOON`         | 429  | A sign-in code was asked for this number less than 30 seconds ago                                                                                                            |
-| `SIGN_IN_CODE_LIMIT_REACHED`    | 429  | Five sign-in codes were asked for this number today                                                                                                                          |
-| `SIGN_IN_CODE_REQUIRED`         | 403  | `setPassword` was called from a session that a sign-in code did not just open                                                                                                |
-| `SIGN_IN_CODE_NO_NUMBER`        | 422  | `requestSetPasswordCode` was called for an account with no mobile number that a sign-in code would open it with                                                              |
-| `MOBILE_NUMBER_INVALID`         | 422  | The text given to `requestSignInCode` is not an Indian mobile number                                                                                                         |
-| `ACCOUNT_NOT_FOUND`             | 401  | Passkey login succeeded but the user has no active institute membership                                                                                                      |
-| `ACCOUNT_INACTIVE`              | 401  | The user behind a selection/switch token is deleted or not ACTIVE                                                                                                            |
-| `SESSION_EXPIRED`               | 401  | Refresh or institute-selection token invalid, expired, revoked or reused                                                                                                     |
-| `PASSWORD_CHANGED`              | 401  | Refresh token predates a password change — full re-login, no re-auth dialog                                                                                                  |
-| `PASSWORD_CHANGE_REQUIRED`      | 403  | Token carries `mustChangePassword`                                                                                                                                           |
-| `CURRENT_PASSWORD_INCORRECT`    | 401  | Wrong password on `changePassword` or when confirming a passkey registration                                                                                                 |
-| `PASSWORD_UNCHANGED`            | 400  | New password equals the current one                                                                                                                                          |
-| `NO_ACTIVE_MEMBERSHIP`          | 403  | Selected/target membership is missing or not ACTIVE                                                                                                                          |
-| `SESSION_NOT_FOUND`             | 403  | Session to revoke does not belong to the user                                                                                                                                |
-| `IMPERSONATION_ENDED`           | 401  | Impersonation session ended, expired or revoked                                                                                                                              |
-| `IMPERSONATION_READ_ONLY`       | 403  | A view-only impersonation session tried to change something                                                                                                                  |
-| `IMPERSONATION_OWN_ACCOUNT`     | 403  | An impersonation session called an operation on the account itself (sessions, passkeys, password, email verification, profile, preferences, notifications, devices)          |
-| `PASSKEY_CHALLENGE_EXPIRED`     | 400  | WebAuthn challenge expired or already used                                                                                                                                   |
-| `PASSKEY_VERIFICATION_FAILED`   | 400  | Passkey registration response rejected                                                                                                                                       |
-| `PASSKEY_AUTHENTICATION_FAILED` | 401  | Passkey sign-in rejected (unknown credential or bad signature — deliberately one code)                                                                                       |
-| `PASSKEY_NOT_FOUND`             | 404  | Passkey missing or owned by another user                                                                                                                                     |
-| `PASSKEY_LAST_AUTH_METHOD`      | 400  | Removing the passkey would leave no sign-in method                                                                                                                           |
+| Code                            | HTTP | Raised when                                                                                                                                                                     |
+| ------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`               | 401  | Access token missing, malformed or expired — the client refreshes and retries                                                                                                   |
+| `INVALID_CREDENTIALS`           | 401  | Wrong Campilot ID or password, unknown or inactive user, or a correct password with no usable membership in this portal (same response, so it does not confirm the credentials) |
+| `ACCOUNT_LOCKED`                | 401  | Too many failed logins for the Campilot ID                                                                                                                                      |
+| `SIGN_IN_CODE_INVALID`          | 422  | The sign-in code is wrong, expired, already used, or was guessed five times                                                                                                     |
+| `SIGN_IN_CODE_TOO_SOON`         | 429  | A sign-in code was asked for this number less than 30 seconds ago                                                                                                               |
+| `SIGN_IN_CODE_LIMIT_REACHED`    | 429  | Five sign-in codes were asked for this number today                                                                                                                             |
+| `SIGN_IN_CODE_REQUIRED`         | 403  | `setPassword` was called from a session that a sign-in code did not just open                                                                                                   |
+| `SIGN_IN_CODE_NO_NUMBER`        | 422  | `requestSetPasswordCode` was called for an account with no mobile number that a sign-in code would open it with                                                                 |
+| `MOBILE_NUMBER_INVALID`         | 422  | The text given to `requestSignInCode` is not an Indian mobile number                                                                                                            |
+| `ACCOUNT_NOT_FOUND`             | 401  | Passkey login succeeded but the user has no active institute membership                                                                                                         |
+| `ACCOUNT_INACTIVE`              | 401  | The user behind a selection/switch token is deleted or not ACTIVE                                                                                                               |
+| `SESSION_EXPIRED`               | 401  | Refresh or institute-selection token invalid, expired, revoked or reused                                                                                                        |
+| `PASSWORD_CHANGED`              | 401  | Refresh token predates a password change — full re-login, no re-auth dialog                                                                                                     |
+| `PASSWORD_CHANGE_REQUIRED`      | 403  | Token carries `mustChangePassword`                                                                                                                                              |
+| `CURRENT_PASSWORD_INCORRECT`    | 401  | Wrong password on `changePassword` or when confirming a passkey registration                                                                                                    |
+| `PASSWORD_UNCHANGED`            | 400  | New password equals the current one                                                                                                                                             |
+| `NO_ACTIVE_MEMBERSHIP`          | 403  | Selected/target membership is missing or not ACTIVE                                                                                                                             |
+| `SESSION_NOT_FOUND`             | 403  | Session to revoke does not belong to the user                                                                                                                                   |
+| `IMPERSONATION_ENDED`           | 401  | Impersonation session ended, expired or revoked                                                                                                                                 |
+| `IMPERSONATION_READ_ONLY`       | 403  | A view-only impersonation session tried to change something                                                                                                                     |
+| `IMPERSONATION_OWN_ACCOUNT`     | 403  | An impersonation session called an operation on the account itself (sessions, passkeys, password, email verification, profile, preferences, notifications, devices)             |
+| `PASSKEY_CHALLENGE_EXPIRED`     | 400  | WebAuthn challenge expired or already used                                                                                                                                      |
+| `PASSKEY_VERIFICATION_FAILED`   | 400  | Passkey registration response rejected                                                                                                                                          |
+| `PASSKEY_AUTHENTICATION_FAILED` | 401  | Passkey sign-in rejected (unknown credential or bad signature — deliberately one code)                                                                                          |
+| `PASSKEY_NOT_FOUND`             | 404  | Passkey missing or owned by another user                                                                                                                                        |
+| `PASSKEY_LAST_AUTH_METHOD`      | 400  | Removing the passkey would leave no sign-in method                                                                                                                              |
 
 ## Auth Flow (Three-Scope Model)
 
@@ -49,15 +49,15 @@ Three separate login mutations, one per portal:
 
 ### What the sign-in field accepts
 
-The `username` argument of all three mutations takes a Roviq ID, an email or an Indian mobile number (`parseSignInIdentifier`, `AuthService.verifyCredentials`):
+The `username` argument of all three mutations takes a Campilot ID, an email or an Indian mobile number (`parseSignInIdentifier`, `AuthService.verifyCredentials`):
 
-1. **Roviq ID**, compared exactly. It is tried first, because one account's Roviq ID may be another account's email.
-2. **Email**, when no Roviq ID matches and the text has an `@`: compared without case, and used only when exactly one live account has it.
+1. **Campilot ID**, compared exactly. It is tried first, because one account's Campilot ID may be another account's email.
+2. **Email**, when no Campilot ID matches and the text has an `@`: compared without case, and used only when exactly one live account has it.
 3. **Mobile number**, with or without `+91`, `91` or a leading `0`, spaces and hyphens: the live accounts with a live `phone_numbers` row of that number, verified or not. A number may be on several accounts (`People and phone numbers` below), so the password is checked against each active one and sign-in succeeds only when exactly one matches. A number on more than 5 accounts finds none.
 
 Every refusal is `INVALID_CREDENTIALS` or `ACCOUNT_LOCKED`, whatever was typed.
 
-Every attempt runs the same number of password checks whatever the lookup found: one for a Roviq ID or an email, five for a mobile number. The missing ones are run against a hash no account has, so the time an answer takes does not say whether an account exists.
+Every attempt runs the same number of password checks whatever the lookup found: one for a Campilot ID or an email, five for a mobile number. The missing ones are run against a hash no account has, so the time an answer takes does not say whether an account exists.
 
 ### Admin Portal: `adminLogin(username, password)`
 
@@ -234,7 +234,7 @@ The web app never sends a refresh token twice. In a tab, everything that asks fo
 
 ## Reseller suspension and deletion (ROV-97)
 
-Platform admins suspend, unsuspend and delete resellers through `adminSuspendReseller`, `adminUnsuspendReseller` and `adminDeleteReseller` (`apps/api-gateway/src/admin/reseller/`). The system reseller "Roviq Direct" refuses all three with `SYSTEM_RESELLER_PROTECTED`. The `resellers_protect_system` trigger refuses the same changes in the database, for every role including the superuser.
+Platform admins suspend, unsuspend and delete resellers through `adminSuspendReseller`, `adminUnsuspendReseller` and `adminDeleteReseller` (`apps/api-gateway/src/admin/reseller/`). The built-in reseller (`is_system`) refuses all three with `SYSTEM_RESELLER_PROTECTED`. The `resellers_protect_system` trigger refuses the same changes in the database, for every role including the superuser.
 
 **Suspension** cuts off the reseller's staff at once:
 
@@ -247,7 +247,7 @@ Institute users of a suspended reseller are not affected. Their institute-scope 
 
 **Unsuspending** restores login. Sessions revoked by the suspension stay revoked, so staff sign in again.
 
-**Deletion** needs the reseller to have been suspended for at least 30 days (`GRACE_PERIOD_NOT_ELAPSED` otherwise). It moves the reseller's institutes to Roviq Direct, soft-deletes its memberships and roles, and marks the reseller `DELETED`.
+**Deletion** needs the reseller to have been suspended for at least 30 days (`GRACE_PERIOD_NOT_ELAPSED` otherwise). It moves the reseller's institutes to the built-in reseller, soft-deletes its memberships and roles, and marks the reseller `DELETED`.
 
 Tests: `apps/api-gateway/src/admin/reseller/__tests__/reseller-suspension.integration.spec.ts` (sessions) and `e2e/api-gateway-e2e/src/admin-reseller-lifecycle.api-e2e.spec.ts` (state guards).
 
@@ -318,7 +318,7 @@ An email address typed by someone else does not prove who owns an account: the w
 
 Behaviour:
 
-- The key is what was typed, in lower case; a mobile number is keyed in its one canonical form (`+91` and ten digits), however it was typed. A failure by email or mobile number also counts against the Roviq ID of every account it found, and an account whose Roviq ID is locked is left out of the attempt (`ACCOUNT_LOCKED` when none is left), so the three ways of naming one account share its limit.
+- The key is what was typed, in lower case; a mobile number is keyed in its one canonical form (`+91` and ten digits), however it was typed. A failure by email or mobile number also counts against the Campilot ID of every account it found, and an account whose Campilot ID is locked is left out of the attempt (`ACCOUNT_LOCKED` when none is left), so the three ways of naming one account share its limit.
 - On the `MAX_LOGIN_ATTEMPTS`-th failure the service writes the lock key and emits an `ACCOUNT_LOCKED` row into `auth_events`.
 - A successful login clears `auth:failed-login:*` but **leaves any active lock in place** — a stale success cannot rescue a locked account, the lock TTL must elapse.
 - Locked-account login response:
@@ -541,13 +541,13 @@ Institute services (student, staff, guardian, admission, …) and Temporal activ
 - Argon2id-hashes a freshly-generated temporary password.
 - Inserts the `users` row with `must_change_password = true`.
 - Creates the appropriate membership row(s) inside the same transaction wrapper.
-- Emits `NOTIFICATION.user.created` so the notification-service can deliver welcome credentials (Roviq ID + temp password) inline, stored nowhere.
+- Emits `NOTIFICATION.user.created` so the notification-service can deliver welcome credentials (Campilot ID + temp password) inline, stored nowhere.
 
 This gives us one place to enforce password policy, audit the creation event, and (in future) plug in passkey provisioning. Reviews should reject any new `db.insert(users)` / `db.insert(memberships)` outside `auth/identity.service.ts`.
 
 ## Sign-in details for staff and guardians (ROV-315)
 
-A staff member or guardian the institute creates gets a new account and is sent its Roviq ID and temporary password. `SignInDetailsService` (`apps/api-gateway/src/institute/sign-in-details/`) does the sending.
+A staff member or guardian the institute creates gets a new account and is sent its Campilot ID and temporary password. `SignInDetailsService` (`apps/api-gateway/src/institute/sign-in-details/`) does the sending.
 
 - **When**: on `createStaffMember`, on `createGuardian`, on `createStudent` with a new guardian, and when the admission workflow creates a guardian. Nothing is sent when the workflow or `createStudent` links an existing guardian: that person already has a password.
 - **Where**: only to real addresses. A `…@roviq.placeholder` email (`isPlaceholderEmail`) is dropped, so `UserCreatedEvent.email` may be null. A person with neither a real email nor a phone gets nothing.
@@ -702,7 +702,7 @@ Default institute roles:
 ### Platform and reseller system roles
 
 - Platform roles (`platform_admin`, `platform_support`) are single global rows with fixed seed ids.
-- Each reseller owns its own copy of the three reseller roles (`roles.reseller_id` = that reseller). `provisionResellerSystemRoles(tx, resellerId, actorId)` from `@roviq/database` creates or refreshes the copies; abilities come from `RESELLER_SYSTEM_ROLE_ABILITIES`. It runs in `adminCreateReseller` and `adminChangeResellerTier`. The essential seed keeps the Roviq Direct copies on fixed seed ids and rewrites the abilities of every reseller's existing copies (`refreshResellerSystemRoleAbilities`), so a changed ability list reaches every reseller on the next deploy; it creates no copy, so a reseller role added to the code reaches existing resellers only through a migration.
+- Each reseller owns its own copy of the three reseller roles (`roles.reseller_id` = that reseller). `provisionResellerSystemRoles(tx, resellerId, actorId)` from `@roviq/database` creates or refreshes the copies; abilities come from `RESELLER_SYSTEM_ROLE_ABILITIES`. It runs in `adminCreateReseller` and `adminChangeResellerTier`. The essential seed keeps the built-in reseller's copies on fixed seed ids and rewrites the abilities of every reseller's existing copies (`refreshResellerSystemRoleAbilities`), so a changed ability list reaches every reseller on the next deploy; it creates no copy, so a reseller role added to the code reaches existing resellers only through a migration.
 - `resellerInviteTeamMember` rejects a `roleId` that is not a live reseller-scope role of the caller's reseller. Deleting a reseller soft-deletes its roles.
 
 ### Reseller team (ROV-185)
@@ -714,7 +714,7 @@ A reseller's own staff are `reseller_memberships` rows. `ResellerTeamResolver` (
   - Roles rank `reseller_full_admin` > `reseller_support_admin` > `reseller_viewer`.
   - A caller may assign only roles at or below their own, and at or below the reseller's tier (`RESELLER_TIER_ROLE`). `resellerAssignableTeamRoles` returns that list.
   - A caller may change only members whose role is at or below their own, and never themselves. So a reseller always keeps the admin who is acting.
-- **Invite** takes an email and a role. An existing account with that email (case-insensitive) is linked; otherwise a user is created with the email as Roviq ID and sent a temporary password. An address that belongs to a deleted account, to several accounts, or that is another account's Roviq ID is refused with `TEAM_MEMBER_EMAIL_UNAVAILABLE`, whatever the reason. `IdentityService.findOrCreateUserByEmail` holds this rule for both this resolver and `adminCreateReseller`.
+- **Invite** takes an email and a role. An existing account with that email (case-insensitive) is linked; otherwise a user is created with the email as Campilot ID and sent a temporary password. An address that belongs to a deleted account, to several accounts, or that is another account's Campilot ID is refused with `TEAM_MEMBER_EMAIL_UNAVAILABLE`, whatever the reason. `IdentityService.findOrCreateUserByEmail` holds this rule for both this resolver and `adminCreateReseller`.
 - **Deactivate** sets `is_active = false`. The `reseller_memberships_revoke_sessions` trigger revokes the member's refresh tokens (`ADMIN_REVOKED`) and ends their reseller impersonation sessions; the user account and other memberships are untouched.
 - **Tokens issued before a change.** A reseller access token carries `roleId` and lives 10 minutes. After a role change, deactivation or tier change the service writes `auth:reseller-member-access:<membershipId>`; `ResellerAccessGuard` then answers `UNAUTHENTICATED` to a token whose role differs (or to every token of a deactivated member). The client refreshes and gets the new role, or is signed out.
 - **Tier change.** `adminChangeResellerTier` no longer puts every member on the tier's role. `resellerRoleAfterTierChange`: holders of the old tier's top role move to the new tier's top role; anyone still above the new tier is brought down to it; everyone else keeps their role.
@@ -729,7 +729,7 @@ A reseller's own staff are `reseller_memberships` rows. `ResellerTeamResolver` (
 
 - **Ability.** Subject `Reseller`. Only `reseller_full_admin` holds it (`read` and `update`); the portal shows the other roles only the Sessions tab of Settings. In reseller scope the subject can only ever mean the caller's own reseller.
 - **What can change.** `resellerUpdateProfile`: name, registration number and state, contact, address. `resellerUpdateBranding`: primary and secondary colour, colour scheme (`ResellerBrandingTheme`), custom CSS. Slug, tier, status and custom domain have no input field, and the database refuses them too: `roviq_reseller` holds `UPDATE` on the settings columns only, and the `reseller_own_update` policy limits the row.
-- **System reseller.** "Roviq Direct" edits everything except its name (`SYSTEM_RESELLER_PROTECTED`).
+- **System reseller.** The built-in reseller edits everything except its name (`SYSTEM_RESELLER_PROTECTED`).
 - **Concurrency.** Both mutations take `version`; a mismatch answers `CONCURRENT_MODIFICATION`.
 - **Branding merge.** `resellers.branding` is one JSONB (`ResellerBranding`). The reseller's mutation writes only its four keys; `adminUpdateReseller` keeps `theme` and `customCss`. A key sent as `null` is removed.
 - **Custom CSS.** At most 20,000 characters, and refused if it contains a backslash, `<`, `@import`, `url(`, `image(`, `image-set(`, `expression(` or `javascript:` (`findForbiddenCustomCss` in `@roviq/common-types`, shared by the DTO and the form). The rule keeps a stylesheet from loading anything from another server or leaving its `<style>` element. The stylesheet is **stored but not applied to any portal yet** (Auth PRD §23.3); the settings page previews it inside an `<iframe sandbox>`. Whoever applies it to a real page must review the rule again for that context.

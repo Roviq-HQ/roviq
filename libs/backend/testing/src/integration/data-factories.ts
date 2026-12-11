@@ -34,7 +34,7 @@ import {
 import { and, eq, sql } from 'drizzle-orm';
 
 /**
- * Default reseller ID seeded in every environment as "Roviq Direct".
+ * Default reseller ID seeded in every environment: the built-in reseller.
  * Institutes created without an explicit reseller belong to this reseller.
  *
  * Source of truth: `e2e/shared/seed-fixtures.ts → SEED_IDS.RESELLER_DIRECT`.

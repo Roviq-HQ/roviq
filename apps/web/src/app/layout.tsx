@@ -1,17 +1,18 @@
+import { PRODUCT_NAME } from '@roviq/common-types';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Roviq',
-    template: '%s | Roviq',
+    default: PRODUCT_NAME,
+    template: `%s | ${PRODUCT_NAME}`,
   },
-  description: 'Roviq — multi-tenant institute management platform',
+  description: `${PRODUCT_NAME} — multi-tenant institute management platform`,
   icons: { icon: '/favicon.ico' },
   openGraph: {
     type: 'website',
-    siteName: 'Roviq',
-    title: 'Roviq',
-    description: 'Roviq — multi-tenant institute management platform',
+    siteName: PRODUCT_NAME,
+    title: PRODUCT_NAME,
+    description: `${PRODUCT_NAME} — multi-tenant institute management platform`,
   },
 };
 

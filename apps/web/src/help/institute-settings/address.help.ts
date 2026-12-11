@@ -22,8 +22,8 @@ export const addressHelp = defineFieldHelp('instituteSettings.address', {
     },
     points: [
       {
-        en: 'When you leave the box, Roviq fills the city, district and state from it, if they are empty.',
-        hi: 'बॉक्स से बाहर निकलते ही Roviq इससे शहर, ज़िला और राज्य भर देता है, अगर वे खाली हों।',
+        en: 'When you leave the box, Campilot fills the city, district and state from it, if they are empty.',
+        hi: 'बॉक्स से बाहर निकलते ही Campilot इससे शहर, ज़िला और राज्य भर देता है, अगर वे खाली हों।',
       },
       {
         en: 'It never overwrites what you typed, and you can still change those fields.',
@@ -35,8 +35,8 @@ export const addressHelp = defineFieldHelp('instituteSettings.address', {
   coordinates: {
     title: { en: 'Latitude and longitude', hi: 'लैटिट्यूड और लॉन्गिट्यूड' },
     body: {
-      en: 'The map position of the institute. Optional: Roviq only saves it with the address.',
-      hi: 'मैप पर संस्थान की जगह। ज़रूरी नहीं: Roviq इसे सिर्फ़ पते के साथ सेव करता है।',
+      en: 'The map position of the institute. Optional: Campilot only saves it with the address.',
+      hi: 'मैप पर संस्थान की जगह। ज़रूरी नहीं: Campilot इसे सिर्फ़ पते के साथ सेव करता है।',
     },
     points: [
       {

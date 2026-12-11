@@ -187,7 +187,7 @@ describe('platform type copy', () => {
 
   it('should name the time of the check in India time', () => {
     expect(PLATFORM_TYPES.DELIVERY_CANARY.outsideCopy(params, 'SMS', 'en').body).toBe(
-      'Roviq: Delivery check of 24 Nov 2026, 15:45 IST. This message tests sending; no action is needed.',
+      'Campilot: Delivery check of 24 Nov 2026, 15:45 IST. This message tests sending; no action is needed.',
     );
   });
 });
@@ -251,7 +251,7 @@ describe('regular type copy', () => {
     });
     expect(composeOutside(sample, 'WHATSAPP', 'hi')).toEqual({
       subject: 'अटेंडेंस नोटिफ़िकेशन',
-      body: 'उपस्थिति सूचना: Aarav Sharma को, जो Class 5-A में हैं, ऐब्सेंट दर्ज किया गया, तिथि 22 नवंबर 2026। विवरण के लिए Roviq खोलें।',
+      body: 'उपस्थिति सूचना: Aarav Sharma को, जो Class 5-A में हैं, ऐब्सेंट दर्ज किया गया, तिथि 22 नवंबर 2026। विवरण के लिए Campilot खोलें।',
     });
   });
 
@@ -299,7 +299,7 @@ describe('regular type copy', () => {
 
     try {
       expect(composeOutside(message, 'WHATSAPP', 'en').body).toBe(
-        'Attendance update for Aarav Sharma in Class 5-A: marked absent on 1 January 2026. Open Roviq to see the details.',
+        'Attendance update for Aarav Sharma in Class 5-A: marked absent on 1 January 2026. Open Campilot to see the details.',
       );
     } finally {
       vi.unstubAllEnvs();
@@ -369,12 +369,12 @@ describe('regular type copy', () => {
 
     expect(composeInApp(sample)).toEqual({
       title: {
-        en: 'Saraswati Vidya Mandir is now managed directly by Roviq',
-        hi: 'सरस्वती विद्या मंदिर को अब Roviq सीधे सँभालता है',
+        en: 'Saraswati Vidya Mandir is now managed directly by Campilot',
+        hi: 'सरस्वती विद्या मंदिर को अब Campilot सीधे सँभालता है',
       },
       body: {
-        en: 'Saraswati Vidya Mandir is no longer with Sunrise Partners; Roviq now manages it directly. Nothing changes for your staff, students and guardians: accounts, data and sign-in stay the same. You do not need to do anything. For help or billing questions, contact Roviq support instead of Sunrise Partners. This message is sent once.',
-        hi: 'सरस्वती विद्या मंदिर अब Sunrise Partners के साथ नहीं है; अब Roviq इसे सीधे सँभालता है। आपके स्टाफ़, स्टूडेंट और गार्जियन के लिए कुछ नहीं बदलता: अकाउंट, डेटा और साइन-इन वही रहेंगे। आपको कुछ नहीं करना है। मदद या बिलिंग के सवाल के लिए अब Sunrise Partners की जगह Roviq सपोर्ट से संपर्क करें। यह मैसेज एक बार भेजा जाता है।',
+        en: 'Saraswati Vidya Mandir is no longer with Sunrise Partners; Campilot now manages it directly. Nothing changes for your staff, students and guardians: accounts, data and sign-in stay the same. You do not need to do anything. For help or billing questions, contact Campilot support instead of Sunrise Partners. This message is sent once.',
+        hi: 'सरस्वती विद्या मंदिर अब Sunrise Partners के साथ नहीं है; अब Campilot इसे सीधे सँभालता है। आपके स्टाफ़, स्टूडेंट और गार्जियन के लिए कुछ नहीं बदलता: अकाउंट, डेटा और साइन-इन वही रहेंगे। आपको कुछ नहीं करना है। मदद या बिलिंग के सवाल के लिए अब Sunrise Partners की जगह Campilot सपोर्ट से संपर्क करें। यह मैसेज एक बार भेजा जाता है।',
       },
       data: { resellerId: 'reseller-1', path: '/institute/billing' },
     });
@@ -533,7 +533,7 @@ describe('regular type copy', () => {
     const en = billingEventType.outsideCopy(params, 'EMAIL', 'en');
     expect(en.subject).toBe('Saraswati Vidya Mandir will be suspended on 15 December 2026');
     expect(en.body).toContain('no subscription plan since its Standard plan ended');
-    expect(en.body).toContain('Ask your Roviq partner to assign a plan before that date');
+    expect(en.body).toContain('Ask your Campilot partner to assign a plan before that date');
     const hi = billingEventType.outsideCopy(params, 'EMAIL', 'hi');
     expect(hi.subject).toBe('15 दिसंबर 2026 को Saraswati Vidya Mandir सस्पेंड हो जाएगा');
     expect(billingEventType.inAppCopy(params).data).toMatchObject({ path: '/institute/billing' });
@@ -590,29 +590,29 @@ describe('secret types', () => {
 
     expect(composeSecret('SIGN_IN_CODE', params, 'WHATSAPP', 'en')).toEqual({
       subject: '',
-      body: 'Your Roviq sign-in code is 048213. It is valid for 10 minutes. Do not share it with anyone.',
+      body: 'Your Campilot sign-in code is 048213. It is valid for 10 minutes. Do not share it with anyone.',
     });
     expect(composeSecret('SIGN_IN_CODE', params, 'WHATSAPP', 'hi')).toEqual({
       subject: '',
-      body: 'आपका Roviq साइन इन कोड 048213 है। यह 10 मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।',
+      body: 'आपका Campilot साइन इन कोड 048213 है। यह 10 मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।',
     });
   });
 
-  it('should ask the institute to give the impersonation code to Roviq support', () => {
+  it('should ask the institute to give the impersonation code to Campilot support', () => {
     const params = { otp: '771204' };
 
     expect(composeSecret('IMPERSONATION_OTP', params, 'SMS', 'en')).toEqual({
       subject: '',
-      body: 'Roviq: Someone from Roviq support has asked to view your institute as one of its users. If you approve, give them this code: 771204. It expires in 5 minutes. If you did not expect this, ignore this message and nothing will happen.',
+      body: 'Campilot: Someone from Campilot support has asked to view your institute as one of its users. If you approve, give them this code: 771204. It expires in 5 minutes. If you did not expect this, ignore this message and nothing will happen.',
     });
     expect(composeSecret('IMPERSONATION_OTP', params, 'SMS', 'hi')).toEqual({
       subject: '',
-      body: 'Roviq: Roviq सपोर्ट आपके संस्थान को एक उपयोगकर्ता के रूप में देखना चाहता है। अनुमति दें तो उन्हें यह कोड दें: 771204। यह 5 मिनट में समाप्त होगा। अपेक्षा न हो तो अनदेखा करें।',
+      body: 'Campilot: Campilot सपोर्ट आपके संस्थान को एक यूज़र की तरह देखना चाहता है। अनुमति दें तो उन्हें यह कोड दें: 771204। यह 5 मिनट में समाप्त होगा। अपेक्षा न हो तो अनदेखा करें।',
     });
     expect(composeSecret('IMPERSONATION_OTP', params, 'EMAIL', 'en')).toEqual({
-      subject: 'Roviq support asks to view your institute',
+      subject: 'Campilot support asks to view your institute',
       body: [
-        'Someone from Roviq support has asked to view your institute as one of its users.',
+        'Someone from Campilot support has asked to view your institute as one of its users.',
         '',
         'If you approve, give them this code: 771204',
         'It expires in 5 minutes.',
@@ -621,9 +621,9 @@ describe('secret types', () => {
       ].join('\n'),
     });
     expect(composeSecret('IMPERSONATION_OTP', params, 'EMAIL', 'hi')).toEqual({
-      subject: 'Roviq सपोर्ट आपके संस्थान को देखने की अनुमति माँग रहा है',
+      subject: 'Campilot सपोर्ट आपके संस्थान को देखने की अनुमति माँग रहा है',
       body: [
-        'Roviq सपोर्ट से किसी ने आपके संस्थान को उसके एक यूज़र के रूप में देखने की अनुमति माँगी है।',
+        'Campilot सपोर्ट से किसी ने आपके संस्थान को उसके एक यूज़र के रूप में देखने की अनुमति माँगी है।',
         '',
         'यदि आप अनुमति देते हैं, तो उन्हें यह कोड दें: 771204',
         'यह 5 मिनट में समाप्त हो जाएगा।',
@@ -643,11 +643,11 @@ describe('secret types', () => {
     };
 
     expect(composeSecret('USER_WELCOME', params, 'EMAIL', 'en')).toEqual({
-      subject: 'Welcome to Roviq — your account is ready',
+      subject: 'Welcome to Campilot — your account is ready',
       body: [
         'Hi Priya,',
         '',
-        'Your Roviq account has been set up.',
+        'Your Campilot account has been set up.',
         'Username: priya.verma',
         'Temporary password: Tmp-9xQ2',
         '',
@@ -656,7 +656,7 @@ describe('secret types', () => {
     });
     expect(composeSecret('USER_WELCOME', params, 'SMS', 'hi')).toEqual({
       subject: '',
-      body: 'Roviq: खाता तैयार है। यूज़रनेम: priya.verma | अस्थायी पासवर्ड: Tmp-9xQ2। पहली बार लॉग इन करते समय इसे बदलें।',
+      body: 'Campilot: खाता तैयार है। यूज़रनेम: priya.verma | अस्थायी पासवर्ड: Tmp-9xQ2। पहली बार लॉग इन करते समय इसे बदलें।',
     });
   });
 
@@ -670,11 +670,11 @@ describe('secret types', () => {
     };
 
     expect(composeSecret('USER_WELCOME', params, 'EMAIL', 'en')).toEqual({
-      subject: 'Your Roviq sign-in details for Sunrise Public',
+      subject: 'Your Campilot sign-in details for Sunrise Public',
       body: [
         'Hi Kiran,',
         '',
-        'Sunrise Public has created a Roviq account for you.',
+        'Sunrise Public has created a Campilot account for you.',
         'Username: staff-0191-ab12',
         'Temporary password: Tmp-7kP4',
         '',
@@ -683,11 +683,11 @@ describe('secret types', () => {
       ].join('\n'),
     });
     expect(composeSecret('USER_WELCOME', params, 'EMAIL', 'hi')).toEqual({
-      subject: 'सनराइज़ पब्लिक के लिए आपके Roviq साइन-इन विवरण',
+      subject: 'सनराइज़ पब्लिक के लिए आपके Campilot साइन-इन विवरण',
       body: [
         'नमस्ते Kiran,',
         '',
-        'सनराइज़ पब्लिक ने Roviq पर आपके लिए एक अकाउंट बनाया है।',
+        'सनराइज़ पब्लिक ने Campilot पर आपके लिए एक अकाउंट बनाया है।',
         'यूज़रनेम: staff-0191-ab12',
         'अस्थायी पासवर्ड: Tmp-7kP4',
         '',
@@ -697,7 +697,7 @@ describe('secret types', () => {
     });
     expect(composeSecret('USER_WELCOME', params, 'SMS', 'en')).toEqual({
       subject: '',
-      body: "Roviq: Sunrise Public created your account. Username: staff-0191-ab12 | Temp password: Tmp-7kP4. Sign in on your institute's Roviq portal or the Roviq app and set your own password.",
+      body: "Campilot: Sunrise Public created your account. Username: staff-0191-ab12 | Temp password: Tmp-7kP4. Sign in on your institute's Campilot portal or the Campilot app and set your own password.",
     });
     expect(
       composeSecret(
@@ -707,7 +707,7 @@ describe('secret types', () => {
         'hi',
       ).body,
     ).toBe(
-      'Roviq: Sunrise Public ने आपका खाता बनाया। यूज़रनेम: staff-0191-ab12, अस्थायी पासवर्ड: Tmp-7kP4। संस्थान के Roviq पोर्टल पर साइन इन कर पासवर्ड बदलें।',
+      'Campilot: Sunrise Public ने आपका खाता बनाया। यूज़रनेम: staff-0191-ab12, अस्थायी पासवर्ड: Tmp-7kP4। Campilot पर साइन इन कर पासवर्ड बदलें।',
     );
   });
 });

@@ -44,7 +44,7 @@ export class AdminListResellersFilterInput {
   @IsOptional()
   tier?: ResellerTier[];
 
-  /** When set, filters the system "Roviq Direct" reseller in (true) or out (false) */
+  /** When set, filters the built-in reseller in (true) or out (false) */
   @Field(() => Boolean, { nullable: true })
   @IsBoolean()
   @IsOptional()

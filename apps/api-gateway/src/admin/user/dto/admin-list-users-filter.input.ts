@@ -1,4 +1,5 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
 import {
   IsArray,
@@ -40,7 +41,7 @@ export class AdminListUsersFilterInput {
 
   @Field({
     nullable: true,
-    description: 'true: only platform (Roviq staff) members; false: only non-members',
+    description: `true: only platform (${PRODUCT_NAME} staff) members; false: only non-members`,
   })
   @IsBoolean()
   @IsOptional()

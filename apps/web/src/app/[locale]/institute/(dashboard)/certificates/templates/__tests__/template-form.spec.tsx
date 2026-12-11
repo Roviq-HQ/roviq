@@ -74,7 +74,7 @@ describe('TemplateForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('refuses a field key that is a Roviq field', async () => {
+  it('refuses a field key that is a Campilot field', async () => {
     const onSubmit = renderForm({
       ...SPORTS,
       fields: [{ key: 'studentName', labelEn: 'Name', labelHi: '', required: true }],

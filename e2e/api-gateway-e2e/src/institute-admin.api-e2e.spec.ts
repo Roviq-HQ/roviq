@@ -887,7 +887,7 @@ describe('Institute Admin (platform scope) E2E', () => {
       expect(conn.edges[0].cursor).toBeDefined();
     });
 
-    it('filter isSystem=true returns the Roviq Direct system reseller', async () => {
+    it('filter isSystem=true returns the built-in reseller', async () => {
       const res = await gql<{
         adminListResellers: {
           edges: Array<{ node: { id: string; isSystem: boolean; name: string } }>;
@@ -919,7 +919,7 @@ describe('Institute Admin (platform scope) E2E', () => {
         `query AdminListResellers($filter: AdminListResellersFilterInput) {
           adminListResellers(filter: $filter) { totalCount }
         }`,
-        { filter: { search: 'Roviq' } },
+        { filter: { search: 'Campilot' } },
         adminToken,
       );
 
@@ -1031,7 +1031,7 @@ describe('Institute Admin (platform scope) E2E', () => {
       expect(res.errors).toBeDefined();
     });
 
-    it('reassigns to Roviq Direct system reseller and reflects change in get', async () => {
+    it('reassigns to the built-in reseller and reflects change in get', async () => {
       const slug = `e2e-reassign-${Date.now()}`;
       const createRes = await gql<{ adminCreateInstitute: InstituteModel }>(
         `mutation AdminCreate($input: AdminCreateInstituteInput!) {
@@ -1051,7 +1051,7 @@ describe('Institute Admin (platform scope) E2E', () => {
       assert(createRes.data);
       const id = createRes.data.adminCreateInstitute.id;
 
-      // Reassign to Roviq Direct (the only guaranteed active reseller in E2E seed)
+      // Reassign to the built-in reseller (the only guaranteed active reseller in E2E seed)
       const reassignRes = await gql<{
         adminReassignInstituteReseller: { id: string; resellerId: string };
       }>(

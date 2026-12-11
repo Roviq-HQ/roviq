@@ -1,6 +1,6 @@
 /**
  * Started by `ResellerDeletionConsumer` when `RESELLER.status_changed` reports DELETED.
- * Transfers subscriptions to Roviq Direct, deactivates plans + configs.
+ * Transfers subscriptions to the built-in reseller, deactivates plans + configs.
  * Historical invoices retain original resellerId (audit trail).
  */
 import { proxyActivities } from '@temporalio/workflow';

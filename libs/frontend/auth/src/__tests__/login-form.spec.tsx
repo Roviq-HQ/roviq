@@ -65,7 +65,7 @@ describe('LoginForm submission', () => {
 
     await submitCredentials();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid Roviq ID or password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid Campilot ID or password');
     expect(onSuccess).not.toHaveBeenCalled();
   });
 

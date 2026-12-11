@@ -352,7 +352,7 @@ describe('Billing institute flows E2E', () => {
       expect(found.upiPaymentUri.startsWith('upi://pay?')).toBe(true);
       const params = new URLSearchParams(found.upiPaymentUri.slice('upi://pay?'.length));
       expect(params.get('pa')).toBe(vpa);
-      expect(params.get('pn')).toBe('Roviq');
+      expect(params.get('pn')).toBe('Campilot');
       expect(params.get('am')).toBe((Number(invoice.totalAmount) / 100).toFixed(2));
       expect(params.get('tn')).toBe(`INV-${invoice.invoiceNumber}`);
       expect(params.get('cu')).toBe('INR');

@@ -5,13 +5,13 @@ This guide covers the day-to-day workflows available to Roviq platform administr
 ## Accessing the Admin Portal
 
 1. Navigate to the Admin Portal login page (e.g., `admin.roviq.com/en/admin/login`).
-2. Enter your **Roviq ID** and **password**.
+2. Enter your **Campilot ID** and **password**.
 3. Alternatively, authenticate using a **passkey** if you have one registered.
 4. After successful login, you are taken to the Admin Dashboard.
 
 ## Dashboard
 
-The dashboard displays a "Welcome to Roviq Admin" greeting and provides quick-access links to common tasks:
+The dashboard displays a "Welcome to Campilot Admin" greeting and provides quick-access links to common tasks:
 
 - **Manage Institutes** -- go to the institute list
 - **Manage Users** -- go to user management
@@ -113,13 +113,13 @@ Institute groups let you organize institutes into logical collections (e.g., by 
 
 ## Reseller Management
 
-Resellers are partner organizations that manage institutes on Roviq's behalf. Each institute is assigned to exactly one reseller; the built-in **Roviq Direct** system reseller owns any institute Roviq manages directly.
+Resellers are partner organizations that manage institutes on Roviq's behalf. Each institute is assigned to exactly one reseller; the built-in system reseller owns any institute Roviq manages directly.
 
 ### Viewing the Reseller List
 
 1. From the sidebar under **Overview**, open **Resellers**.
 2. The list displays every reseller with their **name**, **slug**, **tier**, **status**, **institute count**, **team size**, **custom domain**, and **creation date**.
-3. A lock icon + "System Reseller" badge next to a name marks the built-in Roviq Direct reseller, which cannot be modified.
+3. A lock icon + "System Reseller" badge next to a name marks the built-in reseller, which cannot be modified.
 4. Use the **search bar** to find resellers by name or slug.
 5. Apply the **Status** filter to narrow by `ACTIVE`, `SUSPENDED`, or `DELETED`.
 6. Apply the **Tier** filter to narrow by `Full Management`, `Support Only`, or `Read Only`.
@@ -153,7 +153,7 @@ The tier controls what a reseller's staff can do with their assigned institutes.
 
 1. Click any reseller row to open its detail page.
 2. The breadcrumb shows the reseller name.
-3. The header shows status, tier, and system badges. A banner appears if the reseller is the system reseller (Roviq Direct) explaining its protections. Its Edit, Change Tier, Suspend and Delete buttons are shown disabled, with "System reseller cannot be modified" as the hover text.
+3. The header shows status, tier, and system badges. A banner appears if the reseller is the built-in reseller, explaining its protections. Its Edit, Change Tier, Suspend and Delete buttons are shown disabled, with "System reseller cannot be modified" as the hover text.
 4. The detail page has five tabs:
    - **Overview** -- identity fields, statistics (institute count, team size, creation/update timestamps), business details (registration number and state, primary contact email and phone, registered address) and branding preview.
    - **Institutes** -- the institutes assigned to this reseller, 20 at a time with **Load more**. **Reassign** on a row moves that institute to another active reseller.
@@ -202,7 +202,7 @@ Deletion is permanent and only permitted after a mandatory **30-day grace period
 
 1. Open the detail page of a **SUSPENDED** reseller whose grace period has elapsed. Before that, **Delete** is disabled and its hover text explains the 30-day rule.
 2. Click **Delete**.
-3. Confirm. Status changes to **DELETED**, its institutes move to Roviq Direct, and its staff memberships are removed.
+3. Confirm. Status changes to **DELETED**, its institutes move to the built-in reseller, and its staff memberships are removed.
 
 > The system reseller cannot be deleted.
 

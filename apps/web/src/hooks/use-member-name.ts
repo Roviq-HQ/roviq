@@ -9,7 +9,7 @@ interface Named {
   } | null;
 }
 
-/** Full name in the current language; the Roviq ID for someone who has no profile yet. */
+/** Full name in the current language; the Campilot ID for someone who has no profile yet. */
 export function useMemberName(): (member: Named) => string {
   const resolveI18n = useI18nField();
   return useCallback(

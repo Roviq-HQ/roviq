@@ -66,17 +66,17 @@
     }
   },
   "adminInstitutes.new.group": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "Only the resellerId description text changed (built-in reseller no longer named); no behaviour change",
     "targets": {
-      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "9685e5deac9c3f18",
+      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "d5bbe1636823b3cb",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "libs/database/src/schema/tenant/institute-groups.ts": "71dc21f2ad0568cd"
     }
   },
   "adminInstitutes.new.reseller": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "Only the resellerId description text changed (built-in reseller no longer named); no behaviour change",
     "targets": {
-      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "9685e5deac9c3f18",
+      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "d5bbe1636823b3cb",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c"
     }
   },
@@ -178,16 +178,16 @@
     }
   },
   "certificates.template.fields": {
-    "reviewedReason": "new topics, read against CertificateTemplateService.validated/approvalChain and CertificateService.typedValues/factsUsed/decide",
+    "reviewedReason": "Only the product name in two validation error messages changed; the rules are the same",
     "targets": {
-      "apps/api-gateway/src/institute/certificate/certificate-template.service.ts#CertificateTemplateService.validated": "5c28f59d24f6415b",
+      "apps/api-gateway/src/institute/certificate/certificate-template.service.ts#CertificateTemplateService.validated": "2de5f7ddbfb9e6e5",
       "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.typedValues": "013f168e4c2fab30"
     }
   },
   "certificates.template.templateContent": {
-    "reviewedReason": "factsUsed no longer counts the typed purpose as a missing record fact; the topic speaks of facts of the student's record only",
+    "reviewedReason": "Only the product name in two validation error messages changed; the rules are the same",
     "targets": {
-      "apps/api-gateway/src/institute/certificate/certificate-template.service.ts#CertificateTemplateService.validated": "5c28f59d24f6415b",
+      "apps/api-gateway/src/institute/certificate/certificate-template.service.ts#CertificateTemplateService.validated": "2de5f7ddbfb9e6e5",
       "apps/api-gateway/src/institute/certificate/certificate.service.ts#CertificateService.factsUsed": "cd5e08d988ccf3a8",
       "libs/shared/common-types/src/lib/certificate-template.ts#CERTIFICATE_SYSTEM_FIELDS": "53f19254a78f91a7",
       "libs/shared/common-types/src/lib/certificate-template.ts#certificateParagraphs": "e09c6ba33fe56446"
@@ -396,9 +396,9 @@
     }
   },
   "institutes.new.board": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "Only the resellerId description text changed (built-in reseller no longer named); no behaviour change",
     "targets": {
-      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "9685e5deac9c3f18",
+      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "d5bbe1636823b3cb",
       "apps/api-gateway/src/institute/certificate/certificate-pdf.service.ts": "ca471d7e809861e4",
       "apps/api-gateway/src/institute/certificate/exports/bseh-staff-statement.export.ts": "30659c9cc09e6bce",
       "apps/api-gateway/src/institute/management/seed/institute-setup.service.ts#InstituteSetupService.seedAcademicStructure": "2e5846c3e3429e45",
@@ -408,9 +408,9 @@
     }
   },
   "institutes.new.code": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "Only the resellerId description text changed (built-in reseller no longer named); no behaviour change",
     "targets": {
-      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "9685e5deac9c3f18",
+      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "d5bbe1636823b3cb",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "07ed616204bb9f9a",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9",
@@ -418,18 +418,18 @@
     }
   },
   "institutes.new.firstAdmin": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "Only the resellerId description text changed (built-in reseller no longer named); no behaviour change",
     "targets": {
-      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "9685e5deac9c3f18",
+      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "d5bbe1636823b3cb",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "07ed616204bb9f9a",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9"
     }
   },
   "institutes.new.structureFramework": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "Only the resellerId description text changed (built-in reseller no longer named); no behaviour change",
     "targets": {
-      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "9685e5deac9c3f18",
+      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "d5bbe1636823b3cb",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "07ed616204bb9f9a",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c",
       "apps/web/src/app/[locale]/reseller/(dashboard)/institutes/new/page.tsx": "8d96eed123a968c9",
@@ -437,9 +437,9 @@
     }
   },
   "institutes.new.type": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "Only the resellerId description text changed (built-in reseller no longer named); no behaviour change",
     "targets": {
-      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "9685e5deac9c3f18",
+      "apps/api-gateway/src/admin/institute/dto/admin-create-institute.input.ts": "d5bbe1636823b3cb",
       "apps/api-gateway/src/institute/academic-year/academic-year.service.ts": "211139527b925de5",
       "apps/api-gateway/src/institute/management/seed/institute-setup.service.ts#InstituteSetupService.seedAcademicStructure": "2e5846c3e3429e45",
       "apps/api-gateway/src/reseller/institute/dto/reseller-create-institute-request.input.ts": "07ed616204bb9f9a",

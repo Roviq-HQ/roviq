@@ -21,7 +21,7 @@ This guide walks you through the key features of the Roviq Reseller Portal. It i
 ## Logging In
 
 1. Open the Reseller Portal in your browser (e.g. `reseller.roviq.com`).
-2. Enter your **Roviq ID** and **Password**.
+2. Enter your **Campilot ID** and **Password**.
 3. Click **Log In**.
 
 > **Tip:** If you have set up a passkey (fingerprint, face unlock, or security key), you can use it instead of typing a password. See [Account -- Passkeys](#account--passkeys) for setup instructions.
@@ -232,7 +232,7 @@ When institutes make UPI peer-to-peer payments, those payments appear here for m
 The Team page (`/reseller/team`) lists the people from your organisation who can sign in to the Reseller Portal.
 
 1. Click **Team** in the sidebar. Each row shows the member's name, email, **role**, **status** (Active or Inactive), when they were last active and when they joined. Your own row carries a **You** badge.
-2. Use the search box (name, email or Roviq ID) and the **status** filter to narrow the list. Filters are kept in the page address, so a filtered view can be bookmarked or shared.
+2. Use the search box (name, email or Campilot ID) and the **status** filter to narrow the list. Filters are kept in the page address, so a filtered view can be bookmarked or shared.
 3. Click a row to open the member's detail panel: profile, **active sessions** (device, IP address, sign-in time) and their **recent activity** from the audit log. Sessions are shown only for yourself and for members you are allowed to manage.
 
 ### Roles
@@ -299,7 +299,7 @@ Click **Settings** in the sidebar. The page has four sections: **Profile**, **Br
 
 ### Profile
 
-- **Name** -- your organisation's name. (The built-in Roviq Direct reseller cannot be renamed.)
+- **Name** -- your organisation's name. (The built-in reseller cannot be renamed.)
 - **Slug**, **Tier** and **Status** are shown for reference. They are set by Roviq and cannot be changed here.
 - **Business registration** -- registration number (CIN, GSTIN) and state.
 - **Contact** and **Registered address** -- how Roviq reaches you. Leave the first address line empty to keep no address on file.
@@ -353,7 +353,7 @@ Passkeys let you log in using your device's biometrics (fingerprint or face) or 
 2. Click **Remove** (or the delete icon).
 3. Confirm the removal.
 
-> **Note:** If you remove all passkeys, you will need to use your Roviq ID and password to log in.
+> **Note:** If you remove all passkeys, you will need to use your Campilot ID and password to log in.
 
 ---
 

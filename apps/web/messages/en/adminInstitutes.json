@@ -253,10 +253,10 @@
       "email": "Email",
       "phone": "Mobile",
       "none": "Not recorded",
-      "withheld": "This is an existing Roviq account, so its name and mobile number are not shown here."
+      "withheld": "This is an existing Campilot account, so its name and mobile number are not shown here."
     },
     "suspendedBy": {
-      "PLATFORM": "Roviq suspended this institute. Nobody can sign in to it. It stays suspended until someone at Roviq chooses Activate here; a payment or the reseller cannot lift it.",
+      "PLATFORM": "Campilot suspended this institute. Nobody can sign in to it. It stays suspended until someone at Campilot chooses Activate here; a payment or the reseller cannot lift it.",
       "RESELLER": "The institute's reseller suspended it. Nobody can sign in to it. The reseller can reactivate it from its own portal, or you can choose Activate here.",
       "BILLING": "Billing suspended this institute: its last subscription ended and the grace period is over. Nobody can sign in to it. The suspension lifts by itself when the reseller gives it a plan and the plan becomes active. You can also choose Activate here: billing does not suspend it again for the same ended subscription."
     },
@@ -345,9 +345,8 @@
       "SENIOR_SECONDARY": "Senior Secondary"
     },
     "reseller": "Reseller Partner",
-    "resellerDescription": "Reseller responsible for onboarding and billing. Leave blank for Roviq-managed institutes.",
+    "resellerDescription": "Reseller responsible for onboarding and billing. Leave blank for institutes that Campilot manages itself.",
     "resellerPlaceholder": "Reseller ID (optional)",
-    "roviqDirect": "Roviq Direct (leave blank)",
     "group": "Institute Group",
     "groupDescription": "Optional grouping for multi-branch chains (e.g. \"DPS Group\").",
     "groupPlaceholder": "Group ID (optional)",
@@ -432,7 +431,7 @@
     "invalidInput": "Some details are invalid. Check the highlighted fields and try again.",
     "firstAdmin": {
       "title": "First admin",
-      "description": "This person becomes the institute admin. If a Roviq account already uses this email, that account is added as admin; otherwise a new account is created. An account that has never signed in receives a new temporary password by email and SMS.",
+      "description": "This person becomes the institute admin. If a Campilot account already uses this email, that account is added as admin; otherwise a new account is created. An account that has never signed in receives a new temporary password by email and SMS.",
       "firstName": "First name",
       "lastName": "Last name",
       "email": "Email",
@@ -441,7 +440,7 @@
       "phonePlaceholder": "9876543210",
       "firstNameRequired": "First name is required.",
       "emailInvalid": "Enter a valid email address.",
-      "unavailable": "These first admin details cannot be used. Enter a different email or mobile number. If this person already has a Roviq account, ask them to verify their email on their Account page first.",
+      "unavailable": "These first admin details cannot be used. Enter a different email or mobile number. If this person already has a Campilot account, ask them to verify their email on their Account page first.",
       "phoneInvalid": "Mobile number must be exactly 10 digits."
     }
   },

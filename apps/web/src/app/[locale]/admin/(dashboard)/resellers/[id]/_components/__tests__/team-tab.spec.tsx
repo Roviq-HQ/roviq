@@ -46,7 +46,7 @@ describe('ResellerTeamTab', () => {
     );
   });
 
-  it('falls back to the Roviq ID when the member has no profile name', async () => {
+  it('falls back to the Campilot ID when the member has no profile name', async () => {
     renderWithProviders(<ResellerTeamTab resellerId={RESELLER_ID} />, {
       apolloMocks: [teamMock([{ ...member, firstName: null, lastName: null }])],
     });

@@ -93,7 +93,7 @@ export class AdminCreateInstituteInput {
   @Field(() => String, {
     nullable: true,
     description:
-      'Reseller to assign this institute to. Defaults to the platform "Roviq Direct" reseller when omitted.',
+      'Reseller to assign this institute to. Defaults to the built-in reseller when omitted.',
   })
   @IsUUID()
   @IsOptional()

@@ -201,7 +201,7 @@ export class AdminResellerService {
       if (existing.isSystem) {
         throw new BusinessException(
           ErrorCode.SYSTEM_RESELLER_PROTECTED,
-          'The system reseller "Roviq Direct" cannot be modified',
+          'The built-in reseller cannot be modified',
         );
       }
       if (existing.status === ResellerStatus.DELETED) {
@@ -254,7 +254,7 @@ export class AdminResellerService {
         if (existing.isSystem) {
           throw new BusinessException(
             ErrorCode.SYSTEM_RESELLER_PROTECTED,
-            'The system reseller "Roviq Direct" cannot have its tier changed',
+            'The built-in reseller cannot have its tier changed',
           );
         }
         if (existing.status !== ResellerStatus.ACTIVE) {

@@ -57,7 +57,7 @@
     "BILLING_EVENT": "Billing update",
     "unknown": "Other notification",
     "DELIVERY_CANARY": "Delivery check (platform)",
-    "RESELLER_DELETED": "Institute moved to Roviq",
+    "RESELLER_DELETED": "Institute moved to Campilot",
     "MESSAGING_SENDER_USAGE": "Sender near its daily limit (platform)"
   },
   "reasons": {

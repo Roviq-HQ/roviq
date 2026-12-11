@@ -72,7 +72,7 @@ describe('createResellerColumns', () => {
   });
 
   it('renders a lock icon + system badge for isSystem resellers', () => {
-    render(<TestTable rows={[makeReseller({ isSystem: true, name: 'Roviq Direct' })]} />);
+    render(<TestTable rows={[makeReseller({ isSystem: true, name: 'Built-in Reseller' })]} />);
     // Badge text and the icon's aria-label both derive from detail.systemBadge.
     expect(screen.getAllByText('detail.systemBadge').length).toBeGreaterThan(0);
   });

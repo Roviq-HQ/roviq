@@ -1,6 +1,6 @@
 /**
  * Reseller settings E2E (ROV-186) — on the running stack, as the seeded full
- * admin of the system reseller "Roviq Direct".
+ * admin of the built-in reseller.
  *
  * Renaming, per-role refusals and the column grants need a second, non-system
  * reseller, so they live in

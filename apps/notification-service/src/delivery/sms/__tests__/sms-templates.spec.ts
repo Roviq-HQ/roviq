@@ -99,7 +99,7 @@ describe('SMS_TEMPLATES', () => {
     (_key, template) => {
       for (const locale of LOCALES) {
         const body = template.body[locale];
-        expect(body.startsWith('Roviq: ')).toBe(true);
+        expect(body.startsWith('Campilot: ')).toBe(true);
         expect(new RegExp(`^${PLACEHOLDER.source}`).test(body)).toBe(false);
         expect(new RegExp(`${PLACEHOLDER.source}$`).test(body)).toBe(false);
         expect(/\}\}\s*\{\{/.test(body)).toBe(false);

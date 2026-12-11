@@ -11,6 +11,7 @@ import {
   ErrorCode,
   type InstituteContext,
   isCertificateSystemField,
+  PRODUCT_NAME,
   RoleStatus,
 } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
@@ -154,7 +155,7 @@ export class CertificateTemplateService {
       ) {
         throw new BusinessException(
           ErrorCode.CERTIFICATE_TEMPLATE_FIELD_INVALID,
-          `Field "${field.key}" needs a camelCase key of its own, not a Roviq field, and an English label`,
+          `Field "${field.key}" needs a camelCase key of its own, not a ${PRODUCT_NAME} field, and an English label`,
         );
       }
       keys.add(field.key);
@@ -167,7 +168,7 @@ export class CertificateTemplateService {
     if (unknown.length > 0) {
       throw new BusinessException(
         ErrorCode.CERTIFICATE_TEMPLATE_UNKNOWN_PLACEHOLDER,
-        `The text uses placeholders that are neither Roviq fields nor template fields: ${unknown.join(', ')}`,
+        `The text uses placeholders that are neither ${PRODUCT_NAME} fields nor template fields: ${unknown.join(', ')}`,
       );
     }
 

@@ -14,7 +14,7 @@ const SUBJECT = EVENT_PATTERNS.RESELLER.status_changed;
 export const resellerCleanupWorkflowId = (resellerId: string, deletedAt: Date) =>
   `reseller-deletion-cleanup-${resellerId}-${deletedAt.getTime()}`;
 
-/** Starts the billing cleanup of a deleted reseller: its subscriptions move to Roviq Direct. */
+/** Starts the billing cleanup of a deleted reseller: its subscriptions move to the built-in reseller. */
 @Controller()
 export class ResellerDeletionConsumer {
   private readonly logger = new Logger(ResellerDeletionConsumer.name);

@@ -543,10 +543,10 @@ describe('Security Invariant E2E Tests', () => {
 
   // ── 18. System reseller cannot be suspended or deleted ──────────────
   describe('18 — System reseller cannot be suspended or deleted', () => {
-    it('adminSuspendReseller with Roviq Direct UUID should be rejected', async () => {
+    it('adminSuspendReseller with the built-in reseller id should be rejected', async () => {
       const { accessToken: adminToken } = await loginAsPlatformAdmin();
 
-      // Try to suspend the system reseller "Roviq Direct"
+      // Try to suspend the built-in reseller
       const res = await gql<{ adminSuspendReseller: { id: string } }>(
         `mutation SuspendReseller($resellerId: String!) {
           adminSuspendReseller(resellerId: $resellerId) { id }
@@ -560,10 +560,10 @@ describe('Security Invariant E2E Tests', () => {
       expect(res.errors[0].message).toMatch(/cannot suspend system reseller|forbidden/i);
     });
 
-    it('adminDeleteReseller with Roviq Direct UUID should be rejected', async () => {
+    it('adminDeleteReseller with the built-in reseller id should be rejected', async () => {
       const { accessToken: adminToken } = await loginAsPlatformAdmin();
 
-      // Try to delete the system reseller "Roviq Direct"
+      // Try to delete the built-in reseller
       const res = await gql<{ adminDeleteReseller: { id: string } }>(
         `mutation DeleteReseller($resellerId: String!) {
           adminDeleteReseller(resellerId: $resellerId) { id }

@@ -8,7 +8,7 @@
     "OTHER_DOCUMENTS": "Other uploaded documents, those of the application too",
     "ADDRESSES": "Addresses",
     "LEAVE_REASONS": "Leave reasons and attachments",
-    "NOTIFICATIONS": "Notifications sent to the student in Roviq",
+    "NOTIFICATIONS": "Notifications sent to the student in Campilot",
     "ENQUIRY_AND_APPLICATION": "What was written in the enquiry and the application before admission",
     "GUARDIAN_DETAILS": "The asking guardian's occupation, employer, income and education"
   },
@@ -99,7 +99,7 @@
   "answerBy": "Answer by {date}",
   "completedOn": "Completed on {date}",
   "off": {
-    "staff": "Erasing is not switched on yet. You can record and reject requests and set up what will be erased. Approving opens when Roviq switches it on.",
+    "staff": "Erasing is not switched on yet. You can record and reject requests and set up what will be erased. Approving opens when Campilot switches it on.",
     "approveHint": "Erasing is not switched on yet."
   },
   "setup": {
@@ -135,7 +135,7 @@
     },
     "recommended": {
       "title": "Recommended setup",
-      "description": "Roviq's suggestion. It applies only when you save it above.",
+      "description": "Campilot's suggestion. It applies only when you save it above.",
       "differs": "Your setup differs"
     },
     "newer": "Someone else saved the setup while you were changing it. Your changes are not saved.",
@@ -281,11 +281,11 @@
     "start": "Start erasing",
     "waiting": "Approved. Erasing has not started yet. If it stays like this, start it.",
     "failures": {
-      "ERASE_FAILED": "Some data could not be erased. What was erased stays erased. Run it again; if it stops again, contact Roviq support.",
-      "FILE_NOT_REMOVED": "A file could not be removed from storage. Run it again; if it stops again, contact Roviq support.",
+      "ERASE_FAILED": "Some data could not be erased. What was erased stays erased. Run it again; if it stops again, contact Campilot support.",
+      "FILE_NOT_REMOVED": "A file could not be removed from storage. Run it again; if it stops again, contact Campilot support.",
       "NOT_COMPLETED": "The data is erased but the result was not stored. Run it again.",
-      "other": "The run stopped. Run it again; if it stops again, contact Roviq support.",
-      "EXECUTION_OFF": "Erasing was switched off on the server while it was going on. What was erased stays erased. Run it again after Roviq switches it on."
+      "other": "The run stopped. Run it again; if it stops again, contact Campilot support.",
+      "EXECUTION_OFF": "Erasing was switched off on the server while it was going on. What was erased stays erased. Run it again after Campilot switches it on."
     },
     "ownRequest": "You asked for this, are the student, or are or were a guardian of the student, so somebody else has to approve it. You can still reject it.",
     "requesterGone": "The guardian who asked no longer has access to this student. Check that the request still holds before you approve it.",

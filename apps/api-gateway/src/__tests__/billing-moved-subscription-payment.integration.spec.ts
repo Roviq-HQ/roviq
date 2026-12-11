@@ -1,7 +1,7 @@
 /**
- * An institute pays online for a subscription that moved to Roviq Direct when its reseller was
- * deleted. The order goes to Roviq Direct's active gateway, never to the deleted reseller's
- * switched-off one; without an active Roviq Direct gateway the institute is told online payment
+ * An institute pays online for a subscription that moved to the built-in reseller when its reseller was
+ * deleted. The order goes to the built-in reseller's active gateway, never to the deleted reseller's
+ * switched-off one; without an active gateway of the built-in reseller the institute is told online payment
  * is not set up.
  *
  * The real `PaymentGatewayFactory` reads the stored gateway configs; only the order request to
@@ -52,7 +52,7 @@ const INITIATE = /* GraphQL */ `
   }
 `;
 
-describe('Online payment for a subscription moved to Roviq Direct', () => {
+describe('Online payment for a subscription moved to the built-in reseller', () => {
   let result: IntegrationAppResult;
   let deletedReseller: TestReseller;
   let institute: TestInstitute;
@@ -159,7 +159,7 @@ describe('Online payment for a subscription moved to Roviq Direct', () => {
         })
         .returning({ id: subscriptions.id });
       subscriptionId = sub.id;
-      // What `adminDeleteReseller` leaves behind: the institute is Roviq Direct's.
+      // What `adminDeleteReseller` leaves behind: the institute is the built-in reseller's.
       await tx
         .update(resellers)
         .set({ status: ResellerStatus.DELETED, deletedAt: new Date() })
@@ -197,7 +197,7 @@ describe('Online payment for a subscription moved to Roviq Direct', () => {
     );
     invoiceId = invoice.id;
 
-    // A token issued after the move names the institute's reseller now: Roviq Direct.
+    // A token issued after the move names the institute's reseller now: the built-in one.
     token = createInstituteToken({
       sub: institute.userId,
       tenantId: institute.tenantId,
@@ -274,7 +274,7 @@ describe('Online payment for a subscription moved to Roviq Direct', () => {
     });
   });
 
-  it('should answer PAYMENT_GATEWAY_NOT_CONFIGURED when Roviq Direct has no active gateway', async () => {
+  it('should answer PAYMENT_GATEWAY_NOT_CONFIGURED when the built-in reseller has no active gateway', async () => {
     const res = await gqlRequest(result.httpServer, {
       query: INITIATE,
       variables: { invoiceId },
@@ -287,7 +287,7 @@ describe('Online payment for a subscription moved to Roviq Direct', () => {
     expect(await paymentsOfInvoice()).toEqual([]);
   });
 
-  it('should send the order to Roviq Direct’s active gateway', async () => {
+  it('should send the order to the built-in reseller’s active gateway', async () => {
     const crypto = result.app.get(CryptoService);
     const [config] = await withAdmin(result.db, mkAdminCtx(ORIGIN), (tx) =>
       tx

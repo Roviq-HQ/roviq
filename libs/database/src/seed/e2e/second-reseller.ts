@@ -20,7 +20,7 @@ const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
 const EMAIL_VERIFIED_AT = new Date('2026-01-01T00:00:00Z');
 
 /**
- * A reseller with one institute, sharing no account with Roviq Direct or its institutes, so a
+ * A reseller with one institute, sharing no account with the built-in reseller or its institutes, so a
  * test can show that one reseller's data and events do not reach another. Its billing rows are
  * in the EE seed.
  */

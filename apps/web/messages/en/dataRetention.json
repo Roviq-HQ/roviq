@@ -12,7 +12,7 @@
   "afterDays": "{count, plural, one {Erased # day after closing} other {Erased # days after closing}}",
   "erasedSoFar": "Erased so far: {enquiries, plural, one {# enquiry} other {# enquiries}}, {applications, plural, one {# application} other {# applications}}",
   "job": {
-    "when": "Roviq checks once a day, at night, and erases only what is past the period. A long list takes more than one night.",
+    "when": "Campilot checks once a day, at night, and erases only what is past the period. A long list takes more than one night.",
     "enquiries": "Lost and dropped enquiries: the names, the phone, the e-mail, the date of birth, the notes and the other personal details are erased. The enquiry stays in the counts.",
     "applications": "Rejected, withdrawn and expired applications: the form, the rejection reason and the documents are erased, and with them the personal details of the enquiry they came from when nobody has worked on it for the same number of days. The application stays in the counts.",
     "never": "Open applications, enquiries that nobody has closed and that have no ended application, and anything linked to a student, are never touched.",

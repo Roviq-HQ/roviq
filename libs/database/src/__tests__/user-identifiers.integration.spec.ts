@@ -33,7 +33,7 @@ interface Institute {
   second: string;
 }
 
-/** An institute of the Roviq Direct reseller with two members. Runs as `roviq_admin`. */
+/** An institute of the built-in reseller with two members. Runs as `roviq_admin`. */
 async function createInstitute(client: pg.PoolClient): Promise<Institute> {
   const tag = randomUUID().slice(0, 8);
   const one = async (text: string, params: unknown[]): Promise<string> =>

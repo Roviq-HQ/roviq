@@ -19,7 +19,7 @@ test.describe('Admin Resellers', () => {
       await expect(page.getByTestId('reseller-tier-filter')).toBeVisible();
     });
 
-    test('seeded Roviq Direct reseller is visible with system badge', async ({ page }) => {
+    test('seeded built-in reseller is visible with system badge', async ({ page }) => {
       const nameCell = page.getByTestId(`reseller-name-cell-${SEED_IDS.RESELLER_DIRECT}`);
       await expect(nameCell).toBeVisible({ timeout: 15_000 });
       // The lock icon + "System Reseller" badge are rendered inside the name cell

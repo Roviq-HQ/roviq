@@ -10,7 +10,7 @@ import { WhatsAppCloudAdapter } from '../whatsapp-cloud.adapter.ts';
 const TOKEN = 'fake-access-token-1';
 
 const TEMPLATE: TemplateSend = {
-  name: 'fee_reminder_v1',
+  name: 'fee_reminder_v2',
   languageCode: 'en',
   category: 'UTILITY',
   bodyVariables: ['Aarav Sharma'],

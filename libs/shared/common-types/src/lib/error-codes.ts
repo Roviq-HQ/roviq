@@ -82,7 +82,7 @@ export const ErrorCode = {
   RESELLER_NOT_FOUND: 'RESELLER_NOT_FOUND',
   /** Referenced reseller exists but is in an invalid state (inactive, deleted, suspended) */
   RESELLER_INVALID: 'RESELLER_INVALID',
-  /** The system reseller "Roviq Direct" cannot be modified or deleted */
+  /** The built-in reseller cannot be modified or deleted */
   SYSTEM_RESELLER_PROTECTED: 'SYSTEM_RESELLER_PROTECTED',
   /** Another non-deleted reseller already uses this slug (unique on reseller.slug) */
   SLUG_DUPLICATE: 'SLUG_DUPLICATE',

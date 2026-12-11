@@ -24,7 +24,7 @@ const ALPHA: Node = {
   instituteId: 'inst-alpha',
   instituteName: { en: 'Alpha Public Institute', hi: 'अल्फ़ा पब्लिक संस्थान' },
   resellerId: 'res-1',
-  resellerName: 'Roviq Direct',
+  resellerName: 'Built-in Reseller',
   activeUsers24h: 12,
   storageUsedBytes: 1288490189,
   apiCalls24h: 3400,
@@ -53,7 +53,7 @@ const RESELLERS: MockedResponse<AdminMonitoringResellersQuery> = {
         edges: [
           {
             __typename: 'AdminResellerEdge',
-            node: { __typename: 'AdminResellerModel', id: 'res-1', name: 'Roviq Direct' },
+            node: { __typename: 'AdminResellerModel', id: 'res-1', name: 'Built-in Reseller' },
           },
           {
             __typename: 'AdminResellerEdge',

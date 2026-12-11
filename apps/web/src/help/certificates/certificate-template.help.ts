@@ -30,8 +30,8 @@ export const certificateTemplateHelp = defineFieldHelp('certificates.template', 
     },
     points: [
       {
-        en: "Roviq fills its own fields, such as {{studentName}} or {{dateOfBirth}}, from the student's record when the certificate is requested.",
-        hi: 'Roviq अपने फ़ील्ड, जैसे {{studentName}} या {{dateOfBirth}}, सर्टिफिकेट की रिक्वेस्ट करते समय स्टूडेंट के रिकॉर्ड से भरता है।',
+        en: "Campilot fills its own fields, such as {{studentName}} or {{dateOfBirth}}, from the student's record when the certificate is requested.",
+        hi: 'Campilot अपने फ़ील्ड, जैसे {{studentName}} या {{dateOfBirth}}, सर्टिफिकेट की रिक्वेस्ट करते समय स्टूडेंट के रिकॉर्ड से भरता है।',
       },
       {
         en: 'Any other {{name}} must be one of the fields below, typed in by whoever requests the certificate.',
@@ -47,15 +47,15 @@ export const certificateTemplateHelp = defineFieldHelp('certificates.template', 
       },
     ],
     avoid: {
-      en: 'Do not state anything Roviq does not hold or the requester does not type, such as fees paid.',
-      hi: 'ऐसी बात न लिखें जो न Roviq में है न रिक्वेस्ट करने वाला भरता है, जैसे फ़ीस जमा होना।',
+      en: 'Do not state anything Campilot does not hold or the requester does not type, such as fees paid.',
+      hi: 'ऐसी बात न लिखें जो न Campilot में है न रिक्वेस्ट करने वाला भरता है, जैसे फ़ीस जमा होना।',
     },
   },
   fields: {
     title: { en: 'Fields to fill', hi: 'भरने वाले फ़ील्ड' },
     body: {
-      en: 'Details Roviq does not hold, typed in when the certificate is requested, such as the event of a sports certificate.',
-      hi: 'वह जानकारी जो Roviq में नहीं है और सर्टिफिकेट की रिक्वेस्ट करते समय भरी जाती है, जैसे स्पोर्ट्स सर्टिफिकेट का इवेंट।',
+      en: 'Details Campilot does not hold, typed in when the certificate is requested, such as the event of a sports certificate.',
+      hi: 'वह जानकारी जो Campilot में नहीं है और सर्टिफिकेट की रिक्वेस्ट करते समय भरी जाती है, जैसे स्पोर्ट्स सर्टिफिकेट का इवेंट।',
     },
     points: [
       {

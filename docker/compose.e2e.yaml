@@ -258,7 +258,7 @@ services:
       # Daily retention job; it touches only an institute that has set a period.
       DATA_ERASURE_WORKER_ENABLED: "true"
       DATA_ERASURE_EXECUTION: "enabled"
-      # Embedded Temporal worker so a deleted reseller's billing moves to Roviq Direct. No billing
+      # Embedded Temporal worker so a deleted reseller's billing moves to the built-in reseller. No billing
       # cron is scheduled anywhere, so it runs only the workflows a test starts.
       BILLING_WORKER_ENABLED: "true"
       # E2E-specific overrides
@@ -320,7 +320,7 @@ services:
       NOTIFICATION_WORKER_ENABLED: "true"
       NOTIFICATION_EMAIL_PROVIDER: smtp
       SMTP_URL: smtp://mailpit:1025
-      EMAIL_FROM: "Roviq <no-reply@roviq.test>"
+      EMAIL_FROM: "Campilot <no-reply@roviq.test>"
       NOTIFICATION_PUSH_PROVIDER: log
       NOTIFICATION_SMS_PROVIDER: log
       NOTIFICATION_WHATSAPP_PROVIDER: log

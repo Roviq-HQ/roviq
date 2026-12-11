@@ -1,6 +1,6 @@
 {
   "title": "यूज़र",
-  "description": "सभी संस्थानों, रीसेलर और प्लेटफ़ॉर्म टीम के सभी Roviqian।",
+  "description": "सभी संस्थानों, रीसेलर और प्लेटफ़ॉर्म टीम के सभी Campilot यूज़र।",
   "loadFailed": "यूज़र लोड नहीं हो सके।",
   "retry": "फिर से कोशिश करें",
   "neverActive": "कभी नहीं",
@@ -16,7 +16,7 @@
     "OTHER": "अन्य"
   },
   "columns": {
-    "username": "Roviq ID",
+    "username": "Campilot ID",
     "name": "नाम",
     "email": "ईमेल",
     "phone": "मुख्य फ़ोन",
@@ -26,7 +26,7 @@
     "lastActive": "अंतिम ऐक्टिविटी"
   },
   "filters": {
-    "search": "नाम, Roviq ID, ईमेल या फ़ोन से छाँटें",
+    "search": "नाम, Campilot ID, ईमेल या फ़ोन से छाँटें",
     "allStatuses": "सभी स्टेटस",
     "scopeLabel": "मेंबरशिप का टाइप",
     "scope": {
@@ -37,7 +37,7 @@
     "scopeHint": {
       "institute": "सिर्फ़ संस्थान मेंबरशिप वाले यूज़र दिखाएँ",
       "reseller": "सिर्फ़ रीसेलर टीम के मेंबर दिखाएँ",
-      "platform": "सिर्फ़ Roviq प्लेटफ़ॉर्म स्टाफ़ दिखाएँ"
+      "platform": "सिर्फ़ Campilot प्लेटफ़ॉर्म स्टाफ़ दिखाएँ"
     },
     "createdAfter": "इस तारीख या बाद में बना",
     "createdBefore": "इस तारीख या पहले बना",
@@ -45,7 +45,7 @@
   },
   "jump": {
     "trigger": "यूज़र पर जाएँ…",
-    "placeholder": "नाम, Roviq ID, ईमेल या फ़ोन",
+    "placeholder": "नाम, Campilot ID, ईमेल या फ़ोन",
     "minChars": "कम से कम 2 अक्षर लिखें",
     "loading": "खोज रहे हैं",
     "noResults": "कोई मेल खाता यूज़र नहीं"
@@ -86,7 +86,7 @@
     "notFoundDescription": "यूज़र हटाया जा चुका हो सकता है, या लिंक गलत है।"
   },
   "profile": {
-    "roviqId": "Roviq ID",
+    "roviqId": "Campilot ID",
     "email": "ईमेल",
     "phone": "मुख्य फ़ोन",
     "dateOfBirth": "जन्म तारीख",

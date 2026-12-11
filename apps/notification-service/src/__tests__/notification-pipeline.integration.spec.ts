@@ -897,7 +897,7 @@ describe('notification pipeline (integration)', () => {
       expect(email.sent[0]?.body).toContain('Tmp-ROV314-9xQ2');
       // ROV-315: the person did not ask for the account, so the institute and the portal are named.
       expect(email.sent[0]?.subject).toBe(
-        `Your Roviq sign-in details for Test Institute ${institute.slug.slice('test-'.length)}`,
+        `Your Campilot sign-in details for Test Institute ${institute.slug.slice('test-'.length)}`,
       );
       expect(email.sent[0]?.body).toContain('Sign in at https://app.roviq.test/login.');
       expect(sms.sent).toEqual([]);
@@ -929,7 +929,7 @@ describe('notification pipeline (integration)', () => {
       expect(sms.sent.map((m) => m.to)).toEqual([['+919876512345']]);
       expect(sms.sent[0]?.body).toContain('Tmp-ROV315-sms7');
       // A registered SMS template carries no web address (ROV-318); the email does.
-      expect(sms.sent[0]?.body).toContain("institute's Roviq portal");
+      expect(sms.sent[0]?.body).toContain("institute's Campilot portal");
       expect(sms.sent[0]?.body).not.toContain('http');
       const rows = (await deliveriesFor(student.userId)).filter((d) => d.type === 'USER_WELCOME');
       expect(rows.map((d) => [d.channel, d.status, d.skip_reason])).toEqual([

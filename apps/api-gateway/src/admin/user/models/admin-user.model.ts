@@ -1,5 +1,11 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { AddressType, Gender, MembershipStatus, UserDocumentType } from '@roviq/common-types';
+import {
+  AddressType,
+  Gender,
+  MembershipStatus,
+  PRODUCT_NAME,
+  UserDocumentType,
+} from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateOnlyScalar, DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
 import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
@@ -112,7 +118,7 @@ export class AdminUserResellerMembershipModel {
   joinedAt!: Date;
 }
 
-@ObjectType({ description: 'A user’s membership in the platform (Roviq staff) team' })
+@ObjectType({ description: `A user’s membership in the platform (${PRODUCT_NAME} staff) team` })
 export class AdminUserPlatformMembershipModel {
   @Field(() => ID)
   id!: string;

@@ -38,7 +38,7 @@ describe('InvoiceFieldResolver.resolveUpiPaymentUri', () => {
 
     const uri = await resolver.resolveUpiPaymentUri(invoice());
 
-    expect(uri).toBe('upi://pay?pa=pay%40upi&pn=Roviq&am=1000.00&tn=INV-RVQ-2026-00001&cu=INR');
+    expect(uri).toBe('upi://pay?pa=pay%40upi&pn=Campilot&am=1000.00&tn=INV-RVQ-2026-00001&cu=INR');
     expect(crypto.decrypt).toHaveBeenCalledWith('encrypted');
   });
 

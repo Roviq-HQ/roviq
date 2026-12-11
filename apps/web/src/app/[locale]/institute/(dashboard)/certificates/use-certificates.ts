@@ -514,7 +514,7 @@ export interface CertificatePreviewResult {
 
 /**
  * The certificate as it would print for the chosen student and template: the HTML for the
- * preview, the Roviq facts the text uses (shown read-only in the dialog) and those missing.
+ * preview, the Campilot facts the text uses (shown read-only in the dialog) and those missing.
  */
 export function useCertificatePreview(input: PreviewCertificateInput | null) {
   return useQuery<

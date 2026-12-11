@@ -1,4 +1,5 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
+import { PRODUCT_NAME } from '@roviq/common-types';
 import type { I18nContent } from '@roviq/database';
 import { DateTimeScalar, I18nTextScalar } from '@roviq/nestjs-graphql';
 import { createConnectionType } from '../../../common/pagination/relay-pagination.model.ts';
@@ -29,7 +30,7 @@ export class ResellerTeamMemberModel {
   @Field()
   email!: string;
 
-  @Field({ description: 'Roviq ID' })
+  @Field({ description: `${PRODUCT_NAME} ID` })
   username!: string;
 
   @Field(() => ID)

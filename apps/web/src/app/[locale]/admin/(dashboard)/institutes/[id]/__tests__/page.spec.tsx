@@ -126,8 +126,8 @@ describe('InstituteDetailPage — suspension notice', () => {
   it.each([
     ['BILLING', /^Billing suspended this institute/],
     ['RESELLER', /^The institute's reseller suspended it/],
-    ['PLATFORM', /^Roviq suspended this institute/],
-    [null, /^Roviq suspended this institute/],
+    ['PLATFORM', /^Campilot suspended this institute/],
+    [null, /^Campilot suspended this institute/],
   ] as const)('says who suspended the institute when the source is %s', (source, text) => {
     renderSuspended(source);
     expect(notice()).toHaveTextContent(text);

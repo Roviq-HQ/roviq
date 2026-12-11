@@ -105,8 +105,8 @@ export const tcHelp = defineFieldHelp('certificates.tc', {
         hi: 'होल्ड बाद में आपका डिपार्टमेंट क्लीयर कर सकता है, या प्रिंसिपल कारण लिखकर।',
       },
       {
-        en: 'Roviq does not check fees or books itself: this decision is the record.',
-        hi: 'Roviq फ़ीस या किताबें खुद नहीं जाँचता: यही फ़ैसला रिकॉर्ड है।',
+        en: 'Campilot does not check fees or books itself: this decision is the record.',
+        hi: 'Campilot फ़ीस या किताबें खुद नहीं जाँचता: यही फ़ैसला रिकॉर्ड है।',
       },
     ],
     example: {

@@ -1,5 +1,5 @@
 export { BaseRepository } from './base-repository.ts';
-export { ROVIQ_DIRECT_RESELLER_ID, SYSTEM_USER_ID } from './constants.ts';
+export { ROVIQ_DIRECT_RESELLER_ID, SYSTEM_RESELLER_NAME, SYSTEM_USER_ID } from './constants.ts';
 export { DatabaseModule } from './database.module.ts';
 export { escapeLikePattern, i18nDisplay, i18nLocaleEquals, i18nNameSearch } from './i18n.ts';
 export {

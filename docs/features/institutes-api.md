@@ -194,7 +194,7 @@ Every id these mutations take is read under the caller's institute in the write 
 | `INSTITUTE_CODE_DUPLICATE`       | 409  | Code already used by another non-deleted institute                                 |
 | `SETUP_NOT_COMPLETE`             | 422  | Cannot activate before setup_status=completed                                      |
 | `RESELLER_INVALID`               | 422  | Reseller not found or inactive                                                     |
-| `SYSTEM_RESELLER_PROTECTED`      | 422  | Cannot modify "Roviq Direct"                                                       |
+| `SYSTEM_RESELLER_PROTECTED`      | 422  | Cannot modify the built-in reseller                                                |
 | `CONCURRENT_MODIFICATION`        | 409  | Version mismatch on update, or a status that changed meanwhile                     |
 | `ACADEMIC_YEAR_OVERLAP`          | 400  | Date range shares a day with another year (`SCHOOL` and `LIBRARY` institutes only) |
 | `INVALID_DATE_RANGE`             | 400  | Start date >= end date                                                             |
