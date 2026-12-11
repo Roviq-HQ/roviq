@@ -112,6 +112,17 @@ resolves the way Node resolves any package, in every tool (tsc, Vitest, Next, `t
   third-party packages still resolve from the root `node_modules`, and fails on a relative import
   of the emitted JavaScript that names no file. The e2e stack runs the built apps that way;
   `docker/Dockerfile.backend` copies `dist/libs` to `node_modules/@roviq` in the image.
+- Third-party packages the backend apps load are listed under `dependencies` in the root
+  `package.json`, because the built apps find them only in the root `node_modules`. The
+  production backend images install the root package alone (`docker/Dockerfile.backend`, stage
+  `prod-deps`), so a package listed anywhere else never reaches them. A package only the web app
+  uses (Next.js, React, the UI kit) is listed by `apps/web` and each `libs/frontend/*` library
+  that imports it, never by the root: it would then be installed into the backend images. A
+  package both sides use (`zod`, `graphql`) stays in the root, where every project finds it; a
+  web project lists it as well when a package it lists takes it as a peer (`graphql`,
+  `graphql-ws` and `rxjs` for Apollo Client, `@casl/ability` for `@casl/react`), with the root's
+  range and the root's locked version, or pnpm resolves that peer to another version. The root
+  also lists `react` and `react-dom` under `devDependencies`, for the component tests' renderer.
 
 | Package                   | Path                           | Purpose                                                                                                   |
 | ------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |

@@ -112,10 +112,9 @@ ${changelogHints}
 
 ## 2. Apply the bump
 
-Determine if \`${pkg}\` is a \`dependency\` or \`devDependency\` in the root \`package.json\`:
-
-- \`pnpm add ${pkg}@${to}\` (production dependency)
-- \`pnpm add -D ${pkg}@${to}\` (dev dependency)
+Find every \`package.json\` that lists \`${pkg}\` (\`git grep -l '"${pkg}"' -- '*package.json'\`):
+the web app and \`libs/frontend/*\` list their own packages, and a package both they and the
+backend use is listed in each. Set the same range in all of them, then run \`pnpm install\`.
 
 ## 3. Find every call site
 
@@ -218,7 +217,7 @@ You are done when **all** of these hold:
 # Repo context
 
 - Node 24, pnpm@10.33.0
-- Root package.json holds all app deps; workspaces are \`libs/*\` and \`ee/*\`
+- Root package.json holds the backend apps' packages; the web app and \`libs/frontend/*\` list their own (\`docs/architecture.md\` → "Libraries")
 - Hard rules at \`docs/references/hard-rules.md\` — tags [NWKRD] (no workarounds) and [NTESC] (no type escape hatches) are the canonical statements of the forbidden patterns above
 - Conventions at \`CLAUDE.md\` (root) — respect them
 - Budget cap: $${budgetUsd} (safety limit, not target)

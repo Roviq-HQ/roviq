@@ -8,6 +8,9 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@roviq/common-types": "workspace:*"
+    "@roviq/common-types": "workspace:*",
+    "next": "~16.5.0",
+    "next-intl": "^4.16.2",
+    "react": "^19.3.1"
   }
 }
