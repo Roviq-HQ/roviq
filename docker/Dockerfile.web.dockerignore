@@ -7,6 +7,8 @@ dist
 .env.keys
 *.log
 .nx
+# The e2e stack's build output and Nx state (docker/compose.e2e.yaml).
+.e2e
 .cache
 .claude
 .worktrees
