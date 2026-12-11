@@ -9,10 +9,33 @@ import {
 const SCOPES = ['admin', 'reseller', 'institute'] as const;
 type Scope = (typeof SCOPES)[number];
 
-/** The portal a host serves: `admin.` and `reseller.` their own, every other host the institute's. */
-export function scopeOfHost(host: string): Scope {
-  const subdomain = host.split('.')[0]?.split(':')[0] ?? '';
-  return subdomain === 'admin' || subdomain === 'reseller' ? subdomain : 'institute';
+/** Host names (lower case, no port) configured for the admin and reseller portals. */
+export interface PortalHosts {
+  admin: ReadonlySet<string>;
+  reseller: ReadonlySet<string>;
+}
+
+/** Reads `ADMIN_PORTAL_HOSTS` and `RESELLER_PORTAL_HOSTS`: comma-separated host names. */
+export function portalHostsFromEnv(env: {
+  ADMIN_PORTAL_HOSTS?: string;
+  RESELLER_PORTAL_HOSTS?: string;
+}): PortalHosts {
+  return { admin: hostList(env.ADMIN_PORTAL_HOSTS), reseller: hostList(env.RESELLER_PORTAL_HOSTS) };
+}
+
+/**
+ * The portal a host serves. A portal with configured hosts is served on those hosts only; a
+ * portal without them on hosts whose first label is its name (`admin.`, `reseller.`). Every
+ * other host serves the institute portal.
+ */
+export function scopeOfHost(host: string, portalHosts: PortalHosts): Scope {
+  const name = hostName(host);
+  const label = name.split('.')[0];
+  for (const scope of ['admin', 'reseller'] as const) {
+    const configured = portalHosts[scope];
+    if (configured.size > 0 ? configured.has(name) : label === scope) return scope;
+  }
+  return 'institute';
 }
 
 /** The portal a path names after its locale (`/en/admin/…`), or null when it names none. */
@@ -83,7 +106,14 @@ export function middleware(request: NextRequest) {
   const intlResponse = intlMiddleware(new NextRequest(request, { headers }));
   if (!intlResponse.ok) return intlResponse;
 
-  const hostScope = scopeOfHost(request.headers.get('host') ?? '');
+  // Read per request, at run time: names without NEXT_PUBLIC_ are not inlined by the build.
+  const hostScope = scopeOfHost(
+    request.headers.get('host') ?? '',
+    portalHostsFromEnv({
+      ADMIN_PORTAL_HOSTS: process.env.ADMIN_PORTAL_HOSTS,
+      RESELLER_PORTAL_HOSTS: process.env.RESELLER_PORTAL_HOSTS,
+    }),
+  );
   const [, locale, ...segments] = pathname.split('/');
   const restPath = `/${segments.join('/')}`;
   const pathScope = scopeOfPath(restPath);
@@ -104,6 +134,20 @@ export function middleware(request: NextRequest) {
   // Root path or bare locale → the portal's login page
   const isRoot = restPath === '/' || restPath === '';
   return rewriteTo(`/${locale}/${hostScope}${isRoot ? '/login' : restPath}`, intlResponse);
+}
+
+function hostList(value: string | undefined): ReadonlySet<string> {
+  return new Set(
+    (value ?? '')
+      .split(',')
+      .map(hostName)
+      .filter((name) => name !== ''),
+  );
+}
+
+/** `Portal.Example.test:443` → `portal.example.test`. */
+function hostName(host: string): string {
+  return host.trim().toLowerCase().split(':')[0] ?? '';
 }
 
 export const config = {

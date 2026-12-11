@@ -239,6 +239,8 @@ export function createApolloClient(config: ApolloClientConfig) {
         },
       });
     },
+    // Pings every 30 s: a proxy closes a socket that carries nothing for its idle limit.
+    keepAlive: 30_000,
     shouldRetry: shouldRetryLiveSocket,
     retryAttempts: Infinity,
     retryWait: async (retryCount) => {

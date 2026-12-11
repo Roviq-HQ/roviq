@@ -1,9 +1,12 @@
 // @vitest-environment node
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
-import { middleware, scopeOfHost, scopeOfPath } from '../middleware';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { middleware, portalHostsFromEnv, scopeOfHost, scopeOfPath } from '../middleware';
 
 const REWRITE = 'x-middleware-rewrite';
+
+/** No configured portal hosts: development and e2e. */
+const LABEL_RULE = portalHostsFromEnv({});
 
 function visit(host: string, path: string) {
   return middleware(new NextRequest(`http://${host}${path}`, { headers: { host } }));
@@ -66,7 +69,68 @@ describe('scopeOfHost', () => {
     ['administration.example.test', 'institute'],
     ['', 'institute'],
   ])('should serve %s as the %s portal', (host, scope) => {
-    expect(scopeOfHost(host)).toBe(scope);
+    expect(scopeOfHost(host, LABEL_RULE)).toBe(scope);
+  });
+
+  describe('with configured portal hosts', () => {
+    const configured = portalHostsFromEnv({
+      ADMIN_PORTAL_HOSTS: ' Portal-Admin.example.test , ,ops.example.test,',
+      RESELLER_PORTAL_HOSTS: 'portal-reseller.example.test',
+    });
+
+    it.each([
+      ['portal-admin.example.test', 'admin'],
+      ['ops.example.test', 'admin'],
+      ['portal-reseller.example.test', 'reseller'],
+      ['portal-admin.example.test:8443', 'admin'],
+      ['PORTAL-RESELLER.Example.Test:443', 'reseller'],
+      ['portal-app.example.test', 'institute'],
+      // A listed portal is no longer chosen by the first label.
+      ['admin.example.test', 'institute'],
+      ['reseller.example.test', 'institute'],
+      ['', 'institute'],
+    ])('should serve %s as the %s portal', (host, scope) => {
+      expect(scopeOfHost(host, configured)).toBe(scope);
+    });
+
+    it('should keep the label rule for a portal whose list is empty', () => {
+      const adminOnly = portalHostsFromEnv({ ADMIN_PORTAL_HOSTS: 'portal-admin.example.test' });
+      expect(scopeOfHost('reseller.localhost:4200', adminOnly)).toBe('reseller');
+      expect(scopeOfHost('admin.localhost:4200', adminOnly)).toBe('institute');
+    });
+
+    it('should ignore a list of only commas and spaces', () => {
+      const blank = portalHostsFromEnv({ ADMIN_PORTAL_HOSTS: ' , ,', RESELLER_PORTAL_HOSTS: '' });
+      expect(scopeOfHost('admin.localhost:4200', blank)).toBe('admin');
+      expect(scopeOfHost('reseller.localhost:4200', blank)).toBe('reseller');
+    });
+  });
+});
+
+describe('middleware: configured portal hosts', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('should serve a configured admin host the admin sign-in page', () => {
+    vi.stubEnv('ADMIN_PORTAL_HOSTS', 'portal-admin.example.test');
+    vi.stubEnv('RESELLER_PORTAL_HOSTS', 'portal-reseller.example.test');
+
+    expect(served('portal-admin.example.test', '/en')).toBe('/en/admin/login');
+    expect(served('portal-reseller.example.test', '/en/institutes')).toBe(
+      '/en/reseller/institutes',
+    );
+    expect(served('portal-app.example.test', '/en')).toBe('/en/institute/login');
+    expect(served('admin.example.test', '/en')).toBe('/en/institute/login');
+  });
+
+  it('should keep the label rule when the lists are empty', () => {
+    vi.stubEnv('ADMIN_PORTAL_HOSTS', '');
+    vi.stubEnv('RESELLER_PORTAL_HOSTS', '');
+
+    expect(served('admin.localhost:4200', '/en')).toBe('/en/admin/login');
+    expect(served('reseller.localhost:4200', '/en')).toBe('/en/reseller/login');
+    expect(served('localhost:4200', '/en')).toBe('/en/institute/login');
   });
 });
 
@@ -195,7 +259,7 @@ describe('middleware: one portal per host', () => {
   ])('should answer %s%s with a page that does not exist', (host, path) => {
     // Under the host's own portal, so the visitor gets that portal's ordinary 404 page.
     expect(served(host, path)).toMatch(
-      new RegExp(`^/(en|hi)/${scopeOfHost(host)}/__no-such-page__$`),
+      new RegExp(`^/(en|hi)/${scopeOfHost(host, LABEL_RULE)}/__no-such-page__$`),
     );
   });
 });

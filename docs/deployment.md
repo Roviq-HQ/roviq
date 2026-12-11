@@ -12,7 +12,16 @@ The single web app serves all three portals and picks the portal from the host n
 | Reseller       | `reseller.roviq.com` |
 | Institute      | `app.roviq.com`      |
 
-Any host whose first label is not `admin` or `reseller` is served as the institute portal. Each host serves its own portal only; another portal's path answers 404 there.
+Each host serves its own portal only; another portal's path answers 404 there. The host chooses only which pages are shown; the API's guards and scopes do not depend on it.
+
+Two settings (#670), read by the web server at run time, not compiled into the image, name the portal hosts when they do not start with `admin.` and `reseller.`:
+
+| Variable                | Example                                              | Effect                                       |
+| ----------------------- | ---------------------------------------------------- | -------------------------------------------- |
+| `ADMIN_PORTAL_HOSTS`    | `portal-admin.example.test`                          | These hosts serve the platform admin portal. |
+| `RESELLER_PORTAL_HOSTS` | `portal-reseller.example.test,partners.example.test` | These hosts serve the reseller portal.       |
+
+Each is a comma-separated list of host names, compared in lower case without the port; spaces and empty entries are ignored. A portal whose list is set is served on its listed hosts only, so `admin.<anything>` is then an institute host. A portal whose list is empty keeps the label rule: hosts whose first label is `admin` or `reseller`. Every other host is the institute portal. Development and e2e leave both empty. A deployment that sets them also sets `NEXT_PUBLIC_INSTITUTE_URL` (below): the browser cannot read these settings, so without it impersonation cannot find the institute portal from a configured host.
 
 ## Web app environment
 
