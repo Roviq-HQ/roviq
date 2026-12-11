@@ -54,6 +54,7 @@ export async function seedDemo(db: DrizzleDB): Promise<void> {
       SEED_IDS.ACADEMIC_YEAR_INST1,
       INST1_STANDARDS,
       'Institute 1 (NEP)',
+      new Date(),
     );
     const ay2 = await seedAcademicStructure(
       tx,
@@ -61,6 +62,7 @@ export async function seedDemo(db: DrizzleDB): Promise<void> {
       SEED_IDS.ACADEMIC_YEAR_INST2,
       INST2_STANDARDS,
       'Institute 2 (Traditional)',
+      new Date(),
     );
 
     const inst1SubjectIds = await seedSubjects(tx, inst1.id, INST1_SUBJECTS);

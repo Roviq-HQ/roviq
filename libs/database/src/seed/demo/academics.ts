@@ -20,8 +20,9 @@ export async function seedAcademicStructure(
   ayId: string,
   stdDefs: StandardDef[],
   label: string,
+  /** The academic year is the April-to-March year this day falls in. */
+  now: Date,
 ) {
-  const now = new Date();
   const startYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
 
   const academicYearValues = {
