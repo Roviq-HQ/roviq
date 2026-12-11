@@ -202,6 +202,9 @@ services:
       # The file store origins the browser may load from and upload to (content security policy).
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?}
       S3_PUBLIC_BASE_URL: ${S3_PUBLIC_ENDPOINT:?}/roviq-public
+      # Hosts that serve the admin and reseller portals; empty: hosts starting `admin.`/`reseller.`.
+      ADMIN_PORTAL_HOSTS: ${ADMIN_PORTAL_HOSTS:-}
+      RESELLER_PORTAL_HOSTS: ${RESELLER_PORTAL_HOSTS:-}
     volumes:
       - ${STAGING_CA_CERT:?}:/run/staging-ca.pem:ro
     # The proxy's network only: nothing inside the stack is reachable from the web server.

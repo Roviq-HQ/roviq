@@ -68,6 +68,10 @@ declare global {
       NEXT_PUBLIC_OPENOBSERVE_URL?: string;
       /** Origin of the institute portal, e.g. https://app.roviq.com. Unset: derived from the current host. */
       NEXT_PUBLIC_INSTITUTE_URL?: string;
+      /** Web, read at run time: comma-separated hosts of the admin portal. Empty: `admin.` hosts. */
+      ADMIN_PORTAL_HOSTS?: string;
+      /** Web, read at run time: comma-separated hosts of the reseller portal. Empty: `reseller.` hosts. */
+      RESELLER_PORTAL_HOSTS?: string;
       /** Host port of this instance's isolated NATS test broker (slot 0: 4224). */
       DEV_NATS_TEST_PORT?: string;
       /** Host port of this instance's dev API gateway (slot 0: 3005). */
