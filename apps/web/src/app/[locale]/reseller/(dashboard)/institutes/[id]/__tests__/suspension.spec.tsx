@@ -69,12 +69,12 @@ describe('a suspended institute of a reseller (ROV-369)', () => {
   it.each([
     ['the platform', 'PLATFORM'],
     ['nobody recorded', null],
-  ])('says only Roviq can lift a suspension %s set, and offers no Reactivate', (_l, source) => {
+  ])('says only Campilot can lift a suspension %s set, and offers no Reactivate', (_l, source) => {
     state.suspensionSource = source;
     renderWithProviders(<ResellerInstituteDetailPage />);
     const notice = screen.getByTestId(ids.suspension);
-    expect(notice).toHaveTextContent('Roviq suspended this institute');
-    expect(notice).toHaveTextContent('Contact Roviq support');
+    expect(notice).toHaveTextContent('Campilot suspended this institute');
+    expect(notice).toHaveTextContent('Contact Campilot support');
     expect(screen.queryByTestId(ids.reactivateBtn)).not.toBeInTheDocument();
     expect(screen.queryByTestId(ids.suspensionAssignPlan)).not.toBeInTheDocument();
   });

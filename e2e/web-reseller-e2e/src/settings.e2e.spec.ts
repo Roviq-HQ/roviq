@@ -1,14 +1,14 @@
 /**
  * ROV-186 — Reseller settings, Playwright UI E2E (reseller portal).
  *
- * The seeded reseller user is a full admin of the system reseller Roviq Direct,
+ * The seeded reseller user is a full admin of the built-in reseller,
  * whose name is fixed. Each test that saves puts the value back, so the seeded
  * record ends as it started.
  */
 import { testIds } from '@roviq/ui/testing/testid-registry';
 import sharp from 'sharp';
 import { expect, test } from '../../shared/console-guardian';
-import { SEED } from '../../shared/seed-fixtures';
+import { SEED, SEED_SLUGS } from '../../shared/seed-fixtures';
 
 const { resellerSettings, fileUpload } = testIds;
 
@@ -48,7 +48,9 @@ test.describe('ROV-186 reseller — settings', () => {
     const name = page.getByTestId('reseller-settings-name-input');
     await expect(name).toHaveValue(SEED.RESELLER.name, { timeout: 15_000 });
     await expect(name).toBeDisabled();
-    await expect(page.getByTestId(resellerSettings.profileSlug)).toHaveText('roviq-direct');
+    await expect(page.getByTestId(resellerSettings.profileSlug)).toHaveText(
+      SEED_SLUGS.RESELLER_DIRECT,
+    );
     await expect(page.getByTestId(resellerSettings.profileTier)).toHaveText('Full Management');
     await expect(page.getByTestId(resellerSettings.profileStatus)).toHaveText('Active');
     await expect(page.getByTestId('reseller-settings-profile-save-btn')).toBeDisabled();

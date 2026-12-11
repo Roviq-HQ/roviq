@@ -17,20 +17,20 @@
   "unsaved": "You have unsaved changes.",
   "errors": {
     "CONCURRENT_MODIFICATION": "Someone else changed these settings. The latest version has been loaded; make your change again.",
-    "SYSTEM_RESELLER_PROTECTED": "The name of the Roviq Direct reseller cannot be changed.",
+    "SYSTEM_RESELLER_PROTECTED": "The name of the built-in reseller cannot be changed.",
     "FORBIDDEN": "Only a full admin can change these settings.",
     "RESELLER_NOT_FOUND": "Your reseller record could not be found.",
     "generic": "Could not save. Try again."
   },
   "profile": {
     "identity": "Business details",
-    "identityDescription": "How your reseller business appears to institutes and to Roviq.",
+    "identityDescription": "How your reseller business appears to institutes and to Campilot.",
     "name": "Name",
-    "nameSystemHint": "The name of the Roviq Direct reseller is fixed.",
+    "nameSystemHint": "The name of the built-in reseller is fixed.",
     "slug": "Slug",
     "slugHint": "Used in links. It cannot be changed.",
     "tier": "Tier",
-    "tierHint": "Set by Roviq. Contact support to change it.",
+    "tierHint": "Set by Campilot. Contact support to change it.",
     "status": "Status",
     "tiers": {
       "FULL_MANAGEMENT": "Full Management",
@@ -48,7 +48,7 @@
     "registrationState": "State of registration",
     "registrationStatePlaceholder": "Select a state",
     "contact": "Contact",
-    "contactHint": "How Roviq reaches you about billing and support.",
+    "contactHint": "How Campilot reaches you about billing and support.",
     "address": "Registered address",
     "addressHint": "Leave the first line empty to keep no address on file."
   },
@@ -102,7 +102,7 @@
     "currentUrl": "Your portal is currently available at",
     "domainLabel": "Custom domain",
     "domainEmpty": "No custom domain set",
-    "domainHint": "Roviq sets this for you. It is not active yet.",
+    "domainHint": "Campilot sets this for you. It is not active yet.",
     "contactSupport": "Contact support"
   },
   "accessDenied": "You do not have permission to view the reseller profile."

@@ -4,6 +4,7 @@ import {
   ResellerBrandingTheme,
   type ResellerContext,
 } from '@roviq/common-types';
+import { SYSTEM_RESELLER_NAME } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { createMock } from '@roviq/testing';
@@ -159,7 +160,7 @@ describe('ResellerSettingsService', () => {
     });
 
     it('should refuse to rename the system reseller', async () => {
-      repo.findOwn.mockResolvedValue(buildReseller({ isSystem: true, name: 'Roviq Direct' }));
+      repo.findOwn.mockResolvedValue(buildReseller({ isSystem: true, name: SYSTEM_RESELLER_NAME }));
       const attempt = service.updateProfile(ctx, { version: 3, name: 'Renamed' });
       await expect(attempt).rejects.toBeInstanceOf(BusinessException);
       await expect(attempt).rejects.toMatchObject({ code: ErrorCode.SYSTEM_RESELLER_PROTECTED });
@@ -167,16 +168,16 @@ describe('ResellerSettingsService', () => {
     });
 
     it('should let the system reseller edit other fields, and resend its unchanged name', async () => {
-      repo.findOwn.mockResolvedValue(buildReseller({ isSystem: true, name: 'Roviq Direct' }));
+      repo.findOwn.mockResolvedValue(buildReseller({ isSystem: true, name: SYSTEM_RESELLER_NAME }));
       await service.updateProfile(ctx, {
         version: 3,
-        name: 'Roviq Direct',
+        name: SYSTEM_RESELLER_NAME,
         registrationNumber: 'U12345',
       });
       expect(repo.updateOwn).toHaveBeenCalledWith(
         ctx,
         3,
-        { name: 'Roviq Direct', registrationNumber: 'U12345' },
+        { name: SYSTEM_RESELLER_NAME, registrationNumber: 'U12345' },
         undefined,
       );
     });

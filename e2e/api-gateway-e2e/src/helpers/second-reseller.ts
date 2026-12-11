@@ -36,7 +36,7 @@ export async function createSecondReseller(platformToken: string): Promise<Secon
   const id = created.data?.adminCreateReseller.id;
   assert(id);
 
-  const welcome = await waitForEmail(email, 'Welcome to Roviq');
+  const welcome = await waitForEmail(email, 'Welcome to Campilot');
   const tempPassword = /^Temporary password: (\S+)$/m.exec(welcome.text)?.[1];
   assert(tempPassword);
   const first = await gql<{ resellerLogin: { accessToken: string } }>(RESELLER_LOGIN, {

@@ -11,8 +11,8 @@ export const instituteNewHelp = defineFieldHelp('institutes.new', {
     },
     points: [
       {
-        en: 'Must be unique across all of Roviq.',
-        hi: 'पूरे Roviq पर यूनिक होना चाहिए, कोई दूसरा संस्थान यह कोड नहीं ले सकता।',
+        en: 'Must be unique across all of Campilot.',
+        hi: 'पूरे Campilot पर यूनिक होना चाहिए, कोई दूसरा संस्थान यह कोड नहीं ले सकता।',
       },
       {
         en: "Can't be changed after the institute is approved.",
@@ -35,8 +35,8 @@ export const instituteNewHelp = defineFieldHelp('institutes.new', {
   type: {
     title: { en: 'Institute type', hi: 'संस्थान का टाइप' },
     body: {
-      en: 'What kind of institute this is. It decides what Roviq sets up when the institute is created.',
-      hi: 'यह किस तरह का संस्थान है। इससे तय होता है कि संस्थान बनते समय Roviq क्या-क्या तैयार करता है।',
+      en: 'What kind of institute this is. It decides what Campilot sets up when the institute is created.',
+      hi: 'यह किस तरह का संस्थान है। इससे तय होता है कि संस्थान बनते समय Campilot क्या-क्या तैयार करता है।',
     },
     points: [
       {
@@ -123,8 +123,8 @@ export const instituteNewHelp = defineFieldHelp('institutes.new', {
     },
     points: [
       {
-        en: 'If no Roviq account uses this email, a new account is created.',
-        hi: 'इस ईमेल से कोई Roviq अकाउंट नहीं है तो नया अकाउंट बन जाता है।',
+        en: 'If no Campilot account uses this email, a new account is created.',
+        hi: 'इस ईमेल से कोई Campilot अकाउंट नहीं है तो नया अकाउंट बन जाता है।',
       },
       {
         en: 'An account that has never signed in, including a new one, gets a new temporary password by email and mobile number.',

@@ -91,7 +91,11 @@ describe('ResellerProfilePage', () => {
 
   it('locks the name of the system reseller and never sends it', async () => {
     const user = userEvent.setup();
-    const system = buildProfile({ isSystem: true, name: 'Roviq Direct', slug: 'roviq-direct' });
+    const system = buildProfile({
+      isSystem: true,
+      name: 'Built-in Reseller',
+      slug: 'built-in-reseller',
+    });
     renderWithProviders(<ResellerProfilePage />, {
       apolloMocks: [
         profileMock(system),
@@ -119,7 +123,7 @@ describe('ResellerProfilePage', () => {
     });
 
     expect(await screen.findByTestId('reseller-settings-name-input')).toBeDisabled();
-    expect(screen.getByText('The name of the Roviq Direct reseller is fixed.')).toBeInTheDocument();
+    expect(screen.getByText('The name of the built-in reseller is fixed.')).toBeInTheDocument();
 
     const registration = screen.getByTestId('reseller-settings-registration-number-input');
     await user.clear(registration);

@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { defineFlow, step } from './flow.ts';
 import { type Locale, localized, type RegularNotificationType } from './notification-type.ts';
 
@@ -88,11 +89,11 @@ function copy(p: BillingEventParams, locale: Locale): Copy {
       return hi
         ? {
             subject: `${date} को ${p.instituteName} सस्पेंड हो जाएगा`,
-            body: `${p.instituteName} का ${planName} प्लान खत्म हो चुका है और अभी कोई सब्सक्रिप्शन प्लान नहीं है। ${date} को Roviq इसे सस्पेंड कर देगा और प्लान लगने तक इसके यूज़र Roviq इस्तेमाल नहीं कर पाएँगे। उस तारीख से पहले अपने Roviq पार्टनर से प्लान लगवाएँ; प्लान ऐक्टिव होते ही सस्पेंशन हट जाता है।`,
+            body: `${p.instituteName} का ${planName} प्लान खत्म हो चुका है और अभी कोई सब्सक्रिप्शन प्लान नहीं है। ${date} को ${PRODUCT_NAME} इसे सस्पेंड कर देगा और प्लान लगने तक इसके यूज़र ${PRODUCT_NAME} इस्तेमाल नहीं कर पाएँगे। उस तारीख से पहले अपने ${PRODUCT_NAME} पार्टनर से प्लान लगवाएँ; प्लान ऐक्टिव होते ही सस्पेंशन हट जाता है।`,
           }
         : {
             subject: `${p.instituteName} will be suspended on ${date}`,
-            body: `${p.instituteName} has had no subscription plan since its ${planName} plan ended. On ${date} Roviq will suspend it, and its users cannot use Roviq until a plan is assigned. Ask your Roviq partner to assign a plan before that date; the suspension is lifted as soon as a plan is active.`,
+            body: `${p.instituteName} has had no subscription plan since its ${planName} plan ended. On ${date} ${PRODUCT_NAME} will suspend it, and its users cannot use ${PRODUCT_NAME} until a plan is assigned. Ask your ${PRODUCT_NAME} partner to assign a plan before that date; the suspension is lifted as soon as a plan is active.`,
           };
     }
     case 'payment-received':

@@ -1,4 +1,4 @@
-import { MessageTemplateCategory } from '@roviq/common-types';
+import { MessageTemplateCategory, PRODUCT_NAME } from '@roviq/common-types';
 import { buttonPathOf, clipVariable } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
@@ -37,11 +37,11 @@ function freeText(value: string | null, locale: Locale): string {
 }
 
 const requestedWhatsApp: WhatsAppTemplate<ApprovalRequestedParams> = {
-  name: 'approval_requested_v1',
+  name: 'approval_requested_v2',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Approval needed: {{1}} submitted a {{2}} request. Summary: {{3}}. Open Roviq to review it.',
-    hi: 'स्वीकृति आवश्यक: {{1}} ने {{2}} अनुरोध भेजा है। सारांश: {{3}}। समीक्षा के लिए Roviq खोलें।',
+    en: `Approval needed: {{1}} submitted a {{2}} request. Summary: {{3}}. Open ${PRODUCT_NAME} to review it.`,
+    hi: `स्वीकृति आवश्यक: {{1}} ने {{2}} अनुरोध भेजा है। सारांश: {{3}}। समीक्षा के लिए ${PRODUCT_NAME} खोलें।`,
   },
   variables: (p, locale) => [
     cleanVariable(p.requesterName, locale === 'hi' ? 'एक मेंबर' : 'a member'),
@@ -114,11 +114,11 @@ const resolvedTitle = (p: ApprovalResolvedParams, locale: Locale) =>
     : `${p.approvalType} request ${resolvedWord(p.status, locale)}`;
 
 const resolvedWhatsApp: WhatsAppTemplate<ApprovalResolvedParams> = {
-  name: 'approval_resolved_v1',
+  name: 'approval_resolved_v2',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Request update: the {{1}} request, reviewed by {{2}}, was {{3}}. Remarks: {{4}}. Open Roviq to see the details.',
-    hi: 'अनुरोध अपडेट: {{1}} अनुरोध की समीक्षा {{2}} ने की और इसे {{3}} किया गया। टिप्पणी: {{4}}। विवरण के लिए Roviq खोलें।',
+    en: `Request update: the {{1}} request, reviewed by {{2}}, was {{3}}. Remarks: {{4}}. Open ${PRODUCT_NAME} to see the details.`,
+    hi: `अनुरोध अपडेट: {{1}} अनुरोध की समीक्षा {{2}} ने की और इसे {{3}} किया गया। टिप्पणी: {{4}}। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
   },
   variables: (p, locale) => [
     cleanVariable(p.approvalType, locale === 'hi' ? 'प्रस्तुत' : 'submitted'),

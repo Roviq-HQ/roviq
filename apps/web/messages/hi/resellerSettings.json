@@ -17,20 +17,20 @@
   "unsaved": "आपके बदलाव अभी सेव किए नहीं गए हैं।",
   "errors": {
     "CONCURRENT_MODIFICATION": "किसी और ने ये सेटिंग्स बदल दी हैं। नया संस्करण लोड कर दिया गया है; अपना बदलाव फिर से करें।",
-    "SYSTEM_RESELLER_PROTECTED": "Roviq Direct रीसेलर का नाम नहीं बदला जा सकता।",
+    "SYSTEM_RESELLER_PROTECTED": "बिल्ट-इन रीसेलर का नाम नहीं बदला जा सकता।",
     "FORBIDDEN": "ये सेटिंग्स सिर्फ़ फ़ुल एडमिन बदल सकता है।",
     "RESELLER_NOT_FOUND": "आपका रीसेलर रिकॉर्ड नहीं मिला।",
     "generic": "सेव किया नहीं जा सका। फिर कोशिश करें।"
   },
   "profile": {
     "identity": "व्यवसाय डिटेल्स",
-    "identityDescription": "संस्थानों और Roviq को आपका रीसेलर व्यवसाय कैसा दिखता है।",
+    "identityDescription": "संस्थानों और Campilot को आपका रीसेलर व्यवसाय कैसा दिखता है।",
     "name": "नाम",
-    "nameSystemHint": "Roviq Direct रीसेलर का नाम तय है।",
+    "nameSystemHint": "बिल्ट-इन रीसेलर का नाम तय है।",
     "slug": "स्लग",
     "slugHint": "लिंक में इस्तेमाल होता है। इसे बदला नहीं जा सकता।",
     "tier": "टियर",
-    "tierHint": "Roviq ने तय किया है। बदलने के लिए सहायता से संपर्क करें।",
+    "tierHint": "Campilot ने तय किया है। बदलने के लिए सहायता से संपर्क करें।",
     "status": "स्टेटस",
     "tiers": {
       "FULL_MANAGEMENT": "पूर्ण मैनेजमेंट",
@@ -48,7 +48,7 @@
     "registrationState": "रजिस्ट्रेशन का राज्य",
     "registrationStatePlaceholder": "राज्य चुनें",
     "contact": "संपर्क",
-    "contactHint": "बिलिंग और सहायता के लिए Roviq आपसे कैसे संपर्क करे।",
+    "contactHint": "बिलिंग और सहायता के लिए Campilot आपसे कैसे संपर्क करे।",
     "address": "रजिस्टर्ड पता",
     "addressHint": "कोई पता न रखना हो तो पहली लाइन खाली छोड़ दें।"
   },
@@ -102,7 +102,7 @@
     "currentUrl": "आपका पोर्टल अभी यहाँ उपलब्ध है",
     "domainLabel": "कस्टम डोमेन",
     "domainEmpty": "कोई कस्टम डोमेन तय नहीं",
-    "domainHint": "इसे Roviq आपके लिए तय करता है। यह अभी ऐक्टिव नहीं है।",
+    "domainHint": "इसे Campilot आपके लिए तय करता है। यह अभी ऐक्टिव नहीं है।",
     "contactSupport": "सहायता से संपर्क करें"
   },
   "accessDenied": "आपको रीसेलर प्रोफ़ाइल देखने की अनुमति नहीं है।"

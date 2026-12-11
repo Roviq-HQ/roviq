@@ -37,8 +37,8 @@ This guide is for institute administrators, teachers, clerks, and staff who use 
 ## Logging In
 
 1. Open the Institute Portal in your browser.
-2. On the login page you will see two fields: **Roviq ID** and **Password**.
-3. Enter the Roviq ID and password provided to you by your institute administrator.
+2. On the login page you will see two fields: **Campilot ID** and **Password**.
+3. Enter the Campilot ID and password provided to you by your institute administrator.
 4. Click **Log In**.
 
 **Passkey login (optional):** If you have set up a passkey on your device, you can use it instead of typing your password. Click the **Log in with Passkey** option and follow your browser's prompt (fingerprint, face scan, or security key).
@@ -49,7 +49,7 @@ This guide is for institute administrators, teachers, clerks, and staff who use 
 
 ## Selecting Your Institute
 
-If your Roviq ID is associated with more than one institute (for example, a teacher who works at two institutes), you will see an **Institute Selection** page after logging in.
+If your Campilot ID is associated with more than one institute (for example, a teacher who works at two institutes), you will see an **Institute Selection** page after logging in.
 
 Each institute is shown as a card with:
 

@@ -8,7 +8,7 @@
  *                                                    read on institutes, DELETE denial)
  *
  * This file covers the two gaps specific to ROV-87:
- *   1. institutes.reseller_id column defaults to the Roviq Direct UUID — ensuring
+ *   1. institutes.reseller_id column defaults to the built-in reseller's id — ensuring
  *      every institute is owned by a reseller without an explicit FK at insert time.
  *   2. FORCE ROW LEVEL SECURITY on resellers and reseller_memberships — the tables
  *      that use reseller_id (not tenant_id) are excluded from the tenant-sweep in
@@ -39,8 +39,8 @@ afterAll(async () => {
   await superPool.end();
 });
 
-describe('ROV-87 Invariant A: institutes.reseller_id defaults to Roviq Direct', () => {
-  it('every seeded institute has reseller_id = Roviq Direct UUID', async () => {
+describe('ROV-87 Invariant A: institutes.reseller_id defaults to the built-in reseller', () => {
+  it('every seeded institute has reseller_id = the built-in reseller id', async () => {
     const res = await superPool.query(
       `SELECT id, reseller_id
        FROM institutes

@@ -77,8 +77,8 @@ export const gatewayConfigHelp = defineFieldHelp('resellerBilling.gateway', {
   testMode: {
     title: { en: 'Test mode', hi: 'टेस्ट मोड' },
     body: {
-      en: 'A label that says these are test keys. Roviq saves it but does not change how payments go through.',
-      hi: 'एक लेबल, जो बताता है कि ये टेस्ट की हैं। Roviq इसे सेव करता है, पर पेमेंट का तरीका नहीं बदलता।',
+      en: 'A label that says these are test keys. Campilot saves it but does not change how payments go through.',
+      hi: 'एक लेबल, जो बताता है कि ये टेस्ट की हैं। Campilot इसे सेव करता है, पर पेमेंट का तरीका नहीं बदलता।',
     },
     points: [
       {

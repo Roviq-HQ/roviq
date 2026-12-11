@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { fitVariables, type SmsTemplate, SmsVariableError } from '../delivery/sms/sms-template.ts';
 import {
   type CodeTemplate,
@@ -30,20 +31,20 @@ export const emailVerificationType: SecretNotificationType<EmailVerificationPara
   outsideCopy: (p, _channel, locale) =>
     locale === 'hi'
       ? {
-          subject: 'आपका Roviq ईमेल वेरिफ़िकेशन कोड',
+          subject: `आपका ${PRODUCT_NAME} ईमेल वेरिफ़िकेशन कोड`,
           body: [
             `आपका वेरिफ़िकेशन कोड ${p.code} है।`,
             '',
-            'यह 10 मिनट तक मान्य है। इसे Roviq में अपने अकाउंट पेज पर दर्ज करें।',
+            `यह 10 मिनट तक मान्य है। इसे ${PRODUCT_NAME} में अपने अकाउंट पेज पर दर्ज करें।`,
             'यदि आपने यह कोड नहीं माँगा था, तो इस ईमेल को अनदेखा करें।',
           ].join('\n'),
         }
       : {
-          subject: 'Your Roviq email verification code',
+          subject: `Your ${PRODUCT_NAME} email verification code`,
           body: [
             `Your verification code is ${p.code}.`,
             '',
-            'It is valid for 10 minutes. Enter it on your Account page in Roviq.',
+            `It is valid for 10 minutes. Enter it on your Account page in ${PRODUCT_NAME}.`,
             'If you did not ask for this code, you can ignore this email.',
           ].join('\n'),
         },
@@ -78,8 +79,8 @@ export const signInCodeType: SecretNotificationType<SignInCodeParams> = {
     subject: '',
     body:
       locale === 'hi'
-        ? `आपका Roviq साइन इन कोड ${p.code} है। यह ${SIGN_IN_CODE_VALID_MINUTES} मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।`
-        : `Your Roviq sign-in code is ${p.code}. It is valid for ${SIGN_IN_CODE_VALID_MINUTES} minutes. Do not share it with anyone.`,
+        ? `आपका ${PRODUCT_NAME} साइन इन कोड ${p.code} है। यह ${SIGN_IN_CODE_VALID_MINUTES} मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।`
+        : `Your ${PRODUCT_NAME} sign-in code is ${p.code}. It is valid for ${SIGN_IN_CODE_VALID_MINUTES} minutes. Do not share it with anyone.`,
   }),
 };
 
@@ -90,8 +91,8 @@ export interface ImpersonationOtpParams {
 export const impersonationOtpSms: SmsTemplate<ImpersonationOtpParams> = {
   key: 'IMPERSONATION_OTP',
   body: {
-    en: 'Roviq: Someone from Roviq support has asked to view your institute as one of its users. If you approve, give them this code: {{1}}. It expires in 5 minutes. If you did not expect this, ignore this message and nothing will happen.',
-    hi: 'Roviq: Roviq सपोर्ट आपके संस्थान को एक उपयोगकर्ता के रूप में देखना चाहता है। अनुमति दें तो उन्हें यह कोड दें: {{1}}। यह 5 मिनट में समाप्त होगा। अपेक्षा न हो तो अनदेखा करें।',
+    en: `${PRODUCT_NAME}: Someone from ${PRODUCT_NAME} support has asked to view your institute as one of its users. If you approve, give them this code: {{1}}. It expires in 5 minutes. If you did not expect this, ignore this message and nothing will happen.`,
+    hi: `${PRODUCT_NAME}: ${PRODUCT_NAME} सपोर्ट आपके संस्थान को एक यूज़र की तरह देखना चाहता है। अनुमति दें तो उन्हें यह कोड दें: {{1}}। यह 5 मिनट में समाप्त होगा। अपेक्षा न हो तो अनदेखा करें।`,
   },
   variables: (p) => [p.otp],
   exactPositions: [1],
@@ -109,9 +110,9 @@ export const impersonationOtpType: SecretNotificationType<ImpersonationOtpParams
     if (channel === 'SMS') return { subject: '', body: smsText(impersonationOtpSms, p, locale) };
     return locale === 'hi'
       ? {
-          subject: 'Roviq सपोर्ट आपके संस्थान को देखने की अनुमति माँग रहा है',
+          subject: `${PRODUCT_NAME} सपोर्ट आपके संस्थान को देखने की अनुमति माँग रहा है`,
           body: [
-            'Roviq सपोर्ट से किसी ने आपके संस्थान को उसके एक यूज़र के रूप में देखने की अनुमति माँगी है।',
+            `${PRODUCT_NAME} सपोर्ट से किसी ने आपके संस्थान को उसके एक यूज़र के रूप में देखने की अनुमति माँगी है।`,
             '',
             `यदि आप अनुमति देते हैं, तो उन्हें यह कोड दें: ${p.otp}`,
             'यह 5 मिनट में समाप्त हो जाएगा।',
@@ -120,9 +121,9 @@ export const impersonationOtpType: SecretNotificationType<ImpersonationOtpParams
           ].join('\n'),
         }
       : {
-          subject: 'Roviq support asks to view your institute',
+          subject: `${PRODUCT_NAME} support asks to view your institute`,
           body: [
-            'Someone from Roviq support has asked to view your institute as one of its users.',
+            `Someone from ${PRODUCT_NAME} support has asked to view your institute as one of its users.`,
             '',
             `If you approve, give them this code: ${p.otp}`,
             'It expires in 5 minutes.',
@@ -153,8 +154,8 @@ const YOUR_INSTITUTE: Record<Locale, string> = { en: 'Your institute', hi: 'आ�
 export const userWelcomeInstituteSms: SmsTemplate<UserWelcomeParams> = {
   key: 'USER_WELCOME_INSTITUTE',
   body: {
-    en: "Roviq: {{1}} created your account. Username: {{2}} | Temp password: {{3}}. Sign in on your institute's Roviq portal or the Roviq app and set your own password.",
-    hi: 'Roviq: {{1}} ने आपका खाता बनाया। यूज़रनेम: {{2}}, अस्थायी पासवर्ड: {{3}}। संस्थान के Roviq पोर्टल पर साइन इन कर पासवर्ड बदलें।',
+    en: `${PRODUCT_NAME}: {{1}} created your account. Username: {{2}} | Temp password: {{3}}. Sign in on your institute's ${PRODUCT_NAME} portal or the ${PRODUCT_NAME} app and set your own password.`,
+    hi: `${PRODUCT_NAME}: {{1}} ने आपका खाता बनाया। यूज़रनेम: {{2}}, अस्थायी पासवर्ड: {{3}}। ${PRODUCT_NAME} पर साइन इन कर पासवर्ड बदलें।`,
   },
   variables: (p, locale) => [
     cleanVariable(p.institute ? nameIn(p.institute.name, locale) : '', YOUR_INSTITUTE[locale]),
@@ -168,8 +169,8 @@ export const userWelcomeInstituteSms: SmsTemplate<UserWelcomeParams> = {
 export const userWelcomeSms: SmsTemplate<UserWelcomeParams> = {
   key: 'USER_WELCOME',
   body: {
-    en: 'Roviq: Account ready. Username: {{1}} | Temp password: {{2}}. Change it on first login.',
-    hi: 'Roviq: खाता तैयार है। यूज़रनेम: {{1}} | अस्थायी पासवर्ड: {{2}}। पहली बार लॉग इन करते समय इसे बदलें।',
+    en: `${PRODUCT_NAME}: Account ready. Username: {{1}} | Temp password: {{2}}. Change it on first login.`,
+    hi: `${PRODUCT_NAME}: खाता तैयार है। यूज़रनेम: {{1}} | अस्थायी पासवर्ड: {{2}}। पहली बार लॉग इन करते समय इसे बदलें।`,
   },
   variables: (p) => [p.username, p.tempPassword],
   exactPositions: [1, 2],
@@ -191,11 +192,11 @@ export const userWelcomeType: SecretNotificationType<UserWelcomeParams> = {
       }
       return locale === 'hi'
         ? {
-            subject: `${institute} के लिए आपके Roviq साइन-इन विवरण`,
+            subject: `${institute} के लिए आपके ${PRODUCT_NAME} साइन-इन विवरण`,
             body: [
               `नमस्ते ${name},`,
               '',
-              `${institute} ने Roviq पर आपके लिए एक अकाउंट बनाया है।`,
+              `${institute} ने ${PRODUCT_NAME} पर आपके लिए एक अकाउंट बनाया है।`,
               `यूज़रनेम: ${p.username}`,
               `अस्थायी पासवर्ड: ${p.tempPassword}`,
               '',
@@ -204,11 +205,11 @@ export const userWelcomeType: SecretNotificationType<UserWelcomeParams> = {
             ].join('\n'),
           }
         : {
-            subject: `Your Roviq sign-in details for ${institute}`,
+            subject: `Your ${PRODUCT_NAME} sign-in details for ${institute}`,
             body: [
               `Hi ${name},`,
               '',
-              `${institute} has created a Roviq account for you.`,
+              `${institute} has created a ${PRODUCT_NAME} account for you.`,
               `Username: ${p.username}`,
               `Temporary password: ${p.tempPassword}`,
               '',
@@ -220,11 +221,11 @@ export const userWelcomeType: SecretNotificationType<UserWelcomeParams> = {
     if (channel === 'SMS') return { subject: '', body: smsText(userWelcomeSms, p, locale) };
     return locale === 'hi'
       ? {
-          subject: 'Roviq में आपका स्वागत है — आपका अकाउंट तैयार है',
+          subject: `${PRODUCT_NAME} में आपका स्वागत है — आपका अकाउंट तैयार है`,
           body: [
             `नमस्ते ${name},`,
             '',
-            'आपका Roviq अकाउंट बना दिया गया है।',
+            `आपका ${PRODUCT_NAME} अकाउंट बना दिया गया है।`,
             `यूज़रनेम: ${p.username}`,
             `अस्थायी पासवर्ड: ${p.tempPassword}`,
             '',
@@ -232,11 +233,11 @@ export const userWelcomeType: SecretNotificationType<UserWelcomeParams> = {
           ].join('\n'),
         }
       : {
-          subject: 'Welcome to Roviq — your account is ready',
+          subject: `Welcome to ${PRODUCT_NAME} — your account is ready`,
           body: [
             `Hi ${name},`,
             '',
-            'Your Roviq account has been set up.',
+            `Your ${PRODUCT_NAME} account has been set up.`,
             `Username: ${p.username}`,
             `Temporary password: ${p.tempPassword}`,
             '',

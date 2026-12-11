@@ -484,7 +484,7 @@ describe('AdminResellerService', () => {
       const [id, actorId, defaultResellerId] = vi.mocked(repo.delete).mock.calls[0];
       expect(id).toBe(NORMAL_RESELLER_ID);
       expect(actorId).toBe(ACTOR_ID);
-      // Institutes move to the "Roviq Direct" system reseller.
+      // Institutes move to the built-in reseller.
       expect(defaultResellerId).toBe(SYSTEM_RESELLER_ID);
 
       expect(eventBus.emit).toHaveBeenCalledWith(
@@ -778,7 +778,7 @@ describe('AdminResellerService', () => {
   });
 
   describe('update', () => {
-    it('throws SYSTEM_RESELLER_PROTECTED when updating Roviq Direct', async () => {
+    it('throws SYSTEM_RESELLER_PROTECTED when updating the built-in reseller', async () => {
       stage({ reseller: buildReseller({ id: SYSTEM_RESELLER_ID, isSystem: true }) });
 
       const promise = service.update(SYSTEM_RESELLER_ID, { version: 1, name: 'Renamed' }, ACTOR_ID);
@@ -873,7 +873,7 @@ describe('AdminResellerService', () => {
   });
 
   describe('changeTier', () => {
-    it('throws SYSTEM_RESELLER_PROTECTED on Roviq Direct', async () => {
+    it('throws SYSTEM_RESELLER_PROTECTED on the built-in reseller', async () => {
       stage({ reseller: buildReseller({ id: SYSTEM_RESELLER_ID, isSystem: true }) });
 
       await expect(

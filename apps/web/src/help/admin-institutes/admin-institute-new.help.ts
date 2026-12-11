@@ -17,13 +17,13 @@ export const adminInstituteNewHelp = defineFieldHelp('adminInstitutes.new', {
         hi: 'रीसेलर बाद में बदलना कॉन्ट्रैक्ट का बदलाव है, इसे फ़ाइनेंस से करवाएँ।',
       },
       {
-        en: 'Leave blank for institutes sold and supported directly by Roviq.',
-        hi: 'जो संस्थान सीधे Roviq बेचता और सँभालता है, उसके लिए खाली छोड़ें।',
+        en: 'Leave blank for institutes sold and supported directly by Campilot.',
+        hi: 'जो संस्थान सीधे Campilot बेचता और सँभालता है, उसके लिए खाली छोड़ें।',
       },
     ],
     example: {
-      en: 'A district EdTech consultant who resells Roviq to 30 local institutes.',
-      hi: 'ज़िले का एक EdTech कंसल्टेंट जो 30 लोकल संस्थानों को Roviq बेचता है।',
+      en: 'A district EdTech consultant who resells Campilot to 30 local institutes.',
+      hi: 'ज़िले का एक EdTech कंसल्टेंट जो 30 लोकल संस्थानों को Campilot बेचता है।',
     },
   },
   group: {

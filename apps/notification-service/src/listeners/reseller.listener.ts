@@ -12,7 +12,7 @@ import {
 const SUBJECT = EVENT_PATTERNS.NOTIFICATION.RESELLER_DELETED;
 
 /**
- * `NOTIFICATION.reseller.deleted`: tells the admins the event names that Roviq manages their
+ * `NOTIFICATION.reseller.deleted`: tells the admins the event names that the platform manages their
  * institute directly (ROV-294). The gateway names them inside the deletion's transaction; each is
  * read again as the institute, so one who has left since, or is not of it, gets nothing. The
  * dedupe key is the deletion and the institute, so a repeated event tells nobody twice.

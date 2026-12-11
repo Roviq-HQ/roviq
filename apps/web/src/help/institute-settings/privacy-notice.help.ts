@@ -27,8 +27,8 @@ export const privacyNoticeHelp = defineFieldHelp('instituteSettings.privacyNotic
   hindi: {
     title: { en: 'Hindi text', hi: 'हिंदी टेक्स्ट' },
     body: {
-      en: 'The same notice for people who use Roviq in Hindi.',
-      hi: 'वही नोटिस, उन लोगों के लिए जो Roviq हिंदी में चलाते हैं।',
+      en: 'The same notice for people who use Campilot in Hindi.',
+      hi: 'वही नोटिस, उन लोगों के लिए जो Campilot हिंदी में चलाते हैं।',
     },
     points: [
       {

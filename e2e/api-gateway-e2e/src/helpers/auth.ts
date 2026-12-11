@@ -129,7 +129,7 @@ export async function loginAsPlatformAdmin(): Promise<{
 
 /**
  * Login as reseller → returns reseller-scoped access/refresh token pair. Defaults to the seeded
- * Roviq Direct admin.
+ * built-in reseller admin.
  */
 export async function loginAsReseller(
   user: { username: string; password: string } = E2E_USERS.RESELLER,

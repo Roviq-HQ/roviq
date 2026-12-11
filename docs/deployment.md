@@ -406,7 +406,7 @@ not guardians (staff), are not gated by this consent; SMS consent (`SMS_COMMUNIC
 enforced yet.
 
 - **Email**: `NOTIFICATION_EMAIL_PROVIDER=smtp`, `SMTP_URL` (`smtps://user:pass@host:465`) and
-  `EMAIL_FROM` (`Roviq <no-reply@your-domain>`). The sending domain needs SPF and DKIM.
+  `EMAIL_FROM` (`Campilot <no-reply@your-domain>`). The sending domain needs SPF and DKIM.
 - **Push**: `NOTIFICATION_PUSH_PROVIDER=fcm` and `FCM_SERVICE_ACCOUNT_JSON`, the whole service
   account key JSON of the Firebase project. Tokens FCM reports as unregistered are retired.
 - **SMS**: `NOTIFICATION_SMS_PROVIDER=http`. See "SMS" below. Leave it unset until the sender
@@ -454,7 +454,7 @@ The service refuses to start when a listed channel has no address or no
 - **SMS**: the template id `DELIVERY_CANARY:<language>` in `SMS_TEMPLATE_IDS`, for the canary
   user's language. Without it every canary is skipped (`no_template`).
 - **WhatsApp**: an active platform sender (admin portal, messaging senders) and the template
-  `delivery_canary_v2` approved by the provider in the canary user's language.
+  `delivery_canary_v3` approved by the provider in the canary user's language.
 
 SMS and WhatsApp are charged per message: about 96 canaries a day on each.
 

@@ -18,6 +18,7 @@ export * from './lib/policy/file-purpose-policy.ts';
 export * from './lib/policy/password-policy.ts';
 export * from './lib/privacy/erasure-catalog.ts';
 export * from './lib/privacy-notice.ts';
+export * from './lib/product-name.ts';
 export * from './lib/reseller-branding.ts';
 export * from './lib/reseller-roles.ts';
 export * from './lib/schemas/address.ts';

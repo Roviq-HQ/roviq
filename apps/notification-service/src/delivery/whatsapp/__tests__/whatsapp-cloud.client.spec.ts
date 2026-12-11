@@ -12,7 +12,7 @@ const TOKEN = 'fake-access-token-XYZ';
 const PHONE = '+919000000001';
 const SENDER: CloudSender = { providerNumberId: 'fake/number 1', accessToken: TOKEN };
 const TEMPLATE: TemplateSend = {
-  name: 'fee_reminder_v1',
+  name: 'fee_reminder_v2',
   languageCode: 'hi',
   category: 'UTILITY',
   bodyVariables: ['Aarav Sharma', '₹5,000', '20 April 2026'],
@@ -111,7 +111,7 @@ describe('WhatsAppCloudClient', () => {
         to: '919000000001',
         type: 'template',
         template: {
-          name: 'fee_reminder_v1',
+          name: 'fee_reminder_v2',
           language: { code: 'hi' },
           components: [
             {

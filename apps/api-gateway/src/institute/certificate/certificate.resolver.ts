@@ -7,7 +7,7 @@ import {
   InstituteScopeGuard,
 } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
-import type { AuthUser } from '@roviq/common-types';
+import { type AuthUser, PRODUCT_NAME } from '@roviq/common-types';
 import { CertificateService } from './certificate.service.ts';
 import { CertificateTemplateService } from './certificate-template.service.ts';
 import {
@@ -155,8 +155,7 @@ export class CertificateResolver {
   }
 
   @Query(() => [String], {
-    description:
-      "Placeholder names in a template's text, Roviq's fields and its own, in order of use.",
+    description: `Placeholder names in a template's text, ${PRODUCT_NAME}'s fields and its own, in order of use.`,
   })
   @CheckAbility({ action: 'read', subject: 'Certificate' })
   async getCertificateTemplateFields(

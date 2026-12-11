@@ -472,7 +472,7 @@ describe('WhatsApp delivery and webhook (integration)', () => {
       expect(request.body).toMatchObject({
         to: phoneA.full.replace('+', ''),
         type: 'template',
-        template: { name: 'approval_requested_v1', language: { code: 'en' } },
+        template: { name: 'approval_requested_v2', language: { code: 'en' } },
       });
       expect(await deliveries(userA.userId)).toEqual([
         {
@@ -649,7 +649,7 @@ describe('WhatsApp delivery and webhook (integration)', () => {
 
       await expect(send(instituteA, userA, newDevice)).resolves.toBe('SENT');
 
-      expect(provider.requests[0]?.body.template?.name).toBe('auth_new_device_v1');
+      expect(provider.requests[0]?.body.template?.name).toBe('auth_new_device_v2');
     });
   });
 

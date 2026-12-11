@@ -57,7 +57,7 @@
     "BILLING_EVENT": "बिलिंग की जानकारी",
     "unknown": "अन्य नोटिफ़िकेशन",
     "DELIVERY_CANARY": "वितरण जाँच (प्लेटफ़ॉर्म)",
-    "RESELLER_DELETED": "संस्थान अब Roviq के पास",
+    "RESELLER_DELETED": "संस्थान अब Campilot के पास",
     "MESSAGING_SENDER_USAGE": "सेंडर की रोज़ की लिमिट पूरी होने वाली है (प्लेटफ़ॉर्म)"
   },
   "reasons": {

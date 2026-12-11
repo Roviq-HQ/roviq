@@ -37,7 +37,7 @@ Three portals, one per kind of user. All three are the same web app.
 | Admin     | Roviq platform staff                                                    | Manage institutes and resellers, watch system health, audit            |
 
 An institute always belongs to one reseller. Institutes that buy directly belong to the built-in
-reseller "Roviq Direct".
+reseller, named by `SYSTEM_RESELLER_NAME` in `libs/database/src/constants.ts`.
 
 ## What an institute gets
 

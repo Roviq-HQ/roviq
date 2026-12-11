@@ -142,8 +142,8 @@ export const instituteConfigHelp = defineFieldHelp('instituteSettings.config', {
     },
     points: [
       {
-        en: "A department's own staff record each decision by hand on the TC clearance page; Roviq does not check fees or books itself.",
-        hi: 'हर डिपार्टमेंट का स्टाफ़ TC क्लीयरेंस पेज पर अपना फ़ैसला खुद दर्ज करता है; Roviq फ़ीस या किताबें खुद नहीं जाँचता।',
+        en: "A department's own staff record each decision by hand on the TC clearance page; Campilot does not check fees or books itself.",
+        hi: 'हर डिपार्टमेंट का स्टाफ़ TC क्लीयरेंस पेज पर अपना फ़ैसला खुद दर्ज करता है; Campilot फ़ीस या किताबें खुद नहीं जाँचता।',
       },
       {
         en: 'The principal can clear any department in its place with a written reason. Unpaid fees never stop a TC.',

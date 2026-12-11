@@ -1,4 +1,8 @@
-import { MessageTemplateCategory, type NotificationTypeKey } from '@roviq/common-types';
+import {
+  MessageTemplateCategory,
+  type NotificationTypeKey,
+  PRODUCT_NAME,
+} from '@roviq/common-types';
 import { buttonPathOf } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
@@ -105,14 +109,14 @@ function authWhatsApp(
   };
 }
 
-const passwordResetWhatsApp = authWhatsApp('auth_password_reset_v1', {
-  en: 'Security alert: a password reset was requested for your Roviq account at {{1}} (IP: {{2}}). If this was not you, secure your account now.',
-  hi: 'सुरक्षा सूचना: {{1}} पर आपके Roviq खाते का पासवर्ड रीसेट करने का अनुरोध किया गया (IP: {{2}})। यदि यह आप नहीं थे, तो अभी अपना खाता सुरक्षित करें।',
+const passwordResetWhatsApp = authWhatsApp('auth_password_reset_v2', {
+  en: `Security alert: a password reset was requested for your ${PRODUCT_NAME} account at {{1}} (IP: {{2}}). If this was not you, secure your account now.`,
+  hi: `सुरक्षा सूचना: {{1}} पर आपके ${PRODUCT_NAME} खाते का पासवर्ड रीसेट करने का अनुरोध किया गया (IP: {{2}})। यदि यह आप नहीं थे, तो अभी अपना खाता सुरक्षित करें।`,
 });
 
-const newDeviceWhatsApp = authWhatsApp('auth_new_device_v1', {
-  en: 'Security alert: your Roviq account was accessed from a new device at {{1}} (IP: {{2}}). If this was not you, secure your account now.',
-  hi: 'सुरक्षा सूचना: {{1}} पर एक नए उपकरण से आपके Roviq खाते में प्रवेश हुआ (IP: {{2}})। यदि यह आप नहीं थे, तो अभी अपना खाता सुरक्षित करें।',
+const newDeviceWhatsApp = authWhatsApp('auth_new_device_v2', {
+  en: `Security alert: your ${PRODUCT_NAME} account was accessed from a new device at {{1}} (IP: {{2}}). If this was not you, secure your account now.`,
+  hi: `सुरक्षा सूचना: {{1}} पर एक नए उपकरण से आपके ${PRODUCT_NAME} खाते में प्रवेश हुआ (IP: {{2}})। यदि यह आप नहीं थे, तो अभी अपना खाता सुरक्षित करें।`,
 });
 
 export const authPasswordResetWhatsApp: TypeTemplates<AuthSecurityParams> = {

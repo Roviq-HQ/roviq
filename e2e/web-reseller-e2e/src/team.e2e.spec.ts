@@ -1,7 +1,7 @@
 /**
  * ROV-185 — Reseller team page, Playwright UI E2E (reseller portal).
  *
- * The seeded reseller user is a full admin of Roviq Direct. Each run invites its
+ * The seeded reseller user is a full admin of the built-in reseller. Each run invites its
  * own uniquely named member and walks them through role change, deactivate and
  * reactivate, so the seeded member is never changed.
  */

@@ -1,5 +1,11 @@
 import { Field, Float, InputType } from '@nestjs/graphql';
-import { BoardType, EducationLevel, InstituteType, StructureFramework } from '@roviq/common-types';
+import {
+  BoardType,
+  EducationLevel,
+  InstituteType,
+  PRODUCT_NAME,
+  StructureFramework,
+} from '@roviq/common-types';
 import type { InstituteAddress, InstituteContact } from '@roviq/database';
 import { I18nTextScalar } from '@roviq/nestjs-graphql';
 import { Transform, Type } from 'class-transformer';
@@ -18,8 +24,7 @@ import {
 } from 'class-validator';
 
 @InputType({
-  description:
-    'The person who becomes the institute admin. Matched to a Roviq account by email when the institute is requested or created (an existing account is reused unchanged, otherwise one is created); setup gives that account access and, if it has never logged in, sends its login details by email/SMS. INSTITUTE_ADMIN_UNAVAILABLE when the email cannot identify one live account.',
+  description: `The person who becomes the institute admin. Matched to a ${PRODUCT_NAME} account by email when the institute is requested or created (an existing account is reused unchanged, otherwise one is created); setup gives that account access and, if it has never logged in, sends its login details by email/SMS. INSTITUTE_ADMIN_UNAVAILABLE when the email cannot identify one live account.`,
 })
 export class InstituteFirstAdminInput {
   @Field({ description: 'First name, shown on the account and in the welcome message.' })
@@ -35,8 +40,7 @@ export class InstituteFirstAdminInput {
   lastName?: string;
 
   @Field({
-    description:
-      'Email address, trimmed and lower-cased; matches an existing Roviq account case-insensitively.',
+    description: `Email address, trimmed and lower-cased; matches an existing ${PRODUCT_NAME} account case-insensitively.`,
   })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   @IsEmail()

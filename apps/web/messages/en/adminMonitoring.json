@@ -211,7 +211,7 @@
       },
       "notification_account_security": {
         "title": "WhatsApp security setting changed",
-        "impact": "Somebody changed or removed a number's two-step PIN at the provider, or the business was reported compromised. Nobody does this through Roviq.",
+        "impact": "Somebody changed or removed a number's two-step PIN at the provider, or the business was reported compromised. Nobody does this through Campilot.",
         "step1": "Open \"WhatsApp senders\" below to see which account.",
         "step2": "Ask who did it. If nobody knows, secure the provider's console, set the PIN again and replace the sender's access token."
       },

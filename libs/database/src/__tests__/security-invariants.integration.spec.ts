@@ -118,7 +118,7 @@ describe('Role isolation', () => {
       [fakeResellerId],
     );
 
-    // As reseller scoped to fake reseller, cannot see Roviq Direct's institutes
+    // As reseller scoped to fake reseller, cannot see the built-in reseller's institutes
     await asRole(
       'roviq_reseller',
       { 'app.current_reseller_id': fakeResellerId },

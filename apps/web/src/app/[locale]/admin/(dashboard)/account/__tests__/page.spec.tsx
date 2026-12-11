@@ -66,7 +66,7 @@ describe('AccountPage (admin)', () => {
     expect(screen.getByText(/manage your account settings and security/i)).toBeInTheDocument();
     // Profile card title is a heading.
     expect(screen.getAllByText(/^profile$/i).length).toBeGreaterThan(0);
-    expect(screen.getByLabelText(/roviq id/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/campilot id/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
     expect(screen.getByText(/access scope/i)).toBeInTheDocument();
   });

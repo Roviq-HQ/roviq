@@ -1,5 +1,6 @@
 // Canonical seed literals shared by seed implementations and e2e fixtures.
 // Keep this file free of @roviq/* imports so test projects can resolve it directly.
+import { SYSTEM_RESELLER_NAME, SYSTEM_RESELLER_SLUG } from '../constants.ts';
 import type { AdmissionNumberConfig } from '../schema/tenant/institute-configs.ts';
 import {
   admissionSeriesName,
@@ -13,7 +14,7 @@ import credentials from './credentials.json' with { type: 'json' };
 export const SEED_CREDENTIALS = credentials;
 
 export const SEED_NAMES = {
-  RESELLER_DIRECT: 'Roviq Direct',
+  RESELLER_DIRECT: SYSTEM_RESELLER_NAME,
   RESELLER_2: 'Sunrise Education Partners',
   INSTITUTE_1: { en: 'Saraswati Vidya Mandir', hi: 'सरस्वती विद्या मंदिर' },
   INSTITUTE_2: { en: 'Rajasthan Public School', hi: 'राजस्थान पब्लिक स्कूल' },
@@ -21,6 +22,7 @@ export const SEED_NAMES = {
 } as const;
 
 export const SEED_SLUGS = {
+  RESELLER_DIRECT: SYSTEM_RESELLER_SLUG,
   INSTITUTE_1: 'saraswati-vidya-mandir',
   INSTITUTE_2: 'rajasthan-public-school',
   INSTITUTE_3: 'gyan-jyoti-vidyalaya',

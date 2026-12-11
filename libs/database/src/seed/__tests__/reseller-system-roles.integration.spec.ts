@@ -101,7 +101,7 @@ describe('provisionResellerSystemRoles', () => {
 });
 
 describe('seedSystemRoles', () => {
-  it('should keep the Roviq Direct reseller roles on the fixed seed ids', async () => {
+  it('should keep the roles of the built-in reseller on the fixed seed ids', async () => {
     await inRolledBackTx(async (tx) => {
       await seedSystemRoles(tx);
 

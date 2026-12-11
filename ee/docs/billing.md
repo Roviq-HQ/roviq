@@ -153,13 +153,13 @@ Delivery is filtered on the `tenantId` / `resellerId` inside the event, so the e
 
 ## Reseller deletion
 
-Deleting a reseller (`adminDeleteReseller`) moves its institutes to Roviq Direct and emits `RESELLER.status_changed` with `newStatus: DELETED`. `ResellerDeletionConsumer` starts `resellerDeletionCleanupWorkflow` on the `billing-automation` task queue with the workflow id `reseller-deletion-cleanup-<resellerId>-<deletedAt in ms>`. Temporal refuses a second start of that id, so a redelivered event starts nothing, while a later deletion of the same reseller id gets its own cleanup. The activity `cleanupResellerDeletion`, in one transaction as `roviq_admin`:
+Deleting a reseller (`adminDeleteReseller`) moves its institutes to the built-in reseller and emits `RESELLER.status_changed` with `newStatus: DELETED`. `ResellerDeletionConsumer` starts `resellerDeletionCleanupWorkflow` on the `billing-automation` task queue with the workflow id `reseller-deletion-cleanup-<resellerId>-<deletedAt in ms>`. Temporal refuses a second start of that id, so a redelivered event starts nothing, while a later deletion of the same reseller id gets its own cleanup. The activity `cleanupResellerDeletion`, in one transaction as `roviq_admin`:
 
-- moves every subscription of the reseller to Roviq Direct and clears its `gateway_subscription_id` and `gateway_provider`, so nothing acts on it at the deleted reseller's gateway. A moved subscription keeps its plan and price and renews on it; a platform admin can move it to a Roviq Direct plan by hand;
+- moves every subscription of the reseller to the built-in reseller and clears its `gateway_subscription_id` and `gateway_provider`, so nothing acts on it at the deleted reseller's gateway. A moved subscription keeps its plan and price and renews on it; a platform admin can move it to a plan of the built-in reseller by hand;
 - sets the reseller's `ACTIVE` plans and gateway configs to `INACTIVE`, which blocks new subscriptions on them;
 - leaves invoices and payments on the original reseller.
 
-Renewal invoices of a moved subscription are issued by Roviq Direct. An institute's access token names the institute's reseller when it is issued (sign-in and every refresh), Roviq Direct once moved, so **Pay online** on such an invoice uses Roviq Direct's default gateway and answers `PAYMENT_GATEWAY_NOT_CONFIGURED` when Roviq Direct has no active one; the deleted reseller's gateway is never called.
+Renewal invoices of a moved subscription are issued by the built-in reseller. An institute's access token names the institute's reseller when it is issued (sign-in and every refresh), the built-in reseller once moved, so **Pay online** on such an invoice uses the built-in reseller's default gateway and answers `PAYMENT_GATEWAY_NOT_CONFIGURED` when the built-in reseller has no active one; the deleted reseller's gateway is never called.
 
 Rows are written with `updated_by = SYSTEM_USER_ID`. A second run changes nothing and reports zero counts. The cleanup runs only where `BILLING_WORKER_ENABLED=true`; without it the workflow waits in Temporal.
 

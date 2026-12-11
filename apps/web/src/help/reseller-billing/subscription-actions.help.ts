@@ -34,8 +34,8 @@ export const subscriptionActionsHelp = defineFieldHelp('resellerBilling.subscrip
         hi: 'नए प्लान का चार्ज: साइकिल के बचे दिन, नए प्लान के रोज़ के रेट से।',
       },
       {
-        en: 'The difference is saved with the plan change. Roviq does not add it to an invoice by itself.',
-        hi: 'यह फ़र्क प्लान बदलने के साथ सेव होता है। Roviq इसे अपने आप किसी इनवॉइस में नहीं जोड़ता।',
+        en: 'The difference is saved with the plan change. Campilot does not add it to an invoice by itself.',
+        hi: 'यह फ़र्क प्लान बदलने के साथ सेव होता है। Campilot इसे अपने आप किसी इनवॉइस में नहीं जोड़ता।',
       },
     ],
   },

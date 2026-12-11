@@ -13,7 +13,7 @@ export type DialogType = 'edit' | 'changeTier' | 'suspend' | 'unsuspend' | 'dele
 /** Mirrors the server's 30-day suspension grace period before deletion. */
 const GRACE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** Header actions. Roviq Direct shows them disabled with the reason as hover text. */
+/** Header actions. The built-in reseller shows them disabled with the reason as hover text. */
 export function ResellerActions({
   reseller,
   onOpen,

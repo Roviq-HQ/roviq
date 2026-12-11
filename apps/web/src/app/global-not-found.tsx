@@ -1,9 +1,10 @@
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { GeistSans } from 'geist/font/sans';
 import type { Metadata } from 'next';
 import './global.css';
 
 export const metadata: Metadata = {
-  title: '404 - Page Not Found | Roviq Institute',
+  title: `404 - Page Not Found | ${PRODUCT_NAME} Institute`,
 };
 
 export default function GlobalNotFound() {

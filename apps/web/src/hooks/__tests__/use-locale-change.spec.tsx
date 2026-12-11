@@ -118,7 +118,7 @@ describe('useLocaleChange', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it('should ignore a language Roviq does not have', async () => {
+  it('should ignore a language Campilot does not have', async () => {
     const { save, result } = setup();
 
     await result.current('fr');

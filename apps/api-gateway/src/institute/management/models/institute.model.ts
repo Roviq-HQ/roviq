@@ -205,7 +205,7 @@ export class InstituteModel {
 
   /**
    * Reseller assignment — every institute is owned by exactly one reseller (defaults to the
-   * platform-managed "Roviq Direct" reseller). Nullable only in the GraphQL schema so cached
+   * built-in reseller). Nullable only in the GraphQL schema so cached
    * institute payloads without the join still serialize.
    */
   @Field(() => String, { nullable: true })

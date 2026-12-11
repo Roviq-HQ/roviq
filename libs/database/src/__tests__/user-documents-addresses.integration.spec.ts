@@ -36,7 +36,7 @@ async function insertId(client: pg.PoolClient, text: string, params: unknown[]):
   return (await client.query<{ id: string }>(text, params)).rows[0].id;
 }
 
-/** An institute of the Roviq Direct reseller with two members. Runs as `roviq_admin`. */
+/** An institute of the built-in reseller with two members. Runs as `roviq_admin`. */
 async function createInstitute(client: pg.PoolClient): Promise<Institute> {
   const tag = randomUUID().slice(0, 8);
   const name = JSON.stringify({ en: `Records ${tag}` });

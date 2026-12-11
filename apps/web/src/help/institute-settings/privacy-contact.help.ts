@@ -9,8 +9,8 @@ export const privacyContactHelp = defineFieldHelp('instituteSettings.privacyCont
     },
     points: [
       {
-        en: 'It only shows whom to contact. Concerns raised in Roviq are answered by the admin or the principal.',
-        hi: 'यह सिर्फ़ बताता है कि किससे संपर्क करें। Roviq में दर्ज शिकायतों का जवाब एडमिन या प्रिंसिपल देते हैं।',
+        en: 'It only shows whom to contact. Concerns raised in Campilot are answered by the admin or the principal.',
+        hi: 'यह सिर्फ़ बताता है कि किससे संपर्क करें। Campilot में दर्ज शिकायतों का जवाब एडमिन या प्रिंसिपल देते हैं।',
       },
     ],
   },

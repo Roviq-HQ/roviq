@@ -56,7 +56,7 @@
     "fieldDescriptions": {
       "dateFormat": "DD/MM/YYYY",
       "phoneFormat": "10-digit Indian mobile, stored without country code",
-      "role": "What this person can see and do in Roviq. You can give roles below your own."
+      "role": "What this person can see and do in Campilot. You can give roles below your own."
     },
     "genders": {
       "MALE": "Male",

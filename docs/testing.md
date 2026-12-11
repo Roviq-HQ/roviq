@@ -373,22 +373,22 @@ Known gaps accepted with these decisions:
 
 The seeders in `libs/database/src/seed/` use deterministic UUIDs (`SEED_IDS` in `libs/database/src/seed/ids.ts`) so E2E tests can reference entities directly without querying. Credentials come from `libs/database/src/seed/fixtures.ts`, exported to tests by `e2e/shared/seed-fixtures.ts`:
 
-| Entity                                                               | ID                                              | Credentials                     |
-| -------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------- |
-| Saraswati Vidya Mandir (NEP + CBSE)                                  | `00000000-0000-7000-a000-000000000101`          | —                               |
-| Rajasthan Public School (Traditional + BSEH)                         | `00000000-0000-7000-a000-000000000102`          | —                               |
-| Admin user                                                           | `00000000-0000-7000-a000-000000000201`          | admin / admin123                |
-| Teacher user                                                         | `00000000-0000-7000-a000-000000000202`          | teacher1 / teacher123           |
-| Student user                                                         | `00000000-0000-7000-a000-000000000203`          | student1 / student123           |
-| Guardian user (student1; the e2e seed also links student2)           | `00000000-0000-7000-a000-000000000205`          | guardian1 / Guardian123         |
-| Principal user (`principal`)                                         | `00000000-0000-7000-a000-000000000209`          | principal1 / principal123       |
-| Subject teacher user (`subject_teacher`, Hindi periods)              | `00000000-0000-7000-a000-000000000206`          | subjectteacher1 / teacher123    |
-| Guardian user (two children: student6, student7)                     | `00000000-0000-7000-a000-000000000724`          | guardian4 / guardian123         |
-| Students of guardian4                                                | `00000000-0000-7000-a000-000000000707`, `…0708` | student6, student7 / student123 |
-| E2e seed only: second reseller, sharing no account with Roviq Direct | `00000000-0000-7000-a000-000000000012`          | reseller2 / reseller123         |
-| E2e seed only: Gyan Jyoti Vidyalaya, the second reseller's institute | `00000000-0000-7000-a000-000000000103`          | admin3 / admin123               |
-| Free plan                                                            | `00000000-0000-7000-a000-000000000001`          | —                               |
-| Pro plan                                                             | `00000000-0000-7000-a000-000000000002`          | —                               |
+| Entity                                                                        | ID                                              | Credentials                     |
+| ----------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------- |
+| Saraswati Vidya Mandir (NEP + CBSE)                                           | `00000000-0000-7000-a000-000000000101`          | —                               |
+| Rajasthan Public School (Traditional + BSEH)                                  | `00000000-0000-7000-a000-000000000102`          | —                               |
+| Admin user                                                                    | `00000000-0000-7000-a000-000000000201`          | admin / admin123                |
+| Teacher user                                                                  | `00000000-0000-7000-a000-000000000202`          | teacher1 / teacher123           |
+| Student user                                                                  | `00000000-0000-7000-a000-000000000203`          | student1 / student123           |
+| Guardian user (student1; the e2e seed also links student2)                    | `00000000-0000-7000-a000-000000000205`          | guardian1 / Guardian123         |
+| Principal user (`principal`)                                                  | `00000000-0000-7000-a000-000000000209`          | principal1 / principal123       |
+| Subject teacher user (`subject_teacher`, Hindi periods)                       | `00000000-0000-7000-a000-000000000206`          | subjectteacher1 / teacher123    |
+| Guardian user (two children: student6, student7)                              | `00000000-0000-7000-a000-000000000724`          | guardian4 / guardian123         |
+| Students of guardian4                                                         | `00000000-0000-7000-a000-000000000707`, `…0708` | student6, student7 / student123 |
+| E2e seed only: second reseller, sharing no account with the built-in reseller | `00000000-0000-7000-a000-000000000012`          | reseller2 / reseller123         |
+| E2e seed only: Gyan Jyoti Vidyalaya, the second reseller's institute          | `00000000-0000-7000-a000-000000000103`          | admin3 / admin123               |
+| Free plan                                                                     | `00000000-0000-7000-a000-000000000001`          | —                               |
+| Pro plan                                                                      | `00000000-0000-7000-a000-000000000002`          | —                               |
 
 Seeded students' admission numbers (`SEED_ADMISSIONS` in `libs/database/src/seed/fixtures.ts`) are built by the runtime's formatter from each institute's `admission_number_config`, the student's class and admission date, and the seed sets the counter of each series that holds a seeded student (`adm_no:N-`, `adm_no:`) to the highest seeded value. The next generated number in any class therefore never repeats a seeded one. A re-seed rewrites the seeded students' numbers and never lowers a counter, so a dev database that admitted Nursery students before this seed numbered its own needs `pnpm tilt trigger db-clean`: the rewrite would hit the unique admission-number index.
 

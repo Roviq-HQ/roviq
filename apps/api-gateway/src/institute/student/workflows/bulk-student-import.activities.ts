@@ -12,6 +12,7 @@ import {
   ErrorCode,
   Gender,
   isStudentImportField,
+  PRODUCT_NAME,
   SocialCategory,
   studentImportFieldForHeader,
 } from '@roviq/common-types';
@@ -37,8 +38,7 @@ export const ROW_INSERT_FAILED =
 export const ROW_SECTION_FULL =
   'This student was not created: the section is at its hard maximum, and an import cannot give the reason an exemption needs. Choose a section with room, or add the student by hand.';
 
-export const ROW_ADMISSION_NUMBERS_EXHAUSTED =
-  "This student was not created: no free admission number is left in this class's series. Give the row an admission number, or ask Roviq support to change the admission number format.";
+export const ROW_ADMISSION_NUMBERS_EXHAUSTED = `This student was not created: no free admission number is left in this class's series. Give the row an admission number, or ask ${PRODUCT_NAME} support to change the admission number format.`;
 
 // ── Validation helpers ────────────────────────────────────
 

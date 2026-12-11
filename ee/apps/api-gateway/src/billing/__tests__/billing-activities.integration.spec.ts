@@ -180,7 +180,7 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
   });
 
   describe('cleanupResellerDeletion', () => {
-    it('should move every subscription to Roviq Direct and deactivate plans and gateway configs', async () => {
+    it('should move every subscription to the built-in reseller and deactivate plans and gateway configs', async () => {
       await rolledBack(async (tx) => {
         await markDeleted(tx, reseller.resellerId);
         const plan = await addPlan(tx, reseller.resellerId);

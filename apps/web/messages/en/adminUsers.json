@@ -1,6 +1,6 @@
 {
   "title": "Users",
-  "description": "Every Roviqian across all institutes, resellers and the platform team.",
+  "description": "Every Campilot user across all institutes, resellers and the platform team.",
   "loadFailed": "Could not load users.",
   "retry": "Retry",
   "neverActive": "Never",
@@ -16,7 +16,7 @@
     "OTHER": "Other"
   },
   "columns": {
-    "username": "Roviq ID",
+    "username": "Campilot ID",
     "name": "Name",
     "email": "Email",
     "phone": "Primary phone",
@@ -26,7 +26,7 @@
     "lastActive": "Last active"
   },
   "filters": {
-    "search": "Filter by name, Roviq ID, email or phone",
+    "search": "Filter by name, Campilot ID, email or phone",
     "allStatuses": "All statuses",
     "scopeLabel": "Membership type",
     "scope": {
@@ -37,7 +37,7 @@
     "scopeHint": {
       "institute": "Show only users with an institute membership",
       "reseller": "Show only reseller team members",
-      "platform": "Show only Roviq platform staff"
+      "platform": "Show only Campilot platform staff"
     },
     "createdAfter": "Created on or after",
     "createdBefore": "Created on or before",
@@ -45,7 +45,7 @@
   },
   "jump": {
     "trigger": "Go to user…",
-    "placeholder": "Name, Roviq ID, email or phone",
+    "placeholder": "Name, Campilot ID, email or phone",
     "minChars": "Type at least 2 characters",
     "loading": "Searching",
     "noResults": "No matching users"
@@ -86,7 +86,7 @@
     "notFoundDescription": "The user may have been deleted, or the link is wrong."
   },
   "profile": {
-    "roviqId": "Roviq ID",
+    "roviqId": "Campilot ID",
     "email": "Email",
     "phone": "Primary phone",
     "dateOfBirth": "Date of birth",

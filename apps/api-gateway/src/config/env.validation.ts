@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { z } from 'zod';
 
 const HEX_KEY = /^[0-9a-fA-F]{64}$/;
@@ -77,7 +78,7 @@ const envSchema = z
       error: 'WEBAUTHN_RP_ID — relying party identifier, typically the domain (e.g. localhost)',
     }),
     WEBAUTHN_RP_NAME: z.string({
-      error: 'WEBAUTHN_RP_NAME — relying party display name (e.g. Roviq)',
+      error: `WEBAUTHN_RP_NAME — relying party display name (e.g. ${PRODUCT_NAME})`,
     }),
     ALLOWED_ORIGINS: z.string({
       error:

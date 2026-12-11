@@ -3,7 +3,7 @@
  *
  * Covers the full suspend → unsuspend → delete state machine against a
  * throwaway test reseller created via superuser DB access. The system reseller
- * "Roviq Direct" rejection cases are already covered in
+ * built-in reseller rejection cases are already covered in
  * security-invariants.api-e2e.spec.ts (#18); this file exercises the happy
  * path + state guards.
  */
@@ -11,7 +11,7 @@ import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { E2E_USERS, SEED_IDS } from '../../shared/seed-fixtures';
+import { E2E_USERS, SEED_IDS, SEED_SLUGS } from '../../shared/seed-fixtures';
 import {
   E2eAdminChangeResellerTierDocument,
   E2eAdminCreateResellerDocument,
@@ -411,7 +411,7 @@ describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
     expect(after.deletedAt).not.toBeNull();
   });
 
-  it('runs the billing cleanup of the deleted reseller: billing moves to Roviq Direct', async () => {
+  it('runs the billing cleanup of the deleted reseller: billing moves to the built-in reseller', async () => {
     // RESELLER.status_changed → ResellerDeletionConsumer → the billing worker's workflow.
     await expect
       .poll(() => billingStatuses(pool), { timeout: 30_000, interval: 500 })
@@ -446,7 +446,7 @@ describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
       expect(res.errors).toBeUndefined();
       assert(res.data);
       const ids = res.data.adminListResellers.edges.map((e) => e.node.id);
-      expect(ids).toContain('00000000-0000-7000-a000-000000000011'); // Roviq Direct
+      expect(ids).toContain('00000000-0000-7000-a000-000000000011'); // the built-in reseller
       expect(ids).toContain(TEST_RESELLER_ID);
       expect(res.data.adminListResellers.totalCount).toBeGreaterThanOrEqual(2);
     });
@@ -505,7 +505,7 @@ describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
       expect(res.errors[0].extensions?.code).toBe('VALIDATION_FAILED');
     });
 
-    it('filters by isSystem=true to isolate Roviq Direct', async () => {
+    it('filters by isSystem=true to isolate the built-in reseller', async () => {
       const res = await gql(
         E2eAdminListResellersDocument,
         { filter: { isSystem: true } },
@@ -531,8 +531,8 @@ describe('Admin Reseller Lifecycle E2E (ROV-97)', () => {
 
       expect(res.errors).toBeUndefined();
       assert(res.data);
-      expect(res.data.adminGetReseller.slug).toBe('roviq-direct');
-      // Seed plants 2 institutes under Roviq Direct
+      expect(res.data.adminGetReseller.slug).toBe(SEED_SLUGS.RESELLER_DIRECT);
+      // Seed plants 2 institutes under the built-in reseller
       expect(res.data.adminGetReseller.instituteCount).toBeGreaterThanOrEqual(2);
     });
 

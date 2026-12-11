@@ -1,11 +1,11 @@
 import { Field, ID, InputType } from '@nestjs/graphql';
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { IsEmail, IsUUID, MaxLength } from 'class-validator';
 
 @InputType({ description: 'Add a person to the reseller team by email' })
 export class ResellerInviteTeamMemberInput {
   @Field({
-    description:
-      'An existing account with this email is added to the team; otherwise a new account is created with the email as its Roviq ID and a temporary password is sent.',
+    description: `An existing account with this email is added to the team; otherwise a new account is created with the email as its ${PRODUCT_NAME} ID and a temporary password is sent.`,
   })
   @IsEmail()
   @MaxLength(320)

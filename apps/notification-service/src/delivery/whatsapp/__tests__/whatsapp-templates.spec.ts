@@ -133,7 +133,7 @@ const OTHER_KEYS = ALL_KEYS.filter((k) => !onWhatsApp(k));
 /** What the provider reviews; the same for a template of any params. */
 type ApprovedText = Pick<WhatsAppTemplate<null>, 'name' | 'category' | 'body'>;
 
-const NAME = /^[a-z][a-z0-9]*(_[a-z0-9]+)*_v1$/;
+const NAME = /^[a-z][a-z0-9]*(_[a-z0-9]+)*_v[1-9][0-9]*$/;
 const EMOJI = /\p{Extended_Pictographic}/u;
 const ASKS_FOR_REPLY = /\b(reply|respond|write back|message us|text us)\b|जवाब|उत्तर दें/i;
 
@@ -213,7 +213,7 @@ describe('WhatsApp template registry', () => {
     }
   });
 
-  it('should register every template under a unique lower snake_case name ending in _v1', () => {
+  it('should register every template under a unique lower snake_case name ending in its version', () => {
     const names = templatesOf().map((t) => t.name);
 
     for (const name of names) expect(name).toMatch(NAME);
@@ -298,14 +298,14 @@ describe('whatsappTemplateFor', () => {
     const [full, sparse] = samplesOf('ATTENDANCE_ABSENT');
 
     expect(whatsappTemplateFor({ type: 'ATTENDANCE_ABSENT', params: full }, 'en')).toEqual({
-      name: 'attendance_absent_v1',
+      name: 'attendance_absent_v2',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma', 'Class 5-A', 'absent', '22 November 2026'],
       buttonPath: 'institute/attendance',
     });
     expect(whatsappTemplateFor({ type: 'ATTENDANCE_ABSENT', params: sparse }, 'hi')).toEqual({
-      name: 'attendance_absent_v1',
+      name: 'attendance_absent_v2',
       languageCode: 'hi',
       category: 'UTILITY',
       bodyVariables: ['आपके बच्चे', 'अपनी क्लास', 'लेट', 'आज'],
@@ -317,7 +317,7 @@ describe('whatsappTemplateFor', () => {
     const [full] = samplesOf('AUTH_NEW_DEVICE');
 
     expect(whatsappTemplateFor({ type: 'AUTH_NEW_DEVICE', params: full }, 'en')).toEqual({
-      name: 'auth_new_device_v1',
+      name: 'auth_new_device_v2',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['10 Apr 2026, 10:00 am', '203.0.113.7'],
@@ -336,28 +336,28 @@ describe('whatsappTemplateFor', () => {
     expect(
       composeOutside({ type: 'ATTENDANCE_ABSENT', params: attendance }, 'WHATSAPP', 'en').body,
     ).toBe(
-      'Attendance update for Aarav Sharma in Class 5-A: marked absent on 22 November 2026. Open Roviq to see the details.',
+      'Attendance update for Aarav Sharma in Class 5-A: marked absent on 22 November 2026. Open Campilot to see the details.',
     );
     expect(composeOutside({ type: 'FEE_OVERDUE', params: overdue }, 'WHATSAPP', 'hi').body).toBe(
-      'शुल्क बकाया: Aarav Sharma का Tuition शुल्क, राशि INR 5000, बकाया है, जिसकी देय तिथि 10 अप्रैल 2026 थी। विवरण के लिए Roviq खोलें।',
+      'शुल्क बकाया: Aarav Sharma का Tuition शुल्क, राशि INR 5000, बकाया है, जिसकी देय तिथि 10 अप्रैल 2026 थी। विवरण के लिए Campilot खोलें।',
     );
     expect(composeOutside({ type: 'FEE_REMINDER', params: reminder }, 'WHATSAPP', 'en').body).toBe(
-      'Fee reminder: Aarav Sharma has a fee (Tuition) of INR 5000 for April 2026, due on 10 April 2026. Open Roviq to see the details.',
+      'Fee reminder: Aarav Sharma has a fee (Tuition) of INR 5000 for April 2026, due on 10 April 2026. Open Campilot to see the details.',
     );
     expect(
       composeOutside({ type: 'APPROVAL_REQUESTED', params: requested }, 'WHATSAPP', 'en').body,
     ).toBe(
-      'Approval needed: Priya Verma submitted a LEAVE request. Summary: Two days, family function. Open Roviq to review it.',
+      'Approval needed: Priya Verma submitted a LEAVE request. Summary: Two days, family function. Open Campilot to review it.',
     );
     expect(
       composeOutside({ type: 'APPROVAL_RESOLVED', params: resolved }, 'WHATSAPP', 'hi').body,
     ).toBe(
-      'अनुरोध अपडेट: प्रस्तुत अनुरोध की समीक्षा समीक्षक ने की और इसे रिजेक्ट किया गया। टिप्पणी: कोई नहीं। विवरण के लिए Roviq खोलें।',
+      'अनुरोध अपडेट: प्रस्तुत अनुरोध की समीक्षा समीक्षक ने की और इसे रिजेक्ट किया गया। टिप्पणी: कोई नहीं। विवरण के लिए Campilot खोलें।',
     );
     expect(
       composeOutside({ type: 'AUTH_PASSWORD_RESET', params: reset }, 'WHATSAPP', 'en').body,
     ).toBe(
-      'Security alert: a password reset was requested for your Roviq account at 10 Apr 2026, 10:00 am (IP: unknown). If this was not you, secure your account now.',
+      'Security alert: a password reset was requested for your Campilot account at 10 Apr 2026, 10:00 am (IP: unknown). If this was not you, secure your account now.',
     );
   });
 });
@@ -423,7 +423,7 @@ describe('whatsappDigestTemplateFor', () => {
     const [full] = samplesOf('FEE_OVERDUE');
 
     expect(whatsappDigestTemplateFor({ type: 'FEE_OVERDUE', items: [full] }, 'en')).toEqual({
-      name: 'fee_overdue_v1',
+      name: 'fee_overdue_v2',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma', 'Tuition', 'INR 5000', '10 April 2026'],
@@ -442,14 +442,14 @@ describe('whatsappDigestTemplateFor', () => {
     ];
 
     expect(whatsappDigestTemplateFor({ type: 'ATTENDANCE_ABSENT', items }, 'en')).toEqual({
-      name: 'attendance_absent_digest_v1',
+      name: 'attendance_absent_digest_v2',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma, Diya Rao, Kabir Singh and 1 more', '3', '2'],
       buttonPath: 'institute/attendance',
     });
     expect(composeDigest({ type: 'ATTENDANCE_ABSENT', items }, 'WHATSAPP', 'hi').body).toBe(
-      'उपस्थिति सारांश, Aarav Sharma, Diya Rao, Kabir Singh और 1 अन्य: आज 3 अनुपस्थिति और 2 विलंब दर्ज हुए। विवरण के लिए Roviq खोलें।',
+      'उपस्थिति सारांश, Aarav Sharma, Diya Rao, Kabir Singh और 1 अन्य: आज 3 अनुपस्थिति और 2 विलंब दर्ज हुए। विवरण के लिए Campilot खोलें।',
     );
   });
 
@@ -465,7 +465,7 @@ describe('whatsappDigestTemplateFor', () => {
     const five = fiveOf(samplesOf('FEE_OVERDUE'));
 
     expect(whatsappDigestTemplateFor({ type: 'FEE_OVERDUE', items: five }, 'hi')).toEqual({
-      name: 'fee_overdue_digest_v1',
+      name: 'fee_overdue_digest_v2',
       languageCode: 'hi',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma', '5'],

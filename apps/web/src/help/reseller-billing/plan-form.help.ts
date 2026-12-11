@@ -87,8 +87,8 @@ export const planFormHelp = defineFieldHelp('resellerBilling.plan', {
     },
     points: [
       {
-        en: 'Roviq checks the storage limit: an upload that would go past it is refused.',
-        hi: 'Roviq स्टोरेज की सीमा जाँचता है: जो फ़ाइल सीमा पार कराए, वह अपलोड नहीं होती।',
+        en: 'Campilot checks the storage limit: an upload that would go past it is refused.',
+        hi: 'Campilot स्टोरेज की सीमा जाँचता है: जो फ़ाइल सीमा पार कराए, वह अपलोड नहीं होती।',
       },
       {
         en: 'The student and staff limits are saved with the plan but not checked when someone is added.',
@@ -111,8 +111,8 @@ export const planFormHelp = defineFieldHelp('resellerBilling.plan', {
   features: {
     title: { en: 'Paid features', hi: 'पेड फ़ीचर' },
     body: {
-      en: 'Parts of Roviq sold on top of the basic product. An institute on this plan can use each ticked one.',
-      hi: 'Roviq के वे हिस्से जो बेसिक प्रोडक्ट के ऊपर बिकते हैं। इस प्लान का संस्थान हर टिक किया फ़ीचर इस्तेमाल कर सकता है।',
+      en: 'Parts of Campilot sold on top of the basic product. An institute on this plan can use each ticked one.',
+      hi: 'Campilot के वे हिस्से जो बेसिक प्रोडक्ट के ऊपर बिकते हैं। इस प्लान का संस्थान हर टिक किया फ़ीचर इस्तेमाल कर सकता है।',
     },
     points: [
       {

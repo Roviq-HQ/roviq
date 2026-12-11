@@ -687,7 +687,7 @@ function IssueCertificateDialog({
     error: previewError,
   } = useCertificatePreview(previewInput);
   const preview = previewData?.previewCertificate ?? null;
-  // Roviq's own facts the text prints, as they would print; the template's own fields are typed.
+  // Campilot's own facts the text prints, as they would print; the template's own fields are typed.
   // The purpose is the field above, not a fact of the record.
   const facts = Object.entries(preview?.facts ?? {}).filter(([key]) => key !== 'purpose');
   const missingFacts = preview?.missingFacts ?? [];

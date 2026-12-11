@@ -301,7 +301,7 @@ input AdminCreateInstituteInput {
   name: I18nText!
 
   """
-  Reseller to assign this institute to. Defaults to the platform "Roviq Direct" reseller when omitted.
+  Reseller to assign this institute to. Defaults to the built-in reseller when omitted.
   """
   resellerId: String
 
@@ -391,7 +391,7 @@ input AdminListUsersFilterInput {
   """
   hasInstituteMembership: Boolean
 
-  """true: only platform (Roviq staff) members; false: only non-members"""
+  """true: only platform (Campilot staff) members; false: only non-members"""
   hasPlatformMembership: Boolean
 
   """true: only reseller team members; false: only non-members"""
@@ -562,7 +562,7 @@ type AdminResellerModel {
   isActive: Boolean!
 
   """
-  True for the built-in "Roviq Direct" reseller — cannot be suspended, deleted, or have its tier changed
+  True for the built-in reseller — cannot be suspended, deleted, or have its tier changed
   """
   isSystem: Boolean!
 
@@ -614,7 +614,7 @@ type AdminResellerTeamMemberModel {
   roleName: I18nText
   userId: ID!
 
-  """Roviq ID"""
+  """Campilot ID"""
   username: String!
 }
 
@@ -797,7 +797,7 @@ type AdminUserPhoneModel {
   number: String!
 }
 
-"""A user’s membership in the platform (Roviq staff) team"""
+"""A user’s membership in the platform (Campilot staff) team"""
 type AdminUserPlatformMembershipModel {
   id: ID!
   isActive: Boolean!
@@ -1749,7 +1749,7 @@ type CertificateModel {
 """A certificate as it would print for a student, before it is requested"""
 type CertificatePreviewModel {
   """
-  The Roviq facts the text uses, by placeholder name, as they would print
+  The Campilot facts the text uses, by placeholder name, as they would print
   """
   facts: JSON!
 
@@ -4592,11 +4592,11 @@ type InstituteEmailObject {
 }
 
 """
-The person who becomes the institute admin. Matched to a Roviq account by email when the institute is requested or created (an existing account is reused unchanged, otherwise one is created); setup gives that account access and, if it has never logged in, sends its login details by email/SMS. INSTITUTE_ADMIN_UNAVAILABLE when the email cannot identify one live account.
+The person who becomes the institute admin. Matched to a Campilot account by email when the institute is requested or created (an existing account is reused unchanged, otherwise one is created); setup gives that account access and, if it has never logged in, sends its login details by email/SMS. INSTITUTE_ADMIN_UNAVAILABLE when the email cannot identify one live account.
 """
 input InstituteFirstAdminInput {
   """
-  Email address, trimmed and lower-cased; matches an existing Roviq account case-insensitively.
+  Email address, trimmed and lower-cased; matches an existing Campilot account case-insensitively.
   """
   email: String!
 
@@ -5573,7 +5573,7 @@ type Mutation {
   createBot(input: CreateBotInput!): CreateBotResponse!
 
   """
-  Create a certificate template. Its text may use only Roviq fields and its own fields; every approval step names a role that may approve certificates.
+  Create a certificate template. Its text may use only Campilot fields and its own fields; every approval step names a role that may approve certificates.
   """
   createCertificateTemplate(input: CreateCertificateTemplateInput!): CertificateTemplateDetailsModel!
   createCoScholasticArea(input: CreateCoScholasticAreaInput!): CoScholasticAreaModel!
@@ -7170,7 +7170,7 @@ type Query {
   """
   dataRetentionPreview(input: DataRetentionInput!): DataRetentionPreview!
 
-  """Returns the current Roviq edition: ce or ee"""
+  """Returns the current Campilot edition: ce or ee"""
   edition: String!
   entityAuditTimeline(after: String, entityId: String!, entityType: String!, first: Int = 20): AuditLogConnection!
   exam(id: ID!): ExamModel!
@@ -7222,7 +7222,7 @@ type Query {
   getCertificate(id: ID!): CertificateModel!
 
   """
-  Placeholder names in a template's text, Roviq's fields and its own, in order of use.
+  Placeholder names in a template's text, Campilot's fields and its own, in order of use.
   """
   getCertificateTemplateFields(templateId: ID!): [String!]!
 
@@ -8031,7 +8031,7 @@ input ResellerInstituteGroupFilterInput {
 """Add a person to the reseller team by email"""
 input ResellerInviteTeamMemberInput {
   """
-  An existing account with this email is added to the team; otherwise a new account is created with the email as its Roviq ID and a temporary password is sent.
+  An existing account with this email is added to the team; otherwise a new account is created with the email as its Campilot ID and a temporary password is sent.
   """
   email: String!
 
@@ -8078,9 +8078,7 @@ type ResellerProfileModel {
   favicon: FileRef
   id: ID!
 
-  """
-  True for the built-in "Roviq Direct" reseller, whose name cannot be changed
-  """
+  """True for the built-in reseller, whose name cannot be changed"""
   isSystem: Boolean!
 
   """Logo. Ask for `url(variant: MD)` in headers."""
@@ -8123,7 +8121,7 @@ input ResellerTeamFilterInput {
   """Only active (true) or only deactivated (false) members; omit for both"""
   isActive: Boolean
 
-  """Search against Roviq ID, email, first name or last name"""
+  """Search against Campilot ID, email, first name or last name"""
   search: String
 }
 
@@ -8168,7 +8166,7 @@ type ResellerTeamMemberDetailModel {
   sessions: [ResellerTeamSessionModel!]
   userId: ID!
 
-  """Roviq ID"""
+  """Campilot ID"""
   username: String!
 }
 
@@ -8209,7 +8207,7 @@ type ResellerTeamMemberModel {
   roleName: I18nText
   userId: ID!
 
-  """Roviq ID"""
+  """Campilot ID"""
   username: String!
 }
 

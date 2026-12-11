@@ -37,7 +37,7 @@ const INSTITUTE_SENDER: MessagingSenderRecord = {
 
 const APPROVED_ROW = {
   providerAccountId: 'acct-1',
-  name: 'attendance_absent_v1',
+  name: 'attendance_absent_v2',
   language: 'en',
   declaredCategory: 'UTILITY' as const,
   approvedCategory: 'UTILITY' as const,
@@ -122,7 +122,7 @@ describe('WhatsAppRoute', () => {
 
   describe('optedOut', () => {
     const template = (category: 'UTILITY' | 'MARKETING') => ({
-      name: 'attendance_absent_v1',
+      name: 'attendance_absent_v2',
       languageCode: 'en' as const,
       category,
       bodyVariables: [],

@@ -53,7 +53,7 @@ export function StatusActions({
 
 /**
  * Who holds a suspension the reseller cannot lift, and how it ends. A suspension with no
- * recorded source is shown as the platform's: only Roviq can lift it.
+ * recorded source is shown as the platform's: only Campilot can lift it.
  */
 export function SuspensionNotice(state: InstituteState) {
   const t = useTranslations('resellerInstitutes.detail');

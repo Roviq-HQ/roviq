@@ -1,4 +1,8 @@
-import { MessageTemplateCategory, type NotificationChannel } from '@roviq/common-types';
+import {
+  MessageTemplateCategory,
+  type NotificationChannel,
+  PRODUCT_NAME,
+} from '@roviq/common-types';
 import { buttonPathOf, nameList } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
@@ -67,11 +71,11 @@ const OVERDUE_EXAMPLE: FeeOverdueParams = {
 };
 
 const overdueWhatsAppSingle: WhatsAppTemplate<FeeOverdueParams> = {
-  name: 'fee_overdue_v1',
+  name: 'fee_overdue_v2',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Fee overdue: {{1}} has an unpaid fee ({{2}}) of {{3}} that was due on {{4}}. Open Roviq to see the details.',
-    hi: 'शुल्क बकाया: {{1}} का {{2}} शुल्क, राशि {{3}}, बकाया है, जिसकी देय तिथि {{4}} थी। विवरण के लिए Roviq खोलें।',
+    en: `Fee overdue: {{1}} has an unpaid fee ({{2}}) of {{3}} that was due on {{4}}. Open ${PRODUCT_NAME} to see the details.`,
+    hi: `शुल्क बकाया: {{1}} का {{2}} शुल्क, राशि {{3}}, बकाया है, जिसकी देय तिथि {{4}} थी। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
   },
   variables: (p, locale) => [
     cleanVariable(p.studentName, WARD[locale]),
@@ -85,7 +89,7 @@ const overdueWhatsAppSingle: WhatsAppTemplate<FeeOverdueParams> = {
 };
 
 const overdueWhatsAppDigest: WhatsAppTemplate<readonly FeeOverdueParams[]> = {
-  name: 'fee_overdue_digest_v1',
+  name: 'fee_overdue_digest_v2',
   category: MessageTemplateCategory.UTILITY,
   body: {
     en: 'Fee overdue summary for {{1}}: this week {{2}} fees are unpaid past their due date.',
@@ -110,11 +114,11 @@ export const feeOverdueWhatsApp: TypeTemplates<FeeOverdueParams> = {
 };
 
 const reminderWhatsApp: WhatsAppTemplate<FeeReminderParams> = {
-  name: 'fee_reminder_v1',
+  name: 'fee_reminder_v2',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Fee reminder: {{1}} has a fee ({{2}}) of {{3}} for {{4}}, due on {{5}}. Open Roviq to see the details.',
-    hi: 'शुल्क अनुस्मारक: {{1}} का {{2}} शुल्क, राशि {{3}}, अवधि {{4}} के लिए, {{5}} तक देय है। विवरण के लिए Roviq खोलें।',
+    en: `Fee reminder: {{1}} has a fee ({{2}}) of {{3}} for {{4}}, due on {{5}}. Open ${PRODUCT_NAME} to see the details.`,
+    hi: `शुल्क अनुस्मारक: {{1}} का {{2}} शुल्क, राशि {{3}}, अवधि {{4}} के लिए, {{5}} तक देय है। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
   },
   variables: (p, locale) => [
     cleanVariable(p.studentName, WARD[locale]),

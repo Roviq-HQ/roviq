@@ -50,7 +50,7 @@ describe('Staff sign-in details E2E', () => {
     expect(created.errors).toBeUndefined();
     assert(created.data);
 
-    const welcome = await waitForEmail(email, 'Roviq sign-in details for');
+    const welcome = await waitForEmail(email, 'Campilot sign-in details for');
     const username = lineValue(welcome.text, 'Username');
     const tempPassword = lineValue(welcome.text, 'Temporary password');
 

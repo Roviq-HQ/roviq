@@ -121,8 +121,8 @@ describe('ResellerDetailPage', () => {
     expect(screen.queryByTestId('reseller-system-badge')).not.toBeInTheDocument();
   });
 
-  it('shows the system badge + notice for the Roviq Direct reseller', () => {
-    mockReseller(makeReseller({ isSystem: true, name: 'Roviq Direct' }));
+  it('shows the system badge + notice for the built-in reseller', () => {
+    mockReseller(makeReseller({ isSystem: true, name: 'Built-in Reseller' }));
     renderWithProviders(<ResellerDetailPage />, { messages });
     expect(screen.getByTestId('reseller-system-badge')).toBeInTheDocument();
     expect(screen.getByTestId('reseller-system-notice')).toBeInTheDocument();
@@ -180,7 +180,7 @@ describe('ResellerDetailPage', () => {
     });
 
     it('system reseller: Edit, ChangeTier, Suspend and Delete shown disabled with the reason', () => {
-      mockReseller(makeReseller({ status: 'ACTIVE', isSystem: true, name: 'Roviq Direct' }));
+      mockReseller(makeReseller({ status: 'ACTIVE', isSystem: true, name: 'Built-in Reseller' }));
       renderWithProviders(<ResellerDetailPage />, { messages });
 
       for (const testId of [

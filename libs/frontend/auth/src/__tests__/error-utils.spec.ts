@@ -78,8 +78,8 @@ describe('resolveAuthErrorMessage', () => {
     const error = new AuthRequestError('Invalid credentials', 'INVALID_CREDENTIALS');
 
     expect(
-      resolveAuthErrorMessage(error, { INVALID_CREDENTIALS: 'Roviq ID या पासवर्ड गलत है' }),
-    ).toBe('Roviq ID या पासवर्ड गलत है');
+      resolveAuthErrorMessage(error, { INVALID_CREDENTIALS: 'Campilot ID या पासवर्ड गलत है' }),
+    ).toBe('Campilot ID या पासवर्ड गलत है');
   });
 
   it('should fall back to the built-in copy when no label is supplied', () => {

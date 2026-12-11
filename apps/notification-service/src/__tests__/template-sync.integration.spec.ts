@@ -243,7 +243,7 @@ describe('WhatsApp template sync (integration)', () => {
 
   it('should make a template sendable on approval and stop it on rejection, before any send', async () => {
     await sync.sync(account);
-    const name = 'attendance_absent_v1';
+    const name = 'attendance_absent_v2';
     const event = (value: Record<string, unknown>) => ({
       entry: [
         {
@@ -291,7 +291,7 @@ describe('WhatsApp template sync (integration)', () => {
 
   it('should not send a template the provider approved under another category', async () => {
     await sync.sync(account);
-    const name = 'fee_reminder_v1';
+    const name = 'fee_reminder_v2';
     for (const [field, value] of [
       ['message_template_status_update', { event: 'APPROVED' }],
       ['template_category_update', { new_category: 'MARKETING' }],
@@ -354,7 +354,7 @@ describe('WhatsApp template sync (integration)', () => {
     expect((await problems()).PENDING_LONG).toBe(0);
     await superPool.query(
       `UPDATE messaging_templates SET created_at = now() - interval '49 hours'
-        WHERE provider_account_id = $1 AND name = 'attendance_absent_v1'`,
+        WHERE provider_account_id = $1 AND name = 'attendance_absent_v2'`,
       [account],
     );
 

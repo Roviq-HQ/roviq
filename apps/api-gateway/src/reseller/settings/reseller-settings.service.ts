@@ -65,7 +65,7 @@ export class ResellerSettingsService {
     if (current.isSystem && name !== undefined && name !== current.name) {
       throw new BusinessException(
         ErrorCode.SYSTEM_RESELLER_PROTECTED,
-        'The system reseller "Roviq Direct" cannot be renamed',
+        'The built-in reseller cannot be renamed',
       );
     }
 

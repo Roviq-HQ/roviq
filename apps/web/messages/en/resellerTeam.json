@@ -18,7 +18,7 @@
     "inactive": "Inactive"
   },
   "filters": {
-    "search": "Search by name, email or Roviq ID",
+    "search": "Search by name, email or Campilot ID",
     "allStatuses": "All statuses",
     "clear": "Clear filters"
   },
@@ -44,7 +44,7 @@
   },
   "inviteDialog": {
     "title": "Invite a team member",
-    "description": "If this email already has a Roviq account, that account is added to your team. Otherwise a new account is created and a temporary password is sent to the address.",
+    "description": "If this email already has a Campilot account, that account is added to your team. Otherwise a new account is created and a temporary password is sent to the address.",
     "email": "Email",
     "emailPlaceholder": "name@example.com",
     "role": "Role",
@@ -64,7 +64,7 @@
   },
   "deactivateDialog": {
     "title": "Deactivate {name}?",
-    "description": "They are signed out at once and cannot sign in to this portal until reactivated. Their Roviq account and any other memberships stay as they are.",
+    "description": "They are signed out at once and cannot sign in to this portal until reactivated. Their Campilot account and any other memberships stay as they are.",
     "confirm": "Deactivate",
     "success": "{name} was deactivated."
   },
@@ -83,7 +83,7 @@
     "title": "Team member",
     "loading": "Loading member…",
     "notFound": "This team member was not found.",
-    "roviqId": "Roviq ID",
+    "roviqId": "Campilot ID",
     "role": "Role",
     "status": "Status",
     "joined": "Joined",

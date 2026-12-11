@@ -27,6 +27,7 @@ import {
   mkAdminCtx,
   mkInstituteCtx,
   mkResellerCtx,
+  ROVIQ_DIRECT_RESELLER_ID,
   resellers,
   roles,
   SYSTEM_USER_ID,
@@ -187,13 +188,14 @@ describe.skipIf(!hasTestDb)('RLS cross-scope isolation', () => {
     pool = new Pool({ connectionString: DB_URL, max: 5, idleTimeoutMillis: 10_000 });
     db = createDrizzleDb(pool);
 
-    // Fetch the canonical "Roviq Direct" reseller by slug rather than hard-coding
-    // the UUID — the seed UUID format may differ between DB versions.
     const [directReseller] = await withAdmin(db, mkAdminCtx('test:rls-cross-scope'), (tx) =>
-      tx.select({ id: resellers.id }).from(resellers).where(eq(resellers.slug, 'roviq-direct')),
+      tx
+        .select({ id: resellers.id })
+        .from(resellers)
+        .where(eq(resellers.id, ROVIQ_DIRECT_RESELLER_ID)),
     );
     if (!directReseller) {
-      throw new Error('Seed reseller "roviq-direct" not found. Run: pnpm db:reset --test');
+      throw new Error('The built-in reseller is not seeded. Run: pnpm db:reset --test');
     }
     const resellerDirectId = directReseller.id;
 

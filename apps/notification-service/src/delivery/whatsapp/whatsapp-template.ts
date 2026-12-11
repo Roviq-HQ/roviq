@@ -1,4 +1,4 @@
-import type { MessageTemplateCategory } from '@roviq/common-types';
+import { type MessageTemplateCategory, PRODUCT_NAME } from '@roviq/common-types';
 import type { Locale } from '../../types/notification-type.ts';
 
 /**
@@ -44,7 +44,10 @@ export interface CodeTemplate<P> {
 }
 
 /** The label every template's single button carries. */
-export const OPEN_ROVIQ: Record<Locale, string> = { en: 'Open Roviq', hi: 'Roviq खोलें' };
+export const OPEN_ROVIQ: Record<Locale, string> = {
+  en: `Open ${PRODUCT_NAME}`,
+  hi: `${PRODUCT_NAME} खोलें`,
+};
 
 /** What the adapter sends for one message. */
 export interface TemplateSend {

@@ -178,7 +178,7 @@
     },
     "noCatalog": {
       "title": "No catalog for {boards}",
-      "description": "Roviq has no subject list for this board. Create the subjects one by one."
+      "description": "Campilot has no subject list for this board. Create the subjects one by one."
     },
     "noClass": {
       "title": "No catalog for this class",

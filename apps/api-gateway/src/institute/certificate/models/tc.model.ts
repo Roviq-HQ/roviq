@@ -2,6 +2,7 @@ import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import {
   CertificateStatus,
   type CertificateTemplateType,
+  PRODUCT_NAME,
   TcClearanceDepartment,
   TcStatus,
 } from '@roviq/common-types';
@@ -343,7 +344,7 @@ export class CertificatePreviewModel {
   html!: string;
 
   @Field(() => GraphQLJSON, {
-    description: 'The Roviq facts the text uses, by placeholder name, as they would print',
+    description: `The ${PRODUCT_NAME} facts the text uses, by placeholder name, as they would print`,
   })
   facts!: Record<string, string>;
 

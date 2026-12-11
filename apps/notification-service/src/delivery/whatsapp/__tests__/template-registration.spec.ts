@@ -60,7 +60,7 @@ describe('registry submissions', () => {
   it('should submit every template in both languages, each name once', () => {
     const names = registeredTemplates().map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toContain('delivery_canary_v2');
+    expect(names).toContain('delivery_canary_v3');
     expect(submissions).toHaveLength(names.length * LOCALES.length);
   });
 
@@ -226,7 +226,7 @@ describe('parseTemplateEvents', () => {
     object: 'whatsapp_business_account',
     entry: [{ id: 'acct-1', changes: [{ field, value }] }],
   });
-  const ids = { message_template_name: 'attendance_absent_v1', message_template_language: 'hi' };
+  const ids = { message_template_name: 'attendance_absent_v2', message_template_language: 'hi' };
 
   it('should read a rejection with its reason, for the entry account', () => {
     expect(
@@ -240,7 +240,7 @@ describe('parseTemplateEvents', () => {
     ).toEqual([
       {
         providerAccountId: 'acct-1',
-        name: 'attendance_absent_v1',
+        name: 'attendance_absent_v2',
         language: 'hi',
         field: 'message_template_status_update',
         change: { status: 'REJECTED', rejectedReason: 'INVALID_FORMAT' },
@@ -286,7 +286,7 @@ describe('parseTemplateEvents', () => {
 
 const row = (over: Partial<MessagingTemplateRecord> = {}): MessagingTemplateRecord => ({
   providerAccountId: 'acct-1',
-  name: 'attendance_absent_v1',
+  name: 'attendance_absent_v2',
   language: 'en',
   declaredCategory: 'UTILITY',
   approvedCategory: 'UTILITY',

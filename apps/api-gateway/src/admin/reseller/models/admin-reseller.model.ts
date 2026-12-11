@@ -9,6 +9,7 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import {
   IndianState,
+  PRODUCT_NAME,
   ResellerBrandingTheme,
   ResellerStatus,
   ResellerTier,
@@ -90,7 +91,7 @@ export class AdminResellerModel {
 
   @Field(() => Boolean, {
     description:
-      'True for the built-in "Roviq Direct" reseller — cannot be suspended, deleted, or have its tier changed',
+      'True for the built-in reseller — cannot be suspended, deleted, or have its tier changed',
   })
   isSystem!: boolean;
 
@@ -163,7 +164,7 @@ export class AdminResellerTeamMemberModel {
   @Field(() => ID)
   userId!: string;
 
-  @Field(() => String, { description: 'Roviq ID' })
+  @Field(() => String, { description: `${PRODUCT_NAME} ID` })
   username!: string;
 
   @Field(() => String)

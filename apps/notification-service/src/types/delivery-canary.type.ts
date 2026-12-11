@@ -1,4 +1,4 @@
-import { MessageTemplateCategory } from '@roviq/common-types';
+import { MessageTemplateCategory, PRODUCT_NAME } from '@roviq/common-types';
 import type { SmsTemplate } from '../delivery/sms/sms-template.ts';
 import {
   OPEN_ROVIQ,
@@ -29,8 +29,8 @@ function checkTime(p: DeliveryCanaryParams, locale: Locale): string {
 export const deliveryCanarySms: SmsTemplate<DeliveryCanaryParams> = {
   key: 'DELIVERY_CANARY',
   body: {
-    en: 'Roviq: Delivery check of {{1}}. This message tests sending; no action is needed.',
-    hi: 'Roviq: {{1}} की डिलीवरी जाँच। यह संदेश भेजने की जाँच है; कुछ करने की ज़रूरत नहीं।',
+    en: `${PRODUCT_NAME}: Delivery check of {{1}}. This message tests sending; no action is needed.`,
+    hi: `${PRODUCT_NAME}: {{1}} की डिलीवरी जाँच। यह संदेश भेजने की जाँच है; कुछ करने की ज़रूरत नहीं।`,
   },
   variables: (p, locale) => [checkTime(p, locale)],
   exactPositions: [],
@@ -39,11 +39,11 @@ export const deliveryCanarySms: SmsTemplate<DeliveryCanaryParams> = {
 
 export const deliveryCanaryWhatsApp: WhatsAppTemplate<DeliveryCanaryParams> = {
   // v2: the provider classed v1 as marketing; a utility body names what it is about for the reader.
-  name: 'delivery_canary_v2',
+  name: 'delivery_canary_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Service update for your Roviq account: message delivery was checked at {{1}} and is working. No action is needed.',
-    hi: 'आपके Roviq खाते की सेवा सूचना: संदेश वितरण की जाँच {{1}} पर की गई और वह ठीक काम कर रहा है। कुछ करने की ज़रूरत नहीं।',
+    en: `Service update for your ${PRODUCT_NAME} account: message delivery was checked at {{1}} and is working. No action is needed.`,
+    hi: `आपके ${PRODUCT_NAME} खाते की सेवा सूचना: संदेश वितरण की जाँच {{1}} पर की गई और वह ठीक काम कर रहा है। कुछ करने की ज़रूरत नहीं।`,
   },
   variables: (p, locale) => [checkTime(p, locale)],
   buttonPath: () => 'login',
@@ -73,12 +73,12 @@ export const deliveryCanaryType: PlatformNotificationType<DeliveryCanaryParams> 
     }
     return locale === 'hi'
       ? {
-          subject: `Roviq डिलीवरी जाँच ${checkTime(p, locale)}`,
-          body: 'यह मैसेज जाँचता है कि Roviq मैसेज भेज पा रहा है। कुछ करने की ज़रूरत नहीं।',
+          subject: `${PRODUCT_NAME} डिलीवरी जाँच ${checkTime(p, locale)}`,
+          body: `यह मैसेज जाँचता है कि ${PRODUCT_NAME} मैसेज भेज पा रहा है। कुछ करने की ज़रूरत नहीं।`,
         }
       : {
-          subject: `Roviq delivery check ${checkTime(p, locale)}`,
-          body: 'This message checks that Roviq can send messages. No action is needed.',
+          subject: `${PRODUCT_NAME} delivery check ${checkTime(p, locale)}`,
+          body: `This message checks that ${PRODUCT_NAME} can send messages. No action is needed.`,
         };
   },
 };

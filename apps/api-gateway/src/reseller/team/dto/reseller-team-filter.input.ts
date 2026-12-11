@@ -1,9 +1,13 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
+import { PRODUCT_NAME } from '@roviq/common-types';
 import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
 @InputType({ description: 'Filters for the resellerListTeamMembers query' })
 export class ResellerTeamFilterInput {
-  @Field({ nullable: true, description: 'Search against Roviq ID, email, first name or last name' })
+  @Field({
+    nullable: true,
+    description: `Search against ${PRODUCT_NAME} ID, email, first name or last name`,
+  })
   @IsString()
   @IsOptional()
   search?: string;

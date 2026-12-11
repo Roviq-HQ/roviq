@@ -242,7 +242,7 @@ describe('WhatsAppWebhookController', () => {
                   field: 'message_template_status_update',
                   value: {
                     event: 'APPROVED',
-                    message_template_name: 'attendance_absent_v1',
+                    message_template_name: 'attendance_absent_v2',
                     message_template_language: 'en',
                   },
                 },
@@ -258,7 +258,7 @@ describe('WhatsAppWebhookController', () => {
       expect(service.handleTemplateEvents).toHaveBeenCalledWith([
         expect.objectContaining({
           providerAccountId: 'acct-1',
-          name: 'attendance_absent_v1',
+          name: 'attendance_absent_v2',
           change: expect.objectContaining({ status: 'APPROVED' }),
         }),
       ]);

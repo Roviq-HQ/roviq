@@ -59,7 +59,7 @@ describe('DeliveryCanary', () => {
       address: { given: 'canary@roviq.test' },
       data: {},
     } satisfies Omit<ChannelAttempt, 'compose' | 'template' | 'sms'>);
-    expect(compose('en').subject).toBe('Roviq delivery check 24 Nov 2026, 15:45 IST');
+    expect(compose('en').subject).toBe('Campilot delivery check 24 Nov 2026, 15:45 IST');
   });
 
   it('should send WhatsApp with its approved template to the configured phone', async () => {
@@ -71,7 +71,7 @@ describe('DeliveryCanary', () => {
     assert(sent?.template);
     expect(sent.address).toEqual({ given: '+919800000001' });
     expect(sent.template('en')).toEqual({
-      name: 'delivery_canary_v2',
+      name: 'delivery_canary_v3',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['24 Nov 2026, 15:45 IST'],

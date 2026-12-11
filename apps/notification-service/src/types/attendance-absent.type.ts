@@ -1,4 +1,8 @@
-import { MessageTemplateCategory, type NotificationChannel } from '@roviq/common-types';
+import {
+  MessageTemplateCategory,
+  type NotificationChannel,
+  PRODUCT_NAME,
+} from '@roviq/common-types';
 import { buttonPathOf, nameList } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
@@ -103,11 +107,11 @@ const ATTENDANCE_EXAMPLE: AttendanceAbsentParams = {
 };
 
 const whatsappSingle: WhatsAppTemplate<AttendanceAbsentParams> = {
-  name: 'attendance_absent_v1',
+  name: 'attendance_absent_v2',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Attendance update for {{1}} in {{2}}: marked {{3}} on {{4}}. Open Roviq to see the details.',
-    hi: 'उपस्थिति सूचना: {{1}} को, जो {{2}} में हैं, {{3}} दर्ज किया गया, तिथि {{4}}। विवरण के लिए Roviq खोलें।',
+    en: `Attendance update for {{1}} in {{2}}: marked {{3}} on {{4}}. Open ${PRODUCT_NAME} to see the details.`,
+    hi: `उपस्थिति सूचना: {{1}} को, जो {{2}} में हैं, {{3}} दर्ज किया गया, तिथि {{4}}। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
   },
   variables: (p, locale) => [
     cleanVariable(p.studentName ?? '', WARD[locale]),
@@ -124,11 +128,11 @@ const whatsappSingle: WhatsAppTemplate<AttendanceAbsentParams> = {
 };
 
 const whatsappDigest: WhatsAppTemplate<readonly AttendanceAbsentParams[]> = {
-  name: 'attendance_absent_digest_v1',
+  name: 'attendance_absent_digest_v2',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Attendance summary for {{1}}: today {{2}} absent and {{3}} late marks were recorded. Open Roviq to see the details.',
-    hi: 'उपस्थिति सारांश, {{1}}: आज {{2}} अनुपस्थिति और {{3}} विलंब दर्ज हुए। विवरण के लिए Roviq खोलें।',
+    en: `Attendance summary for {{1}}: today {{2}} absent and {{3}} late marks were recorded. Open ${PRODUCT_NAME} to see the details.`,
+    hi: `उपस्थिति सारांश, {{1}}: आज {{2}} अनुपस्थिति और {{3}} विलंब दर्ज हुए। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
   },
   variables: (items, locale) => {
     const late = items.filter((p) => p.status === 'LATE').length;
