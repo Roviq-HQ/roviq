@@ -324,8 +324,7 @@ config or script uses, and on a package that is imported but not listed.
 
 - A package it cannot see being used (named only in a string, a peer another package needs, a
   command) goes in `ignoreDependencies` in `knip.ts`. The current entries: the Express 5
-  integration Apollo needs as a peer, `pino-pretty` (a transport named in a string), the PostCSS
-  and Tailwind plugin named in `apps/web/postcss.config.mjs`, `lint-staged` (run by the commit
+  integration Apollo needs as a peer, `pino-pretty` (a transport named in a string), `lint-staged` (run by the commit
   hook), `tslib` (the helpers of compiled output), `typescript-7` (the `tsc` command) and
   `axios`: the payments library lists it too, but the built apps run from `dist/`, where Node
   finds a library's packages only in the root `node_modules`. One entry is scoped to a workspace:
@@ -333,15 +332,15 @@ config or script uses, and on a package that is imported but not listed.
 - Every workspace package (`docs/architecture.md` → "Libraries") is a knip workspace with its own
   entry files in `knip.ts`. Knip reads a stylesheet only in a workspace that lists Tailwind, so
   `knip.ts` carries a small CSS compiler: the web app's stylesheet reaches the Tailwind packages
-  the root lists.
+  the UI library lists.
 - `pnpm knip` prints the full report, which also lists unused files and exports. That part is not
   a gate.
 
 ## Security advisories
 
 `pnpm check:audit` ([scripts/check-audit.ts](../scripts/check-audit.ts)) runs in the pre-push
-gate. It reads `pnpm audit --prod`: the packages under `dependencies` in the root
-`package.json` and everything they pull in. Development tools under `devDependencies` are left
+gate. It reads `pnpm audit --prod`: the packages under `dependencies` in every workspace
+`package.json` (the root's and the web app's alike) and everything they pull in. Development tools under `devDependencies` are left
 out. It fails when:
 
 - a high or critical advisory is reported and no statement in

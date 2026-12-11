@@ -23,9 +23,6 @@ importers:
 
   .:
     dependencies:
-      '@apollo/client':
-        specifier: ^4.3.9
-        version: 4.3.9(graphql-ws@6.0.8(graphql@16.13.2)(ws@8.23.1))(graphql@16.13.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(subscriptions-transport-ws@0.11.0(graphql@16.13.2))
       '@apollo/server':
         specifier: ^5.5.4
         version: 5.5.4(graphql@16.13.2)
@@ -41,18 +38,6 @@ importers:
       '@casl/ability':
         specifier: ^7.1.4
         version: 7.1.4
-      '@casl/react':
-        specifier: ^7.1.1
-        version: 7.1.1(@casl/ability@7.1.4)(react@19.3.1)
-      '@dnd-kit/core':
-        specifier: ^6.3.1
-        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/sortable':
-        specifier: ^10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@dnd-kit/utilities':
-        specifier: ^3.2.2
-        version: 3.2.2(react@19.3.1)
       '@myriaddreamin/typst-ts-node-compiler':
         specifier: 0.7.0
         version: 0.7.0
@@ -134,21 +119,9 @@ importers:
       '@opentelemetry/semantic-conventions':
         specifier: ^1.45.0
         version: 1.45.0
-      '@simplewebauthn/browser':
-        specifier: ^14.0.0
-        version: 14.0.0
       '@simplewebauthn/server':
         specifier: ^14.1.0
         version: 14.1.0
-      '@tailwindcss/postcss':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@tanstack/react-form':
-        specifier: ~1.31.0
-        version: 1.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@tanstack/react-table':
-        specifier: ^9.3.1
-        version: 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@temporalio/activity':
         specifier: ^1.27.0
         version: 1.27.0(long@5.3.2)(protobufjs@8.8.1)
@@ -160,7 +133,7 @@ importers:
         version: 1.27.0(long@5.3.2)(protobufjs@8.8.1)
       '@temporalio/worker':
         specifier: ^1.27.0
-        version: 1.27.0(@swc/helpers@0.5.24)(long@5.3.2)(postcss@8.5.34)(protobufjs@8.8.1)(sharp@0.35.6(@types/node@24.19.4))
+        version: 1.27.0(@swc/helpers@0.5.24)(long@5.3.2)(protobufjs@8.8.1)(sharp@0.35.6(@types/node@24.19.4))
       '@temporalio/workflow':
         specifier: ^1.27.0
         version: 1.27.0(long@5.3.2)(protobufjs@8.8.1)
@@ -182,15 +155,6 @@ importers:
       class-validator:
         specifier: ^0.15.1
         version: 0.15.1
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      cmdk:
-        specifier: ^1.1.1
-        version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       croner:
         specifier: ^11.1.0
         version: 11.1.0
@@ -206,12 +170,6 @@ importers:
       drizzle-orm:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(@opentelemetry/api@1.10.0)(@sinclair/typebox@0.34.49)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
-      firebase:
-        specifier: ^13.4.0
-        version: 13.4.0(@types/react@19.3.3)(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
-      geist:
-        specifier: ^1.9.2
-        version: 1.9.2(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))
       google-auth-library:
         specifier: ^11.3.4
         version: 11.3.4
@@ -242,27 +200,12 @@ importers:
       json-bigint-patch:
         specifier: ^0.0.9
         version: 0.0.9
-      lucide-react:
-        specifier: ^1.88.0
-        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
       nestjs-pino:
         specifier: ^5.3.2
         version: 5.3.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3)(pino-http@11.0.0)(pino@10.4.0)(rxjs@7.8.2)
-      next:
-        specifier: ~16.5.0
-        version: 16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0)
-      next-intl:
-        specifier: ^4.16.2
-        version: 4.16.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
-      next-themes:
-        specifier: ^0.4.6
-        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       nodemailer:
         specifier: ^10.6.1
         version: 10.6.1
-      nuqs:
-        specifier: ^2.10.3
-        version: 2.10.3(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
       opossum:
         specifier: ^10.0.0
         version: 10.0.0
@@ -287,39 +230,12 @@ importers:
       pino-http:
         specifier: ^11.0.0
         version: 11.0.0
-      postcss:
-        specifier: ^8.5.34
-        version: 8.5.34
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
-      qrcode.react:
-        specifier: ^4.2.0
-        version: 4.2.0(react@19.3.1)
-      radix-ui:
-        specifier: ^1.4.3
-        version: 1.4.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       razorpay:
         specifier: ^2.9.8
         version: 2.9.8
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-day-picker:
-        specifier: ^10.0.2
-        version: 10.0.2(@types/react@19.3.3)(react@19.3.1)
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      react-easy-crop:
-        specifier: 6.2.5
-        version: 6.2.5(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-error-boundary:
-        specifier: ^6.1.6
-        version: 6.1.6(@types/react@19.3.3)(react@19.3.1)
-      recharts:
-        specifier: ^3.11.3
-        version: 3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -329,21 +245,9 @@ importers:
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@24.19.4)
-      sonner:
-        specifier: ^2.0.8
-        version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      tailwind-merge:
-        specifier: ^3.7.3
-        version: 3.7.3
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
-      tw-animate-css:
-        specifier: ^1.4.0
-        version: 1.4.0
       xlsx:
         specifier: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
         version: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
@@ -495,6 +399,12 @@ importers:
       pino-pretty:
         specifier: ^13.2.0
         version: 13.2.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
       shadcn:
         specifier: ^4.24.1
         version: 4.24.1(babel-plugin-macros@3.1.0)
@@ -509,7 +419,7 @@ importers:
         version: typescript@7.1.1-rc
       unplugin-swc:
         specifier: ^2.0.0
-        version: 2.0.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)))
+        version: 2.0.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)))
       vite:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1)
@@ -641,6 +551,18 @@ importers:
 
   apps/web:
     dependencies:
+      '@apollo/client':
+        specifier: ^4.3.9
+        version: 4.3.9(graphql-ws@6.0.8(graphql@16.13.2)(ws@8.23.1))(graphql@16.13.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(subscriptions-transport-ws@0.11.0(graphql@16.13.2))
+      '@dnd-kit/core':
+        specifier: ^6.3.1
+        version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/sortable':
+        specifier: ^10.0.0
+        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@dnd-kit/utilities':
+        specifier: ^3.2.2
+        version: 3.2.2(react@19.3.1)
       '@roviq/auth':
         specifier: workspace:*
         version: link:../../libs/frontend/auth
@@ -662,10 +584,70 @@ importers:
       '@roviq/ui':
         specifier: workspace:*
         version: link:../../libs/frontend/ui
+      '@simplewebauthn/browser':
+        specifier: ^14.0.0
+        version: 14.0.0
+      '@tailwindcss/postcss':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@tanstack/react-form':
+        specifier: ~1.31.0
+        version: 1.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      geist:
+        specifier: ^1.9.2
+        version: 1.9.2(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))
+      graphql:
+        specifier: ^16.13.2
+        version: 16.13.2
+      graphql-ws:
+        specifier: ^6.0.8
+        version: 6.0.8(graphql@16.13.2)(ws@8.23.1)
+      lucide-react:
+        specifier: ^1.88.0
+        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
+      next:
+        specifier: ~16.5.0
+        version: 16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0)
+      next-intl:
+        specifier: ^4.16.2
+        version: 4.16.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
+      nuqs:
+        specifier: ^2.10.3
+        version: 2.10.3(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
+      postcss:
+        specifier: ^8.5.34
+        version: 8.5.34
+      qrcode.react:
+        specifier: ^4.2.0
+        version: 4.2.0(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-easy-crop:
+        specifier: 6.2.5
+        version: 6.2.5(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-error-boundary:
+        specifier: ^6.1.6
+        version: 6.1.6(@types/react@19.3.3)(react@19.3.1)
+      recharts:
+        specifier: ^3.11.3
+        version: 3.11.3(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
+      rxjs:
+        specifier: ^7.8.0
+        version: 7.8.2
+      sonner:
+        specifier: ^2.0.8
+        version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@roviq/testing':
         specifier: workspace:*
         version: link:../../libs/backend/testing
+      '@tanstack/react-table':
+        specifier: ^9.3.1
+        version: 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       typescript:
         specifier: npm:typescript@7.1.1-rc
         version: 7.1.1-rc
@@ -989,25 +971,76 @@ importers:
       '@roviq/ui':
         specifier: workspace:*
         version: link:../ui
+      '@simplewebauthn/browser':
+        specifier: ^14.0.0
+        version: 14.0.0
+      lucide-react:
+        specifier: ^1.88.0
+        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
+      next:
+        specifier: ~16.5.0
+        version: 16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      sonner:
+        specifier: ^2.0.8
+        version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@roviq/testing':
         specifier: workspace:*
         version: link:../../backend/testing
+      next-intl:
+        specifier: ^4.16.2
+        version: 4.16.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
 
   libs/frontend/graphql:
     dependencies:
+      '@apollo/client':
+        specifier: ^4.3.9
+        version: 4.3.9(graphql-ws@6.0.8(graphql@16.13.2)(ws@8.23.1))(graphql@16.13.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)(subscriptions-transport-ws@0.11.0(graphql@16.13.2))
       '@roviq/i18n':
         specifier: workspace:*
         version: link:../i18n
+      graphql:
+        specifier: ^16.13.2
+        version: 16.13.2
+      graphql-ws:
+        specifier: ^6.0.8
+        version: 6.0.8(graphql@16.13.2)(ws@8.23.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      rxjs:
+        specifier: ^7.8.0
+        version: 7.8.2
+      sonner:
+        specifier: ^2.0.8
+        version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
   libs/frontend/i18n:
     dependencies:
       '@roviq/common-types':
         specifier: workspace:*
         version: link:../../shared/common-types
+      next:
+        specifier: ~16.5.0
+        version: 16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0)
+      next-intl:
+        specifier: ^4.16.2
+        version: 4.16.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   libs/frontend/ui:
     dependencies:
+      '@casl/ability':
+        specifier: ^7.1.4
+        version: 7.1.4
+      '@casl/react':
+        specifier: ^7.1.1
+        version: 7.1.1(@casl/ability@7.1.4)(react@19.3.1)
       '@roviq/common-types':
         specifier: workspace:*
         version: link:../../shared/common-types
@@ -1017,6 +1050,63 @@ importers:
       '@roviq/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@tanstack/react-form':
+        specifier: ~1.31.0
+        version: 1.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/react-table':
+        specifier: ^9.3.1
+        version: 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      cmdk:
+        specifier: ^1.1.1
+        version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      firebase:
+        specifier: ^13.4.0
+        version: 13.4.0(@types/react@19.3.3)(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
+      lucide-react:
+        specifier: ^1.88.0
+        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
+      next:
+        specifier: ~16.5.0
+        version: 16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0)
+      next-intl:
+        specifier: ^4.16.2
+        version: 4.16.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0))(react@19.3.1)
+      next-themes:
+        specifier: ^0.4.6
+        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      radix-ui:
+        specifier: ^1.4.3
+        version: 1.4.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-day-picker:
+        specifier: ^10.0.2
+        version: 10.0.2(@types/react@19.3.3)(react@19.3.1)
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-error-boundary:
+        specifier: ^6.1.6
+        version: 6.1.6(@types/react@19.3.3)(react@19.3.1)
+      sonner:
+        specifier: ^2.0.8
+        version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      tw-animate-css:
+        specifier: ^1.4.0
+        version: 1.4.0
 
   libs/shared/common-types:
     dependencies:
@@ -7958,10 +8048,6 @@ packages:
   end-of-stream@1.4.5:
     resolution: {integrity: sha512-ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg==}
 
-  enhanced-resolve@5.27.0:
-    resolution: {integrity: sha512-Do6BB2xzlcc/odFg+XEYyneAx4T/WfywO71yw9ePS2tVfRsf7JVR4mUeELadIeHzixkzbG5DpluiEFPi2WGfYQ==}
-    engines: {node: '>=10.13.0'}
-
   enhanced-resolve@5.27.2:
     resolution: {integrity: sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==}
     engines: {node: '>=10.13.0'}
@@ -8389,9 +8475,6 @@ packages:
   gopd@1.2.0:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
-
-  graceful-fs@4.2.11:
-    resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
@@ -9343,10 +9426,6 @@ packages:
     engines: {node: '>= 4.4.x'}
     hasBin: true
 
-  negotiator@1.0.0:
-    resolution: {integrity: sha512-8Ofs/AUQh8MaEcrlq5xOX0CQ9ypTF5dl78mjlMNfOK08fzpgTHQRQPBxcPlEtIw0yRpws+Zo/3r+5WRby7u3Gg==}
-    engines: {node: '>= 0.6'}
-
   negotiator@1.1.0:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
@@ -9786,6 +9865,7 @@ packages:
 
   po-parser@2.2.0:
     resolution: {integrity: sha512-NdTrKgh0oO7+y+RFX8KKhOB438x/j94UGXEFzl/7pHH0JjWSn42iJ9tgmPksIO6n1JKDHmNDcejPJfKspljB9g==}
+    deprecated: Moved to @eloqnt/po-parser, which continues from 2.2.1 with the same API
 
   possible-typed-array-names@1.1.0:
     resolution: {integrity: sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==}
@@ -10467,10 +10547,6 @@ packages:
       '@types/react':
         optional: true
 
-  source-map-js@1.2.4:
-    resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
-    engines: {node: '>=6.0.0'}
-
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
     engines: {node: '>=6.0.0'}
@@ -10671,10 +10747,6 @@ packages:
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
-
-  tapable@2.3.4:
-    resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
-    engines: {node: '>=6'}
 
   tapable@2.3.6:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
@@ -10992,11 +11064,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  use-sync-external-store@1.6.0:
-    resolution: {integrity: sha512-Pp6GSwGP/NrPIrxVFAIkOQeyw8lFenOHijQWkUTrDvrF4ALqylP2C/KCkeS9dpUM3KvYRQhna5vt7IL95+ZQ9w==}
-    peerDependencies:
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
   use-sync-external-store@1.7.0:
     resolution: {integrity: sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A==}
@@ -16743,7 +16810,7 @@ snapshots:
   '@radix-ui/react-use-is-hydrated@0.1.0(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
       react: 19.3.1
-      use-sync-external-store: 1.6.0(react@19.3.1)
+      use-sync-external-store: 1.7.0(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.3
 
@@ -17170,11 +17237,11 @@ snapshots:
   '@tailwindcss/node@4.3.5':
     dependencies:
       '@jridgewell/remapping': 2.3.5
-      enhanced-resolve: 5.27.0
+      enhanced-resolve: 5.27.2
       jiti: 2.7.0
       lightningcss: 1.33.0
       magic-string: 1.4.5
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
       tailwindcss: 4.3.5
 
   '@tailwindcss/oxide-android-arm64@4.3.5':
@@ -17333,7 +17400,7 @@ snapshots:
       long: 5.3.2
       protobufjs: 8.8.1
 
-  '@temporalio/worker@1.27.0(@swc/helpers@0.5.24)(long@5.3.2)(postcss@8.5.34)(protobufjs@8.8.1)(sharp@0.35.6(@types/node@24.19.4))':
+  '@temporalio/worker@1.27.0(@swc/helpers@0.5.24)(long@5.3.2)(protobufjs@8.8.1)(sharp@0.35.6(@types/node@24.19.4))':
     dependencies:
       '@grpc/grpc-js': 1.14.7
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
@@ -17351,11 +17418,11 @@ snapshots:
       protobufjs: 8.8.1
       rxjs: 7.8.2
       source-map: 0.7.6
-      source-map-loader: 5.0.0(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)))
+      source-map-loader: 5.0.0(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)))
       supports-color: 8.1.1
-      swc-loader: 0.2.7(@swc/core@1.16.30(@swc/helpers@0.5.24))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)))
+      swc-loader: 0.2.7(@swc/core@1.16.30(@swc/helpers@0.5.24))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)))
       unionfs: 4.6.0
-      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))
+      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@napi-rs/image'
@@ -18701,11 +18768,6 @@ snapshots:
     dependencies:
       once: 1.4.0
 
-  enhanced-resolve@5.27.0:
-    dependencies:
-      graceful-fs: 4.2.11
-      tapable: 2.3.4
-
   enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.12
@@ -19252,8 +19314,6 @@ snapshots:
   google-logging-utils@2.2.0: {}
 
   gopd@1.2.0: {}
-
-  graceful-fs@4.2.11: {}
 
   graceful-fs@4.2.12: {}
 
@@ -19982,15 +20042,14 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  minimizer-webpack-plugin@5.15.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))):
+  minimizer-webpack-plugin@5.15.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))):
     dependencies:
       jest-worker: 27.5.1
-      schema-utils: 4.8.6(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)))
+      schema-utils: 4.8.6(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)))
       terser: 5.51.4
-      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))
+      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))
     optionalDependencies:
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
-      postcss: 8.5.34
       sharp: 0.35.6(@types/node@24.19.4)
 
   module-details-from-path@1.0.4: {}
@@ -20046,8 +20105,6 @@ snapshots:
       sax: 1.6.1
     optional: true
 
-  negotiator@1.0.0: {}
-
   negotiator@1.1.0:
     dependencies:
       content-type: 2.1.0
@@ -20073,7 +20130,7 @@ snapshots:
       '@parcel/watcher': 2.6.0
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
       icu-minify: 4.15.3
-      negotiator: 1.0.0
+      negotiator: 1.1.0
       next: 16.5.0(@babel/core@8.1.5)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.2)(@types/node@24.19.4)(babel-plugin-macros@3.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.99.0)
       next-intl-swc-plugin-extractor: 4.15.1
       react: 19.3.1
@@ -20756,7 +20813,7 @@ snapshots:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
-      source-map-js: 1.2.4
+      source-map-js: 1.3.0
 
   postgres-array@2.0.0: {}
 
@@ -21316,14 +21373,14 @@ snapshots:
 
   scheduler@0.28.0: {}
 
-  schema-utils@4.8.6(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))):
+  schema-utils@4.8.6(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))):
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       ajv-keywords: 5.1.0(ajv@8.20.0)
     optionalDependencies:
-      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))
+      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))
 
   secure-json-parse@4.1.1: {}
 
@@ -21542,15 +21599,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  source-map-js@1.2.4: {}
-
   source-map-js@1.3.0: {}
 
-  source-map-loader@5.0.0(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))):
+  source-map-loader@5.0.0(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))):
     dependencies:
       iconv-lite: 0.6.3
       source-map-js: 1.3.0
-      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))
+      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))
 
   source-map-support@0.5.21:
     dependencies:
@@ -21703,11 +21758,11 @@ snapshots:
 
   swap-case@3.0.3: {}
 
-  swc-loader@0.2.7(@swc/core@1.16.30(@swc/helpers@0.5.24))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))):
+  swc-loader@0.2.7(@swc/core@1.16.30(@swc/helpers@0.5.24))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))):
     dependencies:
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
       '@swc/counter': 0.1.3
-      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))
+      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))
 
   symbol-observable@1.2.0:
     optional: true
@@ -21734,8 +21789,6 @@ snapshots:
   tailwind-merge@3.7.3: {}
 
   tailwindcss@4.3.5: {}
-
-  tapable@2.3.4: {}
 
   tapable@2.3.6: {}
 
@@ -21956,12 +22009,12 @@ snapshots:
 
   unpipe@1.0.0: {}
 
-  unplugin-swc@2.0.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))):
+  unplugin-swc@2.0.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))):
     dependencies:
       '@rollup/pluginutils': 5.6.0(rollup@4.60.1)
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
       load-tsconfig: 0.2.5
-      unplugin: 3.7.0(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)))
+      unplugin: 3.7.0(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -21974,7 +22027,7 @@ snapshots:
       - vite
       - webpack
 
-  unplugin@3.7.0(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))):
+  unplugin@3.7.0(rolldown@1.3.4)(rollup@4.60.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       '@rolldown/pluginutils': 1.1.1
@@ -21984,7 +22037,7 @@ snapshots:
       rolldown: 1.3.4
       rollup: 4.60.1
       vite: 8.4.1(@types/node@24.19.4)(jiti@2.7.0)(less@4.5.1)(sass-embedded@1.99.0)(sass@1.99.0)(terser@5.51.4)(yaml@2.9.1)
-      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))
+      webpack: 5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))
 
   until-async@3.0.3:
     optional: true
@@ -22033,10 +22086,6 @@ snapshots:
       tslib: 2.9.1
     optionalDependencies:
       '@types/react': 19.3.3
-
-  use-sync-external-store@1.6.0(react@19.3.1):
-    dependencies:
-      react: 19.3.1
 
   use-sync-external-store@1.7.0(react@19.3.1):
     dependencies:
@@ -22148,7 +22197,7 @@ snapshots:
 
   webpack-virtual-modules@0.6.2: {}
 
-  webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)):
+  webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)):
     dependencies:
       '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
@@ -22161,8 +22210,8 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.12
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.15.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)))
-      schema-utils: 4.8.6(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(postcss@8.5.34)(sharp@0.35.6(@types/node@24.19.4)))
+      minimizer-webpack-plugin: 5.15.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4))(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)))
+      schema-utils: 4.8.6(webpack@5.113.0(@swc/core@1.16.30(@swc/helpers@0.5.24))(sharp@0.35.6(@types/node@24.19.4)))
       tapable: 2.3.6
       watchpack: 2.6.4
       webpack-sources: 3.7.1

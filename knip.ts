@@ -9,7 +9,7 @@ const LIBRARY_ENTRIES = [
 
 // Knip reads CSS only in a workspace that lists Tailwind itself. The web app's stylesheet
 // (and the UI library stylesheet it imports) reach Tailwind, tw-animate-css and shadcn, which
-// the root package lists; this compiler lets every workspace see those imports.
+// the UI library and the root list; this compiler lets every workspace see those imports.
 const CSS_IMPORT = /@(?:import|plugin|config|reference)\s+['"]([^'"]+)['"]/g;
 const css = (text: string): string =>
   [...text.matchAll(CSS_IMPORT)].map(([, specifier]) => `import '${specifier}';`).join('\n');
@@ -61,11 +61,9 @@ const config: KnipConfig = {
   ignoreDependencies: [
     '@as-integrations/express5',
     '@opentelemetry/core',
-    '@tailwindcss/postcss',
     'axios',
     'lint-staged',
     'pino-pretty',
-    'postcss',
     'tslib',
     'typescript-7',
   ],

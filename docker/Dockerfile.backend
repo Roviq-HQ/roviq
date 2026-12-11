@@ -69,10 +69,12 @@ RUN node -e " \
   && corepack install
 
 # ── Production dependencies: what the two apps load at run time ──
-# No devDependencies: no test runner, bundler, type checker or browser in a production image.
+# The built apps find third-party packages only in the root node_modules, so only the root
+# package is installed: not the web app's or the libraries' own packages, and no
+# devDependencies. One layer, shared by both production images.
 FROM manifest AS prod-deps
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --prod
+    pnpm install --frozen-lockfile --prod --filter roviq --fail-if-no-match
 
 # ── Base: every dependency, for building and for the tools images ──
 FROM manifest AS base
@@ -146,10 +148,12 @@ FROM ${NODE_IMAGE} AS api-gateway
 WORKDIR /app
 ENV NODE_ENV=production
 
+# node_modules first, and identical in both stages: a code change leaves that layer alone, and
+# the two images share it.
+COPY --from=prod-deps /app/node_modules ./node_modules
 # The app's built package.json lands at /app/dist/package.json: `"type": "module"` makes
 # dist/src/main.js an ES module.
 COPY --from=build /app/dist/apps/api-gateway ./dist
-COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist/libs ./node_modules/@roviq
 COPY --from=build /app/package.json ./
 
@@ -165,8 +169,8 @@ FROM ${NODE_IMAGE} AS notification-service
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=build /app/dist/apps/notification-service ./dist
 COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/dist/apps/notification-service ./dist
 COPY --from=build /app/dist/libs ./node_modules/@roviq
 COPY --from=build /app/package.json ./
 
