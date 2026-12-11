@@ -13,3 +13,11 @@ export {
   type SeedAdmission,
 } from './fixtures.ts';
 export { SEED_IDS } from './ids.ts';
+export { REVIEW_INSTITUTE, type ReviewInstituteKey } from './review/index.ts';
+export {
+  generateReviewPassword,
+  ReviewAccountError,
+  type ReviewAccountRun,
+  reviewToday,
+  runReviewAccount,
+} from './review/run.ts';

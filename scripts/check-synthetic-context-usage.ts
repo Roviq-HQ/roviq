@@ -390,6 +390,11 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'libs/database/src/seed/demo/index.ts',
   'libs/database/src/seed/e2e/index.ts',
   'libs/database/src/seed/essential/index.ts',
+  // #672: `pnpm review:create` runs with no request; the demo institute's rows are written as that
+  // institute, which the same transaction has just created, and the accounts as the platform.
+  'libs/database/src/seed/review/index.ts',
+  // #672: reads the demo institute's rows as that institute and as another one.
+  'apps/api-gateway/src/__tests__/review-account.integration.spec.ts',
   'libs/database/src/tenant-db.ts',
 ]);
 
