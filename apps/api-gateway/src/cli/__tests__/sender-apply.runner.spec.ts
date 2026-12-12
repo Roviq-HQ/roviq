@@ -10,7 +10,7 @@ import {
 } from '../sender-apply.runner.ts';
 
 const OPTIONS = {
-  'number-id': '471006432759899',
+  'number-id': '700000000000335',
   'account-id': '900000000000335',
   'display-number': '+919800000678',
   'daily-cap': '250',
@@ -20,7 +20,7 @@ const TOKEN = 'EAAspec-token-value';
 describe('senderApplyRequest', () => {
   it('should read the token from standard input and trim its line end', () => {
     expect(senderApplyRequest({ ...OPTIONS, 'institute-daily-cap': '100' }, `${TOKEN}\n`)).toEqual({
-      providerNumberId: '471006432759899',
+      providerNumberId: '700000000000335',
       providerAccountId: '900000000000335',
       displayNumber: '+919800000678',
       dailyCap: 250,
