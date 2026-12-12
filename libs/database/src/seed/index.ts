@@ -21,3 +21,4 @@ export {
   reviewToday,
   runReviewAccount,
 } from './review/run.ts';
+export { SecretFileExistsError, writeNewSecretFile } from './secret-file.ts';

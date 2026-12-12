@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { AuditEmitter } from '@roviq/audit';
 import { MessagingTokenCipher } from '@roviq/crypto';
+import { mkAdminCtx } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { REDIS_CLIENT } from '@roviq/redis';
 import {
@@ -36,6 +37,8 @@ import {
 } from 'vitest';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
 import { AppModule } from '../../../app/app.module.ts';
+import { runSenderApply, SENDER_APPLY_ORIGIN } from '../../../cli/sender-apply.runner.ts';
+import { AdminMessagingService } from '../admin-messaging.service.ts';
 import { WhatsAppProviderClient } from '../whatsapp-provider-client.ts';
 import {
   emptyProviderState,
@@ -1144,6 +1147,185 @@ describe('admin messaging senders (integration)', () => {
         expect(code(await gql(SMS_USAGE, adminToken, { month }))).toBe('VALIDATION_FAILED');
       },
     );
+  });
+
+  describe('sender:apply, the platform sender applied with no admin signed in (#678)', () => {
+    let audit: MockInstance<AuditEmitter['emit']>;
+    const number = () => providerNumber();
+    const apply = (request: {
+      providerNumberId: string;
+      accessToken: string;
+      dailyCap?: number;
+      instituteDailyCap?: number | null;
+      displayNumber?: string;
+    }) =>
+      runSenderApply(
+        {
+          service: result.app.get(AdminMessagingService),
+          audit: result.app.get(AuditEmitter),
+          ctx: mkAdminCtx(SENDER_APPLY_ORIGIN),
+        },
+        {
+          providerAccountId: SPEC_ACCOUNT,
+          displayNumber: '+919800000678',
+          dailyCap: 250,
+          instituteDailyCap: 100,
+          ...request,
+        },
+      );
+    const senderOf = async (providerNumberId: string) => {
+      const { rows } = await superPool.query<{
+        id: string;
+        scope: string;
+        tenant_id: string | null;
+        daily_cap: number;
+        institute_daily_cap: number | null;
+        display_number: string;
+      }>(
+        `SELECT id, scope, tenant_id, daily_cap, institute_daily_cap, display_number
+           FROM messaging_senders WHERE provider_number_id = $1 AND deleted_at IS NULL`,
+        [providerNumberId],
+      );
+      return rows;
+    };
+
+    beforeEach(() => {
+      emit = vi.spyOn(EventBusService.prototype, 'emit');
+      audit = vi.spyOn(AuditEmitter.prototype, 'emit').mockResolvedValue(undefined);
+    });
+
+    it('should register, then change nothing, then replace the token, then update the caps', async () => {
+      const providerNumberId = number();
+      const first = newToken();
+
+      expect(await apply({ providerNumberId, accessToken: first })).toEqual({
+        line: 'registered',
+        ok: true,
+      });
+      const [row] = await senderOf(providerNumberId);
+      assert(row);
+      createdSenderIds.add(row.id);
+      expect(row).toEqual({
+        id: row.id,
+        scope: 'platform',
+        tenant_id: null,
+        daily_cap: 250,
+        institute_daily_cap: 100,
+        display_number: '+919800000678',
+      });
+      const stored = await storedSecret(row.id);
+      assert(stored);
+      expect(cipher.decrypt(stored)).toBe(first);
+      expect(stored.includes(Buffer.from(first, 'utf8'))).toBe(false);
+      expect(emit).toHaveBeenCalledWith('NOTIFICATION.whatsapp_templates.sync_requested', {
+        providerAccountId: SPEC_ACCOUNT,
+        tenantId: null,
+      });
+      expect(audit).toHaveBeenCalledTimes(1);
+      expect(audit.mock.calls[0]?.[0]).toMatchObject({
+        scope: 'platform',
+        action: 'senderApply',
+        actionType: 'CREATE',
+        entityType: 'MessagingSender',
+        entityId: row.id,
+        syntheticOrigin: SENDER_APPLY_ORIGIN,
+        metadata: {
+          changes: ['registered'],
+          input: { providerNumberId, accessToken: '[REDACTED]' },
+        },
+      });
+
+      audit.mockClear();
+      emit.mockClear();
+      expect(await apply({ providerNumberId, accessToken: first })).toEqual({
+        line: 'unchanged',
+        ok: true,
+      });
+      expect(audit).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalled();
+      expect(await senderOf(providerNumberId)).toHaveLength(1);
+
+      const second = newToken();
+      expect(await apply({ providerNumberId, accessToken: second })).toEqual({
+        line: 'token replaced',
+        ok: true,
+      });
+      const replaced = await storedSecret(row.id);
+      assert(replaced);
+      expect(cipher.decrypt(replaced)).toBe(second);
+      expect(audit.mock.calls[0]?.[0]).toMatchObject({ actionType: 'UPDATE', entityId: row.id });
+
+      expect(
+        await apply({
+          providerNumberId,
+          accessToken: second,
+          dailyCap: 400,
+          instituteDailyCap: 50,
+        }),
+      ).toEqual({ line: 'caps updated', ok: true });
+      expect((await senderOf(providerNumberId))[0]).toMatchObject({
+        id: row.id,
+        daily_cap: 400,
+        institute_daily_cap: 50,
+      });
+
+      // Nothing the command reports or records holds a token.
+      const recorded = JSON.stringify(audit.mock.calls);
+      expect(recorded).not.toContain(first);
+      expect(recorded).not.toContain(second);
+    });
+
+    it('should write nothing and answer the code when the provider refuses the token', async () => {
+      const providerNumberId = number();
+      const before = await counts();
+
+      expect(await apply({ providerNumberId, accessToken: `refused-${randomUUID()}` })).toEqual({
+        line: 'MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES',
+        ok: false,
+      });
+
+      expect(await counts()).toEqual(before);
+      expect(audit).not.toHaveBeenCalled();
+    });
+
+    it('should refuse a second platform sender on another number', async () => {
+      const first = number();
+      expect(await apply({ providerNumberId: first, accessToken: newToken() })).toEqual({
+        line: 'registered',
+        ok: true,
+      });
+      const [row] = await senderOf(first);
+      assert(row);
+      createdSenderIds.add(row.id);
+
+      const other = number();
+      expect(await apply({ providerNumberId: other, accessToken: newToken() })).toEqual({
+        line: 'MESSAGING_SENDER_EXISTS',
+        ok: false,
+      });
+      expect(await senderOf(other)).toEqual([]);
+    });
+
+    it("should leave an institute's own sender alone", async () => {
+      const providerNumberId = number();
+      const own = await registerOk({
+        tenantId: instA.tenantId,
+        providerNumberId,
+        displayNumber: '+919800000679',
+        accessToken: newToken(),
+        dailyCap: 20,
+      });
+
+      expect(await apply({ providerNumberId, accessToken: newToken() })).toEqual({
+        line: 'MESSAGING_SENDER_EXISTS',
+        ok: false,
+      });
+      expect((await senderOf(providerNumberId))[0]).toMatchObject({
+        id: own.id,
+        scope: 'institute',
+        daily_cap: 20,
+      });
+    });
   });
 
   describe('WhatsApp templates (ROV-333)', () => {

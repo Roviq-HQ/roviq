@@ -395,6 +395,11 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'libs/database/src/seed/review/index.ts',
   // #672: reads the demo institute's rows as that institute and as another one.
   'apps/api-gateway/src/__tests__/review-account.integration.spec.ts',
+  // #678: `pnpm sender:apply` runs with no request; it applies the platform's own sender through
+  // the admin sender service, as a platform admin would.
+  'apps/api-gateway/src/cli/sender-apply.ts',
+  // #678: the spec calls the command's runner with the context the command builds.
+  'apps/api-gateway/src/admin/messaging/__tests__/admin-messaging.integration.spec.ts',
   'libs/database/src/tenant-db.ts',
 ]);
 
