@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { registryHash } from '../../delivery/whatsapp/template-submission.ts';
 import { TemplateSyncListener } from '../../listeners/template-sync.listener.ts';
 import type { MessagingSenderRepository } from '../../repositories/messaging-sender.repository.ts';
+import type { CanarySelfTest } from '../canary-self-test.service.ts';
 import { TemplateSyncStarter } from '../template-sync-starter.service.ts';
 
 function setup(storedHash: string | null) {
@@ -64,12 +65,14 @@ describe('TemplateSyncListener', () => {
     const starter = createMock<TemplateSyncStarter>({
       start: vi.fn().mockResolvedValue(undefined),
     });
-    const listener = new TemplateSyncListener(starter);
+    const selfTest = createMock<CanarySelfTest>({ request: vi.fn() });
+    const listener = new TemplateSyncListener(starter, selfTest);
 
     await listener.handle({ providerAccountId: 'acct-1', tenantId: null });
     await expect(listener.handle({ providerAccountId: '', tenantId: null })).rejects.toThrow();
 
     expect(starter.start).toHaveBeenCalledTimes(1);
+    expect(selfTest.request).toHaveBeenCalledTimes(1);
     expect(starter.start).toHaveBeenCalledWith('acct-1');
   });
 });

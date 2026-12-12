@@ -1,6 +1,7 @@
 import type { MessagingSenderStatus, PlatformContext } from '@roviq/common-types';
 import type {
   MessagingAccountEventRecord,
+  MessagingDeliveryHealthRecord,
   MessagingSenderRecord,
   MessagingTemplateRecord,
   RegisterMessagingSenderData,
@@ -67,6 +68,17 @@ export abstract class AdminMessagingRepository {
     ctx: PlatformContext,
     senderIds: readonly string[],
   ): Promise<MessagingAccountEventRecord[]>;
+
+  /**
+   * Per sender: the WhatsApp messages of the last 24 hours the provider took and never reported
+   * on, its last reported failure, and the last delivery check of each template category (#689).
+   * A sender with nothing to show is absent.
+   */
+  abstract deliveryHealth(
+    ctx: PlatformContext,
+    senderIds: readonly string[],
+    now: Date,
+  ): Promise<MessagingDeliveryHealthRecord[]>;
 
   /** The template rows of one provider account (ROV-333), by name then language. */
   abstract listTemplates(

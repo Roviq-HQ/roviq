@@ -85,7 +85,8 @@ export const ADAPTER_ERROR_KINDS = {
 export type SmtpErrorCode = keyof typeof SMTP_ERROR_KINDS;
 export type FcmErrorCode = keyof typeof FCM_ERROR_KINDS;
 type TableCode = keyof typeof ADAPTER_ERROR_KINDS;
-export type AdapterErrorCode = TableCode | `${SmtpErrorCode}_${number}`;
+/** `WA_REJECTED_131049`: a provider code the WhatsApp table does not know, kept beside the label. */
+export type AdapterErrorCode = TableCode | `${SmtpErrorCode}_${number}` | `WA_REJECTED_${number}`;
 
 export function isTableCode(code: string): code is TableCode {
   return Object.hasOwn(ADAPTER_ERROR_KINDS, code);
@@ -93,7 +94,7 @@ export function isTableCode(code: string): code is TableCode {
 
 export function failureKindOf(code: AdapterErrorCode): FailureKind {
   if (isTableCode(code)) return ADAPTER_ERROR_KINDS[code];
-  // `EAUTH_535`: the transport's code decides, the SMTP reply is detail.
+  // `EAUTH_535`, `WA_REJECTED_131049`: the code before the number decides, the number is detail.
   const base = code.slice(0, code.lastIndexOf('_'));
   return isTableCode(base) ? ADAPTER_ERROR_KINDS[base] : 'message_refused';
 }

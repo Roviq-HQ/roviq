@@ -53,6 +53,8 @@ export const NOTIFICATION_TYPE_VALUES = [
   'DELIVERY_CANARY',
   // A messaging sender, or one institute's share of it, reached a level of its daily limit; goes to platform admins
   'MESSAGING_SENDER_USAGE',
+  // The provider took WhatsApp messages of a sender and never reported them delivered or failed; goes to platform admins
+  'MESSAGING_DELIVERIES_UNCONFIRMED',
 ] as const;
 
 export type NotificationTypeKey = (typeof NOTIFICATION_TYPE_VALUES)[number];
@@ -115,6 +117,7 @@ export const NOTIFICATION_MODULE_OF: Record<NotificationTypeKey, NotificationMod
   RESELLER_DELETED: 'INSTITUTE',
   DELIVERY_CANARY: 'PLATFORM',
   MESSAGING_SENDER_USAGE: 'PLATFORM',
+  MESSAGING_DELIVERIES_UNCONFIRMED: 'PLATFORM',
 };
 
 /**
@@ -131,6 +134,7 @@ export const CRITICAL_NOTIFICATION_TYPES: readonly NotificationTypeKey[] = [
   'BILLING_EVENT',
   'EMAIL_VERIFICATION',
   'IMPERSONATION_OTP',
+  'MESSAGING_DELIVERIES_UNCONFIRMED',
   'MESSAGING_SENDER_USAGE',
   'SIGN_IN_CODE',
   'USER_WELCOME',
@@ -272,6 +276,37 @@ export type MessageTemplateCategory = (typeof MESSAGE_TEMPLATE_CATEGORY_VALUES)[
 export const MessageTemplateCategory = Object.fromEntries(
   MESSAGE_TEMPLATE_CATEGORY_VALUES.map((v) => [v, v]),
 ) as { readonly [K in MessageTemplateCategory]: K };
+
+// ─── Unconfirmed deliveries ─────────────────────────────────────────────────
+
+/**
+ * How long a WhatsApp message may stay `SENT` before it counts as unconfirmed (#689): the
+ * provider took it and reported neither a delivery nor a failure. A sign-in code is asked for by
+ * a person who is waiting and is valid for 10 minutes; reports normally follow within seconds.
+ */
+export const UNCONFIRMED_AUTHENTICATION_AFTER_MS = 2 * 60_000;
+/** For every other template category: the delivery canary's own interval. */
+export const UNCONFIRMED_OTHER_AFTER_MS = 15 * 60_000;
+/** Older messages leave the count by themselves. */
+export const UNCONFIRMED_WINDOW_MS = 24 * 60 * 60_000;
+
+/** Where the last delivery check (canary) of a sender and template category stands (#689). */
+export const MESSAGING_CANARY_CHECK_STATE_VALUES = [
+  // Sent a moment ago; the provider's report is still expected
+  'WAITING',
+  // The provider reported it delivered or read
+  'DELIVERED',
+  // The provider reported a failure; the code says why
+  'FAILED',
+  // The provider took it and reported nothing in time
+  'UNCONFIRMED',
+] as const;
+
+export type MessagingCanaryCheckState = (typeof MESSAGING_CANARY_CHECK_STATE_VALUES)[number];
+
+export const MessagingCanaryCheckState = Object.fromEntries(
+  MESSAGING_CANARY_CHECK_STATE_VALUES.map((v) => [v, v]),
+) as { readonly [K in MessagingCanaryCheckState]: K };
 
 // ─── MessagingAccountAlert ──────────────────────────────────────────────────
 

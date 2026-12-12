@@ -400,6 +400,9 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/cli/sender-apply.ts',
   // #678: the spec calls the command's runner with the context the command builds.
   'apps/api-gateway/src/admin/messaging/__tests__/admin-messaging.integration.spec.ts',
+  // #689: senders and delivery rows of its own run, read as the platform would.
+  'apps/api-gateway/src/admin/messaging/__tests__/delivery-health.integration.spec.ts',
+  'apps/notification-service/src/__tests__/unconfirmed-deliveries.integration.spec.ts',
   'libs/database/src/tenant-db.ts',
 ]);
 

@@ -1,7 +1,7 @@
 # Notification delivery alerts
 
 The notification service measures its own delivery and sends a test message (the canary) every
-15 minutes (`docs/architecture.md` → "Notifications"). Fifteen OpenObserve alerts in
+15 minutes (`docs/architecture.md` → "Notifications"). Sixteen OpenObserve alerts in
 `docker/openobserve/alerts/notification_*.json` watch it; the metrics they read are listed in
 `docs/infrastructure.md` → "Observability". Each section below is what to check first when one
 fires. `page` alerts mean messages are not reaching people now; `ticket` alerts can wait for
@@ -101,6 +101,26 @@ minutes, so its notification was never sent.
 1. The admin portal's Dead Letter Queue tab: the subject and the error of the message.
 2. Fix the cause, then replay it from there; the handlers are safe to run twice.
 3. More on the queue: [DLQ message spike](dlq-messages.md).
+
+## Unconfirmed deliveries
+
+`notification_unconfirmed_deliveries` (page): the provider accepted WhatsApp messages and reported
+them neither delivered nor failed (labels `channel`, `category`). A message counts 2 minutes
+after it was sent when it is an authentication template (a sign-in code), 15 minutes otherwise,
+and leaves the count when a report arrives or it is 24 hours old. The platform users who manage
+senders also get one e-mail and in-app message per sender, category and day.
+
+1. The admin portal's Monitoring page, "WhatsApp senders": the number shows how many messages are
+   unconfirmed, the last delivery check of each template category and the last failure code.
+2. One category only (for example `AUTHENTICATION`) while another is delivered: the provider
+   holds that kind of message for this account or these recipients. Check, in the provider's
+   console, the number's quality and messaging limit, the payment method, and the template of
+   that category.
+3. Every category: the provider's delivery reports may not be reaching the service. Check the
+   webhook subscription (`docs/deployment.md` → "WhatsApp alerts" → "Webhook") and
+   `notification_webhook_ignored`.
+4. `notification_canary_last_delivered` (labels `channel`, `category`) is the time the provider
+   last reported a canary delivered; `notification_canary_last_success` only says it was accepted.
 
 ## Skips rising
 

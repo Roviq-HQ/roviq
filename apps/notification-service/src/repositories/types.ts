@@ -210,6 +210,9 @@ export interface WrittenDelivery {
   status: 'DELIVERED' | 'READ' | 'FAILED';
   provider: string | null;
   errorCode: string | null;
+  /** The notification type and template category of the message the report is about. */
+  type: string;
+  templateCategory: string | null;
 }
 
 /**

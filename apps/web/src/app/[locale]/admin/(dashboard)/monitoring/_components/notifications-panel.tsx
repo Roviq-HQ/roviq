@@ -312,6 +312,8 @@ function SenderRow({
 
 const LOW_QUALITY: ReadonlySet<string> = new Set(['FLAGGED', 'LOW', 'RED']);
 const KNOWN_QUALITY = ['FLAGGED', 'GREEN', 'YELLOW', 'RED', 'HIGH', 'MEDIUM', 'LOW'] as const;
+/** The template categories a delivery check is sent in; anything else is shown as free text. */
+const CHECK_CATEGORIES = ['UTILITY', 'AUTHENTICATION', 'MARKETING'] as const;
 
 /** What the provider reports: the limit beside the configured cap, the quality, the last event. */
 function SenderReports({ sender }: { sender: Sender }) {
@@ -319,6 +321,8 @@ function SenderReports({ sender }: { sender: Sender }) {
   const { format } = useFormatNumber();
   const { formatDistance } = useFormatDate();
   const { dailyCap, providerDailyLimit: limit, qualityRating, latestAccountEvent: event } = sender;
+  const { unconfirmedLast24h, lastFailureCode, lastFailureAt, canaryChecks } =
+    sender.deliveryHealth;
   const lowered = limit !== null && limit !== undefined && limit < dailyCap;
   const quality = KNOWN_QUALITY.find((known) => known === qualityRating);
 
@@ -359,6 +363,50 @@ function SenderReports({ sender }: { sender: Sender }) {
             {formatDistance(new Date(event.receivedAt), new Date())}
           </time>
         </span>
+      ) : null}
+      {canaryChecks.map((check) => {
+        const category = CHECK_CATEGORIES.find((known) => known === check.category) ?? 'none';
+        const bad = check.state === 'FAILED' || check.state === 'UNCONFIRMED';
+        return (
+          <span
+            key={category}
+            className={cn('flex items-center gap-1', bad && 'font-semibold text-destructive')}
+            data-testid={ids.notificationsSenderCheck(sender.id, category)}
+          >
+            {bad ? <AlertTriangle className="size-3.5" aria-hidden="true" /> : null}
+            {t('check', { category: t(`checkCategory.${category}`) })}{' '}
+            {t(`checkState.${check.state}`)}
+            {check.failureCode ? <span className="font-mono">{check.failureCode}</span> : null}{' '}
+            <time dateTime={check.sentAt}>
+              {formatDistance(new Date(check.sentAt), new Date())}
+            </time>
+          </span>
+        );
+      })}
+      {lastFailureCode && lastFailureAt ? (
+        <span data-testid={ids.notificationsSenderFailure(sender.id)}>
+          {t('failure')} <span className="font-mono">{lastFailureCode}</span>{' '}
+          <time dateTime={lastFailureAt}>
+            {formatDistance(new Date(lastFailureAt), new Date())}
+          </time>
+        </span>
+      ) : null}
+      {unconfirmedLast24h > 0 ? (
+        <>
+          <span
+            className="flex items-center gap-1 font-semibold text-destructive"
+            data-testid={ids.notificationsSenderUnconfirmed(sender.id)}
+          >
+            <AlertTriangle className="size-3.5" aria-hidden="true" />
+            {t('unconfirmed', { count: unconfirmedLast24h })}
+          </span>
+          <p
+            className="basis-full text-foreground"
+            data-testid={ids.notificationsSenderUnconfirmedHint(sender.id)}
+          >
+            {t('unconfirmedHint')}
+          </p>
+        </>
       ) : null}
     </div>
   );

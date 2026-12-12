@@ -19,6 +19,8 @@ import type { FeeOverdueParams, FeeReminderParams } from './fee.types.ts';
 import { feeOverdueType, feeReminderType } from './fee.types.ts';
 import type { LeaveDecidedParams } from './leave-decided.type.ts';
 import { leaveDecidedType } from './leave-decided.type.ts';
+import type { MessagingDeliveriesUnconfirmedParams } from './messaging-deliveries-unconfirmed.type.ts';
+import { messagingDeliveriesUnconfirmedType } from './messaging-deliveries-unconfirmed.type.ts';
 import type { MessagingSenderUsageParams } from './messaging-sender-usage.type.ts';
 import { messagingSenderUsageType } from './messaging-sender-usage.type.ts';
 import type {
@@ -67,6 +69,7 @@ export interface RegularParamsMap {
   SECTION_CAPACITY_WARNING: SectionCapacityWarningParams;
   RESELLER_DELETED: ResellerDeletedParams;
   MESSAGING_SENDER_USAGE: MessagingSenderUsageParams;
+  MESSAGING_DELIVERIES_UNCONFIRMED: MessagingDeliveriesUnconfirmedParams;
 }
 
 export interface PlatformParamsMap {
@@ -116,6 +119,7 @@ export const REGULAR_TYPES: {
   SECTION_CAPACITY_WARNING: sectionCapacityWarningType,
   RESELLER_DELETED: resellerDeletedType,
   MESSAGING_SENDER_USAGE: messagingSenderUsageType,
+  MESSAGING_DELIVERIES_UNCONFIRMED: messagingDeliveriesUnconfirmedType,
 };
 
 /** A regular type's key with its params; the correlated shape every Temporal input carries. */

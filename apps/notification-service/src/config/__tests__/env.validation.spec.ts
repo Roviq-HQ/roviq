@@ -292,8 +292,27 @@ describe('notification-service env validation', () => {
         userId: USER,
         email: 'canary@roviq.test',
         phone: '+919800000001',
+        whatsappCategories: ['UTILITY'],
       });
     });
+
+    it('should send the WhatsApp canary in each listed template category', () => {
+      const env = { ...CANARY, NOTIFICATION_CANARY_WHATSAPP_CATEGORIES: 'UTILITY, AUTHENTICATION' };
+
+      expect(canarySettingsOf(validate(env))?.whatsappCategories).toEqual([
+        'UTILITY',
+        'AUTHENTICATION',
+      ]);
+    });
+
+    it.each(['MARKETING', 'UTILITY,UTILITY', 'utility', ','])(
+      'should refuse the WhatsApp canary categories "%s"',
+      (value) => {
+        expect(() =>
+          validate({ ...CANARY, NOTIFICATION_CANARY_WHATSAPP_CATEGORIES: value }),
+        ).toThrow(/NOTIFICATION_CANARY_WHATSAPP_CATEGORIES/);
+      },
+    );
 
     it('should need no address for push alone', () => {
       const env = {
@@ -308,6 +327,7 @@ describe('notification-service env validation', () => {
         userId: USER,
         email: null,
         phone: null,
+        whatsappCategories: ['UTILITY'],
       });
     });
 

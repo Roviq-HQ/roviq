@@ -4,6 +4,7 @@ import {
   NOTIFICATION_SKIP_REASON_VALUES,
   type NotificationChannel,
   type NotificationDeliveryStatus,
+  NotificationTypeKey,
 } from '@roviq/common-types';
 import { isTableCode } from '../delivery/adapters/adapter-errors.ts';
 import type { WrittenDelivery } from '../repositories/types.ts';
@@ -20,6 +21,7 @@ export const NOTIFICATION_METRIC_LABELS = {
   STREAM: 'stream',
   CONSUMER: 'consumer',
   FIELD: 'field',
+  CATEGORY: 'category',
 } as const;
 
 type LabelName = (typeof NOTIFICATION_METRIC_LABELS)[keyof typeof NOTIFICATION_METRIC_LABELS];
@@ -41,7 +43,12 @@ export const NOTIFICATION_INSTRUMENTS = {
   accountEventsRecent: { name: 'notification.account.events.recent', labels: [L.REASON] },
   webhookIgnored: { name: 'notification.webhook.ignored', labels: [L.FIELD] },
   eventLag: { name: 'notification.event.lag', labels: [L.STREAM, L.CONSUMER] },
+  unconfirmedRecent: { name: 'notification.unconfirmed.recent', labels: [L.CHANNEL, L.CATEGORY] },
   canaryLastSuccess: { name: 'notification.canary.last_success', labels: [L.CHANNEL] },
+  canaryLastDelivered: {
+    name: 'notification.canary.last_delivered',
+    labels: [L.CHANNEL, L.CATEGORY],
+  },
   workerRunning: { name: 'notification.worker.running', labels: [] },
 } as const satisfies Record<string, { name: string; labels: readonly LabelName[] }>;
 
@@ -117,9 +124,15 @@ export class NotificationMetrics {
     { description: 'Unix seconds of the last canary the provider accepted', unit: 's' },
   );
   private readonly canarySuccess = new Map<NotificationChannel, number>();
+  private readonly canaryDeliveredGauge = this.meter.createObservableGauge(
+    NOTIFICATION_INSTRUMENTS.canaryLastDelivered.name,
+    { description: 'Unix seconds of the last canary the provider reported delivered', unit: 's' },
+  );
+  private readonly canaryDelivered = new Map<string, number>();
 
   constructor() {
     this.canaryGauge.addCallback(this.observeCanary);
+    this.canaryDeliveredGauge.addCallback(this.observeCanaryDelivered);
   }
 
   delivery(row: DeliveryRowMetric): void {
@@ -135,6 +148,10 @@ export class NotificationMetrics {
         provider: row.provider,
         reason: row.errorCode,
       });
+      // Only a delivery report proves a canary arrived: an accepted one proves the provider took it.
+      if (row.type === NotificationTypeKey.DELIVERY_CANARY && row.status === 'DELIVERED') {
+        this.canaryDeliveredAt(row.channel, row.templateCategory, new Date());
+      }
     }
   }
 
@@ -170,6 +187,25 @@ export class NotificationMetrics {
   canaryLastSuccess(channel: NotificationChannel): number | undefined {
     return this.canarySuccess.get(channel);
   }
+
+  /** `category` is a template category, or `none` for a channel that has none. */
+  canaryDeliveredAt(channel: NotificationChannel, category: string | null, at: Date): void {
+    const key = `${channel}\u0000${category ?? NONE}`;
+    const seconds = Math.floor(at.getTime() / 1000);
+    const known = this.canaryDelivered.get(key);
+    if (known === undefined || seconds > known) this.canaryDelivered.set(key, seconds);
+  }
+
+  canaryLastDelivered(channel: NotificationChannel, category: string | null): number | undefined {
+    return this.canaryDelivered.get(`${channel}\u0000${category ?? NONE}`);
+  }
+
+  private readonly observeCanaryDelivered = (result: ObservableResult): void => {
+    for (const [key, seconds] of this.canaryDelivered) {
+      const [channel = '', category = NONE] = key.split('\u0000');
+      result.observe(seconds, { [L.CHANNEL]: channel, [L.CATEGORY]: category });
+    }
+  };
 
   private readonly observeCanary = (result: ObservableResult): void => {
     for (const [channel, seconds] of this.canarySuccess) {

@@ -535,6 +535,14 @@ export const testIds = {
     notificationsSenderQuality: (id: string) =>
       `admin-monitoring-notifications-sender-quality-${id}`,
     notificationsSenderEvent: (id: string) => `admin-monitoring-notifications-sender-event-${id}`,
+    notificationsSenderUnconfirmed: (id: string) =>
+      `admin-monitoring-notifications-sender-unconfirmed-${id}`,
+    notificationsSenderUnconfirmedHint: (id: string) =>
+      `admin-monitoring-notifications-sender-unconfirmed-hint-${id}`,
+    notificationsSenderFailure: (id: string) =>
+      `admin-monitoring-notifications-sender-failure-${id}`,
+    notificationsSenderCheck: (id: string, category: string) =>
+      `admin-monitoring-notifications-sender-check-${id}-${category}`,
     notificationsSenderRateEdit: (id: string) =>
       `admin-monitoring-notifications-sender-rate-edit-${id}`,
     senderRateDialog: 'admin-monitoring-sender-rate-dialog',

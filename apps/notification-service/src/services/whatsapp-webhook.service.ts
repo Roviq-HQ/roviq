@@ -20,6 +20,7 @@ import { MessagingSenderRepository } from '../repositories/messaging-sender.repo
 import { MessagingTemplateRepository } from '../repositories/messaging-template.repository.ts';
 import type { MessagingSenderRecord } from '../repositories/types.ts';
 import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
+import { CanarySelfTest } from './canary-self-test.service.ts';
 import { eachSettled } from './each-settled.ts';
 import { FlowArrivals } from './flow-arrivals.service.ts';
 import { TemplateSyncStarter } from './template-sync-starter.service.ts';
@@ -62,6 +63,7 @@ export class WhatsAppWebhookService {
     private readonly templates: MessagingTemplateRepository,
     private readonly sendability: TemplateSendability,
     private readonly starter: TemplateSyncStarter,
+    private readonly selfTest: CanarySelfTest,
   ) {}
 
   /**
@@ -82,6 +84,8 @@ export class WhatsAppWebhookService {
           event.change,
         ));
       this.sendability.forget(event.providerAccountId, event.name, event.language);
+      // A canary's template can be sent from now on: prove it arrives (#689).
+      if (applied && event.change.status === 'APPROVED') this.selfTest.templateApproved(event.name);
       // The code's own template without a row yet (the event overtook the sync that submitted
       // it), or an event that does not say where the template stands: read the account's list.
       if (names.has(event.name) && (event.resync || (changes && !applied)))

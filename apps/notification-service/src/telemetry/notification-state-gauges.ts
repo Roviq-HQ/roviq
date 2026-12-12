@@ -16,8 +16,13 @@ import { senderBreakerName } from '@roviq/redis';
 import { ChannelAdapters } from '../delivery/adapters/channel-adapters.ts';
 import { adapterBreakerName, ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
 import {
+  unconfirmedReadings,
+  unconfirmedWindow,
+} from '../delivery/whatsapp/unconfirmed-deliveries.ts';
+import {
   DeliveryStatsRepository,
   type SkippedCount,
+  type UnconfirmedCount,
 } from '../repositories/delivery-stats.repository.ts';
 import {
   type AccountAlertCount,
@@ -186,6 +191,14 @@ export class NotificationStateGauges implements OnModuleInit, OnModuleDestroy {
     },
   );
 
+  private readonly unconfirmed: ObservableGauge = this.meter.createObservableGauge(
+    NOTIFICATION_INSTRUMENTS.unconfirmedRecent.name,
+    {
+      description:
+        'WhatsApp messages of the last 24 hours the provider took and never reported on (#689)',
+    },
+  );
+
   constructor(
     private readonly adapters: ChannelAdapters,
     private readonly breaker: ProviderBreaker,
@@ -200,6 +213,7 @@ export class NotificationStateGauges implements OnModuleInit, OnModuleDestroy {
     this.skippedRecent.addCallback(this.observeSkipped);
     this.templateProblems.addCallback(this.observeTemplates);
     this.accountEvents.addCallback(this.observeAccountEvents);
+    this.unconfirmed.addCallback(this.observeUnconfirmed);
   }
 
   onModuleDestroy(): void {
@@ -207,6 +221,7 @@ export class NotificationStateGauges implements OnModuleInit, OnModuleDestroy {
     this.skippedRecent.removeCallback(this.observeSkipped);
     this.templateProblems.removeCallback(this.observeTemplates);
     this.accountEvents.removeCallback(this.observeAccountEvents);
+    this.unconfirmed.removeCallback(this.observeUnconfirmed);
   }
 
   private readonly observeTemplates = async (result: ObservableResult): Promise<void> => {
@@ -234,6 +249,19 @@ export class NotificationStateGauges implements OnModuleInit, OnModuleDestroy {
     }
     for (const { alert, count } of accountEventReadings(counts)) {
       result.observe(count, { [L.REASON]: alert });
+    }
+  };
+
+  private readonly observeUnconfirmed = async (result: ObservableResult): Promise<void> => {
+    let counts: UnconfirmedCount[];
+    try {
+      counts = await this.stats.countUnconfirmedWhatsApp(unconfirmedWindow(new Date()));
+    } catch (err) {
+      this.logger.warn({ err }, 'Could not count unconfirmed WhatsApp deliveries');
+      return;
+    }
+    for (const { category, count } of unconfirmedReadings(counts)) {
+      result.observe(count, { [L.CHANNEL]: 'WHATSAPP', [L.CATEGORY]: category });
     }
   };
 

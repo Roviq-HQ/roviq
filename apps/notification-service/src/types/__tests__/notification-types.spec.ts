@@ -151,6 +151,16 @@ const SAMPLES: { [K in RegularTypeKey]: RegularMessage<K> } = {
       cap: 100_000,
     },
   },
+  MESSAGING_DELIVERIES_UNCONFIRMED: {
+    type: 'MESSAGING_DELIVERIES_UNCONFIRMED',
+    params: {
+      senderId: 'sender-1',
+      displayNumber: '+910000000000',
+      owner: null,
+      category: 'AUTHENTICATION',
+      count: 1200,
+    },
+  },
 };
 
 const DEVANAGARI = /[ऀ-ॿ]/;
@@ -364,6 +374,48 @@ describe('regular type copy', () => {
     });
   });
 
+  describe('messages the provider never confirmed', () => {
+    const codes = SAMPLES.MESSAGING_DELIVERIES_UNCONFIRMED;
+
+    it('should say what happened to which number, who it affects, what to do first and when it ends', () => {
+      expect(composeOutside(codes, 'EMAIL', 'en')).toEqual({
+        subject:
+          "1,200 sign-in code WhatsApp messages from the platform's WhatsApp number +910000000000 were not confirmed delivered",
+        body: "In the last 24 hours the provider accepted 1,200 sign-in code messages from the platform's WhatsApp number +910000000000 and never reported them delivered or failed. The people these codes were for have most likely not received them, so they cannot sign in by code; signing in with a password still works. First open Monitoring in the admin portal and read this number's delivery checks and last failure code. Then check, in the provider's console, the number's quality, its messaging limit, the payment method and the approval of this kind of template. The count drops by itself when reports arrive or the messages are older than 24 hours. This is reported once a day for each number and kind of message.",
+      });
+      const hindi = composeOutside(codes, 'EMAIL', 'hi');
+      expect(hindi.subject).toBe(
+        'प्लेटफ़ॉर्म के WhatsApp नंबर +910000000000 के 1,200 साइन इन कोड वाले WhatsApp मैसेज की डिलीवरी कन्फ़र्म नहीं हुई',
+      );
+      expect(hindi.body).toContain('पासवर्ड से साइन इन चलता रहेगा');
+      expect(hindi.body).toContain('मॉनिटरिंग पेज');
+    });
+
+    it("should name the institute of an institute's own number and the kind of message", () => {
+      const alerts: RegularMessage<'MESSAGING_DELIVERIES_UNCONFIRMED'> = {
+        type: 'MESSAGING_DELIVERIES_UNCONFIRMED',
+        params: {
+          ...codes.params,
+          owner: { en: 'Saraswati Vidya Mandir', hi: 'सरस्वती विद्या मंदिर' },
+          category: 'UTILITY',
+          count: 3,
+        },
+      };
+
+      expect(composeOutside(alerts, 'EMAIL', 'en').subject).toBe(
+        '3 alert WhatsApp messages from the WhatsApp number +910000000000 of Saraswati Vidya Mandir were not confirmed delivered',
+      );
+      expect(composeOutside(alerts, 'EMAIL', 'en').body).toContain(
+        'The people these messages were for have most likely not received them.',
+      );
+    });
+
+    it('should go by email and in the app only, so it does not depend on the sender it is about', () => {
+      expect(channelsOf(REGULAR_TYPES.MESSAGING_DELIVERIES_UNCONFIRMED.flow)).toEqual(['EMAIL']);
+      expect(composeInApp(codes).data).toEqual({ senderId: 'sender-1', path: '/admin/monitoring' });
+    });
+  });
+
   it('should say which institute moved, what stays, and whom to contact', () => {
     const sample = SAMPLES.RESELLER_DELETED;
 
@@ -539,7 +591,7 @@ describe('regular type copy', () => {
     expect(billingEventType.inAppCopy(params).data).toMatchObject({ path: '/institute/billing' });
   });
 
-  it('should mark only the security alerts, billing events and sender usage as critical', () => {
+  it('should mark only the security alerts, billing events and the sender alerts as critical', () => {
     const critical = Object.values(REGULAR_TYPES)
       .filter((t) => t.critical)
       .map((t) => t.key)
@@ -552,6 +604,7 @@ describe('regular type copy', () => {
       'AUTH_PASSWORD_RESET',
       'AUTH_SESSION_REVOKED',
       'BILLING_EVENT',
+      'MESSAGING_DELIVERIES_UNCONFIRMED',
       'MESSAGING_SENDER_USAGE',
     ]);
   });

@@ -38,6 +38,17 @@ export const ADMIN_MONITORING_SENDERS = gql`
         alert
         receivedAt
       }
+      deliveryHealth {
+        unconfirmedLast24h
+        lastFailureCode
+        lastFailureAt
+        canaryChecks {
+          category
+          sentAt
+          state
+          failureCode
+        }
+      }
     }
   }
 `;

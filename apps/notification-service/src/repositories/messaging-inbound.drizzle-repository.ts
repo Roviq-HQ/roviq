@@ -84,7 +84,14 @@ export class MessagingInboundDrizzleRepository extends MessagingInboundRepositor
           status,
           errorCode,
         });
-        written.push({ channel: sent.channel, status, provider: sent.provider, errorCode });
+        written.push({
+          channel: sent.channel,
+          status,
+          provider: sent.provider,
+          errorCode,
+          type: sent.type,
+          templateCategory: sent.templateCategory,
+        });
       };
       if (input.status === 'FAILED') {
         await append('FAILED');

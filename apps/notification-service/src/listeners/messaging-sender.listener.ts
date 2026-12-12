@@ -54,4 +54,50 @@ export class MessagingSenderListener {
       readingEndsFlow: false,
     });
   }
+
+  /**
+   * The provider took a sender's messages and reported nothing on them (#689). The dedupe key
+   * is the sender, the category and the day, so the watch may emit as often as it reads.
+   */
+  @EventPattern<string>(EVENT_PATTERNS.NOTIFICATION.MESSAGING_DELIVERIES_UNCONFIRMED, {
+    stream: 'NOTIFICATION',
+    durable: 'notification-messaging-unconfirmed',
+  })
+  async handleDeliveriesUnconfirmed(
+    @Payload() data: unknown,
+    @Ctx() ctx: JetStreamContext,
+  ): Promise<void> {
+    const event =
+      eventPayloadSchemas[EVENT_PATTERNS.NOTIFICATION.MESSAGING_DELIVERIES_UNCONFIRMED].parse(data);
+    const { senderId, category, day, count } = event;
+    const details = await this.usage.findDetails(senderId, null);
+    if (!details) {
+      this.logger.warn({ senderId }, 'Sender not found; unconfirmed-delivery alert not sent');
+      return;
+    }
+    const recipients = await this.usage.findManagers();
+    if (recipients.length === 0) {
+      this.logger.warn({ senderId }, 'No platform user manages senders; alert not sent');
+      return;
+    }
+    await this.dispatcher.dispatch({
+      message: {
+        type: 'MESSAGING_DELIVERIES_UNCONFIRMED',
+        params: {
+          senderId,
+          displayNumber: details.displayNumber,
+          owner: details.owner,
+          category,
+          count,
+        },
+      },
+      audience: PLATFORM_AUDIENCE,
+      recipients,
+      recipientsRef: null,
+      source: sourceOf(ctx),
+      dedupeKey: `deliveries-unconfirmed:${senderId}:${category ?? 'none'}:${day}`,
+      inApp: true,
+      readingEndsFlow: false,
+    });
+  }
 }

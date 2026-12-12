@@ -26,6 +26,13 @@ function build(
     latestSentPerChannel: vi
       .fn()
       .mockResolvedValue([{ channel: 'EMAIL', sentAt: new Date('2026-11-24T09:00:00.000Z') }]),
+    latestDeliveredPerCategory: vi.fn().mockResolvedValue([
+      {
+        channel: 'WHATSAPP',
+        category: 'UTILITY',
+        deliveredAt: new Date('2026-11-24T09:30:00.000Z'),
+      },
+    ]),
   });
   const metrics = new NotificationMetrics();
   const canary = new DeliveryCanary(new ConfigService(env), sender, canaries, metrics);
@@ -142,5 +149,84 @@ describe('DeliveryCanary', () => {
     await canary.onApplicationBootstrap();
 
     expect(canaries.latestSentPerChannel).not.toHaveBeenCalled();
+  });
+
+  describe('WhatsApp template categories (#689)', () => {
+    /** The template the nth attempt would be sent with. */
+    const templateOf = (
+      attempt: ReturnType<typeof build>['attempt'],
+      nth: number,
+      locale: 'en' | 'hi',
+    ) => {
+      const call = attempt.mock.calls[nth]?.[0];
+      assert(call?.template);
+      const template = call.template(locale);
+      assert(template);
+      return template;
+    };
+    const BOTH = {
+      ...CANARY_ENV,
+      NOTIFICATION_CANARY_WHATSAPP_CATEGORIES: 'UTILITY,AUTHENTICATION',
+    };
+    const ACCEPTED = {
+      status: 'SENT',
+      provider: 'whatsapp_cloud',
+      providerMessageId: 'w-1',
+    } as const;
+
+    it('should send the utility template alone when no category is configured', async () => {
+      const { canary, attempt } = build(CANARY_ENV, ACCEPTED);
+
+      await canary.send('WHATSAPP', AT);
+
+      expect(attempt).toHaveBeenCalledTimes(1);
+      expect(templateOf(attempt, 0, 'en')).toMatchObject({
+        name: 'delivery_canary_v3',
+        category: 'UTILITY',
+      });
+    });
+
+    it('should send one message per category, the code template with a made-up 6-digit code', async () => {
+      const { canary, attempt } = build(BOTH, ACCEPTED);
+
+      const outcome = await canary.send('WHATSAPP', AT);
+
+      expect(outcome).toEqual(ACCEPTED);
+      expect(attempt).toHaveBeenCalledTimes(2);
+      expect(templateOf(attempt, 0, 'hi').category).toBe('UTILITY');
+      const code = templateOf(attempt, 1, 'en');
+      expect(code).toEqual({
+        name: 'sign_in_code_v1',
+        languageCode: 'en',
+        category: 'AUTHENTICATION',
+        bodyVariables: [code.buttonPath],
+        buttonPath: expect.stringMatching(/^\d{6}$/),
+      });
+      expect(attempt.mock.calls[1]?.[0]).toMatchObject({
+        type: 'DELIVERY_CANARY',
+        channel: 'WHATSAPP',
+        critical: true,
+        address: { given: '+919800000001' },
+      });
+    });
+
+    it('should send other channels once whatever the categories are', async () => {
+      const { canary, attempt } = build(BOTH, SENT);
+
+      await canary.send('EMAIL', AT);
+
+      expect(attempt).toHaveBeenCalledTimes(1);
+    });
+
+    it('should start the delivered gauge from the last delivered canary of each category', async () => {
+      const { canary, metrics } = build(BOTH, ACCEPTED);
+
+      await canary.onApplicationBootstrap();
+
+      expect(metrics.canaryLastDelivered('WHATSAPP', 'UTILITY')).toBe(
+        Date.parse('2026-11-24T09:30:00.000Z') / 1000,
+      );
+      expect(metrics.canaryLastDelivered('WHATSAPP', 'AUTHENTICATION')).toBeUndefined();
+    });
   });
 });
