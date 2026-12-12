@@ -1,12 +1,7 @@
-import {
-  MessageTemplateCategory,
-  type NotificationChannel,
-  PRODUCT_NAME,
-} from '@roviq/common-types';
+import { MessageTemplateCategory, type NotificationChannel } from '@roviq/common-types';
 import { buttonPathOf, nameList } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
-  OPEN_ROVIQ,
   renderTemplate,
   type WhatsAppTemplate,
 } from '../delivery/whatsapp/whatsapp-template.ts';
@@ -94,6 +89,7 @@ function digestSubject(items: readonly AttendanceAbsentParams[], locale: Locale)
 }
 
 const WARD: Record<Locale, string> = { en: 'your ward', hi: 'आपके बच्चे' };
+const VIEW_ATTENDANCE: Record<Locale, string> = { en: 'View attendance', hi: 'अटेंडेंस देखें' };
 
 const ATTENDANCE_EXAMPLE: AttendanceAbsentParams = {
   sessionId: 'session-1',
@@ -107,11 +103,12 @@ const ATTENDANCE_EXAMPLE: AttendanceAbsentParams = {
 };
 
 const whatsappSingle: WhatsAppTemplate<AttendanceAbsentParams> = {
-  name: 'attendance_absent_v2',
+  // v3: everyday Hindi, and a last line about this mark instead of an invitation to open the app.
+  name: 'attendance_absent_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: `Attendance update for {{1}} in {{2}}: marked {{3}} on {{4}}. Open ${PRODUCT_NAME} to see the details.`,
-    hi: `उपस्थिति सूचना: {{1}} को, जो {{2}} में हैं, {{3}} दर्ज किया गया, तिथि {{4}}। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
+    en: 'Attendance update for {{1}} in {{2}}: marked {{3}} on {{4}}. Please contact the institute if this is not correct.',
+    hi: 'अटेंडेंस अपडेट: {{1}} को, {{2}} में, {{3}} मार्क किया गया, तारीख {{4}}। अगर यह सही नहीं है, तो संस्थान से संपर्क करें।',
   },
   variables: (p, locale) => [
     cleanVariable(p.studentName ?? '', WARD[locale]),
@@ -123,16 +120,16 @@ const whatsappSingle: WhatsAppTemplate<AttendanceAbsentParams> = {
     ),
   ],
   buttonPath: () => buttonPathOf(ATTENDANCE_PATH),
-  buttonLabel: OPEN_ROVIQ,
+  buttonLabel: VIEW_ATTENDANCE,
   example: ATTENDANCE_EXAMPLE,
 };
 
 const whatsappDigest: WhatsAppTemplate<readonly AttendanceAbsentParams[]> = {
-  name: 'attendance_absent_digest_v2',
+  name: 'attendance_absent_digest_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: `Attendance summary for {{1}}: today {{2}} absent and {{3}} late marks were recorded. Open ${PRODUCT_NAME} to see the details.`,
-    hi: `उपस्थिति सारांश, {{1}}: आज {{2}} अनुपस्थिति और {{3}} विलंब दर्ज हुए। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
+    en: 'Attendance summary for {{1}}: today {{2}} absent and {{3}} late marks were recorded. Please contact the institute if any of them is not correct.',
+    hi: 'अटेंडेंस अपडेट, {{1}}: आज {{2}} ऐब्सेंट और {{3}} लेट मार्क लगे। अगर इनमें से कोई सही नहीं है, तो संस्थान से संपर्क करें।',
   },
   variables: (items, locale) => {
     const late = items.filter((p) => p.status === 'LATE').length;
@@ -147,7 +144,7 @@ const whatsappDigest: WhatsAppTemplate<readonly AttendanceAbsentParams[]> = {
     ];
   },
   buttonPath: () => buttonPathOf(ATTENDANCE_PATH),
-  buttonLabel: OPEN_ROVIQ,
+  buttonLabel: VIEW_ATTENDANCE,
   example: [
     ATTENDANCE_EXAMPLE,
     { ...ATTENDANCE_EXAMPLE, studentName: 'Diya Sharma', status: 'LATE' },

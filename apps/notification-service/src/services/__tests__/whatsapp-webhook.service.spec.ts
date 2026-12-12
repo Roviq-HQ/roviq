@@ -152,7 +152,7 @@ describe('WhatsAppWebhookService', () => {
     it('should not keep a template event or a resync from being handled', async () => {
       const event: TemplateEvent = {
         providerAccountId: 'acct-1',
-        name: 'attendance_absent_v2',
+        name: 'attendance_absent_v3',
         language: 'en',
         field: 'message_template_status_update',
         change: { status: 'APPROVED' },
@@ -208,7 +208,7 @@ describe('WhatsAppWebhookService', () => {
   describe('template events', () => {
     const event = (over: Partial<TemplateEvent> = {}): TemplateEvent => ({
       providerAccountId: 'acct-1',
-      name: 'attendance_absent_v2',
+      name: 'attendance_absent_v3',
       language: 'en',
       field: 'message_template_status_update',
       change: { status: 'APPROVED' },
@@ -219,7 +219,7 @@ describe('WhatsAppWebhookService', () => {
     it('should apply an event to its row and start no sync', async () => {
       await service.handleTemplateEvents([event()]);
 
-      expect(templates.applyEvent).toHaveBeenCalledWith('acct-1', 'attendance_absent_v2', 'en', {
+      expect(templates.applyEvent).toHaveBeenCalledWith('acct-1', 'attendance_absent_v3', 'en', {
         status: 'APPROVED',
       });
       expect(starter.start).not.toHaveBeenCalled();
@@ -228,7 +228,7 @@ describe('WhatsAppWebhookService', () => {
     it('should tell the self-test of an approval that was applied, and of nothing else', async () => {
       await service.handleTemplateEvents([
         event({ name: 'sign_in_code_v1' }),
-        event({ name: 'fee_reminder_v2', change: { status: 'REJECTED', rejectedReason: null } }),
+        event({ name: 'fee_reminder_v3', change: { status: 'REJECTED', rejectedReason: null } }),
       ]);
 
       expect(selfTest.templateApproved.mock.calls).toEqual([['sign_in_code_v1']]);

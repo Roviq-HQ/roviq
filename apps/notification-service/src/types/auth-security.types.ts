@@ -6,7 +6,6 @@ import {
 import { buttonPathOf } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
-  OPEN_ROVIQ,
   renderTemplate,
   type WhatsAppTemplate,
 } from '../delivery/whatsapp/whatsapp-template.ts';
@@ -65,10 +64,10 @@ const COPY: Record<AuthAlertKey, AuthCopy> = {
         : `A password reset was requested for your account at ${time}. If this wasn't you, contact support.`,
   },
   AUTH_NEW_DEVICE: {
-    subject: { en: 'New device sign-in', hi: 'नए उपकरण से साइन-इन' },
+    subject: { en: 'New device sign-in', hi: 'नए डिवाइस से साइन-इन' },
     body: (time, ip, l) =>
       l === 'hi'
-        ? `${time} पर एक नए उपकरण से आपके अकाउंट में साइन-इन हुआ (IP: ${ip})। यदि यह आप नहीं थे, तो अपना अकाउंट सुरक्षित करें।`
+        ? `${time} पर एक नए डिवाइस से आपके अकाउंट में साइन-इन हुआ (IP: ${ip})। अगर यह आपने नहीं किया, तो अपना अकाउंट सुरक्षित करें।`
         : `Your account was accessed from a new device at ${time} (IP: ${ip}). If this wasn't you, secure your account.`,
   },
   AUTH_ACCOUNT_LOCKED: {
@@ -87,6 +86,8 @@ const COPY: Record<AuthAlertKey, AuthCopy> = {
   },
 };
 
+const CHECK_ACCOUNT: Record<Locale, string> = { en: 'Check account', hi: 'अकाउंट देखें' };
+
 function authWhatsApp(
   name: string,
   body: Record<Locale, string>,
@@ -100,7 +101,7 @@ function authWhatsApp(
       cleanVariable(p.ip ?? '', UNKNOWN_IP[locale]),
     ],
     buttonPath: (p) => buttonPathOf(p.accountPath),
-    buttonLabel: OPEN_ROVIQ,
+    buttonLabel: CHECK_ACCOUNT,
     example: {
       ip: '203.0.113.9',
       at: '2026-11-23T06:00:00.000Z',
@@ -109,14 +110,15 @@ function authWhatsApp(
   };
 }
 
-const passwordResetWhatsApp = authWhatsApp('auth_password_reset_v2', {
+// v3: everyday Hindi; the English text is unchanged.
+const passwordResetWhatsApp = authWhatsApp('auth_password_reset_v3', {
   en: `Security alert: a password reset was requested for your ${PRODUCT_NAME} account at {{1}} (IP: {{2}}). If this was not you, secure your account now.`,
-  hi: `सुरक्षा सूचना: {{1}} पर आपके ${PRODUCT_NAME} खाते का पासवर्ड रीसेट करने का अनुरोध किया गया (IP: {{2}})। यदि यह आप नहीं थे, तो अभी अपना खाता सुरक्षित करें।`,
+  hi: `सिक्योरिटी अलर्ट: {{1}} पर आपके ${PRODUCT_NAME} अकाउंट का पासवर्ड रीसेट करने की रिक्वेस्ट की गई (IP: {{2}})। अगर यह आपने नहीं किया, तो अभी अपना अकाउंट सुरक्षित करें।`,
 });
 
-const newDeviceWhatsApp = authWhatsApp('auth_new_device_v2', {
+const newDeviceWhatsApp = authWhatsApp('auth_new_device_v3', {
   en: `Security alert: your ${PRODUCT_NAME} account was accessed from a new device at {{1}} (IP: {{2}}). If this was not you, secure your account now.`,
-  hi: `सुरक्षा सूचना: {{1}} पर एक नए उपकरण से आपके ${PRODUCT_NAME} खाते में प्रवेश हुआ (IP: {{2}})। यदि यह आप नहीं थे, तो अभी अपना खाता सुरक्षित करें।`,
+  hi: `सिक्योरिटी अलर्ट: {{1}} पर एक नए डिवाइस से आपके ${PRODUCT_NAME} अकाउंट में लॉग इन हुआ (IP: {{2}})। अगर यह आपने नहीं किया, तो अभी अपना अकाउंट सुरक्षित करें।`,
 });
 
 export const authPasswordResetWhatsApp: TypeTemplates<AuthSecurityParams> = {

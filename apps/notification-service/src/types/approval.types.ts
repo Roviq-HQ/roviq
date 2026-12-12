@@ -1,8 +1,7 @@
-import { MessageTemplateCategory, PRODUCT_NAME } from '@roviq/common-types';
+import { MessageTemplateCategory } from '@roviq/common-types';
 import { buttonPathOf, clipVariable } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
-  OPEN_ROVIQ,
   renderTemplate,
   type WhatsAppTemplate,
 } from '../delivery/whatsapp/whatsapp-template.ts';
@@ -28,6 +27,20 @@ function approvalPath(approvalType: string): string {
   return approvalType === 'LEAVE' ? '/institute/leave' : '/institute/dashboard';
 }
 
+/** The request type as the reader says it; a raw code such as `FEE_WAIVER` reads machine-made. */
+const APPROVAL_KINDS: Record<string, Record<Locale, string>> = {
+  LEAVE: { en: 'leave', hi: 'छुट्टी' },
+  FEE_WAIVER: { en: 'fee waiver', hi: 'फ़ीस छूट' },
+  ENROLLMENT: { en: 'enrollment', hi: 'एनरोलमेंट' },
+};
+const ANY_KIND: Record<Locale, string> = { en: 'approval', hi: 'अप्रूवल' };
+
+function approvalKind(approvalType: string, locale: Locale): string {
+  return (APPROVAL_KINDS[approvalType.trim().toUpperCase()] ?? ANY_KIND)[locale];
+}
+
+const VIEW_REQUEST: Record<Locale, string> = { en: 'View request', hi: 'रिक्वेस्ट देखें' };
+
 const FREE_TEXT_MAX = 200;
 const NONE: Record<Locale, string> = { en: 'none', hi: 'कोई नहीं' };
 
@@ -37,19 +50,20 @@ function freeText(value: string | null, locale: Locale): string {
 }
 
 const requestedWhatsApp: WhatsAppTemplate<ApprovalRequestedParams> = {
-  name: 'approval_requested_v2',
+  // v3: the provider filed v2 as marketing; v3 is about the reader's one request, in everyday Hindi.
+  name: 'approval_requested_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: `Approval needed: {{1}} submitted a {{2}} request. Summary: {{3}}. Open ${PRODUCT_NAME} to review it.`,
-    hi: `स्वीकृति आवश्यक: {{1}} ने {{2}} अनुरोध भेजा है। सारांश: {{3}}। समीक्षा के लिए ${PRODUCT_NAME} खोलें।`,
+    en: 'Request for your decision: {{1}} has sent a new {{2}} request. Summary: {{3}}. Please approve or reject it.',
+    hi: 'आपके फ़ैसले के लिए रिक्वेस्ट: {{1}} ने नई {{2}} रिक्वेस्ट भेजी है। डिटेल: {{3}}। कृपया इसे अप्रूव या रिजेक्ट करें।',
   },
   variables: (p, locale) => [
     cleanVariable(p.requesterName, locale === 'hi' ? 'एक मेंबर' : 'a member'),
-    cleanVariable(p.approvalType, locale === 'hi' ? 'नया' : 'new'),
+    approvalKind(p.approvalType, locale),
     freeText(p.summary, locale),
   ],
   buttonPath: (p) => buttonPathOf(approvalPath(p.approvalType)),
-  buttonLabel: OPEN_ROVIQ,
+  buttonLabel: VIEW_REQUEST,
   example: {
     approvalType: 'LEAVE',
     requesterName: 'Meera Nair',
@@ -63,12 +77,14 @@ export const approvalRequestedWhatsApp: TypeTemplates<ApprovalRequestedParams> =
 };
 
 const requestedTitle = (p: ApprovalRequestedParams, locale: Locale) =>
-  locale === 'hi' ? `अप्रूवल चाहिए: ${p.approvalType}` : `Approval Needed: ${p.approvalType}`;
+  locale === 'hi'
+    ? `अप्रूवल चाहिए: ${approvalKind(p.approvalType, locale)} रिक्वेस्ट`
+    : `Approval needed: ${approvalKind(p.approvalType, locale)} request`;
 
 const requestedLine = (p: ApprovalRequestedParams, locale: Locale) =>
   locale === 'hi'
-    ? `${p.requesterName} ने ${p.approvalType} रिक्वेस्ट भेजी है: ${p.summary}`
-    : `${p.requesterName} submitted a ${p.approvalType} request: ${p.summary}`;
+    ? `${p.requesterName} ने नई ${approvalKind(p.approvalType, locale)} रिक्वेस्ट भेजी है: ${p.summary}`
+    : `${p.requesterName} has sent a new ${approvalKind(p.approvalType, locale)} request: ${p.summary}`;
 
 export const approvalRequestedType: RegularNotificationType<ApprovalRequestedParams> = {
   key: 'APPROVAL_REQUESTED',
@@ -110,29 +126,34 @@ function resolvedWord(status: ApprovalResolvedParams['status'], locale: Locale):
 
 const resolvedTitle = (p: ApprovalResolvedParams, locale: Locale) =>
   locale === 'hi'
-    ? `${p.approvalType} रिक्वेस्ट ${resolvedWord(p.status, locale)}`
-    : `${p.approvalType} request ${resolvedWord(p.status, locale)}`;
+    ? `${approvalKind(p.approvalType, locale)} रिक्वेस्ट ${resolvedWord(p.status, locale)}`
+    : `${capitalized(approvalKind(p.approvalType, locale))} request ${resolvedWord(p.status, locale)}`;
+
+function capitalized(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
 
 const resolvedWhatsApp: WhatsAppTemplate<ApprovalResolvedParams> = {
-  name: 'approval_resolved_v2',
+  // v3: the provider filed v2 as marketing; v3 is about the reader's one request, in everyday Hindi.
+  name: 'approval_resolved_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: `Request update: the {{1}} request, reviewed by {{2}}, was {{3}}. Remarks: {{4}}. Open ${PRODUCT_NAME} to see the details.`,
-    hi: `अनुरोध अपडेट: {{1}} अनुरोध की समीक्षा {{2}} ने की और इसे {{3}} किया गया। टिप्पणी: {{4}}। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
+    en: 'Decision on your request: your {{1}} request was {{2}} by {{3}}. Remarks: {{4}}. The request page has the full details.',
+    hi: 'आपकी रिक्वेस्ट पर फ़ैसला: आपकी {{1}} रिक्वेस्ट {{2}} हो गई है, फ़ैसला {{3}} ने लिया। रिमार्क: {{4}}। पूरी डिटेल रिक्वेस्ट पेज पर है।',
   },
   variables: (p, locale) => [
-    cleanVariable(p.approvalType, locale === 'hi' ? 'प्रस्तुत' : 'submitted'),
-    cleanVariable(p.reviewerName, locale === 'hi' ? 'समीक्षक' : 'the reviewer'),
+    approvalKind(p.approvalType, locale),
     resolvedWord(p.status, locale),
+    cleanVariable(p.reviewerName, locale === 'hi' ? 'रिव्यूअर' : 'the reviewer'),
     freeText(p.remarks, locale),
   ],
   buttonPath: (p) => buttonPathOf(approvalPath(p.approvalType)),
-  buttonLabel: OPEN_ROVIQ,
+  buttonLabel: VIEW_REQUEST,
   example: {
     approvalType: 'LEAVE',
     status: 'APPROVED',
     reviewerName: 'Rahul Verma',
-    remarks: 'Enjoy the break',
+    remarks: 'Both days approved as asked',
   },
 };
 
@@ -143,11 +164,11 @@ export const approvalResolvedWhatsApp: TypeTemplates<ApprovalResolvedParams> = {
 function resolvedLine(p: ApprovalResolvedParams, locale: Locale): string {
   const word = resolvedWord(p.status, locale);
   if (locale === 'hi') {
-    const remarks = p.remarks ? ` टिप्पणी: ${p.remarks}` : '';
-    return `${p.approvalType} रिक्वेस्ट ${p.reviewerName} द्वारा ${word} किया गया।${remarks}`;
+    const remarks = p.remarks ? ` रिमार्क: ${p.remarks}` : '';
+    return `आपकी ${approvalKind(p.approvalType, locale)} रिक्वेस्ट ${word} हो गई है, फ़ैसला ${p.reviewerName} ने लिया।${remarks}`;
   }
   const remarks = p.remarks ? ` Remarks: ${p.remarks}` : '';
-  return `${p.approvalType} request was ${word} by ${p.reviewerName}.${remarks}`;
+  return `Your ${approvalKind(p.approvalType, locale)} request was ${word} by ${p.reviewerName}.${remarks}`;
 }
 
 export const approvalResolvedType: RegularNotificationType<ApprovalResolvedParams> = {

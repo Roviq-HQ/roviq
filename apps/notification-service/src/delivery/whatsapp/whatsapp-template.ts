@@ -43,7 +43,7 @@ export interface CodeTemplate<P> {
   example: P;
 }
 
-/** The label every template's single button carries. */
+/** The delivery check's button; a template about one record names the page it opens instead. */
 export const OPEN_ROVIQ: Record<Locale, string> = {
   en: `Open ${PRODUCT_NAME}`,
   hi: `${PRODUCT_NAME} खोलें`,

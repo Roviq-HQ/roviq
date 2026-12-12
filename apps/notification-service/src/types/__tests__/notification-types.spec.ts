@@ -261,7 +261,7 @@ describe('regular type copy', () => {
     });
     expect(composeOutside(sample, 'WHATSAPP', 'hi')).toEqual({
       subject: 'अटेंडेंस नोटिफ़िकेशन',
-      body: 'उपस्थिति सूचना: Aarav Sharma को, जो Class 5-A में हैं, ऐब्सेंट दर्ज किया गया, तिथि 22 नवंबर 2026। विवरण के लिए Campilot खोलें।',
+      body: 'अटेंडेंस अपडेट: Aarav Sharma को, Class 5-A में, ऐब्सेंट मार्क किया गया, तारीख 22 नवंबर 2026। अगर यह सही नहीं है, तो संस्थान से संपर्क करें।',
     });
   });
 
@@ -309,7 +309,7 @@ describe('regular type copy', () => {
 
     try {
       expect(composeOutside(message, 'WHATSAPP', 'en').body).toBe(
-        'Attendance update for Aarav Sharma in Class 5-A: marked absent on 1 January 2026. Open Campilot to see the details.',
+        'Attendance update for Aarav Sharma in Class 5-A: marked absent on 1 January 2026. Please contact the institute if this is not correct.',
       );
     } finally {
       vi.unstubAllEnvs();
@@ -543,8 +543,8 @@ describe('regular type copy', () => {
       body: "Your account was accessed from a new device at 10 Apr 2026, 10:00 am (IP: 203.0.113.7). If this wasn't you, secure your account.",
     });
     expect(composeOutside(sample, 'EMAIL', 'hi')).toEqual({
-      subject: 'नए उपकरण से साइन-इन',
-      body: '10 अप्रैल 2026, 10:00 पर एक नए उपकरण से आपके अकाउंट में साइन-इन हुआ (IP: 203.0.113.7)। यदि यह आप नहीं थे, तो अपना अकाउंट सुरक्षित करें।',
+      subject: 'नए डिवाइस से साइन-इन',
+      body: '10 अप्रैल 2026, 10:00 पर एक नए डिवाइस से आपके अकाउंट में साइन-इन हुआ (IP: 203.0.113.7)। अगर यह आपने नहीं किया, तो अपना अकाउंट सुरक्षित करें।',
     });
   });
 
