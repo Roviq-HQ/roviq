@@ -1,9 +1,10 @@
 // `pnpm review:create`: the password exists in this process and in the --password-file only.
 // It is never returned, printed or logged; the messages returned here hold no secret.
 import { randomBytes } from 'node:crypto';
-import { type FileHandle, open, rename, unlink } from 'node:fs/promises';
+import { rename, unlink } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import type { DrizzleDB } from '../../providers.ts';
+import { SecretFileExistsError, writeNewSecretFile } from '../secret-file.ts';
 import {
   ReviewAccountError,
   type ReviewInstituteKey,
@@ -110,28 +111,16 @@ async function rotate(run: ReviewAccountRun): Promise<string> {
   return `New password for "${run.username}" is in ${run.passwordFile}; earlier sessions are ended.`;
 }
 
-/** `wx`: fails when the path exists (a link included), so nothing is ever overwritten. */
+/** A file that exists is refused with what to do about it. */
 async function writeNewFile(path: string, password: string): Promise<void> {
-  let handle: FileHandle;
   try {
-    handle = await open(path, 'wx', 0o600);
+    await writeNewSecretFile(path, password);
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
+    if (error instanceof SecretFileExistsError) {
       throw new ReviewAccountError(
         `${path} exists; it is never overwritten. Remove it, or use --rotate-password.`,
       );
     }
     throw error;
   }
-  try {
-    // The umask can only narrow the mode; this keeps it 600 whatever was asked before.
-    await handle.chmod(0o600);
-    await handle.writeFile(`${password}\n`);
-    await handle.sync();
-  } catch (error) {
-    await handle.close();
-    await unlink(path);
-    throw error;
-  }
-  await handle.close();
 }

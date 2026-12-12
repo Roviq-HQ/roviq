@@ -33,6 +33,18 @@ import {
   WhatsAppProviderClient,
 } from './whatsapp-provider-client.ts';
 
+/** What `applyPlatformSender` brings the platform's sender to. */
+export interface PlatformSenderSettings {
+  providerNumberId: string;
+  providerAccountId: string;
+  displayNumber: string;
+  accessToken: string;
+  dailyCap: number;
+  instituteDailyCap?: number | null;
+}
+
+export type PlatformSenderChange = 'registered' | 'token replaced' | 'caps updated';
+
 @Injectable()
 export class AdminMessagingService {
   constructor(
@@ -85,6 +97,59 @@ export class AdminMessagingService {
           'A live sender already exists for this institute or platform, or the number is registered',
         );
     }
+  }
+
+  /**
+   * Brings the platform's sender to the given values, for a deployment that applies its settings
+   * with no admin signed in (#678): registers it when no sender has the number, replaces the
+   * token when the stored one differs, updates the display number and caps when they differ.
+   * Each step is the mutation's own path, so the provider check, the encryption and the template
+   * sync are the same. Returns what changed; an empty list means nothing did.
+   */
+  async applyPlatformSender(
+    ctx: PlatformContext,
+    wanted: PlatformSenderSettings,
+  ): Promise<{ sender: MessagingSenderRecord; changes: PlatformSenderChange[] }> {
+    const existing = (await this.repo.list(ctx)).find(
+      (s) => s.providerNumberId === wanted.providerNumberId,
+    );
+    if (!existing) {
+      // A platform sender on another number, or this number under an institute, is refused there.
+      const sender = await this.register(ctx, { ...wanted });
+      return { sender, changes: ['registered'] };
+    }
+    if (existing.scope !== 'platform') {
+      throw new BusinessException(
+        ErrorCode.MESSAGING_SENDER_EXISTS,
+        'The number is registered as an institute sender; nothing was changed',
+      );
+    }
+    const changes: PlatformSenderChange[] = [];
+    let sender = existing;
+    const stored = await this.repo.findTokenEncrypted(ctx, existing.id);
+    if (stored === null) throw notFound(existing.id);
+    if (this.cipher.decrypt(stored) !== wanted.accessToken) {
+      sender = await this.rotateToken(ctx, existing.id, wanted.accessToken);
+      changes.push('token replaced');
+    }
+    const instituteDailyCap = wanted.instituteDailyCap ?? null;
+    if (
+      sender.displayNumber !== wanted.displayNumber ||
+      sender.providerAccountId !== wanted.providerAccountId ||
+      sender.dailyCap !== wanted.dailyCap ||
+      sender.instituteDailyCap !== instituteDailyCap
+    ) {
+      sender = await this.update(ctx, existing.id, {
+        displayNumber: wanted.displayNumber,
+        ...(sender.providerAccountId !== wanted.providerAccountId && {
+          providerAccountId: wanted.providerAccountId,
+        }),
+        dailyCap: wanted.dailyCap,
+        instituteDailyCap,
+      });
+      changes.push('caps updated');
+    }
+    return { sender, changes };
   }
 
   /**
