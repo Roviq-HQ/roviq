@@ -8,6 +8,7 @@ import { SecretFileExistsError, writeNewSecretFile } from '../secret-file.ts';
 import {
   ReviewAccountError,
   type ReviewInstituteKey,
+  refreshReviewData,
   reviewInstituteExists,
   rotateReviewTeacherPassword,
   seedReviewInstitute,
@@ -46,6 +47,21 @@ export async function runReviewAccount(run: ReviewAccountRun): Promise<string> {
     );
   }
   return run.rotate ? rotate(run) : create(run);
+}
+
+/**
+ * `--refresh-data`: completes an existing demo institute with what a newer seed adds. No
+ * password is read, made or written.
+ */
+export async function runReviewRefresh(run: {
+  db: DrizzleDB;
+  institute: ReviewInstituteKey;
+  today: string;
+}): Promise<string> {
+  const added = await refreshReviewData(run.db, run.institute, run.today);
+  return added.length === 0
+    ? 'The demo institute has all the demo data; nothing changed.'
+    : `Added to the demo institute: ${added.join(', ')}.`;
 }
 
 /**

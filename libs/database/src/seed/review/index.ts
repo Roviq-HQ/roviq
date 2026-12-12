@@ -24,6 +24,7 @@ import {
   examMarks,
   examSchedules,
   exams,
+  examsLive,
   examTermsLive,
   gradingSchemesLive,
   instituteConfigs,
@@ -38,12 +39,15 @@ import {
   staffProfiles,
   standardsLive,
   studentAcademics,
+  studentAcademicsLive,
   studentProfiles,
+  studentProfilesLive,
   subjectsLive,
   timetableEntries,
   timetablePeriods,
   timetableSections,
   timetables,
+  timetablesLive,
   userProfiles,
   users,
   usersLive,
@@ -63,6 +67,7 @@ import { seedTenantUserProfile } from '../tenant-user-profile.ts';
 import {
   MARKED_ATTENDANCE_DAYS,
   REVIEW_ADMISSION_NUMBER_CONFIG,
+  REVIEW_CLASS_TESTS,
   REVIEW_EMAIL_DOMAIN,
   REVIEW_INSTITUTE,
   REVIEW_PERIODS,
@@ -72,6 +77,7 @@ import {
   REVIEW_TEACHER_NAME,
   REVIEW_TEACHER_SUBJECTS,
   REVIEW_WORKING_DAYS,
+  reviewClassTestMark,
   reviewStudentName,
   STUDENTS_PER_SECTION,
 } from './data.ts';
@@ -177,7 +183,15 @@ export async function seedReviewInstitute(
       const subjectIds = await reviewSubjectIds(itx);
       await insertTimetable(itx, tenantId, year, sections, teacherMembershipId, subjectIds);
       await insertAttendance(itx, tenantId, year.id, days, teacherMembershipId, enrolled);
-      await insertOpenExam(itx, tenantId, year.id, days[days.length - 1] ?? today, {
+      const openExamDate = days[days.length - 1] ?? today;
+      // Before the unit test, so they are also made first.
+      await insertClassTests(itx, tenantId, year, openExamDate, {
+        subjectIds: REVIEW_TEACHER_SUBJECTS.map((code) => subjectIds[code]),
+        sections,
+        students: enrolled.map((s) => ({ ...s, sectionId: s.section.id })),
+        tests: REVIEW_CLASS_TESTS,
+      });
+      await insertOpenExam(itx, tenantId, year.id, openExamDate, {
         subjectId: subjectIds[REVIEW_TEACHER_SUBJECTS[0]],
         sections,
         enrolled,
@@ -453,6 +467,7 @@ async function insertTeacher(
 interface EnrolledStudent {
   membershipId: string;
   section: ReviewSection;
+  seat: number;
   admission: SeedAdmission;
 }
 
@@ -499,7 +514,7 @@ async function enrolStudents(
       tenantId,
       ...BY,
     });
-    enrolled.push({ membershipId: membership.id, section, admission });
+    enrolled.push({ membershipId: membership.id, section, seat, admission });
   }
   return enrolled;
 }
@@ -676,17 +691,11 @@ async function insertAttendance(
   }
 }
 
-/**
- * A unit test in MARKS_ENTRY with one paper per section in the teacher's first subject. Half of
- * the first section's marks are in, so the reviewer sees both entered and open rows.
- */
-async function insertOpenExam(
+/** The grading scheme and first term every demo exam is in. */
+async function examSetup(
   tx: DrizzleDB,
-  tenantId: string,
   academicYearId: string,
-  examDate: string,
-  paper: { subjectId: string; sections: ReviewSection[]; enrolled: EnrolledStudent[] },
-): Promise<void> {
+): Promise<{ scheme: string; term: string }> {
   const [scheme] = await tx
     .select({ id: gradingSchemesLive.id })
     .from(gradingSchemesLive)
@@ -699,6 +708,187 @@ async function insertOpenExam(
     .where(and(eq(examTermsLive.academicYearId, academicYearId), eq(examTermsLive.sequence, 1)))
     .limit(1);
   if (!scheme || !term) throw new Error('The demo institute has no grading scheme or term');
+  return { scheme: scheme.id, term: term.id };
+}
+
+interface ClassTestStudent {
+  membershipId: string;
+  sectionId: string;
+  seat: number;
+}
+
+/**
+ * Each of `tests` LOCKED, a paper in each subject per section, every student marked. Held the
+ * given weeks before the open exam, never before the year starts. Returns the names added.
+ */
+async function insertClassTests(
+  tx: DrizzleDB,
+  tenantId: string,
+  year: { id: string; startDate: string },
+  openExamDate: string,
+  paper: {
+    subjectIds: string[];
+    sections: ReviewSection[];
+    students: ClassTestStudent[];
+    tests: readonly (typeof REVIEW_CLASS_TESTS)[number][];
+  },
+): Promise<string[]> {
+  const { scheme, term } = await examSetup(tx, year.id);
+  EXAM_STATE_MACHINE.assertTransition('DRAFT', 'SCHEDULED');
+  EXAM_STATE_MACHINE.assertTransition('SCHEDULED', 'MARKS_ENTRY');
+  EXAM_STATE_MACHINE.assertTransition('MARKS_ENTRY', 'LOCKED');
+  const added: string[] = [];
+  for (const test of paper.tests) {
+    const testIndex = REVIEW_CLASS_TESTS.findIndex((t) => t.name.en === test.name.en);
+    const held = shiftDays(openExamDate, -7 * test.weeksBefore);
+    // ISO dates: the text order is the date order.
+    const examDate = held.localeCompare(year.startDate) < 0 ? year.startDate : held;
+    const [exam] = await tx
+      .insert(exams)
+      .values({
+        tenantId,
+        academicYearId: year.id,
+        examTermId: term,
+        name: test.name,
+        type: 'PERIODIC_TEST',
+        status: 'LOCKED',
+        gradingSchemeId: scheme,
+        startDate: examDate,
+        endDate: examDate,
+        weightInTerm: 10,
+        ...BY,
+      })
+      .returning({ id: exams.id });
+
+    // One subject an hour, each section in its own room: no section or room clash.
+    const schedules = await tx
+      .insert(examSchedules)
+      .values(
+        paper.sections.flatMap((section) =>
+          paper.subjectIds.map((subjectId, hour) => ({
+            tenantId,
+            examId: exam.id,
+            sectionId: section.id,
+            subjectId,
+            component: 'THEORY' as const,
+            examDate,
+            startTime: `${String(9 + hour).padStart(2, '0')}:00`,
+            endTime: `${String(9 + hour).padStart(2, '0')}:45`,
+            maxMarks: 25,
+            passMarks: 8,
+            room: `Room ${section.label}`,
+            ...BY,
+          })),
+        ),
+      )
+      .returning({
+        id: examSchedules.id,
+        sectionId: examSchedules.sectionId,
+        subjectId: examSchedules.subjectId,
+      });
+
+    await tx.insert(examMarks).values(
+      schedules.flatMap((schedule) => {
+        const subject = paper.subjectIds.indexOf(schedule.subjectId);
+        return paper.students
+          .filter((s) => s.sectionId === schedule.sectionId)
+          .map((student) => ({
+            tenantId,
+            examScheduleId: schedule.id,
+            studentId: student.membershipId,
+            obtainedMarks: reviewClassTestMark(testIndex, student.seat, subject),
+            isAbsent: false,
+            isExempted: false,
+            ...BY,
+          }));
+      }),
+    );
+    added.push(test.name.en);
+  }
+  return added;
+}
+
+/**
+ * Adds to the existing demo institute the demo data a newer seed has and it lacks: today the
+ * class tests, each by its name. Touches no account, password, attendance or open exam; a
+ * second run adds nothing. Returns the names added.
+ */
+export async function refreshReviewData(
+  db: DrizzleDB,
+  key: ReviewInstituteKey,
+  today: string,
+): Promise<string[]> {
+  return withAdmin(db, mkAdminCtx(ORIGIN), async (tx) => {
+    const [demo] = await tx
+      .select({ id: institutesLive.id })
+      .from(institutesLive)
+      .where(eq(institutesLive.slug, key.slug))
+      .limit(1);
+    if (!demo) {
+      throw new ReviewAccountError(
+        'There is no demo institute; run review:create without --refresh-data to create it.',
+      );
+    }
+    return withTenant(tx, mkInstituteCtx(demo.id, ORIGIN), async (itx) => {
+      // The demo timetable spans the whole year it was made in.
+      const [timetable] = await itx
+        .select({ yearId: timetablesLive.academicYearId, from: timetablesLive.effectiveFrom })
+        .from(timetablesLive)
+        .where(eq(timetablesLive.status, 'ACTIVE'))
+        .limit(1);
+      if (!timetable) throw new Error('The demo institute has no active timetable');
+      const year = { id: timetable.yearId, startDate: timetable.from };
+
+      const existing = await itx
+        .select({ name: examsLive.name, status: examsLive.status, start: examsLive.startDate })
+        .from(examsLive)
+        .where(eq(examsLive.academicYearId, year.id));
+      const names = new Set(existing.map((e) => e.name.en));
+      const tests = REVIEW_CLASS_TESTS.filter((t) => !names.has(t.name.en));
+      if (tests.length === 0) return [];
+
+      const openDates = existing
+        .flatMap((e) => (e.status === 'MARKS_ENTRY' && e.start !== null ? [e.start] : []))
+        .sort();
+      const students = await itx
+        .select({
+          membershipId: studentProfilesLive.membershipId,
+          sectionId: studentAcademicsLive.sectionId,
+          rollNumber: studentAcademicsLive.rollNumber,
+        })
+        .from(studentAcademicsLive)
+        .innerJoin(
+          studentProfilesLive,
+          eq(studentProfilesLive.id, studentAcademicsLive.studentProfileId),
+        )
+        .where(eq(studentAcademicsLive.academicYearId, year.id));
+      const subjectIds = await reviewSubjectIds(itx);
+      return insertClassTests(itx, demo.id, year, openDates[0] ?? today, {
+        subjectIds: REVIEW_TEACHER_SUBJECTS.map((code) => subjectIds[code]),
+        sections: await readSections(itx, demo.id, year.id),
+        students: students.map((s) => ({
+          membershipId: s.membershipId,
+          sectionId: s.sectionId,
+          seat: Number(s.rollNumber),
+        })),
+        tests,
+      });
+    });
+  });
+}
+
+/**
+ * A unit test in MARKS_ENTRY with one paper per section in the teacher's first subject. Half of
+ * the first section's marks are in, so the reviewer sees both entered and open rows.
+ */
+async function insertOpenExam(
+  tx: DrizzleDB,
+  tenantId: string,
+  academicYearId: string,
+  examDate: string,
+  paper: { subjectId: string; sections: ReviewSection[]; enrolled: EnrolledStudent[] },
+): Promise<void> {
+  const { scheme, term } = await examSetup(tx, academicYearId);
 
   EXAM_STATE_MACHINE.assertTransition('DRAFT', 'SCHEDULED');
   EXAM_STATE_MACHINE.assertTransition('SCHEDULED', 'MARKS_ENTRY');
@@ -707,11 +897,11 @@ async function insertOpenExam(
     .values({
       tenantId,
       academicYearId,
-      examTermId: term.id,
+      examTermId: term,
       name: { en: 'Unit Test 1', hi: 'यूनिट टेस्ट 1' },
       type: 'UNIT_TEST',
       status: 'MARKS_ENTRY',
-      gradingSchemeId: scheme.id,
+      gradingSchemeId: scheme,
       startDate: examDate,
       endDate: examDate,
       weightInTerm: 25,
