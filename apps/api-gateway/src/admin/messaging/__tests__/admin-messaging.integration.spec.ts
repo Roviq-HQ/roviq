@@ -156,7 +156,15 @@ describe('admin messaging senders (integration)', () => {
   const code = (res: { errors?: { extensions?: Record<string, unknown> }[] }) =>
     res.errors?.[0]?.extensions?.code;
 
+  /** The provider shows a number as the test registers it: a given number must be that one. */
+  const showAs = (providerNumberId: unknown, displayNumber: unknown) => {
+    const number = specNumbers.find((n) => n.id === providerNumberId);
+    if (number && typeof displayNumber === 'string' && /^\+\d+$/.test(displayNumber)) {
+      number.display = displayNumber;
+    }
+  };
   const register = async (input: Record<string, unknown>, token = adminToken) => {
+    showAs(input.providerNumberId, input.displayNumber);
     const res = await gql<{ adminRegisterMessagingSender: SenderView }>(REGISTER, token, {
       input: { providerAccountId: SPEC_ACCOUNT, ...input },
     });
@@ -1158,21 +1166,24 @@ describe('admin messaging senders (integration)', () => {
       dailyCap?: number;
       instituteDailyCap?: number | null;
       displayNumber?: string;
-    }) =>
-      runSenderApply(
+    }) => {
+      const wanted = {
+        providerAccountId: SPEC_ACCOUNT,
+        displayNumber: '+919800000678',
+        dailyCap: 250,
+        instituteDailyCap: 100,
+        ...request,
+      };
+      showAs(wanted.providerNumberId, wanted.displayNumber);
+      return runSenderApply(
         {
           service: result.app.get(AdminMessagingService),
           audit: result.app.get(AuditEmitter),
           ctx: mkAdminCtx(SENDER_APPLY_ORIGIN),
         },
-        {
-          providerAccountId: SPEC_ACCOUNT,
-          displayNumber: '+919800000678',
-          dailyCap: 250,
-          instituteDailyCap: 100,
-          ...request,
-        },
+        wanted,
       );
+    };
     const senderOf = async (providerNumberId: string) => {
       const { rows } = await superPool.query<{
         id: string;
@@ -1244,6 +1255,26 @@ describe('admin messaging senders (integration)', () => {
       expect(audit).not.toHaveBeenCalled();
       expect(emit).not.toHaveBeenCalled();
       expect(await senderOf(providerNumberId)).toHaveLength(1);
+
+      // The account, the number and the cap not given: each stays as it is stored (#681).
+      expect(
+        await runSenderApply(
+          {
+            service: result.app.get(AdminMessagingService),
+            audit: result.app.get(AuditEmitter),
+            ctx: mkAdminCtx(SENDER_APPLY_ORIGIN),
+          },
+          {
+            providerNumberId,
+            providerAccountId: null,
+            displayNumber: null,
+            dailyCap: null,
+            instituteDailyCap: 100,
+            accessToken: first,
+          },
+        ),
+      ).toEqual({ line: 'unchanged', ok: true });
+      expect(await senderOf(providerNumberId)).toEqual([row]);
 
       const second = newToken();
       expect(await apply({ providerNumberId, accessToken: second })).toEqual({

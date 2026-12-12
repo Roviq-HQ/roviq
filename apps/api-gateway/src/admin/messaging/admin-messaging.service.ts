@@ -34,12 +34,19 @@ import {
 } from './whatsapp-provider-client.ts';
 
 /** What `applyPlatformSender` brings the platform's sender to. */
+/** A new number at the provider may start this many conversations in 24 hours. */
+export const DEFAULT_DAILY_CAP = 250;
+
+/** Null on a value: the provider's own for a new sender, the stored one for an existing sender. */
 export interface PlatformSenderSettings {
   providerNumberId: string;
-  providerAccountId: string;
-  displayNumber: string;
+  /** Null: the account is the one the provider names for the number. */
+  providerAccountId: string | null;
+  /** Null: the number as the provider shows it. */
+  displayNumber: string | null;
   accessToken: string;
-  dailyCap: number;
+  /** Null: the provider's messaging limit for the number, else `DEFAULT_DAILY_CAP`. */
+  dailyCap: number | null;
   instituteDailyCap?: number | null;
 }
 
@@ -67,27 +74,44 @@ export class AdminMessagingService {
     const instituteDailyCap = input.instituteDailyCap ?? null;
     if (tenantId && instituteDailyCap !== null) refuseInstituteShare();
     // Before anything is stored: a token that cannot manage the account's templates is useless,
-    // and the number must be one of that account's.
-    const numbers = await this.numbersOfAccount(input.providerAccountId, input.accessToken);
-    if (!numbers.some((n) => n.providerNumberId === input.providerNumberId)) {
+    // and the number must be one of that account's. Without an account id the number names it.
+    await this.assertPermissions(input.accessToken);
+    const providerAccountId =
+      input.providerAccountId ??
+      (await this.accountOfNumber(input.providerNumberId, input.accessToken));
+    const numbers = await this.numbersOfAccount(providerAccountId, input.accessToken);
+    const number = numbers.find((n) => n.providerNumberId === input.providerNumberId);
+    if (!number) {
       throw new BusinessException(
         ErrorCode.MESSAGING_NUMBER_NOT_IN_ACCOUNT,
         'The number id is not a number of the given provider account; nothing was stored',
       );
     }
+    // The number as people see it is the provider's; a typed one may only repeat it.
+    const displayNumber = input.displayNumber ?? number.displayNumber;
+    if (displayNumber !== number.displayNumber) {
+      throw new BusinessException(
+        ErrorCode.VALIDATION_FAILED,
+        'displayNumber is not the number the provider shows for this number id; nothing was stored',
+      );
+    }
+    const dailyCap =
+      input.dailyCap ??
+      (await this.provider.messagingLimit(input.providerNumberId, input.accessToken)) ??
+      DEFAULT_DAILY_CAP;
 
     const result = await this.repo.register(ctx, {
       tenantId,
       providerNumberId: input.providerNumberId,
-      providerAccountId: input.providerAccountId,
-      displayNumber: input.displayNumber,
+      providerAccountId,
+      displayNumber,
       accessTokenEncrypted: this.cipher.encrypt(input.accessToken),
-      dailyCap: input.dailyCap,
+      dailyCap,
       instituteDailyCap,
     });
     switch (result.kind) {
       case 'ok':
-        this.requestSync(input.providerAccountId);
+        this.requestSync(providerAccountId);
         return result.sender;
       case 'institute_not_found':
         throw new BusinessException(ErrorCode.INSTITUTE_NOT_FOUND, 'Institute not found');
@@ -133,18 +157,23 @@ export class AdminMessagingService {
       changes.push('token replaced');
     }
     const instituteDailyCap = wanted.instituteDailyCap ?? null;
+    // A value not asked for stays as it is stored.
+    const account = wanted.providerAccountId ?? sender.providerAccountId;
+    const displayNumber = wanted.displayNumber ?? sender.displayNumber;
+    const dailyCap = wanted.dailyCap ?? sender.dailyCap;
     if (
-      sender.displayNumber !== wanted.displayNumber ||
-      sender.providerAccountId !== wanted.providerAccountId ||
-      sender.dailyCap !== wanted.dailyCap ||
+      sender.displayNumber !== displayNumber ||
+      sender.providerAccountId !== account ||
+      sender.dailyCap !== dailyCap ||
       sender.instituteDailyCap !== instituteDailyCap
     ) {
       sender = await this.update(ctx, existing.id, {
-        displayNumber: wanted.displayNumber,
-        ...(sender.providerAccountId !== wanted.providerAccountId && {
-          providerAccountId: wanted.providerAccountId,
-        }),
-        dailyCap: wanted.dailyCap,
+        displayNumber,
+        ...(account !== null &&
+          sender.providerAccountId !== account && {
+            providerAccountId: account,
+          }),
+        dailyCap,
         instituteDailyCap,
       });
       changes.push('caps updated');
@@ -154,8 +183,9 @@ export class AdminMessagingService {
 
   /**
    * The numbers the token may send from, for the form that registers a sender (#677). The
-   * accounts come from the token's self-inspection, or are the one given; an account whose
-   * templates the token may not list is left out. Stores nothing.
+   * accounts are the one given, else the one a given number belongs to (#681), else those of
+   * the token's self-inspection; an account whose templates the token may not list is left out.
+   * Stores nothing.
    */
   async findNumbers(
     ctx: PlatformContext,
@@ -164,15 +194,18 @@ export class AdminMessagingService {
     const token = input.accessToken;
     await this.assertPermissions(token);
     const given = input.providerAccountId ?? null;
+    const number = input.providerNumberId ?? null;
     let accountIds: string[];
     if (given !== null) {
       accountIds = [given];
+    } else if (number !== null) {
+      accountIds = [await this.accountOfNumber(number, token)];
     } else {
       const granted = await this.provider.grantedAccounts(token);
       if (granted.kind === 'unknown') {
         throw new BusinessException(
           ErrorCode.MESSAGING_ACCOUNT_ID_NEEDED,
-          'The provider would not say which accounts the token is for; give the account id',
+          'The provider would not say which accounts the token is for; give the number id or the account id',
         );
       }
       if (granted.kind !== 'ok') throw refusal(granted.kind);
@@ -327,9 +360,31 @@ export class AdminMessagingService {
     if (access !== 'ok') throw refusal(access);
   }
 
-  /** As `assertTokenFits`, and the account's numbers. */
+  /** The account the provider names for the number; the caller has checked the permissions. */
+  private async accountOfNumber(providerNumberId: string, accessToken: string): Promise<string> {
+    const answer = await this.provider.accountOfNumber(providerNumberId, accessToken);
+    switch (answer.kind) {
+      case 'ok':
+        return answer.providerAccountId;
+      case 'no_account':
+        throw new BusinessException(
+          ErrorCode.MESSAGING_ACCOUNT_ID_NEEDED,
+          'The provider named no account for the number; give the account id',
+        );
+      case 'invalid_token':
+      case 'unreachable':
+        throw refusal(answer.kind);
+      case 'not_found':
+      case 'denied':
+        throw new BusinessException(
+          ErrorCode.MESSAGING_NUMBER_NOT_FOUND,
+          'The number id is not a WhatsApp number this token can see; nothing was stored',
+        );
+    }
+  }
+
+  /** The account's numbers, when the token may manage its templates; permissions checked before. */
   private async numbersOfAccount(providerAccountId: string, accessToken: string) {
-    await this.assertPermissions(accessToken);
     const answer = await this.provider.accountNumbers(providerAccountId, accessToken);
     if (answer.kind !== 'ok') throw refusal(answer.kind);
     return answer.numbers;

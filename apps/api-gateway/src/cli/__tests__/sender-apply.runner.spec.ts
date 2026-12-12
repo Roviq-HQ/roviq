@@ -47,8 +47,34 @@ describe('senderApplyRequest', () => {
   });
 
   it('should name a missing option', () => {
-    expect(() => senderApplyRequest({ ...OPTIONS, 'account-id': undefined }, TOKEN)).toThrow(
-      new SenderApplyUsageError('--account-id is required'),
+    expect(() => senderApplyRequest({ ...OPTIONS, 'number-id': undefined }, TOKEN)).toThrow(
+      new SenderApplyUsageError('--number-id is required'),
+    );
+  });
+
+  it('should need only the number id and the token', () => {
+    expect(senderApplyRequest({ 'number-id': '700000000000335' }, TOKEN)).toEqual({
+      providerNumberId: '700000000000335',
+      providerAccountId: null,
+      displayNumber: null,
+      dailyCap: null,
+      instituteDailyCap: null,
+      accessToken: TOKEN,
+    });
+  });
+
+  it('should leave the account unset when --account-id is absent or empty', () => {
+    expect(
+      senderApplyRequest({ ...OPTIONS, 'account-id': undefined }, TOKEN).providerAccountId,
+    ).toBeNull();
+    expect(
+      senderApplyRequest({ ...OPTIONS, 'account-id': '' }, TOKEN).providerAccountId,
+    ).toBeNull();
+  });
+
+  it('should refuse an account id that is not digits', () => {
+    expect(() => senderApplyRequest({ ...OPTIONS, 'account-id': 'abc' }, TOKEN)).toThrow(
+      new SenderApplyUsageError('--account-id must be digits'),
     );
   });
 

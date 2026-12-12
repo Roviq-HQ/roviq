@@ -12,6 +12,10 @@ export interface FakeNumber {
   id: string;
   display: string;
   verifiedName?: string;
+  /** The number's health answer lists no account entity. */
+  healthWithoutAccount?: boolean;
+  /** The provider's messaging limit for the number; absent: the field is refused. */
+  limitTier?: string;
 }
 
 export interface FakeAccount {
@@ -141,9 +145,56 @@ export function fakeWhatsAppProvider(state: FakeProviderState) {
     });
   }
 
+  /** The number's health answer: the nodes a message from it passes through, with their ids. */
+  function numberHealth(token: FakeToken, id: string): Response | null {
+    for (const [accountId, account] of Object.entries(token.accounts)) {
+      const number = account.numbers.find((n) => n.id === id);
+      if (!number) continue;
+      const entity = (entity_type: string, entityId: string) => ({
+        entity_type,
+        id: entityId,
+        can_send_message: 'AVAILABLE',
+      });
+      return json(200, {
+        id,
+        health_status: {
+          can_send_message: 'AVAILABLE',
+          entities: [
+            entity('PHONE_NUMBER', id),
+            ...(number.healthWithoutAccount ? [] : [entity('WABA', accountId)]),
+            entity('BUSINESS', '900000000000001'),
+            entity('APP', '900000000000002'),
+          ],
+        },
+      });
+    }
+    return null;
+  }
+
+  /** A field asked of one number: its messaging limit, or its health with the account in it. */
+  function numberField(token: FakeToken, id: string, fields: string | null): Response | null {
+    if (fields === 'whatsapp_business_manager_messaging_limit') {
+      const number = Object.values(token.accounts)
+        .flatMap((a) => a.numbers)
+        .find((n) => n.id === id);
+      return number?.limitTier === undefined
+        ? nonexistingField(fields)
+        : json(200, { id, whatsapp_business_manager_messaging_limit: number.limitTier });
+    }
+    if (fields !== 'health_status') return null;
+    // A business or an account has no such field; an id the token cannot see is unsupported.
+    const health = numberHealth(token, id);
+    if (health) return health;
+    return token.accounts[id] || state.businessIds.has(id)
+      ? nonexistingField(fields)
+      : unsupported(id);
+  }
+
   function node(token: FakeToken, id: string, edge: string | undefined, url: URL, bearer: string) {
     const account = token.accounts[id];
     if (edge === undefined) {
+      const field = numberField(token, id, url.searchParams.get('fields'));
+      if (field) return field;
       if (account) return json(200, { id, name: account.name });
       return state.businessIds.has(id) ? json(200, { id, name: 'A business' }) : unsupported(id);
     }

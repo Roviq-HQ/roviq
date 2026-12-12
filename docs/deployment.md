@@ -573,26 +573,38 @@ sync. A number that sent STOP still gets a sign-in code: the person has just ask
 (rule 2 below).
 
 **Senders.** A platform admin registers a sender on the admin portal's Monitoring page
-("Register a sender"): paste the access token, choose one of the numbers it may send from, set
-the daily cap (and, for the platform's sender, the share one institute may use of it). The form
-calls `adminFindMessagingSenderNumbers` (a mutation, so the token travels in the request body;
-rate limited by the `messagingProvider` bucket), then `adminRegisterMessagingSender` (the
-provider's number id, the provider account id the number belongs to, the display number, the
-access token, the caps). Finding the numbers stores nothing. The gateway asks the provider which
+("Register a sender"): paste the access token and choose one of the numbers it may send from;
+the daily cap and, for the platform's sender, the share one institute may use of it are
+optional. The form calls `adminFindMessagingSenderNumbers` (a mutation, so the token travels in
+the request body; rate limited by the `messagingProvider` bucket), then
+`adminRegisterMessagingSender`. That mutation needs only the provider's number id and the access
+token: what is not given is read from the provider. The account is the one the number belongs to
+(the `WABA` entity of the number's `health_status`); the display number is the one the provider
+shows for the number; the daily cap is the provider's messaging limit for the number
+(`whatsapp_business_manager_messaging_limit`: `TIER_1K` is 1000, `TIER_UNLIMITED` is taken as
+100000), or 250 when the provider does not say. A given account id must be the number's
+(`MESSAGING_NUMBER_NOT_IN_ACCOUNT`) and a given display number the provider's
+(`VALIDATION_FAILED`). Finding the numbers stores nothing. The gateway asks the provider which
 accounts the token was granted (the token inspecting itself, authorised by the app's token when
 `WHATSAPP_APP_ID` and `WHATSAPP_APP_SECRET` are set in the gateway, else by the token itself),
 follows at most five, lists each one's numbers and leaves out an account whose templates the
 token may not list; a number a live sender already uses is marked. A token granted on every
 asset of the business, the usual system user token, names no account: the answer is then
-`MESSAGING_ACCOUNT_ID_NEEDED`, and the form asks for the WhatsApp Business account id (WhatsApp
-Manager, account overview) and finds again with it. Only the two WhatsApp permissions are needed,
-never the business-management one.
+`MESSAGING_ACCOUNT_ID_NEEDED`, and the form asks for the phone number id of one number (the
+provider's app dashboard, WhatsApp, API setup, beside the number) and finds again with
+`providerNumberId`: the gateway asks the provider which account that number belongs to and lists
+that account's numbers. "I have the WhatsApp Business account id instead" sends
+`providerAccountId`, which wins when both are given. Only the two WhatsApp permissions are
+needed, never the business-management one.
 
 A deployment that applies its settings with no admin signed in uses `pnpm sender:apply`
 (`apps/api-gateway/src/cli/sender-apply.ts`) for the platform's sender. It runs with the API
 gateway's environment, in the gateway's image as
-`node dist/src/cli/sender-apply.js --number-id <id> --account-id <id> --display-number <+E.164> --daily-cap <n> [--institute-daily-cap <n>]`,
-and reads the access token from standard input, never from an option or a variable. It registers
+`node dist/src/cli/sender-apply.js --number-id <id> [--account-id <id>] [--display-number <+E.164>] [--daily-cap <n>] [--institute-daily-cap <n>]`,
+and reads the access token from standard input, never from an option or a variable. The number
+id and the token are enough: for a new sender the account, the display number and the daily cap
+that are not given come from the provider as for the mutation, and on a sender that exists a
+value that is not given stays as it is stored. It registers
 the sender when no sender has that number, replaces the token when the stored one differs,
 updates the display number and caps when they differ, and prints one line: `registered`,
 `token replaced`, `caps updated`, `unchanged`, or an error code of the table below (exit 1). The
@@ -603,15 +615,16 @@ The token is encrypted on arrival, and no query returns it; it is not logged or 
 log. Before anything is stored, and when a token is replaced, the gateway checks the token with
 the provider and refuses it with a code the form explains:
 
-| Code                                      | When                                                                                                             |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `MESSAGING_TOKEN_INVALID`                 | The provider does not accept the token at all (expired, revoked, malformed)                                      |
-| `MESSAGING_TOKEN_MISSING_PERMISSION`      | The token lacks `whatsapp_business_messaging` or `whatsapp_business_management` (`missingPermission` says which) |
-| `MESSAGING_ACCOUNT_NOT_FOUND`             | The account id is not a WhatsApp account the token can see, for example a business id or an app id               |
-| `MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES` | The account is right; the token may not manage its message templates                                             |
-| `MESSAGING_PROVIDER_UNREACHABLE`          | The provider did not answer, or limited the calls                                                                |
-| `MESSAGING_ACCOUNT_ID_NEEDED`             | Finding numbers only: the provider would not say which accounts the token is for                                 |
-| `MESSAGING_NUMBER_NOT_IN_ACCOUNT`         | Registering only: the number id is not one of the account's numbers                                              |
+| Code                                      | When                                                                                                                                |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `MESSAGING_TOKEN_INVALID`                 | The provider does not accept the token at all (expired, revoked, malformed)                                                         |
+| `MESSAGING_TOKEN_MISSING_PERMISSION`      | The token lacks `whatsapp_business_messaging` or `whatsapp_business_management` (`missingPermission` says which)                    |
+| `MESSAGING_ACCOUNT_NOT_FOUND`             | The account id is not a WhatsApp account the token can see, for example a business id or an app id                                  |
+| `MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES` | The account is right; the token may not manage its message templates                                                                |
+| `MESSAGING_PROVIDER_UNREACHABLE`          | The provider did not answer, or limited the calls                                                                                   |
+| `MESSAGING_ACCOUNT_ID_NEEDED`             | The provider would not say which accounts the token is for, or named no account for the number: give a number id, or the account id |
+| `MESSAGING_NUMBER_NOT_IN_ACCOUNT`         | Registering only: the number id is not one of the given account's numbers                                                           |
+| `MESSAGING_NUMBER_NOT_FOUND`              | The number id is not a WhatsApp number the token can see, so its account cannot be found                                            |
 
 `adminPauseMessagingSender`,
 `adminBlockMessagingSender` and `adminActivateMessagingSender` switch a sender off and on;

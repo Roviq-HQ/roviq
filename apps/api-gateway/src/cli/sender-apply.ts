@@ -3,8 +3,11 @@
  * with the access token on standard input. It prints one line: `registered`, `token replaced`,
  * `caps updated`, `unchanged`, or an error code. The token is never printed or logged.
  *
- * Usage: sender-apply --number-id <id> --account-id <id> --display-number <+E.164>
- *        --daily-cap <n> [--institute-daily-cap <n>]   < token
+ * Usage: sender-apply --number-id <id> [--account-id <id>] [--display-number <+E.164>]
+ *        [--daily-cap <n>] [--institute-daily-cap <n>]   < token
+ * What is not given comes from the provider (#681): the number's account, the number as people
+ * see it, and its messaging limit as the daily cap (250 when the provider does not say). On a
+ * sender that exists, a value not given stays as it is stored.
  * Runs with the API gateway's environment (it is the gateway's own service and settings).
  */
 import { text } from 'node:stream/consumers';

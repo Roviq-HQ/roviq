@@ -376,12 +376,16 @@
       "open": "Register a sender",
       "openTitle": "Register the platform's WhatsApp sender from its access token",
       "title": "Register a WhatsApp sender",
-      "description": "The platform's sender: paste its access token, choose the number, then set its daily limits.",
+      "description": "The platform's sender: paste its access token, choose the number, then register. The daily limits are optional.",
       "step": "Step {step} of 3",
       "tokenLabel": "Access token",
       "tokenDescription": "Paste the whole token. It is used only to register the sender and is not shown again.",
       "accountIdLabel": "WhatsApp Business account id",
       "accountIdDescription": "Digits only.",
+      "numberIdLabel": "Phone number id",
+      "numberIdDescription": "Digits only. This is not the phone number itself.",
+      "useAccountId": "I have the WhatsApp Business account id instead",
+      "useNumberId": "Use the phone number id instead",
       "find": "Find numbers",
       "finding": "Finding…",
       "numbersLegend": "Number to register",
@@ -395,7 +399,7 @@
       "cancel": "Cancel",
       "chosen": "Number: {number}",
       "dailyCapLabel": "Messages in 24 hours",
-      "dailyCapDescription": "Whole number, at least 1. A new number at the provider starts at 250.",
+      "dailyCapDescription": "Leave empty to use the provider's messaging limit for this number (250 when the provider does not say). Or enter a whole number of at least 1.",
       "instituteCapLabel": "Most one institute may use in 24 hours",
       "instituteCapDescription": "Whole number, at least 1. Leave it empty for no share limit.",
       "register": "Register",
@@ -405,13 +409,14 @@
         "tokenRequired": "Paste the access token.",
         "accountIdInvalid": "Enter the account id: digits only.",
         "numberRequired": "Choose a number to register.",
-        "capInvalid": "Enter a whole number of at least 1."
+        "capInvalid": "Enter a whole number of at least 1.",
+        "numberIdInvalid": "Enter the phone number id: digits only."
       },
       "anyPermission": "whatsapp_business_messaging or whatsapp_business_management",
       "errors": {
         "MESSAGING_ACCOUNT_ID_NEEDED": {
-          "title": "Enter the WhatsApp Business account id",
-          "description": "The provider did not say which accounts this token is for, so its numbers cannot be listed yet. Copy the id from WhatsApp Manager (beside the account name, not the business id), enter it below and press Find numbers again."
+          "title": "Enter the phone number id",
+          "description": "The provider did not say which accounts this token is for, so its numbers cannot be listed yet. Copy the phone number id of the number you want to send from (shown beside the number on the provider's API setup page), enter it below and press Find numbers again. Campilot finds the account from it."
         },
         "noNumbers": {
           "title": "This token's accounts have no phone numbers",
@@ -436,6 +441,10 @@
         "MESSAGING_NUMBER_NOT_IN_ACCOUNT": {
           "title": "{number} does not belong to the chosen account",
           "description": "The provider lists it under another account, so it was not registered. Press Back twice, press Find numbers again and choose the number from the new list."
+        },
+        "MESSAGING_NUMBER_NOT_FOUND": {
+          "title": "{numberId} is not a WhatsApp number this token can use",
+          "description": "It may be the phone number itself, the business id or the app id, so nothing is registered. Copy the phone number id shown beside the number on the provider's API setup page, enter it here and press Find numbers again."
         },
         "MESSAGING_SENDER_EXISTS": {
           "title": "{number} or a platform sender is already registered",

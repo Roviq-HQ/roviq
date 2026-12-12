@@ -4,7 +4,7 @@ import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import type { Redis } from 'ioredis';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminMessagingService } from '../admin-messaging.service.ts';
+import { AdminMessagingService, DEFAULT_DAILY_CAP } from '../admin-messaging.service.ts';
 import type { RegisterMessagingSenderInput } from '../dto/messaging-sender.dto.ts';
 import type { AdminMessagingRepository } from '../repositories/admin-messaging.repository.ts';
 import type { MessagingSenderRecord } from '../repositories/types.ts';
@@ -516,5 +516,173 @@ describe('AdminMessagingService.register number check (#677)', () => {
     ).rejects.toMatchObject({ code: ErrorCode.MESSAGING_NUMBER_NOT_IN_ACCOUNT });
     expect(repo.register).not.toHaveBeenCalled();
     expect(eventBus.emit).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminMessagingService: the account found from the number (#681)', () => {
+  const found = () => vi.fn(async () => ({ kind: 'ok' as const, providerAccountId: ACCOUNT }));
+
+  it("should list the numbers of the given number's account without self-inspection", async () => {
+    const accountOfNumber = found();
+    const { service, accounts } = setup(
+      { registeredNumberIds: vi.fn(async () => new Set<string>()) },
+      'ok',
+      { accountOfNumber },
+    );
+
+    const candidates = await service.findNumbers(ctx, {
+      accessToken: TOKEN,
+      providerNumberId: '700000000000001',
+    });
+
+    expect(accountOfNumber).toHaveBeenCalledWith('700000000000001', TOKEN);
+    expect(accounts.grantedAccounts).not.toHaveBeenCalled();
+    expect(accounts.accountNumbers).toHaveBeenCalledWith(ACCOUNT, TOKEN);
+    expect(candidates.map((c) => c.providerAccountId)).toEqual([ACCOUNT]);
+  });
+
+  it('should let a given account id win over a given number id', async () => {
+    const accountOfNumber = found();
+    const { service, accounts } = setup(
+      { registeredNumberIds: vi.fn(async () => new Set<string>()) },
+      'ok',
+      { accountOfNumber },
+    );
+
+    await service.findNumbers(ctx, {
+      accessToken: TOKEN,
+      providerAccountId: '900000000000888',
+      providerNumberId: '700000000000001',
+    });
+
+    expect(accountOfNumber).not.toHaveBeenCalled();
+    expect(accounts.accountNumbers).toHaveBeenCalledWith('900000000000888', TOKEN);
+  });
+
+  it.each([
+    ['not_found', ErrorCode.MESSAGING_NUMBER_NOT_FOUND],
+    ['denied', ErrorCode.MESSAGING_NUMBER_NOT_FOUND],
+    ['no_account', ErrorCode.MESSAGING_ACCOUNT_ID_NEEDED],
+    ['invalid_token', ErrorCode.MESSAGING_TOKEN_INVALID],
+    ['unreachable', ErrorCode.MESSAGING_PROVIDER_UNREACHABLE],
+  ] as const)('should answer %s from the number lookup as %s', async (kind, code) => {
+    const { service, accounts } = setup({}, 'ok', {
+      accountOfNumber: vi.fn(async () => ({ kind })),
+    });
+
+    await expect(
+      service.findNumbers(ctx, { accessToken: TOKEN, providerNumberId: '700000000000001' }),
+    ).rejects.toMatchObject({ code });
+    expect(accounts.accountNumbers).not.toHaveBeenCalled();
+  });
+
+  it('should register with the account the provider names when none is given', async () => {
+    const register = vi.fn(async () => ({ kind: 'ok' as const, sender: sender() }));
+    const accountOfNumber = found();
+    const { service, eventBus } = setup({ register }, 'ok', { accountOfNumber });
+
+    await service.register(ctx, { ...input, providerAccountId: null });
+
+    expect(accountOfNumber).toHaveBeenCalledWith('pn-1', TOKEN);
+    expect(register).toHaveBeenCalledWith(ctx, {
+      tenantId: TENANT,
+      providerNumberId: 'pn-1',
+      providerAccountId: ACCOUNT,
+      displayNumber: '+919876543210',
+      accessTokenEncrypted: CIPHERTEXT,
+      dailyCap: 100,
+      instituteDailyCap: null,
+    });
+    expect(eventBus.emit).toHaveBeenCalledWith('NOTIFICATION.whatsapp_templates.sync_requested', {
+      providerAccountId: ACCOUNT,
+      tenantId: null,
+    });
+  });
+
+  it('should not ask for the number account when the account id is given', async () => {
+    const register = vi.fn(async () => ({ kind: 'ok' as const, sender: sender() }));
+    const accountOfNumber = found();
+    const { service } = setup({ register }, 'ok', { accountOfNumber });
+
+    await service.register(ctx, input);
+
+    expect(accountOfNumber).not.toHaveBeenCalled();
+  });
+
+  it('should store nothing when the number is not one the token can see', async () => {
+    const { service, repo, eventBus } = setup({}, 'ok', {
+      accountOfNumber: vi.fn(async () => ({ kind: 'not_found' as const })),
+    });
+
+    const error = await service
+      .register(ctx, { ...input, providerAccountId: undefined })
+      .catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ code: ErrorCode.MESSAGING_NUMBER_NOT_FOUND });
+    expect(String(error)).not.toContain(TOKEN);
+    expect(repo.register).not.toHaveBeenCalled();
+    expect(eventBus.emit).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminMessagingService.register: values read from the provider (#681)', () => {
+  const storedWith = (overrides: { displayNumber?: string; dailyCap?: number }) => ({
+    tenantId: TENANT,
+    providerNumberId: 'pn-1',
+    providerAccountId: ACCOUNT,
+    displayNumber: '+919876543210',
+    accessTokenEncrypted: CIPHERTEXT,
+    dailyCap: 100,
+    instituteDailyCap: null,
+    ...overrides,
+  });
+
+  it('should store the number as the provider shows it when none is given', async () => {
+    const register = vi.fn(async () => ({ kind: 'ok' as const, sender: sender() }));
+    const { service } = setup({ register });
+
+    await service.register(ctx, { ...input, displayNumber: null });
+
+    expect(register).toHaveBeenCalledWith(ctx, storedWith({ displayNumber: '+919876543210' }));
+  });
+
+  it('should refuse a given number that is not the one the provider shows', async () => {
+    const { service, repo } = setup();
+
+    await expect(
+      service.register(ctx, { ...input, displayNumber: '+919800000001' }),
+    ).rejects.toMatchObject({ code: ErrorCode.VALIDATION_FAILED });
+    expect(repo.register).not.toHaveBeenCalled();
+  });
+
+  it("should take the provider's messaging limit as the daily cap when none is given", async () => {
+    const register = vi.fn(async () => ({ kind: 'ok' as const, sender: sender() }));
+    const messagingLimit = vi.fn(async () => 1000);
+    const { service } = setup({ register }, 'ok', { messagingLimit });
+
+    await service.register(ctx, { ...input, dailyCap: null });
+
+    expect(messagingLimit).toHaveBeenCalledWith('pn-1', TOKEN);
+    expect(register).toHaveBeenCalledWith(ctx, storedWith({ dailyCap: 1000 }));
+  });
+
+  it(`should fall back to ${DEFAULT_DAILY_CAP} a day when the provider does not say`, async () => {
+    const register = vi.fn(async () => ({ kind: 'ok' as const, sender: sender() }));
+    const { service } = setup({ register }, 'ok', { messagingLimit: vi.fn(async () => null) });
+
+    await service.register(ctx, { ...input, dailyCap: undefined });
+
+    expect(register).toHaveBeenCalledWith(ctx, storedWith({ dailyCap: DEFAULT_DAILY_CAP }));
+  });
+
+  it('should not ask for the limit when a daily cap is given', async () => {
+    const register = vi.fn(async () => ({ kind: 'ok' as const, sender: sender() }));
+    const messagingLimit = vi.fn(async () => 1000);
+    const { service } = setup({ register }, 'ok', { messagingLimit });
+
+    await service.register(ctx, input);
+
+    expect(messagingLimit).not.toHaveBeenCalled();
+    expect(register).toHaveBeenCalledWith(ctx, storedWith({ dailyCap: 100 }));
   });
 });

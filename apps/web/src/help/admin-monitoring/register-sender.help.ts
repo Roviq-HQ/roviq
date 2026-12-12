@@ -26,11 +26,29 @@ export const registerSenderHelp = defineFieldHelp('adminMonitoring.registerSende
       hi: 'API setup पेज का टेम्पररी टोकन। वह एक दिन में एक्सपायर हो जाता है।',
     },
   },
+  providerNumberId: {
+    title: { en: 'Phone number id', hi: 'फ़ोन नंबर आईडी' },
+    body: {
+      en: "The provider's id of the number you want to send from. The provider did not say which accounts this token is for, so Campilot asks which account this number belongs to and lists that account's numbers.",
+      hi: 'जिस नंबर से भेजना है, प्रोवाइडर में उसकी आईडी। प्रोवाइडर ने नहीं बताया कि यह टोकन किन अकाउंट के लिए है, इसलिए Campilot पूछता है कि यह नंबर किस अकाउंट का है और उसी अकाउंट के नंबर दिखाता है।',
+    },
+    points: [
+      {
+        en: "Open the provider's app dashboard, then WhatsApp, then API setup; the phone number id is shown beside the number.",
+        hi: 'प्रोवाइडर का ऐप डैशबोर्ड खोलें, फिर WhatsApp, फिर API setup; फ़ोन नंबर आईडी नंबर के पास दिखती है।',
+      },
+      { en: 'Digits only, about 15 of them.', hi: 'सिर्फ़ अंक, लगभग 15।' },
+    ],
+    avoid: {
+      en: 'The phone number itself, the business id or the app id.',
+      hi: 'फ़ोन नंबर, बिज़नेस आईडी या ऐप आईडी।',
+    },
+  },
   providerAccountId: {
     title: { en: 'WhatsApp Business account id', hi: 'WhatsApp Business अकाउंट आईडी' },
     body: {
-      en: 'The id of the WhatsApp Business account that holds the number. The provider did not say which accounts this token is for, so Campilot needs it to list the numbers.',
-      hi: 'उस WhatsApp Business अकाउंट की आईडी जिसमें नंबर है। प्रोवाइडर ने नहीं बताया कि यह टोकन किन अकाउंट के लिए है, इसलिए नंबर दिखाने के लिए Campilot को यह चाहिए।',
+      en: 'The id of the WhatsApp Business account that holds the number. Use it when you do not have the phone number id: Campilot lists the numbers of this account.',
+      hi: 'उस WhatsApp Business अकाउंट की आईडी जिसमें नंबर है। जब फ़ोन नंबर आईडी न हो तब इसे इस्तेमाल करें: Campilot इसी अकाउंट के नंबर दिखाता है।',
     },
     points: [
       {

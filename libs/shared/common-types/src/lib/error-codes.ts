@@ -371,6 +371,8 @@ export const ErrorCode = {
   MESSAGING_ACCOUNT_ID_NEEDED: 'MESSAGING_ACCOUNT_ID_NEEDED',
   /** The provider's number id is not a number of the given account */
   MESSAGING_NUMBER_NOT_IN_ACCOUNT: 'MESSAGING_NUMBER_NOT_IN_ACCOUNT',
+  /** The number id is not a WhatsApp number the token can see, so its account cannot be found */
+  MESSAGING_NUMBER_NOT_FOUND: 'MESSAGING_NUMBER_NOT_FOUND',
   /** The WhatsApp provider could not be reached to check the token; nothing was stored */
   MESSAGING_PROVIDER_UNREACHABLE: 'MESSAGING_PROVIDER_UNREACHABLE',
   /** The sender has no provider account id, so its templates cannot be synced */
@@ -775,6 +777,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   MESSAGING_ACCOUNT_NOT_FOUND: HttpStatus.UNPROCESSABLE_ENTITY,
   MESSAGING_ACCOUNT_ID_NEEDED: HttpStatus.UNPROCESSABLE_ENTITY,
   MESSAGING_NUMBER_NOT_IN_ACCOUNT: HttpStatus.UNPROCESSABLE_ENTITY,
+  MESSAGING_NUMBER_NOT_FOUND: HttpStatus.UNPROCESSABLE_ENTITY,
   MESSAGING_PROVIDER_UNREACHABLE: HttpStatus.SERVICE_UNAVAILABLE,
   MESSAGING_SENDER_ACCOUNT_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,
   ENQUIRY_NOT_FOUND: HttpStatus.NOT_FOUND,

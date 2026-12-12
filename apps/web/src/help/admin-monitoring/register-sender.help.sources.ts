@@ -7,6 +7,7 @@ const INPUT = 'apps/api-gateway/src/admin/messaging/dto/messaging-sender.dto.ts'
 
 export const registerSenderHelpSources = {
   accessToken: [FORM, `${INPUT}#RegisterMessagingSenderInput.accessToken`],
+  providerNumberId: [FORM, `${INPUT}#FindMessagingSenderNumbersInput.providerNumberId`],
   providerAccountId: [FORM, `${INPUT}#RegisterMessagingSenderInput.providerAccountId`],
   instituteDailyCap: [FORM, `${INPUT}#RegisterMessagingSenderInput.instituteDailyCap`],
 } satisfies HelpSources<typeof registerSenderHelp>;
