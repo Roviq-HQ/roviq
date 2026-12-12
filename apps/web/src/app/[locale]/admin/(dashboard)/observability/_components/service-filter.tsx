@@ -12,6 +12,7 @@ import {
 import { Layers } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authFetch } from '../_lib/auth-fetch';
+import { HTTP_SERVER_METRIC } from '../_lib/prom';
 
 interface ServiceFilterProps {
   selected: string[];
@@ -32,7 +33,7 @@ export function ServiceFilter({ selected, onChange }: ServiceFilterProps) {
       try {
         const params = new URLSearchParams({
           endpoint: 'query',
-          query: 'count by (service_name) (http_server_duration_count)',
+          query: `count by (service_name) (${HTTP_SERVER_METRIC}_count)`,
         });
         const res = await authFetch(`/api/metrics?${params}`);
         const body = (await res.json()) as PromVectorResponse;

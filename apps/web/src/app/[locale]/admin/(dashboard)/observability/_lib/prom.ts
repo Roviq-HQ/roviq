@@ -208,6 +208,14 @@ export function useInstantVectorQuery(
   return { data, error, lastFetchedAt };
 }
 
+/** The HTTP server histogram as the apps export it (`http.server.request.duration`, seconds). */
+export const HTTP_SERVER_METRIC = 'http_server_request_duration';
+/**
+ * The window of every `rate()`. A rate needs two samples in its window and production exports
+ * once a minute, so a one-minute window is empty there.
+ */
+export const RATE_WINDOW = '5m';
+
 /**
  * Builds the queries object for the dashboard. Service names are sanitised
  * (allowlist-only chars) before interpolation: URL state is user-controlled,
@@ -216,26 +224,30 @@ export function useInstantVectorQuery(
 export function buildQueries(services: string[]): Record<string, string> {
   const safe = sanitizeServiceNames(services);
   const svc = safe.length > 0 ? safe.join('|') : '.+';
-  const m = (extra = '') => `http_server_duration_count{service_name=~"${svc}"${extra}}`;
-  const b = (extra = '') => `http_server_duration_bucket{service_name=~"${svc}"${extra}}`;
-  const s = (extra = '') => `http_server_duration_sum{service_name=~"${svc}"${extra}}`;
+  const m = (extra = '') => `${HTTP_SERVER_METRIC}_count{service_name=~"${svc}"${extra}}`;
+  const b = (extra = '') => `${HTTP_SERVER_METRIC}_bucket{service_name=~"${svc}"${extra}}`;
+  const s = (extra = '') => `${HTTP_SERVER_METRIC}_sum{service_name=~"${svc}"${extra}}`;
+  const failed = ',http_response_status_code=~"5.."';
+  const w = RATE_WINDOW;
+  // The histogram is in seconds; the latency panels show milliseconds.
+  const quantile = (q: string) =>
+    `1000 * histogram_quantile(${q}, sum by (le) (rate(${b()}[${w}])))`;
   return {
-    requestRate: `sum by (http_method, http_route) (rate(${m()}[1m]))`,
-    errorRate5xx: `sum by (http_method, http_route) (rate(${m(',http_status_code=~"5.."')}[1m]))`,
-    latencyP50: `histogram_quantile(0.50, sum by (le) (rate(${b()}[1m])))`,
-    latencyP95: `histogram_quantile(0.95, sum by (le) (rate(${b()}[1m])))`,
-    latencyP99: `histogram_quantile(0.99, sum by (le) (rate(${b()}[1m])))`,
+    requestRate: `sum by (http_request_method, http_route) (rate(${m()}[${w}]))`,
+    errorRate5xx: `sum by (http_request_method, http_route) (rate(${m(failed)}[${w}]))`,
+    latencyP50: quantile('0.50'),
+    latencyP95: quantile('0.95'),
+    latencyP99: quantile('0.99'),
     totalRequests: `sum(${m()}) or vector(0)`,
     totalRequests5m: `sum(increase(${m()}[5m])) or vector(0)`,
-    errorPct: `100 * sum(rate(${m(',http_status_code=~"5.."')}[5m])) / clamp_min(sum(rate(${m()}[5m])), 1) or vector(0)`,
-    // The OTel histogram is already in milliseconds; do not scale it.
-    avgResponseMs: `sum(rate(${s()}[5m])) / clamp_min(sum(rate(${m()}[5m])), 1) or vector(0)`,
+    errorPct: `100 * sum(rate(${m(failed)}[${w}])) / clamp_min(sum(rate(${m()}[${w}])), 1) or vector(0)`,
+    avgResponseMs: `1000 * sum(rate(${s()}[${w}])) / clamp_min(sum(rate(${m()}[${w}])), 1) or vector(0)`,
     // Each sparkline plots the same function as its parent stat over time.
     totalRequestsSpark: `sum(${m()})`,
     totalRequests5mSpark: `sum(increase(${m()}[5m]))`,
-    avgResponseSpark: `sum(rate(${s()}[1m])) / clamp_min(sum(rate(${m()}[1m])), 1)`,
-    eventBusEmit: 'sum by (subject_prefix) (rate(event_bus_emit_total[1m]))',
-    eventBusFailed: 'sum by (subject_prefix) (rate(event_bus_emit_failed_total[1m]))',
+    avgResponseSpark: `1000 * sum(rate(${s()}[${w}])) / clamp_min(sum(rate(${m()}[${w}])), 1)`,
+    eventBusEmit: `sum by (subject_prefix) (rate(event_bus_emit_total[${w}]))`,
+    eventBusFailed: `sum by (subject_prefix) (rate(event_bus_emit_failed_total[${w}]))`,
   };
 }
 

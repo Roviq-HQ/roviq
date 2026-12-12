@@ -13,8 +13,8 @@ describe('OpenObserve links', () => {
   it('should name the metric stream of every dashboard query', () => {
     const queries = buildQueries([]);
 
-    expect(firstMetricName(queries.requestRate)).toBe('http_server_duration_count');
-    expect(firstMetricName(buildLatencyUnion(queries))).toBe('http_server_duration_bucket');
+    expect(firstMetricName(queries.requestRate)).toBe('http_server_request_duration_count');
+    expect(firstMetricName(buildLatencyUnion(queries))).toBe('http_server_request_duration_bucket');
     expect(firstMetricName(queries.eventBusFailed)).toBe('event_bus_emit_failed_total');
   });
 
@@ -62,7 +62,7 @@ describe('OpenObserve links', () => {
 
   it('should drop service names that fail the allowlist from the PromQL selector', () => {
     expect(buildQueries(['api-gateway', 'x"}) or vector(1']).totalRequests).toBe(
-      'sum(http_server_duration_count{service_name=~"api-gateway"}) or vector(0)',
+      'sum(http_server_request_duration_count{service_name=~"api-gateway"}) or vector(0)',
     );
   });
 });

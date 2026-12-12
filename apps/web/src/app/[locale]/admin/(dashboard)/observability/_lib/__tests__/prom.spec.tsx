@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emitRefreshNow } from '../polling';
-import { useInstantQuery, useInstantVectorQuery } from '../prom';
+import { buildLatencyUnion, buildQueries, useInstantQuery, useInstantVectorQuery } from '../prom';
 
 let answer: () => Response;
 
@@ -107,5 +107,32 @@ describe('useInstantQuery', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(result.current.data).toBe(7);
     expect(result.current.error).toBeNull();
+  });
+});
+
+describe('buildQueries', () => {
+  const queries = buildQueries([]);
+
+  it('should read the HTTP server histogram the apps export, by its own labels', () => {
+    expect(queries.requestRate).toBe(
+      'sum by (http_request_method, http_route) (rate(http_server_request_duration_count{service_name=~".+"}[5m]))',
+    );
+    expect(queries.errorRate5xx).toBe(
+      'sum by (http_request_method, http_route) (rate(http_server_request_duration_count{service_name=~".+",http_response_status_code=~"5.."}[5m]))',
+    );
+  });
+
+  it('should never use a rate window shorter than five minutes', () => {
+    const all = [...Object.values(queries), buildLatencyUnion(queries)].join(' ');
+
+    expect(all.match(/\[(\d+)m\]/g)).not.toBeNull();
+    expect(all).not.toMatch(/\[[1-4]m\]|\[\d+s\]/);
+  });
+
+  it('should show latency in milliseconds from a histogram in seconds', () => {
+    expect(queries.latencyP95).toBe(
+      '1000 * histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_bucket{service_name=~".+"}[5m])))',
+    );
+    expect(queries.avgResponseMs).toMatch(/^1000 \* sum\(rate\(http_server_request_duration_sum/);
   });
 });

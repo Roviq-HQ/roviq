@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { TimeRange } from '../_lib/constants';
 import { METRIC_INFO } from '../_lib/metric-descriptions';
 import {
+  RATE_WINDOW,
   reshapeMatrix,
   type SeriesPoint,
   useInstantVectorQuery,
@@ -34,7 +35,7 @@ const STREAM_QUERIES = {
   pending: `sum ${BY_STREAM} (jetstream_consumer_num_pending)`,
   maxPending: `max ${BY_STREAM} (jetstream_consumer_num_pending)`,
   redelivered5m: `sum ${BY_STREAM} (increase(jetstream_consumer_num_redelivered[5m]))`,
-  rate: `sum ${BY_STREAM} (rate(jetstream_stream_total_messages[1m]))`,
+  rate: `sum ${BY_STREAM} (rate(jetstream_stream_total_messages[${RATE_WINDOW}]))`,
 } as const;
 const STREAM_LABEL = 'stream_name';
 
