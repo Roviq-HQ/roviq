@@ -131,7 +131,7 @@ export const DEFAULT_AUTH_ERROR_LABELS: Record<AuthErrorKey, string> = {
   INSTITUTE_NOT_ACTIVE: `Your institute is not active right now. Please contact your institute or ${PRODUCT_NAME} support.`,
   PASSKEY_CHALLENGE_EXPIRED: 'Passkey verification timed out. Please try again.',
   PASSKEY_VERIFICATION_FAILED: 'Passkey could not be verified. Please try again.',
-  PASSKEY_AUTHENTICATION_FAILED: 'Passkey sign-in failed. Try again or use your password.',
+  PASSKEY_AUTHENTICATION_FAILED: `This passkey did not sign you in. It may be saved for another ${PRODUCT_NAME} site, or its account has no access to this portal. Sign in with your ${PRODUCT_NAME} ID and password, then add a passkey on your Account page to use one here next time.`,
   PASSKEY_NOT_FOUND: 'Passkey not found.',
   PASSKEY_LAST_AUTH_METHOD:
     'Cannot remove your only sign-in method. Add another passkey or a password first.',

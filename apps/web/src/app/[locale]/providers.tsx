@@ -39,13 +39,14 @@ function getScopedLoginMutation(scope: AuthScope): (input: LoginInput) => Promis
   }
 }
 
-async function passkeyLogin(): Promise<LoginResult> {
+/** Signs in with a passkey to the portal of this host. */
+async function passkeyLogin(portal: AuthScope): Promise<LoginResult> {
   const { optionsJSON, challengeId } = await authMutations.generatePasskeyAuthOptions();
   const { startAuthentication } = await import('@simplewebauthn/browser');
   const credential = await startAuthentication({
     optionsJSON,
   });
-  return authMutations.verifyPasskeyAuth(challengeId, credential);
+  return authMutations.verifyPasskeyAuth(challengeId, credential, portal);
 }
 
 /** Bridge component that connects GraphQLProvider to AuthProvider's impersonation state */
@@ -143,6 +144,7 @@ export function Providers({ scope = 'institute', nonce, children }: ProvidersPro
   );
 
   const loginMutation = React.useMemo(() => getScopedLoginMutation(scope), [scope]);
+  const passkeyLoginMutation = React.useCallback(() => passkeyLogin(scope), [scope]);
 
   return (
     <AuthProvider
@@ -150,7 +152,7 @@ export function Providers({ scope = 'institute', nonce, children }: ProvidersPro
       savePreferredLocaleMutation={authMutations.savePreferredLocale}
       scope={scope}
       loginMutation={loginMutation}
-      passkeyLoginMutation={passkeyLogin}
+      passkeyLoginMutation={passkeyLoginMutation}
       selectInstituteMutation={authMutations.selectInstitute}
       switchInstituteMutation={authMutations.switchInstitute}
       refreshMutation={authMutations.refresh}

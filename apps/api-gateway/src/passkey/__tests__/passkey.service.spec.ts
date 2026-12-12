@@ -74,6 +74,8 @@ function createMockAuthService() {
   return createMock<AuthService>({
     verifyPassword: vi.fn(),
     instituteLoginByUserId: vi.fn(),
+    platformLoginByUserId: vi.fn(),
+    resellerLoginByUserId: vi.fn(),
   });
 }
 
@@ -368,7 +370,7 @@ describe('PasskeyService', () => {
       mockRedis.get.mockResolvedValue(null);
 
       const failure = await expectBusinessError(
-        service.verifyAuth('challenge-id', {} as AuthenticationResponseJSON, META),
+        service.verifyAuth('challenge-id', {} as AuthenticationResponseJSON, 'institute', META),
         ErrorCode.PASSKEY_CHALLENGE_EXPIRED,
       );
       expect(failure.message).toBe('Challenge expired or not found');
@@ -382,6 +384,7 @@ describe('PasskeyService', () => {
         service.verifyAuth(
           'challenge-id',
           { id: 'unknown-cred' } as AuthenticationResponseJSON,
+          'platform',
           META,
         ),
         ErrorCode.PASSKEY_AUTHENTICATION_FAILED,
@@ -390,7 +393,7 @@ describe('PasskeyService', () => {
       expect(mockAuthEvent.emit).toHaveBeenCalledWith({
         userId: undefined,
         type: 'LOGIN_FAILED',
-        portal: 'institute',
+        portal: 'platform',
         authMethod: 'passkey',
         failureReason: 'PASSKEY_UNKNOWN',
         ip: '10.0.0.9',
@@ -398,7 +401,7 @@ describe('PasskeyService', () => {
       });
     });
 
-    it('should update counter and lastUsedAt, then call instituteLoginByUserId', async () => {
+    it('should update counter and lastUsedAt, then sign in to the institute portal', async () => {
       mockRedis.get.mockResolvedValue(JSON.stringify({ challenge: 'stored-challenge' }));
       mockAuthProviderRepo.findByCredentialId.mockResolvedValue(storedPasskey);
       vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
@@ -415,6 +418,7 @@ describe('PasskeyService', () => {
       const result = await service.verifyAuth(
         'challenge-id',
         { id: 'cred-1' } as AuthenticationResponseJSON,
+        'institute',
         META,
       );
 
@@ -428,6 +432,32 @@ describe('PasskeyService', () => {
         }),
       );
       expect(mockAuth.instituteLoginByUserId).toHaveBeenCalledWith('user-1', 'passkey', META);
+      expect(mockAuth.platformLoginByUserId).not.toHaveBeenCalled();
+      expect(mockAuth.resellerLoginByUserId).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['platform', 'platformLoginByUserId'],
+      ['reseller', 'resellerLoginByUserId'],
+    ] as const)('signs in to the %s portal through %s', async (portal, method) => {
+      mockRedis.get.mockResolvedValue(JSON.stringify({ challenge: 'stored-challenge' }));
+      mockAuthProviderRepo.findByCredentialId.mockResolvedValue(storedPasskey);
+      vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
+        verified: true,
+        authenticationInfo: { newCounter: 1 },
+      } as VerifiedAuthenticationResponse);
+      mockAuth[method].mockResolvedValue({ accessToken: 'at', refreshToken: 'rt' });
+
+      const result = await service.verifyAuth(
+        'challenge-id',
+        { id: 'cred-1' } as AuthenticationResponseJSON,
+        portal,
+        META,
+      );
+
+      expect(result.accessToken).toBe('at');
+      expect(mockAuth[method]).toHaveBeenCalledWith('user-1', 'passkey', META);
+      expect(mockAuth.instituteLoginByUserId).not.toHaveBeenCalled();
     });
 
     it('should reject with PASSKEY_AUTHENTICATION_FAILED when the library rejects the response', async () => {
@@ -438,7 +468,12 @@ describe('PasskeyService', () => {
       );
 
       const failure = await expectBusinessError(
-        service.verifyAuth('challenge-id', { id: 'cred-1' } as AuthenticationResponseJSON, META),
+        service.verifyAuth(
+          'challenge-id',
+          { id: 'cred-1' } as AuthenticationResponseJSON,
+          'institute',
+          META,
+        ),
         ErrorCode.PASSKEY_AUTHENTICATION_FAILED,
       );
 

@@ -4,7 +4,14 @@ import type {
   RegistrationResponseJSON,
 } from '@simplewebauthn/browser';
 import { AuthRequestError } from './error-utils';
-import type { AuthUser, LoginInput, LoginResult, PasskeyAuthOptions, SessionInfo } from './types';
+import type {
+  AuthScope,
+  AuthUser,
+  LoginInput,
+  LoginResult,
+  PasskeyAuthOptions,
+  SessionInfo,
+} from './types';
 
 interface AuthResponse {
   accessToken: string;
@@ -247,6 +254,7 @@ export function createAuthMutations(graphqlUrl: string) {
     async verifyPasskeyAuth(
       challengeId: string,
       credential: AuthenticationResponseJSON,
+      portal: AuthScope,
     ): Promise<LoginResult> {
       const data = await graphqlFetch<{ verifyPasskeyAuth: LoginResult }>(
         graphqlUrl,
@@ -255,7 +263,7 @@ export function createAuthMutations(graphqlUrl: string) {
             ${INSTITUTE_LOGIN_FIELDS}
           }
         }`,
-        { input: { challengeId, credential } },
+        { input: { challengeId, credential, portal } },
       );
       return data.verifyPasskeyAuth;
     },

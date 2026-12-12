@@ -55,7 +55,12 @@ export class PasskeyResolver {
     @Args('input') input: VerifyPasskeyAuthInput,
     @Context() ctx: GqlContext,
   ): Promise<InstituteLoginResult> {
-    return this.passkeyService.verifyAuth(input.challengeId, input.credential, extractMeta(ctx));
+    return this.passkeyService.verifyAuth(
+      input.challengeId,
+      input.credential,
+      input.portal,
+      extractMeta(ctx),
+    );
   }
 
   @Query(() => [PasskeyInfo])

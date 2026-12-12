@@ -28,7 +28,7 @@ export const ErrorCode = {
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   /** Too many failed logins — the Roviq ID is locked for a cooldown window */
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
-  /** Credentials are valid but the user has no usable membership in this portal */
+  /** A sign-in code was accepted but the user has no active institute membership */
   ACCOUNT_NOT_FOUND: 'ACCOUNT_NOT_FOUND',
   /** User behind an otherwise valid token is deleted or no longer ACTIVE */
   ACCOUNT_INACTIVE: 'ACCOUNT_INACTIVE',
@@ -58,7 +58,7 @@ export const ErrorCode = {
   PASSKEY_CHALLENGE_EXPIRED: 'PASSKEY_CHALLENGE_EXPIRED',
   /** Passkey registration response could not be verified */
   PASSKEY_VERIFICATION_FAILED: 'PASSKEY_VERIFICATION_FAILED',
-  /** Passkey sign-in failed (unknown credential, bad signature or inactive user) */
+  /** Passkey sign-in failed (unknown credential, bad signature, inactive user, no membership here) */
   PASSKEY_AUTHENTICATION_FAILED: 'PASSKEY_AUTHENTICATION_FAILED',
   /** Passkey does not exist or belongs to another user */
   PASSKEY_NOT_FOUND: 'PASSKEY_NOT_FOUND',
