@@ -488,19 +488,20 @@ sender exists.
 
 **Environment**
 
-| Variable                               | App                                              | Meaning                                                                                                                                                                                                                                                                                                                             |
-| -------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOTIFICATION_WHATSAPP_PROVIDER=cloud` | notification-service                             | Turns the provider on. The four below are then required                                                                                                                                                                                                                                                                             |
-| `WHATSAPP_API_BASE_URL`                | notification-service and api-gateway             | Address of the provider's API including its version segment; a message is posted to `<base>/<number id>/messages`. The gateway uses it only to check a sender's token when the sender is registered or its token replaced, and to find the numbers a token may send from; unset there, all three are refused                        |
-| `INSTITUTE_PORTAL_URL`                 | notification-service                             | Must be a public `https` address for WhatsApp: every template's button except the sign-in code's opens `<portal>/{{1}}`, and the template sync submits nothing when it is not                                                                                                                                                       |
-| `WHATSAPP_APP_SECRET`                  | notification-service, and api-gateway optionally | Signs the provider's webhook calls. In the gateway, with `WHATSAPP_APP_ID`, it lets the sender form ask the provider which accounts a pasted token is for. It is as secret as a token                                                                                                                                               |
-| `WHATSAPP_APP_ID`                      | api-gateway, optional                            | The provider app's id (digits, not secret). With `WHATSAPP_APP_SECRET` set in the gateway too, the sender form finds the token's accounts by itself; without them the admin types the account id                                                                                                                                    |
-| `WHATSAPP_WEBHOOK_VERIFY_TOKEN`        | notification-service                             | Any long random string; typed again at the provider when the webhook address is registered                                                                                                                                                                                                                                          |
-| `MESSAGING_ENCRYPTION_KEY`             | notification-service and api-gateway             | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key |
+| Variable                               | App                                              | Meaning                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOTIFICATION_WHATSAPP_PROVIDER=cloud` | notification-service                             | Turns the provider on. The four below are then required                                                                                                                                                                                                                                                                                  |
+| `WHATSAPP_API_BASE_URL`                | notification-service and api-gateway             | Address of the provider's API including its version segment; a message is posted to `<base>/<number id>/messages`. The gateway uses it only to check a sender's token when the sender is registered or its token replaced, and to find the numbers a token may send from; unset there, all three are refused                             |
+| `INSTITUTE_PORTAL_URL`                 | notification-service                             | Must be a public `https` address for WhatsApp: every template's button except the sign-in code's opens `<portal>/{{1}}`, and the template sync submits nothing when it is not                                                                                                                                                            |
+| `WHATSAPP_APP_SECRET`                  | notification-service, and api-gateway optionally | Signs the provider's webhook calls. In the gateway, with `WHATSAPP_APP_ID`, it lets the sender form ask the provider which accounts a pasted token is for. It is as secret as a token                                                                                                                                                    |
+| `WHATSAPP_APP_ID`                      | api-gateway and notification-service, optional   | The provider app's id (digits, not secret). In the notification service it names the app whose webhook subscription is kept; unset there, the app is read from the sender's number. With `WHATSAPP_APP_SECRET` set in the gateway too, the sender form finds the token's accounts by itself; without them the admin types the account id |
+| `WHATSAPP_WEBHOOK_VERIFY_TOKEN`        | notification-service                             | Any long random string; sent to the provider with the webhook address (typed there by hand when `WHATSAPP_WEBHOOK_PUBLIC_URL` is not set)                                                                                                                                                                                                |
+| `WHATSAPP_WEBHOOK_PUBLIC_URL`          | notification-service, optional                   | The public `https` address of `/webhooks/whatsapp`. With it the service keeps the provider's webhook subscription itself (see "Webhook"); without it the address and the fields are set by hand in the provider's dashboard                                                                                                              |
+| `MESSAGING_ENCRYPTION_KEY`             | notification-service and api-gateway             | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key      |
 
 **Webhook.** Route `GET` and `POST /webhooks/whatsapp` of a public host to the notification
-service, and nothing else of that service. Register the address with the provider and subscribe
-exactly these fields:
+service, and nothing else of that service. The provider's app must be subscribed, at that
+address, to exactly these fields:
 
 <!-- webhook-fields:start -->
 
@@ -524,10 +525,19 @@ field in a form that cannot be read is counted there as `unparsed`, and its name
 call is checked against `WHATSAPP_APP_SECRET` over the raw body before it is parsed; a call that
 fails the check gets 401 and changes nothing. The proxy must pass the body through unchanged.
 
-**Check the subscription** after registering the address and after any change in the provider's
-console, by hand: the provider lists the subscribed fields per app in its developer dashboard
-(the service has no app token to read the list with). Compare them with the list above, and look
-at `notification_webhook_ignored`: a field counted there is subscribed and should not be.
+**The subscription is kept by the service** when `WHATSAPP_WEBHOOK_PUBLIC_URL` is set (#682). At
+the start of every template sync of an account (see "Templates" for when one runs) it reads the
+app's subscription and writes it only when the address, the active flag or the set of fields
+differs from the list above, then makes sure the app is subscribed to the sender's account. The
+provider calls the address's verification while it saves, so the route above must already be
+public. The app is `WHATSAPP_APP_ID`, or the one the sender's number reports. The outcome is in
+the sync activity's result and in one log line, as code words for the app and for the account:
+`subscribed`, `already_subscribed`, `not_configured`, `unreachable`, or `refused` with the
+provider's error code. A refusal or an unreachable provider does not stop the template sync.
+
+**Without that setting**, register the address and the verify token in the provider's developer
+dashboard and tick the fields there by hand. Either way, look at `notification_webhook_ignored`
+after a change: a field counted there is subscribed and should not be.
 
 **Accounts and numbers.** What the provider reports about an account with a live sender, or about
 one of its numbers, is kept in `messaging_account_events` (append-only; code words and numbers

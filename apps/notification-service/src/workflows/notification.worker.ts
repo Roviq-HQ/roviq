@@ -12,6 +12,9 @@ import { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter.ts';
 import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
 import { TemplateSync } from '../delivery/whatsapp/template-sync.ts';
+import { SUBSCRIBED_WEBHOOK_FIELDS } from '../delivery/whatsapp/webhook-fields.ts';
+import { WhatsAppSubscriptionClient } from '../delivery/whatsapp/webhook-subscription.client.ts';
+import { WebhookSubscription } from '../delivery/whatsapp/webhook-subscription.ts';
 import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud.ts';
 import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route.ts';
 import { ContactReadDrizzleRepository } from '../repositories/contact-read.drizzle-repository.ts';
@@ -88,6 +91,22 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
               (sender) => this.cloud.open(sender),
               this.breaker,
               this.config.get<string>('INSTITUTE_PORTAL_URL'),
+            )
+          : null,
+        this.cloud.enabled
+          ? new WebhookSubscription(
+              senders,
+              (sender) => this.cloud.open(sender),
+              new WhatsAppSubscriptionClient(
+                this.config.getOrThrow<string>('WHATSAPP_API_BASE_URL'),
+              ),
+              {
+                publicUrl: this.config.get<string>('WHATSAPP_WEBHOOK_PUBLIC_URL'),
+                appId: this.config.get<string>('WHATSAPP_APP_ID'),
+                appSecret: this.cloud.appSecret,
+                verifyToken: this.cloud.verifyToken,
+                fields: SUBSCRIBED_WEBHOOK_FIELDS,
+              },
             )
           : null,
       ),

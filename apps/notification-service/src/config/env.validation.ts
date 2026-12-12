@@ -51,6 +51,18 @@ const envSchema = z
     WHATSAPP_API_BASE_URL: z.url().optional(),
     WHATSAPP_APP_SECRET: z.string().min(1).optional(),
     WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().min(1).optional(),
+    // Optional: with the public address the service keeps the provider's webhook subscription itself
+    WHATSAPP_WEBHOOK_PUBLIC_URL: z
+      .url()
+      .refine(
+        (value) => value.startsWith('https://'),
+        'WHATSAPP_WEBHOOK_PUBLIC_URL — must be https',
+      )
+      .optional(),
+    WHATSAPP_APP_ID: z
+      .string()
+      .regex(/^\d{1,32}$/, 'WHATSAPP_APP_ID — digits only')
+      .optional(),
     MESSAGING_ENCRYPTION_KEY: z
       .string()
       .regex(/^[0-9a-fA-F]{64}$/, 'MESSAGING_ENCRYPTION_KEY — 64 hex characters (32 bytes)')

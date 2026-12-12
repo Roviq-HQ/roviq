@@ -1,5 +1,6 @@
 import type { NotificationChannel, NotificationSkipReason } from '@roviq/common-types';
 import type { DeferReason } from '../delivery/channel-gate.ts';
+import type { WebhookSubscriptionOutcome } from '../delivery/whatsapp/webhook-subscription.ts';
 import type { Audience } from '../repositories/types.ts';
 import type { RegularDigest, RegularMessage } from '../types/compose.ts';
 import type { NotificationFlow } from '../types/flow.ts';
@@ -135,6 +136,8 @@ export interface TemplateSyncInput {
 export interface TemplateSyncOutcome {
   /** Templates still waiting for the provider's review. */
   pending: number;
+  /** What the webhook subscription came to (#682); null where the provider is not configured. */
+  webhook: WebhookSubscriptionOutcome | null;
 }
 
 export interface NotificationActivities {
