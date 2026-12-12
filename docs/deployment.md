@@ -12,9 +12,9 @@ The single web app serves all three portals and picks the portal from the host n
 | Reseller       | `reseller.roviq.com` |
 | Institute      | `app.roviq.com`      |
 
-Each host serves its own portal only; another portal's path answers 404 there. The host chooses only which pages are shown; the API's guards and scopes do not depend on it.
+Each host serves its own portal only; another portal's path answers 404 there. The host chooses which pages are shown, and which portal a passkey signs in to: the gateway reads the portal from the origin of the page the passkey was used on (`docs/auth.md` → "Every portal: a passkey"), so the gateway needs the same two settings as the web server. Its other guards and scopes do not depend on the host.
 
-Two settings (#670), read by the web server at run time, not compiled into the image, name the portal hosts when they do not start with `admin.` and `reseller.`:
+Two settings (#670), read at run time by the web server and by the API gateway, not compiled into the image, name the portal hosts when they do not start with `admin.` and `reseller.`:
 
 | Variable                | Example                                              | Effect                                       |
 | ----------------------- | ---------------------------------------------------- | -------------------------------------------- |

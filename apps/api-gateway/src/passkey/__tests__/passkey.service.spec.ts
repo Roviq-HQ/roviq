@@ -249,6 +249,26 @@ describe('PasskeyService', () => {
       expect(failure.message).toBe('Verification failed');
     });
 
+    it('stores nothing when the ceremony ran on another portal than the session', async () => {
+      mockRedis.get.mockResolvedValue('stored-challenge');
+      vi.mocked(verifyRegistrationResponse).mockResolvedValue({
+        verified: true,
+        registrationInfo: {
+          credential: { id: 'cred-id', publicKey: new Uint8Array([1]), counter: 0 },
+          credentialDeviceType: 'multiDevice',
+          credentialBackedUp: true,
+          aaguid: '00000000-0000-0000-0000-000000000000',
+          origin: 'http://localhost:4200',
+        },
+      } as VerifiedRegistrationResponse);
+
+      await expectBusinessError(
+        service.verifyRegistration(OWNER, {} as RegistrationResponseJSON, 'My Key'),
+        ErrorCode.PASSKEY_VERIFICATION_FAILED,
+      );
+      expect(mockAuthProviderRepo.create).not.toHaveBeenCalled();
+    });
+
     it('should create AuthProvider row on success', async () => {
       mockRedis.get.mockResolvedValue('stored-challenge');
       vi.mocked(verifyRegistrationResponse).mockResolvedValue({
@@ -263,6 +283,7 @@ describe('PasskeyService', () => {
           credentialDeviceType: 'multiDevice',
           credentialBackedUp: true,
           aaguid: '00000000-0000-0000-0000-000000000000',
+          origin: 'http://admin.localhost:4200',
         },
       } as VerifiedRegistrationResponse);
       mockAuthProviderRepo.create.mockResolvedValue({
@@ -406,7 +427,7 @@ describe('PasskeyService', () => {
       mockAuthProviderRepo.findByCredentialId.mockResolvedValue(storedPasskey);
       vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
         verified: true,
-        authenticationInfo: { newCounter: 1 },
+        authenticationInfo: { newCounter: 1, origin: 'http://localhost:4200' },
       } as VerifiedAuthenticationResponse);
       mockAuthProviderRepo.updateProviderData.mockResolvedValue(undefined);
       mockAuth.instituteLoginByUserId.mockResolvedValue({
@@ -437,14 +458,14 @@ describe('PasskeyService', () => {
     });
 
     it.each([
-      ['platform', 'platformLoginByUserId'],
-      ['reseller', 'resellerLoginByUserId'],
-    ] as const)('signs in to the %s portal through %s', async (portal, method) => {
+      ['platform', 'platformLoginByUserId', 'http://admin.localhost:4200'],
+      ['reseller', 'resellerLoginByUserId', 'http://reseller.localhost:4200'],
+    ] as const)('signs in to the %s portal through %s', async (portal, method, origin) => {
       mockRedis.get.mockResolvedValue(JSON.stringify({ challenge: 'stored-challenge' }));
       mockAuthProviderRepo.findByCredentialId.mockResolvedValue(storedPasskey);
       vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
         verified: true,
-        authenticationInfo: { newCounter: 1 },
+        authenticationInfo: { newCounter: 1, origin },
       } as VerifiedAuthenticationResponse);
       mockAuth[method].mockResolvedValue({ accessToken: 'at', refreshToken: 'rt' });
 
@@ -457,6 +478,30 @@ describe('PasskeyService', () => {
 
       expect(result.accessToken).toBe('at');
       expect(mockAuth[method]).toHaveBeenCalledWith('user-1', 'passkey', META);
+      expect(mockAuth.instituteLoginByUserId).not.toHaveBeenCalled();
+    });
+
+    it('refuses a ceremony from another portal page before storing or signing in', async () => {
+      mockRedis.get.mockResolvedValue(JSON.stringify({ challenge: 'stored-challenge' }));
+      mockAuthProviderRepo.findByCredentialId.mockResolvedValue(storedPasskey);
+      vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
+        verified: true,
+        authenticationInfo: { newCounter: 1, origin: 'http://localhost:4200' },
+      } as VerifiedAuthenticationResponse);
+
+      const failure = await expectBusinessError(
+        service.verifyAuth(
+          'challenge-id',
+          { id: 'cred-1' } as AuthenticationResponseJSON,
+          'platform',
+          META,
+        ),
+        ErrorCode.PASSKEY_AUTHENTICATION_FAILED,
+      );
+
+      expect(failure.message).toBe('Invalid credentials');
+      expect(mockAuthProviderRepo.updateProviderData).not.toHaveBeenCalled();
+      expect(mockAuth.platformLoginByUserId).not.toHaveBeenCalled();
       expect(mockAuth.instituteLoginByUserId).not.toHaveBeenCalled();
     });
 

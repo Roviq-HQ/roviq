@@ -5,8 +5,11 @@ import {
   type AuthFailureReason,
   type AuthScope,
   assertOwnSession,
+  authScopeOfOrigin,
   BusinessException,
   ErrorCode,
+  type PortalHosts,
+  portalHostsFromEnv,
   type SignedInUser,
 } from '@roviq/common-types';
 import { REDIS_CLIENT } from '@roviq/redis';
@@ -45,6 +48,7 @@ export class PasskeyService {
   private readonly rpId: string;
   private readonly rpName: string;
   private readonly origins: string[];
+  private readonly portalHosts: PortalHosts;
 
   constructor(
     private readonly config: ConfigService,
@@ -60,6 +64,10 @@ export class PasskeyService {
       .getOrThrow<string>('ALLOWED_ORIGINS')
       .split(',')
       .map((o) => o.trim());
+    this.portalHosts = portalHostsFromEnv({
+      ADMIN_PORTAL_HOSTS: this.config.get<string>('ADMIN_PORTAL_HOSTS'),
+      RESELLER_PORTAL_HOSTS: this.config.get<string>('RESELLER_PORTAL_HOSTS'),
+    });
   }
 
   async generateRegistrationOptions(
@@ -139,6 +147,11 @@ export class PasskeyService {
     });
 
     if (!verification?.verified || !verification.registrationInfo) {
+      throw new BusinessException(ErrorCode.PASSKEY_VERIFICATION_FAILED, 'Verification failed');
+    }
+    // The ceremony must have run on the portal of the session that asks to store it.
+    if (authScopeOfOrigin(verification.registrationInfo.origin, this.portalHosts) !== user.scope) {
+      this.logger.warn({ userId }, 'Passkey registration ran on another portal');
       throw new BusinessException(ErrorCode.PASSKEY_VERIFICATION_FAILED, 'Verification failed');
     }
 
@@ -280,6 +293,11 @@ export class PasskeyService {
     });
 
     if (!verification?.verified) {
+      this.emitLoginFailed(passkey.userId, portal, 'PASSKEY_VERIFICATION_FAILED', meta);
+      throw new BusinessException(ErrorCode.PASSKEY_AUTHENTICATION_FAILED, 'Invalid credentials');
+    }
+    // The portal signed in to is the one of the page the passkey was used on.
+    if (authScopeOfOrigin(verification.authenticationInfo.origin, this.portalHosts) !== portal) {
       this.emitLoginFailed(passkey.userId, portal, 'PASSKEY_VERIFICATION_FAILED', meta);
       throw new BusinessException(ErrorCode.PASSKEY_AUTHENTICATION_FAILED, 'Invalid credentials');
     }

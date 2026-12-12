@@ -1,8 +1,9 @@
 /**
- * Passkey sign-in finishes on the portal the person signs in to: the admin portal issues a
- * platform session, the reseller portal a reseller session, the institute portal an institute
- * one. A passkey whose account has no membership on that portal answers exactly like an
- * unknown passkey, and no session is issued.
+ * Passkey sign-in finishes on the portal of the page the passkey was used on: the admin portal
+ * issues a platform session, the reseller portal a reseller session, the institute portal an
+ * institute one. A passkey whose account has no membership there, or a ceremony run on another
+ * portal's page, answers exactly like an unknown passkey, and no session is issued. A passkey is
+ * stored only from a page of the signed-in session's own portal.
  */
 import {
   createHash,
@@ -12,8 +13,9 @@ import {
   randomUUID,
 } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
-import type { AuthScope } from '@roviq/common-types';
+import { type AuthScope, authScopeOfOrigin, portalHostsFromEnv } from '@roviq/common-types';
 import {
+  authProviders,
   mkAdminCtx,
   platformMemberships,
   refreshTokens,
@@ -23,7 +25,9 @@ import {
 import { REDIS_CLIENT } from '@roviq/redis';
 import {
   createInMemoryRedis,
+  createInstituteToken,
   createIntegrationApp,
+  createPlatformToken,
   createTestInstitute,
   createTestReseller,
   gqlRequest,
@@ -34,26 +38,35 @@ import {
 } from '@roviq/testing/integration';
 import { isoCBOR } from '@simplewebauthn/server/helpers';
 import { eq } from 'drizzle-orm';
+import type { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SEED_IDS } from '../../../../../e2e/shared/seed-fixtures.ts';
 import { AppModule } from '../../app/app.module.ts';
 import { AuthEventService } from '../../auth/auth-event.service.ts';
+import { REDIS_KEYS } from '../../auth/redis-keys.ts';
 import { AuthProviderRepository } from '../repositories/auth-provider.repository.ts';
 
 const OPTIONS = `mutation { generatePasskeyAuthOptions { optionsJSON challengeId } }`;
 const VERIFY = `mutation ($input: VerifyPasskeyAuthInput!) {
   verifyPasskeyAuth(input: $input) { accessToken refreshToken user { id scope } }
 }`;
+const REGISTER = `mutation ($input: VerifyPasskeyRegistrationInput!) {
+  verifyPasskeyRegistration(input: $input) { id }
+}`;
 
 interface SignInAnswer {
   verifyPasskeyAuth: { accessToken: string | null; user: { id: string; scope: string } | null };
 }
 
+const b64url = (bytes: Uint8Array | Buffer) => Buffer.from(bytes).toString('base64url');
+const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest();
+
 /** A software authenticator holding one ES256 passkey. */
 class TestAuthenticator {
-  readonly credentialId = Buffer.from(randomUUID()).toString('base64url');
+  readonly credentialId = b64url(Buffer.from(randomUUID()));
   private readonly privateKey: KeyObject;
+  private readonly cose: Uint8Array;
   readonly publicKeyCose: string;
   private counter = 0;
 
@@ -62,31 +75,72 @@ class TestAuthenticator {
     this.privateKey = privateKey;
     const jwk = publicKey.export({ format: 'jwk' });
     if (!jwk.x || !jwk.y) throw new Error('EC key without coordinates');
-    const cose = new Map<number, number | Uint8Array>([
-      [1, 2], // kty: EC2
-      [3, -7], // alg: ES256
-      [-1, 1], // crv: P-256
-      [-2, Buffer.from(jwk.x, 'base64url')],
-      [-3, Buffer.from(jwk.y, 'base64url')],
-    ]);
-    this.publicKeyCose = Buffer.from(isoCBOR.encode(cose)).toString('base64url');
+    this.cose = isoCBOR.encode(
+      new Map<number, number | Uint8Array>([
+        [1, 2], // kty: EC2
+        [3, -7], // alg: ES256
+        [-1, 1], // crv: P-256
+        [-2, Buffer.from(jwk.x, 'base64url')],
+        [-3, Buffer.from(jwk.y, 'base64url')],
+      ]),
+    );
+    this.publicKeyCose = b64url(this.cose);
+  }
+
+  private counterBytes() {
+    this.counter += 1;
+    const bytes = Buffer.alloc(4);
+    bytes.writeUInt32BE(this.counter);
+    return bytes;
   }
 
   assert(challenge: string, rpId: string, origin: string) {
-    this.counter += 1;
-    const counter = Buffer.alloc(4);
-    counter.writeUInt32BE(this.counter);
     const authenticatorData = Buffer.concat([
-      createHash('sha256').update(rpId).digest(),
+      sha256(rpId),
       Buffer.from([0x05]), // user present + user verified
-      counter,
+      this.counterBytes(),
     ]);
     const clientDataJSON = Buffer.from(
       JSON.stringify({ type: 'webauthn.get', challenge, origin, crossOrigin: false }),
     );
     const signer = createSign('sha256');
-    signer.update(
-      Buffer.concat([authenticatorData, createHash('sha256').update(clientDataJSON).digest()]),
+    signer.update(Buffer.concat([authenticatorData, sha256(clientDataJSON)]));
+    return {
+      id: this.credentialId,
+      rawId: this.credentialId,
+      type: 'public-key',
+      clientExtensionResults: {},
+      response: {
+        authenticatorData: b64url(authenticatorData),
+        clientDataJSON: b64url(clientDataJSON),
+        signature: b64url(signer.sign(this.privateKey)),
+      },
+    };
+  }
+
+  /** A registration answer with attestation `none`. */
+  attest(challenge: string, rpId: string, origin: string) {
+    const id = Buffer.from(this.credentialId, 'base64url');
+    const idLength = Buffer.alloc(2);
+    idLength.writeUInt16BE(id.length);
+    const authData = Buffer.concat([
+      sha256(rpId),
+      Buffer.from([0x45]), // user present + user verified + attested credential data
+      this.counterBytes(),
+      Buffer.alloc(16), // AAGUID
+      idLength,
+      id,
+      Buffer.from(this.cose),
+    ]);
+    const attestationObject = isoCBOR.encode(
+      new Map<string, string | Map<string, string> | Uint8Array>([
+        ['fmt', 'none'],
+        ['attStmt', new Map<string, string>()],
+        ['authData', authData],
+      ]),
+    );
+    const clientDataJSON = Buffer.from(
+      JSON.stringify({ type: 'webauthn.create', challenge, origin, crossOrigin: false }),
     );
     return {
       id: this.credentialId,
@@ -94,9 +148,9 @@ class TestAuthenticator {
       type: 'public-key',
       clientExtensionResults: {},
       response: {
-        authenticatorData: authenticatorData.toString('base64url'),
-        clientDataJSON: clientDataJSON.toString('base64url'),
-        signature: signer.sign(this.privateKey).toString('base64url'),
+        attestationObject: b64url(attestationObject),
+        clientDataJSON: b64url(clientDataJSON),
+        transports: ['internal'],
       },
     };
   }
@@ -104,8 +158,9 @@ class TestAuthenticator {
 
 describe('passkey sign-in per portal', () => {
   let result: IntegrationAppResult;
+  const redis: Redis = createInMemoryRedis();
   let rpId: string;
-  let origin: string;
+  let originOf: Record<AuthScope, string>;
   let institute: TestInstitute;
   // A reseller's account that also holds a platform membership and no institute membership.
   let staff: TestReseller;
@@ -131,7 +186,8 @@ describe('passkey sign-in per portal', () => {
     });
   }
 
-  async function signIn(key: TestAuthenticator, portal: AuthScope) {
+  /** Runs the ceremony on the page of `pageOf` and asks to sign in to `portal`. */
+  async function signIn(key: TestAuthenticator, portal: AuthScope, pageOf: AuthScope = portal) {
     const options = await gqlRequest<{
       generatePasskeyAuthOptions: { optionsJSON: { challenge: string }; challengeId: string };
     }>(result.httpServer, { query: OPTIONS });
@@ -140,7 +196,11 @@ describe('passkey sign-in per portal', () => {
     return gqlRequest<SignInAnswer>(result.httpServer, {
       query: VERIFY,
       variables: {
-        input: { challengeId, portal, credential: key.assert(optionsJSON.challenge, rpId, origin) },
+        input: {
+          challengeId,
+          portal,
+          credential: key.assert(optionsJSON.challenge, rpId, originOf[pageOf]),
+        },
       },
     });
   }
@@ -155,15 +215,43 @@ describe('passkey sign-in per portal', () => {
     return rows.map((r) => r.scope).sort();
   }
 
+  async function passkeysOf(userId: string) {
+    const rows = await withAdmin(result.db, mkAdminCtx('test:passkey-sign-in'), (tx) =>
+      tx
+        .select({ credentialId: authProviders.providerUserId })
+        .from(authProviders)
+        .where(eq(authProviders.userId, userId)),
+    );
+    return rows.map((r) => r.credentialId).sort();
+  }
+
   beforeAll(async () => {
     // The challenge is stored in Redis between the two mutations.
     result = await createIntegrationApp({
       modules: [AppModule],
-      overrides: [{ provide: REDIS_CLIENT, useValue: createInMemoryRedis() }],
+      overrides: [{ provide: REDIS_CLIENT, useValue: redis }],
     });
     const config = result.app.get(ConfigService);
     rpId = config.getOrThrow<string>('WEBAUTHN_RP_ID');
-    origin = config.getOrThrow<string>('ALLOWED_ORIGINS').split(',')[0].trim();
+    const hosts = portalHostsFromEnv({
+      ADMIN_PORTAL_HOSTS: config.get<string>('ADMIN_PORTAL_HOSTS'),
+      RESELLER_PORTAL_HOSTS: config.get<string>('RESELLER_PORTAL_HOSTS'),
+    });
+    const origins = config
+      .getOrThrow<string>('ALLOWED_ORIGINS')
+      .split(',')
+      .map((o) => o.trim());
+    const pick = (scope: AuthScope) => {
+      const origin = origins.find((o) => authScopeOfOrigin(o, hosts) === scope);
+      if (!origin) throw new Error(`ALLOWED_ORIGINS has no ${scope} portal origin`);
+      return origin;
+    };
+    originOf = {
+      platform: pick('platform'),
+      reseller: pick('reseller'),
+      institute: pick('institute'),
+    };
+
     institute = await createTestInstitute(result.db);
     staff = await createTestReseller(result.db);
     const [membership] = await withAdmin(result.db, mkAdminCtx('test:passkey-sign-in'), (tx) =>
@@ -250,6 +338,27 @@ describe('passkey sign-in per portal', () => {
     emit.mockRestore();
   });
 
+  it.each<[AuthScope, AuthScope]>([
+    ['institute', 'platform'],
+    ['institute', 'reseller'],
+    ['platform', 'reseller'],
+    ['reseller', 'platform'],
+  ])('a ceremony on the %s page cannot sign in to the %s portal', async (page, portal) => {
+    const before = await sessionsOf(staff.userId);
+    const emit = vi.spyOn(result.app.get(AuthEventService), 'emit');
+
+    const refused = await signIn(keys.staff, portal, page);
+    const unknown = await signIn(new TestAuthenticator(), portal, page);
+
+    expect(refused.data).toBeNull();
+    expect(refused.errors?.[0]?.extensions).toEqual(unknown.errors?.[0]?.extensions);
+    expect(refused.errors?.[0]?.message).toBe(unknown.errors?.[0]?.message);
+    expect(refused.errors?.[0]?.extensions?.code).toBe('PASSKEY_AUTHENTICATION_FAILED');
+    expect(await sessionsOf(staff.userId)).toEqual(before);
+    expect(emit).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'LOGIN_SUCCESS' }));
+    emit.mockRestore();
+  });
+
   it('refuses a portal name outside the three portals', async () => {
     const res = await request(result.httpServer)
       .post('/api/graphql')
@@ -262,5 +371,66 @@ describe('passkey sign-in per portal', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.errors[0].extensions.code).toBe('BAD_USER_INPUT');
+  });
+
+  describe('registration', () => {
+    const tokens = {
+      institute: () =>
+        createInstituteToken({
+          sub: institute.userId,
+          tenantId: institute.tenantId,
+          membershipId: institute.membershipId,
+          roleId: institute.roleId,
+        }),
+      platform: () =>
+        createPlatformToken({
+          sub: staff.userId,
+          membershipId: platformMembershipId,
+          roleId: SEED_IDS.ROLE_PLATFORM_ADMIN,
+        }),
+    };
+    const userOf = (scope: 'institute' | 'platform') =>
+      scope === 'institute' ? institute.userId : staff.userId;
+
+    async function registerOn(scope: 'institute' | 'platform', page: AuthScope) {
+      const key = new TestAuthenticator();
+      const challenge = b64url(Buffer.from(randomUUID()));
+      await redis.set(`${REDIS_KEYS.WEBAUTHN_REGISTRATION}${userOf(scope)}`, challenge, 'EX', 300);
+      const res = await gqlRequest<{ verifyPasskeyRegistration: { id: string } }>(
+        result.httpServer,
+        {
+          query: REGISTER,
+          token: tokens[scope](),
+          variables: {
+            input: { credential: key.attest(challenge, rpId, originOf[page]), name: 'Test' },
+          },
+        },
+      );
+      return { res, key };
+    }
+
+    it.each<['institute' | 'platform']>([['institute'], ['platform']])(
+      'stores a passkey made on the %s portal page',
+      async (scope) => {
+        const page = scope;
+        const { res, key } = await registerOn(scope, page);
+
+        expect(res.errors).toBeUndefined();
+        expect(await passkeysOf(userOf(scope))).toContain(key.credentialId);
+      },
+    );
+
+    it.each<['institute' | 'platform', AuthScope]>([
+      ['institute', 'platform'],
+      ['institute', 'reseller'],
+      ['platform', 'institute'],
+    ])('refuses a %s session a passkey made on the %s page', async (scope, page) => {
+      const before = await passkeysOf(userOf(scope));
+
+      const { res } = await registerOn(scope, page);
+
+      expect(res.errors?.[0]?.extensions?.code).toBe('PASSKEY_VERIFICATION_FAILED');
+      expect(await passkeysOf(userOf(scope))).toEqual(before);
+    });
   });
 });

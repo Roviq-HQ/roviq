@@ -40,6 +40,7 @@ function renderAdminLogin(locale: 'en' | 'hi' = 'en') {
       savePreferredLocaleMutation={vi.fn().mockResolvedValue(null)}
       loginMutation={unused}
       passkeyLoginMutation={passkeyLoginMutation}
+      selectInstituteMutation={unused}
       refreshMutation={unused}
       logoutMutation={vi.fn().mockResolvedValue(undefined)}
     >

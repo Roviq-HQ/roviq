@@ -16,6 +16,7 @@ export * from './lib/nav-slugs.ts';
 export * from './lib/own-session.ts';
 export * from './lib/policy/file-purpose-policy.ts';
 export * from './lib/policy/password-policy.ts';
+export * from './lib/portal-hosts.ts';
 export * from './lib/privacy/erasure-catalog.ts';
 export * from './lib/privacy-notice.ts';
 export * from './lib/product-name.ts';
