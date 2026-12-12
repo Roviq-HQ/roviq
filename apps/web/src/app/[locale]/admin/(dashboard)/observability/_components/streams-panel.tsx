@@ -5,7 +5,12 @@ import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 import type { TimeRange } from '../_lib/constants';
 import { METRIC_INFO } from '../_lib/metric-descriptions';
-import { reshapeMatrix, useInstantQuery, useRangeQuery } from '../_lib/prom';
+import {
+  reshapeMatrix,
+  type SeriesPoint,
+  useInstantVectorQuery,
+  useRangeQuery,
+} from '../_lib/prom';
 import { PanelShell } from './panel-shell';
 
 const ResponsiveContainer = dynamic(() => import('recharts').then((m) => m.ResponsiveContainer), {
@@ -19,27 +24,56 @@ interface StreamsPanelProps {
   refreshMs: number | null;
 }
 
-// Lists every JetStream stream that has reported its message gauge.
-const STREAM_DISCOVERY_QUERY = 'count by (stream_name) (jetstream_stream_total_messages)';
+const BY_STREAM = 'by (stream_name)';
+// One request per figure for all streams: a request per stream and figure grew with the
+// number of streams and reached the request limit.
+const STREAM_QUERIES = {
+  messages: `sum ${BY_STREAM} (jetstream_stream_total_messages)`,
+  bytes: `sum ${BY_STREAM} (jetstream_stream_total_bytes)`,
+  consumers: `sum ${BY_STREAM} (jetstream_stream_consumer_count)`,
+  pending: `sum ${BY_STREAM} (jetstream_consumer_num_pending)`,
+  maxPending: `max ${BY_STREAM} (jetstream_consumer_num_pending)`,
+  redelivered5m: `sum ${BY_STREAM} (increase(jetstream_consumer_num_redelivered[5m]))`,
+  rate: `sum ${BY_STREAM} (rate(jetstream_stream_total_messages[1m]))`,
+} as const;
+const STREAM_LABEL = 'stream_name';
 
 export function StreamsPanel({ range, refreshMs }: StreamsPanelProps) {
   const {
-    data: discovery,
+    data: messages,
     error,
     lastFetchedAt,
-  } = useRangeQuery(STREAM_DISCOVERY_QUERY, range, refreshMs);
+  } = useInstantVectorQuery(STREAM_QUERIES.messages, STREAM_LABEL, refreshMs);
+  const { data: bytes } = useInstantVectorQuery(STREAM_QUERIES.bytes, STREAM_LABEL, refreshMs);
+  const { data: consumers } = useInstantVectorQuery(
+    STREAM_QUERIES.consumers,
+    STREAM_LABEL,
+    refreshMs,
+  );
+  const { data: pending } = useInstantVectorQuery(STREAM_QUERIES.pending, STREAM_LABEL, refreshMs);
+  const { data: maxPending } = useInstantVectorQuery(
+    STREAM_QUERIES.maxPending,
+    STREAM_LABEL,
+    refreshMs,
+  );
+  const { data: redelivered5m } = useInstantVectorQuery(
+    STREAM_QUERIES.redelivered5m,
+    STREAM_LABEL,
+    refreshMs,
+  );
+  const { data: rateMatrix } = useRangeQuery(STREAM_QUERIES.rate, range, refreshMs);
 
-  const streams = useMemo<string[]>(() => {
-    if (!discovery?.result?.length) return [];
-    const names = new Set<string>();
-    for (const row of discovery.result) {
-      const name = row.metric.stream_name;
-      if (name) names.add(name);
-    }
-    return [...names].sort();
-  }, [discovery]);
+  // The stream names come from the message-count read: every stream reports that gauge.
+  const streams = useMemo<string[]>(
+    () => (messages ? [...messages.keys()].sort() : []),
+    [messages],
+  );
+  const sparks = useMemo(
+    () => (rateMatrix ? reshapeMatrix(rateMatrix, (metric) => metric[STREAM_LABEL] ?? '') : null),
+    [rateMatrix],
+  );
 
-  const isLoading = discovery === null && error === null;
+  const isLoading = messages === null && error === null;
   const isEmpty = !isLoading && error === null && streams.length === 0;
 
   return (
@@ -63,7 +97,17 @@ export function StreamsPanel({ range, refreshMs }: StreamsPanelProps) {
       ) : (
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
           {streams.map((name) => (
-            <StreamCard key={name} name={name} range={range} refreshMs={refreshMs} />
+            <StreamCard
+              key={name}
+              name={name}
+              messages={messages?.get(name) ?? null}
+              bytes={bytes?.get(name) ?? null}
+              consumers={consumers?.get(name) ?? null}
+              pending={pending?.get(name) ?? null}
+              maxPending={maxPending?.get(name) ?? null}
+              redelivered5m={redelivered5m?.get(name) ?? null}
+              spark={sparks?.series.includes(name) ? sparks.points : null}
+            />
           ))}
         </div>
       )}
@@ -86,44 +130,27 @@ function EmptyState() {
 
 interface StreamCardProps {
   name: string;
-  range: TimeRange;
-  refreshMs: number | null;
+  messages: number | null;
+  bytes: number | null;
+  consumers: number | null;
+  pending: number | null;
+  maxPending: number | null;
+  redelivered5m: number | null;
+  /** The rate series of every stream; this card draws the key named after its stream. */
+  spark: SeriesPoint[] | null;
 }
 
-function StreamCard({ name, range, refreshMs }: StreamCardProps) {
-  const filter = `{stream_name="${name}"}`;
-  // sum(...) folds each stream's other label dimensions into one number.
-  const { data: messages } = useInstantQuery(
-    `sum(jetstream_stream_total_messages${filter})`,
-    refreshMs,
-  );
-  const { data: bytes } = useInstantQuery(`sum(jetstream_stream_total_bytes${filter})`, refreshMs);
-  const { data: consumers } = useInstantQuery(
-    `sum(jetstream_stream_consumer_count${filter})`,
-    refreshMs,
-  );
-  const { data: pending } = useInstantQuery(
-    `sum(jetstream_consumer_num_pending${filter})`,
-    refreshMs,
-  );
-  const { data: maxPending } = useInstantQuery(
-    `max(jetstream_consumer_num_pending${filter})`,
-    refreshMs,
-  );
-  const { data: redelivered5m } = useInstantQuery(
-    `sum(increase(jetstream_consumer_num_redelivered${filter}[5m]))`,
-    refreshMs,
-  );
-  const { data: rateMatrix } = useRangeQuery(
-    `sum(rate(jetstream_stream_total_messages${filter}[1m]))`,
-    range,
-    refreshMs,
-  );
-  const spark = useMemo(
-    () => (rateMatrix ? reshapeMatrix(rateMatrix, () => 'v') : null),
-    [rateMatrix],
-  );
-  const hasSpark = spark !== null && spark.points.length > 0;
+function StreamCard({
+  name,
+  messages,
+  bytes,
+  consumers,
+  pending,
+  maxPending,
+  redelivered5m,
+  spark,
+}: StreamCardProps) {
+  const hasSpark = spark !== null && spark.length > 0;
 
   const health = computeHealth(maxPending, redelivered5m);
 
@@ -147,10 +174,10 @@ function StreamCard({ name, range, refreshMs }: StreamCardProps) {
       {hasSpark && spark ? (
         <div className="mt-2 h-10">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={spark.points} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+            <AreaChart data={spark} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
               <Area
                 type="monotone"
-                dataKey="v"
+                dataKey={name}
                 stroke="var(--color-primary)"
                 fill="var(--color-primary)"
                 fillOpacity={0.2}

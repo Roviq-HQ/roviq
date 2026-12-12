@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { authFetch, errMessage, sanitizeServiceNames } from './auth-fetch';
 import type { TimeRange } from './constants';
 import { usePollingEffect } from './polling';
@@ -85,6 +85,8 @@ export async function fetchInstant(query: string): Promise<number | null> {
   const params = new URLSearchParams({ endpoint: 'query', query });
   const res = await authFetch(`/api/metrics?${params}`);
   const body = (await res.json()) as PromResponse<'vector'>;
+  // A refused read is a failure, not an empty answer: the caller keeps what it has.
+  if (!res.ok) throw new Error(body.error ?? 'metrics query error');
   const first = body.data?.result?.[0]?.value?.[1];
   if (first === undefined) return null;
   const num = Number.parseFloat(first);
@@ -101,6 +103,8 @@ export function useRangeQuery(
   const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
   const seconds = range.seconds;
   const step = range.step;
+  // A refused or failed refresh keeps the last data on screen.
+  const hasData = useRef(false);
 
   usePollingEffect(
     async () => {
@@ -108,14 +112,15 @@ export function useRangeQuery(
       try {
         const body = await fetchRange(query, { seconds, step });
         if (body.status !== 'success') {
-          setError(body.error ?? 'metrics query error');
+          if (!hasData.current) setError(body.error ?? 'metrics query error');
           return;
         }
+        hasData.current = true;
         setData(body.data ?? null);
         setLastFetchedAt(Date.now());
         setError(null);
       } catch (err) {
-        setError(errMessage(err));
+        if (!hasData.current) setError(errMessage(err));
       }
     },
     { refreshMs, deps: [query, seconds, step], enabled: !!query },
@@ -131,19 +136,73 @@ export function useInstantQuery(
   const [data, setData] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
+  const hasData = useRef(false);
 
   usePollingEffect(
     async () => {
       try {
         const v = await fetchInstant(query);
+        hasData.current = true;
         setData(v);
         setLastFetchedAt(Date.now());
         setError(null);
       } catch (err) {
-        setError(errMessage(err));
+        if (!hasData.current) setError(errMessage(err));
       }
     },
     { refreshMs, deps: [query] },
+  );
+
+  return { data, error, lastFetchedAt };
+}
+
+/** One value per value of `label`, from a query grouped by that label. */
+export async function fetchInstantByLabel(
+  query: string,
+  label: string,
+): Promise<Map<string, number>> {
+  const params = new URLSearchParams({ endpoint: 'query', query });
+  const res = await authFetch(`/api/metrics?${params}`);
+  const body = (await res.json()) as PromResponse<'vector'>;
+  if (!res.ok || body.status !== 'success') {
+    throw new Error(body.error ?? 'metrics query error');
+  }
+  const values = new Map<string, number>();
+  for (const row of body.data?.result ?? []) {
+    const name = row.metric[label];
+    const num = Number.parseFloat(row.value?.[1] ?? '');
+    if (name && Number.isFinite(num)) values.set(name, num);
+  }
+  return values;
+}
+
+/**
+ * Reads a figure for every value of `label` in one request, where a query per value would
+ * cost a request each.
+ */
+export function useInstantVectorQuery(
+  query: string,
+  label: string,
+  refreshMs: number | null,
+): { data: Map<string, number> | null; error: string | null; lastFetchedAt: number | null } {
+  const [data, setData] = useState<Map<string, number> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
+  const hasData = useRef(false);
+
+  usePollingEffect(
+    async () => {
+      try {
+        const values = await fetchInstantByLabel(query, label);
+        hasData.current = true;
+        setData(values);
+        setLastFetchedAt(Date.now());
+        setError(null);
+      } catch (err) {
+        if (!hasData.current) setError(errMessage(err));
+      }
+    },
+    { refreshMs, deps: [query, label] },
   );
 
   return { data, error, lastFetchedAt };
