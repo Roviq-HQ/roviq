@@ -101,6 +101,7 @@ describe('adminFindMessagingSenderNumbers (integration)', () => {
   let resellerToken: string;
   const lines: string[] = [];
   const senderIds: string[] = [];
+  const extraInstitutes: TestInstitute[] = [];
   const tokensUsed: string[] = [];
 
   const find = (input: Record<string, unknown>, as = adminToken) => {
@@ -180,6 +181,7 @@ describe('adminFindMessagingSenderNumbers (integration)', () => {
       ]);
     }
     if (institute) await cleanupTestInstitute(result.db, institute);
+    for (const extra of extraInstitutes) await cleanupTestInstitute(result.db, extra);
     if (reseller) await cleanupTestReseller(result.db, reseller);
     await result?.close();
     await superPool?.end();
@@ -309,6 +311,161 @@ describe('adminFindMessagingSenderNumbers (integration)', () => {
       [elsewhere],
     );
     expect(rows).toEqual([{ n: 0 }]);
+  });
+
+  describe('the account found from a number id (#681)', () => {
+    it('should list the numbers of the account a given number belongs to', async () => {
+      const id = providerId();
+      const granted = account(2);
+      const value = token({ inspect: 'refused', accounts: { [id]: granted } });
+      const [first] = granted.numbers;
+      if (!first) throw new Error('fixture');
+
+      const res = await find({ accessToken: value, providerNumberId: first.id });
+
+      expect(res.errors).toBeUndefined();
+      expect(
+        res.data?.adminFindMessagingSenderNumbers.map((c) => [
+          c.providerAccountId,
+          c.providerNumberId,
+        ]),
+      ).toEqual(granted.numbers.map((n) => [id, n.id]));
+    });
+
+    it('should answer MESSAGING_NUMBER_NOT_FOUND for an id that is not a number of the token', async () => {
+      const id = providerId();
+      const value = token({ inspect: 'refused', accounts: { [id]: account(1) } });
+
+      // The account's own id, and an id nothing has.
+      expect(code(await find({ accessToken: value, providerNumberId: id }))).toBe(
+        'MESSAGING_NUMBER_NOT_FOUND',
+      );
+      expect(code(await find({ accessToken: value, providerNumberId: providerId() }))).toBe(
+        'MESSAGING_NUMBER_NOT_FOUND',
+      );
+    });
+
+    it('should ask for the account id when the provider names no account for the number', async () => {
+      const id = providerId();
+      const granted = account(1);
+      const [only] = granted.numbers;
+      if (!only) throw new Error('fixture');
+      only.healthWithoutAccount = true;
+      const value = token({ inspect: 'refused', accounts: { [id]: granted } });
+
+      expect(code(await find({ accessToken: value, providerNumberId: only.id }))).toBe(
+        'MESSAGING_ACCOUNT_ID_NEEDED',
+      );
+    });
+
+    it('should refuse a number id that is not digits before calling the provider', async () => {
+      const before = provider.seen.length;
+      const res = await find({
+        accessToken: token({ inspect: [], accounts: {} }),
+        providerNumberId: '+91 98',
+      });
+      expect(code(res)).toBe('VALIDATION_FAILED');
+      expect(provider.seen.length).toBe(before);
+    });
+
+    it('should register from the token and the number id alone', async () => {
+      const id = providerId();
+      const granted = account(1);
+      const value = token({ inspect: 'refused', accounts: { [id]: granted } });
+      const [only] = granted.numbers;
+      if (!only) throw new Error('fixture');
+      only.limitTier = 'TIER_1K';
+      const own = await createTestInstitute(result.db);
+      extraInstitutes.push(own);
+
+      const res = await gqlRequest<{ adminRegisterMessagingSender: { id: string } }>(
+        result.httpServer,
+        {
+          query: REGISTER,
+          token: adminToken,
+          variables: {
+            input: {
+              tenantId: own.tenantId,
+              providerNumberId: only.id,
+              accessToken: value,
+            },
+          },
+        },
+      );
+
+      expect(res.errors).toBeUndefined();
+      const senderId = res.data?.adminRegisterMessagingSender.id;
+      if (senderId) senderIds.push(senderId);
+      const { rows } = await superPool.query(
+        `SELECT provider_account_id, display_number, daily_cap
+           FROM messaging_senders WHERE provider_number_id = $1`,
+        [only.id],
+      );
+      expect(rows).toEqual([
+        {
+          provider_account_id: id,
+          display_number: `+${only.display.replace(/\D/g, '')}`,
+          daily_cap: 1000,
+        },
+      ]);
+    });
+
+    it('should fall back to 250 a day and refuse a display number that is not the provider one', async () => {
+      const id = providerId();
+      const granted = account(1);
+      const value = token({ inspect: 'refused', accounts: { [id]: granted } });
+      const [only] = granted.numbers;
+      if (!only) throw new Error('fixture');
+      const own = await createTestInstitute(result.db);
+      extraInstitutes.push(own);
+      const input = { tenantId: own.tenantId, providerNumberId: only.id, accessToken: value };
+
+      const wrong = await gqlRequest(result.httpServer, {
+        query: REGISTER,
+        token: adminToken,
+        variables: { input: { ...input, displayNumber: '+919800000079' } },
+      });
+      expect(code(wrong)).toBe('VALIDATION_FAILED');
+
+      const res = await gqlRequest<{ adminRegisterMessagingSender: { id: string } }>(
+        result.httpServer,
+        { query: REGISTER, token: adminToken, variables: { input } },
+      );
+      expect(res.errors).toBeUndefined();
+      const senderId = res.data?.adminRegisterMessagingSender.id;
+      if (senderId) senderIds.push(senderId);
+      const { rows } = await superPool.query(
+        'SELECT daily_cap FROM messaging_senders WHERE provider_number_id = $1',
+        [only.id],
+      );
+      expect(rows).toEqual([{ daily_cap: 250 }]);
+    });
+
+    it('should store nothing when no account is given and the number is not one of the token', async () => {
+      const unknown = providerId();
+      const value = token({ inspect: 'refused', accounts: { [providerId()]: account(1) } });
+
+      const res = await gqlRequest(result.httpServer, {
+        query: REGISTER,
+        token: adminToken,
+        variables: {
+          input: {
+            tenantId: institute.tenantId,
+            providerNumberId: unknown,
+            displayNumber: '+919800000078',
+            accessToken: value,
+            dailyCap: 10,
+          },
+        },
+      });
+
+      expect(code(res)).toBe('MESSAGING_NUMBER_NOT_FOUND');
+      const { rows } = await superPool.query<{ n: number }>(
+        'SELECT count(*)::int AS n FROM messaging_senders WHERE provider_number_id = $1',
+        [unknown],
+      );
+      expect(rows).toEqual([{ n: 0 }]);
+    });
   });
 
   describe('refusals, each from the provider answer that causes it', () => {

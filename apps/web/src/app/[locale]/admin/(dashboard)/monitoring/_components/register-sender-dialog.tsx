@@ -45,9 +45,8 @@ import {
 
 const { adminMonitoring: ids } = testIds;
 
-/** A new number at the provider may start 250 conversations a day. */
-export const DEFAULT_DAILY_CAP = 250;
-const PROVIDER_ACCOUNT_ID = /^\d{1,32}$/;
+/** The provider's ids are digits. */
+const PROVIDER_ID = /^\d{1,32}$/;
 
 const STEPS = ['find', 'choose', 'limits'] as const;
 type Step = (typeof STEPS)[number];
@@ -58,6 +57,7 @@ const FAILURE_CODES = [
   'MESSAGING_ACCOUNT_NOT_FOUND',
   'MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES',
   'MESSAGING_NUMBER_NOT_IN_ACCOUNT',
+  'MESSAGING_NUMBER_NOT_FOUND',
   'MESSAGING_SENDER_EXISTS',
   'MESSAGING_PROVIDER_UNREACHABLE',
   'TOO_MANY_REQUESTS',
@@ -70,9 +70,16 @@ const isFailureCode = (code: string | null): code is FailureCode =>
 
 type Candidate = AdminFindMessagingSenderNumbersMutation['adminFindMessagingSenderNumbers'][number];
 
+/** What names the account when the provider does not: one number's id, or the account's own. */
+const LOOKUPS = ['number', 'account'] as const;
+type Lookup = (typeof LOOKUPS)[number];
+
 interface RegisterSenderValues {
   step: Step;
   accountIdNeeded: boolean;
+  lookupBy: Lookup;
+  /** The id of one number, from which the provider names the account. */
+  lookupNumberId: string;
   accessToken: string;
   providerAccountId: string;
   providerNumberId: string;
@@ -83,10 +90,12 @@ interface RegisterSenderValues {
 const DEFAULT_VALUES: RegisterSenderValues = {
   step: 'find',
   accountIdNeeded: false,
+  lookupBy: 'number',
+  lookupNumberId: '',
   accessToken: '',
   providerAccountId: '',
   providerNumberId: '',
-  dailyCap: DEFAULT_DAILY_CAP,
+  dailyCap: undefined,
   instituteDailyCap: undefined,
 };
 
@@ -110,6 +119,7 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
     const messages: StepMessages = {
       tokenRequired: t('validation.tokenRequired'),
       accountIdInvalid: t('validation.accountIdInvalid'),
+      numberIdInvalid: t('validation.numberIdInvalid'),
       numberRequired: t('validation.numberRequired'),
       capInvalid: t('validation.capInvalid'),
     };
@@ -117,6 +127,8 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
       .object({
         step: z.enum(STEPS),
         accountIdNeeded: z.boolean(),
+        lookupBy: z.enum(LOOKUPS),
+        lookupNumberId: z.string(),
         accessToken: z.string(),
         providerAccountId: z.string(),
         providerNumberId: z.string(),
@@ -156,19 +168,15 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
         }
         const values = {
           number: chosen?.displayNumber ?? '',
+          numberId: value.lookupNumberId.trim(),
           accountId: chosen?.providerAccountId ?? accountId,
           permission: extractGraphQLErrorDetail(err, 'missingPermission') ?? t('anyPermission'),
         };
         const title = t(`errors.${code}.title`, values);
         const description = t(`errors.${code}.description`);
-        if (value.step === 'find' && code === 'MESSAGING_TOKEN_INVALID') {
-          setServerFieldError(formApi, 'accessToken', `${title}. ${description}`);
-        } else if (
-          value.step === 'find' &&
-          value.accountIdNeeded &&
-          code === 'MESSAGING_ACCOUNT_NOT_FOUND'
-        ) {
-          setServerFieldError(formApi, 'providerAccountId', `${title}. ${description}`);
+        const field = failedField(value, code);
+        if (field) {
+          setServerFieldError(formApi, field, `${title}. ${description}`);
         } else {
           setFormSubmitError(formApi, { title, description });
         }
@@ -181,7 +189,10 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
             variables: {
               input: {
                 accessToken: value.accessToken.trim(),
-                ...(value.accountIdNeeded ? { providerAccountId: accountId } : {}),
+                ...(value.accountIdNeeded &&
+                  (value.lookupBy === 'account'
+                    ? { providerAccountId: accountId }
+                    : { providerNumberId: value.lookupNumberId.trim() })),
               },
             },
           });
@@ -211,7 +222,7 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
         return;
       }
 
-      if (!chosen || value.dailyCap === undefined) return;
+      if (!chosen) return;
       try {
         await registerSender({
           variables: {
@@ -220,7 +231,8 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
               providerAccountId: chosen.providerAccountId,
               displayNumber: chosen.displayNumber,
               accessToken: value.accessToken.trim(),
-              dailyCap: value.dailyCap,
+              // Empty: the provider's limit for the number, decided by the server.
+              dailyCap: value.dailyCap ?? null,
               instituteDailyCap: value.instituteDailyCap ?? null,
             },
           },
@@ -261,9 +273,11 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
           className="space-y-6"
         >
           <form.Subscribe
-            selector={(state) => [state.values.step, state.values.accountIdNeeded] as const}
+            selector={(state) =>
+              [state.values.step, state.values.accountIdNeeded, state.values.lookupBy] as const
+            }
           >
-            {([step, accountIdNeeded]) => (
+            {([step, accountIdNeeded, lookupBy]) => (
               <>
                 <p className="text-xs text-muted-foreground">
                   {t('step', { step: STEPS.indexOf(step) + 1 })}
@@ -284,20 +298,43 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
                       )}
                     </form.AppField>
                     {accountIdNeeded ? (
-                      <form.AppField name="providerAccountId">
-                        {(field) => (
-                          <field.TextField
-                            label={t('accountIdLabel')}
-                            description={t('accountIdDescription')}
-                            help={registerSenderHelp.providerAccountId}
-                            inputMode="numeric"
-                            autoComplete="off"
-                            maxLength={32}
-                            required
-                            testId={ids.registerSenderAccountId}
-                          />
+                      <>
+                        {lookupBy === 'number' ? (
+                          <form.AppField name="lookupNumberId">
+                            {(field) => (
+                              <field.TextField
+                                label={t('numberIdLabel')}
+                                description={t('numberIdDescription')}
+                                help={registerSenderHelp.providerNumberId}
+                                inputMode="numeric"
+                                autoComplete="off"
+                                maxLength={32}
+                                required
+                                testId={ids.registerSenderNumberId}
+                              />
+                            )}
+                          </form.AppField>
+                        ) : (
+                          <form.AppField name="providerAccountId">
+                            {(field) => (
+                              <field.TextField
+                                label={t('accountIdLabel')}
+                                description={t('accountIdDescription')}
+                                help={registerSenderHelp.providerAccountId}
+                                inputMode="numeric"
+                                autoComplete="off"
+                                maxLength={32}
+                                required
+                                testId={ids.registerSenderAccountId}
+                              />
+                            )}
+                          </form.AppField>
                         )}
-                      </form.AppField>
+                        <LookupSwitch
+                          lookupBy={lookupBy}
+                          onSwitch={(next) => form.setFieldValue('lookupBy', next)}
+                        />
+                      </>
                     ) : null}
                   </FieldGroup>
                 ) : step === 'choose' ? (
@@ -331,7 +368,6 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
                           description={t('dailyCapDescription')}
                           min={1}
                           step={1}
-                          required
                           testId={ids.registerSenderDailyCap}
                         />
                       )}
@@ -402,9 +438,47 @@ export function RegisterSenderDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The field of the Find step a refusal is about, when it is about one. */
+function failedField(
+  value: RegisterSenderValues,
+  code: FailureCode,
+): 'accessToken' | 'providerAccountId' | 'lookupNumberId' | null {
+  if (value.step !== 'find') return null;
+  if (code === 'MESSAGING_TOKEN_INVALID') return 'accessToken';
+  if (!value.accountIdNeeded) return null;
+  if (value.lookupBy === 'account' && code === 'MESSAGING_ACCOUNT_NOT_FOUND') {
+    return 'providerAccountId';
+  }
+  if (value.lookupBy === 'number' && code === 'MESSAGING_NUMBER_NOT_FOUND') return 'lookupNumberId';
+  return null;
+}
+
+/** Changes which id names the account: one number's, or the account's own. */
+function LookupSwitch({
+  lookupBy,
+  onSwitch,
+}: {
+  lookupBy: Lookup;
+  onSwitch: (next: Lookup) => void;
+}) {
+  const t = useTranslations('adminMonitoring.notifications.register');
+  return (
+    <Button
+      type="button"
+      variant="link"
+      className="h-auto justify-start p-0"
+      onClick={() => onSwitch(lookupBy === 'number' ? 'account' : 'number')}
+      data-testid={ids.registerSenderLookupSwitch}
+    >
+      {lookupBy === 'number' ? t('useAccountId') : t('useNumberId')}
+    </Button>
+  );
+}
+
 interface StepMessages {
   tokenRequired: string;
   accountIdInvalid: string;
+  numberIdInvalid: string;
   numberRequired: string;
   capInvalid: string;
 }
@@ -420,13 +494,19 @@ function stepIssues(
   const issues: [keyof RegisterSenderValues, string][] = [];
   if (value.step === 'find') {
     if (value.accessToken.trim() === '') issues.push(['accessToken', messages.tokenRequired]);
-    if (value.accountIdNeeded && !PROVIDER_ACCOUNT_ID.test(value.providerAccountId.trim())) {
-      issues.push(['providerAccountId', messages.accountIdInvalid]);
+    if (value.accountIdNeeded && value.lookupBy === 'account') {
+      if (!PROVIDER_ID.test(value.providerAccountId.trim())) {
+        issues.push(['providerAccountId', messages.accountIdInvalid]);
+      }
+    } else if (value.accountIdNeeded && !PROVIDER_ID.test(value.lookupNumberId.trim())) {
+      issues.push(['lookupNumberId', messages.numberIdInvalid]);
     }
   } else if (value.step === 'choose') {
     if (value.providerNumberId === '') issues.push(['providerNumberId', messages.numberRequired]);
   } else {
-    if (!isCap(value.dailyCap)) issues.push(['dailyCap', messages.capInvalid]);
+    if (value.dailyCap !== undefined && !isCap(value.dailyCap)) {
+      issues.push(['dailyCap', messages.capInvalid]);
+    }
     if (value.instituteDailyCap !== undefined && !isCap(value.instituteDailyCap)) {
       issues.push(['instituteDailyCap', messages.capInvalid]);
     }

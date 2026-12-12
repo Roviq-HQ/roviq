@@ -57,7 +57,7 @@ export class AdminMessagingResolver {
 
   @Mutation(() => [AdminMessagingSenderCandidate], {
     description:
-      'Asks the provider which WhatsApp numbers an access token may send from, to register one as a sender. A mutation so the token travels in the request body; nothing is stored. MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for, call again with providerAccountId.',
+      'Asks the provider which WhatsApp numbers an access token may send from, to register one as a sender. A mutation so the token travels in the request body; nothing is stored. MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for, call again with providerNumberId (the account is found from the number) or with providerAccountId.',
   })
   @UseGuards(AbilityGuard)
   @CheckAbility({ action: 'create', subject: 'MessagingSender' })

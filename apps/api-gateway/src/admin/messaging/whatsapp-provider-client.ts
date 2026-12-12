@@ -42,6 +42,29 @@ export type AccountNumbers =
   | { kind: 'ok'; accountName: string | null; numbers: ProviderNumber[] }
   | { kind: ProviderFailure };
 
+export type NumberAccount =
+  | { kind: 'ok'; providerAccountId: string }
+  /** The provider answered for the number and named no account for it. */
+  | { kind: 'no_account' }
+  | { kind: ProviderFailure };
+
+/** `TIER_250`, `TIER_1K`, `TIER_100K`: conversations the provider allows in 24 hours. */
+const LIMIT_TIER = /^TIER_([1-9]\d{0,5})(K?)$/;
+/** What `TIER_UNLIMITED` is taken as: the highest tier that has a number. */
+export const UNLIMITED_TIER_LIMIT = 100_000;
+
+/** The provider's limit as a number, or null for a value this code does not know. */
+export function limitOfTier(tier: unknown): number | null {
+  if (tier === 'TIER_UNLIMITED') return UNLIMITED_TIER_LIMIT;
+  if (typeof tier !== 'string') return null;
+  const match = LIMIT_TIER.exec(tier);
+  if (!match) return null;
+  return Number(match[1]) * (match[2] === 'K' ? 1000 : 1);
+}
+
+/** The entity of a number's health answer that is its WhatsApp account. */
+const ACCOUNT_ENTITY = 'WABA';
+
 /** Rate limits of the provider: try later, not a refusal of the token. */
 const THROTTLE_CODES: ReadonlySet<number> = new Set([1, 2, 4, 17, 32, 341, 613]);
 
@@ -178,6 +201,41 @@ export class WhatsAppProviderClient {
     const account = await this.get([providerAccountId], { fields: 'name' }, accessToken);
     const accountName = account.kind === 'ok' ? stringOrNull(account.body.name) : null;
     return { kind: 'ok', accountName, numbers: numbers.numbers };
+  }
+
+  /**
+   * The account a number belongs to (#681): the number's health answer lists the nodes a message
+   * from it passes through, the account among them. Needs no more than the token's two
+   * WhatsApp permissions.
+   */
+  async accountOfNumber(providerNumberId: string, accessToken: string): Promise<NumberAccount> {
+    if (!PROVIDER_ID.test(providerNumberId)) return { kind: 'not_found' };
+    const answer = await this.get([providerNumberId], { fields: 'health_status' }, accessToken);
+    if (answer.kind !== 'ok') return answer;
+    const health = isRecord(answer.body.health_status) ? answer.body.health_status : null;
+    const entities = health !== null && Array.isArray(health.entities) ? health.entities : [];
+    for (const entity of entities) {
+      if (!isRecord(entity) || entity.entity_type !== ACCOUNT_ENTITY) continue;
+      const id = providerId(entity.id);
+      if (id !== null) return { kind: 'ok', providerAccountId: id };
+    }
+    return { kind: 'no_account' };
+  }
+
+  /**
+   * The provider's messaging limit that applies to the number, in 24 hours, or null when the
+   * provider does not say (the field is refused, absent or of an unknown value): the caller
+   * then uses its own default. Never a reason to refuse a sender.
+   */
+  async messagingLimit(providerNumberId: string, accessToken: string): Promise<number | null> {
+    if (!PROVIDER_ID.test(providerNumberId)) return null;
+    const answer = await this.get(
+      [providerNumberId],
+      { fields: 'whatsapp_business_manager_messaging_limit' },
+      accessToken,
+    );
+    if (answer.kind !== 'ok') return null;
+    return limitOfTier(answer.body.whatsapp_business_manager_messaging_limit);
   }
 
   private async numbers(

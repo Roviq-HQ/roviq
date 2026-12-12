@@ -9,9 +9,12 @@ import type {
 /** What `pnpm sender:apply` was asked for, already validated. */
 export interface SenderApplyRequest {
   providerNumberId: string;
-  providerAccountId: string;
-  displayNumber: string;
-  dailyCap: number;
+  /** Null when `--account-id` is not given: the provider names the number's account. */
+  providerAccountId: string | null;
+  /** Null when `--display-number` is not given: the number as the provider shows it. */
+  displayNumber: string | null;
+  /** Null when `--daily-cap` is not given: the provider's limit for the number, else 250. */
+  dailyCap: number | null;
   instituteDailyCap: number | null;
   accessToken: string;
 }
@@ -34,22 +37,28 @@ export function senderApplyRequest(
       throw new SenderApplyUsageError(`--${name} is required`);
     return value;
   };
-  const digits = (name: string): string => {
-    const value = need(name);
+  const digitsOf = (name: string, value: string): string => {
     if (!DIGITS.test(value)) throw new SenderApplyUsageError(`--${name} must be digits`);
     return value;
   };
+  const digits = (name: string): string => digitsOf(name, need(name));
   const count = (name: string, value: string): number => {
     if (!/^[1-9]\d{0,8}$/.test(value)) {
       throw new SenderApplyUsageError(`--${name} must be a whole number of at least 1`);
     }
     return Number(value);
   };
-  const displayNumber = need('display-number');
-  if (!E164.test(displayNumber)) {
+  const given = (name: string): string | null => {
+    const value = options[name];
+    return value === undefined || value === '' ? null : value;
+  };
+  const displayNumber = given('display-number');
+  if (displayNumber !== null && !E164.test(displayNumber)) {
     throw new SenderApplyUsageError('--display-number must be E.164 with a leading +');
   }
-  const share = options['institute-daily-cap'];
+  const cap = given('daily-cap');
+  const share = given('institute-daily-cap');
+  const account = given('account-id');
   const accessToken = stdin.trim();
   if (accessToken === '') {
     throw new SenderApplyUsageError('The access token is read from standard input; none was given');
@@ -59,11 +68,10 @@ export function senderApplyRequest(
   }
   return {
     providerNumberId: digits('number-id'),
-    providerAccountId: digits('account-id'),
+    providerAccountId: account === null ? null : digitsOf('account-id', account),
     displayNumber,
-    dailyCap: count('daily-cap', need('daily-cap')),
-    instituteDailyCap:
-      share === undefined || share === '' ? null : count('institute-daily-cap', share),
+    dailyCap: cap === null ? null : count('daily-cap', cap),
+    instituteDailyCap: share === null ? null : count('institute-daily-cap', share),
     accessToken,
   };
 }

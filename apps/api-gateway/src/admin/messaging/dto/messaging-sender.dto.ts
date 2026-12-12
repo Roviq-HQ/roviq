@@ -38,18 +38,23 @@ export class RegisterMessagingSenderInput {
   @MaxLength(64)
   providerNumberId!: string;
 
-  @Field({
+  @Field(() => String, {
+    nullable: true,
     description:
-      "The provider's id of the account the number belongs to. WhatsApp templates are registered per account; the token must be allowed to manage them.",
+      "The provider's id of the account the number belongs to, digits. Absent or null: the provider is asked which account the number belongs to. Given: the number must be one of that account's (MESSAGING_NUMBER_NOT_IN_ACCOUNT otherwise). WhatsApp templates are registered per account; the token must be allowed to manage them.",
   })
+  @IsOptional()
   @Matches(PROVIDER_ACCOUNT_ID, { message: 'providerAccountId must be the provider account id' })
-  providerAccountId!: string;
+  providerAccountId?: string | null;
 
-  @Field({
-    description: 'The number as people see it: E.164 with a leading +, e.g. +919876543210.',
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The number as people see it: E.164 with a leading +, e.g. +919876543210. Absent or null: the number the provider shows for the number id. Given: it must be that number (VALIDATION_FAILED otherwise).',
   })
+  @IsOptional()
   @Matches(E164, { message: 'displayNumber must be E.164 with a leading +' })
-  displayNumber!: string;
+  displayNumber?: string | null;
 
   @Field({ description: 'Provider access token. Stored encrypted; never returned or logged.' })
   @IsString()
@@ -58,10 +63,15 @@ export class RegisterMessagingSenderInput {
   @AuditMask()
   accessToken!: string;
 
-  @Field(() => Int, { description: 'Messages the sender may send in any 24 hours (at least 1).' })
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      "Messages the sender may send in any 24 hours (at least 1). Absent or null: the provider's messaging limit for the number, or 250 when the provider does not say.",
+  })
+  @IsOptional()
   @IsInt()
   @Min(1)
-  dailyCap!: number;
+  dailyCap?: number | null;
 
   @Field(() => Int, {
     nullable: true,
@@ -149,11 +159,20 @@ export class FindMessagingSenderNumbersInput {
   @Field(() => String, {
     nullable: true,
     description:
-      "The provider's WhatsApp account id, digits. Needed only when the answer was MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for.",
+      "The provider's WhatsApp account id, digits. An alternative to providerNumberId when the answer was MESSAGING_ACCOUNT_ID_NEEDED; it wins when both are given.",
   })
   @IsOptional()
   @Matches(PROVIDER_ACCOUNT_ID, { message: 'providerAccountId must be the provider account id' })
   providerAccountId?: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The provider's id of one phone number, digits. Give it when the answer was MESSAGING_ACCOUNT_ID_NEEDED: the provider is asked which account the number belongs to, and that account's numbers are returned. MESSAGING_NUMBER_NOT_FOUND: not a WhatsApp number the token can see.",
+  })
+  @IsOptional()
+  @Matches(PROVIDER_ACCOUNT_ID, { message: 'providerNumberId must be the provider number id' })
+  providerNumberId?: string | null;
 }
 
 @ArgsType()

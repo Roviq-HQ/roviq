@@ -3812,9 +3812,14 @@ input FindMessagingSenderNumbersInput {
   accessToken: String!
 
   """
-  The provider's WhatsApp account id, digits. Needed only when the answer was MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for.
+  The provider's WhatsApp account id, digits. An alternative to providerNumberId when the answer was MESSAGING_ACCOUNT_ID_NEEDED; it wins when both are given.
   """
   providerAccountId: String
+
+  """
+  The provider's id of one phone number, digits. Give it when the answer was MESSAGING_ACCOUNT_ID_NEEDED: the provider is asked which account the number belongs to, and that account's numbers are returned. MESSAGING_NUMBER_NOT_FOUND: not a WhatsApp number the token can see.
+  """
+  providerNumberId: String
 }
 
 """
@@ -5414,7 +5419,7 @@ type Mutation {
   adminExportReportDownloadUrl(fileId: ID!): String!
 
   """
-  Asks the provider which WhatsApp numbers an access token may send from, to register one as a sender. A mutation so the token travels in the request body; nothing is stored. MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for, call again with providerAccountId.
+  Asks the provider which WhatsApp numbers an access token may send from, to register one as a sender. A mutation so the token travels in the request body; nothing is stored. MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for, call again with providerNumberId (the account is found from the number) or with providerAccountId.
   """
   adminFindMessagingSenderNumbers(input: FindMessagingSenderNumbersInput!): [AdminMessagingSenderCandidate!]!
   adminLogin(password: String!, username: String!): AuthPayload!
@@ -7711,13 +7716,15 @@ input RegisterMessagingSenderInput {
   """Provider access token. Stored encrypted; never returned or logged."""
   accessToken: String!
 
-  """Messages the sender may send in any 24 hours (at least 1)."""
-  dailyCap: Int!
+  """
+  Messages the sender may send in any 24 hours (at least 1). Absent or null: the provider's messaging limit for the number, or 250 when the provider does not say.
+  """
+  dailyCap: Int
 
   """
-  The number as people see it: E.164 with a leading +, e.g. +919876543210.
+  The number as people see it: E.164 with a leading +, e.g. +919876543210. Absent or null: the number the provider shows for the number id. Given: it must be that number (VALIDATION_FAILED otherwise).
   """
-  displayNumber: String!
+  displayNumber: String
 
   """
   Only on the platform's sender: what one institute may use of dailyCap (at least 1). Refused on an institute's sender.
@@ -7725,9 +7732,9 @@ input RegisterMessagingSenderInput {
   instituteDailyCap: Int
 
   """
-  The provider's id of the account the number belongs to. WhatsApp templates are registered per account; the token must be allowed to manage them.
+  The provider's id of the account the number belongs to, digits. Absent or null: the provider is asked which account the number belongs to. Given: the number must be one of that account's (MESSAGING_NUMBER_NOT_IN_ACCOUNT otherwise). WhatsApp templates are registered per account; the token must be allowed to manage them.
   """
-  providerAccountId: String!
+  providerAccountId: String
 
   """The provider's id of the number."""
   providerNumberId: String!

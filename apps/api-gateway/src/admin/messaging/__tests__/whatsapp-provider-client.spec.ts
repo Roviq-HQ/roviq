@@ -1,7 +1,13 @@
 import type { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_ACCOUNTS, toE164, WhatsAppProviderClient } from '../whatsapp-provider-client.ts';
+import {
+  limitOfTier,
+  MAX_ACCOUNTS,
+  toE164,
+  UNLIMITED_TIER_LIMIT,
+  WhatsAppProviderClient,
+} from '../whatsapp-provider-client.ts';
 import {
   emptyProviderState,
   FAKE_PROVIDER_BASE,
@@ -190,6 +196,130 @@ describe('WhatsAppProviderClient', () => {
     const answer = await client(state).client.grantedAccounts(TOKEN);
     expect(answer.kind === 'ok' && answer.accountIds.length).toBe(MAX_ACCOUNTS);
   });
+});
+
+describe('WhatsAppProviderClient.accountOfNumber', () => {
+  const NUMBER = '700000000000001';
+
+  it("should return the account entity's id from the number's health answer", async () => {
+    const { client: c, seen } = client(stateWithToken());
+
+    expect(await c.accountOfNumber(NUMBER, TOKEN)).toEqual({
+      kind: 'ok',
+      providerAccountId: ACCOUNT,
+    });
+    expect(seen).toEqual([
+      {
+        url: `${FAKE_PROVIDER_BASE}/${NUMBER}?fields=health_status`,
+        authorization: `Bearer ${TOKEN}`,
+      },
+    ]);
+  });
+
+  it('should answer no_account when the health answer lists no account entity', async () => {
+    const state = stateWithToken();
+    const number = state.tokens.get(TOKEN)?.accounts[ACCOUNT]?.numbers[0];
+    if (!number) throw new Error('fixture');
+    number.healthWithoutAccount = true;
+    const { client: c } = client(state);
+    expect(await c.accountOfNumber(NUMBER, TOKEN)).toEqual({ kind: 'no_account' });
+  });
+
+  it('should answer no_account when the account entity carries no usable id', async () => {
+    const request = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            health_status: { entities: [{ entity_type: 'WABA', id: 'not-digits' }, 'noise'] },
+          }),
+          { status: 200 },
+        ),
+    );
+    const configService = createMock<ConfigService>({ get: vi.fn(() => FAKE_PROVIDER_BASE) });
+    const c = new WhatsAppProviderClient(configService, request);
+    expect(await c.accountOfNumber(NUMBER, TOKEN)).toEqual({ kind: 'no_account' });
+  });
+
+  it('should answer not_found for an id that is an account, a business or unknown to the token', async () => {
+    const { client: c } = client(stateWithToken({ businessIds: new Set([BUSINESS]) }));
+    expect(await c.accountOfNumber(ACCOUNT, TOKEN)).toEqual({ kind: 'not_found' });
+    expect(await c.accountOfNumber(BUSINESS, TOKEN)).toEqual({ kind: 'not_found' });
+    expect(await c.accountOfNumber('700000000000999', TOKEN)).toEqual({ kind: 'not_found' });
+  });
+
+  it('should answer invalid_token for a token the provider does not accept', async () => {
+    const { client: c } = client(stateWithToken());
+    expect(await c.accountOfNumber(NUMBER, 'another-token')).toEqual({ kind: 'invalid_token' });
+  });
+
+  it('should answer unreachable when the request fails or times out', async () => {
+    const { client: c } = client(stateWithToken());
+    expect(await c.accountOfNumber(NUMBER, 'down-token')).toEqual({ kind: 'unreachable' });
+
+    const timedOut = vi.fn<typeof fetch>(async () => {
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    });
+    const configService = createMock<ConfigService>({ get: vi.fn(() => FAKE_PROVIDER_BASE) });
+    const slow = new WhatsAppProviderClient(configService, timedOut);
+    expect(await slow.accountOfNumber(NUMBER, TOKEN)).toEqual({ kind: 'unreachable' });
+  });
+
+  it('should refuse a number id that is not digits before any request', async () => {
+    const { client: c, seen } = client(stateWithToken());
+    expect(await c.accountOfNumber('+919876543210', TOKEN)).toEqual({ kind: 'not_found' });
+    expect(await c.accountOfNumber('../me', TOKEN)).toEqual({ kind: 'not_found' });
+    expect(seen).toEqual([]);
+  });
+});
+
+describe('WhatsAppProviderClient.messagingLimit', () => {
+  const NUMBER = '700000000000001';
+
+  it("should return the provider's limit for the number", async () => {
+    const state = stateWithToken();
+    const number = state.tokens.get(TOKEN)?.accounts[ACCOUNT]?.numbers[0];
+    if (!number) throw new Error('fixture');
+    number.limitTier = 'TIER_1K';
+    const { client: c, seen } = client(state);
+
+    expect(await c.messagingLimit(NUMBER, TOKEN)).toBe(1000);
+    expect(seen).toEqual([
+      {
+        url: `${FAKE_PROVIDER_BASE}/${NUMBER}?fields=whatsapp_business_manager_messaging_limit`,
+        authorization: `Bearer ${TOKEN}`,
+      },
+    ]);
+  });
+
+  it('should answer null when the provider refuses the field, fails or is not asked', async () => {
+    const { client: c, seen } = client(stateWithToken());
+    expect(await c.messagingLimit(NUMBER, TOKEN)).toBeNull();
+    expect(await c.messagingLimit(NUMBER, 'down-token')).toBeNull();
+    const before = seen.length;
+    expect(await c.messagingLimit('not-digits', TOKEN)).toBeNull();
+    expect(seen.length).toBe(before);
+  });
+});
+
+describe('limitOfTier', () => {
+  it.each([
+    ['TIER_50', 50],
+    ['TIER_250', 250],
+    ['TIER_1K', 1000],
+    ['TIER_2K', 2000],
+    ['TIER_10K', 10_000],
+    ['TIER_100K', 100_000],
+    ['TIER_UNLIMITED', UNLIMITED_TIER_LIMIT],
+  ])('should read %s as %d', (tier, limit) => {
+    expect(limitOfTier(tier)).toBe(limit);
+  });
+
+  it.each([['TIER_'], ['TIER_0'], ['tier_250'], ['250'], [250], [null], [undefined]])(
+    'should not guess a limit from %s',
+    (tier) => {
+      expect(limitOfTier(tier)).toBeNull();
+    },
+  );
 });
 
 describe('toE164', () => {

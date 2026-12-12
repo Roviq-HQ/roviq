@@ -25,6 +25,7 @@ const { adminMonitoring: ids } = testIds;
 
 const TOKEN = 'EAAG-secret-token-677';
 const ACCOUNT = '102030405060';
+const NUMBER_ID = '700000000000111';
 
 type Candidate = AdminFindMessagingSenderNumbersMutation['adminFindMessagingSenderNumbers'][number];
 const candidate = (over: Partial<Candidate>): Candidate => ({
@@ -51,14 +52,12 @@ const failure = (code: string, extensions: Record<string, string> = {}) => ({
 
 function find(
   outcome: Candidate[] | ReturnType<typeof failure>,
-  providerAccountId?: string,
+  lookup: { providerAccountId: string } | { providerNumberId: string } | null = null,
 ): MockedResponse {
   return {
     request: {
       query: AdminFindMessagingSenderNumbersDocument,
-      variables: {
-        input: { accessToken: TOKEN, ...(providerAccountId ? { providerAccountId } : {}) },
-      },
+      variables: { input: { accessToken: TOKEN, ...lookup } },
     },
     result: Array.isArray(outcome)
       ? { data: { __typename: 'Mutation', adminFindMessagingSenderNumbers: outcome } }
@@ -69,6 +68,7 @@ function find(
 function register(
   outcome: ReturnType<typeof failure> | null = null,
   instituteDailyCap: number | null = 50,
+  dailyCap: number | null = null,
 ): MockedResponse {
   return {
     request: {
@@ -79,7 +79,7 @@ function register(
           providerAccountId: ACCOUNT,
           displayNumber: OPEN.displayNumber,
           accessToken: TOKEN,
-          dailyCap: 250,
+          dailyCap,
           instituteDailyCap,
         },
       },
@@ -163,7 +163,8 @@ describe('RegisterSenderDialog', () => {
     expect(screen.getByTestId(ids.registerSenderNumber('111'))).toBeChecked();
 
     await userEvent.click(screen.getByTestId(ids.registerSenderContinue));
-    expect(await screen.findByTestId(ids.registerSenderDailyCap)).toHaveValue(250);
+    // Left empty: the server takes the provider's limit for the number.
+    expect(await screen.findByTestId(ids.registerSenderDailyCap)).toHaveValue(null);
     await userEvent.type(screen.getByTestId(ids.registerSenderInstituteCap), '50');
     await userEvent.click(screen.getByTestId(ids.registerSenderSubmit));
 
@@ -194,18 +195,45 @@ describe('RegisterSenderDialog', () => {
     expect(screen.queryByTestId(ids.registerSenderDailyCap)).not.toBeInTheDocument();
   });
 
-  it('should ask for the account id when the provider does not say, then find again with it', async () => {
+  it('should ask for the phone number id when the provider does not say, then find with it', async () => {
     renderWithProviders(<Harness />, {
-      apolloMocks: [find(failure('MESSAGING_ACCOUNT_ID_NEEDED')), find([OPEN], ACCOUNT)],
+      apolloMocks: [
+        find(failure('MESSAGING_ACCOUNT_ID_NEEDED')),
+        find([OPEN], { providerNumberId: NUMBER_ID }),
+      ],
     });
 
     await findNumbers();
 
-    expect(await submitAlert()).toHaveTextContent('Enter the WhatsApp Business account id');
+    expect(await submitAlert()).toHaveTextContent('Enter the phone number id');
+    const numberId = screen.getByTestId(ids.registerSenderNumberId);
+    expect(screen.queryByTestId(ids.registerSenderAccountId)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Phone number id/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId(ids.registerSenderFind));
+    expect(await screen.findByText('Enter the phone number id: digits only.')).toBeInTheDocument();
+
+    await userEvent.type(numberId, NUMBER_ID);
+    await userEvent.click(screen.getByTestId(ids.registerSenderFind));
+    expect(await screen.findByTestId(ids.registerSenderNumbers)).toHaveTextContent('+919800000011');
+  });
+
+  it('should take the account id instead when asked to, then find with it', async () => {
+    renderWithProviders(<Harness />, {
+      apolloMocks: [
+        find(failure('MESSAGING_ACCOUNT_ID_NEEDED')),
+        find([OPEN], { providerAccountId: ACCOUNT }),
+      ],
+    });
+
+    await findNumbers();
+    await userEvent.click(await screen.findByTestId(ids.registerSenderLookupSwitch));
+
+    expect(screen.queryByTestId(ids.registerSenderNumberId)).not.toBeInTheDocument();
     const accountId = screen.getByTestId(ids.registerSenderAccountId);
-    expect(
-      screen.getByRole('button', { name: /WhatsApp Business account id/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId(ids.registerSenderLookupSwitch)).toHaveTextContent(
+      'Use the phone number id instead',
+    );
 
     await userEvent.click(screen.getByTestId(ids.registerSenderFind));
     expect(await screen.findByText('Enter the account id: digits only.')).toBeInTheDocument();
@@ -213,6 +241,24 @@ describe('RegisterSenderDialog', () => {
     await userEvent.type(accountId, ACCOUNT);
     await userEvent.click(screen.getByTestId(ids.registerSenderFind));
     expect(await screen.findByTestId(ids.registerSenderNumbers)).toHaveTextContent('+919800000011');
+  });
+
+  it('should show a wrong phone number id under the phone number id field', async () => {
+    renderWithProviders(<Harness />, {
+      apolloMocks: [
+        find(failure('MESSAGING_ACCOUNT_ID_NEEDED')),
+        find(failure('MESSAGING_NUMBER_NOT_FOUND'), { providerNumberId: '999' }),
+      ],
+    });
+
+    await findNumbers();
+    await userEvent.type(await screen.findByTestId(ids.registerSenderNumberId), '999');
+    await userEvent.click(screen.getByTestId(ids.registerSenderFind));
+
+    expect(
+      await screen.findByText(/999 is not a WhatsApp number this token can use/),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId(ids.registerSenderNumberId)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('should show a refused token under the token field', async () => {
@@ -232,12 +278,13 @@ describe('RegisterSenderDialog', () => {
     renderWithProviders(<Harness />, {
       apolloMocks: [
         find(failure('MESSAGING_ACCOUNT_ID_NEEDED')),
-        find(failure('MESSAGING_ACCOUNT_NOT_FOUND'), '999'),
+        find(failure('MESSAGING_ACCOUNT_NOT_FOUND'), { providerAccountId: '999' }),
       ],
     });
 
     await findNumbers();
-    await userEvent.type(await screen.findByTestId(ids.registerSenderAccountId), '999');
+    await userEvent.click(await screen.findByTestId(ids.registerSenderLookupSwitch));
+    await userEvent.type(screen.getByTestId(ids.registerSenderAccountId), '999');
     await userEvent.click(screen.getByTestId(ids.registerSenderFind));
 
     expect(
@@ -302,6 +349,19 @@ describe('RegisterSenderDialog', () => {
     expect(await submitAlert()).toHaveTextContent(copy);
     expect(onClose).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('should send the daily limit that was typed', async () => {
+    renderWithProviders(<Harness />, {
+      apolloMocks: [find([OPEN]), register(null, null, 1000), sendersRefetch],
+    });
+
+    await findNumbers();
+    await chooseAndContinue();
+    await userEvent.type(screen.getByTestId(ids.registerSenderDailyCap), '1000');
+    await userEvent.click(screen.getByTestId(ids.registerSenderSubmit));
+
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
   });
 
   it('should refuse a daily limit below 1', async () => {

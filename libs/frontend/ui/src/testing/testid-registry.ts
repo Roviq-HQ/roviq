@@ -544,6 +544,8 @@ export const testIds = {
     registerSenderDialog: 'admin-monitoring-register-sender-dialog',
     registerSenderToken: 'admin-monitoring-register-sender-token',
     registerSenderAccountId: 'admin-monitoring-register-sender-account-id',
+    registerSenderNumberId: 'admin-monitoring-register-sender-number-id',
+    registerSenderLookupSwitch: 'admin-monitoring-register-sender-lookup-switch',
     registerSenderFind: 'admin-monitoring-register-sender-find',
     registerSenderNumbers: 'admin-monitoring-register-sender-numbers',
     registerSenderNumber: (providerNumberId: string) =>
