@@ -1,9 +1,10 @@
 /**
  * `pnpm review:create` (#672): the demo institute and teacher an app store reviewer signs in to.
- * The teacher signs in with the generated password, is not asked to change it, and the three
- * teacher screens of the mobile app have rows; the password reaches no log line, standard output
- * or standard error; a second run changes nothing; a rotated password ends the old one; and
- * another institute sees none of the demo institute's rows.
+ * The teacher signs in with the generated password, is not asked to change it, and the teacher
+ * screens of the mobile app have rows, exam progress among them (finished class tests, #690);
+ * --refresh-data adds what an older demo institute lacks; the password reaches no log line,
+ * standard output or standard error; a second run changes nothing; a rotated password ends the
+ * old one; and another institute sees none of the demo institute's rows.
  *
  * Each run uses its own slug and code: the test database keeps rows between runs.
  */
@@ -15,15 +16,19 @@ import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import {
   attendanceSessionsLive,
+  exams,
+  examsLive,
   institutesLive,
   mkAdminCtx,
   mkInstituteCtx,
+  SYSTEM_USER_ID,
   studentProfilesLive,
+  timetableSectionsLive,
   timetablesLive,
   withAdmin,
   withTenant,
 } from '@roviq/database';
-import { type ReviewInstituteKey, runReviewAccount } from '@roviq/database/seed';
+import { type ReviewInstituteKey, runReviewAccount, runReviewRefresh } from '@roviq/database/seed';
 import { createListedLogger, requestLoggerParams } from '@roviq/telemetry';
 import {
   createInstituteToken,
@@ -32,7 +37,7 @@ import {
   gqlRequest,
   type IntegrationAppResult,
 } from '@roviq/testing/integration';
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import { Logger, PARAMS_PROVIDER_TOKEN } from 'nestjs-pino';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../app/app.module.ts';
@@ -78,6 +83,42 @@ const MARKS_TASKS = /* GraphQL */ `
     }
   }
 `;
+const EXAMS = /* GraphQL */ `
+  query ($academicYearId: ID!, $sectionId: ID!) {
+    examsList(academicYearId: $academicYearId, sectionId: $sectionId, page: 1, perPage: 50) {
+      docs {
+        id
+        name
+        status
+        startDate
+      }
+    }
+  }
+`;
+const RESULTS = /* GraphQL */ `
+  query ($examId: ID!, $sectionId: ID!) {
+    examResults(examId: $examId, sectionId: $sectionId) {
+      studentId
+      subjects {
+        subjectId
+        components {
+          obtainedMarks
+          isAbsent
+          isExempted
+        }
+      }
+    }
+  }
+`;
+
+type ExamDoc = { id: string; name: { en: string }; status: string; startDate: string | null };
+type ResultRow = {
+  studentId: string;
+  subjects: {
+    subjectId: string;
+    components: { obtainedMarks: number | null; isAbsent: boolean; isExempted: boolean }[];
+  }[];
+};
 
 /** A fixed mid-term day (a Wednesday), so nothing depends on the day the spec runs. */
 const REVIEW_DAY = '2026-11-18';
@@ -173,6 +214,67 @@ describe('review:create demo institute and teacher (#672)', () => {
     return row.id;
   }
 
+  function examsOf(token: string, academicYearId: string, sectionId: string) {
+    return gqlRequest<{ examsList: { docs: ExamDoc[] } }>(result.httpServer, {
+      query: EXAMS,
+      variables: { academicYearId, sectionId },
+      token,
+    });
+  }
+
+  function resultsOf(token: string, examId: string, sectionId: string) {
+    return gqlRequest<{ examResults: ResultRow[] }>(result.httpServer, {
+      query: RESULTS,
+      variables: { examId, sectionId },
+      token,
+    });
+  }
+
+  async function teacherToken(): Promise<string> {
+    const signIn = await login((await readFile(passwordFile, 'utf8')).trim());
+    const token = signIn.data?.instituteLogin.accessToken;
+    assert(token);
+    return token;
+  }
+
+  /** Exam progress needs an exam whose every mark is in: both class tests, in every section. */
+  async function expectFinishedClassTests(token: string, academicYearId: string) {
+    const sections = await gqlRequest<{ attendanceSections: { id: string }[] }>(result.httpServer, {
+      query: ATTENDANCE_SECTIONS,
+      variables: { academicYearId },
+      token,
+    });
+    const sectionIds = sections.data?.attendanceSections.map((s) => s.id) ?? [];
+    expect(sectionIds).toHaveLength(4);
+    for (const sectionId of sectionIds) {
+      const list = await examsOf(token, academicYearId, sectionId);
+      expect(list.errors).toBeUndefined();
+      const docs = list.data?.examsList.docs ?? [];
+      expect(docs.map((d) => [d.name.en, d.status]).sort()).toEqual([
+        ['Class Test 1', 'LOCKED'],
+        ['Class Test 2', 'LOCKED'],
+        ['Unit Test 1', 'MARKS_ENTRY'],
+      ]);
+      const open = docs.find((d) => d.status === 'MARKS_ENTRY');
+      for (const test of docs.filter((d) => d.status === 'LOCKED')) {
+        // Held before the open exam, so the app draws them first.
+        expect(test.startDate).not.toBeNull();
+        expect(String(test.startDate) < String(open?.startDate)).toBe(true);
+        const rows = await resultsOf(token, test.id, sectionId);
+        expect(rows.errors).toBeUndefined();
+        const students = rows.data?.examResults ?? [];
+        expect(students).toHaveLength(10);
+        for (const student of students) {
+          expect(student.subjects).toHaveLength(2);
+          for (const subject of student.subjects) {
+            expect(subject.components).toHaveLength(1);
+            expect(subject.components[0].obtainedMarks).not.toBeNull();
+          }
+        }
+      }
+    }
+  }
+
   it('should let the teacher sign in, unasked to change the password, with rows on every screen', async () => {
     const message = await run(false);
     expect(message).toContain('Created the demo institute');
@@ -219,6 +321,8 @@ describe('review:create demo institute and teacher (#672)', () => {
     expect(tasks.data?.myMarksEntryTasks.map((task) => task.enteredCount).sort()).toEqual([
       0, 0, 0, 5,
     ]);
+
+    await expectFinishedClassTests(token, academicYearId);
 
     const tenantId = await demoInstituteId();
     const sessions = await withTenant(
@@ -269,6 +373,61 @@ describe('review:create demo institute and teacher (#672)', () => {
     expect((await login(fresh)).errors).toBeUndefined();
   });
 
+  it('should add with --refresh-data only the class tests an older demo institute lacks, once', async () => {
+    const tenantId = await demoInstituteId();
+    // As a demo institute made before #690 that has only the first: the second removed.
+    await withTenant(result.db, mkInstituteCtx(tenantId, 'test:review-account'), (tx) =>
+      tx
+        .update(exams)
+        .set({ deletedAt: new Date(), deletedBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID })
+        .where(and(sql`${exams.name}->>'en' = 'Class Test 2'`, isNull(exams.deletedAt))),
+    );
+    const before = await readFile(passwordFile, 'utf8');
+
+    const first = await runReviewRefresh({ db: result.db, institute: key, today: REVIEW_DAY });
+    expect(first).toBe('Added to the demo institute: Class Test 2.');
+    const second = await runReviewRefresh({ db: result.db, institute: key, today: REVIEW_DAY });
+    expect(second).toBe('The demo institute has all the demo data; nothing changed.');
+
+    const live = await withTenant(
+      result.db,
+      mkInstituteCtx(tenantId, 'test:review-account'),
+      (tx) => tx.select({ n: count() }).from(examsLive),
+    );
+    expect(live[0].n).toBe(3);
+    expect(await readFile(passwordFile, 'utf8')).toBe(before);
+    const token = await teacherToken();
+    const year = await gqlRequest<{ activeAcademicYear: { id: string } }>(result.httpServer, {
+      query: ACTIVE_YEAR,
+      token,
+    });
+    const academicYearId = year.data?.activeAcademicYear.id;
+    assert(academicYearId);
+    await expectFinishedClassTests(token, academicYearId);
+    const tasks = await gqlRequest<{ myMarksEntryTasks: { enteredCount: number }[] }>(
+      result.httpServer,
+      { query: MARKS_TASKS, token },
+    );
+    expect(tasks.data?.myMarksEntryTasks.map((task) => task.enteredCount).sort()).toEqual([
+      0, 0, 0, 5,
+    ]);
+  });
+
+  it('should refuse --refresh-data when there is no demo institute, creating nothing', async () => {
+    const slug = `demo-review-none-${suffix}`;
+    await expect(
+      runReviewRefresh({
+        db: result.db,
+        institute: { slug, code: `DRN-${suffix}` },
+        today: REVIEW_DAY,
+      }),
+    ).rejects.toThrow('There is no demo institute');
+    const [{ n }] = await withAdmin(result.db, mkAdminCtx('test:review-account'), (tx) =>
+      tx.select({ n: count() }).from(institutesLive).where(eq(institutesLive.slug, slug)),
+    );
+    expect(n).toBe(0);
+  });
+
   it('should write no password to a log line, standard output or standard error', () => {
     expect(passwords.length).toBeGreaterThanOrEqual(2);
     const written = [...logLines, ...output].join('\n');
@@ -313,5 +472,29 @@ describe('review:create demo institute and teacher (#672)', () => {
     });
     expect(sections.errors).toBeUndefined();
     expect(sections.data?.attendanceSections).toEqual([]);
+
+    // The demo institute's class test and section, asked for by another institute.
+    const [demoExam] = await withTenant(
+      result.db,
+      mkInstituteCtx(tenantId, 'test:review-account'),
+      (tx) =>
+        tx
+          .select({ id: examsLive.id, yearId: examsLive.academicYearId })
+          .from(examsLive)
+          .where(sql`${examsLive.name}->>'en' = 'Class Test 1'`),
+    );
+    assert(demoExam);
+    const [demoSection] = await withTenant(
+      result.db,
+      mkInstituteCtx(tenantId, 'test:review-account'),
+      (tx) =>
+        tx.select({ id: timetableSectionsLive.sectionId }).from(timetableSectionsLive).limit(1),
+    );
+    assert(demoSection);
+    const list = await examsOf(token, demoExam.yearId, demoSection.id);
+    expect(list.errors).toBeUndefined();
+    expect(list.data?.examsList.docs).toEqual([]);
+    const rows = await resultsOf(token, demoExam.id, demoSection.id);
+    expect(rows.errors?.[0]?.extensions?.code).toBe('EXAM_NOT_FOUND');
   });
 });

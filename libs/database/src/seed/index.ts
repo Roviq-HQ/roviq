@@ -20,5 +20,6 @@ export {
   type ReviewAccountRun,
   reviewToday,
   runReviewAccount,
+  runReviewRefresh,
 } from './review/run.ts';
 export { SecretFileExistsError, writeNewSecretFile } from './secret-file.ts';

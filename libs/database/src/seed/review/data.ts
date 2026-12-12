@@ -46,6 +46,21 @@ export const REVIEW_TEACHER_SUBJECTS = ['MATH', 'SCI'] as const;
 
 export const STUDENTS_PER_SECTION = 10;
 
+/**
+ * Finished class tests before the open unit test, in both of the teacher's subjects with every
+ * mark in: exam progress draws a section only from an exam whose marks are all entered.
+ */
+export const REVIEW_CLASS_TESTS = [
+  { name: { en: 'Class Test 1', hi: 'क्लास टेस्ट 1' }, weeksBefore: 6 },
+  { name: { en: 'Class Test 2', hi: 'क्लास टेस्ट 2' }, weeksBefore: 3 },
+] as const;
+
+/** Out of 25: made up, the same on every run, some students rising and some falling. */
+export function reviewClassTestMark(test: number, seat: number, subject: number): number {
+  const first = 9 + ((seat * 7 + subject * 3) % 12);
+  return test === 0 ? first : first + ((seat + subject) % 5) - 2;
+}
+
 export const REVIEW_TEACHER_NAME = {
   firstName: { en: 'Demo', hi: 'डेमो' },
   lastName: { en: 'Teacher', hi: 'टीचर' },
