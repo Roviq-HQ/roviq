@@ -75,6 +75,9 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/__tests__/billing-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/__tests__/billing-invoice-period.integration.spec.ts',
   'apps/api-gateway/src/__tests__/plan-lifecycle.integration.spec.ts',
+  // #698: institutes marked as test institutes, and billing rows read back
+  'apps/api-gateway/src/__tests__/billing-test-institute.integration.spec.ts',
+  'apps/api-gateway/src/__tests__/institute-counts-test-institute.integration.spec.ts',
   'apps/api-gateway/src/audit/__tests__/audit-foreign-id.integration.spec.ts',
   'apps/api-gateway/src/audit/__tests__/audit-paging.integration.spec.ts',
   'apps/api-gateway/src/audit/__tests__/reseller-audit-values.integration.spec.ts',
@@ -353,6 +356,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/notification-service/src/__tests__/billing-admins.integration.spec.ts',
   // ROV-332 event consumer: seen and push-acknowledged events read notification rows by recipient
   'apps/notification-service/src/repositories/flow-arrival.drizzle-repository.ts',
+  // #698 integration fixtures: a test institute's people with phones and device tokens
+  'apps/notification-service/src/__tests__/sandbox-delivery.integration.spec.ts',
   // ROV-332 integration fixtures: families with phones, device tokens and consent rows
   'apps/notification-service/src/__tests__/notification-flow.integration.spec.ts',
   // ROV-329: the canary's last success per channel seeds a gauge at start; no caller context
@@ -395,6 +400,10 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   // #672: `pnpm review:create` runs with no request; the demo institute's rows are written as that
   // institute, which the same transaction has just created, and the accounts as the platform.
   'libs/database/src/seed/review/index.ts',
+  // #698: `pnpm sandbox:create` likewise, for the sandbox institute.
+  'libs/database/src/seed/sandbox/index.ts',
+  // #698: reads the sandbox's rows and another institute's as the platform.
+  'apps/api-gateway/src/__tests__/sandbox-institute.integration.spec.ts',
   // #672: reads the demo institute's rows as that institute and as another one.
   'apps/api-gateway/src/__tests__/review-account.integration.spec.ts',
   // #678: `pnpm sender:apply` runs with no request; it applies the platform's own sender through

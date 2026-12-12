@@ -67,7 +67,7 @@ import type { TemplateSyncStarter } from '../services/template-sync-starter.serv
 import { WhatsAppWebhookService } from '../services/whatsapp-webhook.service.ts';
 import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
 import { captureLog } from './captured-log.ts';
-import { noDeliveryLimits, testRedis } from './delivery-limits.ts';
+import { emptyAllowList, noDeliveryLimits, testRedis } from './delivery-limits.ts';
 
 const CTX = 'test:account-events';
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -357,6 +357,7 @@ describe('provider account and number events (integration)', () => {
       rate,
       breaker,
       usage,
+      emptyAllowList(db),
     );
     controller = new WhatsAppWebhookController(
       cloud,

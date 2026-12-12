@@ -21,6 +21,7 @@ export type BillingErrorCode = Extract<
   | 'INVOICE_ALREADY_PAID'
   | 'INVOICE_NOT_PAYABLE'
   | 'INVOICE_PERIOD_ALREADY_BILLED'
+  | 'TEST_INSTITUTE_NOT_BILLED'
   | 'PAYMENT_VERIFICATION_FAILED'
   | 'PAYMENT_GATEWAY_NOT_CONFIGURED'
   | 'GATEWAY_ERROR'
@@ -34,4 +35,12 @@ export type BillingErrorCode = Extract<
 
 export function billingError(code: BillingErrorCode, message: string): never {
   throw new BusinessException(ErrorCode[code], message);
+}
+
+/** A test institute (`institutes.is_demo`) is never charged: it may hold only a free plan. */
+export function testInstituteNotBilled(): never {
+  billingError(
+    'TEST_INSTITUTE_NOT_BILLED',
+    'A test institute is never billed: it can have a free plan only, and no invoice',
+  );
 }

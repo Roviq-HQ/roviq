@@ -289,9 +289,9 @@
     }
   },
   "instituteSettings.branding.theme": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "only the platform and reseller statistics queries changed: they leave out test institutes; this setting is unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "75f57144d30ea474",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "a554bd3cfd8d6fb9",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/branding-display.tsx": "b95107c9e72b9df1"
     }
   },
@@ -309,9 +309,9 @@
     }
   },
   "instituteSettings.config.gradingSystem": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "only the platform and reseller statistics queries changed: they leave out test institutes; this setting is unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "75f57144d30ea474"
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "a554bd3cfd8d6fb9"
     }
   },
   "instituteSettings.config.hardMax": {
@@ -339,9 +339,9 @@
     }
   },
   "instituteSettings.config.shifts": {
-    "reviewedReason": "ES module conversion: only import specifiers (.ts extensions) and import forms changed in the target files; behaviour unchanged",
+    "reviewedReason": "only the platform and reseller statistics queries changed: they leave out test institutes; this setting is unchanged",
     "targets": {
-      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "75f57144d30ea474",
+      "apps/api-gateway/src/institute/management/repositories/institute.drizzle-repository.ts": "a554bd3cfd8d6fb9",
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/_components/config-display.tsx": "0d2100322767a143"
     }
   },
@@ -552,11 +552,11 @@
     }
   },
   "resellerBilling.plan.trialDays": {
-    "reviewedReason": "plan form gained paid feature checkboxes and an in-form submit error; code, amount, interval, trial and limit behaviour unchanged",
+    "reviewedReason": "a paid plan is refused for a test institute only; trial and proration for real institutes are unchanged",
     "targets": {
       "apps/web/src/app/[locale]/reseller/(dashboard)/billing/plans/plan-form-dialog.tsx": "1398160102be44e9",
       "ee/apps/api-gateway/src/billing/repositories/subscription.repository.ts#SubscriptionRepository.hadTrialOnPlan": "8d02a937a308c771",
-      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "1a15c33634130ff4"
+      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.assignPlan": "060700bf8fa580a8"
     }
   },
   "resellerBilling.recordPayment.collectedById": {
@@ -598,10 +598,10 @@
     }
   },
   "resellerBilling.subscriptionActions.proration": {
-    "reviewedReason": "the status is checked again under a lock before the change; the proration is unchanged",
+    "reviewedReason": "a paid plan is refused for a test institute only; trial and proration for real institutes are unchanged",
     "targets": {
       "apps/web/src/app/[locale]/reseller/(dashboard)/billing/subscriptions/change-plan-dialog.tsx": "dd934e13af5ef2b8",
-      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.changePlan": "9bf98d54c458598d"
+      "ee/apps/api-gateway/src/billing/reseller/subscription.service.ts#SubscriptionService.changePlan": "df8b3f3789aee280"
     }
   },
   "resellerBilling.subscriptionActions.reason": {

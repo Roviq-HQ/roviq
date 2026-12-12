@@ -469,7 +469,10 @@ export class AdminResellerDrizzleRepository extends AdminResellerRepository {
         tx
           .select({ resellerId: institutesLive.resellerId, count: count(institutesLive.id) })
           .from(institutesLive)
-          .where(inArray(institutesLive.resellerId, resellerIds))
+          // A test institute (the sandbox, the demo institute) is no customer to count.
+          .where(
+            and(inArray(institutesLive.resellerId, resellerIds), eq(institutesLive.isDemo, false)),
+          )
           .groupBy(institutesLive.resellerId),
         tx
           .select({

@@ -11,6 +11,12 @@ import {
   providerSettingError,
   splitProviderSetting,
 } from './channel-providers.ts';
+import {
+  parseAllowedEmails,
+  parseAllowedPhones,
+  SANDBOX_ALLOWED_EMAILS_ERROR,
+  SANDBOX_ALLOWED_PHONES_ERROR,
+} from './sandbox-allow-list.ts';
 
 /** One provider, or a comma-separated list tried in order when one cannot send. */
 const providerSetting = (channel: NotificationChannel) =>
@@ -110,6 +116,16 @@ const envSchema = z
       .optional(),
     // Which WhatsApp template categories the canary sends; unset = UTILITY
     NOTIFICATION_CANARY_WHATSAPP_CATEGORIES: z.string().optional(),
+
+    // Test institutes (is_demo: the sandbox and the demo institute) reach only these; empty = none
+    SANDBOX_ALLOWED_PHONES: z
+      .string()
+      .optional()
+      .refine((value) => parseAllowedPhones(value) !== null, SANDBOX_ALLOWED_PHONES_ERROR),
+    SANDBOX_ALLOWED_EMAILS: z
+      .string()
+      .optional()
+      .refine((value) => parseAllowedEmails(value) !== null, SANDBOX_ALLOWED_EMAILS_ERROR),
 
     // Optional
     NODE_ENV: z.string().optional(),

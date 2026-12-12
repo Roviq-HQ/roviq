@@ -104,6 +104,9 @@ function afterCursor(after: string | undefined): SQL | undefined {
 // SECURITY: the platform's and the reseller's institute queries. Most run as admin (no RLS):
 // reseller scope must use the *ByReseller methods or prove ownership first (ROV-290). An
 // institute's own row is read and written by OwnInstituteRepository, under its own role.
+/** A test institute (`is_demo`: the sandbox, the demo institute) is no customer to count. */
+const REAL_INSTITUTES = eq(institutesLive.isDemo, false);
+
 @Injectable()
 export class InstituteDrizzleRepository extends InstituteRepository {
   constructor(
@@ -504,29 +507,36 @@ export class InstituteDrizzleRepository extends InstituteRepository {
     });
   }
 
+  /** Test institutes (the sandbox, the demo institute) are left out of every count. */
   async statistics(): Promise<InstituteStatistics> {
     return withAdmin(this.db, mkAdminCtx('repository:institute'), async (tx) => {
-      const totalResult = await tx.select({ value: count() }).from(institutesLive);
+      const totalResult = await tx
+        .select({ value: count() })
+        .from(institutesLive)
+        .where(REAL_INSTITUTES);
 
       const byStatus = await tx
         .select({ status: institutesLive.status, count: count() })
         .from(institutesLive)
+        .where(REAL_INSTITUTES)
         .groupBy(institutesLive.status);
 
       const byType = await tx
         .select({ type: institutesLive.type, count: count() })
         .from(institutesLive)
+        .where(REAL_INSTITUTES)
         .groupBy(institutesLive.type);
 
       const byReseller = await tx
         .select({ resellerId: institutesLive.resellerId, count: count() })
         .from(institutesLive)
+        .where(REAL_INSTITUTES)
         .groupBy(institutesLive.resellerId);
 
       const recentResult = await tx
         .select({ value: count() })
         .from(institutesLive)
-        .where(sql`${institutesLive.createdAt} > now() - interval '30 days'`);
+        .where(and(REAL_INSTITUTES, sql`${institutesLive.createdAt} > now() - interval '30 days'`));
 
       return {
         totalInstitutes: totalResult[0]?.value ?? 0,
@@ -542,11 +552,15 @@ export class InstituteDrizzleRepository extends InstituteRepository {
     resellerId: string,
   ): Promise<{ totalInstitutes: number; byStatus: Array<{ key: string; count: number }> }> {
     return withReseller(this.db, mkResellerCtx(resellerId, 'repository:institute'), async (tx) => {
-      const totalResult = await tx.select({ value: count() }).from(institutesLive);
+      const totalResult = await tx
+        .select({ value: count() })
+        .from(institutesLive)
+        .where(REAL_INSTITUTES);
 
       const byStatus = await tx
         .select({ status: institutesLive.status, count: count() })
         .from(institutesLive)
+        .where(REAL_INSTITUTES)
         .groupBy(institutesLive.status);
 
       return {

@@ -4,11 +4,13 @@ import type { DrizzleDB } from '@roviq/database';
 import { EventBusService } from '@roviq/event-bus';
 import { EMBEDDED_WORKER_RESTART_DELAY_MS, EmbeddedTemporalWorker } from '@roviq/temporal';
 import { Client, Connection } from '@temporalio/client';
+import { RecipientAllowList } from '../config/sandbox-allow-list.ts';
 import { ChannelAdapters } from '../delivery/adapters/channel-adapters.ts';
 import { ChannelSender } from '../delivery/channel-sender.ts';
 import { ConsentGate } from '../delivery/consent-gate.ts';
 import { ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
 import { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter.ts';
+import { SandboxGate } from '../delivery/sandbox-gate.ts';
 import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
 import { TemplateSync } from '../delivery/whatsapp/template-sync.ts';
@@ -53,6 +55,7 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
     private readonly cloud: WhatsAppCloud,
     private readonly templateSyncStarter: TemplateSyncStarter,
     private readonly usage: SenderUsageAlerts,
+    private readonly allowList: RecipientAllowList,
   ) {
     super(config, {
       flag: 'NOTIFICATION_WORKER_ENABLED',
@@ -67,16 +70,18 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
     const recipients = new RecipientReadDrizzleRepository(db);
     const senders = new MessagingSenderDrizzleRepository(db);
     const writes = new NotificationWriteDrizzleRepository(db);
+    const contacts = new ContactReadDrizzleRepository(db);
     const sender = new ChannelSender(
       this.adapters,
       this.consent,
-      new ContactReadDrizzleRepository(db),
+      contacts,
       writes,
       new WhatsAppRoute(senders, recipients, new Clock(), this.templates),
       this.metrics,
       this.rate,
       this.breaker,
       this.usage,
+      new SandboxGate(this.allowList, contacts),
     );
     return {
       ...createNotificationActivities({ sender, recipients, writes }),

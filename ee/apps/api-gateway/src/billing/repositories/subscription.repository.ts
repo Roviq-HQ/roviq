@@ -115,6 +115,22 @@ export class SubscriptionRepository {
     );
   }
 
+  /** The reseller's institute is a test institute (`is_demo`), which is never billed. */
+  async isTestInstitute(resellerId: string, tenantId: string): Promise<boolean> {
+    return withReseller(
+      this.db,
+      mkResellerCtx(resellerId, 'repository:subscription'),
+      async (tx) => {
+        const [institute] = await tx
+          .select({ isDemo: institutesLive.isDemo })
+          .from(institutesLive)
+          .where(and(eq(institutesLive.id, tenantId), eq(institutesLive.resellerId, resellerId)))
+          .limit(1);
+        return institute?.isDemo === true;
+      },
+    );
+  }
+
   /**
    * Whether any subscription of the institute, of any status, that is or was on the plan had a
    * trial. Subscriptions are never soft-deleted, so every one counts.

@@ -602,6 +602,8 @@ export const ErrorCode = {
   INVOICE_NOT_PAYABLE: 'INVOICE_NOT_PAYABLE',
   /** The subscription already has an invoice for this billing period that is not cancelled or refunded */
   INVOICE_PERIOD_ALREADY_BILLED: 'INVOICE_PERIOD_ALREADY_BILLED',
+  /** A test institute (the sandbox or the demo institute) is never billed: free plans only, no invoice */
+  TEST_INSTITUTE_NOT_BILLED: 'TEST_INSTITUTE_NOT_BILLED',
   /** Payment gateway signature or status check failed */
   PAYMENT_VERIFICATION_FAILED: 'PAYMENT_VERIFICATION_FAILED',
   /** Payment gateway returned an error */
@@ -909,6 +911,7 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   INVOICE_ALREADY_PAID: HttpStatus.CONFLICT,
   INVOICE_NOT_PAYABLE: HttpStatus.UNPROCESSABLE_ENTITY,
   INVOICE_PERIOD_ALREADY_BILLED: HttpStatus.CONFLICT,
+  TEST_INSTITUTE_NOT_BILLED: HttpStatus.UNPROCESSABLE_ENTITY,
   PAYMENT_VERIFICATION_FAILED: HttpStatus.UNPROCESSABLE_ENTITY,
   GATEWAY_ERROR: HttpStatus.BAD_GATEWAY,
   REFUND_EXCEEDS_PAID: HttpStatus.UNPROCESSABLE_ENTITY,

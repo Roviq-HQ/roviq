@@ -3,6 +3,7 @@ import {
   DRIZZLE_DB,
   type DrizzleDB,
   institutes,
+  institutesLive,
   mkResellerCtx,
   SYSTEM_USER_ID,
   uniqueViolationConstraint,
@@ -58,6 +59,18 @@ export class InvoiceRepository {
    * `periodStart` and is neither cancelled nor refunded (the rule of the unique index
    * `invoices_subscription_period_key`).
    */
+  /** The reseller's institute is a test institute (`is_demo`), which is never billed. */
+  async isTestInstitute(resellerId: string, tenantId: string): Promise<boolean> {
+    return withReseller(this.db, mkResellerCtx(resellerId, 'repository:invoice'), async (tx) => {
+      const [institute] = await tx
+        .select({ isDemo: institutesLive.isDemo })
+        .from(institutesLive)
+        .where(and(eq(institutesLive.id, tenantId), eq(institutesLive.resellerId, resellerId)))
+        .limit(1);
+      return institute?.isDemo === true;
+    });
+  }
+
   async hasLiveInvoiceForPeriod(
     resellerId: string,
     subscriptionId: string,

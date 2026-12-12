@@ -10,6 +10,7 @@ import { ResellerStatus } from '@roviq/common-types';
 import {
   createDrizzleDb,
   type DrizzleDB,
+  institutes,
   mkAdminCtx,
   mkResellerCtx,
   ROVIQ_DIRECT_RESELLER_ID,
@@ -683,6 +684,43 @@ describe.skipIf(!hasTestDb)('Billing workflow activities (integration)', () => {
           .select({ currentPeriodStart: subscriptions.currentPeriodStart })
           .from(subscriptions)
           .where(eq(subscriptions.id, sub.id));
+        expect(row.currentPeriodStart).toEqual(periodEnd);
+      });
+    });
+
+    it('should never invoice a test institute, still move its period, and bill a real one', async () => {
+      await rolledBack(async (tx) => {
+        await tx.update(institutes).set({ isDemo: true }).where(eq(institutes.id, second.tenantId));
+        const plan = await addPlan(tx, reseller.resellerId);
+        const periodEnd = new Date(Date.now() - DAY);
+        const test = await addSubscription(tx, {
+          tenantId: second.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          currentPeriodEnd: periodEnd,
+        });
+        const real = await addSubscription(tx, {
+          tenantId: first.tenantId,
+          resellerId: reseller.resellerId,
+          planId: plan.id,
+          currentPeriodEnd: periodEnd,
+        });
+
+        await createBillingActivities(tx, events).processRenewals();
+
+        const billed = await tx
+          .select({ subscriptionId: invoices.subscriptionId, tenantId: invoices.tenantId })
+          .from(invoices)
+          .where(inArray(invoices.subscriptionId, [test.id, real.id]));
+        expect(billed).toEqual([{ subscriptionId: real.id, tenantId: first.tenantId }]);
+        expect(events.emit).not.toHaveBeenCalledWith(
+          EVENT_PATTERNS.BILLING.invoice.generated,
+          expect.objectContaining({ tenantId: second.tenantId }),
+        );
+        const [row] = await tx
+          .select({ currentPeriodStart: subscriptions.currentPeriodStart })
+          .from(subscriptions)
+          .where(eq(subscriptions.id, test.id));
         expect(row.currentPeriodStart).toEqual(periodEnd);
       });
     });

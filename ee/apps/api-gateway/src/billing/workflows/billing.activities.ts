@@ -3,6 +3,7 @@ import { ResellerStatus } from '@roviq/common-types';
 import {
   type DrizzleDB,
   i18nDisplay,
+  institutes,
   mkAdminCtx,
   ROVIQ_DIRECT_RESELLER_ID,
   resellers,
@@ -84,9 +85,11 @@ export function createBillingActivities(db: DrizzleDB, events: BillingEvents): B
             planAmount: plans.amount,
             planCurrency: plans.currency,
             planInterval: plans.interval,
+            testInstitute: institutes.isDemo,
           })
           .from(subscriptions)
           .innerJoin(plans, eq(subscriptions.planId, plans.id)) // allow-base-read: billing records keep their plan after it is deleted
+          .innerJoin(institutes, eq(institutes.id, subscriptions.tenantId)) // allow-base-read: a deleted test institute is still never billed
           .where(
             and(
               eq(subscriptions.status, 'ACTIVE'),
@@ -108,7 +111,9 @@ export function createBillingActivities(db: DrizzleDB, events: BillingEvents): B
           const next = BillingPeriod.fromInterval(periodEnd, sub.planInterval as BillingInterval);
           const subtotal = Number(sub.planAmount);
 
-          if (subtotal > 0) {
+          // A test institute (the sandbox, the demo institute) is never invoiced; its periods
+          // still advance.
+          if (subtotal > 0 && !sub.testInstitute) {
             // The rule of the unique index `invoices_subscription_period_key`.
             const [existing] = await tx
               .select({ id: invoices.id })

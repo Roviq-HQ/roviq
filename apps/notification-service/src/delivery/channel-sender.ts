@@ -22,6 +22,7 @@ import { type DeferReason, evaluateChannelGate, type SenderCapacity } from './ch
 import type { ConsentGate } from './consent-gate.ts';
 import { adapterBreakerName, type ProviderBreaker } from './rate/provider-breaker.ts';
 import type { SenderRateLimiter } from './rate/sender-rate-limiter.ts';
+import type { SandboxGate } from './sandbox-gate.ts';
 import { type SmsDraft, type SmsSend, SmsVariableError } from './sms/sms-template.ts';
 import type { SenderUsageAlerts } from './whatsapp/sender-usage-alerts.ts';
 import type { WhatsAppRoute } from './whatsapp/whatsapp-route.ts';
@@ -88,6 +89,7 @@ export class ChannelSender {
     private readonly rate: SenderRateLimiter,
     private readonly breaker: ProviderBreaker,
     private readonly usage: SenderUsageAlerts,
+    private readonly sandbox: SandboxGate,
   ) {}
 
   async attempt(a: ChannelAttempt): Promise<AttemptOutcome> {
@@ -190,6 +192,14 @@ export class ChannelSender {
           return this.addressesOf(a.channel, a.recipientUserId, loadContact);
         return a.address.given ? [a.address.given] : [];
       },
+      allowed: (addresses) =>
+        this.sandbox.allows({
+          audience: a.audience,
+          recipientUserId: a.recipientUserId,
+          channel: a.channel,
+          addresses,
+          contact: loadContact,
+        }),
       optedOut: anyRouted
         ? async ([phone]) => {
             const sender = firstSender();

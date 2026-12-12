@@ -213,6 +213,8 @@ Academic events: `ACADEMIC_YEAR.created/activated/archived`, `STANDARD.created/u
 
 Timeout: 10 minutes. All activities idempotent. Progress via NATS → `instituteSetupProgress` subscription.
 
+`isDemo` marks a test institute (the sandbox and the demo institute): it is never billed, institute counts on the platform and reseller dashboards leave it out, and its messages reach only the allow-listed addresses (`docs/deployment.md` → "Sandbox institute").
+
 ## Board Catalogs
 
 JSON files in `apps/api-gateway/src/assets/board-catalogs/`, checked when they are first read (`apps/api-gateway/src/institute/subject/catalog/board-catalog.ts`):

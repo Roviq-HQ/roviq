@@ -1,9 +1,13 @@
+import type { DrizzleDB } from '@roviq/database';
 import { createMock } from '@roviq/testing';
 import { Redis } from 'ioredis';
 import { vi } from 'vitest';
+import { RecipientAllowList } from '../config/sandbox-allow-list.ts';
 import type { ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
 import type { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter.ts';
+import { SandboxGate } from '../delivery/sandbox-gate.ts';
 import type { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
+import { ContactReadDrizzleRepository } from '../repositories/contact-read.drizzle-repository.ts';
 
 /**
  * For specs about something else: every sender has a token, every breaker is closed and no
@@ -40,4 +44,12 @@ export function testRedis(): Redis {
     process.env.REDIS_TEST_URL ??
     `redis://:roviq_redis_dev@localhost:${process.env.DEV_REDIS_PORT ?? '6379'}/15`;
   return new Redis(url, { maxRetriesPerRequest: 1 });
+}
+
+/**
+ * The real gate with an empty allow-list: a real institute's message must pass it, so every
+ * spec that sends through it also proves real institutes are not held back.
+ */
+export function emptyAllowList(db: DrizzleDB): SandboxGate {
+  return new SandboxGate(new RecipientAllowList([], []), new ContactReadDrizzleRepository(db));
 }
