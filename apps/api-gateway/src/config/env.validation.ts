@@ -147,6 +147,13 @@ const envSchema = z
     WHATSAPP_API_BASE_URL: z
       .url({ protocol: /^https?$/, error: 'WHATSAPP_API_BASE_URL — the provider API base URL' })
       .optional(),
+    // With both set, the form that registers a sender asks the provider which accounts a token
+    // is for with the app's token; without them the admin types the account id (#677).
+    WHATSAPP_APP_ID: z
+      .string()
+      .regex(/^\d{1,32}$/, { error: "WHATSAPP_APP_ID — the provider app's id, digits" })
+      .optional(),
+    WHATSAPP_APP_SECRET: z.string().min(1).optional(),
     OPENOBSERVE_USER: z.string().optional(),
     OPENOBSERVE_PASSWORD: z.string().optional(),
 

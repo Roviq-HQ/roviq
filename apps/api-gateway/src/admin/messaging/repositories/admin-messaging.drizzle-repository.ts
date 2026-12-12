@@ -188,6 +188,25 @@ export class AdminMessagingDrizzleRepository extends AdminMessagingRepository {
     }
   }
 
+  async registeredNumberIds(
+    ctx: PlatformContext,
+    providerNumberIds: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    if (providerNumberIds.length === 0) return new Set();
+    const rows = await withAdmin(this.db, ctx, (tx) =>
+      tx
+        .select({ providerNumberId: messagingSendersLive.providerNumberId })
+        .from(messagingSendersLive)
+        .where(
+          and(
+            eq(messagingSendersLive.provider, WHATSAPP_CLOUD_PROVIDER),
+            inArray(messagingSendersLive.providerNumberId, [...providerNumberIds]),
+          ),
+        ),
+    );
+    return new Set(rows.map((r) => r.providerNumberId));
+  }
+
   async update(
     ctx: PlatformContext,
     id: string,

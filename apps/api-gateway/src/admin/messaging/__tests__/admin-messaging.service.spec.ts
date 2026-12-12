@@ -8,7 +8,11 @@ import { AdminMessagingService } from '../admin-messaging.service.ts';
 import type { RegisterMessagingSenderInput } from '../dto/messaging-sender.dto.ts';
 import type { AdminMessagingRepository } from '../repositories/admin-messaging.repository.ts';
 import type { MessagingSenderRecord } from '../repositories/types.ts';
-import type { AccountCheck, WhatsAppAccountCheck } from '../whatsapp-account-check.ts';
+import type {
+  AccountAccess,
+  AccountNumbers,
+  WhatsAppProviderClient,
+} from '../whatsapp-provider-client.ts';
 
 const TOKEN = 'unit-spec-secret-token';
 const CIPHERTEXT = Buffer.from('sealed');
@@ -45,15 +49,32 @@ function sender(overrides: Partial<MessagingSenderRecord> = {}): MessagingSender
   };
 }
 
-function setup(repoOverrides: Partial<AdminMessagingRepository> = {}, check: AccountCheck = 'ok') {
+const NUMBERS: AccountNumbers = {
+  kind: 'ok',
+  accountName: 'Campus alerts',
+  numbers: [{ providerNumberId: 'pn-1', displayNumber: '+919876543210', verifiedName: 'Campus' }],
+};
+
+function setup(
+  repoOverrides: Partial<AdminMessagingRepository> = {},
+  check: AccountAccess = 'ok',
+  providerOverrides: Partial<WhatsAppProviderClient> = {},
+) {
   const repo = createMock<AdminMessagingRepository>(repoOverrides);
   const cipher = createMock<MessagingTokenCipher>({
     encrypt: vi.fn(() => CIPHERTEXT),
     decrypt: vi.fn(() => TOKEN),
   });
   const redis = createMock<Redis>({ del: vi.fn().mockResolvedValue(2) });
-  const accounts = createMock<WhatsAppAccountCheck>({
-    canManageTemplates: vi.fn().mockResolvedValue(check),
+  const accounts = createMock<WhatsAppProviderClient>({
+    permissions: vi.fn(async () => ({
+      kind: 'ok' as const,
+      granted: new Set(['whatsapp_business_management', 'whatsapp_business_messaging']),
+    })),
+    templateAccess: vi.fn(async () => check),
+    accountNumbers: vi.fn(async () => (check === 'ok' ? NUMBERS : { kind: check })),
+    grantedAccounts: vi.fn(async () => ({ kind: 'ok' as const, accountIds: [ACCOUNT] })),
+    ...providerOverrides,
   });
   const eventBus = createMock<EventBusService>({ emit: vi.fn() });
   return {
@@ -206,7 +227,7 @@ describe('AdminMessagingService.rotateToken', () => {
 
   it('should refuse a token the provider will not let manage the account, and keep the old one', async () => {
     const replaceToken = vi.fn(async () => sender());
-    const { service } = setup({ findById: vi.fn(async () => sender()), replaceToken }, 'refused');
+    const { service } = setup({ findById: vi.fn(async () => sender()), replaceToken }, 'denied');
 
     await expect(service.rotateToken(ctx, ID, 'new-token')).rejects.toMatchObject({
       code: ErrorCode.MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES,
@@ -224,7 +245,7 @@ describe('AdminMessagingService WhatsApp templates (ROV-333)', () => {
       update,
     });
     await ok.service.update(ctx, ID, { providerAccountId: ACCOUNT });
-    expect(ok.accounts.canManageTemplates).toHaveBeenCalledWith(ACCOUNT, TOKEN);
+    expect(ok.accounts.templateAccess).toHaveBeenCalledWith(ACCOUNT, TOKEN);
     expect(update).toHaveBeenCalled();
 
     const refusedUpdate = vi.fn(async () => sender());
@@ -234,7 +255,7 @@ describe('AdminMessagingService WhatsApp templates (ROV-333)', () => {
         findTokenEncrypted: vi.fn(async () => CIPHERTEXT),
         update: refusedUpdate,
       },
-      'refused',
+      'denied',
     );
     await expect(
       refused.service.update(ctx, ID, { providerAccountId: '900000000000111' }),
@@ -249,7 +270,7 @@ describe('AdminMessagingService WhatsApp templates (ROV-333)', () => {
 
     await service.register(ctx, input);
 
-    expect(accounts.canManageTemplates).toHaveBeenCalledWith(ACCOUNT, TOKEN);
+    expect(accounts.accountNumbers).toHaveBeenCalledWith(ACCOUNT, TOKEN);
     expect(eventBus.emit).toHaveBeenCalledWith('NOTIFICATION.whatsapp_templates.sync_requested', {
       providerAccountId: ACCOUNT,
       tenantId: null,
@@ -257,7 +278,9 @@ describe('AdminMessagingService WhatsApp templates (ROV-333)', () => {
   });
 
   it.each([
-    ['refused' as const, ErrorCode.MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES],
+    ['denied' as const, ErrorCode.MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES],
+    ['not_found' as const, ErrorCode.MESSAGING_ACCOUNT_NOT_FOUND],
+    ['invalid_token' as const, ErrorCode.MESSAGING_TOKEN_INVALID],
     ['unreachable' as const, ErrorCode.MESSAGING_PROVIDER_UNREACHABLE],
   ])('should store nothing and ask for no sync when the check answers %s', async (check, code) => {
     const { service, repo, eventBus } = setup({}, check);
@@ -366,5 +389,132 @@ describe('AdminMessagingService.smsUsage', () => {
 
     await expect(service.smsUsage(ctx, '2032-03')).resolves.toEqual(rows);
     expect(smsUsage).toHaveBeenCalledWith(ctx, '2032-03');
+  });
+});
+
+describe('AdminMessagingService.findNumbers (#677)', () => {
+  const OTHER = '900000000000778';
+
+  it('should return the numbers of the granted accounts, marking one already registered', async () => {
+    const registeredNumberIds = vi.fn(async () => new Set<string>(['pn-1']));
+    const { service, accounts } = setup({ registeredNumberIds });
+
+    await expect(service.findNumbers(ctx, { accessToken: TOKEN })).resolves.toEqual([
+      {
+        providerAccountId: ACCOUNT,
+        accountName: 'Campus alerts',
+        providerNumberId: 'pn-1',
+        displayNumber: '+919876543210',
+        verifiedName: 'Campus',
+        alreadyRegistered: true,
+      },
+    ]);
+    expect(accounts.grantedAccounts).toHaveBeenCalledWith(TOKEN);
+    expect(registeredNumberIds).toHaveBeenCalledWith(ctx, ['pn-1']);
+  });
+
+  it('should ask only the given account and skip self-inspection', async () => {
+    const { service, accounts } = setup({
+      registeredNumberIds: vi.fn(async () => new Set<string>()),
+    });
+
+    await service.findNumbers(ctx, { accessToken: TOKEN, providerAccountId: OTHER });
+
+    expect(accounts.grantedAccounts).not.toHaveBeenCalled();
+    expect(accounts.accountNumbers).toHaveBeenCalledWith(OTHER, TOKEN);
+  });
+
+  it('should answer MESSAGING_ACCOUNT_ID_NEEDED when self-inspection names no account', async () => {
+    const { service } = setup({}, 'ok', {
+      grantedAccounts: vi.fn(async () => ({ kind: 'unknown' as const })),
+    });
+
+    await expect(service.findNumbers(ctx, { accessToken: TOKEN })).rejects.toMatchObject({
+      code: ErrorCode.MESSAGING_ACCOUNT_ID_NEEDED,
+    });
+  });
+
+  it('should leave out an account whose templates the token may not list', async () => {
+    const { service } = setup({ registeredNumberIds: vi.fn(async () => new Set<string>()) }, 'ok', {
+      grantedAccounts: vi.fn(async () => ({
+        kind: 'ok' as const,
+        accountIds: [OTHER, ACCOUNT],
+      })),
+      accountNumbers: vi.fn(async (id: string) =>
+        id === OTHER ? { kind: 'denied' as const } : NUMBERS,
+      ),
+    });
+
+    const found = await service.findNumbers(ctx, { accessToken: TOKEN });
+
+    expect(found.map((c) => c.providerAccountId)).toEqual([ACCOUNT]);
+  });
+
+  it('should refuse with the reason when no granted account may be used', async () => {
+    const { service } = setup({}, 'ok', {
+      accountNumbers: vi.fn(async () => ({ kind: 'denied' as const })),
+    });
+
+    await expect(service.findNumbers(ctx, { accessToken: TOKEN })).rejects.toMatchObject({
+      code: ErrorCode.MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES,
+    });
+  });
+
+  it.each([
+    ['whatsapp_business_management', ['whatsapp_business_messaging']],
+    ['whatsapp_business_messaging', ['whatsapp_business_management']],
+  ])('should name %s when the token lacks it', async (missing, granted) => {
+    const { service, accounts } = setup({}, 'ok', {
+      permissions: vi.fn(async () => ({ kind: 'ok' as const, granted: new Set(granted) })),
+    });
+
+    await expect(service.findNumbers(ctx, { accessToken: TOKEN })).rejects.toMatchObject({
+      code: ErrorCode.MESSAGING_TOKEN_MISSING_PERMISSION,
+      details: { missingPermission: missing },
+    });
+    expect(accounts.accountNumbers).not.toHaveBeenCalled();
+  });
+
+  it('should go on when the provider will not list the permissions', async () => {
+    const { service } = setup({ registeredNumberIds: vi.fn(async () => new Set<string>()) }, 'ok', {
+      permissions: vi.fn(async () => ({ kind: 'unknown' as const })),
+    });
+
+    await expect(service.findNumbers(ctx, { accessToken: TOKEN })).resolves.toHaveLength(1);
+  });
+
+  it('should refuse an invalid token before asking anything else', async () => {
+    const { service, accounts } = setup({}, 'ok', {
+      permissions: vi.fn(async () => ({ kind: 'invalid_token' as const })),
+    });
+
+    await expect(service.findNumbers(ctx, { accessToken: TOKEN })).rejects.toMatchObject({
+      code: ErrorCode.MESSAGING_TOKEN_INVALID,
+    });
+    expect(accounts.grantedAccounts).not.toHaveBeenCalled();
+  });
+
+  it('should keep the token out of every refusal message', async () => {
+    const { service } = setup({}, 'ok', {
+      accountNumbers: vi.fn(async () => ({ kind: 'not_found' as const })),
+    });
+
+    const error = await service.findNumbers(ctx, { accessToken: TOKEN }).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ code: ErrorCode.MESSAGING_ACCOUNT_NOT_FOUND });
+    expect(JSON.stringify(error)).not.toContain(TOKEN);
+    expect(String(error)).not.toContain(TOKEN);
+  });
+});
+
+describe('AdminMessagingService.register number check (#677)', () => {
+  it("should refuse a number that is not the account's and store nothing", async () => {
+    const { service, repo, eventBus } = setup();
+
+    await expect(
+      service.register(ctx, { ...input, providerNumberId: 'pn-elsewhere' }),
+    ).rejects.toMatchObject({ code: ErrorCode.MESSAGING_NUMBER_NOT_IN_ACCOUNT });
+    expect(repo.register).not.toHaveBeenCalled();
+    expect(eventBus.emit).not.toHaveBeenCalled();
   });
 });

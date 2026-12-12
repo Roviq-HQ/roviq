@@ -1,5 +1,6 @@
 import assert from 'node:assert';
 import { randomUUID } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
 import { AuditEmitter } from '@roviq/audit';
 import { MessagingTokenCipher } from '@roviq/crypto';
 import { EventBusService } from '@roviq/event-bus';
@@ -35,17 +36,45 @@ import {
 } from 'vitest';
 import { SEED_IDS } from '../../../../../../e2e/shared/seed-fixtures.ts';
 import { AppModule } from '../../../app/app.module.ts';
-import { WhatsAppAccountCheck } from '../whatsapp-account-check.ts';
+import { WhatsAppProviderClient } from '../whatsapp-provider-client.ts';
+import {
+  emptyProviderState,
+  FAKE_PROVIDER_BASE,
+  type FakeNumber,
+  fakeWhatsAppProvider,
+  MANAGEMENT,
+  MESSAGING,
+} from './fake-whatsapp-provider.ts';
 
-/** The provider account every sender here belongs to; the provider check is a stand-in. */
+/** The provider account every sender here belongs to, at a stand-in provider. */
 const SPEC_ACCOUNT = '900000000000335';
+/** Provider number ids are digits; this run's all start with this. */
+const NUMBER_PREFIX = `77${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+/** Every number this spec makes up belongs to every account of the spec. */
+const specNumbers: FakeNumber[] = [];
+/** The accounts every token of the spec is granted; a test may add its own. */
+const specAccounts: string[] = [SPEC_ACCOUNT];
 
-/** Answers like the provider: a token starting `refused-` may not manage templates. */
-const accountCheck = {
-  canManageTemplates: vi.fn(async (_account: string, token: string) =>
-    token.startsWith('refused-') ? 'refused' : token.startsWith('down-') ? 'unreachable' : 'ok',
+/**
+ * Answers like the provider: a token starting `refused-` may not manage templates, one starting
+ * `down-` is not answered, any other is granted the spec's accounts.
+ */
+const providerState = emptyProviderState();
+providerState.resolveToken = (token) => ({
+  permissions: [MANAGEMENT, MESSAGING],
+  inspect: [...specAccounts],
+  accounts: Object.fromEntries(
+    specAccounts.map((id) => [
+      id,
+      {
+        name: 'Spec account',
+        templates: token.startsWith('refused-') ? ('denied' as const) : ('ok' as const),
+        numbers: specNumbers,
+      },
+    ]),
   ),
-};
+});
+const provider = fakeWhatsAppProvider(providerState);
 
 const SUPERUSER_URL =
   process.env.DATABASE_URL_TEST_MIGRATE ?? 'postgresql://roviq:roviq_dev@localhost:5434/roviq_test';
@@ -106,14 +135,15 @@ describe('admin messaging senders (integration)', () => {
   let supportToken: string;
   let instituteToken: string;
   let resellerToken: string;
-  const run = randomUUID().slice(0, 8);
   const createdSenderIds = new Set<string>();
   const createdDeliveryIds: string[] = [];
   let numberSeq = 0;
 
   const providerNumber = () => {
     numberSeq += 1;
-    return `admin-messaging-spec-${run}-${numberSeq}`;
+    const id = `${NUMBER_PREFIX}${String(numberSeq).padStart(4, '0')}`;
+    specNumbers.push({ id, display: '+919800000000' });
+    return id;
   };
   const newToken = () => `spec-token-${randomUUID()}`;
 
@@ -144,10 +174,11 @@ describe('admin messaging senders (integration)', () => {
     const { rows } = await superPool.query<{ senders: number; secrets: number }>(
       // This spec's own numbers only: other specs register senders at the same time.
       `SELECT (SELECT count(*)::int FROM messaging_senders
-                WHERE provider_number_id LIKE 'admin-messaging-spec-%') AS senders,
+                WHERE provider_number_id LIKE $1 || '%') AS senders,
               (SELECT count(*)::int FROM messaging_sender_secrets x
                  JOIN messaging_senders s ON s.id = x.sender_id
-                WHERE s.provider_number_id LIKE 'admin-messaging-spec-%') AS secrets`,
+                WHERE s.provider_number_id LIKE $1 || '%') AS secrets`,
+      [NUMBER_PREFIX],
     );
     const [row] = rows;
     assert(row);
@@ -186,7 +217,15 @@ describe('admin messaging senders (integration)', () => {
 
     result = await createIntegrationApp({
       modules: [AppModule],
-      overrides: [{ provide: WhatsAppAccountCheck, useValue: accountCheck }],
+      overrides: [
+        {
+          provide: WhatsAppProviderClient,
+          useValue: new WhatsAppProviderClient(
+            new ConfigService({ WHATSAPP_API_BASE_URL: FAKE_PROVIDER_BASE }),
+            provider.request,
+          ),
+        },
+      ],
     });
     cipher = result.app.get(MessagingTokenCipher);
     instA = await createTestInstitute(result.db);
@@ -488,7 +527,7 @@ describe('admin messaging senders (integration)', () => {
   describe('who may call', () => {
     const id = '00000000-0000-7000-a000-00000000dead';
     const registerInput = {
-      providerNumberId: 'admin-messaging-spec-refused',
+      providerNumberId: `${NUMBER_PREFIX}9999`,
       providerAccountId: SPEC_ACCOUNT,
       displayNumber: '+919800000020',
       accessToken: 'refused-token',
@@ -1209,6 +1248,7 @@ describe('admin messaging senders (integration)', () => {
 
     it("should show what the provider reports about the sender, with its account's newest event", async () => {
       const account = `9${Date.now()}`;
+      specAccounts.push(account);
       const sender = await registerOk({
         tenantId: instB.tenantId,
         providerNumberId: providerNumber(),
@@ -1268,6 +1308,7 @@ describe('admin messaging senders (integration)', () => {
 
     it('should leave out an event about another number of the account, and prefer one that alerts', async () => {
       const account = `8${Date.now()}`;
+      specAccounts.push(account);
       const add = (tenantId: string, displayNumber: string) =>
         registerOk({
           tenantId,

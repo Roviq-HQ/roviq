@@ -371,6 +371,101 @@
         "LIFTED": "Restriction ended; activate the sender to use it again:",
         "WARNING": "Warning:"
       }
+    },
+    "register": {
+      "open": "Register a sender",
+      "openTitle": "Register the platform's WhatsApp sender from its access token",
+      "title": "Register a WhatsApp sender",
+      "description": "The platform's sender: paste its access token, choose the number, then set its daily limits.",
+      "step": "Step {step} of 3",
+      "tokenLabel": "Access token",
+      "tokenDescription": "Paste the whole token. It is used only to register the sender and is not shown again.",
+      "accountIdLabel": "WhatsApp Business account id",
+      "accountIdDescription": "Digits only.",
+      "find": "Find numbers",
+      "finding": "Finding…",
+      "numbersLegend": "Number to register",
+      "numbersDescription": "{count, plural, one {# number found for this token.} other {# numbers found for this token.}}",
+      "account": "Account: {name}",
+      "accountUnnamed": "Account {id}",
+      "alreadyRegistered": "Already registered",
+      "allRegistered": "Every number this token can use is registered already. Its sender is listed under WhatsApp senders on this page.",
+      "continue": "Continue",
+      "back": "Back",
+      "cancel": "Cancel",
+      "chosen": "Number: {number}",
+      "dailyCapLabel": "Messages in 24 hours",
+      "dailyCapDescription": "Whole number, at least 1. A new number at the provider starts at 250.",
+      "instituteCapLabel": "Most one institute may use in 24 hours",
+      "instituteCapDescription": "Whole number, at least 1. Leave it empty for no share limit.",
+      "register": "Register",
+      "registering": "Registering…",
+      "registered": "{number} is registered as the platform's sender.",
+      "validation": {
+        "tokenRequired": "Paste the access token.",
+        "accountIdInvalid": "Enter the account id: digits only.",
+        "numberRequired": "Choose a number to register.",
+        "capInvalid": "Enter a whole number of at least 1."
+      },
+      "anyPermission": "whatsapp_business_messaging or whatsapp_business_management",
+      "errors": {
+        "MESSAGING_ACCOUNT_ID_NEEDED": {
+          "title": "Enter the WhatsApp Business account id",
+          "description": "The provider did not say which accounts this token is for, so its numbers cannot be listed yet. Copy the id from WhatsApp Manager (beside the account name, not the business id), enter it below and press Find numbers again."
+        },
+        "noNumbers": {
+          "title": "This token's accounts have no phone numbers",
+          "description": "There is nothing to register yet. Add a number to the WhatsApp Business account in WhatsApp Manager, then press Find numbers again; it appears here once the provider lists it."
+        },
+        "MESSAGING_TOKEN_INVALID": {
+          "title": "The provider does not accept this access token",
+          "description": "It may have expired, been revoked or been copied only in part, so no sender is registered. Generate a new token for the system user in the provider's Business settings, paste it here and press Find numbers again; the numbers appear once the provider accepts it."
+        },
+        "MESSAGING_TOKEN_MISSING_PERMISSION": {
+          "title": "This access token lacks the {permission} permission",
+          "description": "Without it the sender cannot send alerts or register its templates, so it is not registered. In the provider's Business settings, under System users, generate a new token with whatsapp_business_messaging and whatsapp_business_management ticked, paste it here and start again from Find numbers."
+        },
+        "MESSAGING_ACCOUNT_NOT_FOUND": {
+          "title": "Account {accountId} is not a WhatsApp Business account this token can use",
+          "description": "It may be the business id or the app id, which look alike, so nothing is registered. Copy the id shown beside the account name in WhatsApp Manager, enter it here and press Find numbers again."
+        },
+        "MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES": {
+          "title": "This access token may not manage the account's templates",
+          "description": "The account is right, but alert templates cannot be registered with this token, so the sender is not registered. In the provider's Business settings, give the token's system user full control of the WhatsApp account, then start again from Find numbers."
+        },
+        "MESSAGING_NUMBER_NOT_IN_ACCOUNT": {
+          "title": "{number} does not belong to the chosen account",
+          "description": "The provider lists it under another account, so it was not registered. Press Back twice, press Find numbers again and choose the number from the new list."
+        },
+        "MESSAGING_SENDER_EXISTS": {
+          "title": "{number} or a platform sender is already registered",
+          "description": "Only one platform sender can be live and each number is registered once, so nothing was added. The existing sender is listed under WhatsApp senders on this page: use it, or delete it with adminDeleteMessagingSender before registering another."
+        },
+        "MESSAGING_PROVIDER_UNREACHABLE": {
+          "title": "The WhatsApp provider did not answer",
+          "description": "Nothing was checked or registered. Wait a minute and press the button again; if it keeps failing, check the provider's status page and the API gateway's log."
+        },
+        "TOO_MANY_REQUESTS": {
+          "title": "Too many tries in one minute",
+          "description": "The provider is asked only a few times a minute from here, so this try was not sent. Wait a minute, then press the button again."
+        },
+        "FORBIDDEN": {
+          "title": "You may not register WhatsApp senders",
+          "description": "Your role does not include registering senders, so nothing was sent to the provider. Ask a platform admin who has this permission to register the sender."
+        },
+        "VALIDATION_FAILED": {
+          "title": "Some values were refused",
+          "description": "Nothing was registered. Check that the limits are whole numbers of at least 1, then press Register again."
+        },
+        "network": {
+          "title": "The request did not reach Campilot",
+          "description": "Nothing was checked or registered. Check the internet connection, then press the button again."
+        },
+        "other": {
+          "title": "The request failed",
+          "description": "Nothing was registered. Press the button again; if it keeps failing, check the API gateway's log."
+        }
+      }
     }
   }
 }

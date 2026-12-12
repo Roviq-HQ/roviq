@@ -199,3 +199,30 @@ export class AdminMessagingTemplate {
   @Field(() => DateTimeScalar)
   updatedAt!: Date;
 }
+
+@ObjectType({
+  description:
+    'A WhatsApp number an access token may send from, found at the provider for registering a sender.',
+})
+export class AdminMessagingSenderCandidate {
+  @Field({ description: "The provider's account the number belongs to." })
+  providerAccountId!: string;
+
+  @Field(() => String, { nullable: true, description: "The account's name at the provider." })
+  accountName!: string | null;
+
+  @Field({ description: "The provider's id of the number." })
+  providerNumberId!: string;
+
+  @Field({ description: 'E.164 with a leading +.' })
+  displayNumber!: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'The name the provider shows for the number.',
+  })
+  verifiedName!: string | null;
+
+  @Field({ description: 'A live sender with this number id exists already.' })
+  alreadyRegistered!: boolean;
+}

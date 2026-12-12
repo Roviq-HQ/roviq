@@ -6,7 +6,7 @@ import { AdminMessagingResolver } from './admin-messaging.resolver.ts';
 import { AdminMessagingService } from './admin-messaging.service.ts';
 import { AdminMessagingSenderFieldResolver } from './admin-messaging-sender-field.resolver.ts';
 import { AdminMessagingRepositoryModule } from './repositories/admin-messaging-repository.module.ts';
-import { WhatsAppAccountCheck } from './whatsapp-account-check.ts';
+import { WhatsAppProviderClient } from './whatsapp-provider-client.ts';
 
 @Module({
   imports: [AdminMessagingRepositoryModule],
@@ -18,8 +18,8 @@ import { WhatsAppAccountCheck } from './whatsapp-account-check.ts';
       inject: [ConfigService],
     },
     {
-      provide: WhatsAppAccountCheck,
-      useFactory: (config: ConfigService) => new WhatsAppAccountCheck(config),
+      provide: WhatsAppProviderClient,
+      useFactory: (config: ConfigService) => new WhatsAppProviderClient(config),
       inject: [ConfigService],
     },
     AdminMessagingService,

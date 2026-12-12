@@ -3,8 +3,10 @@ import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { assertPlatformContext, CurrentUser, PlatformScope } from '@roviq/auth-backend';
 import { AbilityGuard, CheckAbility } from '@roviq/casl';
 import type { AuthUser } from '@roviq/common-types';
+import { RateLimit } from '../../common/rate-limit/rate-limit.decorator.ts';
 import { AdminMessagingService } from './admin-messaging.service.ts';
 import {
+  FindMessagingSenderNumbersInput,
   RegisterMessagingSenderInput,
   RotateMessagingSenderTokenArgs,
   UpdateMessagingSenderInput,
@@ -12,11 +14,13 @@ import {
 } from './dto/messaging-sender.dto.ts';
 import {
   AdminMessagingSender,
+  AdminMessagingSenderCandidate,
   AdminMessagingTemplate,
   AdminSmsUsageRow,
   AdminWhatsAppUsageRow,
 } from './models/admin-messaging-sender.model.ts';
 import type {
+  MessagingSenderCandidate,
   MessagingSenderRecord,
   SmsUsageRecord,
   WhatsAppUsageRecord,
@@ -49,6 +53,21 @@ export class AdminMessagingResolver {
   ): Promise<MessagingSenderRecord> {
     assertPlatformContext(user);
     return this.service.register(user, input);
+  }
+
+  @Mutation(() => [AdminMessagingSenderCandidate], {
+    description:
+      'Asks the provider which WhatsApp numbers an access token may send from, to register one as a sender. A mutation so the token travels in the request body; nothing is stored. MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for, call again with providerAccountId.',
+  })
+  @UseGuards(AbilityGuard)
+  @CheckAbility({ action: 'create', subject: 'MessagingSender' })
+  @RateLimit('messagingProvider')
+  adminFindMessagingSenderNumbers(
+    @CurrentUser() user: AuthUser,
+    @Args('input') input: FindMessagingSenderNumbersInput,
+  ): Promise<MessagingSenderCandidate[]> {
+    assertPlatformContext(user);
+    return this.service.findNumbers(user, input);
   }
 
   @Mutation(() => AdminMessagingSender, {

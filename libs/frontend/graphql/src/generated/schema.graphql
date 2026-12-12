@@ -478,6 +478,29 @@ type AdminMessagingSender {
 }
 
 """
+A WhatsApp number an access token may send from, found at the provider for registering a sender.
+"""
+type AdminMessagingSenderCandidate {
+  """The account's name at the provider."""
+  accountName: String
+
+  """A live sender with this number id exists already."""
+  alreadyRegistered: Boolean!
+
+  """E.164 with a leading +."""
+  displayNumber: String!
+
+  """The provider's account the number belongs to."""
+  providerAccountId: String!
+
+  """The provider's id of the number."""
+  providerNumberId: String!
+
+  """The name the provider shows for the number."""
+  verifiedName: String
+}
+
+"""
 One code-defined WhatsApp template in one language at a sender's provider account (ROV-333).
 """
 type AdminMessagingTemplate {
@@ -3782,6 +3805,19 @@ type FileUploadTicket {
 }
 
 """
+Finds the WhatsApp numbers an access token may send from, for registering a sender. The token is used for the provider's answer and not stored.
+"""
+input FindMessagingSenderNumbersInput {
+  """Provider access token. Never stored, returned or logged."""
+  accessToken: String!
+
+  """
+  The provider's WhatsApp account id, digits. Needed only when the answer was MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for.
+  """
+  providerAccountId: String
+}
+
+"""
 How much field help forms show: ICON_AND_HINT adds a one-sentence hint under labels, ICON_ONLY shows only the help button.
 """
 enum FormHelpMode {
@@ -5376,6 +5412,11 @@ type Mutation {
   Get a download URL for a COMPLETED export file, valid for 60 seconds. A mutation, so every call is audited.
   """
   adminExportReportDownloadUrl(fileId: ID!): String!
+
+  """
+  Asks the provider which WhatsApp numbers an access token may send from, to register one as a sender. A mutation so the token travels in the request body; nothing is stored. MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for, call again with providerAccountId.
+  """
+  adminFindMessagingSenderNumbers(input: FindMessagingSenderNumbersInput!): [AdminMessagingSenderCandidate!]!
   adminLogin(password: String!, username: String!): AuthPayload!
 
   """ACTIVE → PAUSED: nothing is sent."""

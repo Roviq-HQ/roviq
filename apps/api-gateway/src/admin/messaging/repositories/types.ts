@@ -25,6 +25,17 @@ export interface MessagingSenderRecord {
   updatedAt: Date;
 }
 
+/** A number an access token may send from, found at the provider (#677). */
+export interface MessagingSenderCandidate {
+  providerAccountId: string;
+  accountName: string | null;
+  providerNumberId: string;
+  displayNumber: string;
+  verifiedName: string | null;
+  /** A live sender with this number id exists. */
+  alreadyRegistered: boolean;
+}
+
 export interface RegisterMessagingSenderData {
   /** Null registers the platform's sender. */
   tenantId: string | null;

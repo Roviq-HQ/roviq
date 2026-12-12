@@ -25,6 +25,8 @@ export const RATE_LIMIT_BUCKETS = {
   impersonation: { limit: 20, windowSeconds: 60 },
   /** Lookups open to anyone, such as verifying a transfer certificate. */
   publicLookup: { limit: 30, windowSeconds: 60 },
+  /** Calls that ask the WhatsApp provider about an access token typed in by a platform admin. */
+  messagingProvider: { limit: 10, windowSeconds: 60 },
   /** Payment provider webhooks; a provider delivers in bursts from few addresses. */
   webhook: { limit: 600, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimit>;
