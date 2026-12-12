@@ -1,7 +1,13 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { type AuthUser, assertOwnSession, BusinessException, ErrorCode } from '@roviq/common-types';
+import {
+  type AuthUser,
+  assertOwnSession,
+  BusinessException,
+  ErrorCode,
+  isPlaceholderEmail,
+} from '@roviq/common-types';
 import { EventBusService } from '@roviq/event-bus';
 import type { AuthSecurityEvent } from '@roviq/notifications';
 import { NOTIFICATION_SUBJECTS } from '@roviq/notifications';
@@ -12,7 +18,10 @@ import { AuthEventService } from './auth-event.service.ts';
 import type { OwnCodeRequest, SignInCodeRequest, SignInCodeResult } from './dto/sign-in-code.ts';
 import type { RequestMeta } from './gql-context.ts';
 import { REDIS_KEYS } from './redis-keys.ts';
-import { SignInCodeRepository } from './repositories/sign-in-code.repository.ts';
+import {
+  type SignInCodeAccountRecord,
+  SignInCodeRepository,
+} from './repositories/sign-in-code.repository.ts';
 import { parseSignInIdentifier } from './sign-in-identifier.ts';
 
 export const SIGN_IN_CODE_TTL_SECONDS = 10 * 60;
@@ -37,6 +46,16 @@ export function signInTestCodeFrom(config: ConfigService): string | null {
   const nodeEnv = config.get<string>('NODE_ENV');
   if (nodeEnv !== 'development' && nodeEnv !== 'test') return null;
   return config.get<string>('SIGN_IN_TEST_CODE') ?? null;
+}
+
+/**
+ * The mailbox a sign-in code also goes to: only when the number opens one account, so one
+ * account's mailbox never opens another account that shares the number.
+ */
+export function signInCodeEmail(accounts: readonly SignInCodeAccountRecord[]): string | null {
+  if (accounts.length !== 1) return null;
+  const email = accounts[0].verifiedEmail;
+  return email !== null && !isPlaceholderEmail(email) ? email : null;
 }
 
 const hashCode = (code: string) => createHash('sha256').update(code).digest();
@@ -66,7 +85,8 @@ function parseUserIds(raw: string): string[] {
 /**
  * Sign-in to the institute portal with a code sent to a mobile number's WhatsApp. Receiving the
  * code proves the phone is in the person's hand, so it opens every account that carries the
- * number (see `SignInCodeRepository.findAccountsByPhone` for which numbers count).
+ * number (see `SignInCodeRepository.findAccountsByPhone` for which numbers count). The same code
+ * also goes to the verified e-mail of a number's only account (`signInCodeEmail`).
  */
 @Injectable()
 export class SignInCodeService {
@@ -93,6 +113,7 @@ export class SignInCodeService {
       phone,
       key,
       found.map((account) => account.userId),
+      { email: signInCodeEmail(found) },
     );
   }
 
@@ -111,7 +132,11 @@ export class SignInCodeService {
     }
     const key = `${phone.countryCode}${phone.number}`;
     await this.spendRequest(key);
-    const sent = await this.issue(phone, key, [actor.userId], 'SET_PASSWORD');
+    // WhatsApp only: this code proves the person holds the number.
+    const sent = await this.issue(phone, key, [actor.userId], {
+      purpose: 'SET_PASSWORD',
+      email: null,
+    });
     return { ...sent, sentToLastDigits: phone.number.slice(-4) };
   }
 
@@ -178,8 +203,9 @@ export class SignInCodeService {
     phone: Phone,
     key: string,
     userIds: string[],
-    purpose?: PendingCode['purpose'],
+    send: { purpose?: PendingCode['purpose']; email: string | null },
   ): Promise<SignInCodeRequest> {
+    const { purpose, email } = send;
     const code = this.testCode ?? randomInt(0, 1_000_000).toString().padStart(6, '0');
     const requestId = randomUUID();
     const pending: PendingCode = {
@@ -202,7 +228,11 @@ export class SignInCodeService {
         // The message is one, whoever on the number reads it: the first account carries it.
         userId: first,
         eventType: 'SIGN_IN_CODE',
-        metadata: { otp: code, recipientPhone: key },
+        metadata: {
+          otp: code,
+          recipientPhone: key,
+          ...(email !== null ? { recipientEmail: email } : {}),
+        },
         scope: 'institute',
         resellerId: null,
       };
@@ -239,7 +269,16 @@ export class SignInCodeService {
       'EX',
       SIGN_IN_ACCOUNT_SELECTION_TTL_SECONDS,
     );
-    return { requiresAccountSelection: true, selectionToken, accounts: open };
+    return {
+      requiresAccountSelection: true,
+      selectionToken,
+      accounts: open.map(({ userId, firstName, lastName, institutes }) => ({
+        userId,
+        firstName,
+        lastName,
+        institutes,
+      })),
+    };
   }
 
   /**

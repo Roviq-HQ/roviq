@@ -66,22 +66,48 @@ export const signInCodeWhatsApp: CodeTemplate<SignInCodeParams> = {
 };
 
 /**
- * WhatsApp only, to the number the event names: the code proves the person holds that number,
- * so no other channel or address may carry it.
+ * WhatsApp to the number the event names, and e-mail to the address it names: the code proves
+ * the person holds that number or reads that mailbox, so no other address may carry it. The
+ * e-mail goes too because a WhatsApp code that is never fetched fails without a report.
  */
 export const signInCodeType: SecretNotificationType<SignInCodeParams> = {
   key: 'SIGN_IN_CODE',
   secret: true,
-  channels: ['WHATSAPP'],
-  // The provider renders its own fixed text for the template; this copy is what a provider
-  // without templates (the log provider) is handed.
-  outsideCopy: (p, _channel, locale) => ({
-    subject: '',
-    body:
-      locale === 'hi'
-        ? `आपका ${PRODUCT_NAME} साइन इन कोड ${p.code} है। यह ${SIGN_IN_CODE_VALID_MINUTES} मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।`
-        : `Your ${PRODUCT_NAME} sign-in code is ${p.code}. It is valid for ${SIGN_IN_CODE_VALID_MINUTES} minutes. Do not share it with anyone.`,
-  }),
+  channels: ['WHATSAPP', 'EMAIL'],
+  outsideCopy: (p, channel, locale) => {
+    if (channel === 'EMAIL') {
+      return locale === 'hi'
+        ? {
+            subject: `आपका ${PRODUCT_NAME} साइन इन कोड`,
+            body: [
+              `आपका ${PRODUCT_NAME} साइन इन कोड ${p.code} है।`,
+              '',
+              `यह ${SIGN_IN_CODE_VALID_MINUTES} मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें, ${PRODUCT_NAME} की टीम के साथ भी नहीं।`,
+              'यही कोड आपके मोबाइल नंबर के WhatsApp पर भी भेजा गया है। कोई एक इस्तेमाल करें।',
+              'अगर आपने यह कोड नहीं माँगा था, तो इस ईमेल को अनदेखा करें।',
+            ].join('\n'),
+          }
+        : {
+            subject: `Your ${PRODUCT_NAME} sign-in code`,
+            body: [
+              `Your ${PRODUCT_NAME} sign-in code is ${p.code}.`,
+              '',
+              `It is valid for ${SIGN_IN_CODE_VALID_MINUTES} minutes. Do not share it with anyone, not even ${PRODUCT_NAME} staff.`,
+              'The same code was also sent to the WhatsApp of your mobile number. Use either one.',
+              'If you did not ask for this code, you can ignore this email.',
+            ].join('\n'),
+          };
+    }
+    // The provider renders its own fixed text for the WhatsApp template; this copy is what a
+    // provider without templates (the log provider) is handed.
+    return {
+      subject: '',
+      body:
+        locale === 'hi'
+          ? `आपका ${PRODUCT_NAME} साइन इन कोड ${p.code} है। यह ${SIGN_IN_CODE_VALID_MINUTES} मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।`
+          : `Your ${PRODUCT_NAME} sign-in code is ${p.code}. It is valid for ${SIGN_IN_CODE_VALID_MINUTES} minutes. Do not share it with anyone.`,
+    };
+  },
 };
 
 export interface ImpersonationOtpParams {

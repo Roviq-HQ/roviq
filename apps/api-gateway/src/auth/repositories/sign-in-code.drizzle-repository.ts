@@ -14,7 +14,7 @@ import {
   withUser,
 } from '@roviq/database';
 import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
-import { type SignInCodeAccount, SignInCodeRepository } from './sign-in-code.repository.ts';
+import { type SignInCodeAccountRecord, SignInCodeRepository } from './sign-in-code.repository.ts';
 
 /** Rows read for one number: far above any real family, low enough to bound the query. */
 const ROW_LIMIT = 200;
@@ -30,11 +30,13 @@ export class SignInCodeDrizzleRepository extends SignInCodeRepository {
   async findAccountsByPhone(
     phone: { countryCode: string; number: string },
     max: number,
-  ): Promise<SignInCodeAccount[] | null> {
+  ): Promise<SignInCodeAccountRecord[] | null> {
     const rows = await withAdmin(this.db, mkAdminCtx('repository:sign-in-code'), (tx) =>
       tx
         .select({
           userId: usersLive.id,
+          email: usersLive.email,
+          emailVerifiedAt: usersLive.emailVerifiedAt,
           firstName: userProfilesLive.firstName,
           lastName: userProfilesLive.lastName,
           membershipId: membershipsLive.id,
@@ -66,7 +68,7 @@ export class SignInCodeDrizzleRepository extends SignInCodeRepository {
         .limit(ROW_LIMIT),
     );
 
-    const accounts = new Map<string, SignInCodeAccount>();
+    const accounts = new Map<string, SignInCodeAccountRecord>();
     const seen = new Set<string>();
     for (const row of rows) {
       let account = accounts.get(row.userId);
@@ -76,6 +78,7 @@ export class SignInCodeDrizzleRepository extends SignInCodeRepository {
           firstName: row.firstName,
           lastName: row.lastName,
           institutes: [],
+          verifiedEmail: row.emailVerifiedAt === null ? null : row.email,
         };
         accounts.set(row.userId, account);
       }

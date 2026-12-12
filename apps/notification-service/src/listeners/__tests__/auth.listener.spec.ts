@@ -145,7 +145,7 @@ describe('AuthListener', () => {
     });
   });
 
-  it('should send the sign-in code only to the WhatsApp of the number the event names', async () => {
+  it('should send the sign-in code to the number the event names and to no e-mail without one', async () => {
     await listener.handleSecurity(
       event({
         eventType: 'SIGN_IN_CODE',
@@ -160,7 +160,30 @@ describe('AuthListener', () => {
       message: { type: 'SIGN_IN_CODE', params: { code: '048213' } },
       audience: { scope: 'platform', tenantId: null, resellerId: null },
       recipientUserId: 'user-1',
-      addresses: { WHATSAPP: '+919876543210' },
+      addresses: { WHATSAPP: '+919876543210', EMAIL: null },
+    });
+  });
+
+  it('should send the sign-in code to the number and the e-mail the event names', async () => {
+    await listener.handleSecurity(
+      event({
+        eventType: 'SIGN_IN_CODE',
+        tenantId: null,
+        metadata: {
+          otp: '048213',
+          recipientPhone: '+919876543210',
+          recipientEmail: 'teacher@example.com',
+        },
+      }),
+      ctx,
+    );
+
+    expect(dispatcher.dispatch).not.toHaveBeenCalled();
+    expect(dispatcher.dispatchSecret).toHaveBeenCalledWith({
+      message: { type: 'SIGN_IN_CODE', params: { code: '048213' } },
+      audience: { scope: 'platform', tenantId: null, resellerId: null },
+      recipientUserId: 'user-1',
+      addresses: { WHATSAPP: '+919876543210', EMAIL: 'teacher@example.com' },
     });
   });
 

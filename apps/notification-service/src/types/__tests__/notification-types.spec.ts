@@ -615,7 +615,7 @@ describe('secret types', () => {
     expect(SECRET_TYPES.EMAIL_VERIFICATION.channels).toEqual(['EMAIL']);
     expect(SECRET_TYPES.IMPERSONATION_OTP.channels).toEqual(['SMS', 'EMAIL']);
     expect(SECRET_TYPES.USER_WELCOME.channels).toEqual(['EMAIL', 'SMS']);
-    expect(SECRET_TYPES.SIGN_IN_CODE.channels).toEqual(['WHATSAPP']);
+    expect(SECRET_TYPES.SIGN_IN_CODE.channels).toEqual(['WHATSAPP', 'EMAIL']);
   });
 
   it('should expose no in-app copy, settings category or digest', () => {
@@ -648,6 +648,31 @@ describe('secret types', () => {
     expect(composeSecret('SIGN_IN_CODE', params, 'WHATSAPP', 'hi')).toEqual({
       subject: '',
       body: 'आपका Campilot साइन इन कोड 048213 है। यह 10 मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें।',
+    });
+  });
+
+  it('should e-mail the sign-in code in both languages with its lifetime and a warning', () => {
+    const params = { code: '048213' };
+
+    expect(composeSecret('SIGN_IN_CODE', params, 'EMAIL', 'en')).toEqual({
+      subject: 'Your Campilot sign-in code',
+      body: [
+        'Your Campilot sign-in code is 048213.',
+        '',
+        'It is valid for 10 minutes. Do not share it with anyone, not even Campilot staff.',
+        'The same code was also sent to the WhatsApp of your mobile number. Use either one.',
+        'If you did not ask for this code, you can ignore this email.',
+      ].join('\n'),
+    });
+    expect(composeSecret('SIGN_IN_CODE', params, 'EMAIL', 'hi')).toEqual({
+      subject: 'आपका Campilot साइन इन कोड',
+      body: [
+        'आपका Campilot साइन इन कोड 048213 है।',
+        '',
+        'यह 10 मिनट तक वैलिड है। इसे किसी के साथ शेयर न करें, Campilot की टीम के साथ भी नहीं।',
+        'यही कोड आपके मोबाइल नंबर के WhatsApp पर भी भेजा गया है। कोई एक इस्तेमाल करें।',
+        'अगर आपने यह कोड नहीं माँगा था, तो इस ईमेल को अनदेखा करें।',
+      ].join('\n'),
     });
   });
 
