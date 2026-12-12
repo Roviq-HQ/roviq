@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { authFetch, errMessage, sanitizeServiceNames } from './auth-fetch';
 import type { TimeRange } from './constants';
 import { usePollingEffect } from './polling';
@@ -85,6 +85,8 @@ export async function fetchInstant(query: string): Promise<number | null> {
   const params = new URLSearchParams({ endpoint: 'query', query });
   const res = await authFetch(`/api/metrics?${params}`);
   const body = (await res.json()) as PromResponse<'vector'>;
+  // A refused read is a failure, not an empty answer: the caller keeps what it has.
+  if (!res.ok) throw new Error(body.error ?? 'metrics query error');
   const first = body.data?.result?.[0]?.value?.[1];
   if (first === undefined) return null;
   const num = Number.parseFloat(first);
@@ -101,6 +103,8 @@ export function useRangeQuery(
   const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
   const seconds = range.seconds;
   const step = range.step;
+  // A refused or failed refresh keeps the last data on screen.
+  const hasData = useRef(false);
 
   usePollingEffect(
     async () => {
@@ -108,14 +112,15 @@ export function useRangeQuery(
       try {
         const body = await fetchRange(query, { seconds, step });
         if (body.status !== 'success') {
-          setError(body.error ?? 'metrics query error');
+          if (!hasData.current) setError(body.error ?? 'metrics query error');
           return;
         }
+        hasData.current = true;
         setData(body.data ?? null);
         setLastFetchedAt(Date.now());
         setError(null);
       } catch (err) {
-        setError(errMessage(err));
+        if (!hasData.current) setError(errMessage(err));
       }
     },
     { refreshMs, deps: [query, seconds, step], enabled: !!query },
@@ -131,16 +136,18 @@ export function useInstantQuery(
   const [data, setData] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
+  const hasData = useRef(false);
 
   usePollingEffect(
     async () => {
       try {
         const v = await fetchInstant(query);
+        hasData.current = true;
         setData(v);
         setLastFetchedAt(Date.now());
         setError(null);
       } catch (err) {
-        setError(errMessage(err));
+        if (!hasData.current) setError(errMessage(err));
       }
     },
     { refreshMs, deps: [query] },
@@ -148,6 +155,66 @@ export function useInstantQuery(
 
   return { data, error, lastFetchedAt };
 }
+
+/** One value per value of `label`, from a query grouped by that label. */
+export async function fetchInstantByLabel(
+  query: string,
+  label: string,
+): Promise<Map<string, number>> {
+  const params = new URLSearchParams({ endpoint: 'query', query });
+  const res = await authFetch(`/api/metrics?${params}`);
+  const body = (await res.json()) as PromResponse<'vector'>;
+  if (!res.ok || body.status !== 'success') {
+    throw new Error(body.error ?? 'metrics query error');
+  }
+  const values = new Map<string, number>();
+  for (const row of body.data?.result ?? []) {
+    const name = row.metric[label];
+    const num = Number.parseFloat(row.value?.[1] ?? '');
+    if (name && Number.isFinite(num)) values.set(name, num);
+  }
+  return values;
+}
+
+/**
+ * Reads a figure for every value of `label` in one request, where a query per value would
+ * cost a request each.
+ */
+export function useInstantVectorQuery(
+  query: string,
+  label: string,
+  refreshMs: number | null,
+): { data: Map<string, number> | null; error: string | null; lastFetchedAt: number | null } {
+  const [data, setData] = useState<Map<string, number> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [lastFetchedAt, setLastFetchedAt] = useState<number | null>(null);
+  const hasData = useRef(false);
+
+  usePollingEffect(
+    async () => {
+      try {
+        const values = await fetchInstantByLabel(query, label);
+        hasData.current = true;
+        setData(values);
+        setLastFetchedAt(Date.now());
+        setError(null);
+      } catch (err) {
+        if (!hasData.current) setError(errMessage(err));
+      }
+    },
+    { refreshMs, deps: [query, label] },
+  );
+
+  return { data, error, lastFetchedAt };
+}
+
+/** The HTTP server histogram as the apps export it (`http.server.request.duration`, seconds). */
+export const HTTP_SERVER_METRIC = 'http_server_request_duration';
+/**
+ * The window of every `rate()`. A rate needs two samples in its window and production exports
+ * once a minute, so a one-minute window is empty there.
+ */
+export const RATE_WINDOW = '5m';
 
 /**
  * Builds the queries object for the dashboard. Service names are sanitised
@@ -157,26 +224,30 @@ export function useInstantQuery(
 export function buildQueries(services: string[]): Record<string, string> {
   const safe = sanitizeServiceNames(services);
   const svc = safe.length > 0 ? safe.join('|') : '.+';
-  const m = (extra = '') => `http_server_duration_count{service_name=~"${svc}"${extra}}`;
-  const b = (extra = '') => `http_server_duration_bucket{service_name=~"${svc}"${extra}}`;
-  const s = (extra = '') => `http_server_duration_sum{service_name=~"${svc}"${extra}}`;
+  const m = (extra = '') => `${HTTP_SERVER_METRIC}_count{service_name=~"${svc}"${extra}}`;
+  const b = (extra = '') => `${HTTP_SERVER_METRIC}_bucket{service_name=~"${svc}"${extra}}`;
+  const s = (extra = '') => `${HTTP_SERVER_METRIC}_sum{service_name=~"${svc}"${extra}}`;
+  const failed = ',http_response_status_code=~"5.."';
+  const w = RATE_WINDOW;
+  // The histogram is in seconds; the latency panels show milliseconds.
+  const quantile = (q: string) =>
+    `1000 * histogram_quantile(${q}, sum by (le) (rate(${b()}[${w}])))`;
   return {
-    requestRate: `sum by (http_method, http_route) (rate(${m()}[1m]))`,
-    errorRate5xx: `sum by (http_method, http_route) (rate(${m(',http_status_code=~"5.."')}[1m]))`,
-    latencyP50: `histogram_quantile(0.50, sum by (le) (rate(${b()}[1m])))`,
-    latencyP95: `histogram_quantile(0.95, sum by (le) (rate(${b()}[1m])))`,
-    latencyP99: `histogram_quantile(0.99, sum by (le) (rate(${b()}[1m])))`,
+    requestRate: `sum by (http_request_method, http_route) (rate(${m()}[${w}]))`,
+    errorRate5xx: `sum by (http_request_method, http_route) (rate(${m(failed)}[${w}]))`,
+    latencyP50: quantile('0.50'),
+    latencyP95: quantile('0.95'),
+    latencyP99: quantile('0.99'),
     totalRequests: `sum(${m()}) or vector(0)`,
     totalRequests5m: `sum(increase(${m()}[5m])) or vector(0)`,
-    errorPct: `100 * sum(rate(${m(',http_status_code=~"5.."')}[5m])) / clamp_min(sum(rate(${m()}[5m])), 1) or vector(0)`,
-    // The OTel histogram is already in milliseconds; do not scale it.
-    avgResponseMs: `sum(rate(${s()}[5m])) / clamp_min(sum(rate(${m()}[5m])), 1) or vector(0)`,
+    errorPct: `100 * sum(rate(${m(failed)}[${w}])) / clamp_min(sum(rate(${m()}[${w}])), 1) or vector(0)`,
+    avgResponseMs: `1000 * sum(rate(${s()}[${w}])) / clamp_min(sum(rate(${m()}[${w}])), 1) or vector(0)`,
     // Each sparkline plots the same function as its parent stat over time.
     totalRequestsSpark: `sum(${m()})`,
     totalRequests5mSpark: `sum(increase(${m()}[5m]))`,
-    avgResponseSpark: `sum(rate(${s()}[1m])) / clamp_min(sum(rate(${m()}[1m])), 1)`,
-    eventBusEmit: 'sum by (subject_prefix) (rate(event_bus_emit_total[1m]))',
-    eventBusFailed: 'sum by (subject_prefix) (rate(event_bus_emit_failed_total[1m]))',
+    avgResponseSpark: `1000 * sum(rate(${s()}[${w}])) / clamp_min(sum(rate(${m()}[${w}])), 1)`,
+    eventBusEmit: `sum by (subject_prefix) (rate(event_bus_emit_total[${w}]))`,
+    eventBusFailed: `sum by (subject_prefix) (rate(event_bus_emit_failed_total[${w}]))`,
   };
 }
 

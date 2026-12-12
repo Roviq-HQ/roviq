@@ -36,7 +36,7 @@ export function ObservabilityDashboard() {
   const latencyUnion = useMemo(() => buildLatencyUnion(queries), [queries]);
 
   const httpLegend = (m: Record<string, string>) =>
-    `${m.http_method ?? ''} ${m.http_route ?? ''}`.trim() || 'all';
+    `${m.http_request_method ?? ''} ${m.http_route ?? ''}`.trim() || 'all';
   const subjectLegend = (m: Record<string, string>) => m.subject_prefix ?? 'unknown';
 
   return (
