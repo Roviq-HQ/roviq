@@ -48,4 +48,15 @@ describe('i18n message loader', () => {
       expect(byLocale[locale]).toEqual(reference);
     }
   });
+
+  // The repository's name is never shown to a person, in any script.
+  it.each(locales)('never names the repository instead of the product in %s', (locale) => {
+    const values: string[] = [];
+    const collect = (node: unknown): void => {
+      if (typeof node === 'string') values.push(node);
+      else if (node && typeof node === 'object') Object.values(node).forEach(collect);
+    };
+    collect(getLocaleMessages(locale));
+    expect(values.filter((v) => /Roviq|रोविक/i.test(v))).toEqual([]);
+  });
 });
