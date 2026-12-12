@@ -1,4 +1,8 @@
-import { NOTIFICATION_CHANNEL_VALUES, type NotificationChannel } from '@roviq/common-types';
+import {
+  MessageTemplateCategory,
+  NOTIFICATION_CHANNEL_VALUES,
+  type NotificationChannel,
+} from '@roviq/common-types';
 
 /** What the delivery canary sends, and to whom. Null when `NOTIFICATION_CANARY_CHANNELS` is unset. */
 export interface CanarySettings {
@@ -7,6 +11,36 @@ export interface CanarySettings {
   userId: string;
   email: string | null;
   phone: string | null;
+  /** The template categories the WhatsApp canary sends, one message each. */
+  whatsappCategories: readonly CanaryWhatsAppCategory[];
+}
+
+/** A canary never sends marketing. */
+export const CANARY_WHATSAPP_CATEGORIES = [
+  MessageTemplateCategory.UTILITY,
+  MessageTemplateCategory.AUTHENTICATION,
+] as const;
+export type CanaryWhatsAppCategory = (typeof CANARY_WHATSAPP_CATEGORIES)[number];
+
+const isCanaryCategory = (value: string): value is CanaryWhatsAppCategory =>
+  CANARY_WHATSAPP_CATEGORIES.some((category) => category === value);
+
+/** Unset: the utility template alone. Null when the value is not a list of distinct categories. */
+export function parseCanaryWhatsAppCategories(
+  value: string | undefined,
+): CanaryWhatsAppCategory[] | null {
+  if (value === undefined || value.trim() === '') return [MessageTemplateCategory.UTILITY];
+  const parts = value
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  if (parts.length === 0 || new Set(parts).size !== parts.length) return null;
+  const categories: CanaryWhatsAppCategory[] = [];
+  for (const part of parts) {
+    if (!isCanaryCategory(part)) return null;
+    categories.push(part);
+  }
+  return categories;
 }
 
 const isChannel = (value: string): value is NotificationChannel =>
@@ -43,13 +77,17 @@ export interface CanaryEnv {
   NOTIFICATION_CANARY_USER_ID?: string;
   NOTIFICATION_CANARY_EMAIL?: string;
   NOTIFICATION_CANARY_PHONE?: string;
+  NOTIFICATION_CANARY_WHATSAPP_CATEGORIES?: string;
 }
 
 /** Reads the validated environment; the validation refuses every inconsistent combination. */
 export function canarySettingsOf(env: CanaryEnv): CanarySettings | null {
   if (!env.NOTIFICATION_CANARY_CHANNELS) return null;
   const channels = parseCanaryChannels(env.NOTIFICATION_CANARY_CHANNELS);
-  if (channels === null || !env.NOTIFICATION_CANARY_USER_ID) {
+  const whatsappCategories = parseCanaryWhatsAppCategories(
+    env.NOTIFICATION_CANARY_WHATSAPP_CATEGORIES,
+  );
+  if (channels === null || whatsappCategories === null || !env.NOTIFICATION_CANARY_USER_ID) {
     throw new Error('NOTIFICATION_CANARY_* settings were not validated');
   }
   return {
@@ -57,5 +95,6 @@ export function canarySettingsOf(env: CanaryEnv): CanarySettings | null {
     userId: env.NOTIFICATION_CANARY_USER_ID,
     email: env.NOTIFICATION_CANARY_EMAIL ?? null,
     phone: env.NOTIFICATION_CANARY_PHONE ?? null,
+    whatsappCategories,
   };
 }

@@ -1,11 +1,16 @@
+import { randomInt } from 'node:crypto';
 import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { NotificationChannel } from '@roviq/common-types';
-import { type CanarySettings, canarySettingsOf } from '../config/canary-settings.ts';
+import { MessageTemplateCategory, type NotificationChannel } from '@roviq/common-types';
+import {
+  type CanarySettings,
+  type CanaryWhatsAppCategory,
+  canarySettingsOf,
+} from '../config/canary-settings.ts';
 import type { NotificationEnv } from '../config/env.validation.ts';
 import { type AttemptOutcome, ChannelSender } from '../delivery/channel-sender.ts';
 import { smsDraftForCanary } from '../delivery/sms/sms-templates.ts';
-import { toTemplateSend } from '../delivery/whatsapp/whatsapp-template.ts';
+import { toCodeTemplateSend, toTemplateSend } from '../delivery/whatsapp/whatsapp-template.ts';
 import { CanaryReadRepository } from '../repositories/canary-read.repository.ts';
 import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
 import {
@@ -13,13 +18,16 @@ import {
   deliveryCanaryWhatsApp,
 } from '../types/delivery-canary.type.ts';
 import { PLATFORM_TYPES } from '../types/registry.ts';
+import { signInCodeWhatsApp } from '../types/secret.types.ts';
 import { PLATFORM_AUDIENCE } from './recipient-resolver.service.ts';
 
 /**
  * Sends the platform's scheduled test message (ROV-329) through the same sender as every
  * message, and keeps `notification.canary.last_success` per channel. The canary is critical
  * with a given address, like a secret type: consent and quiet hours do not apply to the
- * platform's own address, and over a sender's cap it is skipped rather than held.
+ * platform's own address, and over a sender's cap it is skipped rather than held. On WhatsApp it
+ * sends one message per configured template category (#689): a category the provider accepts and
+ * never delivers shows in `notification.canary.last_delivered`, which only a delivery report moves.
  */
 @Injectable()
 export class DeliveryCanary implements OnApplicationBootstrap {
@@ -37,6 +45,10 @@ export class DeliveryCanary implements OnApplicationBootstrap {
       NOTIFICATION_CANARY_USER_ID: config.get('NOTIFICATION_CANARY_USER_ID', { infer: true }),
       NOTIFICATION_CANARY_EMAIL: config.get('NOTIFICATION_CANARY_EMAIL', { infer: true }),
       NOTIFICATION_CANARY_PHONE: config.get('NOTIFICATION_CANARY_PHONE', { infer: true }),
+      NOTIFICATION_CANARY_WHATSAPP_CATEGORIES: config.get(
+        'NOTIFICATION_CANARY_WHATSAPP_CATEGORIES',
+        { infer: true },
+      ),
     });
   }
 
@@ -58,16 +70,48 @@ export class DeliveryCanary implements OnApplicationBootstrap {
     for (const channel of settings.channels) {
       this.metrics.canarySucceeded(channel, latest.get(channel) ?? startedAt);
     }
+    // Delivered canaries are seeded only where one exists: a category never delivered has no
+    // sample, and a rule on its absence fires, which is the point.
+    try {
+      for (const row of await this.canaries.latestDeliveredPerCategory()) {
+        this.metrics.canaryDeliveredAt(row.channel, row.category, row.deliveredAt);
+      }
+    } catch (err) {
+      this.logger.error({ err }, 'Could not read the last delivered canaries');
+    }
   }
 
-  /** Null when this instance has no canary for the channel: nothing is sent. */
+  /**
+   * Null when this instance has no canary for the channel: nothing is sent. On WhatsApp one
+   * message goes per configured category, and the first one's outcome is returned.
+   */
   async send(channel: NotificationChannel, requestedAt: string): Promise<AttemptOutcome | null> {
     const settings = this.settings;
     if (settings === null || !settings.channels.includes(channel)) {
       this.logger.warn(`Canary for ${channel} requested, but it is not configured here; skipped`);
       return null;
     }
+    if (channel !== 'WHATSAPP') return this.sendOne(settings, channel, requestedAt, null);
+    let first: AttemptOutcome | null = null;
+    for (const category of settings.whatsappCategories) {
+      const outcome = await this.sendOne(settings, channel, requestedAt, category);
+      first ??= outcome;
+    }
+    return first;
+  }
+
+  private async sendOne(
+    settings: CanarySettings,
+    channel: NotificationChannel,
+    requestedAt: string,
+    category: CanaryWhatsAppCategory | null,
+  ): Promise<AttemptOutcome> {
     const params: DeliveryCanaryParams = { requestedAt };
+    // The sign-in code template with a made-up code: it opens nothing, no account holds it.
+    const code =
+      category === MessageTemplateCategory.AUTHENTICATION
+        ? String(randomInt(0, 1_000_000)).padStart(6, '0')
+        : null;
     const type = PLATFORM_TYPES.DELIVERY_CANARY;
     const outcome = await this.sender.attempt({
       type: type.key,
@@ -84,7 +128,10 @@ export class DeliveryCanary implements OnApplicationBootstrap {
       address: addressOf(settings, channel),
       data: {},
       compose: (locale) => type.outsideCopy(params, channel, locale),
-      template: (locale) => toTemplateSend(deliveryCanaryWhatsApp, params, locale),
+      template: (locale) =>
+        code === null
+          ? toTemplateSend(deliveryCanaryWhatsApp, params, locale)
+          : toCodeTemplateSend(signInCodeWhatsApp, { code }, locale),
       sms: (locale) => smsDraftForCanary(params, locale),
     });
     if (outcome.status === 'SENT') {
@@ -96,7 +143,9 @@ export class DeliveryCanary implements OnApplicationBootstrap {
           : outcome.status === 'SKIPPED'
             ? outcome.skipReason
             : outcome.reason;
-      this.logger.warn(`Canary on ${channel} was not sent: ${outcome.status} ${why}`);
+      this.logger.warn(
+        `Canary on ${channel}${category === null ? '' : ` (${category})`} was not sent: ${outcome.status} ${why}`,
+      );
     }
     return outcome;
   }

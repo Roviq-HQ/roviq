@@ -440,19 +440,21 @@ enforced yet.
 
 Every 15 minutes the notification service sends a test message (the canary, type
 `DELIVERY_CANARY`) on each channel listed, through the same providers as every message
-(ROV-329). The fifteen `notification_*` alerts in `docker/openobserve/alerts/` page when the
-canary stops reaching the provider, the failure rate rises, a sender is blocked, a circuit
+(ROV-329). The sixteen `notification_*` alerts in `docker/openobserve/alerts/` page when the
+canary stops reaching the provider, the provider accepts WhatsApp messages and never reports on
+them, the failure rate rises, a sender is blocked, a circuit
 breaker opens, events wait, the service stops, or the provider restricts an account, flags a
 number or reports a changed PIN, and raise a ticket for dead letters, skipped messages, a WhatsApp
 template the provider refused or changed and the provider's other notices;
 [Notification delivery alerts](runbooks/notification-delivery.md) says what to check for each.
 
-| Variable                       | Value                                                                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NOTIFICATION_CANARY_CHANNELS` | The channels to test, comma-separated. Production: `EMAIL,PUSH,SMS,WHATSAPP`. Unset turns the canary off and removes its Temporal schedule |
-| `NOTIFICATION_CANARY_USER_ID`  | Required with a channel: the id of the platform user the canary is addressed to (an existing `users` row)                                  |
-| `NOTIFICATION_CANARY_EMAIL`    | Required with `EMAIL`: the mailbox that receives it                                                                                        |
-| `NOTIFICATION_CANARY_PHONE`    | Required with `SMS` or `WHATSAPP`: the phone in E.164 (`+91…`)                                                                             |
+| Variable                                  | Value                                                                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOTIFICATION_CANARY_CHANNELS`            | The channels to test, comma-separated. Production: `EMAIL,PUSH,SMS,WHATSAPP`. Unset turns the canary off and removes its Temporal schedule  |
+| `NOTIFICATION_CANARY_USER_ID`             | Required with a channel: the id of the platform user the canary is addressed to (an existing `users` row)                                   |
+| `NOTIFICATION_CANARY_EMAIL`               | Required with `EMAIL`: the mailbox that receives it                                                                                         |
+| `NOTIFICATION_CANARY_PHONE`               | Required with `SMS` or `WHATSAPP`: the phone in E.164 (`+91…`)                                                                              |
+| `NOTIFICATION_CANARY_WHATSAPP_CATEGORIES` | The template categories the WhatsApp canary sends, one message each: `UTILITY`, `AUTHENTICATION` or both, comma-separated. Unset: `UTILITY` |
 
 The service refuses to start when a listed channel has no address or no
 `NOTIFICATION_<CHANNEL>_PROVIDER`. What each channel needs besides:
@@ -463,7 +465,13 @@ The service refuses to start when a listed channel has no address or no
 - **SMS**: the template id `DELIVERY_CANARY:<language>` in `SMS_TEMPLATE_IDS`, for the canary
   user's language. Without it every canary is skipped (`no_template`).
 - **WhatsApp**: an active platform sender (admin portal, messaging senders) and the template
-  `delivery_canary_v3` approved by the provider in the canary user's language.
+  `delivery_canary_v3` approved by the provider in the canary user's language. With
+  `AUTHENTICATION` among the categories it also sends the sign-in code template
+  (`sign_in_code_v1`) with a made-up code that opens nothing. An accepted message moves
+  `notification_canary_last_success`; only the provider's delivery report moves
+  `notification_canary_last_delivered` for its category. A canary is also asked for at once
+  when a sender is registered or its token replaced, and when one of these two templates is
+  approved.
 
 SMS and WhatsApp are charged per message: about 96 canaries a day on each.
 

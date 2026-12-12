@@ -19,6 +19,7 @@ import { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter.ts';
 import { SmsHttp } from '../delivery/sms/sms-http.ts';
 import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
+import { UnconfirmedDeliveryWatch } from '../delivery/whatsapp/unconfirmed-delivery-watch.ts';
 import { WhatsAppCloud } from '../delivery/whatsapp/whatsapp-cloud.ts';
 import { Clock, WhatsAppRoute } from '../delivery/whatsapp/whatsapp-route.ts';
 import { HealthController } from '../health/health.controller.ts';
@@ -40,6 +41,7 @@ import { ContactReadRepository } from '../repositories/contact-read.repository.t
 import { MessagingTemplateRepository } from '../repositories/messaging-template.repository.ts';
 import { NotificationServiceRepositoryModule } from '../repositories/notification-service-repository.module.ts';
 import { NotificationWriteRepository } from '../repositories/notification-write.repository.ts';
+import { CanarySelfTest } from '../services/canary-self-test.service.ts';
 import { DeliveryCanary } from '../services/delivery-canary.service.ts';
 import { FlowArrivals } from '../services/flow-arrivals.service.ts';
 import { MessagingAccountEvents } from '../services/messaging-account-events.service.ts';
@@ -180,6 +182,8 @@ import { NotificationWorkerService } from '../workflows/notification.worker.ts';
     NotificationGauges,
     NotificationStateGauges,
     DeliveryCanary,
+    CanarySelfTest,
+    UnconfirmedDeliveryWatch,
     TemplateSyncStarter,
   ],
 })

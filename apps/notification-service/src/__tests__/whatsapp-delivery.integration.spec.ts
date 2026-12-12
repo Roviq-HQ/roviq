@@ -53,6 +53,7 @@ import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-te
 import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository.ts';
 import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
 import type { Audience } from '../repositories/types.ts';
+import type { CanarySelfTest } from '../services/canary-self-test.service.ts';
 import { FlowArrivals } from '../services/flow-arrivals.service.ts';
 import type { MessagingAccountEvents } from '../services/messaging-account-events.service.ts';
 import type { TemplateSyncStarter } from '../services/template-sync-starter.service.ts';
@@ -414,6 +415,7 @@ describe('WhatsApp delivery and webhook (integration)', () => {
         templateRows,
         new TemplateSendability(templateRows),
         createMock<TemplateSyncStarter>(),
+        createMock<CanarySelfTest>(),
       ),
       accountEvents,
       new NotificationMetrics(),

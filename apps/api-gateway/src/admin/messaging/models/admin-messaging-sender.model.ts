@@ -3,6 +3,7 @@ import {
   MessageTemplateCategory,
   MessageTemplateStatus,
   MessagingAccountAlert,
+  MessagingCanaryCheckState,
   MessagingSenderStatus,
 } from '@roviq/common-types';
 import { DateTimeScalar } from '@roviq/nestjs-graphql';
@@ -40,6 +41,64 @@ export class AdminMessagingAccountEvent {
 
   @Field(() => DateTimeScalar)
   receivedAt!: Date;
+}
+
+registerEnumType(MessagingCanaryCheckState, {
+  name: 'MessagingCanaryCheckState',
+  description: 'Where the last delivery check of a sender and template category stands.',
+});
+
+@ObjectType({
+  description:
+    "The last delivery check (a test message to the platform's own number) of one template category.",
+})
+export class AdminMessagingCanaryCheck {
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The template category: UTILITY or AUTHENTICATION; null for a check sent without a template.',
+  })
+  category!: string | null;
+
+  @Field(() => DateTimeScalar, { description: 'When the provider accepted it.' })
+  sentAt!: Date;
+
+  @Field(() => MessagingCanaryCheckState, {
+    description:
+      'DELIVERED or FAILED once the provider reports; WAITING until then; UNCONFIRMED when no report came in time (2 minutes for AUTHENTICATION, 15 for the others).',
+  })
+  state!: MessagingCanaryCheckState;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The failure's code when FAILED, with the provider's own number when it is not a known one (WA_REJECTED_131049).",
+  })
+  failureCode!: string | null;
+}
+
+@ObjectType({ description: "Whether a sender's WhatsApp messages arrive." })
+export class AdminMessagingDeliveryHealth {
+  @Field(() => Int, {
+    description:
+      'Messages of the last 24 hours the provider accepted and never reported delivered or failed, counted once they are older than 2 minutes (AUTHENTICATION) or 15 minutes (others).',
+  })
+  unconfirmedLast24h!: number;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The code of the last failure the provider reported for this sender; null when none.',
+  })
+  lastFailureCode!: string | null;
+
+  @Field(() => DateTimeScalar, { nullable: true })
+  lastFailureAt!: Date | null;
+
+  @Field(() => [AdminMessagingCanaryCheck], {
+    description: 'The last delivery check of each template category; empty when none was sent.',
+  })
+  canaryChecks!: AdminMessagingCanaryCheck[];
 }
 
 @ObjectType({

@@ -1,7 +1,11 @@
 import type { NotificationChannel } from '@roviq/common-types';
 import { z } from 'zod';
 import { SMS_TEMPLATE_IDS_ERROR, SmsRegistrations } from '../delivery/sms/sms-registrations.ts';
-import { CANARY_ADDRESS_SETTING, parseCanaryChannels } from './canary-settings.ts';
+import {
+  CANARY_ADDRESS_SETTING,
+  parseCanaryChannels,
+  parseCanaryWhatsAppCategories,
+} from './canary-settings.ts';
 import {
   CHANNEL_PROVIDERS,
   providerSettingError,
@@ -104,6 +108,8 @@ const envSchema = z
         'NOTIFICATION_CANARY_PHONE — a phone number with country code, e.g. +919800000000',
       )
       .optional(),
+    // Which WhatsApp template categories the canary sends; unset = UTILITY
+    NOTIFICATION_CANARY_WHATSAPP_CATEGORIES: z.string().optional(),
 
     // Optional
     NODE_ENV: z.string().optional(),
@@ -197,6 +203,7 @@ function canaryIssues(
     | 'NOTIFICATION_CANARY_USER_ID'
     | 'NOTIFICATION_CANARY_EMAIL'
     | 'NOTIFICATION_CANARY_PHONE'
+    | 'NOTIFICATION_CANARY_WHATSAPP_CATEGORIES'
   >,
 ): string[] {
   if (!env.NOTIFICATION_CANARY_CHANNELS) return [];
@@ -207,6 +214,11 @@ function canaryIssues(
     ];
   }
   const issues: string[] = [];
+  if (parseCanaryWhatsAppCategories(env.NOTIFICATION_CANARY_WHATSAPP_CATEGORIES) === null) {
+    issues.push(
+      'NOTIFICATION_CANARY_WHATSAPP_CATEGORIES — a comma-separated list of distinct categories from UTILITY, AUTHENTICATION',
+    );
+  }
   if (!env.NOTIFICATION_CANARY_USER_ID) {
     issues.push('NOTIFICATION_CANARY_USER_ID — required when NOTIFICATION_CANARY_CHANNELS is set');
   }

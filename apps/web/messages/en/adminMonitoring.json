@@ -220,6 +220,13 @@
         "impact": "The provider lowered a limit, reported low quality, ended a restriction or warned about an account. A sender over a lowered limit skips ordinary messages and holds critical ones.",
         "step1": "Open \"WhatsApp senders\" below: each row shows the provider's limit beside ours, the quality and the last report.",
         "step2": "A restriction that ended: activate the sender. A lowered limit: lower our limit too, or improve the quality."
+      },
+      "notification_unconfirmed_deliveries": {
+        "title": "Messages accepted by the provider but not confirmed delivered",
+        "impact": "The provider took WhatsApp messages and reported them neither delivered nor failed. The people they were for have most likely not received them; for sign-in codes, they cannot sign in by code.",
+        "step1": "Open \"WhatsApp senders\" below: the number shows how many messages are unconfirmed, its delivery checks and its last failure code.",
+        "step2": "In the provider's console check the number's quality, messaging limit, payment method and the approval of that kind of template.",
+        "step3": "It ends when reports arrive or the messages are older than 24 hours."
       }
     }
   },
@@ -370,6 +377,22 @@
         "LIMIT_LOWERED": "Limit lowered:",
         "LIFTED": "Restriction ended; activate the sender to use it again:",
         "WARNING": "Warning:"
+      },
+      "unconfirmed": "{count, plural, one {# message} other {# messages}} not confirmed delivered in 24 hours",
+      "unconfirmedHint": "The provider accepted these messages from this number and never reported them delivered or failed, so the people they were for have most likely not received them. First read the delivery checks beside this line; then check the number's quality, messaging limit, payment method and templates in the provider's console. The count drops by itself as reports arrive or the messages get older than 24 hours.",
+      "failure": "Last failure:",
+      "check": "Delivery check, {category}:",
+      "checkCategory": {
+        "UTILITY": "alerts",
+        "AUTHENTICATION": "sign-in codes",
+        "MARKETING": "promotions",
+        "none": "free text"
+      },
+      "checkState": {
+        "WAITING": "waiting for the provider's report",
+        "DELIVERED": "delivered",
+        "FAILED": "failed",
+        "UNCONFIRMED": "no report from the provider"
       }
     },
     "register": {

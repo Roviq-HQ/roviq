@@ -2,11 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   MESSAGE_TEMPLATE_CATEGORY_VALUES,
   type MessageTemplateCategory,
+  MessagingCanaryCheckState,
   type MessagingSenderStatus,
   NotificationChannel,
   NotificationDeliveryStatus,
   NotificationTypeKey,
   type PlatformContext,
+  UNCONFIRMED_AUTHENTICATION_AFTER_MS,
+  UNCONFIRMED_OTHER_AFTER_MS,
+  UNCONFIRMED_WINDOW_MS,
 } from '@roviq/common-types';
 import {
   DRIZZLE_DB,
@@ -22,7 +26,24 @@ import {
   uniqueViolationConstraint,
   withAdmin,
 } from '@roviq/database';
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import {
   MESSAGING_SENDER_CHANNEL,
   USAGE_TIMEZONE,
@@ -31,6 +52,8 @@ import {
 import { AdminMessagingRepository } from './admin-messaging.repository.ts';
 import type {
   MessagingAccountEventRecord,
+  MessagingCanaryCheckRecord,
+  MessagingDeliveryHealthRecord,
   MessagingSenderRecord,
   MessagingTemplateRecord,
   RegisterMessagingSenderData,
@@ -373,6 +396,157 @@ export class AdminMessagingDrizzleRepository extends AdminMessagingRepository {
     );
   }
 
+  async deliveryHealth(
+    ctx: PlatformContext,
+    senderIds: readonly string[],
+    now: Date,
+  ): Promise<MessagingDeliveryHealthRecord[]> {
+    if (senderIds.length === 0) return [];
+    const ids = [...senderIds];
+    const at = now.getTime();
+    const authenticationBefore = new Date(at - UNCONFIRMED_AUTHENTICATION_AFTER_MS);
+    const otherBefore = new Date(at - UNCONFIRMED_OTHER_AFTER_MS);
+    const d = notificationDeliveries;
+    // Aliased on both sides: a correlated subquery over one table must name its tables.
+    const sent = alias(notificationDeliveries, 'sent');
+    const later = alias(notificationDeliveries, 'later');
+    const reported = [
+      NotificationDeliveryStatus.DELIVERED,
+      NotificationDeliveryStatus.READ,
+      NotificationDeliveryStatus.FAILED,
+    ];
+    return withAdmin(this.db, ctx, async (tx) => {
+      const unconfirmed = await tx
+        .select({ senderId: sent.senderId, count: count() })
+        .from(sent)
+        .where(
+          and(
+            inArray(sent.senderId, ids),
+            eq(sent.channel, NotificationChannel.WHATSAPP),
+            eq(sent.status, NotificationDeliveryStatus.SENT),
+            isNotNull(sent.providerMessageId),
+            gte(sent.createdAt, new Date(at - UNCONFIRMED_WINDOW_MS)),
+            or(
+              and(
+                eq(sent.templateCategory, 'AUTHENTICATION'),
+                lte(sent.createdAt, authenticationBefore),
+              ),
+              and(
+                or(isNull(sent.templateCategory), ne(sent.templateCategory, 'AUTHENTICATION')),
+                lte(sent.createdAt, otherBefore),
+              ),
+            ),
+            notExists(
+              tx
+                .select({ one: sql`1` })
+                .from(later)
+                .where(
+                  and(
+                    eq(later.senderId, sent.senderId),
+                    eq(later.providerMessageId, sent.providerMessageId),
+                    inArray(later.status, reported),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .groupBy(sent.senderId);
+
+      const failures = await tx
+        .selectDistinctOn([d.senderId], {
+          senderId: d.senderId,
+          code: d.errorCode,
+          at: d.createdAt,
+        })
+        .from(d)
+        .where(
+          and(
+            inArray(d.senderId, ids),
+            eq(d.channel, NotificationChannel.WHATSAPP),
+            eq(d.status, NotificationDeliveryStatus.FAILED),
+          ),
+        )
+        .orderBy(d.senderId, desc(d.createdAt), desc(d.id));
+
+      const canaries = await tx
+        .selectDistinctOn([d.senderId, d.templateCategory], {
+          senderId: d.senderId,
+          category: d.templateCategory,
+          sentAt: d.createdAt,
+          providerMessageId: d.providerMessageId,
+        })
+        .from(d)
+        .where(
+          and(
+            inArray(d.senderId, ids),
+            eq(d.channel, NotificationChannel.WHATSAPP),
+            eq(d.type, NotificationTypeKey.DELIVERY_CANARY),
+            eq(d.status, NotificationDeliveryStatus.SENT),
+            isNotNull(d.providerMessageId),
+          ),
+        )
+        .orderBy(d.senderId, d.templateCategory, desc(d.createdAt), desc(d.id));
+      const messageIds = canaries.flatMap((c) =>
+        c.providerMessageId ? [c.providerMessageId] : [],
+      );
+      const reports =
+        messageIds.length === 0
+          ? []
+          : await tx
+              .select({
+                senderId: d.senderId,
+                providerMessageId: d.providerMessageId,
+                status: d.status,
+                code: d.errorCode,
+              })
+              .from(d)
+              .where(
+                and(
+                  inArray(d.senderId, ids),
+                  inArray(d.providerMessageId, messageIds),
+                  inArray(d.status, reported),
+                ),
+              );
+
+      const health = new Map<string, MessagingDeliveryHealthRecord>();
+      const of = (senderId: string): MessagingDeliveryHealthRecord => {
+        let record = health.get(senderId);
+        if (!record) {
+          record = {
+            senderId,
+            unconfirmedLast24h: 0,
+            lastFailureCode: null,
+            lastFailureAt: null,
+            canaryChecks: [],
+          };
+          health.set(senderId, record);
+        }
+        return record;
+      };
+      for (const row of unconfirmed) {
+        if (row.senderId !== null) of(row.senderId).unconfirmedLast24h = row.count;
+      }
+      for (const row of failures) {
+        if (row.senderId === null) continue;
+        of(row.senderId).lastFailureCode = row.code;
+        of(row.senderId).lastFailureAt = row.at;
+      }
+      for (const canary of canaries) {
+        if (canary.senderId === null) continue;
+        const mine = reports.filter(
+          (r) => r.senderId === canary.senderId && r.providerMessageId === canary.providerMessageId,
+        );
+        of(canary.senderId).canaryChecks.push(
+          canaryCheckOf(canary.category, canary.sentAt, mine, {
+            authenticationBefore,
+            otherBefore,
+          }),
+        );
+      }
+      return [...health.values()];
+    });
+  }
+
   async listTemplates(
     ctx: PlatformContext,
     providerAccountId: string,
@@ -398,4 +572,36 @@ export class AdminMessagingDrizzleRepository extends AdminMessagingRepository {
         .orderBy(t.name, t.language),
     );
   }
+}
+
+/** A reported failure wins over a delivery report of the same message; no report waits, then is unconfirmed. */
+export function canaryCheckOf(
+  category: string | null,
+  sentAt: Date,
+  reports: ReadonlyArray<{ status: string; code: string | null }>,
+  thresholds: { authenticationBefore: Date; otherBefore: Date },
+): MessagingCanaryCheckRecord {
+  const failed = reports.find((r) => r.status === NotificationDeliveryStatus.FAILED);
+  if (failed) {
+    return {
+      category,
+      sentAt,
+      state: MessagingCanaryCheckState.FAILED,
+      failureCode: failed.code,
+    };
+  }
+  if (reports.length > 0) {
+    return { category, sentAt, state: MessagingCanaryCheckState.DELIVERED, failureCode: null };
+  }
+  const limit =
+    category === 'AUTHENTICATION' ? thresholds.authenticationBefore : thresholds.otherBefore;
+  return {
+    category,
+    sentAt,
+    state:
+      sentAt.getTime() <= limit.getTime()
+        ? MessagingCanaryCheckState.UNCONFIRMED
+        : MessagingCanaryCheckState.WAITING,
+    failureCode: null,
+  };
 }

@@ -64,7 +64,14 @@ export class DeliveryReceiptDrizzleRepository extends DeliveryReceiptRepository 
         kind: 'recorded',
         arrival: arrivalOf(sent, receipt.status),
         written: [
-          { channel: sent.channel, status: receipt.status, provider: sent.provider, errorCode },
+          {
+            channel: sent.channel,
+            status: receipt.status,
+            provider: sent.provider,
+            errorCode,
+            type: sent.type,
+            templateCategory: sent.templateCategory,
+          },
         ],
       };
     });

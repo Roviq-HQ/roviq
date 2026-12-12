@@ -52,6 +52,7 @@ export const ALERT_TARGET: Record<string, AlertTarget> = {
   notification_skips_rising: 'notifications',
   notification_template_changed: 'senders',
   notification_template_rejected: 'senders',
+  notification_unconfirmed_deliveries: 'senders',
 };
 
 /** The repository is public; a runbook label is a path in it with an anchor. */

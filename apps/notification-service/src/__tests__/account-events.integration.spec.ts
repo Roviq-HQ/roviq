@@ -60,6 +60,7 @@ import { MessagingSenderDrizzleRepository } from '../repositories/messaging-send
 import { MessagingTemplateDrizzleRepository } from '../repositories/messaging-template.drizzle-repository.ts';
 import { NotificationWriteDrizzleRepository } from '../repositories/notification-write.drizzle-repository.ts';
 import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
+import type { CanarySelfTest } from '../services/canary-self-test.service.ts';
 import { FlowArrivals } from '../services/flow-arrivals.service.ts';
 import { MessagingAccountEvents } from '../services/messaging-account-events.service.ts';
 import type { TemplateSyncStarter } from '../services/template-sync-starter.service.ts';
@@ -369,6 +370,7 @@ describe('provider account and number events (integration)', () => {
         templates,
         sendability,
         createMock<TemplateSyncStarter>(),
+        createMock<CanarySelfTest>(),
       ),
       new MessagingAccountEvents(
         new MessagingAccountDrizzleRepository(db),

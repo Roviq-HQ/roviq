@@ -58,7 +58,8 @@
     "unknown": "अन्य नोटिफ़िकेशन",
     "DELIVERY_CANARY": "वितरण जाँच (प्लेटफ़ॉर्म)",
     "RESELLER_DELETED": "संस्थान अब Campilot के पास",
-    "MESSAGING_SENDER_USAGE": "सेंडर की रोज़ की लिमिट पूरी होने वाली है (प्लेटफ़ॉर्म)"
+    "MESSAGING_SENDER_USAGE": "सेंडर की रोज़ की लिमिट पूरी होने वाली है (प्लेटफ़ॉर्म)",
+    "MESSAGING_DELIVERIES_UNCONFIRMED": "मैसेज जिनकी डिलीवरी प्रोवाइडर ने कन्फ़र्म नहीं की (प्लेटफ़ॉर्म)"
   },
   "reasons": {
     "channel_disabled": "नोटिफ़िकेशन सेटिंग में बंद है",

@@ -18,6 +18,7 @@ import type {
   WrittenDelivery,
 } from '../../repositories/types.ts';
 import type { NotificationMetrics } from '../../telemetry/notification-metrics.ts';
+import type { CanarySelfTest } from '../canary-self-test.service.ts';
 import { FlowArrivals } from '../flow-arrivals.service.ts';
 import type { TemplateSyncStarter } from '../template-sync-starter.service.ts';
 import {
@@ -36,6 +37,8 @@ const DELIVERED_ROW: WrittenDelivery = {
   status: 'DELIVERED',
   provider: 'whatsapp_cloud',
   errorCode: null,
+  type: 'ATTENDANCE_ABSENT',
+  templateCategory: 'UTILITY',
 };
 
 function cloudConfig() {
@@ -68,6 +71,7 @@ describe('WhatsAppWebhookService', () => {
   let templates: ReturnType<typeof createMock<MessagingTemplateRepository>>;
   let sendability: TemplateSendability;
   let starter: ReturnType<typeof createMock<TemplateSyncStarter>>;
+  let selfTest: ReturnType<typeof createMock<CanarySelfTest>>;
 
   beforeEach(() => {
     cloud = new WhatsAppCloud(cloudConfig());
@@ -103,6 +107,7 @@ describe('WhatsAppWebhookService', () => {
     });
     sendability = new TemplateSendability(templates);
     starter = createMock<TemplateSyncStarter>({ start: vi.fn().mockResolvedValue(undefined) });
+    selfTest = createMock<CanarySelfTest>({ templateApproved: vi.fn() });
     service = new WhatsAppWebhookService(
       senders,
       inbound,
@@ -113,6 +118,7 @@ describe('WhatsAppWebhookService', () => {
       templates,
       sendability,
       starter,
+      selfTest,
     );
   });
 
@@ -217,6 +223,20 @@ describe('WhatsAppWebhookService', () => {
         status: 'APPROVED',
       });
       expect(starter.start).not.toHaveBeenCalled();
+    });
+
+    it('should tell the self-test of an approval that was applied, and of nothing else', async () => {
+      await service.handleTemplateEvents([
+        event({ name: 'sign_in_code_v1' }),
+        event({ name: 'fee_reminder_v2', change: { status: 'REJECTED', rejectedReason: null } }),
+      ]);
+
+      expect(selfTest.templateApproved.mock.calls).toEqual([['sign_in_code_v1']]);
+
+      templates.applyEvent.mockResolvedValue(false);
+      await service.handleTemplateEvents([event({ name: 'delivery_canary_v3' })]);
+
+      expect(selfTest.templateApproved).toHaveBeenCalledTimes(1);
     });
 
     it("should read the account's list when a verdict arrives before the template's row exists", async () => {
@@ -330,6 +350,7 @@ describe('WhatsAppWebhookService', () => {
 
     it.each([
       [131026, 'WA_NOT_ON_WHATSAPP'],
+      [131049, 'WA_REJECTED_131049'],
       [null, 'WA_REJECTED'],
     ])('should record a failed report with code %s as %s', async (code, errorCode) => {
       await service.handle([receipt('failed', code)]);

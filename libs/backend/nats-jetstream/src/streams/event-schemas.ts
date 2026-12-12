@@ -431,6 +431,15 @@ const NOTIFICATION_SCHEMAS = {
     requestedAt: z.iso.datetime(),
     tenantId: z.null(),
   }),
+  // Ids and numbers only: the consumer reads the sender itself.
+  'NOTIFICATION.messaging_deliveries.unconfirmed': z.object({
+    senderId: uuid,
+    // The template category of the messages; null for messages sent without a template.
+    category: z.string().min(1).nullable(),
+    day: calendarDate,
+    count: z.number().int().positive(),
+    tenantId: z.null(),
+  }),
   // Ids and numbers only: the consumer reads the sender and the names itself.
   'NOTIFICATION.messaging_sender.usage_reached': z.object({
     senderId: uuid,

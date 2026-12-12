@@ -65,6 +65,16 @@ function senders(
   };
 }
 
+type DeliveryHealth =
+  AdminMonitoringSendersQuery['adminMessagingSenders'][number]['deliveryHealth'];
+const NO_DELIVERY_PROBLEM: DeliveryHealth = {
+  __typename: 'AdminMessagingDeliveryHealth',
+  unconfirmedLast24h: 0,
+  lastFailureCode: null,
+  lastFailureAt: null,
+  canaryChecks: [],
+};
+
 const PLATFORM_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][number] = {
   __typename: 'AdminMessagingSender',
   id: 'sender-platform',
@@ -84,6 +94,7 @@ const PLATFORM_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][numb
     alert: 'FLAGGED',
     receivedAt: CHECKED_AT,
   },
+  deliveryHealth: NO_DELIVERY_PROBLEM,
 };
 const BLOCKED_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][number] = {
   __typename: 'AdminMessagingSender',
@@ -98,6 +109,7 @@ const BLOCKED_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][numbe
   providerDailyLimit: null,
   qualityRating: null,
   latestAccountEvent: null,
+  deliveryHealth: NO_DELIVERY_PROBLEM,
 };
 
 describe('NotificationsPanel', () => {
@@ -163,6 +175,68 @@ describe('NotificationsPanel', () => {
     expect(
       screen.queryByTestId(ids.notificationsSenderEvent('sender-institute')),
     ).not.toBeInTheDocument();
+  });
+
+  it('should show messages the provider never confirmed, the last failure and each delivery check', async () => {
+    renderWithProviders(<NotificationsPanel />, {
+      apolloMocks: [
+        health({}),
+        senders([
+          {
+            ...PLATFORM_SENDER,
+            deliveryHealth: {
+              __typename: 'AdminMessagingDeliveryHealth',
+              unconfirmedLast24h: 5,
+              lastFailureCode: 'WA_REJECTED_131049',
+              lastFailureAt: CHECKED_AT,
+              canaryChecks: [
+                {
+                  __typename: 'AdminMessagingCanaryCheck',
+                  category: 'AUTHENTICATION',
+                  sentAt: CHECKED_AT,
+                  state: 'UNCONFIRMED',
+                  failureCode: null,
+                },
+                {
+                  __typename: 'AdminMessagingCanaryCheck',
+                  category: 'UTILITY',
+                  sentAt: CHECKED_AT,
+                  state: 'DELIVERED',
+                  failureCode: null,
+                },
+              ],
+            },
+          },
+          BLOCKED_SENDER,
+        ]),
+      ],
+    });
+
+    expect(
+      await screen.findByTestId(ids.notificationsSenderUnconfirmed('sender-platform')),
+    ).toHaveTextContent('5 messages not confirmed delivered in 24 hours');
+    expect(
+      screen.getByTestId(ids.notificationsSenderUnconfirmedHint('sender-platform')),
+    ).toHaveTextContent(
+      "The provider accepted these messages from this number and never reported them delivered or failed, so the people they were for have most likely not received them. First read the delivery checks beside this line; then check the number's quality, messaging limit, payment method and templates in the provider's console. The count drops by itself as reports arrive or the messages get older than 24 hours.",
+    );
+    expect(screen.getByTestId(ids.notificationsSenderFailure('sender-platform'))).toHaveTextContent(
+      /^Last failure: WA_REJECTED_131049 .* ago$/,
+    );
+    expect(
+      screen.getByTestId(ids.notificationsSenderCheck('sender-platform', 'AUTHENTICATION')),
+    ).toHaveTextContent(/^Delivery check, sign-in codes: no report from the provider .* ago$/);
+    expect(
+      screen.getByTestId(ids.notificationsSenderCheck('sender-platform', 'UTILITY')),
+    ).toHaveTextContent(/^Delivery check, alerts: delivered .* ago$/);
+    // A sender with nothing wrong shows none of it.
+    for (const id of [
+      ids.notificationsSenderUnconfirmed('sender-institute'),
+      ids.notificationsSenderUnconfirmedHint('sender-institute'),
+      ids.notificationsSenderFailure('sender-institute'),
+    ]) {
+      expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    }
   });
 
   it("should not warn about a provider's limit above our own, and show an unknown quality as it is", async () => {

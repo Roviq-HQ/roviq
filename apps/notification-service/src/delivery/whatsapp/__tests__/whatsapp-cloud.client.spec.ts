@@ -202,14 +202,14 @@ describe('WhatsAppCloudClient', () => {
       },
     );
 
-    it('should map an unknown provider code to WA_REJECTED, not retryable', async () => {
+    it('should keep an unknown provider code beside WA_REJECTED, not retryable', async () => {
       const { client } = clientAnswering(
         jsonResponse(400, { error: { code: 999999, message: `bad number ${PHONE}` } }),
       );
 
       const error = await failureOf(client.sendTemplate(SENDER, PHONE, TEMPLATE));
 
-      expect(error.code).toBe('WA_REJECTED');
+      expect(error.code).toBe('WA_REJECTED_999999');
       expect(error.retryable).toBe(false);
       expectNoSecrets(error);
     });
@@ -325,7 +325,8 @@ describe('errorCodeForProviderCode', () => {
 
   it.each([
     [null, 'WA_REJECTED'],
-    [999999, 'WA_REJECTED'],
+    [999999, 'WA_REJECTED_999999'],
+    [-5, 'WA_REJECTED'],
     [0, 'WA_REJECTED'],
   ])('should map %s to %s', (providerCode, code) => {
     expect(errorCodeForProviderCode(providerCode)).toBe(code);

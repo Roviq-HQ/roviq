@@ -423,6 +423,48 @@ type AdminMessagingAccountEvent {
 }
 
 """
+The last delivery check (a test message to the platform's own number) of one template category.
+"""
+type AdminMessagingCanaryCheck {
+  """
+  The template category: UTILITY or AUTHENTICATION; null for a check sent without a template.
+  """
+  category: String
+
+  """
+  The failure's code when FAILED, with the provider's own number when it is not a known one (WA_REJECTED_131049).
+  """
+  failureCode: String
+
+  """When the provider accepted it."""
+  sentAt: DateTime!
+
+  """
+  DELIVERED or FAILED once the provider reports; WAITING until then; UNCONFIRMED when no report came in time (2 minutes for AUTHENTICATION, 15 for the others).
+  """
+  state: MessagingCanaryCheckState!
+}
+
+"""Whether a sender's WhatsApp messages arrive."""
+type AdminMessagingDeliveryHealth {
+  """
+  The last delivery check of each template category; empty when none was sent.
+  """
+  canaryChecks: [AdminMessagingCanaryCheck!]!
+  lastFailureAt: DateTime
+
+  """
+  The code of the last failure the provider reported for this sender; null when none.
+  """
+  lastFailureCode: String
+
+  """
+  Messages of the last 24 hours the provider accepted and never reported delivered or failed, counted once they are older than 2 minutes (AUTHENTICATION) or 15 minutes (others).
+  """
+  unconfirmedLast24h: Int!
+}
+
+"""
 A WhatsApp number messages are sent from: the platform's, or one institute's own. Its access token is never returned.
 """
 type AdminMessagingSender {
@@ -430,6 +472,11 @@ type AdminMessagingSender {
 
   """Messages the sender may send in any 24 hours."""
   dailyCap: Int!
+
+  """
+  Whether the messages of this sender arrive: those the provider took and never reported on, the last reported failure, and the last delivery check of each template category.
+  """
+  deliveryHealth: AdminMessagingDeliveryHealth!
 
   """The number as people see it, E.164 with a leading +."""
   displayNumber: String!
@@ -5311,6 +5358,16 @@ enum MessagingAccountAlert {
   RESTRICTION_ANNOUNCED
   SECURITY
   WARNING
+}
+
+"""
+Where the last delivery check of a sender and template category stands.
+"""
+enum MessagingCanaryCheckState {
+  DELIVERED
+  FAILED
+  UNCONFIRMED
+  WAITING
 }
 
 """State of a WhatsApp sender. Only an ACTIVE sender sends."""

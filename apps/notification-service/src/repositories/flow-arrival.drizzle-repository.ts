@@ -91,7 +91,14 @@ export class FlowArrivalDrizzleRepository extends FlowArrivalRepository {
         kind: 'recorded',
         arrival: arrivalOf(sent, 'DELIVERED'),
         written: [
-          { channel: sent.channel, status: 'DELIVERED', provider: sent.provider, errorCode: null },
+          {
+            channel: sent.channel,
+            status: 'DELIVERED',
+            provider: sent.provider,
+            errorCode: null,
+            type: sent.type,
+            templateCategory: sent.templateCategory,
+          },
         ],
       };
     });

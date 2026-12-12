@@ -34,12 +34,19 @@ const ERROR_CODES: ReadonlyArray<{
   },
 ];
 
+/** A refusal outside the table keeps the provider's own number: the only clue to what it was. */
+function rejectedCode(providerCode: number | null): AdapterErrorCode {
+  return providerCode !== null && Number.isSafeInteger(providerCode) && providerCode > 0
+    ? `WA_REJECTED_${providerCode}`
+    : 'WA_REJECTED';
+}
+
 /** The stable code for a failure the provider reports later, in a delivery report. */
 export function errorCodeForProviderCode(providerCode: number | null): AdapterErrorCode {
   const known = ERROR_CODES.find(
     (e) => providerCode !== null && e.providerCodes.includes(providerCode),
   );
-  return known?.code ?? 'WA_REJECTED';
+  return known?.code ?? rejectedCode(providerCode);
 }
 
 /** `Retry-After` as seconds or an HTTP date; null when absent or unreadable. */
@@ -73,7 +80,7 @@ function errorFor(
   if (httpStatus >= 500) return new ChannelAdapterError('WA_UNREACHABLE', `http ${httpStatus}`);
   // A refusal this table does not know. The message text may quote the recipient, so only the code is kept.
   return new ChannelAdapterError(
-    'WA_REJECTED',
+    rejectedCode(providerCode),
     `provider code ${providerCode ?? 'none'}, http ${httpStatus}`,
     false,
   );

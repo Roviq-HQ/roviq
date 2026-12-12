@@ -2,6 +2,7 @@ import type {
   MessageTemplateCategory,
   MessageTemplateStatus,
   MessagingAccountAlert,
+  MessagingCanaryCheckState,
   MessagingSenderStatus,
 } from '@roviq/common-types';
 
@@ -81,6 +82,26 @@ export interface MessagingAccountEventRecord {
   kind: string;
   alert: MessagingAccountAlert | null;
   receivedAt: Date;
+}
+
+/** The last delivery check (canary) of one sender and template category. */
+export interface MessagingCanaryCheckRecord {
+  /** The template category; null for a check sent without a template. */
+  category: string | null;
+  sentAt: Date;
+  state: MessagingCanaryCheckState;
+  /** Set when the provider reported a failure. */
+  failureCode: string | null;
+}
+
+/** Whether a sender's messages arrive (#689). */
+export interface MessagingDeliveryHealthRecord {
+  senderId: string;
+  /** Messages of the last 24 hours the provider took and never reported on. */
+  unconfirmedLast24h: number;
+  lastFailureCode: string | null;
+  lastFailureAt: Date | null;
+  canaryChecks: MessagingCanaryCheckRecord[];
 }
 
 /** One registered WhatsApp template of a sender's provider account, as the platform sees it. */

@@ -55,7 +55,7 @@ function anchorsOf(markdown: string): Set<string> {
 }
 
 describe('notification alert files', () => {
-  it('should hold the fifteen notification alerts', () => {
+  it('should hold the sixteen notification alerts', () => {
     expect(files.sort()).toEqual([
       'notification_account_notice.json',
       'notification_account_restricted.json',
@@ -72,6 +72,7 @@ describe('notification alert files', () => {
       'notification_skips_rising.json',
       'notification_template_changed.json',
       'notification_template_rejected.json',
+      'notification_unconfirmed_deliveries.json',
     ]);
   });
 
@@ -119,6 +120,7 @@ describe('notification alert files', () => {
       'notification_skips_rising.json',
       'notification_template_changed.json',
       'notification_template_rejected.json',
+      'notification_unconfirmed_deliveries.json',
     ]);
   });
 

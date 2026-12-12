@@ -25,6 +25,8 @@ const NOTIFICATION = {
   // Emitted by the gateway when the recipient reads or archives an in-app notification of a flow.
   INAPP_SEEN: 'NOTIFICATION.inapp.seen',
   LEAVE_DECIDED: 'NOTIFICATION.leave.decided',
+  // Emitted by notification-service when the provider took a sender's messages and reported nothing on them (#689).
+  MESSAGING_DELIVERIES_UNCONFIRMED: 'NOTIFICATION.messaging_deliveries.unconfirmed',
   // Emitted by notification-service when a sender reaches a level of its daily limit (ROV-331).
   MESSAGING_SENDER_USAGE_REACHED: 'NOTIFICATION.messaging_sender.usage_reached',
   // Emitted by the gateway after a reseller is deleted, once per institute that moved to Roviq (ROV-294).

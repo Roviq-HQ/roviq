@@ -58,7 +58,8 @@
     "unknown": "Other notification",
     "DELIVERY_CANARY": "Delivery check (platform)",
     "RESELLER_DELETED": "Institute moved to Campilot",
-    "MESSAGING_SENDER_USAGE": "Sender near its daily limit (platform)"
+    "MESSAGING_SENDER_USAGE": "Sender near its daily limit (platform)",
+    "MESSAGING_DELIVERIES_UNCONFIRMED": "Messages the provider never confirmed (platform)"
   },
   "reasons": {
     "channel_disabled": "Switched off in notification settings",

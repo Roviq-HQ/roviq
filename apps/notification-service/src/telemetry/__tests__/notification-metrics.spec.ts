@@ -8,7 +8,16 @@ import {
 } from '../notification-metrics.ts';
 
 /** The only label names a notification metric may carry; none can hold a person or an institute. */
-const ALLOWED_LABELS = ['channel', 'status', 'provider', 'reason', 'stream', 'consumer', 'field'];
+const ALLOWED_LABELS = [
+  'channel',
+  'status',
+  'provider',
+  'reason',
+  'stream',
+  'consumer',
+  'field',
+  'category',
+];
 
 describe('notification metric labels', () => {
   it('should keep the label constant to the allowlist', () => {
@@ -32,7 +41,9 @@ describe('notification metric labels', () => {
       'notification.account.events.recent': ['reason'],
       'notification.webhook.ignored': ['field'],
       'notification.event.lag': ['stream', 'consumer'],
+      'notification.unconfirmed.recent': ['channel', 'category'],
       'notification.canary.last_success': ['channel'],
+      'notification.canary.last_delivered': ['channel', 'category'],
       'notification.worker.running': [],
     });
     for (const labels of Object.values(used)) {
@@ -74,6 +85,7 @@ describe('reasonLabel', () => {
     ['EAUTH_535', 'EAUTH'],
     ['ECONNECTION_421', 'ECONNECTION'],
     ['EAUTH', 'EAUTH'],
+    ['WA_REJECTED_131049', 'WA_REJECTED'],
     ['WA_SENDER_BLOCKED', 'WA_SENDER_BLOCKED'],
     ['SMS_SENDER_BLOCKED', 'SMS_SENDER_BLOCKED'],
     ['UNREGISTERED', 'UNREGISTERED'],
@@ -106,5 +118,42 @@ describe('NotificationMetrics canary gauge', () => {
 
     expect(metrics.canaryLastSuccess('EMAIL')).toBe(Date.parse('2026-11-24T10:15:00.000Z') / 1000);
     expect(metrics.canaryLastSuccess('SMS')).toBeUndefined();
+  });
+
+  it('should move the delivered gauge only on a delivered report of a canary, per category', () => {
+    const metrics = new NotificationMetrics();
+    const row = {
+      channel: 'WHATSAPP',
+      provider: 'whatsapp_cloud',
+      errorCode: null,
+      type: 'DELIVERY_CANARY',
+      templateCategory: 'AUTHENTICATION',
+    } as const;
+    const before = Math.floor(Date.now() / 1000);
+
+    metrics.reported([
+      { ...row, status: 'READ' },
+      { ...row, status: 'FAILED', errorCode: 'WA_REJECTED_131049' },
+      { ...row, status: 'DELIVERED', type: 'SIGN_IN_CODE' },
+    ]);
+    expect(metrics.canaryLastDelivered('WHATSAPP', 'AUTHENTICATION')).toBeUndefined();
+
+    metrics.reported([{ ...row, status: 'DELIVERED' }]);
+
+    expect(metrics.canaryLastDelivered('WHATSAPP', 'AUTHENTICATION')).toBeGreaterThanOrEqual(
+      before,
+    );
+    expect(metrics.canaryLastDelivered('WHATSAPP', 'UTILITY')).toBeUndefined();
+  });
+
+  it('should keep the latest delivered time, and call a channel without templates none', () => {
+    const metrics = new NotificationMetrics();
+
+    metrics.canaryDeliveredAt('SMS', null, new Date('2026-11-24T10:15:00.000Z'));
+    metrics.canaryDeliveredAt('SMS', null, new Date('2026-11-24T10:00:00.000Z'));
+
+    expect(metrics.canaryLastDelivered('SMS', null)).toBe(
+      Date.parse('2026-11-24T10:15:00.000Z') / 1000,
+    );
   });
 });
