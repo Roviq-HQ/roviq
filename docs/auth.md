@@ -25,7 +25,7 @@ Auth failures carry a machine-readable `extensions.code` (see `docs/architecture
 | `SIGN_IN_CODE_REQUIRED`         | 403  | `setPassword` was called from a session that a sign-in code did not just open                                                                                                   |
 | `SIGN_IN_CODE_NO_NUMBER`        | 422  | `requestSetPasswordCode` was called for an account with no mobile number that a sign-in code would open it with                                                                 |
 | `MOBILE_NUMBER_INVALID`         | 422  | The text given to `requestSignInCode` is not an Indian mobile number                                                                                                            |
-| `ACCOUNT_NOT_FOUND`             | 401  | Passkey login succeeded but the user has no active institute membership                                                                                                         |
+| `ACCOUNT_NOT_FOUND`             | 401  | A sign-in code was accepted but the user has no active institute membership                                                                                                     |
 | `ACCOUNT_INACTIVE`              | 401  | The user behind a selection/switch token is deleted or not ACTIVE                                                                                                               |
 | `SESSION_EXPIRED`               | 401  | Refresh or institute-selection token invalid, expired, revoked or reused                                                                                                        |
 | `PASSWORD_CHANGED`              | 401  | Refresh token predates a password change — full re-login, no re-auth dialog                                                                                                     |
@@ -39,7 +39,7 @@ Auth failures carry a machine-readable `extensions.code` (see `docs/architecture
 | `IMPERSONATION_OWN_ACCOUNT`     | 403  | An impersonation session called an operation on the account itself (sessions, passkeys, password, email verification, profile, preferences, notifications, devices)             |
 | `PASSKEY_CHALLENGE_EXPIRED`     | 400  | WebAuthn challenge expired or already used                                                                                                                                      |
 | `PASSKEY_VERIFICATION_FAILED`   | 400  | Passkey registration response rejected                                                                                                                                          |
-| `PASSKEY_AUTHENTICATION_FAILED` | 401  | Passkey sign-in rejected (unknown credential or bad signature — deliberately one code)                                                                                          |
+| `PASSKEY_AUTHENTICATION_FAILED` | 401  | Passkey sign-in rejected: unknown credential, bad signature, inactive user, or no membership on this portal (one code, so it does not say which)                                |
 | `PASSKEY_NOT_FOUND`             | 404  | Passkey missing or owned by another user                                                                                                                                        |
 | `PASSKEY_LAST_AUTH_METHOD`      | 400  | Removing the passkey would leave no sign-in method                                                                                                                              |
 
@@ -104,6 +104,19 @@ The mobile app's first way in. Three mutations, none of which takes a token (`Si
 **Development and test stacks.** `SIGN_IN_TEST_CODE` (six digits) makes the code of every request that value and lifts the daily limit, so a test or an agent can sign in with a seeded number (`docs/testing.md` → "Signing in with a code"). It is a master key: the gateway refuses to start with it unless `NODE_ENV` is `development` or `test`, and `signInTestCodeFrom` ignores it otherwise. The production and staging images run with `NODE_ENV=production`.
 
 The platform and reseller portals have no code sign-in. The auth events of this path carry `auth_method = whatsapp_code`.
+
+### Every portal: a passkey
+
+`generatePasskeyAuthOptions` returns a challenge; `verifyPasskeyAuth(input: { challengeId, credential, portal })` checks the signed answer and signs the person in to the portal named by `portal` (`AuthScope`: `platform`, `reseller`, `institute`). The web app sends the scope of its host (`providers.tsx`).
+
+1. The credential id is looked up in `auth_providers`; the signature, challenge, origin (`ALLOWED_ORIGINS`) and RP ID (`WEBAUTHN_RP_ID`) are verified.
+2. The origin in the signed client data names the portal, by the web app's host rule (`scopeOfHost` in `@roviq/common-types`, settings `ADMIN_PORTAL_HOSTS` and `RESELLER_PORTAL_HOSTS`, `docs/deployment.md` → "Hosts"). It must be the `portal` asked for; otherwise the answer is that of an unknown passkey. Only then are the counter and `lastUsedAt` stored.
+3. The account must be `ACTIVE` and hold a usable membership on that portal, checked as for a password: an active platform membership (`platformLoginByUserId`), an active reseller membership of an active reseller (`resellerLoginByUserId`), or an active institute membership (`instituteLoginByUserId`, with the institute choice when there are several and `INSTITUTE_NOT_ACTIVE` when every institute is unusable).
+4. Any other refusal is `PASSKEY_AUTHENTICATION_FAILED`, the answer for an unknown passkey, so the answer does not say whether the passkey belongs to an account elsewhere. The `LOGIN_FAILED` event names the real reason (`PASSKEY_UNKNOWN`, `PASSKEY_VERIFICATION_FAILED`, `ACCOUNT_INACTIVE`, `NO_PORTAL_ACCESS`) and the portal.
+
+A passkey belongs to the account, not to a portal: one registered on any portal's Account page signs in to every portal where the account has a membership. Registration is bound the same way: `verifyPasskeyRegistration` refuses with `PASSKEY_VERIFICATION_FAILED`, and stores nothing, when the ceremony's origin is not a page of the signed-in session's portal.
+
+**RP ID.** A browser offers every passkey saved for the RP ID and its parent domains. Two deployments that share an RP ID (production and a staging copy under the same domain) offer each other's passkeys, and the other one's always fails here as unknown. Give each deployment the narrowest RP ID that covers its own portal hosts. Changing the RP ID of a running deployment makes every passkey registered under the old one unusable: its owners sign in with a password and register again.
 
 ### Institute Switching
 

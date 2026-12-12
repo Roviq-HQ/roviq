@@ -344,7 +344,7 @@
     "loadFailedHint": "फिर से कोशिश करने के लिए पेज रीफ़्रेश करें।",
     "columns": {
       "name": "नाम",
-      "username": "रोविक आईडी",
+      "username": "Campilot ID",
       "status": "स्टेटस",
       "actions": "कार्रवाइयाँ",
       "role": "रोल"

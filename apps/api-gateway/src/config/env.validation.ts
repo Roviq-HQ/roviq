@@ -84,6 +84,10 @@ const envSchema = z
       error:
         'ALLOWED_ORIGINS — comma-separated allowed origins for CORS and WebAuthn (e.g. http://localhost:4200)',
     }),
+    // The hosts of the admin and reseller portals, as the web app reads them: a passkey signs in
+    // only to the portal of the page it was used on.
+    ADMIN_PORTAL_HOSTS: z.string().optional(),
+    RESELLER_PORTAL_HOSTS: z.string().optional(),
 
     // Optional
     NODE_ENV: z.string().optional(),

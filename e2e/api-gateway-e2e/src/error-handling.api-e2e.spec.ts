@@ -55,7 +55,9 @@ describe('Structured GraphQL errors E2E', () => {
   });
 
   it('should code DTO validation failures as VALIDATION_FAILED with the validator message', async () => {
-    const res = await gql(VERIFY_PASSKEY_AUTH, { input: { challengeId: '', credential: {} } });
+    const res = await gql(VERIFY_PASSKEY_AUTH, {
+      input: { challengeId: '', credential: {}, portal: 'institute' },
+    });
 
     expect(res.errors).toHaveLength(1);
     expect(res.errors?.[0]?.message).toBe('challengeId should not be empty');
@@ -64,7 +66,11 @@ describe('Structured GraphQL errors E2E', () => {
 
   it('should code an unknown passkey challenge as PASSKEY_CHALLENGE_EXPIRED', async () => {
     const res = await gql(VERIFY_PASSKEY_AUTH, {
-      input: { challengeId: randomUUID(), credential: { id: 'unknown-credential' } },
+      input: {
+        challengeId: randomUUID(),
+        credential: { id: 'unknown-credential' },
+        portal: 'institute',
+      },
     });
 
     expect(res.errors).toHaveLength(1);

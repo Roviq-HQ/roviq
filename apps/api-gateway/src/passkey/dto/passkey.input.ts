@@ -1,7 +1,9 @@
 import { Field, InputType } from '@nestjs/graphql';
+import { AUTH_SCOPE_VALUES } from '@roviq/common-types';
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { GraphQLJSON } from 'graphql-type-json';
+import { AuthScope } from '../../auth/dto/auth-scope.enum.ts';
 
 @InputType({
   description: 'Password confirmation required before issuing a WebAuthn registration challenge.',
@@ -51,4 +53,11 @@ export class VerifyPasskeyAuthInput {
   })
   @IsNotEmpty()
   credential!: AuthenticationResponseJSON;
+
+  @Field(() => AuthScope, {
+    description:
+      'The portal being signed in to. The account behind the passkey needs an active membership there.',
+  })
+  @IsIn(AUTH_SCOPE_VALUES)
+  portal!: AuthScope;
 }

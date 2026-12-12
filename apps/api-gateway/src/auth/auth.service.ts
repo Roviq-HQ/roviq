@@ -36,7 +36,9 @@ import { ResellerMembershipRepository } from './repositories/reseller-membership
 import type {
   MembershipWithInstituteAndRole,
   OwnAccountName,
+  PlatformMembershipWithRole,
   RefreshTokenWithRelations,
+  ResellerMembershipWithResellerAndRole,
   UserRecord,
 } from './repositories/types.ts';
 import { UserRepository } from './repositories/user.repository.ts';
@@ -183,8 +185,34 @@ export class AuthService {
       this.rejectWrongPortal(user.id, 'platform', meta);
     }
 
+    return this.signInToPlatform(user, membership, 'password', meta);
+  }
+
+  /** Passkey sign-in to the admin portal: the passkey already proved who the person is. */
+  async platformLoginByUserId(
+    userId: string,
+    authMethod: 'passkey',
+    meta?: RequestMeta,
+  ): Promise<AuthPayload> {
+    const user = await this.findActivePasswordlessUser(userId, 'platform', authMethod, meta);
+
+    const membership = await this.platformMembershipRepo.findByUserId(user.id);
+    if (!membership?.isActive) {
+      this.refusePasswordless(user.id, 'platform', authMethod, 'NO_PORTAL_ACCESS', meta);
+    }
+
+    return this.signInToPlatform(user, membership, authMethod, meta);
+  }
+
+  private async signInToPlatform(
+    user: UserRecord,
+    membership: PlatformMembershipWithRole,
+    authMethod: LoginAuthMethod,
+    meta?: RequestMeta,
+  ): Promise<AuthPayload> {
     const result = await this.issueTokens({
       user,
+      authMethod,
       scope: 'platform',
       membershipId: membership.id,
       roleId: membership.roleId,
@@ -211,7 +239,7 @@ export class AuthService {
         portal: 'platform',
         scope: 'platform',
         membershipId: membership.id,
-        authMethod: 'password',
+        authMethod,
         ip: meta?.ip,
         userAgent: meta?.userAgent,
         deviceInfo: meta?.deviceInfo,
@@ -229,14 +257,47 @@ export class AuthService {
   ): Promise<AuthPayload> {
     const user = await this.verifyCredentials(username, password, 'reseller', meta);
 
-    const memberships = await this.resellerMembershipRepo.findByUserId(user.id);
-    const m = memberships[0];
-    if (!m?.reseller.isActive || m.reseller.status !== ResellerStatus.ACTIVE) {
+    const m = await this.findUsableResellerMembership(user.id);
+    if (!m) {
       this.rejectWrongPortal(user.id, 'reseller', meta);
     }
 
+    return this.signInToReseller(user, m, 'password', meta);
+  }
+
+  /** Passkey sign-in to the reseller portal: the passkey already proved who the person is. */
+  async resellerLoginByUserId(
+    userId: string,
+    authMethod: 'passkey',
+    meta?: RequestMeta,
+  ): Promise<AuthPayload> {
+    const user = await this.findActivePasswordlessUser(userId, 'reseller', authMethod, meta);
+
+    const m = await this.findUsableResellerMembership(user.id);
+    if (!m) {
+      this.refusePasswordless(user.id, 'reseller', authMethod, 'NO_PORTAL_ACCESS', meta);
+    }
+
+    return this.signInToReseller(user, m, authMethod, meta);
+  }
+
+  private async findUsableResellerMembership(
+    userId: string,
+  ): Promise<ResellerMembershipWithResellerAndRole | null> {
+    const [m] = await this.resellerMembershipRepo.findByUserId(userId);
+    if (!m?.reseller.isActive || m.reseller.status !== ResellerStatus.ACTIVE) return null;
+    return m;
+  }
+
+  private async signInToReseller(
+    user: UserRecord,
+    m: ResellerMembershipWithResellerAndRole,
+    authMethod: LoginAuthMethod,
+    meta?: RequestMeta,
+  ): Promise<AuthPayload> {
     const result = await this.issueTokens({
       user,
+      authMethod,
       scope: 'reseller',
       resellerId: m.resellerId,
       membershipId: m.id,
@@ -254,7 +315,7 @@ export class AuthService {
         scope: 'reseller',
         resellerId: m.resellerId,
         membershipId: m.id,
-        authMethod: 'password',
+        authMethod,
         ip: meta?.ip,
         userAgent: meta?.userAgent,
         deviceInfo: meta?.deviceInfo,
@@ -347,24 +408,19 @@ export class AuthService {
     };
   }
 
-  // ── Passkey login (no password, institute scope) ────────
+  // ── Passkey and sign-in code login (no password, institute scope) ────────
 
   async instituteLoginByUserId(
     userId: string,
     authMethod: Exclude<LoginAuthMethod, 'password'>,
     meta?: RequestMeta,
   ): Promise<InstituteLoginResult> {
-    const found = await this.userRepo.findById(userId);
-    if (found?.status !== 'ACTIVE') {
-      this.emitPasswordlessLoginFailed(found?.id, authMethod, 'ACCOUNT_INACTIVE', meta);
-      throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
-    }
+    const found = await this.findActivePasswordlessUser(userId, 'institute', authMethod, meta);
 
     const memberships = await this.membershipRepo.findActiveByUserId(found.id);
     if (memberships.length === 0) {
       await this.rejectUnusableInstitute(found.id, authMethod, meta);
-      this.emitPasswordlessLoginFailed(found.id, authMethod, 'NO_PORTAL_ACCESS', meta);
-      throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, 'No account found');
+      this.refusePasswordless(found.id, 'institute', authMethod, 'NO_PORTAL_ACCESS', meta);
     }
     const user =
       authMethod === 'whatsapp_code' && found.mustChangePassword
@@ -1047,14 +1103,38 @@ export class AuthService {
     throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
   }
 
-  private emitPasswordlessLoginFailed(
-    userId: string | undefined,
-    authMethod: LoginAuthMethod,
-    failureReason: AuthFailureReason,
+  private async findActivePasswordlessUser(
+    userId: string,
+    portal: AuthScope,
+    authMethod: Exclude<LoginAuthMethod, 'password'>,
     meta?: RequestMeta,
-  ): void {
-    // Passkey and code sign-in exist on the institute portal only.
-    this.emitLoginFailed({ userId, portal: 'institute', authMethod }, failureReason, meta);
+  ): Promise<UserRecord> {
+    const found = await this.userRepo.findById(userId);
+    if (found?.status !== 'ACTIVE') {
+      this.refusePasswordless(found?.id, portal, authMethod, 'ACCOUNT_INACTIVE', meta);
+    }
+    return found;
+  }
+
+  /**
+   * A refused passkey answers like an unknown passkey, so the answer does not say whether the
+   * passkey belongs to an account somewhere else.
+   */
+  private refusePasswordless(
+    userId: string | undefined,
+    portal: AuthScope,
+    authMethod: Exclude<LoginAuthMethod, 'password'>,
+    failureReason: 'ACCOUNT_INACTIVE' | 'NO_PORTAL_ACCESS',
+    meta?: RequestMeta,
+  ): never {
+    this.emitLoginFailed({ userId, portal, authMethod }, failureReason, meta);
+    if (authMethod === 'passkey') {
+      throw new BusinessException(ErrorCode.PASSKEY_AUTHENTICATION_FAILED, 'Invalid credentials');
+    }
+    if (failureReason === 'ACCOUNT_INACTIVE') {
+      throw new BusinessException(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
+    }
+    throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, 'No account found');
   }
 
   private emitLoginFailed(

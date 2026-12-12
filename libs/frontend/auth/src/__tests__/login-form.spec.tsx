@@ -148,7 +148,7 @@ describe('LoginForm passkey sign-in', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in with passkey' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Passkey sign-in failed. Try again or use your password.',
+      'This passkey did not sign you in. It may be saved for another Campilot site, or its account has no access to this portal. Sign in with your Campilot ID and password, then add a passkey on your Account page to use one here next time.',
     );
   });
 

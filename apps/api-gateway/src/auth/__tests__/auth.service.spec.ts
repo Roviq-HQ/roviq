@@ -751,6 +751,43 @@ describe('AuthService', () => {
       expect(mockRefreshTokenRepo.create).not.toHaveBeenCalled();
     });
 
+    it('signs a passkey holder in to the admin portal and records the passkey', async () => {
+      mockUserRepo.findById.mockResolvedValue(mockUser);
+      mockPlatformMembershipRepo.findByUserId.mockResolvedValue(mockPlatformMembership);
+      mockRefreshTokenRepo.create.mockResolvedValue(undefined);
+      mockJwt.sign.mockReturnValue('platform-jwt');
+
+      const result = await authService.platformLoginByUserId('user-1', 'passkey');
+
+      expect(result.user?.scope).toBe('platform');
+      expect(mockAuthEventService.emit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'LOGIN_SUCCESS',
+          portal: 'platform',
+          authMethod: 'passkey',
+        }),
+      );
+    });
+
+    it('answers a passkey with no platform membership like an unknown passkey', async () => {
+      mockUserRepo.findById.mockResolvedValue(mockUser);
+      mockPlatformMembershipRepo.findByUserId.mockResolvedValue(null);
+
+      await expectBusinessError(
+        authService.platformLoginByUserId('user-1', 'passkey'),
+        ErrorCode.PASSKEY_AUTHENTICATION_FAILED,
+      );
+      expect(mockRefreshTokenRepo.create).not.toHaveBeenCalled();
+      expect(mockAuthEventService.emit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'LOGIN_FAILED',
+          portal: 'platform',
+          authMethod: 'passkey',
+          failureReason: 'NO_PORTAL_ACCESS',
+        }),
+      );
+    });
+
     it('should answer an inactive platform membership like a wrong password', async () => {
       mockUserRepo.findByUsername.mockResolvedValue(mockUser);
       mockPlatformMembershipRepo.findByUserId.mockResolvedValue({
@@ -961,7 +998,7 @@ describe('AuthService', () => {
 
       await expectBusinessError(
         authService.instituteLoginByUserId('nonexistent', 'passkey', { ip: '10.0.0.1' }),
-        ErrorCode.INVALID_CREDENTIALS,
+        ErrorCode.PASSKEY_AUTHENTICATION_FAILED,
       );
       expect(mockAuthEventService.emit).toHaveBeenCalledWith({
         userId: undefined,
@@ -987,13 +1024,30 @@ describe('AuthService', () => {
       );
     });
 
-    it('should throw when user has no active memberships', async () => {
+    it('answers a passkey of an account with no institute like an unknown passkey', async () => {
       mockUserRepo.findById.mockResolvedValue(mockUser);
       mockMembershipRepo.findActiveByUserId.mockResolvedValue([]);
       mockMembershipRepo.hasMembershipInUnusableInstitute.mockResolvedValue(false);
 
       const failure = await expectBusinessError(
         authService.instituteLoginByUserId('user-1', 'passkey'),
+        ErrorCode.PASSKEY_AUTHENTICATION_FAILED,
+      );
+      expect(failure.message).toBe('Invalid credentials');
+    });
+
+    it('keeps the sign-in code answers for an inactive account and one with no institute', async () => {
+      mockUserRepo.findById.mockResolvedValue(null);
+      await expectBusinessError(
+        authService.instituteLoginByUserId('nonexistent', 'whatsapp_code'),
+        ErrorCode.INVALID_CREDENTIALS,
+      );
+
+      mockUserRepo.findById.mockResolvedValue(mockUser);
+      mockMembershipRepo.findActiveByUserId.mockResolvedValue([]);
+      mockMembershipRepo.hasMembershipInUnusableInstitute.mockResolvedValue(false);
+      const failure = await expectBusinessError(
+        authService.instituteLoginByUserId('user-1', 'whatsapp_code'),
         ErrorCode.ACCOUNT_NOT_FOUND,
       );
       expect(failure.message).toBe('No account found');

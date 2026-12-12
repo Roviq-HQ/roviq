@@ -67,10 +67,13 @@ export function setupTestEnv(): void {
   setIfMissing('JWT_SECRET', 'test-jwt-secret-do-not-use-in-production');
   setIfMissing('JWT_REFRESH_SECRET', 'test-jwt-refresh-secret-do-not-use-in-production');
 
-  // WebAuthn / CORS — required by env validation, never exercised by tests.
+  // WebAuthn / CORS — the passkey sign-in spec signs its assertions for these.
   setIfMissing('WEBAUTHN_RP_ID', 'localhost');
   setIfMissing('WEBAUTHN_RP_NAME', 'Roviq Test');
-  setIfMissing('ALLOWED_ORIGINS', 'http://localhost:4200');
+  setIfMissing(
+    'ALLOWED_ORIGINS',
+    'http://localhost:4200,http://admin.localhost:4200,http://reseller.localhost:4200',
+  );
 
   // Every spec file sends its requests from one address; the request limits have a spec of
   // their own, which sets its limits itself.

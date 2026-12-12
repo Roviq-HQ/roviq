@@ -108,6 +108,30 @@ describe('account language GraphQL requests', () => {
   });
 });
 
+describe('passkey sign-in request', () => {
+  it.each(['platform', 'reseller', 'institute'] as const)(
+    'should name the %s portal so the server signs in to it',
+    async (portal) => {
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(Response.json({ data: { verifyPasskeyAuth: { accessToken: 'at' } } }));
+      vi.stubGlobal('fetch', fetchMock);
+      const credential = {
+        id: 'cred',
+        rawId: 'cred',
+        type: 'public-key' as const,
+        clientExtensionResults: {},
+        response: { authenticatorData: 'a', clientDataJSON: 'c', signature: 's' },
+      };
+
+      await createAuthMutations(url).verifyPasskeyAuth('challenge-1', credential, portal);
+
+      const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+      expect(body.variables).toEqual({ input: { challengeId: 'challenge-1', credential, portal } });
+    },
+  );
+});
+
 describe('GraphQL error responses', () => {
   it('should reject with the server error code so callers can branch on it', async () => {
     vi.stubGlobal(

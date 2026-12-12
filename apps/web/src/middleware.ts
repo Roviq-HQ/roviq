@@ -1,3 +1,9 @@
+import {
+  type PortalHosts,
+  portalHostsFromEnv,
+  scopeOfHost,
+  type WebPortal,
+} from '@roviq/common-types';
 import { routing } from '@roviq/i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
@@ -6,37 +12,10 @@ import {
   policyOriginsFromEnv,
 } from './security/content-security-policy';
 
-const SCOPES = ['admin', 'reseller', 'institute'] as const;
-type Scope = (typeof SCOPES)[number];
+const SCOPES = ['admin', 'reseller', 'institute'] as const satisfies readonly WebPortal[];
+type Scope = WebPortal;
 
-/** Host names (lower case, no port) configured for the admin and reseller portals. */
-export interface PortalHosts {
-  admin: ReadonlySet<string>;
-  reseller: ReadonlySet<string>;
-}
-
-/** Reads `ADMIN_PORTAL_HOSTS` and `RESELLER_PORTAL_HOSTS`: comma-separated host names. */
-export function portalHostsFromEnv(env: {
-  ADMIN_PORTAL_HOSTS?: string;
-  RESELLER_PORTAL_HOSTS?: string;
-}): PortalHosts {
-  return { admin: hostList(env.ADMIN_PORTAL_HOSTS), reseller: hostList(env.RESELLER_PORTAL_HOSTS) };
-}
-
-/**
- * The portal a host serves. A portal with configured hosts is served on those hosts only; a
- * portal without them on hosts whose first label is its name (`admin.`, `reseller.`). Every
- * other host serves the institute portal.
- */
-export function scopeOfHost(host: string, portalHosts: PortalHosts): Scope {
-  const name = hostName(host);
-  const label = name.split('.')[0];
-  for (const scope of ['admin', 'reseller'] as const) {
-    const configured = portalHosts[scope];
-    if (configured.size > 0 ? configured.has(name) : label === scope) return scope;
-  }
-  return 'institute';
-}
+export { type PortalHosts, portalHostsFromEnv, scopeOfHost };
 
 /** The portal a path names after its locale (`/en/admin/…`), or null when it names none. */
 export function scopeOfPath(pathAfterLocale: string): Scope | null {
@@ -134,20 +113,6 @@ export function middleware(request: NextRequest) {
   // Root path or bare locale → the portal's login page
   const isRoot = restPath === '/' || restPath === '';
   return rewriteTo(`/${locale}/${hostScope}${isRoot ? '/login' : restPath}`, intlResponse);
-}
-
-function hostList(value: string | undefined): ReadonlySet<string> {
-  return new Set(
-    (value ?? '')
-      .split(',')
-      .map(hostName)
-      .filter((name) => name !== ''),
-  );
-}
-
-/** `Portal.Example.test:443` → `portal.example.test`. */
-function hostName(host: string): string {
-  return host.trim().toLowerCase().split(':')[0] ?? '';
 }
 
 export const config = {
