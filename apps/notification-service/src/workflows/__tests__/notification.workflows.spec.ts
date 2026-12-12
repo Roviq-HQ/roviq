@@ -399,7 +399,7 @@ describe('WhatsAppTemplateSyncWorkflow', () => {
   });
 
   it('should sync once and end when no template waits for a review', async () => {
-    temporal.syncWhatsAppTemplates.mockResolvedValue({ pending: 0 });
+    temporal.syncWhatsAppTemplates.mockResolvedValue({ pending: 0, webhook: null });
 
     await WhatsAppTemplateSyncWorkflow(ACCOUNT);
 
@@ -410,9 +410,9 @@ describe('WhatsAppTemplateSyncWorkflow', () => {
 
   it("should read the provider's list again while a template waits, then end when none does", async () => {
     temporal.syncWhatsAppTemplates
-      .mockResolvedValueOnce({ pending: 2 })
-      .mockResolvedValueOnce({ pending: 1 })
-      .mockResolvedValueOnce({ pending: 0 });
+      .mockResolvedValueOnce({ pending: 2, webhook: null })
+      .mockResolvedValueOnce({ pending: 1, webhook: null })
+      .mockResolvedValueOnce({ pending: 0, webhook: null });
 
     await WhatsAppTemplateSyncWorkflow(ACCOUNT);
 
@@ -423,7 +423,7 @@ describe('WhatsAppTemplateSyncWorkflow', () => {
   });
 
   it('should stop reading again after the last wait, however many still wait', async () => {
-    temporal.syncWhatsAppTemplates.mockResolvedValue({ pending: 1 });
+    temporal.syncWhatsAppTemplates.mockResolvedValue({ pending: 1, webhook: null });
 
     await WhatsAppTemplateSyncWorkflow(ACCOUNT);
 
@@ -436,9 +436,9 @@ describe('WhatsAppTemplateSyncWorkflow', () => {
     temporal.syncWhatsAppTemplates
       .mockImplementationOnce(async () => {
         requestSync();
-        return { pending: 0 };
+        return { pending: 0, webhook: null };
       })
-      .mockResolvedValueOnce({ pending: 0 });
+      .mockResolvedValueOnce({ pending: 0, webhook: null });
 
     await WhatsAppTemplateSyncWorkflow(ACCOUNT);
 

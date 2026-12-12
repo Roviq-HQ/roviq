@@ -64,6 +64,31 @@ describe('notification-service env validation', () => {
       expect(validate(CLOUD)).toEqual(CLOUD);
     });
 
+    it('should accept a public https webhook address and a digit app id', () => {
+      const env = {
+        ...CLOUD,
+        WHATSAPP_WEBHOOK_PUBLIC_URL: 'https://api.example.test/webhooks/whatsapp',
+        WHATSAPP_APP_ID: '3300000000000003',
+      };
+
+      expect(validate(env)).toEqual(env);
+    });
+
+    it('should refuse a webhook address that is not https', () => {
+      expect(() =>
+        validate({
+          ...CLOUD,
+          WHATSAPP_WEBHOOK_PUBLIC_URL: 'http://api.example.test/webhooks/whatsapp',
+        }),
+      ).toThrow('WHATSAPP_WEBHOOK_PUBLIC_URL — must be https');
+    });
+
+    it('should refuse an app id that is not digits', () => {
+      expect(() => validate({ ...CLOUD, WHATSAPP_APP_ID: 'app-1' })).toThrow(
+        'WHATSAPP_APP_ID — digits only',
+      );
+    });
+
     it.each([
       'WHATSAPP_API_BASE_URL',
       'WHATSAPP_APP_SECRET',
