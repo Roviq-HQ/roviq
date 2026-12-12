@@ -403,7 +403,7 @@
     "postalCodeLookedUp": "Filled city and state from PIN {pin}.",
     "addressPreview": "Preview",
     "isDemo": "Demo Institute",
-    "isDemoDescription": "Demo institutes receive sample data during setup and are excluded from billing.",
+    "isDemoDescription": "Demo institutes receive sample data during setup, are excluded from billing and institute counts, and are messaged only at allow-listed addresses.",
     "submit": "Create Institute",
     "creating": "Creating…",
     "success": "Institute created. Setup is starting.",

@@ -8,6 +8,7 @@ import { TemporalClientModule } from '@roviq/temporal';
 import type { Redis } from 'ioredis';
 import { type NotificationEnv, validate } from '../config/env.validation.ts';
 import { Portals } from '../config/portals.ts';
+import { RecipientAllowList } from '../config/sandbox-allow-list.ts';
 import { BillingNotificationController } from '../controllers/billing-notification.controller.ts';
 import { SmsWebhookController } from '../controllers/sms-webhook.controller.ts';
 import { WhatsAppWebhookController } from '../controllers/whatsapp-webhook.controller.ts';
@@ -16,6 +17,7 @@ import { ChannelSender } from '../delivery/channel-sender.ts';
 import { ConsentGate, GuardianConsentGate } from '../delivery/consent-gate.ts';
 import { ProviderBreaker } from '../delivery/rate/provider-breaker.ts';
 import { SenderRateLimiter } from '../delivery/rate/sender-rate-limiter.ts';
+import { SandboxGate } from '../delivery/sandbox-gate.ts';
 import { SmsHttp } from '../delivery/sms/sms-http.ts';
 import { SenderUsageAlerts } from '../delivery/whatsapp/sender-usage-alerts.ts';
 import { TemplateSendability } from '../delivery/whatsapp/template-sendability.ts';
@@ -123,6 +125,21 @@ import { NotificationWorkerService } from '../workflows/notification.worker.ts';
       inject: [REDIS_CLIENT],
     },
     {
+      provide: RecipientAllowList,
+      useFactory: (config: ConfigService<NotificationEnv, true>) =>
+        RecipientAllowList.fromSettings(
+          config.get('SANDBOX_ALLOWED_PHONES', { infer: true }),
+          config.get('SANDBOX_ALLOWED_EMAILS', { infer: true }),
+        ),
+      inject: [ConfigService],
+    },
+    {
+      provide: SandboxGate,
+      useFactory: (allowList: RecipientAllowList, contacts: ContactReadRepository) =>
+        new SandboxGate(allowList, contacts),
+      inject: [RecipientAllowList, ContactReadRepository],
+    },
+    {
       provide: ChannelSender,
       useFactory: (
         adapters: ChannelAdapters,
@@ -134,6 +151,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker.ts';
         rate: SenderRateLimiter,
         breaker: ProviderBreaker,
         usage: SenderUsageAlerts,
+        sandbox: SandboxGate,
       ) =>
         new ChannelSender(
           adapters,
@@ -145,6 +163,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker.ts';
           rate,
           breaker,
           usage,
+          sandbox,
         ),
       inject: [
         ChannelAdapters,
@@ -156,6 +175,7 @@ import { NotificationWorkerService } from '../workflows/notification.worker.ts';
         SenderRateLimiter,
         ProviderBreaker,
         SenderUsageAlerts,
+        SandboxGate,
       ],
     },
     WhatsAppCloud,

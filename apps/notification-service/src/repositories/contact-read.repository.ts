@@ -10,4 +10,8 @@ export abstract class ContactReadRepository {
   abstract findDeviceTokens(userId: string): Promise<string[]>;
   /** Soft-deletes a token the push provider reported as no longer registered. */
   abstract retireDeviceToken(token: string): Promise<void>;
+  /** The institute is marked as a test institute (`is_demo`), deleted or not. */
+  abstract isTestInstitute(tenantId: string): Promise<boolean>;
+  /** The user has, or had, a membership in a test institute. */
+  abstract belongsToTestInstitute(userId: string): Promise<boolean>;
 }

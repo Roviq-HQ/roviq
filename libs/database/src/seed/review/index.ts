@@ -52,6 +52,7 @@ import {
   users,
   usersLive,
 } from '../../schema/index.ts';
+import type { AdmissionNumberConfig } from '../../schema/tenant/institute-configs.ts';
 import {
   admissionSeriesName,
   formatSequenceValue,
@@ -164,8 +165,11 @@ export async function seedReviewInstitute(
       .limit(1);
     if (taken) throw new ReviewAccountError(`The username "${teacher.username}" is already taken`);
 
-    await setUpInstitute(tx, tenantId);
-    const year = await seedReviewAcademics(tx, tenantId, today);
+    await setUpInstitute(tx, tenantId, {
+      admissionNumberConfig: REVIEW_ADMISSION_NUMBER_CONFIG,
+      whatsappEnabled: false,
+    });
+    const year = await seedReviewAcademics(tx, tenantId, today, 'Demo Institute (NEP)');
     const teacherUserId = await insertAccount(tx, tenantId, {
       username: teacher.username,
       email,
@@ -266,15 +270,22 @@ export async function rotateReviewTeacherPassword(
   });
 }
 
-/** The steps of institute setup (`InstituteSetupService.runSetup`), with no first admin. */
-async function setUpInstitute(tx: DrizzleDB, tenantId: string): Promise<void> {
+/**
+ * The steps of institute setup (`InstituteSetupService.runSetup`), with no first admin. Shared
+ * with `pnpm sandbox:create`.
+ */
+export async function setUpInstitute(
+  tx: DrizzleDB,
+  tenantId: string,
+  options: { admissionNumberConfig: AdmissionNumberConfig; whatsappEnabled: boolean },
+): Promise<void> {
   await refreshInstituteDefaultRoles(tx, tenantId, SYSTEM_USER_ID);
   for (const notificationType of ['FEE', 'ATTENDANCE', 'APPROVAL']) {
     await tx.insert(instituteNotificationConfigs).values({
       tenantId,
       notificationType,
       inAppEnabled: true,
-      whatsappEnabled: false,
+      whatsappEnabled: options.whatsappEnabled,
       emailEnabled: true,
       pushEnabled: false,
       digestEnabled: false,
@@ -284,22 +295,24 @@ async function setUpInstitute(tx: DrizzleDB, tenantId: string): Promise<void> {
   await tx.insert(instituteConfigs).values({
     tenantId,
     sectionStrengthNorms: { ...DEFAULT_SECTION_STRENGTH_NORMS },
-    admissionNumberConfig: REVIEW_ADMISSION_NUMBER_CONFIG,
+    admissionNumberConfig: options.admissionNumberConfig,
     ...BY,
   });
   await createDefaultCertificateTemplates(tx, tenantId, SYSTEM_USER_ID);
 }
 
-interface ReviewYear {
+export interface ReviewYear {
   id: string;
   startDate: string;
   endDate: string;
 }
 
-async function seedReviewAcademics(
+/** Two standards of two sections, five subjects and the exam set-up, in the year of `today`. */
+export async function seedReviewAcademics(
   tx: DrizzleDB,
   tenantId: string,
   today: string,
+  structureName: string,
 ): Promise<ReviewYear> {
   // From the parts: the helper reads the local month, and `new Date('YYYY-MM-DD')` is UTC.
   const [y, m, d] = today.split('-').map(Number);
@@ -311,10 +324,10 @@ async function seedReviewAcademics(
     tenantId,
     newYearId,
     REVIEW_STANDARDS,
-    'Demo Institute (NEP)',
+    structureName,
     day,
   );
-  if (!year) throw new Error('The demo institute has no academic year');
+  if (!year) throw new Error('The institute has no academic year');
   const subjectIds = await seedSubjects(tx, tenantId, REVIEW_SUBJECTS);
   await linkSubjectsToStructure(tx, tenantId, year.id, subjectIds, REVIEW_SUBJECT_MAPPINGS);
   // Grading schemes, terms, co-scholastic areas and a report card template; no exam.
@@ -328,14 +341,14 @@ async function seedReviewAcademics(
   };
 }
 
-interface ReviewSection {
+export interface ReviewSection {
   id: string;
   label: string;
   standardId: string;
   standardName: string;
 }
 
-async function readSections(
+export async function readSections(
   tx: DrizzleDB,
   tenantId: string,
   academicYearId: string,
@@ -362,7 +375,7 @@ async function readSections(
 }
 
 /** A platform account made by the institute (as staff and student creation make one). */
-async function insertAccount(
+export async function insertAccount(
   tx: DrizzleDB,
   tenantId: string,
   account: {
@@ -422,13 +435,13 @@ async function insertStudentAccounts(
   return accounts;
 }
 
-async function roleId(tx: DrizzleDB, tenantId: string, name: string): Promise<string> {
+export async function roleId(tx: DrizzleDB, tenantId: string, name: string): Promise<string> {
   const [role] = await tx
     .select({ id: rolesLive.id })
     .from(rolesLive)
     .where(and(eq(rolesLive.tenantId, tenantId), sql`${rolesLive.name}->>'en' = ${name}`))
     .limit(1);
-  if (!role) throw new Error(`The demo institute has no ${name} role`);
+  if (!role) throw new Error(`The institute has no ${name} role`);
   return role.id;
 }
 
@@ -492,7 +505,12 @@ async function enrolStudents(
       ...reviewStudentName(section.label, seat),
       gender: seat % 2 === 0 ? 'FEMALE' : 'MALE',
     });
-    const admission = reviewAdmission(section, index + 1, year.startDate);
+    const admission = admissionOf(
+      section,
+      index + 1,
+      year.startDate,
+      REVIEW_ADMISSION_NUMBER_CONFIG,
+    );
     const [profile] = await tx
       .insert(studentProfiles)
       .values({
@@ -519,8 +537,13 @@ async function enrolStudents(
   return enrolled;
 }
 
-function reviewAdmission(section: ReviewSection, value: number, date: string): SeedAdmission {
-  const config = REVIEW_ADMISSION_NUMBER_CONFIG;
+/** The admission number the runtime would issue in this section's series. */
+export function admissionOf(
+  section: ReviewSection,
+  value: number,
+  date: string,
+  config: AdmissionNumberConfig,
+): SeedAdmission {
   const numericOrder = Number(section.standardName.replace(/\D/g, ''));
   const prefix = resolveAdmissionPrefix(config, numericOrder);
   const [y, m, d] = date.split('-').map(Number);
@@ -539,14 +562,14 @@ function reviewAdmission(section: ReviewSection, value: number, date: string): S
   };
 }
 
-async function reviewSubjectIds(tx: DrizzleDB): Promise<Record<string, string>> {
+export async function reviewSubjectIds(tx: DrizzleDB): Promise<Record<string, string>> {
   const rows = await tx
     .select({ id: subjectsLive.id, shortName: subjectsLive.shortName })
     .from(subjectsLive);
   const ids: Record<string, string> = {};
   for (const row of rows) if (row.shortName) ids[row.shortName] = row.id;
   for (const code of REVIEW_TEACHER_SUBJECTS) {
-    if (!ids[code]) throw new Error(`The demo institute has no subject ${code}`);
+    if (!ids[code]) throw new Error(`The institute has no subject ${code}`);
   }
   return ids;
 }
@@ -556,7 +579,7 @@ async function reviewSubjectIds(tx: DrizzleDB): Promise<Record<string, string>> 
  * section in every teaching period of every working day, so they are never in two places at
  * once (the schedule service's teacher-conflict rule), and each section gets both subjects.
  */
-async function insertTimetable(
+export async function insertTimetable(
   tx: DrizzleDB,
   tenantId: string,
   year: ReviewYear,

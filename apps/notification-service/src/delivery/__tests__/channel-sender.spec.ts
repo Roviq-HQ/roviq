@@ -1,5 +1,6 @@
 import { createMock } from '@roviq/testing';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { RecipientAllowList } from '../../config/sandbox-allow-list.ts';
 import { ContactReadRepository } from '../../repositories/contact-read.repository.ts';
 import { NotificationWriteRepository } from '../../repositories/notification-write.repository.ts';
 import type { MessagingSenderRecord } from '../../repositories/types.ts';
@@ -11,6 +12,7 @@ import { type ChannelAttempt, ChannelSender } from '../channel-sender.ts';
 import type { ConsentGate } from '../consent-gate.ts';
 import type { ProviderBreaker } from '../rate/provider-breaker.ts';
 import type { SenderRateLimiter } from '../rate/sender-rate-limiter.ts';
+import { SandboxGate } from '../sandbox-gate.ts';
 import type { SmsDraft } from '../sms/sms-template.ts';
 import type { SenderUsageAlerts } from '../whatsapp/sender-usage-alerts.ts';
 import { WhatsAppRoute } from '../whatsapp/whatsapp-route.ts';
@@ -114,6 +116,8 @@ describe('ChannelSender', () => {
         preferredLocale: 'hi',
       }),
       findDeviceTokens: vi.fn().mockResolvedValue([]),
+      isTestInstitute: vi.fn().mockResolvedValue(false),
+      belongsToTestInstitute: vi.fn().mockResolvedValue(false),
     });
     writes = createMock<NotificationWriteRepository>({
       recordDelivery: vi.fn().mockResolvedValue(undefined),
@@ -139,7 +143,38 @@ describe('ChannelSender', () => {
       rate,
       breaker,
       usage,
+      new SandboxGate(new RecipientAllowList([], ['team@example.in']), contacts),
     );
+  });
+
+  it("should skip a test institute's message to an address off the allow-list, sending nothing", async () => {
+    contacts.isTestInstitute.mockResolvedValue(true);
+
+    const outcome = await sender.attempt(attempt());
+
+    expect(outcome).toEqual({
+      status: 'SKIPPED',
+      provider: null,
+      skipReason: 'sandbox_not_allowed',
+    });
+    expect(send).not.toHaveBeenCalled();
+    expect(writes.recordDelivery).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: outcome }),
+    );
+  });
+
+  it("should send a test institute's message to an allowed address", async () => {
+    contacts.isTestInstitute.mockResolvedValue(true);
+    contacts.findContact.mockResolvedValue({
+      email: 'Team@Example.in',
+      phone: null,
+      preferredLocale: 'en',
+    });
+
+    const outcome = await sender.attempt(attempt());
+
+    expect(outcome.status).toBe('SENT');
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: ['Team@Example.in'] }));
   });
 
   it('should send in the recipient locale and record one SENT row', async () => {
@@ -229,6 +264,7 @@ describe('ChannelSender', () => {
       rate,
       breaker,
       usage,
+      new SandboxGate(new RecipientAllowList([], []), contacts),
     );
 
     const outcome = await sender.attempt(attempt());
@@ -312,6 +348,7 @@ describe('ChannelSender', () => {
       rate,
       breaker,
       usage,
+      new SandboxGate(new RecipientAllowList([], []), contacts),
     );
 
     const outcome = await sender.attempt(attempt({ channel: 'WHATSAPP', template: templateIn }));
@@ -352,6 +389,7 @@ describe('ChannelSender', () => {
         rate,
         breaker,
         usage,
+        new SandboxGate(new RecipientAllowList([], []), contacts),
       );
     });
 
@@ -654,6 +692,7 @@ describe('ChannelSender', () => {
         rate,
         breaker,
         usage,
+        new SandboxGate(new RecipientAllowList([], []), contacts),
       );
 
     beforeEach(() => {
@@ -895,6 +934,7 @@ describe('ChannelSender', () => {
         rate,
         breaker,
         usage,
+        new SandboxGate(new RecipientAllowList([], []), contacts),
       );
     });
 

@@ -488,6 +488,7 @@
     "INVOICE_ALREADY_PAID": "This invoice is already paid.",
     "INVOICE_NOT_PAYABLE": "This action is not possible for the current state of the invoice or payment.",
     "INVOICE_PERIOD_ALREADY_BILLED": "This subscription already has an invoice for its current billing period, so no new one was created. To bill the period again, cancel that invoice first.",
+    "TEST_INSTITUTE_NOT_BILLED": "This is a test institute, so it is never billed: it can have a free plan only, and no invoice. Choose a free plan, or use a real institute.",
     "PAYMENT_VERIFICATION_FAILED": "The payment could not be verified.",
     "PAYMENT_GATEWAY_NOT_CONFIGURED": "No payment gateway is set up for this action. Add one under Gateway configs.",
     "GATEWAY_ERROR": "The payment gateway returned an error. Please try again later.",

@@ -22,4 +22,13 @@ export {
   runReviewAccount,
   runReviewRefresh,
 } from './review/run.ts';
+export { SANDBOX_INSTITUTE, type SandboxInstituteKey } from './sandbox/index.ts';
+export {
+  type PasswordOutput,
+  runSandboxCreate,
+  runSandboxReset,
+  SandboxInstituteError,
+  type SandboxRun,
+  sandboxUsernames,
+} from './sandbox/run.ts';
 export { SecretFileExistsError, writeNewSecretFile } from './secret-file.ts';

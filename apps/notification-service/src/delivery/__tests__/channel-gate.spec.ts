@@ -7,6 +7,7 @@ function checks(overrides: Partial<ChannelGateChecks> = {}): ChannelGateChecks {
     consents: vi.fn().mockResolvedValue(true),
     hasProvider: true,
     resolveAddresses: vi.fn().mockResolvedValue(['guardian@example.in']),
+    allowed: vi.fn().mockResolvedValue(true),
     ...overrides,
   };
 }
@@ -17,6 +18,25 @@ describe('evaluateChannelGate', () => {
       open: true,
       addresses: ['guardian@example.in'],
     });
+  });
+
+  it('should report sandbox_not_allowed for an address off the allow-list, after no_address', async () => {
+    const optedOut = vi.fn().mockResolvedValue(true);
+    const gate = checks({ allowed: vi.fn().mockResolvedValue(false), optedOut });
+
+    await expect(evaluateChannelGate(gate)).resolves.toEqual({
+      open: false,
+      reason: 'sandbox_not_allowed',
+    });
+    expect(gate.allowed).toHaveBeenCalledWith(['guardian@example.in']);
+    expect(optedOut).not.toHaveBeenCalled();
+  });
+
+  it('should not ask the allow-list when there is no address', async () => {
+    const gate = checks({ resolveAddresses: vi.fn().mockResolvedValue([]) });
+
+    await expect(evaluateChannelGate(gate)).resolves.toEqual({ open: false, reason: 'no_address' });
+    expect(gate.allowed).not.toHaveBeenCalled();
   });
 
   it('should report channel_disabled first and look nothing up', async () => {
@@ -64,6 +84,7 @@ describe('evaluateChannelGate', () => {
         hasProvider: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
         hasTemplate: vi.fn<NonNullable<ChannelGateChecks['hasTemplate']>>().mockResolvedValue(true),
         resolveAddresses: vi.fn<ChannelGateChecks['resolveAddresses']>().mockResolvedValue([PHONE]),
+        allowed: vi.fn<ChannelGateChecks['allowed']>().mockResolvedValue(true),
         optedOut: vi.fn<NonNullable<ChannelGateChecks['optedOut']>>().mockResolvedValue(false),
         quietUntil: vi.fn<NonNullable<ChannelGateChecks['quietUntil']>>().mockResolvedValue(null),
         capacity: vi.fn<NonNullable<ChannelGateChecks['capacity']>>().mockResolvedValue('ok'),

@@ -18,6 +18,8 @@ export interface ChannelGateChecks {
   hasTemplate?(): Promise<boolean>;
   /** The recipient's addresses on this channel; empty when there are none. */
   resolveAddresses(): Promise<readonly string[]>;
+  /** False when a test institute's message would reach an address off the allow-list. */
+  allowed(addresses: readonly string[]): Promise<boolean>;
   /** The recipient asked the sender to stop. */
   optedOut?(addresses: readonly string[]): Promise<boolean>;
   /** When quiet hours end for this message; null when it may go now. */
@@ -33,7 +35,8 @@ export type ChannelGateResult =
 
 /**
  * The single gate both send paths use. Checks run in this order and stop at the first "no":
- * institute setting, consent, provider, template, address, opt-out, quiet hours, sender cap.
+ * institute setting, consent, provider, template, address, allow-list, opt-out, quiet hours,
+ * sender cap.
  */
 export async function evaluateChannelGate(checks: ChannelGateChecks): Promise<ChannelGateResult> {
   if (!checks.channelEnabled)
@@ -46,6 +49,8 @@ export async function evaluateChannelGate(checks: ChannelGateChecks): Promise<Ch
     return { open: false, reason: NotificationSkipReason.NO_TEMPLATE };
   const addresses = await checks.resolveAddresses();
   if (addresses.length === 0) return { open: false, reason: NotificationSkipReason.NO_ADDRESS };
+  if (!(await checks.allowed(addresses)))
+    return { open: false, reason: NotificationSkipReason.SANDBOX_NOT_ALLOWED };
   if (checks.optedOut && (await checks.optedOut(addresses)))
     return { open: false, reason: NotificationSkipReason.OPTED_OUT };
   const quietUntil = checks.quietUntil ? await checks.quietUntil() : null;

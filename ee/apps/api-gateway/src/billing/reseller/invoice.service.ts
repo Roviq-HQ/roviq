@@ -3,7 +3,7 @@ import type { InvoiceLineItem } from '@roviq/ee-database';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from '../billing.errors.ts';
+import { billingError, testInstituteNotBilled } from '../billing.errors.ts';
 import { InvoiceRepository } from '../repositories/invoice.repository.ts';
 import { GST_RATE, GST_SAC_CODE, INVOICE_DUE_DAYS } from '../workflows/billing.constants.ts';
 
@@ -42,6 +42,8 @@ export class InvoiceService {
     const now = new Date();
 
     // Refused before a number is taken from the reseller's sequence.
+    if (await this.invoiceRepo.isTestInstitute(resellerId, input.tenantId))
+      testInstituteNotBilled();
     if (
       await this.invoiceRepo.hasLiveInvoiceForPeriod(
         resellerId,

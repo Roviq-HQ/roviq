@@ -13,6 +13,21 @@ describe('notification-service env validation', () => {
     expect(validate(BASE)).toEqual(BASE);
   });
 
+  it('should accept the sandbox allow-list settings and refuse a malformed entry at start', () => {
+    const env = {
+      ...BASE,
+      SANDBOX_ALLOWED_PHONES: '+919800000001,+14155550100',
+      SANDBOX_ALLOWED_EMAILS: 'team@example.in',
+    };
+    expect(validate(env)).toEqual(env);
+    expect(() => validate({ ...BASE, SANDBOX_ALLOWED_PHONES: '9800000001' })).toThrow(
+      'SANDBOX_ALLOWED_PHONES',
+    );
+    expect(() => validate({ ...BASE, SANDBOX_ALLOWED_EMAILS: 'team' })).toThrow(
+      'SANDBOX_ALLOWED_EMAILS',
+    );
+  });
+
   it('should require REDIS_URL', () => {
     const { REDIS_URL: _, ...withoutRedis } = BASE;
 

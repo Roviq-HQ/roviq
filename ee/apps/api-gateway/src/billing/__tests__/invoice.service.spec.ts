@@ -21,6 +21,7 @@ function createMockInvoiceRepo() {
     create,
     // No invoice for the period yet, and the insert goes through `create`.
     hasLiveInvoiceForPeriod: vi.fn().mockResolvedValue(false),
+    isTestInstitute: vi.fn().mockResolvedValue(false),
     createForPeriod: vi.fn(
       async (
         resellerId: string,
@@ -69,6 +70,19 @@ describe('InvoiceService', () => {
       periodStart: new Date('2026-01-01'),
       periodEnd: new Date('2026-02-01'),
     };
+
+    it('should refuse a test institute, before taking a number', () =>
+      requestContext.run(TEST_CTX, async () => {
+        repo.isTestInstitute.mockResolvedValue(true);
+
+        await expect(service.generateInvoice('reseller-1', 'RVQ', input)).rejects.toMatchObject({
+          code: 'TEST_INSTITUTE_NOT_BILLED',
+        });
+        expect(repo.isTestInstitute).toHaveBeenCalledWith('reseller-1', 'tenant-1');
+        expect(repo.nextInvoiceNumber).not.toHaveBeenCalled();
+        expect(repo.createForPeriod).not.toHaveBeenCalled();
+        expect(eventBus.emit).not.toHaveBeenCalled();
+      }));
 
     it('should refuse a period that already has a live invoice, before taking a number', () =>
       requestContext.run(TEST_CTX, async () => {

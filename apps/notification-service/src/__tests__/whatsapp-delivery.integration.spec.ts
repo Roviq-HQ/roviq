@@ -66,7 +66,7 @@ import {
 import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
 import type { RegularPayload } from '../types/registry.ts';
 import { createNotificationActivities } from '../workflows/notification.activities.ts';
-import { noDeliveryLimits } from './delivery-limits.ts';
+import { emptyAllowList, noDeliveryLimits } from './delivery-limits.ts';
 import { approveRegistryTemplates, SPEC_PROVIDER_ACCOUNT } from './template-fixtures.ts';
 
 const CTX = 'test:whatsapp-delivery';
@@ -399,6 +399,7 @@ describe('WhatsApp delivery and webhook (integration)', () => {
       ),
       new NotificationMetrics(),
       ...noDeliveryLimits(),
+      emptyAllowList(db),
     );
     const accountEvents = createMock<MessagingAccountEvents>({
       handle: vi.fn().mockResolvedValue(undefined),

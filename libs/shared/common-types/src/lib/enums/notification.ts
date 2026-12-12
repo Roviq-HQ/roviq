@@ -152,6 +152,9 @@ export const NOTIFICATION_SKIP_REASON_VALUES = [
   'no_provider',
   // The recipient has no address for this channel (email, phone, device token)
   'no_address',
+  // A test institute's message (or a sign-in code of one of its people) to an address that is
+  // not on the allow-list (SANDBOX_ALLOWED_PHONES, SANDBOX_ALLOWED_EMAILS)
+  'sandbox_not_allowed',
   // No approved template exists for this type and language
   'no_template',
   // The recipient asked this sender to stop
@@ -179,6 +182,7 @@ export const NotificationSkipReason = {
   NO_CONSENT: 'no_consent',
   NO_PROVIDER: 'no_provider',
   NO_ADDRESS: 'no_address',
+  SANDBOX_NOT_ALLOWED: 'sandbox_not_allowed',
   NO_TEMPLATE: 'no_template',
   OPTED_OUT: 'opted_out',
   SENDER_CAP: 'sender_cap',

@@ -4,6 +4,8 @@ import {
   type DrizzleDB,
   deviceTokens,
   deviceTokensLive,
+  institutes,
+  memberships,
   mkAdminCtx,
   phoneNumbersLive,
   SYSTEM_USER_ID,
@@ -70,5 +72,28 @@ export class ContactReadDrizzleRepository extends ContactReadRepository {
         })
         .where(and(eq(deviceTokens.token, token), isNull(deviceTokens.deletedAt))),
     );
+  }
+
+  async isTestInstitute(tenantId: string): Promise<boolean> {
+    return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      const [row] = await tx
+        .select({ isDemo: institutes.isDemo })
+        .from(institutes) // allow-base-read: a deleted test institute stays a test institute
+        .where(eq(institutes.id, tenantId))
+        .limit(1);
+      return row?.isDemo === true;
+    });
+  }
+
+  async belongsToTestInstitute(userId: string): Promise<boolean> {
+    return withAdmin(this.db, mkAdminCtx(ORIGIN), async (tx) => {
+      const [row] = await tx
+        .select({ id: memberships.id })
+        .from(memberships) // allow-base-read: a reset sandbox's people stay its people
+        .innerJoin(institutes, eq(institutes.id, memberships.tenantId)) // allow-base-read: as above
+        .where(and(eq(memberships.userId, userId), eq(institutes.isDemo, true)))
+        .limit(1);
+      return row !== undefined;
+    });
   }
 }

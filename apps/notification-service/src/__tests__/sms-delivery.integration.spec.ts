@@ -35,7 +35,7 @@ import { NotificationWriteDrizzleRepository } from '../repositories/notification
 import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
 import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
 import { captureLog } from './captured-log.ts';
-import { noDeliveryLimits } from './delivery-limits.ts';
+import { emptyAllowList, noDeliveryLimits } from './delivery-limits.ts';
 
 const AUTH_KEY = `spec-key-${randomUUID()}`;
 const CODE = '739155';
@@ -167,6 +167,7 @@ describe('SMS delivery through the provider adapter (integration)', () => {
       ),
       new NotificationMetrics(),
       ...noDeliveryLimits(),
+      emptyAllowList(db),
     );
   }
 

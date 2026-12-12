@@ -77,7 +77,7 @@ import {
   type FlowWorkflowInput,
   sendData,
 } from '../workflows/notification-workflow.types.ts';
-import { noDeliveryLimits } from './delivery-limits.ts';
+import { emptyAllowList, noDeliveryLimits } from './delivery-limits.ts';
 
 const CTX = 'test:notification-pipeline';
 const by = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -310,6 +310,7 @@ describe('notification pipeline (integration)', () => {
       ),
       new NotificationMetrics(),
       ...noDeliveryLimits(),
+      emptyAllowList(db),
     );
     dispatcher = new NotificationDispatcher(
       new NotificationConfigReadDrizzleRepository(db),
@@ -667,6 +668,7 @@ describe('notification pipeline (integration)', () => {
         ),
         new NotificationMetrics(),
         ...noDeliveryLimits(),
+        emptyAllowList(db),
       );
     });
 

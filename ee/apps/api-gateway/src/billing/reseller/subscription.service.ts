@@ -6,7 +6,7 @@ import type { BillingInterval } from '@roviq/ee-billing-types';
 import { EventBusService } from '@roviq/event-bus';
 import { EVENT_PATTERNS, type EventPattern } from '@roviq/nats-jetstream';
 import { getRequestContext } from '@roviq/request-context';
-import { billingError } from '../billing.errors.ts';
+import { billingError, testInstituteNotBilled } from '../billing.errors.ts';
 import { PlanRepository } from '../repositories/plan.repository.ts';
 import { mayChangePlan } from '../repositories/plan-usage.ts';
 import {
@@ -71,6 +71,12 @@ export class SubscriptionService {
     if (plan.resellerId !== resellerId) {
       billingError('PLAN_NOT_FOUND', 'Plan does not belong to this reseller');
     }
+    if (
+      plan.amount > 0n &&
+      (await this.subscriptionRepo.isTestInstitute(resellerId, input.tenantId))
+    ) {
+      testInstituteNotBilled();
+    }
 
     const { userId } = getRequestContext();
     const now = new Date();
@@ -132,6 +138,12 @@ export class SubscriptionService {
     const newPlan = await this.planRepo.findById(resellerId, newPlanId);
     if (!newPlan) billingError('PLAN_NOT_FOUND', 'New plan not found');
     if (newPlan.status !== 'ACTIVE') planNotActive();
+    if (
+      newPlan.amount > 0n &&
+      (await this.subscriptionRepo.isTestInstitute(resellerId, sub.tenantId))
+    ) {
+      testInstituteNotBilled();
+    }
 
     // Calculate proration
     const now = Date.now();

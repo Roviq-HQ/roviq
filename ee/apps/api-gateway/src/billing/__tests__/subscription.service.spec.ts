@@ -16,6 +16,7 @@ function createMockSubRepo() {
     findActiveByTenant: vi.fn(),
     hadTrialOnPlan: vi.fn(),
     ownsInstitute: vi.fn().mockResolvedValue(true),
+    isTestInstitute: vi.fn().mockResolvedValue(false),
     findById: vi.fn(),
     findByResellerId: vi.fn(),
     create: vi.fn(),
@@ -89,6 +90,19 @@ describe('SubscriptionService', () => {
         await expect(
           service.assignPlan('reseller-1', { tenantId: 'tenant-1', planId: 'plan-1' }),
         ).rejects.toThrow(/already has/);
+      }));
+
+    it('should refuse a paid plan for a test institute, before creating anything', () =>
+      requestContext.run(TEST_CTX, async () => {
+        subRepo.findActiveByTenant.mockResolvedValue(null);
+        planRepo.findById.mockResolvedValue(activePlan);
+        subRepo.isTestInstitute.mockResolvedValue(true);
+
+        await expect(
+          service.assignPlan('reseller-1', { tenantId: 'tenant-1', planId: 'plan-1' }),
+        ).rejects.toMatchObject({ code: 'TEST_INSTITUTE_NOT_BILLED' });
+        expect(subRepo.isTestInstitute).toHaveBeenCalledWith('reseller-1', 'tenant-1');
+        expect(subRepo.create).not.toHaveBeenCalled();
       }));
 
     it('should create active subscription for plan without trial', () =>

@@ -51,7 +51,7 @@ import { NotificationWriteDrizzleRepository } from '../repositories/notification
 import { RecipientReadDrizzleRepository } from '../repositories/recipient-read.drizzle-repository.ts';
 import { DeliveryCanary } from '../services/delivery-canary.service.ts';
 import { NotificationMetrics } from '../telemetry/notification-metrics.ts';
-import { noDeliveryLimits } from './delivery-limits.ts';
+import { emptyAllowList, noDeliveryLimits } from './delivery-limits.ts';
 import { approveRegistryTemplates, SPEC_PROVIDER_ACCOUNT } from './template-fixtures.ts';
 
 const CTX = 'test:delivery-canary';
@@ -134,6 +134,7 @@ describe('delivery canary (integration)', () => {
       ),
       new NotificationMetrics(),
       ...noDeliveryLimits(),
+      emptyAllowList(db),
     );
   }
 

@@ -57,7 +57,7 @@ import { breakerTargets, stateReadings } from '../telemetry/notification-state-g
 import type { RegularPayload } from '../types/registry.ts';
 import { createNotificationActivities } from '../workflows/notification.activities.ts';
 import type { SendChannelInput } from '../workflows/notification-workflow.types.ts';
-import { noUsageAlerts, testRedis } from './delivery-limits.ts';
+import { emptyAllowList, noUsageAlerts, testRedis } from './delivery-limits.ts';
 import { approveRegistryTemplates, SPEC_PROVIDER_ACCOUNT } from './template-fixtures.ts';
 
 const CTX = 'test:delivery-limits';
@@ -210,6 +210,7 @@ describe('sender rate and breakers (integration)', () => {
       limiter,
       new ProviderBreaker(connection, breaker),
       noUsageAlerts(),
+      emptyAllowList(db),
     );
   }
 

@@ -4,6 +4,12 @@
 
 Tests use Vitest 5 integrated with NX via `@nx/vitest` plugin. Each project with a `vitest.config.ts` automatically gets a `test` target. E2E projects under `e2e/` get an `e2e` target.
 
+## What is tested where
+
+- **Local staging** and the rehearsal of a deploy: migrations, upgrades, restores and load. Nothing is tried first on the live system.
+- **The sandbox institute** on the live system: new features, real WhatsApp, SMS and e-mail messages, and the real mobile build (`docs/deployment.md` → "Sandbox institute"). Its messages reach only allow-listed addresses, it is never billed, and `--reset` starts it clean.
+- **The demo institute** is for app store review and sales demos only; nobody experiments on it.
+
 ## Commands
 
 ```bash
