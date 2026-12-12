@@ -1,12 +1,7 @@
-import {
-  MessageTemplateCategory,
-  type NotificationChannel,
-  PRODUCT_NAME,
-} from '@roviq/common-types';
+import { MessageTemplateCategory, type NotificationChannel } from '@roviq/common-types';
 import { buttonPathOf, nameList } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
-  OPEN_ROVIQ,
   renderTemplate,
   type WhatsAppTemplate,
 } from '../delivery/whatsapp/whatsapp-template.ts';
@@ -48,6 +43,7 @@ const FEE_PATH = '/institute/dashboard';
 
 const WARD: Record<Locale, string> = { en: 'your ward', hi: 'आपके बच्चे' };
 const FEE_KIND: Record<Locale, string> = { en: 'general', hi: 'सामान्य' };
+const VIEW_FEES: Record<Locale, string> = { en: 'View fees', hi: 'फ़ीस देखें' };
 const NOT_SET: Record<Locale, string> = { en: 'not set', hi: 'उपलब्ध नहीं' };
 
 function amountVariable(p: { amount: number; currency: string }, locale: Locale): string {
@@ -71,11 +67,12 @@ const OVERDUE_EXAMPLE: FeeOverdueParams = {
 };
 
 const overdueWhatsAppSingle: WhatsAppTemplate<FeeOverdueParams> = {
-  name: 'fee_overdue_v2',
+  // v3: everyday Hindi, and a last line about this fee instead of an invitation to open the app.
+  name: 'fee_overdue_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: `Fee overdue: {{1}} has an unpaid fee ({{2}}) of {{3}} that was due on {{4}}. Open ${PRODUCT_NAME} to see the details.`,
-    hi: `शुल्क बकाया: {{1}} का {{2}} शुल्क, राशि {{3}}, बकाया है, जिसकी देय तिथि {{4}} थी। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
+    en: 'Fee overdue: {{1}} has an unpaid fee ({{2}}) of {{3}} that was due on {{4}}. Please ignore this message if you have already paid.',
+    hi: 'फ़ीस बकाया: {{1}} की {{2}} फ़ीस {{3}} अभी जमा नहीं हुई है, आखिरी तारीख {{4}} थी। अगर फ़ीस जमा हो चुकी है, तो इस मैसेज को अनदेखा करें।',
   },
   variables: (p, locale) => [
     cleanVariable(p.studentName, WARD[locale]),
@@ -84,16 +81,16 @@ const overdueWhatsAppSingle: WhatsAppTemplate<FeeOverdueParams> = {
     dueDateVariable(p.dueDate, locale),
   ],
   buttonPath: () => buttonPathOf(FEE_PATH),
-  buttonLabel: OPEN_ROVIQ,
+  buttonLabel: VIEW_FEES,
   example: OVERDUE_EXAMPLE,
 };
 
 const overdueWhatsAppDigest: WhatsAppTemplate<readonly FeeOverdueParams[]> = {
-  name: 'fee_overdue_digest_v2',
+  name: 'fee_overdue_digest_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
     en: 'Fee overdue summary for {{1}}: this week {{2}} fees are unpaid past their due date.',
-    hi: 'बकाया शुल्क सारांश, {{1}}: इस सप्ताह {{2}} शुल्क देय तिथि के बाद भी बकाया हैं।',
+    hi: 'बकाया फ़ीस, {{1}}: इस हफ़्ते {{2}} फ़ीस आखिरी तारीख के बाद भी जमा नहीं हुई हैं।',
   },
   variables: (items, locale) => [
     nameList(
@@ -104,7 +101,7 @@ const overdueWhatsAppDigest: WhatsAppTemplate<readonly FeeOverdueParams[]> = {
     String(items.length),
   ],
   buttonPath: () => buttonPathOf(FEE_PATH),
-  buttonLabel: OPEN_ROVIQ,
+  buttonLabel: VIEW_FEES,
   example: [OVERDUE_EXAMPLE, { ...OVERDUE_EXAMPLE, studentName: 'Diya Sharma', feeId: 'fee-2' }],
 };
 
@@ -114,11 +111,11 @@ export const feeOverdueWhatsApp: TypeTemplates<FeeOverdueParams> = {
 };
 
 const reminderWhatsApp: WhatsAppTemplate<FeeReminderParams> = {
-  name: 'fee_reminder_v2',
+  name: 'fee_reminder_v3',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: `Fee reminder: {{1}} has a fee ({{2}}) of {{3}} for {{4}}, due on {{5}}. Open ${PRODUCT_NAME} to see the details.`,
-    hi: `शुल्क अनुस्मारक: {{1}} का {{2}} शुल्क, राशि {{3}}, अवधि {{4}} के लिए, {{5}} तक देय है। विवरण के लिए ${PRODUCT_NAME} खोलें।`,
+    en: 'Fee reminder: {{1}} has a fee ({{2}}) of {{3}} for {{4}}, due on {{5}}. Please ignore this message if you have already paid.',
+    hi: 'फ़ीस रिमाइंडर: {{1}} की {{2}} फ़ीस {{3}} है, जो {{4}} के लिए है और {{5}} तक जमा करनी है। अगर फ़ीस जमा हो चुकी है, तो इस मैसेज को अनदेखा करें।',
   },
   variables: (p, locale) => [
     cleanVariable(p.studentName, WARD[locale]),
@@ -128,7 +125,7 @@ const reminderWhatsApp: WhatsAppTemplate<FeeReminderParams> = {
     dueDateVariable(p.dueDate, locale),
   ],
   buttonPath: () => buttonPathOf(FEE_PATH),
-  buttonLabel: OPEN_ROVIQ,
+  buttonLabel: VIEW_FEES,
   example: {
     studentId: 'membership-student-1',
     studentName: 'Aarav Sharma',

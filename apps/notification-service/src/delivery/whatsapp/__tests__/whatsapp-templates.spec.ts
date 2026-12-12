@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composeDigest, composeInApp, composeOutside } from '../../../types/compose.ts';
+import {
+  composeDigest,
+  composeInApp,
+  composeOutside,
+  type RegularMessage,
+} from '../../../types/compose.ts';
 import { deliveryCanaryWhatsApp } from '../../../types/delivery-canary.type.ts';
 import { channelsOf } from '../../../types/flow.ts';
 import { LOCALES, type Locale } from '../../../types/notification-type.ts';
@@ -298,14 +303,14 @@ describe('whatsappTemplateFor', () => {
     const [full, sparse] = samplesOf('ATTENDANCE_ABSENT');
 
     expect(whatsappTemplateFor({ type: 'ATTENDANCE_ABSENT', params: full }, 'en')).toEqual({
-      name: 'attendance_absent_v2',
+      name: 'attendance_absent_v3',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma', 'Class 5-A', 'absent', '22 November 2026'],
       buttonPath: 'institute/attendance',
     });
     expect(whatsappTemplateFor({ type: 'ATTENDANCE_ABSENT', params: sparse }, 'hi')).toEqual({
-      name: 'attendance_absent_v2',
+      name: 'attendance_absent_v3',
       languageCode: 'hi',
       category: 'UTILITY',
       bodyVariables: ['आपके बच्चे', 'अपनी क्लास', 'लेट', 'आज'],
@@ -317,7 +322,7 @@ describe('whatsappTemplateFor', () => {
     const [full] = samplesOf('AUTH_NEW_DEVICE');
 
     expect(whatsappTemplateFor({ type: 'AUTH_NEW_DEVICE', params: full }, 'en')).toEqual({
-      name: 'auth_new_device_v2',
+      name: 'auth_new_device_v3',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['10 Apr 2026, 10:00 am', '203.0.113.7'],
@@ -336,29 +341,85 @@ describe('whatsappTemplateFor', () => {
     expect(
       composeOutside({ type: 'ATTENDANCE_ABSENT', params: attendance }, 'WHATSAPP', 'en').body,
     ).toBe(
-      'Attendance update for Aarav Sharma in Class 5-A: marked absent on 22 November 2026. Open Campilot to see the details.',
+      'Attendance update for Aarav Sharma in Class 5-A: marked absent on 22 November 2026. Please contact the institute if this is not correct.',
     );
     expect(composeOutside({ type: 'FEE_OVERDUE', params: overdue }, 'WHATSAPP', 'hi').body).toBe(
-      'शुल्क बकाया: Aarav Sharma का Tuition शुल्क, राशि INR 5000, बकाया है, जिसकी देय तिथि 10 अप्रैल 2026 थी। विवरण के लिए Campilot खोलें।',
+      'फ़ीस बकाया: Aarav Sharma की Tuition फ़ीस INR 5000 अभी जमा नहीं हुई है, आखिरी तारीख 10 अप्रैल 2026 थी। अगर फ़ीस जमा हो चुकी है, तो इस मैसेज को अनदेखा करें।',
     );
     expect(composeOutside({ type: 'FEE_REMINDER', params: reminder }, 'WHATSAPP', 'en').body).toBe(
-      'Fee reminder: Aarav Sharma has a fee (Tuition) of INR 5000 for April 2026, due on 10 April 2026. Open Campilot to see the details.',
+      'Fee reminder: Aarav Sharma has a fee (Tuition) of INR 5000 for April 2026, due on 10 April 2026. Please ignore this message if you have already paid.',
     );
     expect(
       composeOutside({ type: 'APPROVAL_REQUESTED', params: requested }, 'WHATSAPP', 'en').body,
     ).toBe(
-      'Approval needed: Priya Verma submitted a LEAVE request. Summary: Two days, family function. Open Campilot to review it.',
+      'Request for your decision: Priya Verma has sent a new leave request. Summary: Two days, family function. Please approve or reject it.',
     );
     expect(
       composeOutside({ type: 'APPROVAL_RESOLVED', params: resolved }, 'WHATSAPP', 'hi').body,
     ).toBe(
-      'अनुरोध अपडेट: प्रस्तुत अनुरोध की समीक्षा समीक्षक ने की और इसे रिजेक्ट किया गया। टिप्पणी: कोई नहीं। विवरण के लिए Campilot खोलें।',
+      'आपकी रिक्वेस्ट पर फ़ैसला: आपकी अप्रूवल रिक्वेस्ट रिजेक्ट हो गई है, फ़ैसला रिव्यूअर ने लिया। रिमार्क: कोई नहीं। पूरी डिटेल रिक्वेस्ट पेज पर है।',
     );
     expect(
       composeOutside({ type: 'AUTH_PASSWORD_RESET', params: reset }, 'WHATSAPP', 'en').body,
     ).toBe(
       'Security alert: a password reset was requested for your Campilot account at 10 Apr 2026, 10:00 am (IP: unknown). If this was not you, secure your account now.',
     );
+  });
+});
+
+describe('approval request types', () => {
+  it('should name the request type in words, the same on WhatsApp, in the app and by e-mail', () => {
+    const requested: RegularMessage<'APPROVAL_REQUESTED'> = {
+      type: 'APPROVAL_REQUESTED',
+      params: {
+        approvalType: 'FEE_WAIVER',
+        requesterName: 'Priya Verma',
+        summary: 'Second child',
+        entityId: 'waiver-1',
+      },
+    };
+
+    expect(whatsappTemplateFor(requested, 'hi')?.bodyVariables).toEqual([
+      'Priya Verma',
+      'फ़ीस छूट',
+      'Second child',
+    ]);
+    expect(composeOutside(requested, 'WHATSAPP', 'hi').body).toBe(
+      'आपके फ़ैसले के लिए रिक्वेस्ट: Priya Verma ने नई फ़ीस छूट रिक्वेस्ट भेजी है। डिटेल: Second child। कृपया इसे अप्रूव या रिजेक्ट करें।',
+    );
+    expect(composeInApp(requested).title).toEqual({
+      en: 'Approval needed: fee waiver request',
+      hi: 'अप्रूवल चाहिए: फ़ीस छूट रिक्वेस्ट',
+    });
+    expect(composeOutside(requested, 'EMAIL', 'en').body).toBe(
+      'Priya Verma has sent a new fee waiver request: Second child.',
+    );
+  });
+
+  it('should word a decision with remarks for the requester, and an unknown type as an approval', () => {
+    const resolved: RegularMessage<'APPROVAL_RESOLVED'> = {
+      type: 'APPROVAL_RESOLVED',
+      params: {
+        approvalType: 'ENROLLMENT',
+        status: 'APPROVED',
+        reviewerName: 'Rahul Verma',
+        remarks: 'Welcome',
+      },
+    };
+
+    expect(composeOutside(resolved, 'WHATSAPP', 'en').body).toBe(
+      'Decision on your request: your enrollment request was approved by Rahul Verma. Remarks: Welcome. The request page has the full details.',
+    );
+    expect(composeOutside(resolved, 'EMAIL', 'en')).toEqual({
+      subject: 'Enrollment request approved',
+      body: 'Your enrollment request was approved by Rahul Verma. Remarks: Welcome',
+    });
+    expect(
+      whatsappTemplateFor(
+        { ...resolved, params: { ...resolved.params, approvalType: 'TRANSFER' } },
+        'en',
+      )?.bodyVariables,
+    ).toEqual(['approval', 'approved', 'Rahul Verma', 'Welcome']);
   });
 });
 
@@ -423,7 +484,7 @@ describe('whatsappDigestTemplateFor', () => {
     const [full] = samplesOf('FEE_OVERDUE');
 
     expect(whatsappDigestTemplateFor({ type: 'FEE_OVERDUE', items: [full] }, 'en')).toEqual({
-      name: 'fee_overdue_v2',
+      name: 'fee_overdue_v3',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma', 'Tuition', 'INR 5000', '10 April 2026'],
@@ -442,14 +503,14 @@ describe('whatsappDigestTemplateFor', () => {
     ];
 
     expect(whatsappDigestTemplateFor({ type: 'ATTENDANCE_ABSENT', items }, 'en')).toEqual({
-      name: 'attendance_absent_digest_v2',
+      name: 'attendance_absent_digest_v3',
       languageCode: 'en',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma, Diya Rao, Kabir Singh and 1 more', '3', '2'],
       buttonPath: 'institute/attendance',
     });
     expect(composeDigest({ type: 'ATTENDANCE_ABSENT', items }, 'WHATSAPP', 'hi').body).toBe(
-      'उपस्थिति सारांश, Aarav Sharma, Diya Rao, Kabir Singh और 1 अन्य: आज 3 अनुपस्थिति और 2 विलंब दर्ज हुए। विवरण के लिए Campilot खोलें।',
+      'अटेंडेंस अपडेट, Aarav Sharma, Diya Rao, Kabir Singh और 1 अन्य: आज 3 ऐब्सेंट और 2 लेट मार्क लगे। अगर इनमें से कोई सही नहीं है, तो संस्थान से संपर्क करें।',
     );
   });
 
@@ -465,7 +526,7 @@ describe('whatsappDigestTemplateFor', () => {
     const five = fiveOf(samplesOf('FEE_OVERDUE'));
 
     expect(whatsappDigestTemplateFor({ type: 'FEE_OVERDUE', items: five }, 'hi')).toEqual({
-      name: 'fee_overdue_digest_v2',
+      name: 'fee_overdue_digest_v3',
       languageCode: 'hi',
       category: 'UTILITY',
       bodyVariables: ['Aarav Sharma', '5'],

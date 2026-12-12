@@ -159,7 +159,9 @@ category than the one declared (`CATEGORY_CHANGED`), or its text was edited at t
 
 1. "WhatsApp senders" on the Monitoring page shows which template and on which account.
 2. `CATEGORY_CHANGED`: the body does not say what it is about for the reader (their ward, their
-   account, their request). Reword it under a new name and sync.
+   account, their request), or it reads as a promotion. A template is about one record of the
+   reader's: no sentence that invites them to open or use the product, and a button that names
+   the page it opens ("View request", not "Open Campilot"). Reword it under a new name and sync.
 3. `OUT_OF_STEP`: someone edited it in the provider's console. Bring the code's definition and
    the provider's copy back together under a new name.
 
