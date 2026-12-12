@@ -393,23 +393,23 @@ describe('NotificationDispatcher', () => {
       expect(template('en')).toBeNull();
     });
 
-    it('should send a sign-in code once, on WhatsApp only, to the given number, by its template', async () => {
+    it('should send a sign-in code on WhatsApp by its template and by e-mail, to the given addresses', async () => {
       await dispatcher.dispatchSecret({
         message: { type: 'SIGN_IN_CODE', params: { code: '048213' } },
         audience: { scope: 'platform', tenantId: null, resellerId: null },
         recipientUserId: 'user-1',
-        addresses: { WHATSAPP: '+919876543210' },
+        addresses: { WHATSAPP: '+919876543210', EMAIL: 'teacher@example.com' },
       });
 
       expect(writes.insertInApp).not.toHaveBeenCalled();
       expect(temporal.startWorkflowOnce).not.toHaveBeenCalled();
-      expect(sender.attempt).toHaveBeenCalledTimes(1);
-      const [call] = sender.attempt.mock.calls;
-      assert(call);
-      const { compose, sms, template, ...attempt } = call[0];
-      expect(attempt).toEqual({
+      expect(sender.attempt).toHaveBeenCalledTimes(2);
+      const [whatsapp, email] = sender.attempt.mock.calls;
+      assert(whatsapp);
+      assert(email);
+      const { compose, sms, template, ...attempt } = whatsapp[0];
+      const common = {
         type: 'SIGN_IN_CODE',
-        channel: 'WHATSAPP',
         audience: { scope: 'platform', tenantId: null, resellerId: null },
         recipientUserId: 'user-1',
         notificationId: null,
@@ -419,8 +419,12 @@ describe('NotificationDispatcher', () => {
         digest: false,
         deferrable: false,
         attempt: 1,
-        address: { given: '+919876543210' },
         data: {},
+      };
+      expect(attempt).toEqual({
+        ...common,
+        channel: 'WHATSAPP',
+        address: { given: '+919876543210' },
       });
       assert(template);
       expect(template('hi')).toEqual({
@@ -433,6 +437,28 @@ describe('NotificationDispatcher', () => {
       assert(sms);
       expect(sms('en')).toBeNull();
       expect(compose('en').body).toContain('048213');
+
+      const { compose: composeEmail, sms: _sms, template: _template, ...emailAttempt } = email[0];
+      expect(emailAttempt).toEqual({
+        ...common,
+        channel: 'EMAIL',
+        address: { given: 'teacher@example.com' },
+      });
+      expect(composeEmail('en').body).toContain('048213');
+    });
+
+    it('should give the e-mail attempt of a sign-in code no address when the event names none', async () => {
+      await dispatcher.dispatchSecret({
+        message: { type: 'SIGN_IN_CODE', params: { code: '048213' } },
+        audience: { scope: 'platform', tenantId: null, resellerId: null },
+        recipientUserId: 'user-1',
+        addresses: { WHATSAPP: '+919876543210', EMAIL: null },
+      });
+
+      expect(sender.attempt.mock.calls.map(([a]) => [a.channel, a.address])).toEqual([
+        ['WHATSAPP', { given: '+919876543210' }],
+        ['EMAIL', { given: null }],
+      ]);
     });
 
     it('should give the registered SMS template of the message', async () => {

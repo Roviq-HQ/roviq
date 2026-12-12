@@ -5,10 +5,14 @@ import type { Redis } from 'ioredis';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuthService } from '../auth.service.ts';
 import type { AuthEventService } from '../auth-event.service.ts';
-import type { SignInCodeRepository } from '../repositories/sign-in-code.repository.ts';
+import type {
+  SignInCodeAccountRecord,
+  SignInCodeRepository,
+} from '../repositories/sign-in-code.repository.ts';
 import {
   SIGN_IN_CODE_MAX_PER_DAY,
   SignInCodeService,
+  signInCodeEmail,
   signInTestCodeFrom,
 } from '../sign-in-code.service.ts';
 
@@ -36,6 +40,35 @@ describe('signInTestCodeFrom', () => {
   });
 });
 
+describe('signInCodeEmail', () => {
+  const account = (userId: string, verifiedEmail: string | null): SignInCodeAccountRecord => ({
+    userId,
+    firstName: null,
+    lastName: null,
+    institutes: [],
+    verifiedEmail,
+  });
+
+  it('should give the verified e-mail of the only account', () => {
+    expect(signInCodeEmail([account('user-1', 'teacher@example.com')])).toBe('teacher@example.com');
+  });
+
+  it('should give none for an account without a verified e-mail', () => {
+    expect(signInCodeEmail([account('user-1', null)])).toBeNull();
+  });
+
+  it('should give none for a placeholder address', () => {
+    expect(signInCodeEmail([account('user-1', 'user-1@Roviq.Placeholder')])).toBeNull();
+  });
+
+  it('should give none when the number opens several accounts or none', () => {
+    expect(
+      signInCodeEmail([account('user-1', 'a@example.com'), account('user-2', 'b@example.com')]),
+    ).toBeNull();
+    expect(signInCodeEmail([])).toBeNull();
+  });
+});
+
 describe('SignInCodeService with the fixed test code', () => {
   function build(sentToday: number) {
     const redis = createMock<Redis>({
@@ -45,9 +78,15 @@ describe('SignInCodeService with the fixed test code', () => {
     const set = vi.fn().mockResolvedValue('OK');
     Object.assign(redis, { set });
     const accounts = createMock<SignInCodeRepository>({
-      findAccountsByPhone: vi
-        .fn()
-        .mockResolvedValue([{ userId: 'user-1', firstName: null, lastName: null, institutes: [] }]),
+      findAccountsByPhone: vi.fn().mockResolvedValue([
+        {
+          userId: 'user-1',
+          firstName: null,
+          lastName: null,
+          institutes: [],
+          verifiedEmail: null,
+        },
+      ]),
     });
     const eventBus = createMock<EventBusService>({ emit: vi.fn() });
     const service = new SignInCodeService(

@@ -9,6 +9,12 @@ export interface SignInCodeAccount {
   institutes: { name: I18nContent; roleName: I18nContent }[];
 }
 
+/** An account as read for a code; `verifiedEmail` never leaves the gateway in an answer. */
+export interface SignInCodeAccountRecord extends SignInCodeAccount {
+  /** The account's e-mail when its owner proved they read it; null otherwise. */
+  verifiedEmail: string | null;
+}
+
 export abstract class SignInCodeRepository {
   /**
    * The accounts a code sent to this number may open: active, with an active membership in an
@@ -18,7 +24,7 @@ export abstract class SignInCodeRepository {
   abstract findAccountsByPhone(
     phone: { countryCode: string; number: string },
     max: number,
-  ): Promise<SignInCodeAccount[] | null>;
+  ): Promise<SignInCodeAccountRecord[] | null>;
 
   /** The signed-in person's own mobile numbers, the primary one first. */
   abstract findOwnPhones(user: SignedInUser): Promise<{ countryCode: string; number: string }[]>;

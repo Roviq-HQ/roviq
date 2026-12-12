@@ -98,7 +98,8 @@ export class AuthListener {
     }
 
     if (eventType === 'SIGN_IN_CODE') {
-      // Only to the number signed in with: the code proves the person holds it.
+      // Only to the number signed in with, and to the mailbox the gateway named: the code
+      // proves the person holds one of them. Never looked up by user id.
       if (!metadata.otp || !metadata.recipientPhone) {
         this.logger.error(`SIGN_IN_CODE for user "${event.userId}" lacks a code or a number`);
         return;
@@ -107,7 +108,7 @@ export class AuthListener {
         message: { type: 'SIGN_IN_CODE', params: { code: metadata.otp } },
         audience,
         recipientUserId: event.userId,
-        addresses: { WHATSAPP: metadata.recipientPhone },
+        addresses: { WHATSAPP: metadata.recipientPhone, EMAIL: metadata.recipientEmail ?? null },
       });
       return;
     }

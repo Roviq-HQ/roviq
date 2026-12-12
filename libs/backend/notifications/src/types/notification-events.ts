@@ -81,7 +81,7 @@ export interface AuthSecurityEventMetadata {
   otp?: string;
   /** IMPERSONATION_OTP: the SMS number; SIGN_IN_CODE: the only WhatsApp number (with country code) */
   recipientPhone?: string;
-  /** The only address an EMAIL_VERIFICATION code may be sent to */
+  /** The only address an EMAIL_VERIFICATION or SIGN_IN_CODE code may be e-mailed to */
   recipientEmail?: string;
   /** Purpose tag for OTP delivery (e.g. 'impersonation_consent') */
   purpose?: string;

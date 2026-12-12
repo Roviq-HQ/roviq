@@ -20,7 +20,7 @@ export class SignInCodeResolver {
   @NoAudit()
   @Mutation(() => SignInCodeRequest, {
     description:
-      'Send a 6-digit sign-in code to the WhatsApp of an Indian mobile number. Valid for 10 minutes; another can be requested after 30 seconds, at most 5 a day. The answer is the same whether or not an account carries the number.',
+      'Send a 6-digit sign-in code to the WhatsApp of an Indian mobile number, and the same code to the e-mail of its account when the number opens one account whose e-mail is verified. Valid for 10 minutes; another can be requested after 30 seconds, at most 5 a day. The answer is the same whether or not an account carries the number.',
   })
   @RateLimit('oneTimeCode')
   requestSignInCode(@Args('mobileNumber') mobileNumber: string): Promise<SignInCodeRequest> {

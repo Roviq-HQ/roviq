@@ -284,6 +284,123 @@ describe('Sign-in with a WhatsApp code (integration)', () => {
     expect(res.errors?.[0]?.extensions?.code).toBe('MOBILE_NUMBER_INVALID');
   });
 
+  describe('the e-mail of the account behind the number', () => {
+    /** One account, its e-mail verified. */
+    const mailedNumber = newNumber();
+    /** One account, its e-mail never verified. */
+    const unverifiedNumber = newNumber();
+    /** One account, a verified placeholder address. */
+    const placeholderNumber = newNumber();
+    /** Two accounts, both e-mails verified. */
+    const sharedNumber = newNumber();
+    let mailed: TestInstitute;
+    let unverified: TestInstitute;
+    let placeholder: TestInstitute;
+    let sharedA: TestInstitute;
+    let sharedB: TestInstitute;
+
+    async function setEmail(account: TestInstitute, email: string, verified: boolean) {
+      await withAdmin(result.db, ctx, (tx) =>
+        tx
+          .update(users)
+          .set({ email, emailVerifiedAt: verified ? new Date() : null })
+          .where(eq(users.id, account.userId)),
+      );
+    }
+
+    beforeAll(async () => {
+      [mailed, unverified, placeholder, sharedA, sharedB] = await Promise.all(
+        Array.from({ length: 5 }, () => createTestInstitute(result.db)),
+      );
+      numbers.push(mailedNumber, unverifiedNumber, placeholderNumber, sharedNumber);
+      await addPhone(mailed.userId, mailedNumber, SYSTEM_USER_ID, true);
+      await addPhone(unverified.userId, unverifiedNumber, SYSTEM_USER_ID, true);
+      await addPhone(placeholder.userId, placeholderNumber, SYSTEM_USER_ID, true);
+      await addPhone(sharedA.userId, sharedNumber, SYSTEM_USER_ID, true);
+      await addPhone(sharedB.userId, sharedNumber, SYSTEM_USER_ID, true);
+      await setEmail(mailed, `${mailed.slug}@example.com`, true);
+      await setEmail(unverified, `${unverified.slug}@example.com`, false);
+      await setEmail(placeholder, `${placeholder.slug}@roviq.placeholder`, true);
+      await setEmail(sharedA, `${sharedA.slug}@example.com`, true);
+      await setEmail(sharedB, `${sharedB.slug}@example.com`, true);
+    });
+
+    it('should name the verified e-mail of the only account in the event, beside the number', async () => {
+      const { event } = await request(mailedNumber);
+
+      expect(event).toEqual({
+        tenantId: null,
+        userId: mailed.userId,
+        eventType: 'SIGN_IN_CODE',
+        metadata: {
+          otp: expect.stringMatching(/^\d{6}$/),
+          recipientPhone: `+91${mailedNumber}`,
+          recipientEmail: `${mailed.slug}@example.com`,
+        },
+        scope: 'institute',
+        resellerId: null,
+      });
+    });
+
+    it('should sign in with the code the e-mail carries', async () => {
+      const { answer, event } = await request(mailedNumber);
+      assert(event?.metadata.otp);
+
+      const signedIn = await verify(answer.requestId, event.metadata.otp);
+
+      expect(signedIn.code).toBeUndefined();
+      expect(signedIn.data?.login?.user?.id).toBe(mailed.userId);
+    });
+
+    it.each([
+      ['an unverified e-mail', () => unverifiedNumber, () => unverified],
+      ['a placeholder e-mail', () => placeholderNumber, () => placeholder],
+    ])('should send the code on WhatsApp only for %s', async (_case, number, account) => {
+      const { event } = await request(number());
+
+      expect(event).toEqual({
+        tenantId: null,
+        userId: account().userId,
+        eventType: 'SIGN_IN_CODE',
+        metadata: { otp: expect.stringMatching(/^\d{6}$/), recipientPhone: `+91${number()}` },
+        scope: 'institute',
+        resellerId: null,
+      });
+    });
+
+    it('should e-mail no account when the number opens two', async () => {
+      const { event } = await request(sharedNumber);
+
+      expect(event?.metadata).toEqual({
+        otp: expect.stringMatching(/^\d{6}$/),
+        recipientPhone: `+91${sharedNumber}`,
+      });
+    });
+
+    it('should answer the same for a number with an e-mail, without one, and an unknown one', async () => {
+      const answers = [
+        (await request(mailedNumber)).answer,
+        (await request(unverifiedNumber)).answer,
+        (await request(newNumber())).answer,
+      ];
+
+      for (const answer of answers) {
+        expect(answer).toEqual({
+          requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+          resendAfterSeconds: 30,
+          expiresInSeconds: 600,
+        });
+      }
+    });
+
+    it('should count a request that is also e-mailed once against the daily limit', async () => {
+      await request(mailedNumber);
+
+      expect(await redis.get(`${REDIS_KEYS.SIGN_IN_CODE_NUMBER}+91${mailedNumber}:day`)).toBe('1');
+      expect(emitted).toHaveLength(1);
+    });
+  });
+
   describe('an account that still has its temporary password', () => {
     const TEMP = 'Temp-Password-1';
     const OWN = 'Own-Password-2';
