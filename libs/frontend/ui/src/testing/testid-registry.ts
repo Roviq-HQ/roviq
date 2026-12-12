@@ -540,6 +540,20 @@ export const testIds = {
     senderRateDialog: 'admin-monitoring-sender-rate-dialog',
     senderRateInput: 'admin-monitoring-sender-rate-input',
     senderRateSave: 'admin-monitoring-sender-rate-save',
+    registerSenderOpen: 'admin-monitoring-register-sender-open',
+    registerSenderDialog: 'admin-monitoring-register-sender-dialog',
+    registerSenderToken: 'admin-monitoring-register-sender-token',
+    registerSenderAccountId: 'admin-monitoring-register-sender-account-id',
+    registerSenderFind: 'admin-monitoring-register-sender-find',
+    registerSenderNumbers: 'admin-monitoring-register-sender-numbers',
+    registerSenderNumber: (providerNumberId: string) =>
+      `admin-monitoring-register-sender-number-${providerNumberId}`,
+    registerSenderContinue: 'admin-monitoring-register-sender-continue',
+    registerSenderBack: 'admin-monitoring-register-sender-back',
+    registerSenderDailyCap: 'admin-monitoring-register-sender-daily-cap',
+    registerSenderInstituteCap: 'admin-monitoring-register-sender-institute-cap',
+    registerSenderSubmit: 'admin-monitoring-register-sender-submit',
+    registerSenderCancel: 'admin-monitoring-register-sender-cancel',
   },
 
   // ── Admin: attendance ─────────────────────────────────────────────────

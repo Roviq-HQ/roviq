@@ -12,18 +12,26 @@ import { EVENT_PATTERNS } from '@roviq/nats-jetstream';
 import { REDIS_CLIENT, senderResetKeys } from '@roviq/redis';
 import type { Redis } from 'ioredis';
 import type {
+  FindMessagingSenderNumbersInput,
   RegisterMessagingSenderInput,
   UpdateMessagingSenderInput,
 } from './dto/messaging-sender.dto.ts';
 import { AdminMessagingRepository } from './repositories/admin-messaging.repository.ts';
 import type {
+  MessagingSenderCandidate,
   MessagingSenderRecord,
   MessagingTemplateRecord,
   SmsUsageRecord,
   UpdateMessagingSenderData,
   WhatsAppUsageRecord,
 } from './repositories/types.ts';
-import { WhatsAppAccountCheck } from './whatsapp-account-check.ts';
+import {
+  type AccountNumbers,
+  MANAGEMENT_PERMISSION,
+  MESSAGING_PERMISSION,
+  type ProviderFailure,
+  WhatsAppProviderClient,
+} from './whatsapp-provider-client.ts';
 
 @Injectable()
 export class AdminMessagingService {
@@ -31,7 +39,7 @@ export class AdminMessagingService {
     private readonly repo: AdminMessagingRepository,
     private readonly cipher: MessagingTokenCipher,
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
-    private readonly accounts: WhatsAppAccountCheck,
+    private readonly provider: WhatsAppProviderClient,
     private readonly eventBus: EventBusService,
   ) {}
 
@@ -46,8 +54,15 @@ export class AdminMessagingService {
     const tenantId = input.tenantId ?? null;
     const instituteDailyCap = input.instituteDailyCap ?? null;
     if (tenantId && instituteDailyCap !== null) refuseInstituteShare();
-    // Before anything is stored: a token that cannot manage the account's templates is useless.
-    await this.assertTokenFits(input.providerAccountId, input.accessToken);
+    // Before anything is stored: a token that cannot manage the account's templates is useless,
+    // and the number must be one of that account's.
+    const numbers = await this.numbersOfAccount(input.providerAccountId, input.accessToken);
+    if (!numbers.some((n) => n.providerNumberId === input.providerNumberId)) {
+      throw new BusinessException(
+        ErrorCode.MESSAGING_NUMBER_NOT_IN_ACCOUNT,
+        'The number id is not a number of the given provider account; nothing was stored',
+      );
+    }
 
     const result = await this.repo.register(ctx, {
       tenantId,
@@ -70,6 +85,55 @@ export class AdminMessagingService {
           'A live sender already exists for this institute or platform, or the number is registered',
         );
     }
+  }
+
+  /**
+   * The numbers the token may send from, for the form that registers a sender (#677). The
+   * accounts come from the token's self-inspection, or are the one given; an account whose
+   * templates the token may not list is left out. Stores nothing.
+   */
+  async findNumbers(
+    ctx: PlatformContext,
+    input: FindMessagingSenderNumbersInput,
+  ): Promise<MessagingSenderCandidate[]> {
+    const token = input.accessToken;
+    await this.assertPermissions(token);
+    const given = input.providerAccountId ?? null;
+    let accountIds: string[];
+    if (given !== null) {
+      accountIds = [given];
+    } else {
+      const granted = await this.provider.grantedAccounts(token);
+      if (granted.kind === 'unknown') {
+        throw new BusinessException(
+          ErrorCode.MESSAGING_ACCOUNT_ID_NEEDED,
+          'The provider would not say which accounts the token is for; give the account id',
+        );
+      }
+      if (granted.kind !== 'ok') throw refusal(granted.kind);
+      accountIds = granted.accountIds;
+    }
+
+    const answers = await Promise.all(
+      accountIds.map(async (id) => ({ id, answer: await this.provider.accountNumbers(id, token) })),
+    );
+    const failures = answers.flatMap(({ answer }) => (answer.kind === 'ok' ? [] : [answer.kind]));
+    // A token refused outright, or a provider that did not answer, says nothing about the rest.
+    for (const fatal of ['invalid_token', 'unreachable'] as const) {
+      if (failures.includes(fatal)) throw refusal(fatal);
+    }
+    const reached = answers.flatMap(({ id, answer }) =>
+      answer.kind === 'ok' ? [{ id, answer }] : [],
+    );
+    const [firstFailure] = failures;
+    if (reached.length === 0 && firstFailure !== undefined) throw refusal(firstFailure);
+
+    const candidates = reached.flatMap(({ id, answer }) => toCandidates(id, answer));
+    const registered = await this.repo.registeredNumberIds(
+      ctx,
+      candidates.map((c) => c.providerNumberId),
+    );
+    return candidates.map((c) => ({ ...c, alreadyRegistered: registered.has(c.providerNumberId) }));
   }
 
   async update(
@@ -191,19 +255,35 @@ export class AdminMessagingService {
     return sender.providerAccountId;
   }
 
+  /** The token is accepted, holds both WhatsApp permissions and may manage the account's templates. */
   private async assertTokenFits(providerAccountId: string, accessToken: string): Promise<void> {
-    const answer = await this.accounts.canManageTemplates(providerAccountId, accessToken);
-    if (answer === 'refused') {
-      throw new BusinessException(
-        ErrorCode.MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES,
-        'The provider refused this token for the account: it is not the account of the number, or the token may not manage message templates',
-      );
+    await this.assertPermissions(accessToken);
+    const access = await this.provider.templateAccess(providerAccountId, accessToken);
+    if (access !== 'ok') throw refusal(access);
+  }
+
+  /** As `assertTokenFits`, and the account's numbers. */
+  private async numbersOfAccount(providerAccountId: string, accessToken: string) {
+    await this.assertPermissions(accessToken);
+    const answer = await this.provider.accountNumbers(providerAccountId, accessToken);
+    if (answer.kind !== 'ok') throw refusal(answer.kind);
+    return answer.numbers;
+  }
+
+  private async assertPermissions(accessToken: string): Promise<void> {
+    const permissions = await this.provider.permissions(accessToken);
+    if (permissions.kind === 'invalid_token' || permissions.kind === 'unreachable') {
+      throw refusal(permissions.kind);
     }
-    if (answer === 'unreachable') {
-      throw new BusinessException(
-        ErrorCode.MESSAGING_PROVIDER_UNREACHABLE,
-        'The provider could not be reached to check the token; nothing was stored',
-      );
+    if (permissions.kind !== 'ok') return;
+    for (const permission of [MANAGEMENT_PERMISSION, MESSAGING_PERMISSION]) {
+      if (!permissions.granted.has(permission)) {
+        throw new BusinessException(
+          ErrorCode.MESSAGING_TOKEN_MISSING_PERMISSION,
+          `The token lacks the provider permission ${permission}; nothing was stored`,
+          { missingPermission: permission },
+        );
+      }
     }
   }
 
@@ -230,6 +310,45 @@ function notFound(id: string): BusinessException {
     ErrorCode.MESSAGING_SENDER_NOT_FOUND,
     `Messaging sender ${id} not found`,
   );
+}
+
+function toCandidates(
+  providerAccountId: string,
+  answer: Extract<AccountNumbers, { kind: 'ok' }>,
+): Omit<MessagingSenderCandidate, 'alreadyRegistered'>[] {
+  return answer.numbers.map((n) => ({
+    providerAccountId,
+    accountName: answer.accountName,
+    providerNumberId: n.providerNumberId,
+    displayNumber: n.displayNumber,
+    verifiedName: n.verifiedName,
+  }));
+}
+
+/** The provider's answer as the code the form explains; its body is never part of it. */
+function refusal(failure: ProviderFailure): BusinessException {
+  switch (failure) {
+    case 'invalid_token':
+      return new BusinessException(
+        ErrorCode.MESSAGING_TOKEN_INVALID,
+        'The provider does not accept this access token; nothing was stored',
+      );
+    case 'not_found':
+      return new BusinessException(
+        ErrorCode.MESSAGING_ACCOUNT_NOT_FOUND,
+        'The account id is not a WhatsApp account this token can see; nothing was stored',
+      );
+    case 'denied':
+      return new BusinessException(
+        ErrorCode.MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES,
+        "The token may not manage this account's message templates; nothing was stored",
+      );
+    case 'unreachable':
+      return new BusinessException(
+        ErrorCode.MESSAGING_PROVIDER_UNREACHABLE,
+        'The provider could not be reached to check the token; nothing was stored',
+      );
+  }
 }
 
 function refuseInstituteShare(): never {

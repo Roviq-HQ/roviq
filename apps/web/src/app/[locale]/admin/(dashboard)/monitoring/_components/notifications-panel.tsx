@@ -22,7 +22,7 @@ import {
   TableRow,
 } from '@roviq/ui';
 import { testIds } from '@roviq/ui/testing/testid-registry';
-import { AlertTriangle, CheckCircle2, Pause, Pencil } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Pause, Pencil, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import {
@@ -31,6 +31,7 @@ import {
   AdminNotificationHealthDocument,
   type AdminNotificationHealthQuery,
 } from '../_lib/notification-health.graphql.generated';
+import { RegisterSenderDialog } from './register-sender-dialog';
 import { SectionError } from './section-error';
 import { SenderRateDialog, type SenderRateTarget } from './sender-rate-dialog';
 import { SenderTemplates } from './sender-templates';
@@ -165,6 +166,7 @@ const SENDER_STATUS: Record<MessagingSenderStatus, string> = {
 function SendersList() {
   const t = useTranslations('adminMonitoring.notifications');
   const [editing, setEditing] = React.useState<SenderRateTarget | null>(null);
+  const [registering, setRegistering] = React.useState(false);
   const [openTemplates, setOpenTemplates] = React.useState<ReadonlySet<string>>(new Set());
   const toggleTemplates = (id: string) =>
     setOpenTemplates((open) => {
@@ -179,9 +181,24 @@ function SendersList() {
 
   return (
     <section className="flex flex-col gap-2" aria-labelledby="notification-senders-heading">
-      <h3 id="notification-senders-heading" className="text-sm font-semibold">
-        {t('sendersHeading')}
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="notification-senders-heading" className="text-sm font-semibold">
+          {t('sendersHeading')}
+        </h3>
+        <Can I="create" a="MessagingSender">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            title={t('register.openTitle')}
+            onClick={() => setRegistering(true)}
+            data-testid={ids.registerSenderOpen}
+          >
+            <Plus aria-hidden="true" />
+            {t('register.open')}
+          </Button>
+        </Can>
+      </div>
       {error && !senders ? (
         <SectionError
           error={error}
@@ -209,6 +226,7 @@ function SendersList() {
         </ul>
       )}
       {editing ? <SenderRateDialog sender={editing} open onClose={() => setEditing(null)} /> : null}
+      {registering ? <RegisterSenderDialog onClose={() => setRegistering(false)} /> : null}
     </section>
   );
 }

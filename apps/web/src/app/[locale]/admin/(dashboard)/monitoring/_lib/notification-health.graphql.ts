@@ -71,3 +71,25 @@ export const ADMIN_SYNC_WHATSAPP_TEMPLATES = gql`
     adminSyncWhatsAppTemplates(senderId: $senderId)
   }
 `;
+
+export const ADMIN_FIND_MESSAGING_SENDER_NUMBERS = gql`
+  mutation AdminFindMessagingSenderNumbers($input: FindMessagingSenderNumbersInput!) {
+    adminFindMessagingSenderNumbers(input: $input) {
+      providerAccountId
+      accountName
+      providerNumberId
+      displayNumber
+      verifiedName
+      alreadyRegistered
+    }
+  }
+`;
+
+export const ADMIN_REGISTER_MESSAGING_SENDER = gql`
+  mutation AdminRegisterMessagingSender($input: RegisterMessagingSenderInput!) {
+    adminRegisterMessagingSender(input: $input) {
+      id
+      displayNumber
+    }
+  }
+`;

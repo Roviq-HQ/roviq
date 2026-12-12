@@ -488,14 +488,15 @@ sender exists.
 
 **Environment**
 
-| Variable                               | App                                  | Meaning                                                                                                                                                                                                                                                                                                                             |
-| -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOTIFICATION_WHATSAPP_PROVIDER=cloud` | notification-service                 | Turns the provider on. The four below are then required                                                                                                                                                                                                                                                                             |
-| `WHATSAPP_API_BASE_URL`                | notification-service and api-gateway | Address of the provider's API including its version segment; a message is posted to `<base>/<number id>/messages`. The gateway uses it only to check a sender's token against its account when the sender is registered or its token replaced; unset there, both are refused                                                        |
-| `INSTITUTE_PORTAL_URL`                 | notification-service                 | Must be a public `https` address for WhatsApp: every template's button except the sign-in code's opens `<portal>/{{1}}`, and the template sync submits nothing when it is not                                                                                                                                                       |
-| `WHATSAPP_APP_SECRET`                  | notification-service                 | Signs the provider's webhook calls                                                                                                                                                                                                                                                                                                  |
-| `WHATSAPP_WEBHOOK_VERIFY_TOKEN`        | notification-service                 | Any long random string; typed again at the provider when the webhook address is registered                                                                                                                                                                                                                                          |
-| `MESSAGING_ENCRYPTION_KEY`             | notification-service and api-gateway | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key |
+| Variable                               | App                                              | Meaning                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOTIFICATION_WHATSAPP_PROVIDER=cloud` | notification-service                             | Turns the provider on. The four below are then required                                                                                                                                                                                                                                                                             |
+| `WHATSAPP_API_BASE_URL`                | notification-service and api-gateway             | Address of the provider's API including its version segment; a message is posted to `<base>/<number id>/messages`. The gateway uses it only to check a sender's token when the sender is registered or its token replaced, and to find the numbers a token may send from; unset there, all three are refused                        |
+| `INSTITUTE_PORTAL_URL`                 | notification-service                             | Must be a public `https` address for WhatsApp: every template's button except the sign-in code's opens `<portal>/{{1}}`, and the template sync submits nothing when it is not                                                                                                                                                       |
+| `WHATSAPP_APP_SECRET`                  | notification-service, and api-gateway optionally | Signs the provider's webhook calls. In the gateway, with `WHATSAPP_APP_ID`, it lets the sender form ask the provider which accounts a pasted token is for. It is as secret as a token                                                                                                                                               |
+| `WHATSAPP_APP_ID`                      | api-gateway, optional                            | The provider app's id (digits, not secret). With `WHATSAPP_APP_SECRET` set in the gateway too, the sender form finds the token's accounts by itself; without them the admin types the account id                                                                                                                                    |
+| `WHATSAPP_WEBHOOK_VERIFY_TOKEN`        | notification-service                             | Any long random string; typed again at the provider when the webhook address is registered                                                                                                                                                                                                                                          |
+| `MESSAGING_ENCRYPTION_KEY`             | notification-service and api-gateway             | 64 hex characters (`openssl rand -hex 32`), the same value in both apps. Encrypts each sender's access token in `messaging_sender_secrets`. Losing it means registering every token again. Unless `NODE_ENV` is `development` or `test`, the gateway refuses to start without it, and both apps refuse the all-zero development key |
 
 **Webhook.** Route `GET` and `POST /webhooks/whatsapp` of a public host to the notification
 service, and nothing else of that service. Register the address with the provider and subscribe
@@ -571,15 +572,37 @@ approved on the platform sender's account. Check its row on the Monitoring page 
 sync. A number that sent STOP still gets a sign-in code: the person has just asked for it
 (rule 2 below).
 
-**Senders.** A platform admin registers a sender with the GraphQL mutation
-`adminRegisterMessagingSender` (the provider's number id, the provider account id the number
-belongs to, the display number, the access token,
-the daily cap, and for the platform's sender the share one institute may use of it). The token
-is encrypted on arrival, and no query returns it. Before anything is stored the gateway asks the
-provider whether the token may manage that account's message templates, and refuses it otherwise
-(`MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES`, or `MESSAGING_PROVIDER_UNREACHABLE` when the provider
-cannot be asked). The token needs the provider's template-management permission as well as the
-messaging one. `adminPauseMessagingSender`,
+**Senders.** A platform admin registers a sender on the admin portal's Monitoring page
+("Register a sender"): paste the access token, choose one of the numbers it may send from, set
+the daily cap (and, for the platform's sender, the share one institute may use of it). The form
+calls `adminFindMessagingSenderNumbers` (a mutation, so the token travels in the request body;
+rate limited by the `messagingProvider` bucket), then `adminRegisterMessagingSender` (the
+provider's number id, the provider account id the number belongs to, the display number, the
+access token, the caps). Finding the numbers stores nothing. The gateway asks the provider which
+accounts the token was granted (the token inspecting itself, authorised by the app's token when
+`WHATSAPP_APP_ID` and `WHATSAPP_APP_SECRET` are set in the gateway, else by the token itself),
+follows at most five, lists each one's numbers and leaves out an account whose templates the
+token may not list; a number a live sender already uses is marked. A token granted on every
+asset of the business, the usual system user token, names no account: the answer is then
+`MESSAGING_ACCOUNT_ID_NEEDED`, and the form asks for the WhatsApp Business account id (WhatsApp
+Manager, account overview) and finds again with it. Only the two WhatsApp permissions are needed,
+never the business-management one.
+
+The token is encrypted on arrival, and no query returns it; it is not logged or kept in the audit
+log. Before anything is stored, and when a token is replaced, the gateway checks the token with
+the provider and refuses it with a code the form explains:
+
+| Code                                      | When                                                                                                             |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `MESSAGING_TOKEN_INVALID`                 | The provider does not accept the token at all (expired, revoked, malformed)                                      |
+| `MESSAGING_TOKEN_MISSING_PERMISSION`      | The token lacks `whatsapp_business_messaging` or `whatsapp_business_management` (`missingPermission` says which) |
+| `MESSAGING_ACCOUNT_NOT_FOUND`             | The account id is not a WhatsApp account the token can see, for example a business id or an app id               |
+| `MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES` | The account is right; the token may not manage its message templates                                             |
+| `MESSAGING_PROVIDER_UNREACHABLE`          | The provider did not answer, or limited the calls                                                                |
+| `MESSAGING_ACCOUNT_ID_NEEDED`             | Finding numbers only: the provider would not say which accounts the token is for                                 |
+| `MESSAGING_NUMBER_NOT_IN_ACCOUNT`         | Registering only: the number id is not one of the account's numbers                                              |
+
+`adminPauseMessagingSender`,
 `adminBlockMessagingSender` and `adminActivateMessagingSender` switch a sender off and on;
 `adminRotateMessagingSenderToken` replaces the token. `adminWhatsAppUsage(month)` counts the
 messages each institute sent in a month by template category.

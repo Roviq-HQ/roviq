@@ -19,6 +19,11 @@ export abstract class AdminMessagingRepository {
     ctx: PlatformContext,
     data: RegisterMessagingSenderData,
   ): Promise<RegisterMessagingSenderResult>;
+  /** Of `providerNumberIds`, those a live WhatsApp sender already sends from. */
+  abstract registeredNumberIds(
+    ctx: PlatformContext,
+    providerNumberIds: readonly string[],
+  ): Promise<ReadonlySet<string>>;
   /** Null when the sender is missing or deleted. */
   abstract update(
     ctx: PlatformContext,

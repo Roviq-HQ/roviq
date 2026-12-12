@@ -30,6 +30,7 @@ const LIMITS: RateLimits = {
   impersonation: { limit: 2, windowSeconds: 60 },
   publicLookup: { limit: 2, windowSeconds: 60 },
   webhook: { limit: 2, windowSeconds: 60 },
+  messagingProvider: { limit: 2, windowSeconds: 60 },
 };
 
 const LOGIN = `mutation ($u: String!) { instituteLogin(username: $u, password: "wrong-password") { accessToken } }`;

@@ -359,8 +359,18 @@ export const ErrorCode = {
   MESSAGING_SENDER_NOT_FOUND: 'MESSAGING_SENDER_NOT_FOUND',
   /** A live sender already exists for this institute (or the platform), or this provider number is registered */
   MESSAGING_SENDER_EXISTS: 'MESSAGING_SENDER_EXISTS',
-  /** The provider refused the token for the sender's account: not its account, or no template-management permission */
+  /** The account is the token's, but the provider will not let the token manage its message templates */
   MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES: 'MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES',
+  /** The provider does not accept the access token at all: expired, revoked or malformed */
+  MESSAGING_TOKEN_INVALID: 'MESSAGING_TOKEN_INVALID',
+  /** The access token lacks a WhatsApp permission; `missingPermission` names it */
+  MESSAGING_TOKEN_MISSING_PERMISSION: 'MESSAGING_TOKEN_MISSING_PERMISSION',
+  /** The account id is not a WhatsApp account the token can see (a business id, an app id) */
+  MESSAGING_ACCOUNT_NOT_FOUND: 'MESSAGING_ACCOUNT_NOT_FOUND',
+  /** The provider would not say which accounts the token is for: the account id must be given */
+  MESSAGING_ACCOUNT_ID_NEEDED: 'MESSAGING_ACCOUNT_ID_NEEDED',
+  /** The provider's number id is not a number of the given account */
+  MESSAGING_NUMBER_NOT_IN_ACCOUNT: 'MESSAGING_NUMBER_NOT_IN_ACCOUNT',
   /** The WhatsApp provider could not be reached to check the token; nothing was stored */
   MESSAGING_PROVIDER_UNREACHABLE: 'MESSAGING_PROVIDER_UNREACHABLE',
   /** The sender has no provider account id, so its templates cannot be synced */
@@ -760,6 +770,11 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   MESSAGING_SENDER_NOT_FOUND: HttpStatus.NOT_FOUND,
   MESSAGING_SENDER_EXISTS: HttpStatus.CONFLICT,
   MESSAGING_TOKEN_CANNOT_MANAGE_TEMPLATES: HttpStatus.UNPROCESSABLE_ENTITY,
+  MESSAGING_TOKEN_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
+  MESSAGING_TOKEN_MISSING_PERMISSION: HttpStatus.UNPROCESSABLE_ENTITY,
+  MESSAGING_ACCOUNT_NOT_FOUND: HttpStatus.UNPROCESSABLE_ENTITY,
+  MESSAGING_ACCOUNT_ID_NEEDED: HttpStatus.UNPROCESSABLE_ENTITY,
+  MESSAGING_NUMBER_NOT_IN_ACCOUNT: HttpStatus.UNPROCESSABLE_ENTITY,
   MESSAGING_PROVIDER_UNREACHABLE: HttpStatus.SERVICE_UNAVAILABLE,
   MESSAGING_SENDER_ACCOUNT_MISSING: HttpStatus.UNPROCESSABLE_ENTITY,
   ENQUIRY_NOT_FOUND: HttpStatus.NOT_FOUND,

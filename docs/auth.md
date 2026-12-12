@@ -273,8 +273,8 @@ Every newly-provisioned user is born with `users.must_change_password = true` an
 
   ```ts
   throw new ForbiddenException({
-    code: 'PASSWORD_CHANGE_REQUIRED',
-    message: 'You must change your password before continuing.',
+    code: "PASSWORD_CHANGE_REQUIRED",
+    message: "You must change your password before continuing.",
   });
   ```
 
@@ -325,8 +325,8 @@ Behaviour:
 
   ```ts
   throw new UnauthorizedException({
-    code: 'ACCOUNT_LOCKED',
-    message: 'Too many attempts. Try again in 30 minutes.',
+    code: "ACCOUNT_LOCKED",
+    message: "Too many attempts. Try again in 30 minutes.",
   });
   ```
 
@@ -344,18 +344,19 @@ Two things bound what one client can ask of the API gateway: a count of requests
 - **Who is counted.** The client address (`req.ip`, see "Client address" below) and, when the request carries a valid access token, the user. A WebSocket connection has no address of its own, so a subscription counts against the user only.
 - **Buckets** (`rate-limit.buckets.ts`), each per minute:
 
-| Bucket          | Limit            | Applies to                                                                                                                                                                    |
-| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `general`       | 3000 per address | every call                                                                                                                                                                    |
-| `user`          | 600 per user     | every call with a valid access token                                                                                                                                          |
-| `signIn`        | 60               | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, `switchInstitute`, `selectSignInAccount`                                                                  |
-| `refresh`       | 120              | `refreshToken`                                                                                                                                                                |
-| `password`      | 10               | `changePassword`, `setPassword`, `setPasswordWithCode`                                                                                                                        |
-| `oneTimeCode`   | 10               | `requestEmailVerification`, `verifyEmail`, `adminVerifyImpersonationOtp`, `resellerVerifyImpersonationOtp`, `requestSignInCode`, `verifySignInCode`, `requestSetPasswordCode` |
-| `passkey`       | 30               | the four passkey challenge and verification operations                                                                                                                        |
-| `impersonation` | 20               | `adminStartImpersonation`, `resellerStartImpersonation`, `impersonateUser`, `exchangeImpersonationCode`                                                                       |
-| `publicLookup`  | 30               | `verifyTC`                                                                                                                                                                    |
-| `webhook`       | 600              | every route under `/api/webhooks/`                                                                                                                                            |
+| Bucket              | Limit            | Applies to                                                                                                                                                                    |
+| ------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `general`           | 3000 per address | every call                                                                                                                                                                    |
+| `user`              | 600 per user     | every call with a valid access token                                                                                                                                          |
+| `signIn`            | 60               | `adminLogin`, `resellerLogin`, `instituteLogin`, `selectInstitute`, `switchInstitute`, `selectSignInAccount`                                                                  |
+| `refresh`           | 120              | `refreshToken`                                                                                                                                                                |
+| `password`          | 10               | `changePassword`, `setPassword`, `setPasswordWithCode`                                                                                                                        |
+| `oneTimeCode`       | 10               | `requestEmailVerification`, `verifyEmail`, `adminVerifyImpersonationOtp`, `resellerVerifyImpersonationOtp`, `requestSignInCode`, `verifySignInCode`, `requestSetPasswordCode` |
+| `passkey`           | 30               | the four passkey challenge and verification operations                                                                                                                        |
+| `impersonation`     | 20               | `adminStartImpersonation`, `resellerStartImpersonation`, `impersonateUser`, `exchangeImpersonationCode`                                                                       |
+| `publicLookup`      | 30               | `verifyTC`                                                                                                                                                                    |
+| `webhook`           | 600              | every route under `/api/webhooks/`                                                                                                                                            |
+| `messagingProvider` | 10               | `adminFindMessagingSenderNumbers` (each call asks the WhatsApp provider)                                                                                                      |
 
 A named bucket is counted for the address and, when signed in, for the user as well, each against the same limit. A handler joins a bucket with `@RateLimit('<bucket>')`; a new sign-in, password, code or impersonation operation needs the decorator.
 

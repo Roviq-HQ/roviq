@@ -80,6 +80,27 @@
       "apps/web/src/app/[locale]/admin/(dashboard)/institutes/new/page.tsx": "d686f62c33dae35c"
     }
   },
+  "adminMonitoring.registerSender.accessToken": {
+    "reviewedReason": "form finished; copy matches the dialog and RegisterMessagingSenderInput",
+    "targets": {
+      "apps/api-gateway/src/admin/messaging/dto/messaging-sender.dto.ts#RegisterMessagingSenderInput.accessToken": "dda318d814e994c4",
+      "apps/web/src/app/[locale]/admin/(dashboard)/monitoring/_components/register-sender-dialog.tsx": "121a4e422fb44e4b"
+    }
+  },
+  "adminMonitoring.registerSender.instituteDailyCap": {
+    "reviewedReason": "form finished; copy matches the dialog and RegisterMessagingSenderInput",
+    "targets": {
+      "apps/api-gateway/src/admin/messaging/dto/messaging-sender.dto.ts#RegisterMessagingSenderInput.instituteDailyCap": "b38a6aa9e97886f5",
+      "apps/web/src/app/[locale]/admin/(dashboard)/monitoring/_components/register-sender-dialog.tsx": "121a4e422fb44e4b"
+    }
+  },
+  "adminMonitoring.registerSender.providerAccountId": {
+    "reviewedReason": "form finished; copy matches the dialog and RegisterMessagingSenderInput",
+    "targets": {
+      "apps/api-gateway/src/admin/messaging/dto/messaging-sender.dto.ts#RegisterMessagingSenderInput.providerAccountId": "5bc94e484bbf58d9",
+      "apps/web/src/app/[locale]/admin/(dashboard)/monitoring/_components/register-sender-dialog.tsx": "121a4e422fb44e4b"
+    }
+  },
   "admission.convert.academicYear": {
     "reviewedReason": "Conversion now refuses an erased enquiry; the year field is unchanged",
     "targets": {

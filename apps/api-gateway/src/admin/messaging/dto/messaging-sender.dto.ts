@@ -134,6 +134,28 @@ export class RotateMessagingSenderTokenArgs {
   accessToken!: string;
 }
 
+@InputType({
+  description:
+    "Finds the WhatsApp numbers an access token may send from, for registering a sender. The token is used for the provider's answer and not stored.",
+})
+export class FindMessagingSenderNumbersInput {
+  @Field({ description: 'Provider access token. Never stored, returned or logged.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(TOKEN_MAX_LENGTH)
+  @AuditMask()
+  accessToken!: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      "The provider's WhatsApp account id, digits. Needed only when the answer was MESSAGING_ACCOUNT_ID_NEEDED: the provider would not say which accounts the token is for.",
+  })
+  @IsOptional()
+  @Matches(PROVIDER_ACCOUNT_ID, { message: 'providerAccountId must be the provider account id' })
+  providerAccountId?: string | null;
+}
+
 @ArgsType()
 export class UsageMonthArgs {
   @Field({ description: 'Calendar month as YYYY-MM, in India time (Asia/Kolkata).' })
