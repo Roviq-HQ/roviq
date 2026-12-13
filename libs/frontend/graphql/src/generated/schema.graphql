@@ -6017,6 +6017,11 @@ type Mutation {
   requestFileUpload(input: RequestFileUploadInput!): FileUploadTicket!
 
   """
+  Send a 6-digit code to the WhatsApp of one of your own mobile numbers, to verify it with `verifyPhoneNumber`. The same limits as `requestSignInCode`, counted together for the number. `PHONE_NUMBER_NOT_FOUND` for an id that is not one of your numbers; `PHONE_NUMBER_ALREADY_VERIFIED` when it is verified. Not available in an impersonation session.
+  """
+  requestPhoneVerificationCode(phoneNumberId: ID!): OwnCodeRequest!
+
+  """
   Send a 6-digit code to the WhatsApp of your own mobile number, to set a password with `setPasswordWithCode`. The same limits as `requestSignInCode`. `SIGN_IN_CODE_NO_NUMBER` when no number on the account can receive a code. Not available in an impersonation session.
   """
   requestSetPasswordCode: OwnCodeRequest!
@@ -6330,6 +6335,11 @@ type Mutation {
   verifyPasskeyAuth(input: VerifyPasskeyAuthInput!): InstituteLoginResult!
   verifyPasskeyRegistration(input: VerifyPasskeyRegistrationInput!): PasskeyInfo!
   verifyPayment(input: VerifyPaymentGqlInput!): PaymentModel!
+
+  """
+  Verify your mobile number with the code `requestPhoneVerificationCode` sent. Five guesses per code; `SIGN_IN_CODE_INVALID` for a wrong, expired or used code, or when the number changed after the code was sent. `PHONE_NUMBER_VERIFIED_ELSEWHERE` when another account has verified the number.
+  """
+  verifyPhoneNumber(code: String!, phoneNumberId: ID!, requestId: String!): OwnPhoneNumber!
 
   """
   Check the code sent by `requestSignInCode`. Signs in to the institute portal when the number opens one account; lists the accounts when it opens several. Five guesses per code.
@@ -6751,6 +6761,22 @@ type OwnCodeRequest {
 
   """The last four digits of the number the code went to."""
   sentToLastDigits: String!
+}
+
+"""A mobile number of the signed-in person’s own account."""
+type OwnPhoneNumber {
+  """With the plus sign, for example `+91`."""
+  countryCode: String!
+  id: ID!
+  isPrimary: Boolean!
+
+  """
+  True once the person typed back a code sent to this number. A number the person typed on their own profile signs them in with a code only when verified; any change of the number makes it unverified again.
+  """
+  isVerified: Boolean!
+
+  """The national number, digits only."""
+  number: String!
 }
 
 type PageInfo {
@@ -7528,6 +7554,11 @@ type Query {
   myNotifications(after: String, first: Int = 20, unreadOnly: Boolean = false): NotificationConnection!
   myPasskeys: [PasskeyInfo!]!
   myPaymentHistory(after: String, first: Int = 20): [PaymentModel!]!
+
+  """
+  Your own mobile numbers, the primary one first. Not available in an impersonation session.
+  """
+  myPhoneNumbers: [OwnPhoneNumber!]!
 
   """Saved language for the authenticated account across all portals."""
   myPreferredLocale: String

@@ -61,5 +61,38 @@
   },
   "notSet": "Not set",
   "loading": "Loading profile...",
-  "retry": "Retry"
+  "retry": "Retry",
+  "phones": {
+    "title": "Mobile numbers",
+    "description": "The mobile numbers on your Campilot account. A verified number lets you sign in with a code sent to its WhatsApp.",
+    "empty": "No mobile number is on your account. Add one in Editable details above.",
+    "primary": "Primary",
+    "statusVerified": "Verified",
+    "statusUnverified": "Not verified",
+    "verify": "Verify",
+    "verifyTitle": "Verify this number with a code sent to its WhatsApp",
+    "whyVerify": "We will send a 6-digit code to this number on WhatsApp. Type it here within 10 minutes to show the number is yours. Until then this number cannot sign you in with a code.",
+    "sendCode": "Send code",
+    "sending": "Sending…",
+    "sendAgain": "Send a new code",
+    "cancel": "Cancel",
+    "codeSent": "We sent a 6-digit code on WhatsApp to the number ending {lastDigits}.",
+    "codeLabel": "Code",
+    "codeHelp": "The code comes on WhatsApp on your phone, not on WhatsApp Web or desktop.",
+    "confirm": "Verify number",
+    "verifying": "Verifying…",
+    "verified": "Your number is verified. You can now sign in with a code sent to it.",
+    "retry": "Try again",
+    "errors": {
+      "codeShape": "Enter the 6 digits of the code.",
+      "codeInvalid": "That code is wrong or has expired. Check the 6 digits in WhatsApp on your phone, or send a new code. A code works for 10 minutes and for 5 tries.",
+      "tooSoon": "A code was sent to this number less than a minute ago. Check WhatsApp on your phone, or wait 30 seconds and send a new code.",
+      "limitReached": "No more codes can be sent to this number today: at most 5 a day, sign-in codes included. Try again tomorrow.",
+      "notFound": "This number is no longer on your account, so it cannot be verified. The list below now shows your current numbers.",
+      "alreadyVerified": "This number is already verified. Nothing more to do.",
+      "verifiedElsewhere": "This number is already verified on another Campilot account, and a number can be verified on one account only. It stays on your profile but cannot sign you in with a code. Ask your institute office which account holds it.",
+      "loadFailed": "Your mobile numbers could not be loaded. Check your connection and try again.",
+      "generic": "Something went wrong. Try again in a moment."
+    }
+  }
 }

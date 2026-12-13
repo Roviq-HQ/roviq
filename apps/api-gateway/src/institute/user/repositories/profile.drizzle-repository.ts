@@ -23,7 +23,7 @@ import {
   withTenant,
   withUser,
 } from '@roviq/database';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { ProfileRepository } from './profile.repository.ts';
 import {
   type GuardianChildRecord,
@@ -237,12 +237,8 @@ export class ProfileDrizzleRepository extends ProfileRepository {
       if (existing.length > 0) {
         await tx
           .update(phoneNumbers)
-          .set({
-            number: phone,
-            // A typed number is unverified: a verified row must not carry it (SF-053).
-            isVerified: sql`${phoneNumbers.number} = ${phone} AND ${phoneNumbers.isVerified}`,
-            updatedBy: user.userId,
-          })
+          // A changed number loses its verification (trigger `phone_numbers_guard_verified`).
+          .set({ number: phone, updatedBy: user.userId })
           .where(eq(phoneNumbers.id, existing[0].id));
       } else {
         await tx.insert(phoneNumbers).values({

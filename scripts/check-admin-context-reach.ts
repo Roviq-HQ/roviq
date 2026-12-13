@@ -129,6 +129,8 @@ export const ADMIN_METHOD_ALLOWLIST: Readonly<Record<string, string>> = {
     'Sign-in only: looked up by the email or mobile number typed into the sign-in field; nothing is returned before the password check passes (sign-in-identifier.integration.spec.ts).',
   'apps/api-gateway/src/auth/repositories/sign-in-code.drizzle-repository.ts#SignInCodeDrizzleRepository.findAccountsByPhone':
     'Sign-in by code only: looked up by the mobile number typed before any session exists; the result stays in the server until the code sent to that number is typed back (sign-in-code.integration.spec.ts).',
+  'apps/api-gateway/src/auth/repositories/sign-in-code.drizzle-repository.ts#SignInCodeDrizzleRepository.markOwnPhoneVerified':
+    'Verifying one’s own number: the row is first read under withUser as the caller, and the update repeats the owner from the verified token, the number the code went to and not deleted; only the platform role may set the flag. Foreign-id test: phone-verification.integration.spec.ts.',
   'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.retireTemporaryPassword':
     'Sign-in by code only: the id is an account the verified code opened, never a caller-supplied id; it only replaces a temporary password with one nobody knows (sign-in-code.integration.spec.ts).',
   'apps/api-gateway/src/auth/repositories/user.drizzle-repository.ts#UserDrizzleRepository.findByUsername':

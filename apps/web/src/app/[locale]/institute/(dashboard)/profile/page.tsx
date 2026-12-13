@@ -16,6 +16,7 @@ import {
   FieldGroup,
   useAppForm,
 } from '@roviq/ui';
+import { PhoneVerification } from '@web/components/account/phone-verification';
 import { ProfilePhotoButton } from '@web/components/people/profile-photo-button';
 import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { parseISO } from 'date-fns';
@@ -242,7 +243,8 @@ export default function MyProfilePage() {
         phone: parsed.phone === '' ? null : parsed.phone,
       };
       try {
-        await updateMyProfile({ variables: { input } });
+        // A changed number is unverified again.
+        await updateMyProfile({ variables: { input }, refetchQueries: ['MyPhoneNumbers'] });
         toast.success(t('saved'));
         draft.clearDraft();
         await refetch();
@@ -413,6 +415,8 @@ export default function MyProfilePage() {
           </form>
         </CardContent>
       </Card>
+
+      <PhoneVerification />
 
       <RoleSpecificSections profile={profile} />
     </div>

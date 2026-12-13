@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
+import { type AuthUser, type BusinessException, ErrorCode } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import type { Redis } from 'ioredis';
@@ -6,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthService } from '../auth.service.ts';
 import type { AuthEventService } from '../auth-event.service.ts';
 import type {
+  MarkPhoneVerifiedResult,
   SignInCodeAccountRecord,
   SignInCodeRepository,
 } from '../repositories/sign-in-code.repository.ts';
@@ -123,5 +126,71 @@ describe('SignInCodeService with the fixed test code', () => {
       resendAfterSeconds: 30,
       expiresInSeconds: 600,
     });
+  });
+});
+
+describe('SignInCodeService.verifyPhone', () => {
+  const PHONE_ID = '00000000-0000-7000-8000-000000000001';
+  const REQUEST_ID = '00000000-0000-7000-8000-000000000002';
+  const actor = createMock<AuthUser>({ userId: 'user-1', isImpersonated: false });
+  const phone = { countryCode: '+91', number: '9876500003' };
+
+  function build(result: MarkPhoneVerifiedResult) {
+    const pending = {
+      codeHash: createHash('sha256').update('123456').digest('hex'),
+      phone,
+      userIds: ['user-1'],
+      purpose: 'VERIFY_PHONE',
+      phoneNumberId: PHONE_ID,
+    };
+    const redis = createMock<Redis>({
+      incr: vi.fn().mockResolvedValue(1),
+      expire: vi.fn().mockResolvedValue(1),
+      get: vi.fn().mockResolvedValue(JSON.stringify(pending)),
+      del: vi.fn().mockResolvedValue(1),
+    });
+    const accounts = createMock<SignInCodeRepository>({
+      markOwnPhoneVerified: vi.fn().mockResolvedValue(result),
+    });
+    const service = new SignInCodeService(
+      redis,
+      accounts,
+      createMock<AuthService>(),
+      createMock<AuthEventService>(),
+      createMock<EventBusService>({ emit: vi.fn() }),
+      null,
+    );
+    return { service, accounts };
+  }
+
+  const codeOf = (promise: Promise<unknown>) =>
+    promise.then(
+      () => null,
+      (err: BusinessException) => err.code,
+    );
+
+  it('should return the verified row and write it for the code’s own number', async () => {
+    const row = { id: PHONE_ID, ...phone, isPrimary: true, isVerified: true };
+    const { service, accounts } = build({ kind: 'verified', phone: row });
+    await expect(service.verifyPhone(actor, PHONE_ID, REQUEST_ID, '123456')).resolves.toEqual(row);
+    expect(accounts.markOwnPhoneVerified).toHaveBeenCalledWith(actor, PHONE_ID, phone);
+  });
+
+  it.each([
+    [{ kind: 'changed' } as const, ErrorCode.SIGN_IN_CODE_INVALID],
+    [{ kind: 'already_verified' } as const, ErrorCode.PHONE_NUMBER_ALREADY_VERIFIED],
+    [{ kind: 'verified_elsewhere' } as const, ErrorCode.PHONE_NUMBER_VERIFIED_ELSEWHERE],
+  ])('should answer %o with its error code', async (result, code) => {
+    const { service } = build(result);
+    expect(await codeOf(service.verifyPhone(actor, PHONE_ID, REQUEST_ID, '123456'))).toBe(code);
+  });
+
+  it('should not write for a row the code was not sent for', async () => {
+    const { service, accounts } = build({ kind: 'changed' });
+    const other = '00000000-0000-7000-8000-000000000003';
+    expect(await codeOf(service.verifyPhone(actor, other, REQUEST_ID, '123456'))).toBe(
+      ErrorCode.SIGN_IN_CODE_INVALID,
+    );
+    expect(accounts.markOwnPhoneVerified).not.toHaveBeenCalled();
   });
 });

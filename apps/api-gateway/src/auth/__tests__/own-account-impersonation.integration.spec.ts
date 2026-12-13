@@ -64,6 +64,11 @@ const MY_MEMBERSHIPS = 'query { myMemberships { membershipId } }';
 const REQUEST_PASSWORD_CODE = 'mutation { requestSetPasswordCode { requestId } }';
 const SET_PASSWORD_WITH_CODE =
   'mutation($n: String!) { setPasswordWithCode(requestId: "00000000-0000-7000-8000-000000000000", code: "123456", newPassword: $n) }';
+const MY_PHONES = 'query { myPhoneNumbers { id isVerified } }';
+const PHONE_REQUEST =
+  'mutation { requestPhoneVerificationCode(phoneNumberId: "00000000-0000-7000-8000-000000000000") { requestId } }';
+const PHONE_VERIFY =
+  'mutation { verifyPhoneNumber(phoneNumberId: "00000000-0000-7000-8000-000000000000", requestId: "00000000-0000-7000-8000-000000000000", code: "123456") { id } }';
 const ME = 'query { me { id username email } }';
 const MY_LOCALE = 'query { myPreferredLocale }';
 const MY_HELP_MODE = 'query { myFormHelpMode }';
@@ -273,6 +278,9 @@ describe('Own-account operations during impersonation (integration)', () => {
       ['myMemberships', MY_MEMBERSHIPS, () => undefined],
       ['requestSetPasswordCode', REQUEST_PASSWORD_CODE, () => undefined],
       ['setPasswordWithCode', SET_PASSWORD_WITH_CODE, () => ({ n: NEW_PASSWORD })],
+      ['myPhoneNumbers', MY_PHONES, () => undefined],
+      ['requestPhoneVerificationCode', PHONE_REQUEST, () => undefined],
+      ['verifyPhoneNumber', PHONE_VERIFY, () => undefined],
     ])('should refuse %s and change nothing', async (_name, query, variables) => {
       const before = await accountState();
       expect(await codeOf(query, variables())).toBe(REFUSED);
