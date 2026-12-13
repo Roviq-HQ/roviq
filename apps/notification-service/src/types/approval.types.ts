@@ -1,5 +1,5 @@
 import { MessageTemplateCategory } from '@roviq/common-types';
-import { buttonPathOf, clipVariable } from '../delivery/whatsapp/template-variables.ts';
+import { buttonPathOf } from '../delivery/whatsapp/template-variables.ts';
 import {
   cleanVariable,
   renderTemplate,
@@ -41,26 +41,17 @@ function approvalKind(approvalType: string, locale: Locale): string {
 
 const VIEW_REQUEST: Record<Locale, string> = { en: 'View request', hi: 'रिक्वेस्ट देखें' };
 
-const FREE_TEXT_MAX = 200;
-const NONE: Record<Locale, string> = { en: 'none', hi: 'कोई नहीं' };
-
-/** The approved body closes the sentence itself. */
-function freeText(value: string | null, locale: Locale): string {
-  return clipVariable((value ?? '').trim().replace(/[.।]+$/, ''), FREE_TEXT_MAX, NONE[locale]);
-}
-
 const requestedWhatsApp: WhatsAppTemplate<ApprovalRequestedParams> = {
-  // v3: the provider filed v2 as marketing; v3 is about the reader's one request, in everyday Hindi.
-  name: 'approval_requested_v3',
+  // v4: the provider filed v3 as marketing; free text and a request to act set it apart.
+  name: 'approval_requested_v4',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Request for your decision: {{1}} has sent a new {{2}} request. Summary: {{3}}. Please approve or reject it.',
-    hi: 'आपके फ़ैसले के लिए रिक्वेस्ट: {{1}} ने नई {{2}} रिक्वेस्ट भेजी है। डिटेल: {{3}}। कृपया इसे अप्रूव या रिजेक्ट करें।',
+    en: 'Request update: {{1}} has sent a {{2}} request, which is waiting for your review. You get this message because you review these requests at your institute.',
+    hi: 'रिक्वेस्ट अपडेट: {{1}} ने {{2}} रिक्वेस्ट भेजी है, जो आपके रिव्यू का इंतज़ार कर रही है। यह मैसेज आपको इसलिए मिला है क्योंकि आप अपने संस्थान में ये रिक्वेस्ट रिव्यू करते हैं।',
   },
   variables: (p, locale) => [
     cleanVariable(p.requesterName, locale === 'hi' ? 'एक मेंबर' : 'a member'),
     approvalKind(p.approvalType, locale),
-    freeText(p.summary, locale),
   ],
   buttonPath: (p) => buttonPathOf(approvalPath(p.approvalType)),
   buttonLabel: VIEW_REQUEST,
@@ -134,18 +125,17 @@ function capitalized(word: string): string {
 }
 
 const resolvedWhatsApp: WhatsAppTemplate<ApprovalResolvedParams> = {
-  // v3: the provider filed v2 as marketing; v3 is about the reader's one request, in everyday Hindi.
-  name: 'approval_resolved_v3',
+  // v4: the provider filed v3 as marketing; free text and a request to act set it apart.
+  name: 'approval_resolved_v4',
   category: MessageTemplateCategory.UTILITY,
   body: {
-    en: 'Decision on your request: your {{1}} request was {{2}} by {{3}}. Remarks: {{4}}. The request page has the full details.',
-    hi: 'आपकी रिक्वेस्ट पर फ़ैसला: आपकी {{1}} रिक्वेस्ट {{2}} हो गई है, फ़ैसला {{3}} ने लिया। रिमार्क: {{4}}। पूरी डिटेल रिक्वेस्ट पेज पर है।',
+    en: 'Request update: your {{1}} request was {{2}} by {{3}}. Please contact the institute if you have a question about this decision.',
+    hi: 'रिक्वेस्ट अपडेट: आपकी {{1}} रिक्वेस्ट {{2}} हो गई है, फ़ैसला {{3}} ने लिया। इस फ़ैसले पर कोई सवाल हो, तो संस्थान से संपर्क करें।',
   },
   variables: (p, locale) => [
     approvalKind(p.approvalType, locale),
     resolvedWord(p.status, locale),
     cleanVariable(p.reviewerName, locale === 'hi' ? 'रिव्यूअर' : 'the reviewer'),
-    freeText(p.remarks, locale),
   ],
   buttonPath: (p) => buttonPathOf(approvalPath(p.approvalType)),
   buttonLabel: VIEW_REQUEST,
