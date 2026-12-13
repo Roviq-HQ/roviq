@@ -8,8 +8,6 @@ import {
   membershipsLive,
   mkInstituteCtx,
   namedColumns,
-  phoneNumbers,
-  phoneNumbersLive,
   rolesLive,
   STAFF_PROFILE_COLUMNS,
   STUDENT_PROFILE_COLUMNS,
@@ -223,34 +221,6 @@ export class ProfileDrizzleRepository extends ProfileRepository {
         .where(eq(userProfiles.userId, user.userId))
         .returning(namedColumns(userProfiles, OWN_PROFILE_COLUMNS));
       return rows[0] ?? null;
-    });
-  }
-
-  async setPrimaryPhone(user: SignedInUser, phone: string): Promise<void> {
-    await withUser(this.db, user, 'PERSON_ONLY', async (tx) => {
-      const existing = await tx
-        .select({ id: phoneNumbersLive.id })
-        .from(phoneNumbersLive)
-        .where(and(eq(phoneNumbersLive.userId, user.userId), eq(phoneNumbersLive.isPrimary, true)))
-        .limit(1);
-
-      if (existing.length > 0) {
-        await tx
-          .update(phoneNumbers)
-          // A changed number loses its verification (trigger `phone_numbers_guard_verified`).
-          .set({ number: phone, updatedBy: user.userId })
-          .where(eq(phoneNumbers.id, existing[0].id));
-      } else {
-        await tx.insert(phoneNumbers).values({
-          createdBy: user.userId,
-          updatedBy: user.userId,
-          userId: user.userId,
-          countryCode: '+91',
-          number: phone,
-          isPrimary: true,
-          label: 'personal',
-        });
-      }
     });
   }
 }

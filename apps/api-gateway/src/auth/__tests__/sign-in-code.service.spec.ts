@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthService } from '../auth.service.ts';
 import type { AuthEventService } from '../auth-event.service.ts';
 import type {
-  MarkPhoneVerifiedResult,
+  SaveOwnPhoneResult,
   SignInCodeAccountRecord,
   SignInCodeRepository,
 } from '../repositories/sign-in-code.repository.ts';
@@ -129,38 +129,45 @@ describe('SignInCodeService with the fixed test code', () => {
   });
 });
 
-describe('SignInCodeService.verifyPhone', () => {
-  const PHONE_ID = '00000000-0000-7000-8000-000000000001';
+describe('SignInCodeService phone change', () => {
   const REQUEST_ID = '00000000-0000-7000-8000-000000000002';
   const actor = createMock<AuthUser>({ userId: 'user-1', isImpersonated: false });
   const phone = { countryCode: '+91', number: '9876500003' };
 
-  function build(result: MarkPhoneVerifiedResult) {
+  function build(options: {
+    saved?: SaveOwnPhoneResult;
+    current?: { countryCode: string; number: string; isVerified: boolean } | null;
+    userIds?: string[];
+  }) {
     const pending = {
       codeHash: createHash('sha256').update('123456').digest('hex'),
       phone,
-      userIds: ['user-1'],
-      purpose: 'VERIFY_PHONE',
-      phoneNumberId: PHONE_ID,
+      userIds: options.userIds ?? ['user-1'],
+      purpose: 'CHANGE_PHONE',
     };
     const redis = createMock<Redis>({
       incr: vi.fn().mockResolvedValue(1),
       expire: vi.fn().mockResolvedValue(1),
       get: vi.fn().mockResolvedValue(JSON.stringify(pending)),
       del: vi.fn().mockResolvedValue(1),
+      set: vi.fn().mockResolvedValue('OK'),
     });
     const accounts = createMock<SignInCodeRepository>({
-      markOwnPhoneVerified: vi.fn().mockResolvedValue(result),
+      findOwnPrimaryPhone: vi.fn().mockResolvedValue(options.current ?? null),
+      saveOwnVerifiedPhone: vi
+        .fn()
+        .mockResolvedValue(options.saved ?? { kind: 'verified_elsewhere' }),
     });
+    const eventBus = createMock<EventBusService>({ emit: vi.fn() });
     const service = new SignInCodeService(
       redis,
       accounts,
       createMock<AuthService>(),
       createMock<AuthEventService>(),
-      createMock<EventBusService>({ emit: vi.fn() }),
+      eventBus,
       null,
     );
-    return { service, accounts };
+    return { service, accounts, eventBus, redis };
   }
 
   const codeOf = (promise: Promise<unknown>) =>
@@ -169,28 +176,41 @@ describe('SignInCodeService.verifyPhone', () => {
       (err: BusinessException) => err.code,
     );
 
-  it('should return the verified row and write it for the code’s own number', async () => {
-    const row = { id: PHONE_ID, ...phone, isPrimary: true, isVerified: true };
-    const { service, accounts } = build({ kind: 'verified', phone: row });
-    await expect(service.verifyPhone(actor, PHONE_ID, REQUEST_ID, '123456')).resolves.toEqual(row);
-    expect(accounts.markOwnPhoneVerified).toHaveBeenCalledWith(actor, PHONE_ID, phone);
+  it('should save the number the code was sent to', async () => {
+    const row = { ...phone, isVerified: true };
+    const { service, accounts } = build({ saved: { kind: 'saved', phone: row } });
+    await expect(service.confirmPhoneChange(actor, REQUEST_ID, '123456')).resolves.toEqual(row);
+    expect(accounts.saveOwnVerifiedPhone).toHaveBeenCalledWith(actor, phone);
   });
 
-  it.each([
-    [{ kind: 'changed' } as const, ErrorCode.SIGN_IN_CODE_INVALID],
-    [{ kind: 'already_verified' } as const, ErrorCode.PHONE_NUMBER_ALREADY_VERIFIED],
-    [{ kind: 'verified_elsewhere' } as const, ErrorCode.PHONE_NUMBER_VERIFIED_ELSEWHERE],
-  ])('should answer %o with its error code', async (result, code) => {
-    const { service } = build(result);
-    expect(await codeOf(service.verifyPhone(actor, PHONE_ID, REQUEST_ID, '123456'))).toBe(code);
+  it('should refuse a number another account has verified', async () => {
+    const { service } = build({ saved: { kind: 'verified_elsewhere' } });
+    expect(await codeOf(service.confirmPhoneChange(actor, REQUEST_ID, '123456'))).toBe(
+      ErrorCode.PHONE_NUMBER_VERIFIED_ELSEWHERE,
+    );
   });
 
-  it('should not write for a row the code was not sent for', async () => {
-    const { service, accounts } = build({ kind: 'changed' });
-    const other = '00000000-0000-7000-8000-000000000003';
-    expect(await codeOf(service.verifyPhone(actor, other, REQUEST_ID, '123456'))).toBe(
+  it('should not save for a person the code was not sent for', async () => {
+    const { service, accounts } = build({ userIds: ['user-2'] });
+    expect(await codeOf(service.confirmPhoneChange(actor, REQUEST_ID, '123456'))).toBe(
       ErrorCode.SIGN_IN_CODE_INVALID,
     );
-    expect(accounts.markOwnPhoneVerified).not.toHaveBeenCalled();
+    expect(accounts.saveOwnVerifiedPhone).not.toHaveBeenCalled();
+  });
+
+  it('should refuse the saved number when it is verified, and send nothing', async () => {
+    const { service, eventBus, redis } = build({ current: { ...phone, isVerified: true } });
+    expect(await codeOf(service.requestPhoneChange(actor, phone.number))).toBe(
+      ErrorCode.PHONE_NUMBER_ALREADY_VERIFIED,
+    );
+    expect(redis.incr).not.toHaveBeenCalled();
+    expect(eventBus.emit).not.toHaveBeenCalled();
+  });
+
+  it('should refuse a text that is not a mobile number', async () => {
+    const { service } = build({});
+    expect(await codeOf(service.requestPhoneChange(actor, 'not a number'))).toBe(
+      ErrorCode.MOBILE_NUMBER_INVALID,
+    );
   });
 });

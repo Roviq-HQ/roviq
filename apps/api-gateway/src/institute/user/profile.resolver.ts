@@ -28,11 +28,12 @@ export class ProfileResolver {
   }
 
   /**
-   * Self-service update: can update phone, address, photo.
+   * Self-service update of personal metadata. The phone changes only with a code
+   * (`PhoneChangeResolver`).
    * Cannot change name, DOB, or identity documents — those require admin approval.
    */
   @Mutation(() => UserProfileData, {
-    description: 'Update own profile (phone, photo, nationality)',
+    description: 'Update own profile (nationality, religion, mother tongue)',
   })
   async updateMyProfile(
     @CurrentUser() user: AuthUser,

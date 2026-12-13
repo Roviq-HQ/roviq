@@ -122,7 +122,7 @@ export class ProfileService {
   }
 
   /**
-   * Self-service update: phone, address, photo — NOT name, DOB, or identity docs.
+   * Self-service update of personal metadata — NOT name, DOB, identity docs or the phone.
    */
   async updateMyProfile(user: SignedInUser, input: UpdateMyProfileInput) {
     const updatedProfile = await this.repo.updateOwnProfile(user, {
@@ -133,10 +133,6 @@ export class ProfileService {
 
     if (!updatedProfile)
       throw new BusinessException(ErrorCode.USER_PROFILE_NOT_FOUND, 'User profile not found');
-
-    if (input.phone) {
-      await this.repo.setPrimaryPhone(user, input.phone);
-    }
 
     return updatedProfile;
   }

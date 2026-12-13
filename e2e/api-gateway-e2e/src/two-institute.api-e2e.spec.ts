@@ -272,13 +272,6 @@ describe('Two-institute response scan', () => {
       ...(await pickInstituteIds(pool, SEED.INSTITUTE_1.id)),
       user_documents: documentId,
     };
-    // The new admin's own number, so the first institute's people get a phone row to aim at.
-    const phone = await gql(
-      'mutation { updateMyProfile(input: { phone: "9876500091" }) { id } }',
-      undefined,
-      freshToken,
-    );
-    if (phone.errors) throw new Error(`updateMyProfile failed: ${JSON.stringify(phone.errors)}`);
     const second = await pickInstituteIds(pool, SEED.INSTITUTE_2.id);
     const fresh = await pickInstituteIds(pool, freshId);
     const seededRows = await collectInstituteIds(pool, seeded);

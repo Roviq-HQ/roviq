@@ -14,11 +14,9 @@
     "bloodGroup": "Blood group",
     "nationality": "Nationality",
     "religion": "Religion",
-    "motherTongue": "Mother tongue",
-    "phone": "Phone"
+    "motherTongue": "Mother tongue"
   },
   "fieldDescriptions": {
-    "phone": "10-digit Indian mobile number",
     "adminOnly": "Contact your institute admin to change this field"
   },
   "personalSection": {
@@ -29,13 +27,8 @@
     "title": "Editable details",
     "description": "Update your contact phone and profile photo. Name and date of birth are read-only — ask your institute admin to change them."
   },
-  "save": "Save changes",
-  "saving": "Saving...",
-  "saved": "Profile updated",
   "errors": {
-    "loadFailed": "Could not load your profile",
-    "updateFailed": "Could not update your profile",
-    "phoneInvalid": "Enter a valid 10-digit Indian mobile number"
+    "loadFailed": "Could not load your profile"
   },
   "staffSection": {
     "title": "Employment details",
@@ -53,45 +46,35 @@
     "title": "Academic placement",
     "description": "Your current standard and section"
   },
-  "draft": {
-    "title": "Draft available",
-    "description": "We saved your previous edits. Restore them or discard.",
-    "restore": "Restore draft",
-    "discard": "Discard"
-  },
   "notSet": "Not set",
   "loading": "Loading profile...",
   "retry": "Retry",
   "phones": {
-    "title": "Mobile numbers",
-    "description": "The mobile numbers on your Campilot account. A verified number lets you sign in with a code sent to its WhatsApp.",
-    "empty": "No mobile number is on your account. Add one in Editable details above.",
-    "primary": "Primary",
-    "statusVerified": "Verified",
-    "statusUnverified": "Not verified",
-    "verify": "Verify",
-    "verifyTitle": "Verify this number with a code sent to its WhatsApp",
-    "whyVerify": "We will send a 6-digit code to this number on WhatsApp. Type it here within 10 minutes to show the number is yours. Until then this number cannot sign you in with a code.",
-    "sendCode": "Send code",
-    "sending": "Sending…",
-    "sendAgain": "Send a new code",
-    "cancel": "Cancel",
-    "codeSent": "We sent a 6-digit code on WhatsApp to the number ending {lastDigits}.",
+    "label": "Mobile number",
+    "description": "10-digit Indian mobile number. A new number is saved only after you type the code we send to it on WhatsApp.",
+    "notVerified": "Not verified: this number cannot sign you in with a code. Press Save to get a code on its WhatsApp and verify it.",
+    "save": "Save",
+    "saveTitle": "Send a code on WhatsApp to this number",
+    "sending": "Sending code…",
+    "codeSent": "We sent a 6-digit code on WhatsApp to the number ending {lastDigits}. Nothing is saved until you type the code here; until then your saved number stays as it is.",
     "codeLabel": "Code",
     "codeHelp": "The code comes on WhatsApp on your phone, not on WhatsApp Web or desktop.",
-    "confirm": "Verify number",
-    "verifying": "Verifying…",
-    "verified": "Your number is verified. You can now sign in with a code sent to it.",
+    "confirm": "Confirm number",
+    "verifying": "Checking…",
+    "sendAgain": "Send a new code",
+    "cancel": "Cancel",
+    "cancelTitle": "Keep your number as it is",
+    "saved": "Your mobile number is saved and verified. You can sign in with a code sent to it.",
     "retry": "Try again",
     "errors": {
+      "numberShape": "Enter a 10-digit Indian mobile number, for example 9876543210.",
       "codeShape": "Enter the 6 digits of the code.",
       "codeInvalid": "That code is wrong or has expired. Check the 6 digits in WhatsApp on your phone, or send a new code. A code works for 10 minutes and for 5 tries.",
       "tooSoon": "A code was sent to this number less than a minute ago. Check WhatsApp on your phone, or wait 30 seconds and send a new code.",
       "limitReached": "No more codes can be sent to this number today: at most 5 a day, sign-in codes included. Try again tomorrow.",
-      "notFound": "This number is no longer on your account, so it cannot be verified. The list below now shows your current numbers.",
-      "alreadyVerified": "This number is already verified. Nothing more to do.",
-      "verifiedElsewhere": "This number is already verified on another Campilot account, and a number can be verified on one account only. It stays on your profile but cannot sign you in with a code. Ask your institute office which account holds it.",
-      "loadFailed": "Your mobile numbers could not be loaded. Check your connection and try again.",
+      "alreadyVerified": "This is already your number, and it is verified. Nothing more to do.",
+      "verifiedElsewhere": "This number is verified on another Campilot account, and a number can be verified on one account only, so it was not saved. Your old number stays. Ask your institute office which account holds it.",
+      "loadFailed": "Your mobile number could not be loaded. Check your connection and try again.",
       "generic": "Something went wrong. Try again in a moment."
     }
   }

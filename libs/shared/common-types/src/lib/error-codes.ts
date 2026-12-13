@@ -114,9 +114,7 @@ export const ErrorCode = {
   SIGN_IN_CODE_NO_NUMBER: 'SIGN_IN_CODE_NO_NUMBER',
   /** The text is not an Indian mobile number */
   MOBILE_NUMBER_INVALID: 'MOBILE_NUMBER_INVALID',
-  /** No mobile number with this id on the caller's own account */
-  PHONE_NUMBER_NOT_FOUND: 'PHONE_NUMBER_NOT_FOUND',
-  /** The mobile number is verified already; there is nothing to prove */
+  /** The number is the caller's own and verified already; there is nothing to prove */
   PHONE_NUMBER_ALREADY_VERIFIED: 'PHONE_NUMBER_ALREADY_VERIFIED',
   /** Another account has verified this mobile number; a number is verified on one account only */
   PHONE_NUMBER_VERIFIED_ELSEWHERE: 'PHONE_NUMBER_VERIFIED_ELSEWHERE',
@@ -690,7 +688,6 @@ export const ERROR_STATUS: Record<ErrorCode, HttpStatus> = {
   SIGN_IN_CODE_REQUIRED: HttpStatus.FORBIDDEN,
   SIGN_IN_CODE_NO_NUMBER: HttpStatus.UNPROCESSABLE_ENTITY,
   MOBILE_NUMBER_INVALID: HttpStatus.UNPROCESSABLE_ENTITY,
-  PHONE_NUMBER_NOT_FOUND: HttpStatus.NOT_FOUND,
   PHONE_NUMBER_ALREADY_VERIFIED: HttpStatus.CONFLICT,
   PHONE_NUMBER_VERIFIED_ELSEWHERE: HttpStatus.CONFLICT,
   SIGN_IN_ALREADY_COMPLETED: HttpStatus.CONFLICT,

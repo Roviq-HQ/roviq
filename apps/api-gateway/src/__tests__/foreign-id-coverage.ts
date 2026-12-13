@@ -11,14 +11,8 @@ export type ForeignIdCoverage =
 
 export const FOREIGN_ID_COVERAGE: Readonly<Record<string, ForeignIdCoverage>> = {
   // apps/api-gateway/src/auth
-  requestPhoneVerificationCode: {
-    spec: 'apps/api-gateway/src/auth/__tests__/phone-verification.integration.spec.ts',
-  },
   selectSignInAccount: {
     spec: 'apps/api-gateway/src/auth/__tests__/sign-in-code.integration.spec.ts',
-  },
-  verifyPhoneNumber: {
-    spec: 'apps/api-gateway/src/auth/__tests__/phone-verification.integration.spec.ts',
   },
   // apps/api-gateway/src/institute/academic-year
   academicYear: {

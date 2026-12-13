@@ -15,7 +15,7 @@ import { ImpersonationService } from './impersonation.service.ts';
 import { ImpersonationExpirySweeper } from './impersonation-expiry.sweeper.ts';
 import { JwtStrategy } from './jwt.strategy.ts';
 import { LoginLockoutService } from './login-lockout.service.ts';
-import { PhoneVerificationResolver } from './phone-verification.resolver.ts';
+import { PhoneChangeResolver } from './phone-change.resolver.ts';
 import { AuthRepositoryModule } from './repositories/auth-repository.module.ts';
 import { SignInCodeResolver } from './sign-in-code.resolver.ts';
 import {
@@ -46,7 +46,7 @@ import { WsTicketController } from './ws-ticket.controller.ts';
     ImpersonationExpirySweeper,
     JwtStrategy,
     LoginLockoutService,
-    PhoneVerificationResolver,
+    PhoneChangeResolver,
     { provide: SIGN_IN_TEST_CODE, inject: [ConfigService], useFactory: signInTestCodeFrom },
     SignInCodeService,
     SignInCodeResolver,

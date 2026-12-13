@@ -67,9 +67,7 @@ interface PendingCode {
   phone: { countryCode: string; number: string };
   userIds: string[];
   /** Set on a code a signed-in person asked for: it proves them, and never signs anyone in. */
-  purpose?: 'SET_PASSWORD' | 'VERIFY_PHONE';
-  /** The phone row a `VERIFY_PHONE` code proves. */
-  phoneNumberId?: string;
+  purpose?: 'SET_PASSWORD' | 'CHANGE_PHONE';
 }
 
 type Phone = { countryCode: string; number: string };
@@ -77,9 +75,6 @@ type Phone = { countryCode: string; number: string };
 function parsePending(raw: string): PendingCode {
   return JSON.parse(raw);
 }
-
-const phoneNotFound = () =>
-  new BusinessException(ErrorCode.PHONE_NUMBER_NOT_FOUND, 'Phone number not found');
 
 const alreadyVerified = () =>
   new BusinessException(ErrorCode.PHONE_NUMBER_ALREADY_VERIFIED, 'The number is verified already');
@@ -173,62 +168,58 @@ export class SignInCodeService {
     await this.authService.setPasswordAfterCode(actor, newPassword, meta);
   }
 
-  /** The signed-in person's own numbers, with whether each is verified. */
-  async listOwnPhones(actor: AuthUser): Promise<OwnPhoneRecord[]> {
-    return this.accounts.listOwnPhones(actor);
+  /** The signed-in person's primary number, with whether it is verified. */
+  async ownPrimaryPhone(actor: AuthUser): Promise<OwnPhoneRecord | null> {
+    return this.accounts.findOwnPrimaryPhone(actor);
   }
 
   /**
-   * Sends a code to one of the signed-in person's own numbers, to verify it. A row of anyone
-   * else answers like an id of no row. Counts against the number's daily limit of sign-in codes.
+   * Sends a code to the number the signed-in person wants as theirs. Nothing is saved until
+   * `confirmPhoneChange` gets the code back: the current number stays as it is. The same number,
+   * saved but not verified, runs the same way and is verified. Counts against the number's daily
+   * limit of sign-in codes.
    */
-  async requestPhoneVerification(actor: AuthUser, phoneNumberId: string): Promise<OwnCodeRequest> {
+  async requestPhoneChange(actor: AuthUser, mobileNumber: string): Promise<OwnCodeRequest> {
     assertOwnSession(actor);
-    const own = UUID.test(phoneNumberId)
-      ? await this.accounts.findOwnPhone(actor, phoneNumberId)
-      : null;
-    if (!own) throw phoneNotFound();
-    if (own.isVerified) throw alreadyVerified();
-    const phone = { countryCode: own.countryCode, number: own.number };
-    const key = `${phone.countryCode}${phone.number}`;
+    const { phone, key } = parseSignInIdentifier(mobileNumber);
+    if (!phone) {
+      throw new BusinessException(ErrorCode.MOBILE_NUMBER_INVALID, 'Not a mobile number');
+    }
+    const current = await this.accounts.findOwnPrimaryPhone(actor);
+    if (
+      current?.isVerified &&
+      current.countryCode === phone.countryCode &&
+      current.number === phone.number
+    ) {
+      throw alreadyVerified();
+    }
     await this.spendRequest(key);
-    // WhatsApp only: the code proves the number.
+    // WhatsApp only: the code proves the new number.
     const sent = await this.issue(phone, key, [actor.userId], {
-      purpose: 'VERIFY_PHONE',
-      phoneNumberId: own.id,
+      purpose: 'CHANGE_PHONE',
       email: null,
     });
     return { ...sent, sentToLastDigits: phone.number.slice(-4) };
   }
 
-  /** Marks the number verified when the code `requestPhoneVerification` sent is typed back. */
-  async verifyPhone(
+  /** Saves the number `requestPhoneChange` sent a code to, verified, once the code is typed back. */
+  async confirmPhoneChange(
     actor: AuthUser,
-    phoneNumberId: string,
     requestId: string,
     code: string,
     meta?: RequestMeta,
   ): Promise<OwnPhoneRecord> {
     assertOwnSession(actor);
-    const pending = await this.consume(requestId, code, 'VERIFY_PHONE', meta);
-    if (pending.phoneNumberId !== phoneNumberId || !pending.userIds.includes(actor.userId)) {
-      throw invalidCode();
+    const pending = await this.consume(requestId, code, 'CHANGE_PHONE', meta);
+    if (!pending.userIds.includes(actor.userId)) throw invalidCode();
+    const result = await this.accounts.saveOwnVerifiedPhone(actor, pending.phone);
+    if (result.kind === 'verified_elsewhere') {
+      throw new BusinessException(
+        ErrorCode.PHONE_NUMBER_VERIFIED_ELSEWHERE,
+        'Another account has verified this number',
+      );
     }
-    const result = await this.accounts.markOwnPhoneVerified(actor, phoneNumberId, pending.phone);
-    switch (result.kind) {
-      case 'verified':
-        return result.phone;
-      case 'already_verified':
-        throw alreadyVerified();
-      case 'verified_elsewhere':
-        throw new BusinessException(
-          ErrorCode.PHONE_NUMBER_VERIFIED_ELSEWHERE,
-          'Another account has verified this number',
-        );
-      case 'changed':
-        // The number was changed or removed after the code was sent.
-        throw invalidCode();
-    }
+    return result.phone;
   }
 
   /** The first number of the account that a sign-in code would open it with. */
@@ -270,9 +261,9 @@ export class SignInCodeService {
     phone: Phone,
     key: string,
     userIds: string[],
-    send: { purpose?: PendingCode['purpose']; phoneNumberId?: string; email: string | null },
+    send: { purpose?: PendingCode['purpose']; email: string | null },
   ): Promise<SignInCodeRequest> {
-    const { purpose, phoneNumberId, email } = send;
+    const { purpose, email } = send;
     const code = this.testCode ?? randomInt(0, 1_000_000).toString().padStart(6, '0');
     const requestId = randomUUID();
     const pending: PendingCode = {
@@ -280,7 +271,6 @@ export class SignInCodeService {
       phone,
       userIds,
       ...(purpose ? { purpose } : {}),
-      ...(phoneNumberId ? { phoneNumberId } : {}),
     };
     await this.redis.set(
       `${REDIS_KEYS.SIGN_IN_CODE}${requestId}`,

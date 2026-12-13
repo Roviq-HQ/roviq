@@ -4,8 +4,7 @@
  * Default auth uses the institute admin (admin/admin123). Tests verify:
  *   - Page renders with title, personal details, editable form, role section
  *   - Personal details show seeded admin user data (read-only)
- *   - Phone validation rejects invalid input
- *   - Saving valid phone succeeds with toast
+ *   - A malformed mobile number is refused before any code is sent
  *   - Navigation from sidebar works
  */
 
@@ -37,8 +36,8 @@ test.describe('My Profile', () => {
   test('shows editable details card with the phone input', async ({ page }) => {
     const editable = page.getByTestId('profile-editable-section');
     await expect(editable).toBeVisible();
-    await expect(page.getByTestId('profile-phone-input')).toBeVisible();
-    await expect(page.getByTestId('profile-save-btn')).toBeEnabled();
+    await expect(page.getByTestId(testIds.profilePhone.input)).toBeVisible();
+    await expect(page.getByTestId(testIds.profilePhone.saveBtn)).toBeEnabled();
   });
 
   test('opens the profile picture dialog, with saving disabled until a photo is uploaded', async ({
@@ -52,37 +51,14 @@ test.describe('My Profile', () => {
     await expect(page.getByTestId(testIds.profilePhoto.dialog)).toBeHidden();
   });
 
-  test('rejects invalid phone number and shows error', async ({ page }) => {
-    const phoneInput = page.getByTestId('profile-phone-input');
+  test('refuses a malformed mobile number without sending a code', async ({ page }) => {
+    const phoneInput = page.getByTestId(testIds.profilePhone.input);
     await phoneInput.fill('1234');
-    await phoneInput.blur();
+    await page.getByTestId(testIds.profilePhone.saveBtn).click();
 
-    const phoneField = page
-      .getByTestId('profile-editable-section')
-      .locator('[data-invalid="true"]')
-      .first();
-    await expect(phoneField).toBeVisible({ timeout: 5_000 });
-
-    // Save stays enabled; pressing it keeps the error and moves focus to the phone.
-    const save = page.getByTestId('profile-save-btn');
-    await expect(save).toBeEnabled();
-    await save.click();
-    await expect(phoneInput).toBeFocused();
+    await expect(page.getByTestId(testIds.profilePhone.numberError)).toBeVisible();
     await expect(phoneInput).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  test('saves profile with valid phone and shows success toast', async ({ page }, testInfo) => {
-    // Unique phone per worker + test run to avoid the global unique (country_code, number)
-    // constraint on phone_numbers when multiple workers run this test in parallel.
-    const suffix = String(testInfo.workerIndex).padStart(2, '0');
-    const uniquePhone = `98765432${suffix}`;
-
-    const phoneInput = page.getByTestId('profile-phone-input');
-    await phoneInput.fill(uniquePhone);
-    await page.getByTestId('profile-save-btn').click();
-
-    // Success toast: profile.saved = "Profile updated"
-    await expect(page.getByText('Profile updated').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId(testIds.profilePhone.codeInput)).toHaveCount(0);
   });
 
   test('navigates to profile page from sidebar', async ({ page }) => {
