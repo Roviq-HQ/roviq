@@ -352,12 +352,12 @@ describe('whatsappTemplateFor', () => {
     expect(
       composeOutside({ type: 'APPROVAL_REQUESTED', params: requested }, 'WHATSAPP', 'en').body,
     ).toBe(
-      'Request for your decision: Priya Verma has sent a new leave request. Summary: Two days, family function. Please approve or reject it.',
+      'Request update: Priya Verma has sent a leave request, which is waiting for your review. You get this message because you review these requests at your institute.',
     );
     expect(
       composeOutside({ type: 'APPROVAL_RESOLVED', params: resolved }, 'WHATSAPP', 'hi').body,
     ).toBe(
-      'आपकी रिक्वेस्ट पर फ़ैसला: आपकी अप्रूवल रिक्वेस्ट रिजेक्ट हो गई है, फ़ैसला रिव्यूअर ने लिया। रिमार्क: कोई नहीं। पूरी डिटेल रिक्वेस्ट पेज पर है।',
+      'रिक्वेस्ट अपडेट: आपकी अप्रूवल रिक्वेस्ट रिजेक्ट हो गई है, फ़ैसला रिव्यूअर ने लिया। इस फ़ैसले पर कोई सवाल हो, तो संस्थान से संपर्क करें।',
     );
     expect(
       composeOutside({ type: 'AUTH_PASSWORD_RESET', params: reset }, 'WHATSAPP', 'en').body,
@@ -379,13 +379,9 @@ describe('approval request types', () => {
       },
     };
 
-    expect(whatsappTemplateFor(requested, 'hi')?.bodyVariables).toEqual([
-      'Priya Verma',
-      'फ़ीस छूट',
-      'Second child',
-    ]);
+    expect(whatsappTemplateFor(requested, 'hi')?.bodyVariables).toEqual(['Priya Verma', 'फ़ीस छूट']);
     expect(composeOutside(requested, 'WHATSAPP', 'hi').body).toBe(
-      'आपके फ़ैसले के लिए रिक्वेस्ट: Priya Verma ने नई फ़ीस छूट रिक्वेस्ट भेजी है। डिटेल: Second child। कृपया इसे अप्रूव या रिजेक्ट करें।',
+      'रिक्वेस्ट अपडेट: Priya Verma ने फ़ीस छूट रिक्वेस्ट भेजी है, जो आपके रिव्यू का इंतज़ार कर रही है। यह मैसेज आपको इसलिए मिला है क्योंकि आप अपने संस्थान में ये रिक्वेस्ट रिव्यू करते हैं।',
     );
     expect(composeInApp(requested).title).toEqual({
       en: 'Approval needed: fee waiver request',
@@ -408,7 +404,7 @@ describe('approval request types', () => {
     };
 
     expect(composeOutside(resolved, 'WHATSAPP', 'en').body).toBe(
-      'Decision on your request: your enrollment request was approved by Rahul Verma. Remarks: Welcome. The request page has the full details.',
+      'Request update: your enrollment request was approved by Rahul Verma. Please contact the institute if you have a question about this decision.',
     );
     expect(composeOutside(resolved, 'EMAIL', 'en')).toEqual({
       subject: 'Enrollment request approved',
@@ -419,7 +415,7 @@ describe('approval request types', () => {
         { ...resolved, params: { ...resolved.params, approvalType: 'TRANSFER' } },
         'en',
       )?.bodyVariables,
-    ).toEqual(['approval', 'approved', 'Rahul Verma', 'Welcome']);
+    ).toEqual(['approval', 'approved', 'Rahul Verma']);
   });
 });
 

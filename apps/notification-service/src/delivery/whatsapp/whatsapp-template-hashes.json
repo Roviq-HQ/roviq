@@ -58,5 +58,9 @@
   "auth_password_reset_v3:en": "297b310f2ac352d58ee989b9f3303b98ef5b3f214b1bdaf4b5ab7a24cb467a93",
   "auth_password_reset_v3:hi": "497a233bae7c6a8f403879ba9efff898aa8535328de2826011daee506953cc05",
   "auth_new_device_v3:en": "c1ac6b76b8304b11b0f785597a2911304eee003fe828024a735947538aece1d5",
-  "auth_new_device_v3:hi": "dd1cdacb21fa0aafaf5147953effe26a4f50fbe98d878f52b81dc317f3a7f13b"
+  "auth_new_device_v3:hi": "dd1cdacb21fa0aafaf5147953effe26a4f50fbe98d878f52b81dc317f3a7f13b",
+  "approval_requested_v4:en": "cbc4b07866b9dec6b7ebc568573a6b7b1b2000f8cac3268595843c8b8e79b86b",
+  "approval_requested_v4:hi": "4cacbf8782e01151a00b288d90a37ee3e1c863b3bf0c73fc613c8b6148b77865",
+  "approval_resolved_v4:en": "a7a4e687d9b6dd4a9f328cf72b40d67e8ade8ec09b4436ccdbc81d5799145a6d",
+  "approval_resolved_v4:hi": "7d465a9aa0ae54bb1621ff08499d8494a0dc9154205064739dbc74d62b808422"
 }

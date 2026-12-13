@@ -159,9 +159,20 @@ category than the one declared (`CATEGORY_CHANGED`), or its text was edited at t
 
 1. "WhatsApp senders" on the Monitoring page shows which template and on which account.
 2. `CATEGORY_CHANGED`: the body does not say what it is about for the reader (their ward, their
-   account, their request), or it reads as a promotion. A template is about one record of the
-   reader's: no sentence that invites them to open or use the product, and a button that names
-   the page it opens ("View request", not "Open Campilot"). Reword it under a new name and sync.
+   account, their request), or it reads as a promotion. Reword it under a new name and sync. What
+   the templates the provider accepted as utility have in common:
+   - It is about one record of the reader's, named by structured values: a name, a class, a
+     date, an amount, a time. No variable carries text a person typed (a summary, remarks): the
+     provider judges the message with its variables, and free text can say anything.
+   - It opens with what it is ("Attendance update", "Fee reminder", "Security alert", "Request
+     update") and ends with a fixed factual line ("Please contact the institute if this is not
+     correct."), never an instruction to act in the product ("Please approve or reject it", "The
+     request page has the full details") or an invitation to open it.
+   - A status may be a variable (`marked {{3}}`), and the button names the page it opens ("View
+     request", not "Open Campilot").
+
+   The provider's Template Library has no request or approval entry, and the sync submits the
+   code's own text, so library templates are not an option.
 3. `OUT_OF_STEP`: someone edited it in the provider's console. Bring the code's definition and
    the provider's copy back together under a new name.
 

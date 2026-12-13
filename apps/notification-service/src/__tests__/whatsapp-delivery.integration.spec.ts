@@ -475,7 +475,7 @@ describe('WhatsApp delivery and webhook (integration)', () => {
       expect(request.body).toMatchObject({
         to: phoneA.full.replace('+', ''),
         type: 'template',
-        template: { name: 'approval_requested_v3', language: { code: 'en' } },
+        template: { name: 'approval_requested_v4', language: { code: 'en' } },
       });
       expect(await deliveries(userA.userId)).toEqual([
         {
