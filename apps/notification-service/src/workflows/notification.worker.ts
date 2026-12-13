@@ -128,7 +128,7 @@ export class NotificationWorkerService extends EmbeddedTemporalWorker {
     try {
       await syncCanarySchedule(
         new Client({ connection }).schedule,
-        this.canary.settings?.channels ?? null,
+        this.canary.settings,
         this.logger,
       );
     } catch (err) {

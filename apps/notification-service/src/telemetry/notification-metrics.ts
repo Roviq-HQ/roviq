@@ -49,6 +49,7 @@ export const NOTIFICATION_INSTRUMENTS = {
     name: 'notification.canary.last_delivered',
     labels: [L.CHANNEL, L.CATEGORY],
   },
+  canaryExpectedSince: { name: 'notification.canary.expected_since', labels: [L.CHANNEL] },
   workerRunning: { name: 'notification.worker.running', labels: [] },
 } as const satisfies Record<string, { name: string; labels: readonly LabelName[] }>;
 
@@ -129,10 +130,23 @@ export class NotificationMetrics {
     { description: 'Unix seconds of the last canary the provider reported delivered', unit: 's' },
   );
   private readonly canaryDelivered = new Map<string, number>();
+  private readonly canaryExpectedGauge = this.meter.createObservableGauge(
+    NOTIFICATION_INSTRUMENTS.canaryExpectedSince.name,
+    {
+      description:
+        'Unix seconds since which a canary success is expected: the second-latest scheduled run',
+      unit: 's',
+    },
+  );
+  private canaryExpected: {
+    channels: readonly NotificationChannel[];
+    since: (now: Date) => Date | null;
+  } | null = null;
 
   constructor() {
     this.canaryGauge.addCallback(this.observeCanary);
     this.canaryDeliveredGauge.addCallback(this.observeCanaryDelivered);
+    this.canaryExpectedGauge.addCallback(this.observeCanaryExpected);
   }
 
   delivery(row: DeliveryRowMetric): void {
@@ -188,6 +202,19 @@ export class NotificationMetrics {
     return this.canarySuccess.get(channel);
   }
 
+  /**
+   * The canary's timetable, read at each collection: the `notification_canary_missing` rule
+   * compares it with the last success, so the rule judges only the runs that were due.
+   */
+  canaryExpects(channels: readonly NotificationChannel[], since: (now: Date) => Date | null): void {
+    this.canaryExpected = { channels, since };
+  }
+
+  canaryExpectedSince(now: Date): number | undefined {
+    const at = this.canaryExpected?.since(now);
+    return at ? Math.floor(at.getTime() / 1000) : undefined;
+  }
+
   /** `category` is a template category, or `none` for a channel that has none. */
   canaryDeliveredAt(channel: NotificationChannel, category: string | null, at: Date): void {
     const key = `${channel}\u0000${category ?? NONE}`;
@@ -204,6 +231,14 @@ export class NotificationMetrics {
     for (const [key, seconds] of this.canaryDelivered) {
       const [channel = '', category = NONE] = key.split('\u0000');
       result.observe(seconds, { [L.CHANNEL]: channel, [L.CATEGORY]: category });
+    }
+  };
+
+  private readonly observeCanaryExpected = (result: ObservableResult): void => {
+    const seconds = this.canaryExpectedSince(new Date());
+    if (seconds === undefined) return;
+    for (const channel of this.canaryExpected?.channels ?? []) {
+      result.observe(seconds, { [L.CHANNEL]: channel });
     }
   };
 

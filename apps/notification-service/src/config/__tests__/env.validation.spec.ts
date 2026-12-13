@@ -282,6 +282,14 @@ describe('notification-service env validation', () => {
 
   describe('the delivery canary', () => {
     const USER = '019a0000-0000-7000-8000-0000000000aa';
+    const DEFAULT_TIMETABLE = {
+      windows: [
+        { start: 390, end: 585, everyMinutes: 15 },
+        { start: 600, end: 900, everyMinutes: 60 },
+      ],
+      days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
+      timeZone: 'Asia/Kolkata',
+    };
     const PROVIDERS = {
       NOTIFICATION_EMAIL_PROVIDER: 'log',
       NOTIFICATION_PUSH_PROVIDER: 'log',
@@ -308,7 +316,31 @@ describe('notification-service env validation', () => {
         email: 'canary@roviq.test',
         phone: '+919800000001',
         whatsappCategories: ['UTILITY'],
+        timetable: DEFAULT_TIMETABLE,
       });
+    });
+
+    it('should take the timetable from its settings', () => {
+      const env = {
+        ...CANARY,
+        NOTIFICATION_CANARY_WINDOWS: '07:00-12:00/30',
+        NOTIFICATION_CANARY_DAYS: 'MON,WED',
+        NOTIFICATION_CANARY_TIME_ZONE: 'Asia/Dubai',
+      };
+
+      expect(canarySettingsOf(validate(env))?.timetable).toEqual({
+        windows: [{ start: 420, end: 720, everyMinutes: 30 }],
+        days: ['MONDAY', 'WEDNESDAY'],
+        timeZone: 'Asia/Dubai',
+      });
+    });
+
+    it.each([
+      ['NOTIFICATION_CANARY_WINDOWS', '06:30-09:45'],
+      ['NOTIFICATION_CANARY_DAYS', 'MON,FUNDAY'],
+      ['NOTIFICATION_CANARY_TIME_ZONE', 'India/Delhi'],
+    ])('should refuse a malformed %s even with the canary off', (name, value) => {
+      expect(() => validate({ ...BASE, [name]: value })).toThrow(new RegExp(name));
     });
 
     it('should send the WhatsApp canary in each listed template category', () => {
@@ -343,6 +375,7 @@ describe('notification-service env validation', () => {
         email: null,
         phone: null,
         whatsappCategories: ['UTILITY'],
+        timetable: DEFAULT_TIMETABLE,
       });
     });
 

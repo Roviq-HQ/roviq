@@ -44,6 +44,7 @@ describe('notification metric labels', () => {
       'notification.unconfirmed.recent': ['channel', 'category'],
       'notification.canary.last_success': ['channel'],
       'notification.canary.last_delivered': ['channel', 'category'],
+      'notification.canary.expected_since': ['channel'],
       'notification.worker.running': [],
     });
     for (const labels of Object.values(used)) {
@@ -118,6 +119,16 @@ describe('NotificationMetrics canary gauge', () => {
 
     expect(metrics.canaryLastSuccess('EMAIL')).toBe(Date.parse('2026-11-24T10:15:00.000Z') / 1000);
     expect(metrics.canaryLastSuccess('SMS')).toBeUndefined();
+  });
+
+  it('should have no expected time until the canary timetable is given', () => {
+    const metrics = new NotificationMetrics();
+    const now = new Date('2026-12-14T06:00:00.000Z');
+
+    expect(metrics.canaryExpectedSince(now)).toBeUndefined();
+    metrics.canaryExpects(['EMAIL'], () => new Date('2026-12-14T05:30:00.000Z'));
+
+    expect(metrics.canaryExpectedSince(now)).toBe(Date.parse('2026-12-14T05:30:00.000Z') / 1000);
   });
 
   it('should move the delivered gauge only on a delivered report of a canary, per category', () => {

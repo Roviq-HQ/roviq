@@ -15,6 +15,7 @@ export const ADMIN_NOTIFICATION_HEALTH = gql`
         channel
         lastSuccessAt
       }
+      canaryExpectedSince
     }
   }
 `;

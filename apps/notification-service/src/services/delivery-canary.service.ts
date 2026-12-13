@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MessageTemplateCategory, type NotificationChannel } from '@roviq/common-types';
+import { canaryExpectedSince } from '@roviq/notifications';
 import {
   type CanarySettings,
   type CanaryWhatsAppCategory,
@@ -56,6 +57,9 @@ export class DeliveryCanary implements OnApplicationBootstrap {
         'NOTIFICATION_CANARY_WHATSAPP_CATEGORIES',
         { infer: true },
       ),
+      NOTIFICATION_CANARY_WINDOWS: config.get('NOTIFICATION_CANARY_WINDOWS', { infer: true }),
+      NOTIFICATION_CANARY_DAYS: config.get('NOTIFICATION_CANARY_DAYS', { infer: true }),
+      NOTIFICATION_CANARY_TIME_ZONE: config.get('NOTIFICATION_CANARY_TIME_ZONE', { infer: true }),
     });
   }
 
@@ -66,6 +70,9 @@ export class DeliveryCanary implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     const settings = this.settings;
     if (settings === null) return;
+    this.metrics.canaryExpects(settings.channels, (now) =>
+      canaryExpectedSince(settings.timetable, now),
+    );
     const startedAt = new Date();
     let latest = new Map<NotificationChannel, Date>();
     try {

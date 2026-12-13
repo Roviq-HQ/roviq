@@ -1,17 +1,17 @@
 {
   "name": "notification_canary_missing",
-  "description": "The delivery canary has not been accepted by the provider on a channel for more than 30 minutes. Messages on that channel are probably not reaching anyone.",
+  "description": "The provider accepted no delivery canary on a channel in the last two scheduled runs. Messages on that channel are probably not reaching anyone.",
   "stream_type": "metrics",
   "stream_name": "notification_canary_last_success",
   "is_real_time": false,
   "enabled": true,
   "query_condition": {
     "type": "promql",
-    "promql": "time() - max by (channel) (notification_canary_last_success)",
+    "promql": "max by (channel) (notification_canary_last_success) - max by (channel) (notification_canary_expected_since)",
     "promql_condition": {
       "column": "value",
-      "operator": ">",
-      "value": 1800
+      "operator": "<",
+      "value": 0
     }
   },
   "trigger_condition": {

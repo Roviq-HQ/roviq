@@ -1,3 +1,23 @@
+export {
+  CANARY_DAYS_ERROR,
+  CANARY_RUN_GRACE_MS,
+  CANARY_TIME_ZONE_ERROR,
+  CANARY_WINDOWS_ERROR,
+  type CanaryDay,
+  type CanaryHourGroup,
+  type CanaryTimetable,
+  type CanaryTimetableEnv,
+  type CanaryWindow,
+  canaryExpectedSince,
+  canaryHourGroups,
+  canaryTimetableOf,
+  DEFAULT_CANARY_DAYS,
+  DEFAULT_CANARY_TIME_ZONE,
+  DEFAULT_CANARY_WINDOWS,
+  parseCanaryDays,
+  parseCanaryTimeZone,
+  parseCanaryWindows,
+} from './canary/canary-timetable.ts';
 export type {
   ApprovalRequestedEvent,
   ApprovalResolvedEvent,

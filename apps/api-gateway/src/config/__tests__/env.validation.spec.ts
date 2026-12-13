@@ -272,6 +272,29 @@ describe('api-gateway env validation: DATA_ERASURE_EXECUTION', () => {
   });
 });
 
+describe('api-gateway env validation: the delivery canary timetable', () => {
+  it('should accept the timetable unset and set', () => {
+    expect(() => validate({ ...BASE, NODE_ENV: 'test' })).not.toThrow();
+    expect(() =>
+      validate({
+        ...BASE,
+        NODE_ENV: 'test',
+        NOTIFICATION_CANARY_WINDOWS: '07:00-12:00/30',
+        NOTIFICATION_CANARY_DAYS: 'MON,WED',
+        NOTIFICATION_CANARY_TIME_ZONE: 'Asia/Dubai',
+      }),
+    ).not.toThrow();
+  });
+
+  it.each([
+    ['NOTIFICATION_CANARY_WINDOWS', '06:30-09:45'],
+    ['NOTIFICATION_CANARY_DAYS', 'MON,FUNDAY'],
+    ['NOTIFICATION_CANARY_TIME_ZONE', 'India/Delhi'],
+  ])('should refuse a malformed %s at start', (name, value) => {
+    expect(() => validate({ ...BASE, NODE_ENV: 'test', [name]: value })).toThrow(new RegExp(name));
+  });
+});
+
 describe('api-gateway env validation: SIGN_IN_TEST_CODE', () => {
   it.each(['development', 'test'])(
     'should accept the fixed code when NODE_ENV is %s',

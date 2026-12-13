@@ -438,9 +438,11 @@ enforced yet.
 
 ### Delivery canary and alerts
 
-Every 15 minutes the notification service sends a test message (the canary, type
+In the hours institutes work the notification service sends a test message (the canary, type
 `DELIVERY_CANARY`) on each channel listed, through the same providers as every message
-(ROV-329). The sixteen `notification_*` alerts in `docker/openobserve/alerts/` page when the
+(ROV-329): by default every 15 minutes from 06:30 to 09:45, then every hour from 10:00 to 15:00,
+India time, Monday to Saturday. The sixteen `notification_*` alerts in
+`docker/openobserve/alerts/` page when the
 canary stops reaching the provider, the provider accepts WhatsApp messages and never reports on
 them, the failure rate rises, a sender is blocked, a circuit
 breaker opens, events wait, the service stops, or the provider restricts an account, flags a
@@ -448,13 +450,20 @@ number or reports a changed PIN, and raise a ticket for dead letters, skipped me
 template the provider refused or changed and the provider's other notices;
 [Notification delivery alerts](runbooks/notification-delivery.md) says what to check for each.
 
-| Variable                                  | Value                                                                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOTIFICATION_CANARY_CHANNELS`            | The channels to test, comma-separated. Production: `EMAIL,PUSH,SMS,WHATSAPP`. Unset turns the canary off and removes its Temporal schedule  |
-| `NOTIFICATION_CANARY_USER_ID`             | Required with a channel: the id of the platform user the canary is addressed to (an existing `users` row)                                   |
-| `NOTIFICATION_CANARY_EMAIL`               | Required with `EMAIL`: the mailbox that receives it                                                                                         |
-| `NOTIFICATION_CANARY_PHONE`               | Required with `SMS` or `WHATSAPP`: the phone in E.164 (`+91…`)                                                                              |
-| `NOTIFICATION_CANARY_WHATSAPP_CATEGORIES` | The template categories the WhatsApp canary sends, one message each: `UTILITY`, `AUTHENTICATION` or both, comma-separated. Unset: `UTILITY` |
+| Variable                                  | Value                                                                                                                                                                                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOTIFICATION_CANARY_CHANNELS`            | The channels to test, comma-separated. Production: `EMAIL,PUSH,SMS,WHATSAPP`. Unset turns the canary off and removes its Temporal schedule                                                                      |
+| `NOTIFICATION_CANARY_USER_ID`             | Required with a channel: the id of the platform user the canary is addressed to (an existing `users` row)                                                                                                       |
+| `NOTIFICATION_CANARY_EMAIL`               | Required with `EMAIL`: the mailbox that receives it                                                                                                                                                             |
+| `NOTIFICATION_CANARY_PHONE`               | Required with `SMS` or `WHATSAPP`: the phone in E.164 (`+91…`)                                                                                                                                                  |
+| `NOTIFICATION_CANARY_WHATSAPP_CATEGORIES` | The template categories the WhatsApp canary sends, one message each: `UTILITY`, `AUTHENTICATION` or both, comma-separated. Unset: `UTILITY`                                                                     |
+| `NOTIFICATION_CANARY_WINDOWS`             | When it runs in a day: windows `HH:MM-HH:MM/<minutes>`, the first and last run and the minutes between runs (at least 5), comma-separated, in order and not overlapping. Unset: `06:30-09:45/15,10:00-15:00/60` |
+| `NOTIFICATION_CANARY_DAYS`                | The days it runs: `MON` to `SUN`, comma-separated. Unset: `MON,TUE,WED,THU,FRI,SAT`                                                                                                                             |
+| `NOTIFICATION_CANARY_TIME_ZONE`           | The IANA time zone of the windows and days. Unset: `Asia/Kolkata`                                                                                                                                               |
+
+The three timetable settings go to the api-gateway as well, with the same values: the admin
+Monitoring page marks a canary late against the same timetable. Both apps refuse to start with a
+malformed one.
 
 The service refuses to start when a listed channel has no address or no
 `NOTIFICATION_<CHANNEL>_PROVIDER`. What each channel needs besides:
@@ -473,14 +482,21 @@ The service refuses to start when a listed channel has no address or no
   when a sender is registered or its token replaced, and when one of these two templates is
   approved.
 
-SMS and WhatsApp are charged per message: about 96 canaries a day on each.
+SMS and WhatsApp are charged per message: with the default timetable 20 canaries a day on each,
+Monday to Saturday.
 
 - The canary is critical: quiet hours and consent do not apply. It is recorded in
   `notification_deliveries` with scope `platform`; it is left out of the WhatsApp and SMS usage
   reports and of every institute's delivery log, and it counts towards the platform sender's
   own daily cap but never towards an institute's share.
 - The schedule `notification-delivery-canary` is created or updated when a notification service
-  with `NOTIFICATION_WORKER_ENABLED=true` starts, and removed when the variable is unset.
+  with `NOTIFICATION_WORKER_ENABLED=true` starts, and removed when the variable is unset. Its
+  spec is Temporal calendar entries in the configured time zone; an update replaces the whole
+  spec. A changed timetable reaches Temporal and the alert at the next start of the service.
+- `notification_canary_missing` compares `notification_canary_last_success` with
+  `notification_canary_expected_since`, the start of the second-latest run due by the timetable
+  (a run counts 5 minutes after it starts). It fires when two runs in a row brought no
+  success, and stays quiet between windows, overnight and on days without runs.
 - **Outside the repository**: an uptime check from outside the server on `GET /api/health`
   (OpenObserve runs on the same server, so it cannot report the server down), and a paging
   route for `page` alerts. Both are configured in the providers' consoles.
