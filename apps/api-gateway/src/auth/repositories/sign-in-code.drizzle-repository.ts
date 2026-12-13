@@ -29,12 +29,6 @@ const ROW_LIMIT = 200;
 const PHONES_PER_ACCOUNT = 5;
 const VERIFIED_NUMBER_KEY = 'phone_numbers_country_code_number_key';
 
-const ownPhoneColumns = {
-  countryCode: phoneNumbersLive.countryCode,
-  number: phoneNumbersLive.number,
-  isVerified: phoneNumbersLive.isVerified,
-};
-
 @Injectable()
 export class SignInCodeDrizzleRepository extends SignInCodeRepository {
   constructor(@Inject(DRIZZLE_DB) private readonly db: DrizzleDB) {
@@ -119,7 +113,11 @@ export class SignInCodeDrizzleRepository extends SignInCodeRepository {
   async findOwnPrimaryPhone(user: SignedInUser): Promise<OwnPhoneRecord | null> {
     const [row] = await withUser(this.db, user, 'PERSON_ONLY', (tx) =>
       tx
-        .select(ownPhoneColumns)
+        .select({
+          countryCode: phoneNumbersLive.countryCode,
+          number: phoneNumbersLive.number,
+          isVerified: phoneNumbersLive.isVerified,
+        })
         .from(phoneNumbersLive)
         .where(and(eq(phoneNumbersLive.userId, user.userId), eq(phoneNumbersLive.isPrimary, true)))
         .limit(1),
