@@ -15,6 +15,19 @@ export interface SignInCodeAccountRecord extends SignInCodeAccount {
   verifiedEmail: string | null;
 }
 
+/** The signed-in person's primary mobile number. */
+export interface OwnPhoneRecord {
+  countryCode: string;
+  number: string;
+  isVerified: boolean;
+}
+
+/** What `saveOwnVerifiedPhone` did. */
+export type SaveOwnPhoneResult =
+  | { kind: 'saved'; phone: OwnPhoneRecord }
+  /** Another account holds the number verified: a verified number has one owner. */
+  | { kind: 'verified_elsewhere' };
+
 export abstract class SignInCodeRepository {
   /**
    * The accounts a code sent to this number may open: active, with an active membership in an
@@ -28,4 +41,18 @@ export abstract class SignInCodeRepository {
 
   /** The signed-in person's own mobile numbers, the primary one first. */
   abstract findOwnPhones(user: SignedInUser): Promise<{ countryCode: string; number: string }[]>;
+
+  /** The signed-in person's primary number; null when there is none. */
+  abstract findOwnPrimaryPhone(user: SignedInUser): Promise<OwnPhoneRecord | null>;
+
+  /**
+   * Makes `phone` the person's primary number, verified, in one transaction: their primary row
+   * gets the number, or a new primary row is added. Only the platform role may set the flag
+   * (trigger `phone_numbers_guard_verified`), so the write runs as that role, keyed by the
+   * token's user. The row records the person as its writer.
+   */
+  abstract saveOwnVerifiedPhone(
+    user: SignedInUser,
+    phone: { countryCode: string; number: string },
+  ): Promise<SaveOwnPhoneResult>;
 }

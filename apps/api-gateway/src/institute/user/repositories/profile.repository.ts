@@ -46,6 +46,4 @@ export abstract class ProfileRepository {
     user: SignedInUser,
     fields: OwnProfileUpdate,
   ): Promise<UpdatedUserProfileRow | null>;
-  /** Replaces the primary phone number, or adds one. Keyed by the token user only. */
-  abstract setPrimaryPhone(user: SignedInUser, phone: string): Promise<void>;
 }

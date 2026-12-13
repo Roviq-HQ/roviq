@@ -1783,6 +1783,20 @@ export const testIds = {
     passkeyManagerStub: 'passkey-manager-stub',
     passwordChangeFormStub: 'password-change-form-stub',
   },
+  profilePhone: {
+    loading: 'profile-phone-loading',
+    retryBtn: 'profile-phone-retry-btn',
+    input: 'profile-phone-input',
+    notVerified: 'profile-phone-not-verified',
+    numberError: 'profile-phone-number-error',
+    saveBtn: 'profile-save-btn',
+    codeSent: 'profile-phone-code-sent',
+    codeInput: 'profile-phone-code-input',
+    codeError: 'profile-phone-code-error',
+    confirmBtn: 'profile-phone-confirm-btn',
+    resendBtn: 'profile-phone-resend-btn',
+    cancelBtn: 'profile-phone-cancel-btn',
+  },
 
   // ── Institute: settings → consent ─────────────────────────────────────
   instituteConsent: {

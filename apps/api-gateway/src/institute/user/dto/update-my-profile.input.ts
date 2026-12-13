@@ -1,21 +1,13 @@
 import { Field, InputType } from '@nestjs/graphql';
-import { IsOptional, IsString, Matches } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
 @InputType({
   description:
-    'Self-service profile update — users can change contact info and personal metadata. ' +
-    'Cannot change name, DOB, gender, or identity documents (admin-only fields).',
+    'Self-service profile update of personal metadata. Cannot change name, DOB, gender, or ' +
+    'identity documents (admin-only fields). The mobile number changes only with a code: ' +
+    '`requestPhoneChangeCode`, `confirmPhoneChange`.',
 })
 export class UpdateMyProfileInput {
-  @Field(() => String, {
-    nullable: true,
-    description: '10-digit Indian mobile number (starts with 6-9). Null to clear.',
-  })
-  @IsOptional()
-  @IsString()
-  @Matches(/^[6-9]\d{9}$/, { message: 'Phone must be a valid 10-digit Indian mobile number' })
-  phone?: string | null;
-
   @Field(() => String, {
     nullable: true,
     description: 'Nationality (free text, e.g. "Indian"). Null to clear.',

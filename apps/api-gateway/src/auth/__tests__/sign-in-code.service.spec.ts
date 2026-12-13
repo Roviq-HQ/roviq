@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import type { ConfigService } from '@nestjs/config';
+import { type AuthUser, type BusinessException, ErrorCode } from '@roviq/common-types';
 import type { EventBusService } from '@roviq/event-bus';
 import { createMock } from '@roviq/testing';
 import type { Redis } from 'ioredis';
@@ -6,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AuthService } from '../auth.service.ts';
 import type { AuthEventService } from '../auth-event.service.ts';
 import type {
+  SaveOwnPhoneResult,
   SignInCodeAccountRecord,
   SignInCodeRepository,
 } from '../repositories/sign-in-code.repository.ts';
@@ -123,5 +126,91 @@ describe('SignInCodeService with the fixed test code', () => {
       resendAfterSeconds: 30,
       expiresInSeconds: 600,
     });
+  });
+});
+
+describe('SignInCodeService phone change', () => {
+  const REQUEST_ID = '00000000-0000-7000-8000-000000000002';
+  const actor = createMock<AuthUser>({ userId: 'user-1', isImpersonated: false });
+  const phone = { countryCode: '+91', number: '9876500003' };
+
+  function build(options: {
+    saved?: SaveOwnPhoneResult;
+    current?: { countryCode: string; number: string; isVerified: boolean } | null;
+    userIds?: string[];
+  }) {
+    const pending = {
+      codeHash: createHash('sha256').update('123456').digest('hex'),
+      phone,
+      userIds: options.userIds ?? ['user-1'],
+      purpose: 'CHANGE_PHONE',
+    };
+    const redis = createMock<Redis>({
+      incr: vi.fn().mockResolvedValue(1),
+      expire: vi.fn().mockResolvedValue(1),
+      get: vi.fn().mockResolvedValue(JSON.stringify(pending)),
+      del: vi.fn().mockResolvedValue(1),
+      set: vi.fn().mockResolvedValue('OK'),
+    });
+    const accounts = createMock<SignInCodeRepository>({
+      findOwnPrimaryPhone: vi.fn().mockResolvedValue(options.current ?? null),
+      saveOwnVerifiedPhone: vi
+        .fn()
+        .mockResolvedValue(options.saved ?? { kind: 'verified_elsewhere' }),
+    });
+    const eventBus = createMock<EventBusService>({ emit: vi.fn() });
+    const service = new SignInCodeService(
+      redis,
+      accounts,
+      createMock<AuthService>(),
+      createMock<AuthEventService>(),
+      eventBus,
+      null,
+    );
+    return { service, accounts, eventBus, redis };
+  }
+
+  const codeOf = (promise: Promise<unknown>) =>
+    promise.then(
+      () => null,
+      (err: BusinessException) => err.code,
+    );
+
+  it('should save the number the code was sent to', async () => {
+    const row = { ...phone, isVerified: true };
+    const { service, accounts } = build({ saved: { kind: 'saved', phone: row } });
+    await expect(service.confirmPhoneChange(actor, REQUEST_ID, '123456')).resolves.toEqual(row);
+    expect(accounts.saveOwnVerifiedPhone).toHaveBeenCalledWith(actor, phone);
+  });
+
+  it('should refuse a number another account has verified', async () => {
+    const { service } = build({ saved: { kind: 'verified_elsewhere' } });
+    expect(await codeOf(service.confirmPhoneChange(actor, REQUEST_ID, '123456'))).toBe(
+      ErrorCode.PHONE_NUMBER_VERIFIED_ELSEWHERE,
+    );
+  });
+
+  it('should not save for a person the code was not sent for', async () => {
+    const { service, accounts } = build({ userIds: ['user-2'] });
+    expect(await codeOf(service.confirmPhoneChange(actor, REQUEST_ID, '123456'))).toBe(
+      ErrorCode.SIGN_IN_CODE_INVALID,
+    );
+    expect(accounts.saveOwnVerifiedPhone).not.toHaveBeenCalled();
+  });
+
+  it('should refuse the saved number when it is verified, and send nothing', async () => {
+    const { service, eventBus, redis } = build({ current: { ...phone, isVerified: true } });
+    expect(await codeOf(service.requestPhoneChange(actor, phone.number))).toBe(
+      ErrorCode.PHONE_NUMBER_ALREADY_VERIFIED,
+    );
+    expect(redis.incr).not.toHaveBeenCalled();
+    expect(eventBus.emit).not.toHaveBeenCalled();
+  });
+
+  it('should refuse a text that is not a mobile number', async () => {
+    const { service } = build({});
+    expect(await codeOf(service.requestPhoneChange(actor, 'not a number'))).toBe(
+      ErrorCode.MOBILE_NUMBER_INVALID,
+    );
   });
 });

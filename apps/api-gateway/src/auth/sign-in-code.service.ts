@@ -19,6 +19,7 @@ import type { OwnCodeRequest, SignInCodeRequest, SignInCodeResult } from './dto/
 import type { RequestMeta } from './gql-context.ts';
 import { REDIS_KEYS } from './redis-keys.ts';
 import {
+  type OwnPhoneRecord,
   type SignInCodeAccountRecord,
   SignInCodeRepository,
 } from './repositories/sign-in-code.repository.ts';
@@ -66,7 +67,7 @@ interface PendingCode {
   phone: { countryCode: string; number: string };
   userIds: string[];
   /** Set on a code a signed-in person asked for: it proves them, and never signs anyone in. */
-  purpose?: 'SET_PASSWORD';
+  purpose?: 'SET_PASSWORD' | 'CHANGE_PHONE';
 }
 
 type Phone = { countryCode: string; number: string };
@@ -74,6 +75,9 @@ type Phone = { countryCode: string; number: string };
 function parsePending(raw: string): PendingCode {
   return JSON.parse(raw);
 }
+
+const alreadyVerified = () =>
+  new BusinessException(ErrorCode.PHONE_NUMBER_ALREADY_VERIFIED, 'The number is verified already');
 
 const invalidCode = () =>
   new BusinessException(ErrorCode.SIGN_IN_CODE_INVALID, 'The code is wrong or has expired');
@@ -162,6 +166,60 @@ export class SignInCodeService {
       throw invalidCode();
     }
     await this.authService.setPasswordAfterCode(actor, newPassword, meta);
+  }
+
+  /** The signed-in person's primary number, with whether it is verified. */
+  async ownPrimaryPhone(actor: AuthUser): Promise<OwnPhoneRecord | null> {
+    return this.accounts.findOwnPrimaryPhone(actor);
+  }
+
+  /**
+   * Sends a code to the number the signed-in person wants as theirs. Nothing is saved until
+   * `confirmPhoneChange` gets the code back: the current number stays as it is. The same number,
+   * saved but not verified, runs the same way and is verified. Counts against the number's daily
+   * limit of sign-in codes.
+   */
+  async requestPhoneChange(actor: AuthUser, mobileNumber: string): Promise<OwnCodeRequest> {
+    assertOwnSession(actor);
+    const { phone, key } = parseSignInIdentifier(mobileNumber);
+    if (!phone) {
+      throw new BusinessException(ErrorCode.MOBILE_NUMBER_INVALID, 'Not a mobile number');
+    }
+    const current = await this.accounts.findOwnPrimaryPhone(actor);
+    if (
+      current?.isVerified &&
+      current.countryCode === phone.countryCode &&
+      current.number === phone.number
+    ) {
+      throw alreadyVerified();
+    }
+    await this.spendRequest(key);
+    // WhatsApp only: the code proves the new number.
+    const sent = await this.issue(phone, key, [actor.userId], {
+      purpose: 'CHANGE_PHONE',
+      email: null,
+    });
+    return { ...sent, sentToLastDigits: phone.number.slice(-4) };
+  }
+
+  /** Saves the number `requestPhoneChange` sent a code to, verified, once the code is typed back. */
+  async confirmPhoneChange(
+    actor: AuthUser,
+    requestId: string,
+    code: string,
+    meta?: RequestMeta,
+  ): Promise<OwnPhoneRecord> {
+    assertOwnSession(actor);
+    const pending = await this.consume(requestId, code, 'CHANGE_PHONE', meta);
+    if (!pending.userIds.includes(actor.userId)) throw invalidCode();
+    const result = await this.accounts.saveOwnVerifiedPhone(actor, pending.phone);
+    if (result.kind === 'verified_elsewhere') {
+      throw new BusinessException(
+        ErrorCode.PHONE_NUMBER_VERIFIED_ELSEWHERE,
+        'Another account has verified this number',
+      );
+    }
+    return result.phone;
   }
 
   /** The first number of the account that a sign-in code would open it with. */

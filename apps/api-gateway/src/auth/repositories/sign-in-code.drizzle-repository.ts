@@ -6,20 +6,28 @@ import {
   institutesLive,
   membershipsLive,
   mkAdminCtx,
+  phoneNumbers,
   phoneNumbersLive,
   rolesLive,
+  uniqueViolationConstraint,
   userProfilesLive,
   usersLive,
   withAdmin,
   withUser,
 } from '@roviq/database';
 import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
-import { type SignInCodeAccountRecord, SignInCodeRepository } from './sign-in-code.repository.ts';
+import {
+  type OwnPhoneRecord,
+  type SaveOwnPhoneResult,
+  type SignInCodeAccountRecord,
+  SignInCodeRepository,
+} from './sign-in-code.repository.ts';
 
 /** Rows read for one number: far above any real family, low enough to bound the query. */
 const ROW_LIMIT = 200;
 /** Numbers of one account that are tried for a code. */
 const PHONES_PER_ACCOUNT = 5;
+const VERIFIED_NUMBER_KEY = 'phone_numbers_country_code_number_key';
 
 @Injectable()
 export class SignInCodeDrizzleRepository extends SignInCodeRepository {
@@ -100,5 +108,73 @@ export class SignInCodeDrizzleRepository extends SignInCodeRepository {
         .orderBy(desc(phoneNumbersLive.isPrimary), asc(phoneNumbersLive.id))
         .limit(PHONES_PER_ACCOUNT),
     );
+  }
+
+  async findOwnPrimaryPhone(user: SignedInUser): Promise<OwnPhoneRecord | null> {
+    const [row] = await withUser(this.db, user, 'PERSON_ONLY', (tx) =>
+      tx
+        .select({
+          countryCode: phoneNumbersLive.countryCode,
+          number: phoneNumbersLive.number,
+          isVerified: phoneNumbersLive.isVerified,
+        })
+        .from(phoneNumbersLive)
+        .where(and(eq(phoneNumbersLive.userId, user.userId), eq(phoneNumbersLive.isPrimary, true)))
+        .limit(1),
+    );
+    return row ?? null;
+  }
+
+  async saveOwnVerifiedPhone(
+    user: SignedInUser,
+    phone: { countryCode: string; number: string },
+  ): Promise<SaveOwnPhoneResult> {
+    const { userId } = user;
+    try {
+      return await withAdmin(this.db, mkAdminCtx('repository:sign-in-code'), async (tx) => {
+        const [primary] = await tx
+          .select({ id: phoneNumbersLive.id })
+          .from(phoneNumbersLive)
+          .where(and(eq(phoneNumbersLive.userId, userId), eq(phoneNumbersLive.isPrimary, true)))
+          .limit(1);
+        let id: string;
+        if (primary) {
+          // The trigger clears the flag of a changed number; it is set again below.
+          await tx
+            .update(phoneNumbers)
+            .set({ ...phone, updatedBy: userId })
+            .where(and(eq(phoneNumbers.id, primary.id), eq(phoneNumbers.userId, userId)));
+          id = primary.id;
+        } else {
+          const [added] = await tx
+            .insert(phoneNumbers)
+            .values({
+              userId,
+              ...phone,
+              isPrimary: true,
+              label: 'personal',
+              createdBy: userId,
+              updatedBy: userId,
+            })
+            .returning({ id: phoneNumbers.id });
+          id = added.id;
+        }
+        const [row] = await tx
+          .update(phoneNumbers)
+          .set({ isVerified: true, updatedBy: userId })
+          .where(and(eq(phoneNumbers.id, id), eq(phoneNumbers.userId, userId)))
+          .returning({
+            countryCode: phoneNumbers.countryCode,
+            number: phoneNumbers.number,
+            isVerified: phoneNumbers.isVerified,
+          });
+        return { kind: 'saved', phone: row } as const;
+      });
+    } catch (error) {
+      if (uniqueViolationConstraint(error) === VERIFIED_NUMBER_KEY) {
+        return { kind: 'verified_elsewhere' };
+      }
+      throw error;
+    }
   }
 }

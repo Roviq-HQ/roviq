@@ -241,6 +241,8 @@ export const SYNTHETIC_CONTEXT_ALLOWLIST: ReadonlySet<string> = new Set([
   'apps/api-gateway/src/auth/__tests__/sign-in-identifier.integration.spec.ts',
   // #641: puts phone rows on test accounts and suspends one, to sign in with a code.
   'apps/api-gateway/src/auth/__tests__/sign-in-code.integration.spec.ts',
+  // Puts phone rows on test accounts, some verified, and reads what a change of number wrote.
+  'apps/api-gateway/src/auth/__tests__/phone-change.integration.spec.ts',
   // #647: gives one test person memberships in other institutes and suspends an institute.
   'apps/api-gateway/src/auth/__tests__/my-memberships.integration.spec.ts',
   // ROV-232: records a first admin on a test institute to check who may read it.

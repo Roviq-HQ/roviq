@@ -1,7 +1,7 @@
 'use client';
 
-import { gql, useMutation, useQuery } from '@roviq/graphql';
-import { useFormatDate, useI18nField, zodValidator } from '@roviq/i18n';
+import { gql, useQuery } from '@roviq/graphql';
+import { useFormatDate, useI18nField } from '@roviq/i18n';
 import {
   Avatar,
   AvatarFallback,
@@ -13,18 +13,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  FieldGroup,
-  useAppForm,
 } from '@roviq/ui';
+import { PhoneChange } from '@web/components/account/phone-change';
 import { ProfilePhotoButton } from '@web/components/people/profile-photo-button';
-import { useErrorCopy } from '@web/hooks/use-error-copy';
 import { parseISO } from 'date-fns';
 import { AlertTriangle, RefreshCw, ShieldCheck, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import * as React from 'react';
-import { toast } from 'sonner';
-import { z } from 'zod';
-import { useFormDraft } from '../../../../../hooks/use-form-draft';
 
 const { instituteProfile } = testIds;
 /* ------------------------------------------------------------------ */
@@ -80,17 +74,6 @@ type MyProfile = MyStudentProfile | MyStaffProfile | MyGuardianProfile;
 
 interface MyProfileQueryResult {
   myProfile: MyProfile;
-}
-
-interface UpdateMyProfileInput {
-  phone?: string | null;
-  nationality?: string | null;
-  religion?: string | null;
-  motherTongue?: string | null;
-}
-
-interface UpdateMyProfileResult {
-  updateMyProfile: UserProfileData;
 }
 
 /* ------------------------------------------------------------------ */
@@ -170,100 +153,19 @@ const MY_PROFILE_QUERY = gql`
   }
 `;
 
-const UPDATE_MY_PROFILE_MUTATION = gql`
-  mutation UpdateMyProfile($input: UpdateMyProfileInput!) {
-    updateMyProfile(input: $input) {
-      id
-      userId
-      firstName
-      lastName
-      dateOfBirth
-      gender
-      bloodGroup
-      nationality
-      profileImage {
-        id
-        url(variant: MD)
-        placeholder
-      }
-    }
-  }
-`;
-
-/* ------------------------------------------------------------------ */
-/* Form schema                                                         */
-/* ------------------------------------------------------------------ */
-
-const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
-
-function buildProfileEditSchema(t: ReturnType<typeof useTranslations>) {
-  return z.object({
-    phone: z
-      .string()
-      .trim()
-      .refine((v) => v === '' || INDIAN_MOBILE_REGEX.test(v), {
-        message: t('errors.phoneInvalid'),
-      }),
-  });
-}
-
-type ProfileEditFormValues = z.infer<ReturnType<typeof buildProfileEditSchema>>;
-
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
 export default function MyProfilePage() {
   const t = useTranslations('profile');
-  const errorCopy = useErrorCopy();
   const resolveI18n = useI18nField();
   const { data, loading, error, refetch } = useQuery<MyProfileQueryResult>(MY_PROFILE_QUERY, {
     fetchPolicy: 'cache-and-network',
   });
 
-  const [updateMyProfile, { loading: saving }] = useMutation<UpdateMyProfileResult>(
-    UPDATE_MY_PROFILE_MUTATION,
-  );
-
   const profile = data?.myProfile;
   const userProfile = profile?.userProfile;
-
-  const profileEditSchema = React.useMemo(() => buildProfileEditSchema(t), [t]);
-
-  const form = useAppForm({
-    defaultValues: { phone: '' } as ProfileEditFormValues,
-    validators: {
-      onChange: zodValidator(profileEditSchema),
-      onSubmit: zodValidator(profileEditSchema),
-    },
-    onSubmit: async ({ value }) => {
-      const parsed = profileEditSchema.parse(value);
-      const input: UpdateMyProfileInput = {
-        phone: parsed.phone === '' ? null : parsed.phone,
-      };
-      try {
-        await updateMyProfile({ variables: { input } });
-        toast.success(t('saved'));
-        draft.clearDraft();
-        await refetch();
-      } catch (err) {
-        toast.error(errorCopy(err, t('errors.updateFailed')));
-      }
-    },
-  });
-
-  // Hydrate form defaults once we have data
-  React.useEffect(() => {
-    if (userProfile) {
-      form.reset({ phone: '' });
-    }
-  }, [userProfile, form]);
-
-  const draft = useFormDraft<ProfileEditFormValues>({
-    key: `my-profile:${userProfile?.userId ?? 'unknown'}`,
-    form,
-    enabled: !saving && !!userProfile,
-  });
 
   if (loading && !data) {
     return (
@@ -345,25 +247,6 @@ export default function MyProfilePage() {
         />
       </header>
 
-      {draft.hasDraft && (
-        <Card className="border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950">
-          <CardContent className="pt-6">
-            <p className="font-medium text-amber-900 dark:text-amber-100">{t('draft.title')}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className="text-sm text-amber-800 dark:text-amber-200">
-                {t('draft.description')}
-              </span>
-              <Button size="sm" variant="outline" onClick={draft.restoreDraft}>
-                {t('draft.restore')}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={draft.discardDraft}>
-                {t('draft.discard')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <PersonalDetailsCard
         userProfile={userProfile}
         data-testid={instituteProfile.personalSection}
@@ -375,42 +258,7 @@ export default function MyProfilePage() {
           <CardDescription>{t('editableSection.description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              void form.handleSubmit();
-            }}
-            noValidate
-          >
-            <FieldGroup>
-              <form.AppField name="phone">
-                {(field) => (
-                  <field.TextField
-                    label={t('fields.phone')}
-                    description={t('fieldDescriptions.phone')}
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel-national"
-                    placeholder="9876543210"
-                    testId="profile-phone-input"
-                  />
-                )}
-              </form.AppField>
-            </FieldGroup>
-
-            <div className="mt-6 flex justify-end">
-              <form.AppForm>
-                <form.SubmitButton
-                  testId="profile-save-btn"
-                  submittingLabel={t('saving')}
-                  disabled={saving}
-                >
-                  {t('save')}
-                </form.SubmitButton>
-              </form.AppForm>
-            </div>
-          </form>
+          <PhoneChange />
         </CardContent>
       </Card>
 

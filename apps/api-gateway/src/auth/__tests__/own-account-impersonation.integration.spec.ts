@@ -53,8 +53,6 @@ const PASSKEY_VERIFY =
   'mutation($c: JSON!) { verifyPasskeyRegistration(input: { credential: $c }) { id } }';
 const UPDATE_PROFILE =
   'mutation($n: String!) { updateMyProfile(input: { nationality: $n }) { nationality } }';
-const UPDATE_PHONE =
-  'mutation($p: String!) { updateMyProfile(input: { phone: $p }) { nationality } }';
 const UPDATE_LOCALE = 'mutation { updateMyPreferredLocale(input: { locale: "hi" }) }';
 const UPDATE_HELP_MODE = 'mutation { updateMyFormHelpMode(mode: ICON_ONLY) }';
 const EMAIL_STATE = 'query { myEmailVerification { email isVerified } }';
@@ -64,6 +62,11 @@ const MY_MEMBERSHIPS = 'query { myMemberships { membershipId } }';
 const REQUEST_PASSWORD_CODE = 'mutation { requestSetPasswordCode { requestId } }';
 const SET_PASSWORD_WITH_CODE =
   'mutation($n: String!) { setPasswordWithCode(requestId: "00000000-0000-7000-8000-000000000000", code: "123456", newPassword: $n) }';
+const MY_PHONE = 'query { myPhoneNumber { number isVerified } }';
+const PHONE_CHANGE_REQUEST =
+  'mutation { requestPhoneChangeCode(mobileNumber: "9812345678") { requestId } }';
+const PHONE_CHANGE_CONFIRM =
+  'mutation { confirmPhoneChange(requestId: "00000000-0000-7000-8000-000000000000", code: "123456") { number } }';
 const ME = 'query { me { id username email } }';
 const MY_LOCALE = 'query { myPreferredLocale }';
 const MY_HELP_MODE = 'query { myFormHelpMode }';
@@ -264,7 +267,6 @@ describe('Own-account operations during impersonation (integration)', () => {
       ],
       ['verifyPasskeyRegistration', PASSKEY_VERIFY, () => ({ c: { id: 'x' } })],
       ['updateMyProfile', UPDATE_PROFILE, () => ({ n: 'Changed' })],
-      ['updateMyProfile, phone', UPDATE_PHONE, () => ({ p: '9812345678' })],
       ['updateMyPreferredLocale', UPDATE_LOCALE, () => undefined],
       ['updateMyFormHelpMode', UPDATE_HELP_MODE, () => undefined],
       ['myEmailVerification', EMAIL_STATE, () => undefined],
@@ -273,6 +275,9 @@ describe('Own-account operations during impersonation (integration)', () => {
       ['myMemberships', MY_MEMBERSHIPS, () => undefined],
       ['requestSetPasswordCode', REQUEST_PASSWORD_CODE, () => undefined],
       ['setPasswordWithCode', SET_PASSWORD_WITH_CODE, () => ({ n: NEW_PASSWORD })],
+      ['myPhoneNumber', MY_PHONE, () => undefined],
+      ['requestPhoneChangeCode', PHONE_CHANGE_REQUEST, () => undefined],
+      ['confirmPhoneChange', PHONE_CHANGE_CONFIRM, () => undefined],
     ])('should refuse %s and change nothing', async (_name, query, variables) => {
       const before = await accountState();
       expect(await codeOf(query, variables())).toBe(REFUSED);

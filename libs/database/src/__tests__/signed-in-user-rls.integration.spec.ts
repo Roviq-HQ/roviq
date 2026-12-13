@@ -382,6 +382,51 @@ describe('roviq_user writes', () => {
     });
   });
 
+  it('a person cannot mark their own number verified, only the platform role can', async () => {
+    await withPeople(async (client, me) => {
+      await asUser(client, me.userId);
+      const NOT_PLATFORM = /only the platform role marks a phone number verified/;
+      await expectRefused(
+        client,
+        NOT_PLATFORM,
+        'UPDATE phone_numbers SET is_verified = true WHERE id = $1',
+        [me.phoneId],
+      );
+      await expectRefused(
+        client,
+        NOT_PLATFORM,
+        `INSERT INTO phone_numbers (user_id, country_code, number, is_verified, created_by, updated_by)
+         VALUES ($1, '+91', '9000000003', true, $1, $1)`,
+        [me.userId],
+      );
+    });
+  });
+
+  it('a changed number loses its verification, and a person may still lower the flag', async () => {
+    await withPeople(async (client, me) => {
+      const verify = 'UPDATE phone_numbers SET is_verified = true WHERE id = $1';
+      const asPerson = async (statement: string) => {
+        await asUser(client, me.userId);
+        const res = await client.query<{ is_verified: boolean }>(
+          `${statement} RETURNING is_verified`,
+          [me.phoneId],
+        );
+        await client.query('SET LOCAL ROLE roviq_admin');
+        return res.rows;
+      };
+
+      await client.query(verify, [me.phoneId]);
+      expect(
+        await asPerson(`UPDATE phone_numbers SET number = '9000000004' WHERE id = $1`),
+      ).toEqual([{ is_verified: false }]);
+
+      await client.query(verify, [me.phoneId]);
+      expect(await asPerson('UPDATE phone_numbers SET is_verified = false WHERE id = $1')).toEqual([
+        { is_verified: false },
+      ]);
+    });
+  });
+
   it('nothing is inserted or deleted elsewhere', async () => {
     await withPeople(async (client, me) => {
       await asUser(client, me.userId);

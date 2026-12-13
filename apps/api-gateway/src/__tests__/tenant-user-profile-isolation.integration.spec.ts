@@ -36,7 +36,6 @@ import {
   createTestInstitute,
   gqlRequest,
   type IntegrationAppResult,
-  signedInAs,
   type TestInstitute,
 } from '@roviq/testing/integration';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -49,7 +48,6 @@ import { FileScanner } from '../files/scan/file-scanner.ts';
 import { createStudentAdmissionActivities } from '../institute/admission/workflows/student-admission.activities.ts';
 import { createBulkStudentImportActivities } from '../institute/student/workflows/bulk-student-import.activities.ts';
 import type { ImportFileStore } from '../institute/student/workflows/bulk-student-import.types.ts';
-import { ProfileService } from '../institute/user/profile.service.ts';
 
 const ORIGIN = 'test:tenant-user-profile-isolation';
 const BY = { createdBy: SYSTEM_USER_ID, updatedBy: SYSTEM_USER_ID };
@@ -450,9 +448,13 @@ describe('Per-institute profiles and phone numbers (integration)', () => {
         const claimer = await createGuardian(a, { phone: mobile() });
         assert(claimer.data);
         const claimerUserId = claimer.data.createGuardian.userId;
-        await app.app
-          .get(ProfileService)
-          .updateMyProfile(signedInAs(claimerUserId), { phone: claimed });
+        // The guardian's own change of number: the row is last written by the guardian.
+        await asAdmin((tx) =>
+          tx
+            .update(phoneNumbers)
+            .set({ number: claimed, updatedBy: claimerUserId })
+            .where(and(eq(phoneNumbers.userId, claimerUserId), eq(phoneNumbers.isPrimary, true))),
+        );
         expect(await holdersOf(claimed)).toEqual([{ userId: claimerUserId, isVerified: false }]);
 
         expect(await admitWithParentPhone(claimed)).not.toBe(claimerUserId);

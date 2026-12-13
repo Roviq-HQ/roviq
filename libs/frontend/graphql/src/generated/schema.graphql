@@ -5676,6 +5676,11 @@ type Mutation {
   clearTimetableDayOverride(id: ID!): Boolean!
   clearTimetableEntry(input: ClearTimetableEntryInput!): Boolean!
 
+  """
+  Save the number `requestPhoneChangeCode` sent a code to as your primary number, verified. Five guesses per code; `SIGN_IN_CODE_INVALID` for a wrong, expired or used code. `PHONE_NUMBER_VERIFIED_ELSEWHERE` when another account has verified the number; nothing changes then. Not available in an impersonation session.
+  """
+  confirmPhoneChange(code: String!, requestId: String!): OwnPhoneNumber!
+
   """Convert enquiry to a formal application"""
   convertEnquiryToApplication(academicYearId: ID!, enquiryId: ID!, standardId: ID!): ApplicationModel!
   createAcademicYear(input: CreateAcademicYearInput!): AcademicYearModel!
@@ -6017,6 +6022,11 @@ type Mutation {
   requestFileUpload(input: RequestFileUploadInput!): FileUploadTicket!
 
   """
+  Send a 6-digit code to the WhatsApp of the mobile number you want as yours. Nothing changes until `confirmPhoneChange` gets the code back. Sending your saved, unverified number verifies it. The same limits as `requestSignInCode`, counted together for the number. `MOBILE_NUMBER_INVALID` for a text that is not an Indian mobile number; `PHONE_NUMBER_ALREADY_VERIFIED` when it is your saved number and verified. Not available in an impersonation session.
+  """
+  requestPhoneChangeCode(mobileNumber: String!): OwnCodeRequest!
+
+  """
   Send a 6-digit code to the WhatsApp of your own mobile number, to set a password with `setPasswordWithCode`. The same limits as `requestSignInCode`. `SIGN_IN_CODE_NO_NUMBER` when no number on the account can receive a code. Not available in an impersonation session.
   """
   requestSetPasswordCode: OwnCodeRequest!
@@ -6282,7 +6292,7 @@ type Mutation {
   updateMyFormHelpMode(mode: FormHelpMode!): FormHelpMode!
   updateMyPreferredLocale(input: UpdateLocaleInput!): String
 
-  """Update own profile (phone, photo, nationality)"""
+  """Update own profile (nationality, religion, mother tongue)"""
   updateMyProfile(input: UpdateMyProfileInput!): UserProfileData!
   updateNotificationConfig(input: UpdateNotificationConfigInput!): NotificationConfigModel!
 
@@ -6756,6 +6766,20 @@ type OwnCodeRequest {
 
   """The last four digits of the number the code went to."""
   sentToLastDigits: String!
+}
+
+"""The signed-in person’s primary mobile number."""
+type OwnPhoneNumber {
+  """With the plus sign, for example `+91`."""
+  countryCode: String!
+
+  """
+  True once the person typed back a code sent to this number. An unverified number the person saved themselves does not sign them in with a code; sending it again with `requestPhoneChangeCode` verifies it.
+  """
+  isVerified: Boolean!
+
+  """The national number, digits only."""
+  number: String!
 }
 
 type PageInfo {
@@ -7533,6 +7557,11 @@ type Query {
   myNotifications(after: String, first: Int = 20, unreadOnly: Boolean = false): NotificationConnection!
   myPasskeys: [PasskeyInfo!]!
   myPaymentHistory(after: String, first: Int = 20): [PaymentModel!]!
+
+  """
+  Your primary mobile number; null when there is none. Not available in an impersonation session.
+  """
+  myPhoneNumber: OwnPhoneNumber
 
   """Saved language for the authenticated account across all portals."""
   myPreferredLocale: String
@@ -10443,7 +10472,7 @@ input UpdateMessagingSenderInput {
 }
 
 """
-Self-service profile update — users can change contact info and personal metadata. Cannot change name, DOB, gender, or identity documents (admin-only fields).
+Self-service profile update of personal metadata. Cannot change name, DOB, gender, or identity documents (admin-only fields). The mobile number changes only with a code: `requestPhoneChangeCode`, `confirmPhoneChange`.
 """
 input UpdateMyProfileInput {
   """Mother tongue (free text, e.g. "Hindi"). Null to clear."""
@@ -10451,9 +10480,6 @@ input UpdateMyProfileInput {
 
   """Nationality (free text, e.g. "Indian"). Null to clear."""
   nationality: String
-
-  """10-digit Indian mobile number (starts with 6-9). Null to clear."""
-  phone: String
 
   """Religion (free text). Null to clear."""
   religion: String

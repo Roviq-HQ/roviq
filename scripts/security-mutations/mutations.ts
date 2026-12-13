@@ -54,6 +54,7 @@ export const RULE_MUTATIONS: DatabaseMutation[] = [
   triggerOff('memberships', 'memberships_staff_member_role'),
   triggerOff('memberships', 'memberships_revoke_sessions'),
   triggerOff('users', 'users_keep_origin_tenant'),
+  triggerOff('phone_numbers', 'phone_numbers_guard_verified'),
   rule('constraint chk_membership_not_ended_by_self dropped', {
     kind: 'constraint-drop',
     table: 'memberships',
