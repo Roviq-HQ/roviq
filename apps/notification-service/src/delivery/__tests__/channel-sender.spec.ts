@@ -1,5 +1,5 @@
 import { createMock } from '@roviq/testing';
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { RecipientAllowList } from '../../config/sandbox-allow-list.ts';
 import { ContactReadRepository } from '../../repositories/contact-read.repository.ts';
 import { NotificationWriteRepository } from '../../repositories/notification-write.repository.ts';
@@ -8,7 +8,7 @@ import type { NotificationMetrics } from '../../telemetry/notification-metrics.t
 import { type ChannelAdapter, ChannelAdapterError } from '../adapters/channel-adapter.ts';
 import { ChannelAdapters } from '../adapters/channel-adapters.ts';
 import { LogChannelAdapter } from '../adapters/log.adapter.ts';
-import { type ChannelAttempt, ChannelSender } from '../channel-sender.ts';
+import { type ChannelAttempt, ChannelSender, MAX_UNDEFERRABLE_WAIT_MS } from '../channel-sender.ts';
 import type { ConsentGate } from '../consent-gate.ts';
 import type { ProviderBreaker } from '../rate/provider-breaker.ts';
 import type { SenderRateLimiter } from '../rate/sender-rate-limiter.ts';
@@ -1041,11 +1041,12 @@ describe('ChannelSender', () => {
 
     it('should defer as rate_limited without calling the provider when the sender has no token', async () => {
       const retryAt = new Date('2026-11-24T10:00:00.400Z');
-      rate.take.mockResolvedValue({ ok: false, retryAt });
+      rate.take.mockResolvedValue({ ok: false, retryAt, waitMs: 400, cause: 'recipient' });
 
       const outcome = await sender.attempt(whatsappAttempt());
 
       expect(outcome).toEqual({ status: 'DEFERRED', until: retryAt, reason: 'rate_limited' });
+      expect(rate.take).toHaveBeenCalledTimes(1);
       expect(whatsappSend).not.toHaveBeenCalled();
       expect(route.fallbackFor).not.toHaveBeenCalled();
       expect(writes.recordDelivery).not.toHaveBeenCalled();
@@ -1061,12 +1062,129 @@ describe('ChannelSender', () => {
       });
     });
 
-    it('should skip as rate_limited when the sender has no token and the caller cannot wait', async () => {
-      rate.take.mockResolvedValue({ ok: false, retryAt: new Date('2026-11-24T10:00:01.000Z') });
+    describe('a caller that cannot wait', () => {
+      const RETRY_AT = new Date('2026-11-24T10:00:05.000Z');
+      const urgent = () => attempt({ ...whatsappAttempt(), deferrable: false });
 
-      const outcome = await sender.attempt(attempt({ ...whatsappAttempt(), deferrable: false }));
+      beforeEach(() => {
+        vi.useFakeTimers();
+        whatsappSend.mockResolvedValue({ providerMessageId: 'wamid.1' });
+      });
 
-      expect(outcome).toEqual({ status: 'SKIPPED', provider: null, skipReason: 'rate_limited' });
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      /** Runs the attempt, letting fake time pass; returns the outcome and when it started. */
+      const timed = async () => {
+        const started = Date.now();
+        const pending = sender.attempt(urgent());
+        await vi.advanceTimersByTimeAsync(MAX_UNDEFERRABLE_WAIT_MS + 1_000);
+        return { outcome: await pending, started };
+      };
+
+      it.each(['recipient', 'sender'] as const)(
+        'should wait out a short %s hold and send once the token is granted',
+        async (cause) => {
+          rate.take
+            .mockResolvedValueOnce({ ok: false, retryAt: RETRY_AT, waitMs: 5_200, cause })
+            .mockResolvedValueOnce({ ok: true, grantedAt: RETRY_AT });
+          const sentAt: number[] = [];
+          whatsappSend.mockImplementation(async () => {
+            sentAt.push(Date.now());
+            return { providerMessageId: 'wamid.1' };
+          });
+
+          const { outcome, started } = await timed();
+
+          expect(outcome).toEqual({
+            status: 'SENT',
+            provider: 'whatsapp_cloud',
+            providerMessageId: 'wamid.1',
+            route: { senderId: 'sender-1', templateCategory: 'UTILITY' },
+          });
+          expect(rate.take).toHaveBeenCalledTimes(2);
+          expect(rate.take.mock.calls[1]).toEqual(rate.take.mock.calls[0]);
+          expect(sentAt).toEqual([started + 5_200]);
+          expect(writes.recordDelivery).toHaveBeenCalledTimes(1);
+        },
+      );
+
+      it('should wait the longest allowed hold', async () => {
+        rate.take
+          .mockResolvedValueOnce({
+            ok: false,
+            retryAt: RETRY_AT,
+            waitMs: MAX_UNDEFERRABLE_WAIT_MS,
+            cause: 'recipient',
+          })
+          .mockResolvedValueOnce({ ok: true, grantedAt: RETRY_AT });
+
+        const { outcome } = await timed();
+
+        expect(outcome.status).toBe('SENT');
+      });
+
+      it('should skip as rate_limited at once when the hold is longer than it may wait', async () => {
+        rate.take.mockResolvedValue({
+          ok: false,
+          retryAt: RETRY_AT,
+          waitMs: MAX_UNDEFERRABLE_WAIT_MS + 1,
+          cause: 'sender',
+        });
+
+        // Timers do not run here: a wait would never end.
+        const outcome = await sender.attempt(urgent());
+
+        expect(outcome).toEqual({ status: 'SKIPPED', provider: null, skipReason: 'rate_limited' });
+        expect(rate.take).toHaveBeenCalledTimes(1);
+        expect(whatsappSend).not.toHaveBeenCalled();
+      });
+
+      it('should not wait on a provider throttle', async () => {
+        rate.take.mockResolvedValue({
+          ok: false,
+          retryAt: RETRY_AT,
+          waitMs: 1_000,
+          cause: 'throttled',
+        });
+
+        const outcome = await sender.attempt(urgent());
+
+        expect(outcome).toEqual({ status: 'SKIPPED', provider: null, skipReason: 'rate_limited' });
+        expect(rate.take).toHaveBeenCalledTimes(1);
+        expect(whatsappSend).not.toHaveBeenCalled();
+      });
+
+      it('should skip as rate_limited when the token is refused again after the wait', async () => {
+        rate.take.mockResolvedValue({
+          ok: false,
+          retryAt: RETRY_AT,
+          waitMs: 2_000,
+          cause: 'recipient',
+        });
+
+        const { outcome } = await timed();
+
+        expect(outcome).toEqual({ status: 'SKIPPED', provider: null, skipReason: 'rate_limited' });
+        expect(rate.take).toHaveBeenCalledTimes(2);
+        expect(whatsappSend).not.toHaveBeenCalled();
+      });
+
+      it('should skip as provider_paused without waiting when the breaker is open after the token', async () => {
+        breaker.allow.mockResolvedValue({ ok: false, retryAt: RETRY_AT });
+        route.fallbackFor.mockResolvedValue(null);
+
+        const outcome = await sender.attempt(urgent());
+
+        expect(outcome).toEqual({
+          status: 'SKIPPED',
+          provider: null,
+          skipReason: 'provider_paused',
+        });
+        expect(rate.take).toHaveBeenCalledTimes(1);
+        expect(whatsappSend).not.toHaveBeenCalled();
+      });
     });
 
     it.each([

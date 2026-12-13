@@ -1,11 +1,12 @@
 import assert from 'node:assert';
 import { ConfigService } from '@nestjs/config';
 import { createMock } from '@roviq/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChannelAttempt, ChannelSender } from '../../delivery/channel-sender.ts';
+import { RECIPIENT_GAP_MS } from '../../delivery/rate/sender-rate-limiter.ts';
 import type { CanaryReadRepository } from '../../repositories/canary-read.repository.ts';
 import { NotificationMetrics } from '../../telemetry/notification-metrics.ts';
-import { DeliveryCanary } from '../delivery-canary.service.ts';
+import { CANARY_CATEGORY_SPACING_MS, DeliveryCanary } from '../delivery-canary.service.ts';
 
 const USER = '019a0000-0000-7000-8000-0000000000aa';
 const AT = '2026-11-24T10:15:00.000Z';
@@ -186,10 +187,22 @@ describe('DeliveryCanary', () => {
       });
     });
 
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Sends with fake timers, running the spacing between categories. */
+    const sendSpaced = async (canary: DeliveryCanary) => {
+      vi.useFakeTimers();
+      const sending = canary.send('WHATSAPP', AT);
+      await vi.advanceTimersByTimeAsync(CANARY_CATEGORY_SPACING_MS);
+      return sending;
+    };
+
     it('should send one message per category, the code template with a made-up 6-digit code', async () => {
       const { canary, attempt } = build(BOTH, ACCEPTED);
 
-      const outcome = await canary.send('WHATSAPP', AT);
+      const outcome = await sendSpaced(canary);
 
       expect(outcome).toEqual(ACCEPTED);
       expect(attempt).toHaveBeenCalledTimes(2);
@@ -208,6 +221,28 @@ describe('DeliveryCanary', () => {
         critical: true,
         address: { given: '+919800000001' },
       });
+    });
+
+    it('should start the second category a full per-person gap after the first, so both send', async () => {
+      const { canary, attempt } = build(BOTH, ACCEPTED);
+      const startedAt: number[] = [];
+      attempt.mockImplementation(async () => {
+        startedAt.push(Date.now());
+        return ACCEPTED;
+      });
+
+      vi.useFakeTimers();
+      const sending = canary.send('WHATSAPP', AT);
+      await vi.advanceTimersByTimeAsync(CANARY_CATEGORY_SPACING_MS - 1);
+      expect(startedAt).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await sending;
+
+      expect(startedAt).toHaveLength(2);
+      const [first, second] = startedAt;
+      assert(first !== undefined && second !== undefined);
+      expect(second - first).toBe(CANARY_CATEGORY_SPACING_MS);
+      expect(CANARY_CATEGORY_SPACING_MS).toBeGreaterThan(RECIPIENT_GAP_MS);
     });
 
     it('should send other channels once whatever the categories are', async () => {

@@ -21,12 +21,23 @@ import type { ChannelAdapters } from './adapters/channel-adapters.ts';
 import { type DeferReason, evaluateChannelGate, type SenderCapacity } from './channel-gate.ts';
 import type { ConsentGate } from './consent-gate.ts';
 import { adapterBreakerName, type ProviderBreaker } from './rate/provider-breaker.ts';
-import type { SenderRateLimiter } from './rate/sender-rate-limiter.ts';
+import {
+  type RateAnswer,
+  type RateTake,
+  RECIPIENT_GAP_MS,
+  type SenderRateLimiter,
+} from './rate/sender-rate-limiter.ts';
 import type { SandboxGate } from './sandbox-gate.ts';
 import { type SmsDraft, type SmsSend, SmsVariableError } from './sms/sms-template.ts';
 import type { SenderUsageAlerts } from './whatsapp/sender-usage-alerts.ts';
 import type { WhatsAppRoute } from './whatsapp/whatsapp-route.ts';
 import type { TemplateSend } from './whatsapp/whatsapp-template.ts';
+
+/**
+ * The longest a caller that cannot wait (a secret type, the canary) waits for the per-person
+ * gap or the sender's own window before its one more try: a full gap and a margin.
+ */
+export const MAX_UNDEFERRABLE_WAIT_MS = RECIPIENT_GAP_MS + 1_000;
 
 export interface ChannelAttempt {
   type: NotificationTypeKey;
@@ -44,7 +55,8 @@ export interface ChannelAttempt {
   digest: boolean;
   /**
    * False when the caller cannot wait: a deferral is then recorded as skipped (`sender_cap`
-   * from the gate, else the reason it was held).
+   * from the gate, else the reason it was held). A short rate hold is waited out once first
+   * (`MAX_UNDEFERRABLE_WAIT_MS`).
    */
   deferrable: boolean;
   /** 1-based; stored on the delivery row. */
@@ -346,7 +358,7 @@ export class ChannelSender {
     template: TemplateSend,
     phone: string,
   ): Promise<Tried> {
-    const token = await this.rate.take({
+    const token = await this.takeToken(a, {
       senderId: sender.id,
       messagesPerSecond: sender.messagesPerSecond,
       phone,
@@ -374,6 +386,25 @@ export class ChannelSender {
       await this.whatsapp.block(sender);
     }
     return tried;
+  }
+
+  /**
+   * A caller that cannot wait would lose the message to a hold of a few seconds, so it waits
+   * out a short per-person gap or sender window once. Never a provider throttle: waiting on it
+   * would send into the provider's refusal.
+   */
+  private async takeToken(a: ChannelAttempt, take: RateTake): Promise<RateAnswer> {
+    const token = await this.rate.take(take);
+    if (
+      token.ok ||
+      a.deferrable ||
+      token.cause === 'throttled' ||
+      token.waitMs > MAX_UNDEFERRABLE_WAIT_MS
+    ) {
+      return token;
+    }
+    await new Promise((resolve) => setTimeout(resolve, token.waitMs));
+    return this.rate.take(take);
   }
 
   /** A provider of a channel without senders, behind its breaker. */
