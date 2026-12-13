@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   NOTIFICATION_CHANNEL_VALUES,
   type NotificationChannel,
   type PlatformContext,
 } from '@roviq/common-types';
+import { type CanaryTimetable, canaryExpectedSince, canaryTimetableOf } from '@roviq/notifications';
 import type { NotificationHealthModel } from './models/notification-health.model.ts';
 import { NotificationHealthRepository } from './repositories/notification-health.repository.ts';
 
@@ -11,7 +13,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class NotificationHealthService {
-  constructor(private readonly repo: NotificationHealthRepository) {}
+  private readonly timetable: CanaryTimetable;
+
+  constructor(
+    private readonly repo: NotificationHealthRepository,
+    config: ConfigService,
+  ) {
+    this.timetable = canaryTimetableOf({
+      NOTIFICATION_CANARY_WINDOWS: config.get<string>('NOTIFICATION_CANARY_WINDOWS'),
+      NOTIFICATION_CANARY_DAYS: config.get<string>('NOTIFICATION_CANARY_DAYS'),
+      NOTIFICATION_CANARY_TIME_ZONE: config.get<string>('NOTIFICATION_CANARY_TIME_ZONE'),
+    });
+  }
 
   /** Counts come from the delivery rows: a metric counter loses the first send after a restart. */
   async get(ctx: PlatformContext): Promise<NotificationHealthModel> {
@@ -38,6 +51,7 @@ export class NotificationHealthService {
         channel,
         lastSuccessAt: lastSuccess.get(channel) ?? null,
       })),
+      canaryExpectedSince: canaryExpectedSince(this.timetable, checkedAt),
       checkedAt,
     };
   }

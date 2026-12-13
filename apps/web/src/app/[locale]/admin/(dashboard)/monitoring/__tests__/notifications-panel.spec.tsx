@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { GraphQLError } from 'graphql';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../../../__test-utils__/render-with-providers';
-import { CANARY_LATE_MS, NotificationsPanel } from '../_components/notifications-panel';
+import { NotificationsPanel } from '../_components/notifications-panel';
 import {
   AdminMonitoringSendersDocument,
   type AdminMonitoringSendersQuery,
@@ -27,6 +27,8 @@ const CHANNELS: NotificationChannel[] = ['EMAIL', 'PUSH', 'SMS', 'WHATSAPP'];
 function health(options: {
   counts?: Partial<Record<NotificationChannel, [number, number]>>;
   canary?: Partial<Record<NotificationChannel, string>>;
+  /** Unset: the run before the latest one of a 15-minute window, 30 minutes ago. */
+  expectedSince?: string | null;
 }): MockedResponse<AdminNotificationHealthQuery> {
   return {
     request: { query: AdminNotificationHealthDocument },
@@ -50,6 +52,8 @@ function health(options: {
             channel,
             lastSuccessAt: options.canary?.[channel] ?? null,
           })),
+          canaryExpectedSince:
+            options.expectedSince === undefined ? minutesBefore(30) : options.expectedSince,
         },
       },
     },
@@ -113,12 +117,28 @@ const BLOCKED_SENDER: AdminMonitoringSendersQuery['adminMessagingSenders'][numbe
 };
 
 describe('NotificationsPanel', () => {
-  it('should show the counts per channel and the canary, late past its window', async () => {
+  it.each([
+    ["overnight, after the day's last runs succeeded", minutesBefore(17 * 60)],
+    ['when the timetable has no past run', null],
+  ])('should not mark a canary late %s', async (_case, expectedSince) => {
+    renderWithProviders(<NotificationsPanel />, {
+      apolloMocks: [
+        health({ canary: { WHATSAPP: minutesBefore(16 * 60) }, expectedSince }),
+        senders([]),
+      ],
+    });
+
+    const whatsapp = await screen.findByTestId(ids.notificationsChannel('WHATSAPP'));
+    expect(within(whatsapp).getByText(/^Accepted/)).toBeInTheDocument();
+    expect(within(whatsapp).queryByText(/^Late/)).not.toBeInTheDocument();
+  });
+
+  it('should show the counts per channel and the canary, late when older than the expected run', async () => {
     renderWithProviders(<NotificationsPanel />, {
       apolloMocks: [
         health({
           counts: { EMAIL: [1250, 3], WHATSAPP: [40, 0] },
-          canary: { EMAIL: minutesBefore(5), WHATSAPP: minutesBefore(CANARY_LATE_MS / 60000 + 15) },
+          canary: { EMAIL: minutesBefore(5), WHATSAPP: minutesBefore(45) },
         }),
         senders([PLATFORM_SENDER, BLOCKED_SENDER]),
       ],

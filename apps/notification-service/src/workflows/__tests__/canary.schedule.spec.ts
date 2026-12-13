@@ -1,3 +1,4 @@
+import { type CanaryTimetable, canaryTimetableOf } from '@roviq/notifications';
 import { createMock } from '@roviq/testing';
 import {
   ScheduleAlreadyRunning,
@@ -8,10 +9,33 @@ import {
   ServiceError,
 } from '@temporalio/client';
 import { describe, expect, it, vi } from 'vitest';
-import { CANARY_SCHEDULE_ID, syncCanarySchedule } from '../canary.schedule.ts';
+import { CANARY_SCHEDULE_ID, canaryCalendars, syncCanarySchedule } from '../canary.schedule.ts';
+
+const MON_TO_SAT = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+const TIMETABLE: CanaryTimetable = {
+  windows: [
+    { start: 6 * 60 + 30, end: 9 * 60 + 45, everyMinutes: 15 },
+    { start: 10 * 60, end: 15 * 60, everyMinutes: 60 },
+  ],
+  days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
+  timeZone: 'Asia/Kolkata',
+};
+const EMAIL_SMS = { channels: ['EMAIL', 'SMS'] as const, timetable: TIMETABLE };
+const EMAIL = { channels: ['EMAIL'] as const, timetable: TIMETABLE };
 
 const WANTED = {
-  spec: { intervals: [{ every: '15 minutes' }] },
+  spec: {
+    calendars: [
+      { hour: 6, minute: { start: 30, end: 45, step: 15 }, dayOfWeek: MON_TO_SAT },
+      {
+        hour: { start: 7, end: 9, step: 1 },
+        minute: { start: 0, end: 45, step: 15 },
+        dayOfWeek: MON_TO_SAT,
+      },
+      { hour: { start: 10, end: 15, step: 1 }, minute: 0, dayOfWeek: MON_TO_SAT },
+    ],
+    timezone: 'Asia/Kolkata',
+  },
   action: {
     type: 'startWorkflow',
     workflowType: 'DeliveryCanaryWorkflow',
@@ -44,8 +68,9 @@ function schedulesWith(handle: {
 describe('syncCanarySchedule', () => {
   const logger = { log: vi.fn() };
 
-  it('should bring an existing schedule to the configured channels and keep its pause', async () => {
+  it("should replace an existing schedule's interval with the timetable and keep its pause", async () => {
     const previous = createMock<ScheduleDescription>({
+      spec: { intervals: [{ every: 900_000, offset: 0 }], calendars: [] },
       state: { paused: true, note: 'provider outage', remainingActions: undefined },
     });
     let sent: unknown;
@@ -55,7 +80,7 @@ describe('syncCanarySchedule', () => {
       },
     });
 
-    await expect(syncCanarySchedule(schedules, ['EMAIL', 'SMS'], logger)).resolves.toBe('updated');
+    await expect(syncCanarySchedule(schedules, EMAIL_SMS, logger)).resolves.toBe('updated');
 
     expect(getHandle).toHaveBeenCalledWith(CANARY_SCHEDULE_ID);
     expect(sent).toEqual({
@@ -72,7 +97,7 @@ describe('syncCanarySchedule', () => {
       create: () => Promise.resolve(createMock<ScheduleHandle>()),
     });
 
-    await expect(syncCanarySchedule(schedules, ['EMAIL', 'SMS'], logger)).resolves.toBe('created');
+    await expect(syncCanarySchedule(schedules, EMAIL_SMS, logger)).resolves.toBe('created');
 
     expect(create).toHaveBeenCalledWith({ scheduleId: CANARY_SCHEDULE_ID, ...WANTED });
   });
@@ -83,14 +108,14 @@ describe('syncCanarySchedule', () => {
       create: () => Promise.reject(new ScheduleAlreadyRunning('exists', CANARY_SCHEDULE_ID)),
     });
 
-    await expect(syncCanarySchedule(schedules, ['EMAIL'], logger)).resolves.toBe('exists');
+    await expect(syncCanarySchedule(schedules, EMAIL, logger)).resolves.toBe('exists');
   });
 
   it('should not create anything when the update fails for another reason', async () => {
     const failure = new ServiceError('unavailable');
     const { schedules, create } = schedulesWith({ update: () => Promise.reject(failure) });
 
-    await expect(syncCanarySchedule(schedules, ['EMAIL'], logger)).rejects.toBe(failure);
+    await expect(syncCanarySchedule(schedules, EMAIL, logger)).rejects.toBe(failure);
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -114,5 +139,30 @@ describe('syncCanarySchedule', () => {
     const { schedules } = schedulesWith({ delete: () => Promise.reject(failure) });
 
     await expect(syncCanarySchedule(schedules, null, logger)).rejects.toBe(failure);
+  });
+});
+
+describe('canaryCalendars', () => {
+  it('should give the default timetable as three calendar entries from Monday to Saturday', () => {
+    expect(canaryCalendars(canaryTimetableOf({}))).toEqual([
+      { hour: 6, minute: { start: 30, end: 45, step: 15 }, dayOfWeek: MON_TO_SAT },
+      {
+        hour: { start: 7, end: 9, step: 1 },
+        minute: { start: 0, end: 45, step: 15 },
+        dayOfWeek: MON_TO_SAT,
+      },
+      { hour: { start: 10, end: 15, step: 1 }, minute: 0, dayOfWeek: MON_TO_SAT },
+    ]);
+  });
+
+  it('should list minutes that are not evenly spaced one by one', () => {
+    expect(
+      canaryCalendars(
+        canaryTimetableOf({
+          NOTIFICATION_CANARY_WINDOWS: '08:00-08:20/20,08:50-08:50/5',
+          NOTIFICATION_CANARY_DAYS: 'SUN',
+        }),
+      ),
+    ).toEqual([{ hour: 8, minute: [0, 20, 50], dayOfWeek: ['SUNDAY'] }]);
   });
 });

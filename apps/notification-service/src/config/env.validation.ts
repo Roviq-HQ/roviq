@@ -1,4 +1,12 @@
 import type { NotificationChannel } from '@roviq/common-types';
+import {
+  CANARY_DAYS_ERROR,
+  CANARY_TIME_ZONE_ERROR,
+  CANARY_WINDOWS_ERROR,
+  parseCanaryDays,
+  parseCanaryTimeZone,
+  parseCanaryWindows,
+} from '@roviq/notifications';
 import { z } from 'zod';
 import { SMS_TEMPLATE_IDS_ERROR, SmsRegistrations } from '../delivery/sms/sms-registrations.ts';
 import {
@@ -116,6 +124,19 @@ const envSchema = z
       .optional(),
     // Which WhatsApp template categories the canary sends; unset = UTILITY
     NOTIFICATION_CANARY_WHATSAPP_CATEGORIES: z.string().optional(),
+    // When the canary runs; unset = 06:30-09:45 every 15 minutes, 10:00-15:00 hourly, MON-SAT, India
+    NOTIFICATION_CANARY_WINDOWS: z
+      .string()
+      .optional()
+      .refine((value) => parseCanaryWindows(value) !== null, CANARY_WINDOWS_ERROR),
+    NOTIFICATION_CANARY_DAYS: z
+      .string()
+      .optional()
+      .refine((value) => parseCanaryDays(value) !== null, CANARY_DAYS_ERROR),
+    NOTIFICATION_CANARY_TIME_ZONE: z
+      .string()
+      .optional()
+      .refine((value) => parseCanaryTimeZone(value) !== null, CANARY_TIME_ZONE_ERROR),
 
     // Test institutes (is_demo: the sandbox and the demo institute) reach only these; empty = none
     SANDBOX_ALLOWED_PHONES: z

@@ -6690,6 +6690,11 @@ type NotificationHealth {
   """Always all four channels; read from the delivery rows"""
   canary: [NotificationCanaryStatus!]!
 
+  """
+  Start of the second-latest canary run the timetable has due (NOTIFICATION_CANARY_*); a channel whose last success is older is late. Null when the timetable has no past run
+  """
+  canaryExpectedSince: DateTime
+
   """Always all four channels, in NotificationChannel order"""
   channels: [NotificationChannelHealth!]!
   checkedAt: DateTime!

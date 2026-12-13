@@ -39,8 +39,6 @@ import { SenderTemplates } from './sender-templates';
 const { adminMonitoring: ids } = testIds;
 
 export const NOTIFICATION_HEALTH_POLL_MS = 60_000;
-/** The canary runs every 15 minutes; the `notification_canary_missing` alert fires after 30. */
-export const CANARY_LATE_MS = 30 * 60 * 1000;
 
 type Health = AdminNotificationHealthQuery['adminNotificationHealth'];
 
@@ -88,6 +86,9 @@ function ChannelTable({ health }: { health: Health }) {
   const { format } = useFormatNumber();
   const canary = new Map(health.canary.map((c) => [c.channel, c.lastSuccessAt]));
   const checkedAt = new Date(health.checkedAt).getTime();
+  // The same rule as the `notification_canary_missing` alert: late only after runs that were due.
+  const expectedSince =
+    health.canaryExpectedSince === null ? null : new Date(health.canaryExpectedSince).getTime();
 
   return (
     <div className="flex flex-col gap-2">
@@ -114,7 +115,11 @@ function ChannelTable({ health }: { health: Health }) {
                 {format(row.failed24h)}
               </TableCell>
               <TableCell>
-                <CanaryCell lastSuccessAt={canary.get(row.channel) ?? null} checkedAt={checkedAt} />
+                <CanaryCell
+                  lastSuccessAt={canary.get(row.channel) ?? null}
+                  checkedAt={checkedAt}
+                  expectedSince={expectedSince}
+                />
               </TableCell>
             </TableRow>
           ))}
@@ -127,9 +132,11 @@ function ChannelTable({ health }: { health: Health }) {
 function CanaryCell({
   lastSuccessAt,
   checkedAt,
+  expectedSince,
 }: {
   lastSuccessAt: string | null;
   checkedAt: number;
+  expectedSince: number | null;
 }) {
   const t = useTranslations('adminMonitoring.notifications');
   const { formatDistance } = useFormatDate();
@@ -137,7 +144,7 @@ function CanaryCell({
     return <span className="text-sm text-muted-foreground">{t('canaryNever')}</span>;
   }
   const at = new Date(lastSuccessAt);
-  const late = checkedAt - at.getTime() > CANARY_LATE_MS;
+  const late = expectedSince !== null && at.getTime() < expectedSince;
   const ago = formatDistance(at, Math.max(checkedAt, at.getTime()));
   return (
     <time

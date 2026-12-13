@@ -1,4 +1,12 @@
 import { PRODUCT_NAME } from '@roviq/common-types';
+import {
+  CANARY_DAYS_ERROR,
+  CANARY_TIME_ZONE_ERROR,
+  CANARY_WINDOWS_ERROR,
+  parseCanaryDays,
+  parseCanaryTimeZone,
+  parseCanaryWindows,
+} from '@roviq/notifications';
 import { z } from 'zod';
 
 const HEX_KEY = /^[0-9a-fA-F]{64}$/;
@@ -160,6 +168,21 @@ const envSchema = z
     WHATSAPP_APP_SECRET: z.string().min(1).optional(),
     OPENOBSERVE_USER: z.string().optional(),
     OPENOBSERVE_PASSWORD: z.string().optional(),
+
+    // The delivery canary's timetable, as the notification service reads it: the admin Monitoring
+    // page marks a canary late against it. Unset = the same defaults as there
+    NOTIFICATION_CANARY_WINDOWS: z
+      .string()
+      .optional()
+      .refine((value) => parseCanaryWindows(value) !== null, CANARY_WINDOWS_ERROR),
+    NOTIFICATION_CANARY_DAYS: z
+      .string()
+      .optional()
+      .refine((value) => parseCanaryDays(value) !== null, CANARY_DAYS_ERROR),
+    NOTIFICATION_CANARY_TIME_ZONE: z
+      .string()
+      .optional()
+      .refine((value) => parseCanaryTimeZone(value) !== null, CANARY_TIME_ZONE_ERROR),
 
     // Data erasure runs only when this is exactly `enabled` (ROV-271); unset or `disabled`: off
     DATA_ERASURE_EXECUTION: z

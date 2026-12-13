@@ -49,6 +49,13 @@ export class NotificationHealthModel {
   })
   canary!: NotificationCanaryStatusModel[];
 
+  @Field(() => DateTimeScalar, {
+    nullable: true,
+    description:
+      'Start of the second-latest canary run the timetable has due (NOTIFICATION_CANARY_*); a channel whose last success is older is late. Null when the timetable has no past run',
+  })
+  canaryExpectedSince!: Date | null;
+
   @Field(() => DateTimeScalar)
   checkedAt!: Date;
 }

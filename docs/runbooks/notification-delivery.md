@@ -25,12 +25,17 @@ for 2 minutes, or one reported that its worker stopped.
 
 ## Canary missing
 
-`notification_canary_missing` (page): the provider has not accepted a canary on one channel for
-30 minutes (label `channel`).
+`notification_canary_missing` (page): the provider accepted no canary on one channel in the last
+two runs the timetable scheduled (label `channel`). The canary runs only in its windows (by
+default every 15 minutes from 06:30 to 09:45, then hourly to 15:00, India time, Monday to
+Saturday), so the alert can fire only then, at the earliest 5 minutes after the second missed run.
+`notification_canary_expected_since` is the start of that run; `notification_canary_last_success`
+is older than it while the alert fires.
 
 1. `notification_deliveries` rows of type `DELIVERY_CANARY` for that channel, newest first:
    `FAILED` gives the `error_code`, `SKIPPED` the `skip_reason`.
-2. No row at all: the schedule did not run (Temporal UI, schedule `notification-delivery-canary`)
+2. No row at all: the schedule did not run (Temporal UI, schedule `notification-delivery-canary`;
+   its calendar entries should match `NOTIFICATION_CANARY_*` in `docs/deployment.md`)
    or the event waited (see "Events stuck" below).
 3. `FAILED` with a provider code: check the provider's status page and the credentials of that
    channel (`docs/deployment.md` → "Notification delivery").

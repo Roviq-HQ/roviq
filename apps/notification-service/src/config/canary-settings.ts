@@ -3,6 +3,11 @@ import {
   NOTIFICATION_CHANNEL_VALUES,
   type NotificationChannel,
 } from '@roviq/common-types';
+import {
+  type CanaryTimetable,
+  type CanaryTimetableEnv,
+  canaryTimetableOf,
+} from '@roviq/notifications';
 
 /** What the delivery canary sends, and to whom. Null when `NOTIFICATION_CANARY_CHANNELS` is unset. */
 export interface CanarySettings {
@@ -13,6 +18,8 @@ export interface CanarySettings {
   phone: string | null;
   /** The template categories the WhatsApp canary sends, one message each. */
   whatsappCategories: readonly CanaryWhatsAppCategory[];
+  /** When the schedule runs it. */
+  timetable: CanaryTimetable;
 }
 
 /** A canary never sends marketing. */
@@ -72,7 +79,7 @@ export const CANARY_ADDRESS_SETTING: Record<
   WHATSAPP: 'NOTIFICATION_CANARY_PHONE',
 };
 
-export interface CanaryEnv {
+export interface CanaryEnv extends CanaryTimetableEnv {
   NOTIFICATION_CANARY_CHANNELS?: string;
   NOTIFICATION_CANARY_USER_ID?: string;
   NOTIFICATION_CANARY_EMAIL?: string;
@@ -96,5 +103,6 @@ export function canarySettingsOf(env: CanaryEnv): CanarySettings | null {
     email: env.NOTIFICATION_CANARY_EMAIL ?? null,
     phone: env.NOTIFICATION_CANARY_PHONE ?? null,
     whatsappCategories,
+    timetable: canaryTimetableOf(env),
   };
 }
