@@ -100,6 +100,15 @@ const SPECIAL_KINDS = {
       AND NOT EXISTS (SELECT 1 FROM platform_memberships p WHERE p.user_id = m.user_id)
       AND NOT EXISTS (SELECT 1 FROM reseller_memberships r WHERE r.user_id = m.user_id)
     ORDER BY m.user_id LIMIT 1`,
+  // A number of a person of this institute only, as for `users`.
+  phone_numbers: `SELECT p.id FROM phone_numbers p
+    JOIN memberships m ON m.user_id = p.user_id
+    WHERE m.tenant_id = $1 AND p.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM memberships o
+                       WHERE o.user_id = m.user_id AND o.tenant_id <> m.tenant_id)
+      AND NOT EXISTS (SELECT 1 FROM platform_memberships pm WHERE pm.user_id = m.user_id)
+      AND NOT EXISTS (SELECT 1 FROM reseller_memberships r WHERE r.user_id = m.user_id)
+    ORDER BY p.id LIMIT 1`,
   student_memberships: `SELECT membership_id AS id FROM student_profiles
     WHERE tenant_id = $1 ORDER BY id LIMIT 1`,
   staff_memberships: `SELECT membership_id AS id FROM staff_profiles

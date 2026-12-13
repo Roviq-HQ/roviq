@@ -42,6 +42,7 @@ const KIND_BY_NAME: Record<string, Kind> = {
   passkeyId: 'auth_providers',
   paymentId: 'payments',
   periodId: 'timetable_periods',
+  phoneNumberId: 'phone_numbers',
   planId: 'plans',
   privacyNoticeId: 'privacy_notices',
   roleId: 'roles',
