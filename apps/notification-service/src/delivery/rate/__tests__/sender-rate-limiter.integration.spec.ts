@@ -2,6 +2,7 @@
  * The sender rate scripts against a real Redis: atomic under concurrent callers, shared by two
  * limiter instances, the digest reserve, the per-person gap and the provider's throttle.
  */
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NOTIFICATION_REDIS_KEYS } from '@roviq/redis';
 import type { Redis } from 'ioredis';
@@ -77,6 +78,7 @@ describe('SenderRateLimiter (real Redis)', () => {
 
     const waits = await Promise.all([take(), take(), take()]);
 
+    expect(waits.map((w) => (w.ok ? 'granted' : w.cause))).toEqual(['sender', 'sender', 'sender']);
     const at = waits.map((w) => (w.ok ? 0 : w.retryAt.getTime()));
     expect(at.every((t) => t > 0)).toBe(true);
     const sorted = [...at].sort((x, y) => x - y);
@@ -115,9 +117,26 @@ describe('SenderRateLimiter (real Redis)', () => {
       reserve: false,
     });
 
-    expect(second.ok).toBe(false);
-    if (!second.ok) expect(second.retryAt.getTime() - Date.now()).toBeGreaterThan(5_000);
+    assert(!second.ok);
+    expect(second.retryAt.getTime() - Date.now()).toBeGreaterThan(5_000);
+    expect(second.cause).toBe('recipient');
+    expect(second.waitMs).toBeGreaterThan(5_000);
+    expect(second.waitMs).toBeLessThanOrEqual(6_000);
     expect(other).toEqual({ ok: true, grantedAt: expect.any(Date) });
+  });
+
+  it("should name a provider throttle when the window that holds the sender is the halved rate's", async () => {
+    const limiter = new SenderRateLimiter(redis, { recipientGapMs: 0 });
+    const id = senderId();
+    const take = () =>
+      limiter.take({ senderId: id, messagesPerSecond: 2, phone: phone(), reserve: false });
+
+    await limiter.throttle(id, 2, null);
+    await take();
+    const held = await take();
+
+    assert(!held.ok);
+    expect(held.cause).toBe('throttled');
   });
 
   it('should never store the phone number in a key', async () => {
@@ -145,7 +164,11 @@ describe('SenderRateLimiter (real Redis)', () => {
     });
 
     expect(until.getTime() - Date.now()).toBeGreaterThan(1_500);
-    expect(answer).toEqual({ ok: false, retryAt: until });
+    assert(!answer.ok);
+    expect(answer.retryAt).toEqual(until);
+    expect(answer.cause).toBe('throttled');
+    expect(answer.waitMs).toBeGreaterThan(1_500);
+    expect(answer.waitMs).toBeLessThanOrEqual(2_000);
   });
 
   it('should halve the rate on a throttle without Retry-After and double it back each step', async () => {

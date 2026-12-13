@@ -666,7 +666,7 @@ messages each institute sent in a month by template category.
    the app at 50, 60, 70, 80, 90 and 100% of either limit, each once a day (ROV-331).
 5. The sender's rate: at most `messagesPerSecond` messages in any second (default 10, 1 to
    1000), and one message per person every 6 seconds. A message over it waits for a free slot
-   (`rate_limited`). Set the rate the provider allows the number, on the admin Monitoring page
+   (`rate_limited`); a sign-in code or a canary waits up to 7 seconds and is sent. Set the rate the provider allows the number, on the admin Monitoring page
    (pencil beside the sender) or through `adminUpdateMessagingSender`.
 6. The sender's circuit breaker is open after repeated failures or a block: the message goes
    through the platform's sender, else waits (`provider_paused`). A sender the provider blocked

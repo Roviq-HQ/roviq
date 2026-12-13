@@ -35,6 +35,10 @@ for 2 minutes, or one reported that its worker stopped.
 3. `FAILED` with a provider code: check the provider's status page and the credentials of that
    channel (`docs/deployment.md` → "Notification delivery").
 4. `SKIPPED` with `no_provider`, `no_template` or `sender_cap`: a setting or a sender changed.
+5. `SKIPPED` with `rate_limited`: the sender was held for longer than a canary may wait (7
+   seconds), or by the provider's throttle. A canary waits out the per-person gap of 6 seconds
+   and starts each WhatsApp category 7 seconds after the one before, so the gap alone never
+   skips one. Look for other messages to the canary number and for `WA_RATE_LIMITED` failures.
 
 ## Failure rate
 

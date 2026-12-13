@@ -9,6 +9,7 @@ import {
 } from '../config/canary-settings.ts';
 import type { NotificationEnv } from '../config/env.validation.ts';
 import { type AttemptOutcome, ChannelSender } from '../delivery/channel-sender.ts';
+import { RECIPIENT_GAP_MS } from '../delivery/rate/sender-rate-limiter.ts';
 import { smsDraftForCanary } from '../delivery/sms/sms-templates.ts';
 import { toCodeTemplateSend, toTemplateSend } from '../delivery/whatsapp/whatsapp-template.ts';
 import { CanaryReadRepository } from '../repositories/canary-read.repository.ts';
@@ -20,6 +21,12 @@ import {
 import { PLATFORM_TYPES } from '../types/registry.ts';
 import { signInCodeWhatsApp } from '../types/secret.types.ts';
 import { PLATFORM_AUDIENCE } from './recipient-resolver.service.ts';
+
+/**
+ * Time between the starts of two WhatsApp canaries to the one number: the sender's per-person
+ * gap, and a margin for the reads the sender makes before it takes its token.
+ */
+export const CANARY_CATEGORY_SPACING_MS = RECIPIENT_GAP_MS + 1_000;
 
 /**
  * Sends the platform's scheduled test message (ROV-329) through the same sender as every
@@ -83,7 +90,8 @@ export class DeliveryCanary implements OnApplicationBootstrap {
 
   /**
    * Null when this instance has no canary for the channel: nothing is sent. On WhatsApp one
-   * message goes per configured category, and the first one's outcome is returned.
+   * message goes per configured category, and the first one's outcome is returned. They are
+   * spaced by `CANARY_CATEGORY_SPACING_MS`, so the per-person gap never holds the next one.
    */
   async send(channel: NotificationChannel, requestedAt: string): Promise<AttemptOutcome | null> {
     const settings = this.settings;
@@ -93,7 +101,13 @@ export class DeliveryCanary implements OnApplicationBootstrap {
     }
     if (channel !== 'WHATSAPP') return this.sendOne(settings, channel, requestedAt, null);
     let first: AttemptOutcome | null = null;
+    let previousStart: number | null = null;
     for (const category of settings.whatsappCategories) {
+      if (previousStart !== null) {
+        const wait = previousStart + CANARY_CATEGORY_SPACING_MS - Date.now();
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+      previousStart = Date.now();
       const outcome = await this.sendOne(settings, channel, requestedAt, category);
       first ??= outcome;
     }
